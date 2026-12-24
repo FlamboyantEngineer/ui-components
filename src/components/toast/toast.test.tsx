@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { advance, useFakeClock } from '../../../test/timers.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -20,21 +20,6 @@ const toneGlyphs = { info: 'info', success: 'success', warning: 'warning', dange
 const titles = () =>
   [...document.querySelectorAll('.ui-toast__title')].map((node) => node.textContent);
 
-/**
- * Fake timers with a user-event session. Testing Library drains a zero timeout after each user-event
- * call and advances it only under Jest's fake timers, so it is pointed at Vitest's clock here.
- */
-function useFakeClock() {
-  vi.useFakeTimers();
-  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
 /** The body of a same-origin iframe, a document with its own element constructors. */
 function requireFrameBody(frame: HTMLIFrameElement): HTMLElement {
   const body = frame.contentDocument?.body;
@@ -43,11 +28,6 @@ function requireFrameBody(frame: HTMLIFrameElement): HTMLElement {
 }
 
 describe('ToastQueue', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-TOAST-1.1 adds toasts newest first and limits how many show', async () => {
     const queue = createToastQueue({ maxVisibleToasts: 2, defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
@@ -171,14 +151,11 @@ describe('ToastQueue', () => {
     const queue = createToastQueue();
     render(<ToastRegion queue={queue} />);
     let key = '';
-    let finish!: (value: string) => void;
-    const work = new Promise<string>((resolve) => {
-      finish = resolve;
-    });
+    const work = deferred<string>();
     act(() => {
       queue.add({ title: 'Sticky' }, { timeout: 0 });
       key = queue.add({ title: 'Saving', isPending: true });
-      queue.promise(work, {
+      queue.promise(work.promise, {
         pending: { title: 'Uploading' },
         success: { title: 'Uploaded' },
         error: { title: 'Failed' },
@@ -187,7 +164,7 @@ describe('ToastQueue', () => {
     const region = screen.getByRole('region');
     await user.hover(region);
     act(() => queue.update(key, { title: 'Saved' }));
-    await act(async () => finish('done'));
+    await act(async () => work.resolve('done'));
     act(() => {
       queue.add({ title: 'Fresh' });
     });
@@ -508,20 +485,11 @@ describe('ToastRegion', () => {
         <ToastRegion queue={queue} />
       </PortalHost>
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(app);
-    const recoverable: unknown[] = [];
     const errors = vi.spyOn(console, 'error');
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, app, { onRecoverableError: (error) => recoverable.push(error) });
-    });
-    expect(recoverable).toEqual([]);
+    const { host, onRecoverableError } = await hydrateServerHtml(app);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(within(host).getByRole('region')).toHaveTextContent('Saved');
-    act(() => root?.unmount());
-    host.remove();
   });
 
   it('UIC-TOAST-2.4 renders inside a portal host with its layer override', () => {
@@ -663,7 +631,6 @@ describe('Toast', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<ToastRegion queue={queue} />)).toThrow(/createToastQueue/);
-    vi.restoreAllMocks();
   });
 });
 
@@ -702,8 +669,6 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
 
 describe('Toast updates and motion', () => {
   afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
     delete (Element.prototype as Partial<Element>).getAnimations;
   });
 
@@ -743,56 +708,45 @@ describe('Toast updates and motion', () => {
   it('UIC-TOAST-1.6 turns a pending promise toast into a success or error toast', async () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
-    let resolve!: (count: number) => void;
-    let reject!: (reason: Error) => void;
+    const savedCount = deferred<number>();
+    const sharedCount = deferred<number>();
     let key = '';
     act(() => {
-      key = queue.promise(
-        new Promise<number>((settle) => {
-          resolve = settle;
+      key = queue.promise(savedCount.promise, {
+        pending: { title: 'Saving recipes' },
+        success: (count) => ({ title: `${count} recipes saved` }),
+        error: { title: 'Not saved' },
+      });
+      queue.promise(sharedCount.promise, {
+        pending: { title: 'Sharing' },
+        success: { title: 'Shared' },
+        error: (reason) => ({
+          title: `Not shared: ${reason instanceof Error ? reason.message : String(reason)}`,
         }),
-        {
-          pending: { title: 'Saving recipes' },
-          success: (count) => ({ title: `${count} recipes saved` }),
-          error: { title: 'Not saved' },
-        },
-      );
-      queue.promise(
-        new Promise<number>((_settle, fail) => {
-          reject = fail;
-        }),
-        {
-          pending: { title: 'Sharing' },
-          success: { title: 'Shared' },
-          error: (reason) => ({
-            title: `Not shared: ${reason instanceof Error ? reason.message : String(reason)}`,
-          }),
-        },
-      );
+      });
     });
     expect(typeof key).toBe('string');
     const saving = screen.getByRole('alertdialog', { name: 'Saving recipes' });
     expect(saving).toHaveAttribute('data-pending', 'true');
-    await act(async () => resolve(3));
+    await act(async () => savedCount.resolve(3));
     expect(screen.getByRole('alertdialog', { name: '3 recipes saved' })).toBe(saving);
     expect(saving).toHaveAttribute('data-tone', 'success');
     expect(saving).not.toHaveAttribute('data-pending');
-    await act(async () => reject(new Error('offline')));
+    await act(async () => sharedCount.reject(new Error('offline')));
     const shared = screen.getByRole('alertdialog', { name: 'Not shared: offline' });
     expect(shared).toHaveAttribute('data-tone', 'danger');
     expect(within(shared).getByRole('alert')).toHaveTextContent('Not shared: offline');
 
-    let finish!: () => void;
+    const syncing = deferred();
     act(() => {
-      key = queue.promise(
-        new Promise<void>((settle) => {
-          finish = settle;
-        }),
-        { pending: { title: 'Syncing' }, success: { title: 'Synced' }, error: { title: 'Failed' } },
-      );
+      key = queue.promise(syncing.promise, {
+        pending: { title: 'Syncing' },
+        success: { title: 'Synced' },
+        error: { title: 'Failed' },
+      });
       queue.close(key);
     });
-    await act(async () => finish());
+    await act(async () => syncing.resolve());
     expect(titles()).not.toContain('Synced');
   });
 
@@ -1234,10 +1188,6 @@ describe('Toast updates and motion', () => {
 });
 
 describe('Toast lifetimes when shown again', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-TOAST-1.2 runs a displaced toast on with the time that remained', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue({ maxVisibleToasts: 1 });
@@ -1291,14 +1241,13 @@ describe('Toast lifetimes when shown again', () => {
     render(<ToastRegion queue={queue} />);
     let edited = '';
     let retimed = '';
-    let settle!: () => void;
+    const retiming = deferred();
     act(() => {
-      queue.promise(
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-        { pending: { title: 'Syncing' }, success: { title: 'Synced' }, error: { title: 'Failed' } },
-      );
+      queue.promise(retiming.promise, {
+        pending: { title: 'Syncing' },
+        success: { title: 'Synced' },
+        error: { title: 'Failed' },
+      });
       retimed = queue.add({ title: 'Retimed' });
       edited = queue.add({ title: 'Edited' });
     });
@@ -1309,7 +1258,7 @@ describe('Toast lifetimes when shown again', () => {
       queue.update(edited, { title: 'Edited again' });
       queue.update(retimed, { title: 'Retimed again' }, { timeout: 1000 });
     });
-    await act(async () => settle());
+    await act(async () => retiming.resolve());
     act(() => queue.close(cover));
     expect(titles()).toEqual(['Edited again']);
     await advance(400);
@@ -1339,8 +1288,6 @@ function setUp(isMounted: boolean) {
 }
 
 describe('Toast close callbacks', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it.each([
     { state: 'hidden', isMounted: false },
     { state: 'mounted', isMounted: true },

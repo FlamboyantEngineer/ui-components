@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   createEngine,
@@ -21,10 +21,6 @@ const links = {
 } satisfies Record<number, TestLink[]>;
 
 describe('PdfViewer links', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-2.4 builds the engine annotation layer of the page links over the text', async () => {
     const engine = createEngine({ links });
     const { container } = await renderReady({ defaultZoom: 100 }, engine);

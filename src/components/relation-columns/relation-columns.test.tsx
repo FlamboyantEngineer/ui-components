@@ -1,9 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { relationLinks } from '../../../test/relation-fixtures.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { fr } from '../../core/locales/fr.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -26,15 +28,8 @@ const entries = new Map<string, Entry>(
   ].map((item) => [item.id, item]),
 );
 const entryOf = (id: string) => requireDefined(entries.get(id));
-const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
-  ['goal', { downstream: ['need'] }],
-  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
-  ['spec', { upstream: ['need'], downstream: ['test'] }],
-  ['plan', { upstream: ['need'] }],
-  ['test', { upstream: ['spec'] }],
-]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
+  (relationLinks.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
 
 const getTitle = (entry: Entry) => entry.title;
 
@@ -150,9 +145,7 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-1.5 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<Walk ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-relation-columns'));
+    expectRootProps((props) => <Walk {...props} />, 'ui-relation-columns', 'RELATION-COLUMNS');
   });
 
   it('UIC-RELATION-COLUMNS-1.1 UIC-RELATION-COLUMNS-1.5 UIC-RELATION-COLUMNS-3.1 shows the item between its upstream and downstream columns', () => {

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const demo = (page: Page) => page.locator('[data-lab-demo="designer"]');
 const canvas = (page: Page) => demo(page).locator('.ui-form-layout-designer__canvas');
@@ -18,9 +19,8 @@ async function order(page: Page): Promise<string[]> {
 
 /** Drags from `from`'s centre to a point in `to`, `fraction` of the way down. */
 async function dragTo(page: Page, from: Locator, to: Locator, fraction: number) {
-  const start = await from.boundingBox();
-  const end = await to.boundingBox();
-  if (!start || !end) throw new Error('Nothing to drag');
+  const start = await boxOf(from);
+  const end = await boxOf(to);
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
   await page.mouse.move(start.x + start.width / 2 + 5, start.y + start.height / 2 + 5, {
@@ -54,7 +54,6 @@ test.describe('Form Layout lab', () => {
     await expect(
       matrixCell(page, 'state=empty').locator('.ui-form-layout-designer__canvas'),
     ).toHaveAttribute('data-empty', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-FORM-LAYOUT-3.3 moves, removes and announces with the keyboard', async ({
@@ -98,13 +97,12 @@ test.describe('Form Layout lab', () => {
     const rtlNode = (name: string) => rtl.getByRole('group', { name, exact: true });
     const city = rtlNode('City');
     await rtl.scrollIntoViewIfNeeded();
-    const from = await rtl
-      .locator(
+    const from = await boxOf(
+      rtl.locator(
         '[data-key="zip"] > .ui-form-layout-designer__header > .ui-form-layout-designer__handle',
-      )
-      .boundingBox();
-    const to = await city.boundingBox();
-    if (!from || !to) throw new Error('Nothing to drag');
+      ),
+    );
+    const to = await boxOf(city);
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + from.width / 2 - 5, from.y + from.height / 2 + 5, { steps: 4 });

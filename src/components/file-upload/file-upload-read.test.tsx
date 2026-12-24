@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FileUpload } from './file-upload.js';
@@ -38,11 +39,8 @@ describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 handles a queued read rejection while an earlier validator waits', async () => {
     const user = userEvent.setup();
     const report = vi.fn<(result: readonly File[] | string) => void>();
-    let finishValidation!: (value: null) => void;
-    const validate = () =>
-      new Promise<null>((resolve) => {
-        finishValidation = resolve;
-      });
+    const validation = deferred<null>();
+    const validate = () => validation.promise;
     const { container } = render(
       <FileUpload
         label="Folder"
@@ -62,7 +60,7 @@ describe('FileUpload asynchronous intake', () => {
     });
     expect(report).not.toHaveBeenCalled();
     await act(async () => {
-      finishValidation(null);
+      validation.resolve(null);
     });
     await waitFor(() => expect(report).toHaveBeenCalledTimes(2));
     expect(report.mock.calls).toEqual([[[first]], ['read failure']]);

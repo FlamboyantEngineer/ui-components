@@ -1,12 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { act, createRef } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { compareBlocks, type DocumentBlock } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -156,31 +155,22 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(tree);
-    expect(
-      host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
-    ).toBeNull();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, tree, { onRecoverableError: (error) => recoverable.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(tree, {
+      onServer: (host) => {
+        expect(
+          host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
+        ).toBeNull();
+      },
     });
-    try {
-      expect(recoverable).toEqual([]);
-      const anchors = [...host.querySelectorAll('a')];
-      expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
-        ['a', 'https://example.com/a'],
-        ['c', 'https://example.com/b'],
-        ['d', 'https://example.com/b'],
-        ['ef', 'https://example.com/b'],
-      ]);
-      expect(host.querySelector('span[data-mark="link"]')).toHaveTextContent('b');
-    } finally {
-      act(() => app?.unmount());
-      host.remove();
-    }
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    const anchors = [...host.querySelectorAll('a')];
+    expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
+      ['a', 'https://example.com/a'],
+      ['c', 'https://example.com/b'],
+      ['d', 'https://example.com/b'],
+      ['ef', 'https://example.com/b'],
+    ]);
+    expect(host.querySelector('span[data-mark="link"]')).toHaveTextContent('b');
   });
 
   it('UIC-REDLINE-COMPARE-2.3 draws marks, links through the provider and unsafe links as text', () => {
@@ -449,30 +439,27 @@ describe('RedlineCompare', () => {
   it('UIC-REDLINE-COMPARE-2.5 mounts the chunks near the view and draws a change before focusing it', async () => {
     // An observer that reports nothing: only the first chunk is near, as before the view is known.
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    try {
-      const user = userEvent.setup();
-      const blocks = Array.from({ length: 5000 }, (_, index): DocumentBlock => ({
-        id: `b${index}`,
-        type: 'paragraph',
-        text: `block ${index}`,
-      }));
-      const edited = blocks.map((block, index) =>
-        index % 1000 === 999 ? { ...block, text: `${block.text} edited` } : block,
-      );
-      let container: HTMLElement | undefined;
-      const counts = await countCommits(() => {
-        ({ container } = render(<RedlineCompare oldBlocks={blocks} newBlocks={edited} />));
-      });
-      expect(counts.mounted.RedlineRow).toBeLessThanOrEqual(50);
-      expect(container?.querySelectorAll('.ui-redline-compare__window').length).toBeGreaterThan(0);
-      expect(container?.textContent).toContain('block 4998');
-      await user.click(screen.getByRole('button', { name: 'Next change' }));
-      await user.keyboard('nn');
-      expect(document.activeElement).toHaveAttribute('data-change', 'changed');
-      expect(document.activeElement).toHaveTextContent(/block 2999/);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const user = userEvent.setup();
+    const blocks = Array.from({ length: 5000 }, (_, index): DocumentBlock => ({
+      id: `b${index}`,
+      type: 'paragraph',
+      text: `block ${index}`,
+    }));
+    const edited = blocks.map((block, index) =>
+      index % 1000 === 999 ? { ...block, text: `${block.text} edited` } : block,
+    );
+    let container: HTMLElement | undefined;
+    const counts = await countCommits(() => {
+      ({ container } = render(<RedlineCompare oldBlocks={blocks} newBlocks={edited} />));
+    });
+    expect(counts.mounted.RedlineRow).toBeLessThanOrEqual(50);
+    expect(container?.querySelectorAll('.ui-redline-compare__window').length).toBeGreaterThan(0);
+    expect(container?.textContent).toContain('block 4998');
+    await user.click(screen.getByRole('button', { name: 'Next change' }));
+    await user.keyboard('nn');
+    expect(document.activeElement).toHaveAttribute('data-change', 'changed');
+    expect(document.activeElement).toHaveTextContent(/block 2999/);
   });
 
   it('UIC-REDLINE-COMPARE-3.2 shows controlled decisions across rebuilt documents', () => {
@@ -519,28 +506,14 @@ describe('RedlineCompare', () => {
     expect(screen.getByRole('group', { name: 'Changes' })).toBeInTheDocument();
   });
 
-  it('UIC-REDLINE-COMPARE-4.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-redline-compare'));
-  });
-
-  it('UIC-REDLINE-COMPARE-4.2 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <RedlineCompare
-        oldBlocks={before}
-        newBlocks={after}
-        className="host"
-        id="compare"
-        data-testid="redline"
-        data-layout="caller"
-      />,
+  it('UIC-REDLINE-COMPARE-4.2 forwards the class, id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <RedlineCompare {...props} oldBlocks={before} newBlocks={after} data-layout="caller" />
+      ),
+      'ui-redline-compare',
+      'REDLINE-COMPARE',
     );
-    const root = requireDefined(container.firstElementChild);
-    expect(root).toHaveClass('ui-redline-compare', 'host');
-    expect(root).toHaveAttribute('id', 'compare');
-    expect(root).toHaveAttribute('data-testid', 'redline');
     expect(root).toHaveAttribute('data-layout', 'inline');
-    expectHooksMatchSpec(container, 'REDLINE-COMPARE', { callerAttributes: ['data-testid'] });
   });
 });

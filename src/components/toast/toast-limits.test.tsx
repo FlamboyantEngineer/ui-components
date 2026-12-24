@@ -1,15 +1,11 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from '../dialog/dialog.js';
 import { createToastQueue, ToastRegion } from './toast.js';
 
 const titles = () => screen.queryAllByRole('alertdialog').map((toast) => toast.textContent);
 
 describe('ToastQueue limits and failures', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it.each([undefined, 4])(
     'UIC-TOAST-1.1 drops the oldest passing toasts beyond 20 and calls their onClose, showing at most %s',
     (maxVisibleToasts) => {

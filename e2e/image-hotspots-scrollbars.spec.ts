@@ -1,14 +1,14 @@
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('image-hotspots');
 
 // Headless Chromium hides scrollbars by default. Classic scrollbars take room in the viewport.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 test('UIC-IMAGE-HOTSPOTS-1.2 keeps the canvas and hotspot steady when classic scrollbars appear', async ({
   page,
-  lab,
 }) => {
-  await lab.open('image-hotspots');
   const demo = page.locator('[data-lab-demo="narrow-panel"]');
   const viewport = demo.getByRole('group', { name: 'Narrow front panel controls' });
   const canvas = demo.locator('.ui-image-hotspots__canvas');
@@ -36,8 +36,8 @@ test('UIC-IMAGE-HOTSPOTS-1.2 keeps the canvas and hotspot steady when classic sc
   expect(await viewport.evaluate((element) => element.clientWidth)).toBeLessThan(492);
 
   await expect(async () => {
-    const image = requireDefined(await canvas.boundingBox());
-    const hotspot = requireDefined(await power.boundingBox());
+    const image = await boxOf(canvas);
+    const hotspot = await boxOf(power);
     expect((hotspot.x - image.x) / image.width).toBeCloseTo(0.1, 2);
     expect((hotspot.y - image.y) / image.height).toBeCloseTo(0.25, 2);
     expect(hotspot.width / image.width).toBeCloseTo(0.1, 2);

@@ -168,21 +168,18 @@ describe('Tree async renaming', () => {
 
 it('UIC-TREE-7.3 ignores a pending rename after its row was revoked and edited again', async () => {
   const user = userEvent.setup();
-  let settle!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    settle = resolve;
-  });
-  const { rerender } = render(<FoodTree onRename={() => pending} />);
+  const pending = deferred();
+  const { rerender } = render(<FoodTree onRename={() => pending.promise} />);
   await user.tab();
   await user.keyboard('{F2}Berries{Enter}');
-  rerender(<FoodTree onRename={() => pending} disabledKeys={['fruit']} />);
+  rerender(<FoodTree onRename={() => pending.promise} disabledKeys={['fruit']} />);
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  rerender(<FoodTree onRename={() => pending} />);
+  rerender(<FoodTree onRename={() => pending.promise} />);
   await user.click(row('Fruit'));
   await user.keyboard('{F2}Fresh fruit');
   await act(async () => {
-    settle();
-    await pending;
+    pending.resolve();
+    await pending.promise;
   });
   expect(screen.getByRole('textbox', { name: 'Rename Fruit' })).toHaveValue('Fresh fruit');
 });

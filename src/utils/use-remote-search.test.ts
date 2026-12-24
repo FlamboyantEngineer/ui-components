@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type RemoteLoader,
   type RemoteSource,
@@ -16,10 +16,6 @@ function findWords(query: string) {
 }
 
 describe('useRemoteSearch', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-COMBOBOX-5.1 waits for the search delay unless asked to search at once', async () => {
     vi.useFakeTimers();
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));

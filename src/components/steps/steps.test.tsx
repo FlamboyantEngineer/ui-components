@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph, PlusGlyph, SaveGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -183,24 +183,13 @@ describe('Steps', () => {
   });
 
   it('UIC-STEPS-1.7 forwards id, ref, class names and caller attributes', () => {
-    const ref = createRef<HTMLOListElement>();
-    const { container } = render(
-      <Steps
-        items={items}
-        id="progress"
-        ref={ref}
-        className="host"
-        data-density="caller"
-        data-test="steps"
-      />,
+    const root = expectRootProps(
+      (props) => <Steps {...props} items={items} data-density="caller" />,
+      'ui-steps',
+      'STEPS',
     );
-    const list = screen.getByRole('list');
-    expect(ref.current).toBe(list);
-    expect(list).toHaveAttribute('id', 'progress');
-    expect(list).toHaveClass('ui-steps', 'host');
-    expect(list).toHaveAttribute('data-test', 'steps');
-    expect(list).toHaveAttribute('data-density', 'default');
-    expectHooksMatchSpec(container, 'STEPS', { callerAttributes: ['data-test'] });
+    expect(root).toBe(screen.getByRole('list'));
+    expect(root).toHaveAttribute('data-density', 'default');
   });
 
   it('UIC-STEPS-2.1 lets the reader return to settled steps', async () => {

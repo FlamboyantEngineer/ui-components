@@ -107,6 +107,7 @@ describe('ZoomControl', () => {
     expect(findNextZoomLevel(levels, 150, 1)).toBeUndefined();
     expect(findNextZoomLevel(levels, 50, -1)).toBeUndefined();
     expect(findNextZoomLevel(levels, 10, 1)).toBe(50);
+    expect(defaultZoomLevels).toEqual([25, 50, 75, 100, 125, 150, 200, 300, 400]);
   });
 
   it('UIC-ZOOM-CONTROL-1.2 UIC-ZOOM-CONTROL-1.4 normalises finite levels for helpers and repeated controlled values', async () => {

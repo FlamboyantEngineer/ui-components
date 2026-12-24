@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { Skeleton, SkeletonText } from './skeleton.js';
 
 describe('Skeleton', () => {
@@ -152,16 +153,17 @@ describe('SkeletonText', () => {
 
 describe('Skeleton root ref', () => {
   it('UIC-SKELETON-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLDivElement | null };
     const text = { current: null as HTMLDivElement | null };
-    const { container } = render(
-      <>
-        <Skeleton ref={ref} />
-        <SkeletonText ref={text} />
-      </>,
+    expectRootProps(
+      (props) => (
+        <>
+          <Skeleton {...props} />
+          <SkeletonText ref={text} />
+        </>
+      ),
+      'ui-skeleton',
+      'SKELETON',
     );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-skeleton'));
-    expect(text.current).toBe(container.querySelector('.ui-skeleton-text'));
+    expect(text.current).toBe(document.querySelector('.ui-skeleton-text'));
   });
 });

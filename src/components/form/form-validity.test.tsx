@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ColorField } from '../color-field/color-field.js';
@@ -132,12 +133,9 @@ describe('Form validity', () => {
   });
 
   it('UIC-FORM-2.2 follows required, pending and warning checks, disabled fields and unmount', async () => {
-    let finish!: (issues: null) => void;
+    const codeCheck = deferred<null>();
     // A stable validator: a new function would be a new validator, checking the value again.
-    const checkCode = () =>
-      new Promise<null>((resolve) => {
-        finish = resolve;
-      });
+    const checkCode = () => codeCheck.promise;
     function Fields() {
       const [isDisabled, setDisabled] = useState(false);
       const [isShown, setShown] = useState(true);
@@ -158,7 +156,7 @@ describe('Form validity', () => {
     const user = userEvent.setup();
     const { verdict } = renderForm(<Fields />);
     await waitFor(() => expect(verdict()).toHaveTextContent('Name: invalid; Code: pending'));
-    await act(async () => finish(null));
+    await act(async () => codeCheck.resolve(null));
     await waitFor(() => expect(verdict()).toHaveTextContent(/^Name: invalid$/));
     await user.click(screen.getByRole('button', { name: 'Toggle name' }));
     await waitFor(() => expect(verdict()).toHaveTextContent('ready'));

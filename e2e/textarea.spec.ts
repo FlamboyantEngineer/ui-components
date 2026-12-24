@@ -1,7 +1,8 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
 
-test('UIC-TEXTAREA-1.1 supports native multiline editing and states', async ({ lab, page }) => {
-  await lab.open('textarea');
+const test = labTest('textarea');
+
+test('UIC-TEXTAREA-1.1 supports native multiline editing and states', async ({ page }) => {
   const textarea = page.getByRole('textbox', { name: 'Notes (default)' });
   await textarea.pressSequentially('First');
   await textarea.press('Enter');

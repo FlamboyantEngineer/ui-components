@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ChatUnreadDivider } from './chat-unread-divider.js';
 
 describe('ChatUnreadDivider', () => {
@@ -23,13 +24,10 @@ describe('ChatUnreadDivider', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-5.6 forwards attributes to the divider', () => {
-    const { container } = render(
-      <ChatUnreadDivider id="u1" className="caller" data-testid="probe" />,
+    expectRootProps(
+      (props) => <ChatUnreadDivider {...props} />,
+      'ui-chat-unread-divider',
+      'CHAT-TRANSCRIPT',
     );
-    const divider = container.querySelector('.ui-chat-unread-divider');
-    expect(divider).toHaveAttribute('id', 'u1');
-    expect(divider).toHaveClass('caller');
-    expect(divider).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 });

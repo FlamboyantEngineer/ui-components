@@ -1,15 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Markdown } from './markdown.js';
 import { parseMarkdown } from './parse-markdown.js';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('Markdown wide code blocks', () => {
   it('UIC-MARKDOWN-2.4 puts a code block in the tab order only while it overflows', async () => {

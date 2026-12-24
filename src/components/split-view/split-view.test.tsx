@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -1579,39 +1580,31 @@ describe('ResizeHandle', () => {
   });
 
   it('UIC-SPLIT-VIEW-3.5 appends caller classes and forwards refs and data attributes', () => {
-    const ref = createRef<HTMLDivElement>();
     const handleRef = createRef<HTMLDivElement>();
-    const { container } = render(
-      <>
-        <SplitView
-          panes={panes}
-          ref={ref}
-          className="caller"
-          data-testid="split"
-          data-orientation="sideways"
-        >
-          {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
-        </SplitView>
-        <ResizeHandle
-          ref={handleRef}
-          orientation="vertical"
-          value={5}
-          minValue={0}
-          maxValue={10}
-          className="handle"
-          data-testid="handle"
-          aria-label="Resize"
-        />
-      </>,
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <SplitView {...props} panes={panes} data-orientation="sideways">
+            {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
+          </SplitView>
+          <ResizeHandle
+            ref={handleRef}
+            orientation="vertical"
+            value={5}
+            minValue={0}
+            maxValue={10}
+            className="handle"
+            data-testid="handle"
+            aria-label="Resize"
+          />
+        </>
+      ),
+      'ui-split-view',
+      'SPLIT-VIEW',
     );
-    const root = requireDefined(container.firstElementChild);
-    expect(ref.current).toBe(root);
-    expect(root).toHaveClass('ui-split-view', 'caller');
-    expect(root).toHaveAttribute('data-testid', 'split');
     expect(root).toHaveAttribute('data-orientation', 'horizontal');
     expect(handleRef.current).toHaveClass('ui-resize-handle', 'handle');
     expect(handleRef.current).toHaveAttribute('data-testid', 'handle');
-    expectHooksMatchSpec(container, 'SPLIT-VIEW');
   });
 });
 

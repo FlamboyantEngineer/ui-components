@@ -22,7 +22,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 /** Messages `first` to 30. */

@@ -1,12 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
+
+const test = labTest('timeline');
 
 test.describe('Timeline lab', () => {
   test('UIC-TIMELINE-1.14 draws a long plan a chunk at a time as the reader scrolls', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="long-plan"]');
     await demo.scrollIntoViewIfNeeded();
     const timeline = demo.getByRole('group', { name: 'Long plan' });
@@ -28,9 +29,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.14 keeps keyboard focus when a long plan row moves into an undrawn chunk', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const timeline = page.getByRole('group', { name: 'Long plan' });
     const survey = timeline.getByRole('button', { name: 'Survey', exact: true });
     await survey.press('Enter');
@@ -48,7 +47,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="row-properties"]');
     const timeline = demo.getByRole('group', { name: 'Garden works' });
     await demo.scrollIntoViewIfNeeded();
@@ -80,9 +78,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.12 UIC-TIMELINE-2.5 reports item menu choices to the host', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="task-menus"]');
     const item = demo.getByRole('button', { name: 'Dig beds' });
     await item.click({ button: 'right' });
@@ -95,9 +91,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.1 UIC-TIMELINE-1.3 UIC-TIMELINE-1.5 lays out every zoom level on the scale', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const cells = page.locator('table[data-lab-matrix="scale mode"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 4);
     const day = matrixCell(page, 'scale=day mode=fixed');
@@ -120,14 +114,11 @@ test.describe('Timeline lab', () => {
       .getByRole('button', { name: 'Chopping' })
       .locator('.ui-timeline__progress');
     expect(Math.round((await progress.boundingBox())?.width ?? 0)).toBe(5 * 16 - 1);
-    await lab.expectAccessible();
   });
 
   test('UIC-TIMELINE-1.7 UIC-TIMELINE-1.8 UIC-TIMELINE-4.2 draws connectors, today and descriptions', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await expect(plan.locator('.ui-timeline__connector')).toHaveCount(9);
     await expect(plan.locator('.ui-timeline__connector[data-conflict]')).toHaveCount(1);
@@ -144,12 +135,11 @@ test.describe('Timeline lab', () => {
     await expect(plan.getByRole('group', { name: 'Electrical' })).toContainText('Rewire');
   });
 
-  test('UIC-TIMELINE-2.1 moves and resizes a bar by dragging', async ({ page, lab }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 moves and resizes a bar by dragging', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
-    const box = requireDefined(await bar.boundingBox());
+    const box = await boxOf(bar);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
@@ -160,27 +150,25 @@ test.describe('Timeline lab', () => {
     );
     await expect(bar).not.toHaveAttribute('data-dragging');
     await expect(plan.locator('[data-lab-demo="selection"]')).toHaveText('Selected: 0');
-    const moved = requireDefined(await bar.boundingBox());
+    const moved = await boxOf(bar);
     expect(Math.round(moved.x - box.x)).toBe(32);
-    await page.mouse.move(moved.x + moved.width - 2, moved.y + moved.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(moved.x + moved.width + 30, moved.y + moved.height / 2, { steps: 5 });
-    await page.mouse.up();
+    await drag(
+      page,
+      { x: moved.x + moved.width - 2, y: moved.y + moved.height / 2 },
+      { x: moved.x + moved.width + 30, y: moved.y + moved.height / 2 },
+      5,
+    );
     await expect(plan.locator('[data-lab-demo="last-change"]')).toHaveText(
       'Last change: Strip kitchen: Mar 18, 2026 to Mar 24, 2026',
     );
   });
 
-  test('UIC-TIMELINE-2.1 gives up a drag when the host reschedules its bar', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 gives up a drag when the host reschedules its bar', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const lastChange = plan.locator('[data-lab-demo="last-change"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
-    const box = requireDefined(await bar.boundingBox());
+    const box = await boxOf(bar);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
@@ -195,15 +183,11 @@ test.describe('Timeline lab', () => {
     await expect(lastChange).toHaveText('Last change: Strip kitchen: Apr 6, 2026 to Apr 10, 2026');
   });
 
-  test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
-    const box = requireDefined(await bar.boundingBox());
+    const box = await boxOf(bar);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
@@ -222,7 +206,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     const strip = plan.getByRole('button', { name: 'Strip kitchen' });
     const measure = plan.getByRole('button', { name: 'Measure rooms' });
@@ -245,18 +228,14 @@ test.describe('Timeline lab', () => {
   for (const direction of ['ltr', 'rtl'] as const) {
     test(`UIC-TIMELINE-1.2 keeps the bars under their dates at the range ends (${direction})`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('timeline');
       const cell = page.locator(`[data-lab-demo="edges-${direction}"]`);
       await cell.scrollIntoViewIfNeeded();
       await expect(cell.getByRole('button', { name: 'Spring picnic' })).toHaveCount(0);
       const body = cell.locator('.ui-timeline__body');
       const header = cell.locator('.ui-timeline__header');
       const shopping = cell.getByRole('button', { name: 'Shopping' });
-      const offset = async () =>
-        requireDefined(await shopping.boundingBox()).x -
-        requireDefined(await header.boundingBox()).x;
+      const offset = async () => (await boxOf(shopping)).x - (await boxOf(header)).x;
       const before = await offset();
       const scrolled = () => body.evaluate((element) => element.scrollLeft);
       await cell.getByRole('button', { name: 'Defrost' }).focus();
@@ -269,20 +248,15 @@ test.describe('Timeline lab', () => {
       expect(await scrolled()).toBe(0);
       expect(await offset()).toBe(before);
       // Defrost starts before March, so it is cut where the range starts.
-      const first = requireDefined(
-        await cell.locator('.ui-timeline__scale-cell').first().boundingBox(),
-      );
-      const defrost = requireDefined(
-        await cell.getByRole('button', { name: 'Defrost' }).boundingBox(),
-      );
+      const first = await boxOf(cell.locator('.ui-timeline__scale-cell').first());
+      const defrost = await boxOf(cell.getByRole('button', { name: 'Defrost' }));
       const edge = (box: { x: number; width: number }) =>
         direction === 'ltr' ? box.x : box.x + box.width;
       expect(Math.abs(edge(defrost) - edge(first))).toBeLessThanOrEqual(1);
     });
   }
 
-  test('UIC-TIMELINE-2.2 leaves arrow keys with Control or Alt alone', async ({ page, lab }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.2 leaves arrow keys with Control or Alt alone', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const lastChange = plan.locator('[data-lab-demo="last-change"]');
     await plan.getByRole('button', { name: 'Strip kitchen' }).focus();
@@ -295,16 +269,12 @@ test.describe('Timeline lab', () => {
   });
 
   for (const away of ['table', 'collapse'] as const) {
-    test(`UIC-TIMELINE-2.1 drops a drag whose bar leaves the chart (${away})`, async ({
-      page,
-      lab,
-    }) => {
-      await lab.open('timeline');
+    test(`UIC-TIMELINE-2.1 drops a drag whose bar leaves the chart (${away})`, async ({ page }) => {
       const plan = page.locator('[data-lab-demo="plan"]');
       const lastChange = plan.locator('[data-lab-demo="last-change"]');
       const bar = plan.getByRole('button', { name: 'Strip kitchen' });
       await bar.scrollIntoViewIfNeeded();
-      const box = requireDefined(await bar.boundingBox());
+      const box = await boxOf(bar);
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
@@ -322,7 +292,7 @@ test.describe('Timeline lab', () => {
       else await group.press('Enter');
       await expect(bar).not.toHaveAttribute('data-dragging');
       await bar.scrollIntoViewIfNeeded();
-      expect(Math.round(requireDefined(await bar.boundingBox()).width)).toBe(Math.round(box.width));
+      expect(Math.round((await boxOf(bar)).width)).toBe(Math.round(box.width));
       await expect(lastChange).toHaveText('Last change: None yet');
       await bar.focus();
       await page.keyboard.press('ArrowRight');
@@ -334,41 +304,37 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.2 UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 stops at the end of the supported range', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const end = page.locator('[data-lab-demo="range-end"]');
     const wrap = end.getByRole('button', { name: /^Wrap-up/ });
     await expect(end.getByRole('button', { name: /^Last day/ })).toBeVisible();
     await expect(end.getByRole('button', { name: /^Past the range/ })).toHaveCount(0);
     const body = await end.locator('.ui-timeline__scale-cell').last().boundingBox();
-    const before = requireDefined(await wrap.boundingBox());
+    const before = await boxOf(wrap);
     expect(Math.round(before.width)).toBe(3 * 32);
     await wrap.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Shift+ArrowRight');
     await expect(end.getByRole('status')).toHaveText('1');
-    const moved = requireDefined(await wrap.boundingBox());
+    const moved = await boxOf(wrap);
     expect(Math.round(moved.x - before.x)).toBe(32);
     expect(Math.round(moved.width)).toBe(3 * 32);
     // The bar now ends with the last day, a full day wide at the end of the scale.
     expect(Math.round(moved.x + moved.width)).toBe(Math.round((body?.x ?? 0) + (body?.width ?? 0)));
-    await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(moved.x + moved.width / 2 + 5 * 32, moved.y + moved.height / 2, {
-      steps: 5,
-    });
-    await page.mouse.up();
-    expect(requireDefined(await wrap.boundingBox()).x).toBeCloseTo(moved.x, 0);
+    await drag(
+      page,
+      { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 },
+      { x: moved.x + moved.width / 2 + 5 * 32, y: moved.y + moved.height / 2 },
+      5,
+    );
+    expect((await boxOf(wrap)).x).toBeCloseTo(moved.x, 0);
     await expect(end.getByRole('status')).toHaveText('1');
   });
 
   test('UIC-TIMELINE-1.3 keeps the five-year day scale through selection changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="long-range"]');
     await demo.getByRole('button', { name: 'Show five-year plan' }).click();
     await expect(demo.locator('.ui-timeline__gridline')).toHaveCount(1826);
@@ -409,9 +375,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-2.2 UIC-TIMELINE-2.4 edits by keyboard and selects items', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     const rewire = plan.getByRole('button', { name: 'Rewire' });
     await rewire.focus();
@@ -433,9 +397,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.4 UIC-TIMELINE-1.9 collapses groups and keeps the scale and names pinned', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.getByRole('radio', { name: 'Day' }).click();
     await expect(plan.locator('.ui-timeline')).toHaveAttribute('data-scale', 'day');
@@ -443,14 +405,14 @@ test.describe('Timeline lab', () => {
     const header = plan.locator('.ui-timeline__header');
     const list = plan.locator('.ui-timeline__list');
     const before = {
-      header: requireDefined(await header.boundingBox()),
-      list: requireDefined(await list.boundingBox()),
+      header: await boxOf(header),
+      list: await boxOf(list),
     };
     await viewport.evaluate((node) => node.scrollTo({ left: 600, top: 120 }));
     await expect.poll(() => viewport.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     const after = {
-      header: requireDefined(await header.boundingBox()),
-      list: requireDefined(await list.boundingBox()),
+      header: await boxOf(header),
+      list: await boxOf(list),
     };
     expect(after.header.y).toBeCloseTo(before.header.y, 0);
     expect(after.list.x).toBeCloseTo(before.list.x, 0);
@@ -463,7 +425,6 @@ test.describe('Timeline lab', () => {
   });
 
   test('UIC-TIMELINE-3.1 UIC-TIMELINE-4.1 switches to the table view', async ({ page, lab }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.getByRole('radio', { name: 'Table' }).click();
     await expect(plan.locator('.ui-timeline')).toHaveAttribute('data-view', 'table');
@@ -480,13 +441,12 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="rtl"]');
-    const list = requireDefined(await demo.locator('.ui-timeline__list').boundingBox());
+    const list = await boxOf(demo.locator('.ui-timeline__list'));
     const shopping = demo.getByRole('button', { name: 'Shopping' });
     const chopping = demo.getByRole('button', { name: 'Chopping' });
-    const before = requireDefined(await chopping.boundingBox());
-    const first = requireDefined(await shopping.boundingBox());
+    const before = await boxOf(chopping);
+    const first = await boxOf(shopping);
     expect(list.x).toBeGreaterThan(before.x + before.width);
     expect(first.x).toBeGreaterThan(before.x);
     await chopping.focus();
@@ -499,26 +459,24 @@ test.describe('Timeline lab', () => {
 for (const scale of [1.5, 0.5]) {
   test(`UIC-TIMELINE-2.1 keeps a dragged bar under the pointer inside scale(${scale})`, async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.evaluate((node, factor) => {
       Object.assign(node.style, { transform: `scale(${factor})`, transformOrigin: '0 0' });
     }, scale);
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
-    const box = requireDefined(await bar.boundingBox());
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 35 * scale, box.y + box.height / 2, {
-      steps: 5,
-    });
-    await page.mouse.up();
+    const box = await boxOf(bar);
+    await drag(
+      page,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x + box.width / 2 + 35 * scale, y: box.y + box.height / 2 },
+      5,
+    );
     await expect(plan.locator('[data-lab-demo="last-change"]')).toHaveText(
       'Last change: Strip kitchen: Mar 18, 2026 to Mar 22, 2026',
     );
-    const moved = requireDefined(await bar.boundingBox());
+    const moved = await boxOf(bar);
     expect(Math.abs(moved.x - box.x - 32 * scale)).toBeLessThanOrEqual(1);
   });
 }

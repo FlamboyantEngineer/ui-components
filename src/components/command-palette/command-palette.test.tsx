@@ -7,6 +7,7 @@ import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../menu/menu.js';
@@ -35,18 +36,6 @@ const commands: MenuEntry[] = [
     ],
   },
 ];
-
-/** Stubs IntersectionObserver, which the loading row of a menu needs. */
-function stubIntersections() {
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-}
 
 function names(items: HTMLElement[]) {
   return items.map((item) => item.textContent);
@@ -396,7 +385,8 @@ describe('CommandPalette', () => {
   });
 
   it('UIC-COMMAND-PALETTE-2.6 controls the typed text and shows a loading row', async () => {
-    stubIntersections();
+    // The loading row of a menu needs an observer.
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const user = userEvent.setup();
     const onInputChange = vi.fn();
     const { rerender } = render(
@@ -428,7 +418,6 @@ describe('CommandPalette', () => {
     );
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Paris']);
     expect(document.querySelector('.ui-menu__load-more')).toBeNull();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMMAND-PALETTE-2.6 starts each uncontrolled opening from defaultInputValue', async () => {

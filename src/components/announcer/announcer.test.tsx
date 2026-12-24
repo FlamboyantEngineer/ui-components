@@ -1,9 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Button } from '../button/button.js';
 import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
 
@@ -34,10 +34,6 @@ function Remover() {
     </Button>
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const page = (text: string) => (
   <Announcer data-scope="page">
@@ -204,7 +200,6 @@ describe('Announcer', () => {
       rerender(page('Some text'));
     });
     expect(counts.drawn).toMatchObject({ Announcer: 1 });
-    expect(counts.drawn.AnnouncerRegions).toBeUndefined();
-    expect(counts.drawn.VisuallyHidden).toBeUndefined();
+    expectNotDrawn(counts, 'AnnouncerRegions', 'VisuallyHidden');
   });
 });

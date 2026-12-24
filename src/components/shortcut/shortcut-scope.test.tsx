@@ -1,10 +1,9 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -37,10 +36,6 @@ function press(init: KeyboardEventInit, target: EventTarget = document.body) {
   });
   return event;
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function showJobs(props: Pick<CollectionSelectionProps, 'selectionMode'> = {}) {
   const ran = vi.fn();
@@ -502,26 +497,12 @@ describe('ShortcutScope and useShortcut', () => {
         </button>
       );
     }
-    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
-    const markup = renderToString(<Save />);
-    expect(markup).toContain('aria-keyshortcuts="Control+S"');
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = markup;
-    const hydrateErrors: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, <Save />, {
-        onRecoverableError: (error) => hydrateErrors.push(error),
-      });
-    });
-    expect(hydrateErrors).toEqual([]);
+    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<Save />);
+    expect(serverHtml).toContain('aria-keyshortcuts="Control+S"');
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
       'aria-keyshortcuts',
       'Meta+S',
     );
-    act(() => app?.unmount());
-    host.remove();
-    vi.unstubAllGlobals();
   });
 });

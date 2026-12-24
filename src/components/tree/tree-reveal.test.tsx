@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { isElement } from '../../utils/is-element.js';
 import { Tree, type TreeHandle, type TreeProps } from './tree.js';
 import { useTreeHandle } from './tree-reveal.js';
@@ -26,16 +26,10 @@ const nodes: Node[] = [
   { id: '2', name: 'Text two' },
 ];
 
-const scrollIntoView = vi.fn();
-const original = Element.prototype.scrollIntoView;
+let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  scrollIntoView.mockClear();
-  Element.prototype.scrollIntoView = scrollIntoView;
-});
-
-afterEach(() => {
-  Element.prototype.scrollIntoView = original;
+  scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
 function renderTree(props: Partial<TreeProps<Node>> = {}) {

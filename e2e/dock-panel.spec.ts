@@ -1,11 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
+import { boxOf } from './rects.js';
 
 function inspector(page: Page) {
   return page.getByRole('region', { name: 'Inspector', exact: true });
@@ -18,7 +13,7 @@ function frame(page: Page, name: string) {
 /** Scrolls the separator into view and presses its middle, holding the button. */
 async function press(page: Page, separator: Locator) {
   await separator.scrollIntoViewIfNeeded();
-  const rect = await box(separator);
+  const rect = await boxOf(separator);
   const x = rect.x + rect.width / 2;
   const y = rect.y + rect.height / 2;
   await page.mouse.move(x, y);
@@ -40,8 +35,8 @@ test.describe('Dock Panel lab', () => {
     const popover = page.locator('.ui-dock-panel-user-menu__popover');
     await expect(popover.getByRole('menu', { name: 'Account actions' })).toBeVisible();
     await expect(popover).not.toHaveAttribute('data-entering');
-    const anchor = await box(foot);
-    const surface = await box(popover);
+    const anchor = await boxOf(foot);
+    const surface = await boxOf(popover);
     expect(Math.abs(surface.width - anchor.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.x - anchor.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.y + surface.height - anchor.y)).toBeLessThanOrEqual(1);
@@ -61,8 +56,8 @@ test.describe('Dock Panel lab', () => {
     const dark = modes.getByRole('menuitemradio', { name: 'Dark appearance' });
     await dark.click();
     await expect(dark).toHaveAttribute('aria-checked', 'true');
-    const label = await box(modes.locator('.ui-dock-panel-user-appearance__label'));
-    const cell = await box(dark);
+    const label = await boxOf(modes.locator('.ui-dock-panel-user-appearance__label'));
+    const cell = await boxOf(dark);
     expect(cell.x).toBeGreaterThan(label.x + label.width);
     expect(cell).toMatchObject({ width: 28, height: 28 });
     await page.keyboard.press('Escape');
@@ -112,15 +107,15 @@ test.describe('Dock Panel lab', () => {
     await expect(popover.getByRole('menu', { name: 'Account actions' })).toBeVisible();
     await expect(popover).not.toHaveAttribute('data-entering');
     await expect(popover).toHaveAttribute('data-placement', 'top');
-    const panel = await box(demo.locator('.ui-dock-panel'));
-    const surface = await box(popover);
+    const panel = await boxOf(demo.locator('.ui-dock-panel'));
+    const surface = await boxOf(popover);
     expect(surface.y).toBeGreaterThanOrEqual(panel.y - 1);
     expect(surface.y + surface.height).toBeLessThanOrEqual(panel.y + panel.height + 1);
     const overflow = await popover.evaluate((node) => node.scrollHeight - node.clientHeight);
     expect(overflow).toBeGreaterThan(0);
     // It takes all the room between the panel's top and its foot, on a page scrolled this far.
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    const foot = await box(demo.locator('.ui-dock-panel__user'));
+    const foot = await boxOf(demo.locator('.ui-dock-panel__user'));
     expect(Math.abs(surface.y - panel.y)).toBeLessThanOrEqual(2);
     expect(Math.abs(surface.y + surface.height - foot.y)).toBeLessThanOrEqual(2);
   });
@@ -158,8 +153,8 @@ test.describe('Dock Panel lab', () => {
       const strip = panel.locator('.ui-dock-panel__strip');
       const toggle = panel.getByRole('button', { name: /^Collapse/ });
       // The toggle sits beside the strip, outside it, on the same row.
-      const stripBox = await box(strip);
-      const toggleBox = await box(toggle);
+      const stripBox = await boxOf(strip);
+      const toggleBox = await boxOf(toggle);
       expect(toggleBox.x).toBeGreaterThanOrEqual(stripBox.x + stripBox.width - 1);
       expect(
         Math.abs(toggleBox.y + toggleBox.height / 2 - (stripBox.y + stripBox.height / 2)),
@@ -174,12 +169,12 @@ test.describe('Dock Panel lab', () => {
       const collapsed = matrixCell(page, `position=${position} state=collapsed`);
       const rail = collapsed.locator('.ui-dock-panel');
       await expect(rail).toHaveCSS('flex-direction', 'column');
-      const railBox = await box(rail);
+      const railBox = await boxOf(rail);
       expect(Math.round(position === 'bottom' ? railBox.height : railBox.width)).toBe(40);
       const expand = rail.getByRole('button', { name: /^Expand/ });
       const launcher = rail.getByRole('button', { name: /^Outline/ });
-      const expandBox = await box(expand);
-      const launcherBox = await box(launcher);
+      const expandBox = await boxOf(expand);
+      const launcherBox = await boxOf(launcher);
       if (position === 'bottom') {
         expect(expandBox.x + expandBox.width).toBeLessThanOrEqual(launcherBox.x + 1);
         await expect(launcher).toHaveCSS('writing-mode', 'horizontal-tb');
@@ -187,8 +182,8 @@ test.describe('Dock Panel lab', () => {
         expect(expandBox.y + expandBox.height).toBeLessThanOrEqual(launcherBox.y + 1);
         await expect(launcher).toHaveCSS('writing-mode', 'vertical-rl');
         // Read bottom to top: the icon sits below the label, upright.
-        const icon = await box(launcher.locator('.ui-dock-panel__launcher-icon'));
-        const label = await box(launcher.locator('.ui-dock-panel__launcher-label'));
+        const icon = await boxOf(launcher.locator('.ui-dock-panel__launcher-icon'));
+        const label = await boxOf(launcher.locator('.ui-dock-panel__launcher-label'));
         expect(icon.y).toBeGreaterThan(label.y);
         await expect(launcher.locator('.ui-dock-panel__launcher-icon')).toHaveCSS(
           'writing-mode',
@@ -308,8 +303,8 @@ test.describe('Dock Panel lab', () => {
     // The selected tab shows clear of both fades.
     await expect
       .poll(async () => {
-        const tab = await box(selected);
-        const strip = await box(list);
+        const tab = await boxOf(selected);
+        const strip = await boxOf(list);
         return tab.x >= strip.x + 26 - 1 && tab.x + tab.width <= strip.x + strip.width - 26 + 1;
       })
       .toBe(true);
@@ -342,8 +337,8 @@ test.describe('Dock Panel lab', () => {
     await expect(panel.locator('.ui-dock-panel__fade')).toHaveCount(0);
     await expect
       .poll(async () => {
-        const tab = await box(selected);
-        const strip = await box(list);
+        const tab = await boxOf(selected);
+        const strip = await boxOf(list);
         return tab.x >= strip.x - 1 && tab.x + tab.width <= strip.x + strip.width + 1;
       })
       .toBe(true);
@@ -366,8 +361,8 @@ test.describe('Dock Panel lab', () => {
     // The strip glides to the tab (scroll-behavior: smooth), so the place is read once it settles.
     await expect
       .poll(async () => {
-        const tab = await box(selected);
-        const strip = await box(list);
+        const tab = await boxOf(selected);
+        const strip = await boxOf(list);
         return tab.x >= strip.x + 25 && tab.x + tab.width <= strip.x + strip.width - 25;
       })
       .toBe(true);
@@ -381,7 +376,7 @@ test.describe('Dock Panel lab', () => {
     const panel = inspector(page);
     const main = frame(page, 'workspace').locator(':scope > div').first();
     const separator = panel.getByRole('separator', { name: 'Resize Inspector' });
-    const before = await box(panel);
+    const before = await boxOf(panel);
     await page.evaluate(() => {
       // Firefox keeps an own `setItem` on the storage as an item, so the prototype counts writes.
       const writes: string[] = [];
@@ -407,9 +402,9 @@ test.describe('Dock Panel lab', () => {
     await expect(panel).toHaveAttribute('data-resizing', 'true');
     await page.mouse.up();
     await expect(panel).not.toHaveAttribute('data-resizing');
-    const after = await box(panel);
+    const after = await boxOf(panel);
     expect(Math.round(after.width - before.width)).toBe(40);
-    expect((await box(main)).width).toBeGreaterThan(0);
+    expect((await boxOf(main)).width).toBeGreaterThan(0);
     const writes = await page.evaluate(() => window.writes ?? []);
     expect(writes.filter((key) => key.endsWith(':size'))).toHaveLength(1);
     await expect(page.locator('[data-lab-output="workspace"]')).toHaveText(
@@ -434,9 +429,9 @@ test.describe('Dock Panel lab', () => {
       const toward = rtl ? 1 : -1;
       await page.mouse.move(x + toward * 5, y);
       await expect(panel).toHaveAttribute('data-expanded', 'true');
-      await expect.poll(async () => Math.round((await box(panel)).width)).toBe(245);
+      await expect.poll(async () => Math.round((await boxOf(panel)).width)).toBe(245);
       await page.mouse.move(x + toward * 65, y, { steps: 4 });
-      await expect.poll(async () => Math.round((await box(panel)).width)).toBe(305);
+      await expect.poll(async () => Math.round((await boxOf(panel)).width)).toBe(305);
       await page.mouse.up();
       const output = page.locator(`[data-lab-output="${rtl ? 'drag-rtl' : 'drag'}"]`);
       await expect(output).toHaveText('ended at 305px');
@@ -452,7 +447,7 @@ test.describe('Dock Panel lab', () => {
     await lab.open('dock-panel');
     const panel = page.getByRole('region', { name: 'Navigator', exact: true });
     const separator = panel.getByRole('separator');
-    const before = Math.round((await box(panel)).width);
+    const before = Math.round((await boxOf(panel)).width);
     await separator.evaluate((node) => {
       node.addEventListener('pointerdown', (event) => {
         if (event instanceof PointerEvent) window.pressedPointer = event.pointerId;
@@ -460,7 +455,7 @@ test.describe('Dock Panel lab', () => {
     });
     const { x, y } = await press(page, separator);
     await page.mouse.move(x + 50, y, { steps: 3 });
-    await expect.poll(async () => Math.round((await box(panel)).width)).toBe(before + 50);
+    await expect.poll(async () => Math.round((await boxOf(panel)).width)).toBe(before + 50);
     // The browser cancels the gesture, as when a touch turns into a page scroll.
     await separator.evaluate((node) => {
       const pointerId = window.pressedPointer;
@@ -469,7 +464,7 @@ test.describe('Dock Panel lab', () => {
       );
     });
     await expect(panel).not.toHaveAttribute('data-resizing');
-    await expect.poll(async () => Math.round((await box(panel)).width)).toBe(before);
+    await expect.poll(async () => Math.round((await boxOf(panel)).width)).toBe(before);
     await page.mouse.up();
     await expect(page.locator('[data-lab-output="controlled-ends"]')).toHaveText(
       '0 ends, 1 cancels',
@@ -516,7 +511,7 @@ test.describe('Dock Panel lab', () => {
     await page.keyboard.press('ArrowLeft');
     await page.reload();
     await expect(inspector(page).getByRole('tab', { selected: true })).toContainText('People');
-    expect(Math.round((await box(inspector(page))).width)).toBe(330);
+    expect(Math.round((await boxOf(inspector(page))).width)).toBe(330);
   });
 
   test('UIC-DOCK-PANEL-2.4 follows launcher order after reordering and removing a pane', async ({
@@ -640,11 +635,11 @@ test.describe('Dock Panel lab', () => {
     const panel = page.getByRole('region', { name: 'Tasks', exact: true });
     const button = page.getByRole('button', { name: 'New task' });
     await expect(button).toBeVisible();
-    const rect = await box(panel);
-    const end = await box(button);
+    const rect = await boxOf(panel);
+    const end = await boxOf(button);
     expect(end.y + end.height).toBeLessThanOrEqual(rect.y + rect.height);
-    const workspace = await box(frame(page, 'workspace'));
-    expect(Math.round((await box(inspector(page))).height)).toBe(Math.round(workspace.height));
+    const workspace = await boxOf(frame(page, 'workspace'));
+    expect(Math.round((await boxOf(inspector(page))).height)).toBe(Math.round(workspace.height));
   });
 });
 
@@ -659,8 +654,8 @@ test('UIC-DOCK-PANEL-1.6 UIC-DOCK-PANEL-2.6 reveals panes from the rail footer a
   const reveal = demo.getByRole('button', { name: 'Reveal links' });
   await expect(panel).toHaveAttribute('data-overlay', 'true');
   await footer.scrollIntoViewIfNeeded();
-  const railBox = await box(panel);
-  const footerBox = await box(footer);
+  const railBox = await boxOf(panel);
+  const footerBox = await boxOf(footer);
   expect(railBox.y + railBox.height - footerBox.y - footerBox.height).toBeLessThan(8);
   await footer.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Tips' })).toBeVisible();

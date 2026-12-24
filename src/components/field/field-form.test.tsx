@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { elementOf } from '../../../test/elements.js';
+import { elementOf, fieldOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
@@ -72,10 +72,6 @@ function resetForm(id: string) {
   fireEvent.reset(form);
 }
 
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
-
 const settle = () =>
   act(
     () =>
@@ -118,7 +114,7 @@ describe('Field in a form', () => {
         <button type="button">After</button>
       </>,
     );
-    const field = root(container);
+    const field = fieldOf(container);
     expect(field).not.toHaveAttribute('data-focused');
     expect(field).not.toHaveAttribute('data-touched');
     expect(field).not.toHaveAttribute('data-filled');
@@ -144,7 +140,7 @@ describe('Field in a form', () => {
     );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     expect(input).not.toHaveAttribute('aria-invalid');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     await user.click(input);
     await user.tab();
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -187,14 +183,14 @@ describe('Field in a form', () => {
         />
       </form>,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Fruit' });
     const invalid = new Event('invalid', { cancelable: true });
     act(() => {
       input.dispatchEvent(invalid);
     });
     expect(invalid.defaultPrevented).toBe(false);
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
   });
 
   it('UIC-FIELD-3.10 leaves an invalid event of a field nested in it to that field', () => {

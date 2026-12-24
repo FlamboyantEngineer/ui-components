@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { CodeEditor } from './code-editor.js';
 import type { CodeSyntax } from './code-languages.js';
@@ -60,8 +60,6 @@ async function changedLines(container: HTMLElement, act: () => Promise<void>) {
 }
 
 describe('highlighted copy', () => {
-  afterEach(() => vi.useRealTimers());
-
   it('UIC-CODE-EDITOR-1.2 UIC-CODE-EDITOR-1.10 draws each line in its own block ending in its line break, inside the block of its chunk', () => {
     const { container } = render(
       <CodeEditor variant="surface" aria-label="Source" value={'a\n\nb\n'} />,

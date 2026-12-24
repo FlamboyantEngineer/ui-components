@@ -1,21 +1,19 @@
 import type { Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labDemo, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
+const test = labTest('context-menu');
+
 const box = async (page: Page, selector: string) => {
-  const rect = await page.locator(selector).boundingBox();
-  if (!rect) throw new Error(`${selector} not rendered`);
+  const rect = await boxOf(page.locator(selector));
   return rect;
 };
 
 test.describe('Context Menu lab coverage', () => {
   test('UIC-CONTEXT-MENU-1.1 UIC-CONTEXT-MENU-1.2 opens inside text controls only with opensInsideText', async ({
     page,
-    lab,
   }) => {
-    await lab.open('context-menu');
-    const area = demo(page, 'inside-text');
+    const area = labDemo(page, 'inside-text');
     const menu = page.getByRole('menu', { name: 'Note menu' });
     await area.getByRole('textbox', { name: 'Title' }).click({ button: 'right' });
     await expect(menu).toHaveCount(0);
@@ -40,16 +38,14 @@ test.describe('Context Menu lab coverage', () => {
 
   test('UIC-CONTEXT-MENU-1.2 places a keyboard-opened menu against its target at the given placement', async ({
     page,
-    lab,
   }) => {
-    await lab.open('context-menu');
-    const target = demo(page, 'placed').locator('[data-lab-target="placed"]');
+    const target = labDemo(page, 'placed').locator('[data-lab-target="placed"]');
     await target.focus();
     await page.keyboard.press('Shift+F10');
     const menu = page.getByRole('menu', { name: 'Crate menu' });
     await expect(menu).toBeVisible();
     const anchor = await box(page, '[data-lab-target="placed"]');
-    const popover = requireDefined(await menu.boundingBox());
+    const popover = await boxOf(menu);
     expect(popover.y + popover.height).toBeLessThanOrEqual(anchor.y + 1);
     expect(Math.abs(popover.x + popover.width - (anchor.x + anchor.width))).toBeLessThan(2);
   });
@@ -58,8 +54,7 @@ test.describe('Context Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('context-menu');
-    const owner = demo(page, 'scroll-owner');
+    const owner = labDemo(page, 'scroll-owner');
     await owner.getByRole('button', { name: 'Open at the row' }).click();
     await expect(page.getByRole('menu', { name: 'Row menu' })).toBeVisible();
     await expect(owner.locator('[data-lab-output="scroll-owner"]')).toHaveText('Open: true');
@@ -69,7 +64,7 @@ test.describe('Context Menu lab coverage', () => {
     await expect(page.getByRole('menu', { name: 'Row menu' })).toHaveCount(0);
     await expect(owner.locator('[data-lab-output="scroll-owner"]')).toHaveText('Open: false');
 
-    const external = demo(page, 'external-controller');
+    const external = labDemo(page, 'external-controller');
     const readout = external.locator('[data-lab-output="external-controller"]');
     await expect(readout).toHaveText('isOpen: false; anchor: none');
     await external.getByRole('button', { name: 'Open, move and close' }).click();

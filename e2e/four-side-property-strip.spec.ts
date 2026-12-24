@@ -1,12 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
 import { viewportBox, viewportBoxes } from './rects.js';
+
+const test = labTest('four-side-property-strip');
 
 test.describe('Four Side Property Strip lab', () => {
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 lays the four sides out on one line in order', async ({
     page,
-    lab,
   }) => {
-    await lab.open('four-side-property-strip');
     const cell = matrixCell(page, 'state=unit layout=responsive');
     const sides = cell.locator('.ui-four-side-property-strip__side');
     await expect(sides).toHaveCount(4);
@@ -26,7 +26,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     const filtered = page.locator('[data-lab-filtered]');
     const strip = filtered.locator('.ui-four-side-property-strip');
     await expect(strip).toBeVisible();
@@ -41,7 +40,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     const pairs = matrixCell(page, 'link=pairs start=none');
     const side = (area: typeof pairs, prefix: string, name: string) =>
       area.getByRole('textbox', { name: `Padding ${prefix} ${name}` });
@@ -92,11 +90,7 @@ test.describe('Four Side Property Strip lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 keeps one link state across modes', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('four-side-property-strip');
+  test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 keeps one link state across modes', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="switching"]');
     const output = demo.locator('[data-lab-output="linked"]');
     await expect(output).toHaveText('Linked pairs: horizontal');
@@ -122,7 +116,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     const xOf = (direction: string, name: string) =>
       page
         .getByRole('textbox', { name: `Inset ${direction} ${name}` })
@@ -138,7 +131,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     const check = async (cell: string, label: string, groups: string[][]) => {
       const area = matrixCell(page, cell);
       const brackets = area.locator('.ui-four-side-property-strip__bracket');
@@ -220,9 +212,7 @@ test.describe('Four Side Property Strip lab', () => {
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 keeps the unit level with the inputs, link brackets or not', async ({
     page,
-    lab,
   }) => {
-    await lab.open('four-side-property-strip');
     {
       const rows = page.locator(
         '.ui-four-side-property-strip > .ui-property-row__control:has(> .ui-property-row__unit)',
@@ -259,7 +249,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     for (const align of ['default', 'start', 'center', 'end']) {
       for (const shape of ['physical pairs', 'logical all', 'right to left', 'narrow']) {
         const cell = matrixCell(page, `align=${align} shape=${shape}`);
@@ -311,7 +300,6 @@ test.describe('Four Side Property Strip lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('four-side-property-strip');
     for (const shape of ['one side', 'two sides', 'linked all', 'narrow', 'right to left']) {
       const strip = matrixCell(page, `shape=${shape}`).locator('.ui-four-side-property-strip');
       const geometry = await strip.evaluate((row) => {
@@ -361,9 +349,7 @@ test.describe('Four Side Property Strip lab', () => {
 
 test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 reports linked edits to the page that owns the values', async ({
   page,
-  lab,
 }) => {
-  await lab.open('four-side-property-strip');
   const pairs = page.locator('[data-lab-owned-strip="pairs"]');
   const pairSides = pairs.locator('[data-lab-output="sides pairs"]');
   await pairs.getByRole('textbox', { name: 'Border pairs top' }).fill('6');
@@ -397,7 +383,6 @@ test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.2 UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 shows th
   page,
   lab,
 }) => {
-  await lab.open('four-side-property-strip');
   const demo = page.locator('[data-lab-described-strip]');
   await expect(demo.getByText('Space between the frame and its content.')).toBeVisible();
   // Values of four characters show whole, and the unit stays beside them inside the panel.

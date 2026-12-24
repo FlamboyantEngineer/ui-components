@@ -1,11 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { ResizeObserverStub } from '../../../test/observers.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { recordResizes } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   StateMachineSequence,
@@ -274,13 +273,11 @@ describe('StateMachineSequence sequence interactions', () => {
         aria-label="Server sequence"
       />
     );
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(machine);
-    document.body.append(host);
-    const before = getStatePosition('Blue', host).getAttribute('style');
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, machine);
+    let before: string | null = null;
+    const { host } = await hydrateServerHtml(machine, {
+      onServer: (host) => {
+        before = getStatePosition('Blue', host).getAttribute('style');
+      },
     });
     expect(getStatePosition('Blue', host)).toHaveAttribute('style', before);
     render(
@@ -293,8 +290,6 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(screen.getByRole('group', { name: 'Other sequence' })).not.toBe(
       screen.getByRole('group', { name: 'Server sequence' }),
     );
-    await act(async () => root?.unmount());
-    host.remove();
   });
 });
 
@@ -318,50 +313,37 @@ it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
 );
 
 it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases observations on unmount', () => {
-  const observers: { callback: ResizeObserverCallback; disconnect: ReturnType<typeof vi.fn> }[] =
-    [];
-  class Observer {
-    disconnect = vi.fn();
-    observe = vi.fn();
-    unobserve = vi.fn();
-    constructor(callback: ResizeObserverCallback) {
-      observers.push({ callback, disconnect: this.disconnect });
-    }
-  }
-  vi.stubGlobal('ResizeObserver', Observer);
-  try {
-    const { container, unmount } = render(
-      <StateMachineSequence states={states} transitions={transitions} />,
-    );
-    const viewport = requireDefined(
-      container.querySelector<HTMLElement>('.ui-state-machine-view__viewport'),
-    );
-    Object.defineProperty(viewport, 'clientWidth', { value: 1216, configurable: true });
-    const label = screen.getByRole('button', { name: 'Advance' });
-    vi.spyOn(label, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      left: 0,
-      right: 500,
-      top: 0,
-      bottom: 70,
-      width: 500,
-      height: 70,
-      toJSON: () => ({}),
-    });
-    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
-    expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
-    const content = requireDefined(
-      container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
-    );
-    expect(content.style.getPropertyValue('--ui-sequence-lane-pitch')).toBe('74px');
-    unmount();
-    expect(observers.length).toBeGreaterThan(0);
-    expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
-    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
-  } finally {
-    vi.unstubAllGlobals();
-  }
+  const { observers } = recordResizes();
+
+  const { container, unmount } = render(
+    <StateMachineSequence states={states} transitions={transitions} />,
+  );
+  const viewport = requireDefined(
+    container.querySelector<HTMLElement>('.ui-state-machine-view__viewport'),
+  );
+  Object.defineProperty(viewport, 'clientWidth', { value: 1216, configurable: true });
+  const label = screen.getByRole('button', { name: 'Advance' });
+  vi.spyOn(label, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    right: 500,
+    top: 0,
+    bottom: 70,
+    width: 500,
+    height: 70,
+    toJSON: () => ({}),
+  });
+  act(() => observers.forEach((observer) => observer.callback([], observer)));
+  expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
+  const content = requireDefined(
+    container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
+  );
+  expect(content.style.getPropertyValue('--ui-sequence-lane-pitch')).toBe('74px');
+  unmount();
+  expect(observers.length).toBeGreaterThan(0);
+  expect(observers.every(({ disconnects }) => disconnects === 1)).toBe(true);
+  act(() => observers.forEach((observer) => observer.callback([], observer)));
 });
 
 it('UIC-STATE-MACHINE-VIEW-4.5 measures again when the content changes, not on every render', () => {

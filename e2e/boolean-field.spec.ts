@@ -1,16 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, variant: string, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `variant=${variant} state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Boolean Field lab', () => {
@@ -57,21 +49,23 @@ test.describe('Boolean Field lab', () => {
     lab,
   }) => {
     await lab.open('boolean-field');
-    const checkbox = field(page, 'unset-checkbox').getByRole('checkbox');
+    const checkbox = labField(page, 'unset-checkbox').getByRole('checkbox');
     await checkbox.focus();
     await page.keyboard.press('Space');
-    await expect(output(page, 'Value')).toHaveText('true');
+    await expect(labOutput(page, 'Value')).toHaveText('true');
     await page.keyboard.press('Space');
-    await expect(output(page, 'Value')).toHaveText('false');
+    await expect(labOutput(page, 'Value')).toHaveText('false');
     await page.keyboard.press('Space');
-    await expect(output(page, 'Value')).toHaveText('unset');
-    await expect(field(page, 'unset-switch').locator('.ui-switch__label')).toHaveText('Inherited');
-    const segmented = field(page, 'unset-segmented');
+    await expect(labOutput(page, 'Value')).toHaveText('unset');
+    await expect(labField(page, 'unset-switch').locator('.ui-switch__label')).toHaveText(
+      'Inherited',
+    );
+    const segmented = labField(page, 'unset-segmented');
     await segmented.getByRole('radio', { name: 'False' }).click();
-    await expect(output(page, 'Value')).toHaveText('false');
+    await expect(labOutput(page, 'Value')).toHaveText('false');
     await segmented.getByRole('radio', { name: 'Inherited' }).click();
-    await expect(output(page, 'Value')).toHaveText('unset');
-    await expect(field(page, 'captioned').locator('.ui-switch__label')).toHaveText('No');
+    await expect(labOutput(page, 'Value')).toHaveText('unset');
+    await expect(labField(page, 'captioned').locator('.ui-switch__label')).toHaveText('No');
   });
 
   test('UIC-BOOLEAN-FIELD-2.3 refuses presses while read-only, undoes and restores', async ({
@@ -84,7 +78,7 @@ test.describe('Boolean Field lab', () => {
     await locked.click({ force: true });
     await expect(locked).toBeChecked();
 
-    const dirty = field(page, 'dirty');
+    const dirty = labField(page, 'dirty');
     const checkbox = dirty.getByRole('checkbox', { name: 'Ripe' });
     await dirty.locator('.ui-checkbox__box').click();
     await expect(dirty).toHaveAttribute('data-dirty', 'true');
@@ -93,17 +87,19 @@ test.describe('Boolean Field lab', () => {
     await page.keyboard.press('ControlOrMeta+Shift+z');
     await expect(checkbox).toBeChecked();
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Saved')).toHaveText('true');
+    await expect(labOutput(page, 'Saved')).toHaveText('true');
     await expect(dirty).not.toHaveAttribute('data-dirty');
   });
 
-  test('UIC-BOOLEAN-FIELD-1.4 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-BOOLEAN-FIELD-1.4 fills a switch that is on with the accent color in the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('boolean-field', { theme: 'dark' });
     await expect(cell(page, 'switch', 'resting').locator('.ui-switch__track')).toHaveCSS(
       'background-color',
       'rgb(31, 111, 235)',
     );
-    await lab.expectAccessible();
   });
   test('UIC-BOOLEAN-FIELD-3.1 UIC-BOOLEAN-FIELD-3.4 picks from the dropdown with the keyboard', async ({
     page,
@@ -130,13 +126,13 @@ test.describe('Boolean Field lab', () => {
       cell(page, 'dropdown', 'read-only').locator('.ui-select-field__trigger'),
     ).toHaveCSS('border-top-style', 'dashed');
 
-    await field(page, 'unset-dropdown').getByRole('button').first().click();
+    await labField(page, 'unset-dropdown').getByRole('button').first().click();
     await expect(listbox.getByRole('option')).toHaveText(['Inherited', 'True', 'False']);
     await listbox.getByRole('option', { name: 'True' }).click();
-    await expect(output(page, 'Value')).toHaveText('true');
-    await expect(field(page, 'dropdown-labels').getByRole('button').first()).toHaveAccessibleName(
-      'Express Delivery',
-    );
+    await expect(labOutput(page, 'Value')).toHaveText('true');
+    await expect(
+      labField(page, 'dropdown-labels').getByRole('button').first(),
+    ).toHaveAccessibleName('Express Delivery');
   });
 
   test('UIC-BOOLEAN-FIELD-3.2 UIC-BOOLEAN-FIELD-3.3 presses the toggle button at a fixed width', async ({
@@ -144,7 +140,7 @@ test.describe('Boolean Field lab', () => {
     lab,
   }) => {
     await lab.open('boolean-field');
-    const toggle = field(page, 'toggle-labels').locator('.ui-boolean-field__toggle-button');
+    const toggle = labField(page, 'toggle-labels').locator('.ui-boolean-field__toggle-button');
     await expect(toggle).toHaveAccessibleName('Off Night mode');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(toggle).toHaveText('Off');
@@ -162,10 +158,10 @@ test.describe('Boolean Field lab', () => {
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
-    const cycling = field(page, 'unset-toggle-button').getByRole('button').first();
+    const cycling = labField(page, 'unset-toggle-button').getByRole('button').first();
     await expect(cycling).toHaveText('Inherited');
     await cycling.click();
-    await expect(output(page, 'Value')).toHaveText('true');
+    await expect(labOutput(page, 'Value')).toHaveText('true');
     const locked = cell(page, 'toggle-button', 'read-only').getByRole('button', {
       name: 'True Ripe',
     });
@@ -181,7 +177,7 @@ test.describe('Boolean Field lab', () => {
     lab,
   }) => {
     await lab.open('boolean-field');
-    const dirty = field(page, 'dirty-toggle');
+    const dirty = labField(page, 'dirty-toggle');
     const toggle = dirty.locator('.ui-boolean-field__toggle-button');
     await expect(toggle).toHaveAccessibleName('Stale Fresh');
     await toggle.click();
@@ -192,7 +188,7 @@ test.describe('Boolean Field lab', () => {
     await page.keyboard.press('ControlOrMeta+Shift+z');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Saved fresh')).toHaveText('true');
+    await expect(labOutput(page, 'Saved fresh')).toHaveText('true');
     await expect(dirty).not.toHaveAttribute('data-dirty');
     await lab.expectAccessible();
   });
@@ -203,7 +199,7 @@ test.describe('Boolean Field lab', () => {
   }) => {
     await lab.open('boolean-field', { theme: 'dark' });
     await expect(
-      field(page, 'toggle-labels').locator('.ui-boolean-field__toggle-button'),
+      labField(page, 'toggle-labels').locator('.ui-boolean-field__toggle-button'),
     ).toHaveCSS('border-top-style', 'solid');
     await cell(page, 'dropdown', 'resting').getByRole('button', { name: 'True Ripe' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
@@ -217,10 +213,10 @@ test.describe('Boolean Field lab', () => {
     await lab.open('boolean-field');
     const form = page.locator('[data-lab-form]');
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Submitted')).toHaveText('ripe=false fresh=false');
-    await field(page, 'dirty').locator('.ui-checkbox__box').click();
+    await expect(labOutput(page, 'Submitted')).toHaveText('ripe=false fresh=false');
+    await labField(page, 'dirty').locator('.ui-checkbox__box').click();
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Submitted')).toHaveText('ripe=true fresh=false');
+    await expect(labOutput(page, 'Submitted')).toHaveText('ripe=true fresh=false');
   });
 
   test('UIC-BOOLEAN-FIELD-1.1 starts a two-state control false and a choice unset, required either way', async ({
@@ -242,7 +238,7 @@ test.describe('Boolean Field lab', () => {
       'data-value',
       'unset',
     );
-    const consent = field(page, 'required-consent');
+    const consent = labField(page, 'required-consent');
     const box = consent.getByRole('checkbox', { name: 'Accept the terms' });
     await expect(box).not.toBeChecked();
     await expect(box).not.toBeChecked({ indeterminate: true });
@@ -253,7 +249,7 @@ test.describe('Boolean Field lab', () => {
     await expect(box).not.toBeChecked();
     await expect(box).not.toBeChecked({ indeterminate: true });
     await expect(consent).toHaveAttribute('data-validation', 'invalid');
-    const choice = field(page, 'required-choice');
+    const choice = labField(page, 'required-choice');
     await expect(choice.getByRole('radio', { checked: true })).toHaveCount(0);
     await choice.getByText('Keep private').click();
     await expect(choice).toHaveAttribute('data-validation', 'valid');

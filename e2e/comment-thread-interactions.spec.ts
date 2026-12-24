@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('comment-thread');
 
 test.describe('Comment Thread interactions', () => {
-  test('UIC-COMMENT-THREAD-2.3 keeps edits made while a save is pending', async ({ page, lab }) => {
-    await lab.open('comment-thread');
+  test('UIC-COMMENT-THREAD-2.3 keeps edits made while a save is pending', async ({ page }) => {
     const thread = page.locator('[data-lab-thread="mutations"]');
     await thread.getByRole('button', { name: 'Comment actions' }).click();
     await page.getByRole('menuitem', { name: 'Edit' }).click();
@@ -28,9 +29,7 @@ test.describe('Comment Thread interactions', () => {
 
   test('UIC-COMMENT-THREAD-2.4 disables a pending immediate deletion and offers a retry after failure', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const thread = page.locator('[data-lab-thread="mutations"]');
     const menu = thread.getByRole('button', { name: 'Comment actions' });
     const remove = page.getByRole('menuitem', { name: 'Delete' });
@@ -51,9 +50,7 @@ test.describe('Comment Thread interactions', () => {
 
   test('UIC-COMMENT-THREAD-1.5 keeps an active edit visible when a new reply pushes it past the limit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     await page.getByRole('switch', { name: 'Show only the latest two replies' }).press('Space');
     const thread = page.locator('[data-lab-thread="live"]');
     const own = thread.getByRole('article', { name: 'Maria Santos' }).first();
@@ -71,9 +68,7 @@ test.describe('Comment Thread interactions', () => {
 
   test('UIC-COMMENT-THREAD-1.15 routes actions with the same key to the comment or thread', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const thread = page.locator('[data-lab-thread="menu"]');
     const menu = thread.getByRole('button', { name: 'More actions' });
     const copyComment = page.getByRole('menuitem', { name: 'Copy comment link' });
@@ -92,9 +87,7 @@ test.describe('Comment Thread interactions', () => {
 
   test('UIC-COMMENT-THREAD-1.19 UIC-COMMENT-THREAD-2.3 opens a collapsed editor from the header and returns focus on cancel', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const thread = page.locator('[data-lab-thread="menu"]');
     await thread.getByText('Delivery details').click();
     await expect(thread.getByText('Refrigerate on arrival.')).toBeVisible();
@@ -111,9 +104,7 @@ test.describe('Comment Thread interactions', () => {
 
   test('UIC-COMMENT-THREAD-1.18 UIC-COMMENT-THREAD-3.1 loads the selected thread’s mention editor on focus', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const demo = page.locator('[data-lab-demo="collapsible"]');
     const thread = demo.locator('[data-lab-thread="collapsible-labels"]');
     await demo.getByRole('button', { name: 'Marker 2' }).click();

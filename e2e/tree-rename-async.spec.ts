@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tree');
 
 test('UIC-TREE-7.3 preserves rejected inline names, does not resend them on blur and retries them', async ({
   page,
-  lab,
 }) => {
-  await lab.open('tree');
   const tree = page.getByRole('treegrid', { name: 'Async rename tasks' });
   await tree.getByRole('row', { name: 'Draft' }).click();
   await page.keyboard.press('F2');

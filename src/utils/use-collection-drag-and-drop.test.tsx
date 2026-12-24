@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Board } from '../components/board/board.js';
 import { ListView, ListViewItem } from '../components/list-row/list-view.js';
 import { Table } from '../components/table/table.js';
@@ -29,8 +29,6 @@ const list = (isReordering: boolean, rows = items) => (
 );
 
 describe('useCollectionDragAndDrop (UIC-LIST-ROW-3.5, UIC-TABLE-5.1, UIC-TREE-REORDER-1.1, UIC-BOARD-2.2)', () => {
-  afterEach(() => vi.restoreAllMocks());
-
   it('gives collections that do not reorder no drag state and no drag warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(

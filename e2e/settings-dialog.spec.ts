@@ -1,22 +1,17 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('settings-dialog');
 
 function view(page: Page, cell: string): Locator {
   return matrixCell(page, cell).locator('.ui-settings-view');
 }
 
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('The element has no box.');
-  return rect;
-}
-
 test.describe('Settings Dialog lab', () => {
   test('UIC-SETTINGS-DIALOG-1.3 UIC-SETTINGS-DIALOG-1.4 UIC-SETTINGS-DIALOG-2.2 UIC-SETTINGS-DIALOG-5.2 draws every state', async ({
     page,
-    lab,
   }) => {
-    await lab.open('settings-dialog');
     const states = { page: 'page', nested: 'page', custom: 'page', results: 'results' } as const;
     for (const [state, value] of Object.entries(states)) {
       await expect(view(page, `state=${state} width=wide`)).toHaveAttribute('data-state', value);
@@ -35,21 +30,19 @@ test.describe('Settings Dialog lab', () => {
     await expect(results.locator('mark')).toHaveText('motion');
   });
 
-  test('UIC-SETTINGS-DIALOG-5.1 puts the tree beside the page when wide', async ({ page, lab }) => {
-    await lab.open('settings-dialog');
+  test('UIC-SETTINGS-DIALOG-5.1 puts the tree beside the page when wide', async ({ page }) => {
     const wide = view(page, 'state=page width=wide');
-    const nav = await box(wide.locator('.ui-settings-view__nav'));
-    const pageArea = await box(wide.locator('.ui-settings-view__page'));
+    const nav = await boxOf(wide.locator('.ui-settings-view__nav'));
+    const pageArea = await boxOf(wide.locator('.ui-settings-view__page'));
     expect(nav.x + nav.width).toBeLessThanOrEqual(pageArea.x + 1);
     await expect(wide.getByRole('button', { name: 'Back' })).toBeHidden();
     const theme = wide.locator('[data-setting="theme"]');
-    const label = await box(theme.locator('.ui-property-row__label'));
-    const control = await box(theme.locator('.ui-property-row__control'));
+    const label = await boxOf(theme.locator('.ui-property-row__label'));
+    const control = await boxOf(theme.locator('.ui-property-row__control'));
     expect(control.x).toBeGreaterThan(label.x + label.width);
   });
 
-  test('UIC-SETTINGS-DIALOG-1.2 shows another section from its top', async ({ page, lab }) => {
-    await lab.open('settings-dialog');
+  test('UIC-SETTINGS-DIALOG-1.2 shows another section from its top', async ({ page }) => {
     const wide = view(page, 'state=page width=wide');
     // Long pages: the lab's own fit the view.
     await page.addStyleTag({ content: '.ui-settings-view__page-body { min-height: 1500px; }' });
@@ -62,8 +55,7 @@ test.describe('Settings Dialog lab', () => {
     await expect(area).toHaveJSProperty('scrollTop', 0);
   });
 
-  test('UIC-SETTINGS-DIALOG-5.1 shows one part at a time when narrow', async ({ page, lab }) => {
-    await lab.open('settings-dialog');
+  test('UIC-SETTINGS-DIALOG-5.1 shows one part at a time when narrow', async ({ page }) => {
     const narrow = view(page, 'state=page width=narrow');
     await expect(narrow.locator('.ui-settings-view__page')).toBeHidden();
     await narrow.getByRole('row', { name: 'Notifications' }).click();
@@ -78,9 +70,7 @@ test.describe('Settings Dialog lab', () => {
 
   test('UIC-SETTINGS-DIALOG-5.1 keeps the focus ring of a narrow page’s heading off its neighbours', async ({
     page,
-    lab,
   }) => {
-    await lab.open('settings-dialog');
     const narrow = view(page, 'state=page width=narrow');
     await narrow.getByRole('row', { name: 'Account' }).focus();
     await page.keyboard.press('Enter');
@@ -105,9 +95,7 @@ test.describe('Settings Dialog lab', () => {
 
   test('UIC-SETTINGS-DIALOG-1.2 UIC-SETTINGS-DIALOG-2.1 UIC-SETTINGS-DIALOG-4.1 opens, searches and applies at once', async ({
     page,
-    lab,
   }) => {
-    await lab.open('settings-dialog');
     const area = page.locator('[data-lab-case="dialog-immediate"]');
     await area.getByRole('button', { name: 'Open settings' }).click();
     const dialog = page.getByRole('dialog', { name: 'Settings' });
@@ -123,11 +111,7 @@ test.describe('Settings Dialog lab', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('UIC-SETTINGS-DIALOG-4.2 saves a draft, and asks before dropping one', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('settings-dialog');
+  test('UIC-SETTINGS-DIALOG-4.2 saves a draft, and asks before dropping one', async ({ page }) => {
     const area = page.locator('[data-lab-case="dialog-save"]');
     const output = area.locator('[data-lab-output="values-save"]');
     await area.getByRole('button', { name: 'Open settings (save mode)' }).click();

@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('announcer');
 
 test.describe('Announcer lab', () => {
   test('UIC-ANNOUNCER-1.1 UIC-ANNOUNCER-1.2 reads moves politely and a lost connection at once', async ({
     page,
     lab,
   }) => {
-    await lab.open('announcer');
     const demo = page.locator('[data-lab-demo="page"]');
     const regions = demo.locator('[data-lab-announcer="page"]');
     await expect(regions.getByRole('status')).toHaveAttribute('aria-live', 'polite');
@@ -23,8 +24,7 @@ test.describe('Announcer lab', () => {
     await lab.expectAccessible('[data-lab-demo="page"]');
   });
 
-  test('UIC-ANNOUNCER-1.1 keeps an inner announcer to its own panel', async ({ page, lab }) => {
-    await lab.open('announcer');
+  test('UIC-ANNOUNCER-1.1 keeps an inner announcer to its own panel', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="scoped"]');
     await demo.getByRole('button', { name: 'Move Pears up' }).click();
     await expect(demo.locator('[data-lab-announcer="inner"] .ui-announcer__polite')).toHaveText(

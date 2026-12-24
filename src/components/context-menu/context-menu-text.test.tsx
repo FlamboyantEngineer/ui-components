@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Menu, MenuItem } from '../menu/menu.js';
 import { ContextMenuTrigger } from './context-menu.js';
 
@@ -104,8 +104,4 @@ describe('ContextMenuTrigger and keys pressed in a text control', () => {
       expect(screen.getByRole('menu')).toBeInTheDocument();
     },
   );
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });

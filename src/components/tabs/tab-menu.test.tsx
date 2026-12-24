@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { DeleteGlyph, StarGlyph } from '../../core/glyphs.js';
 import type { Key, Orientation } from '../../core/props.js';
@@ -34,12 +34,6 @@ const menuItems = () =>
   within(screen.getByRole('menu'))
     .getAllByRole('menuitem')
     .map((item) => item.textContent);
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 // Menus driven by userEvent are slow in jsdom on a busy machine.
 describe('Tab menu', { timeout: 15_000 }, () => {

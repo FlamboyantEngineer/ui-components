@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Frame, panelRoot as root, stubFrames } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { BellGlyph, FolderGlyph, SignOutGlyph } from '../../core/glyphs.js';
@@ -18,10 +18,6 @@ import {
 
 beforeEach(() => {
   stubFrames();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 /** The person's menu: two sections, with the appearance row between them. */

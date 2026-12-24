@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('number-field');
 
 test('UIC-NUMBER-FIELD-4.1 UIC-NUMBER-FIELD-4.2 edits the same numeric value in each base with units', async ({
   page,
   lab,
 }) => {
-  await lab.open('number-field');
   for (const [radix, value] of [
     ['10', '42'],
     ['2', '0b101010'],
@@ -30,11 +31,7 @@ test('UIC-NUMBER-FIELD-4.1 UIC-NUMBER-FIELD-4.2 edits the same numeric value in 
   await lab.expectAccessible('[data-lab-radix="16-bytes"]');
 });
 
-test('UIC-NUMBER-FIELD-4.2 shows keyboard focus on the frame in every base', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('number-field');
+test('UIC-NUMBER-FIELD-4.2 shows keyboard focus on the frame in every base', async ({ page }) => {
   for (const radix of ['10', '2', '8', '16'] as const) {
     const field = page.locator(`[data-lab-radix="${radix}-bytes"]`);
     const group = field.locator('.ui-number-field__group');
@@ -52,9 +49,7 @@ test('UIC-NUMBER-FIELD-4.2 shows keyboard focus on the frame in every base', asy
 
 test('UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-4.2 shows the address its host clamped when typing ends', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const address = page.getByRole('spinbutton', { name: 'Clamped address' });
   await expect(address).toHaveValue('0xff');
   await address.press('End');

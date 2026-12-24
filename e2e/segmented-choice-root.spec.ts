@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('segmented-choice');
 
 test('UIC-SEGMENTED-CHOICE-1.8 keeps keyboard choice, state and form value on a swapped root', async ({
   page,
-  lab,
 }) => {
-  await lab.open('segmented-choice');
   const form = page.getByRole('form', { name: 'Calendar view' });
   const root = form.locator('[data-lab-root="framed"]');
   await expect(root).toHaveClass(/ui-segmented-choice/);

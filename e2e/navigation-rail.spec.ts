@@ -1,4 +1,5 @@
 import { cellSelector, expect, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const stateRail = (rail: string, width: string) =>
   `${cellSelector(`rail=${rail} width=${width}`)} .ui-navigation-rail`;
@@ -134,8 +135,7 @@ test.describe('Navigation Rail lab', () => {
     const handle = rail.getByRole('separator', { name: 'Resize navigation' });
     await expect(handle).toHaveAttribute('aria-valuenow', '240');
     await handle.scrollIntoViewIfNeeded();
-    const box = await handle.boundingBox();
-    if (!box) throw new Error('The resize handle has no box');
+    const box = await boxOf(handle);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 4 });
@@ -167,8 +167,7 @@ test.describe('Navigation Rail lab', () => {
     const rail = demo.getByRole('navigation', { name: 'Pantry navigation' });
     const handle = rail.getByRole('separator', { name: 'Resize navigation' });
     await handle.scrollIntoViewIfNeeded();
-    const box = await handle.boundingBox();
-    if (!box) throw new Error('The resize handle has no box');
+    const box = await boxOf(handle);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 45, box.y + box.height / 2, { steps: 3 });
@@ -182,12 +181,6 @@ test.describe('Navigation Rail lab', () => {
     await expect(demo.locator('[data-lab-output="committed width"]')).toHaveText(
       'No width committed',
     );
-  });
-
-  test('UIC-NAVIGATION-RAIL-3.1 passes axe', async ({ page, lab }) => {
-    await lab.open('navigation-rail');
-    await expect(page.locator('#lab-root .ui-navigation-rail').first()).toBeAttached();
-    await lab.expectAccessible();
   });
 
   test('UIC-NAVIGATION-RAIL-2.5 keeps a toggle and a disclosure in a group panel on their own state', async ({
@@ -226,12 +219,13 @@ test.describe('Navigation Rail lab', () => {
     await expect(handle).toHaveAttribute('aria-valuemin', '160');
     await expect(handle).toHaveAttribute('aria-valuemax', '260');
     await handle.scrollIntoViewIfNeeded();
-    const box = await handle.boundingBox();
-    if (!box) throw new Error('The resize handle has no box');
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2, { steps: 4 });
-    await page.mouse.up();
+    const box = await boxOf(handle);
+    await drag(
+      page,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x + box.width / 2 + 200, y: box.y + box.height / 2 },
+      4,
+    );
     await expect(width).toHaveText('260px');
     await handle.focus();
     await page.keyboard.press('Home');

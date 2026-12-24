@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
 import {
@@ -124,27 +124,17 @@ describe('Layout primitives', () => {
   });
 
   it('UIC-LAYOUT-1.3 appends the caller class and forwards native props, refs and data attributes', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <Stack
-        ref={ref}
-        className="caller"
-        id="fruit"
-        aria-label="Fruit"
-        data-testid="probe"
-        data-space="caller"
-      >
-        Apple
-      </Stack>,
+    const root = expectRootProps(
+      (props) => (
+        <Stack {...props} aria-label="Fruit" data-space="caller">
+          Apple
+        </Stack>
+      ),
+      'ui-stack',
+      'LAYOUT',
     );
-    const root = requireDefined(container.firstElementChild);
-    expect(ref.current).toBe(root);
-    expect(root).toHaveClass('ui-stack', 'caller');
-    expect(root).toHaveAttribute('id', 'fruit');
     expect(root).toHaveAttribute('aria-label', 'Fruit');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-space', '2xl');
-    expectHooksMatchSpec(container, 'LAYOUT');
   });
 });
 

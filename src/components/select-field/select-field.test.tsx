@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -26,10 +27,6 @@ function trigger(name: RegExp | string = /Fruit$/) {
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-select-field');
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('SelectField field', () => {
   it('UIC-SELECT-FIELD-1.2 keeps numeric and text selections distinct while submitting their original values', async () => {
@@ -247,13 +244,17 @@ describe('SelectField field', () => {
 
   it('UIC-SELECT-FIELD-1.4 clears and sets the default from the field menu', async () => {
     const user = userEvent.setup();
-    render(
+    const { container } = render(
       <FieldMenus menu={['clear', 'set-default']}>
         <SelectField label="Fruit" options={fruit} defaultValue="pear" />
       </FieldMenus>,
     );
     await chooseFieldMenuItem(user, trigger('Pear Fruit'), 'Clear');
     expect(trigger('Select an option Fruit')).toBeInTheDocument();
+    expect(container.querySelector('.ui-select-field__value')).toHaveAttribute(
+      'data-placeholder',
+      'true',
+    );
     await chooseFieldMenuItem(user, trigger('Select an option Fruit'), 'Set to default');
     expect(trigger('Pear Fruit')).toBeInTheDocument();
   });
@@ -279,26 +280,24 @@ describe('SelectField field', () => {
   it('UIC-SELECT-FIELD-1.5 forwards the caller class, id, data attributes and open state', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    const { container } = render(
-      <SelectField
-        label="Fruit"
-        options={fruit}
-        className="caller"
-        id="fruit"
-        data-testid="probe"
-        defaultOpen
-        onOpenChange={onOpenChange}
-        autoFocus
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <SelectField
+          {...props}
+          label="Fruit"
+          options={fruit}
+          defaultOpen
+          onOpenChange={onOpenChange}
+          autoFocus
+        />
+      ),
+      'ui-select-field',
+      'SELECT-FIELD',
     );
-    const field = root(container);
-    expect(field).toHaveClass('ui-field', 'ui-select-field', 'caller');
-    expect(field).toHaveAttribute('id', 'fruit');
-    expect(field).toHaveAttribute('data-testid', 'probe');
+    expect(root).toHaveClass('ui-field');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expectHooksMatchSpec(container, 'SELECT-FIELD', { callerAttributes: ['data-testid'] });
   });
 });
 

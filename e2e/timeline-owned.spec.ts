@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('timeline');
 
 test.describe('Timeline lab, owned expansion and options', () => {
   test('UIC-TIMELINE-1.4 UIC-TIMELINE-3.1 follows expansion owned by the host in chart and table', async ({
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="controlled-expansion"]');
     const timeline = demo.getByRole('group', { name: 'Garden jobs, expansion owned by the host' });
     const expanded = demo.locator('[data-lab-output="expanded"]');
@@ -48,7 +49,6 @@ test.describe('Timeline lab, owned expansion and options', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="row-height"]');
     const timeline = demo.getByRole('group', { name: 'Garden jobs, row height and selection' });
     const rowsOf = timeline.locator('.ui-timeline__row');

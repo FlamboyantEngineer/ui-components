@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 function openRow(page: Page) {
   const demo = page.locator('[data-lab-section="Presses beside the edge fades"]');
@@ -14,8 +15,7 @@ function openRow(page: Page) {
 }
 
 async function centerOf(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
+  const rect = await boxOf(locator);
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
@@ -69,10 +69,7 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused actions again after a press released o
   await demo.scrollIntoViewIfNeeded();
   await placeAtEdge(action('Redo'), 'start');
   const { x, y } = await centerOf(action('Redo'));
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(1, 1);
-  await page.mouse.up();
+  await drag(page, { x, y }, { x: 1, y: 1 });
   await expect(lastAction).toHaveText('None');
   // Focus clears an action of the fade that covers it, so the fade has to be drawn first.
   const fade = demo.locator('.ui-toolbar-row__fade[data-edge="start"]');

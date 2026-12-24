@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { drag } from './rects.js';
 
 const references = (page: Page) => page.locator('[data-lab-composer="references"]');
 const chips = (page: Page) =>
@@ -247,10 +248,7 @@ test.describe('Message Composer link references', () => {
         ),
       )
       .toBe(true);
-    await page.mouse.move(row.x + 4, row.y);
-    await page.mouse.down();
-    await page.mouse.move(row.x + row.width - 4, row.y, { steps: 5 });
-    await page.mouse.up();
+    await drag(page, { x: row.x + 4, y: row.y }, { x: row.x + row.width - 4, y: row.y }, 5);
     const selected = await page.evaluate(() => {
       const selection = document.getSelection();
       return {

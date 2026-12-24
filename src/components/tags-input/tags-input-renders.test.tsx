@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { countCommits, totalDrawn } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn, totalDrawn } from '../../../test/render-counts.js';
 import { TagsInput } from './tags-input.js';
 
 describe('TagsInput render cost', () => {
@@ -15,7 +15,7 @@ describe('TagsInput render cost', () => {
     expect(screen.getByRole('row', { name: /fresh/ })).toBeInTheDocument();
     // Every one of the 100 tags drew again before (644 components in all). React Aria's collection
     // still walks its two wrappers per item (444 in all); no tag draws.
-    expect(adding.drawn.Tag).toBeUndefined();
+    expectNotDrawn(adding, 'Tag');
     expect(totalDrawn(adding)).toBeLessThan(500);
   });
 });

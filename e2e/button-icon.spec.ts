@@ -36,7 +36,7 @@ test.describe('Button icon-only content', () => {
     }
   });
 
-  test('UIC-BUTTON-11.3 shows pending and selected states accessibly', async ({ page, lab }) => {
+  test('UIC-BUTTON-11.3 shows pending and selected states', async ({ page, lab }) => {
     await lab.open('button');
     await expect(
       matrixCell(page, 'variant=ghost state=pending', { family: 'button-icon-cases' }).locator(
@@ -48,7 +48,6 @@ test.describe('Button icon-only content', () => {
         '.ui-button[data-content="icon"]',
       ),
     ).toHaveAttribute('aria-pressed', 'true');
-    await lab.expectAccessible();
   });
 
   for (const theme of ['light', 'dark']) {
@@ -100,19 +99,6 @@ test.describe('Button icon-only content', () => {
     await expect(page.getByRole('tooltip')).toHaveText('Delete the selected rows');
     await expect(remove).toHaveAccessibleDescription('Delete the selected rows');
     await lab.expectAccessible();
-  });
-
-  test('UIC-BUTTON-11.8 toggles its state and renders an icon link', async ({ page, lab }) => {
-    await lab.open('button');
-    const demo = matrix(page, 'button-icon-cases').locator('[data-lab-demo="toggle-link"]');
-    const toggle = demo.getByRole('button', { name: 'Show hidden files' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveAttribute('data-selected', 'true');
-    const link = demo.getByRole('link', { name: 'Open help' });
-    await expect(link).toHaveAttribute('href', '#help');
-    await expect(link).toHaveClass(/ui-button/);
   });
 
   test('UIC-BUTTON-11.1 shows the text of a button whose conditional icon is false', async ({

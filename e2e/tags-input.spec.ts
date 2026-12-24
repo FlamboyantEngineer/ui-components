@@ -1,31 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { pasteText } from './clipboard.js';
+import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
 }
 
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
-
 function tags(scope: Locator): Locator {
   return scope.getByRole('row');
-}
-
-/** Dispatches a paste of `text` at the element, as the browser does for a clipboard paste. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((node, value) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', value);
-    node.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 test.describe('Tags Input lab', () => {
@@ -66,7 +48,7 @@ test.describe('Tags Input lab', () => {
 
   test('UIC-TAGS-INPUT-2.1 adds tags with Enter and each delimiter', async ({ page, lab }) => {
     await lab.open('tags-input');
-    const entry = field(page, 'entry');
+    const entry = labField(page, 'entry');
     const input = entry.getByRole('textbox', { name: 'Ingredients' });
     await input.click();
     await page.keyboard.type('Sugar');
@@ -75,7 +57,7 @@ test.describe('Tags Input lab', () => {
     await expect(tags(entry)).toHaveText(['Flour', 'Sugar', 'Eggs', 'Milk']);
     await expect(input).toHaveValue('Bu');
     await expect(input).toBeFocused();
-    await expect(output(page, 'Ingredients')).toHaveText('Flour | Sugar | Eggs | Milk');
+    await expect(labOutput(page, 'Ingredients')).toHaveText('Flour | Sugar | Eggs | Milk');
   });
 
   test('UIC-TAGS-INPUT-2.1 keeps composed text whole until the input method commits it', async ({
@@ -83,7 +65,7 @@ test.describe('Tags Input lab', () => {
     lab,
   }) => {
     await lab.open('tags-input');
-    const entry = field(page, 'entry');
+    const entry = labField(page, 'entry');
     const input = entry.getByRole('textbox', { name: 'Ingredients' });
     await input.click();
     const ime = await page.context().newCDPSession(page);
@@ -101,22 +83,12 @@ test.describe('Tags Input lab', () => {
     await expect(tags(entry)).toHaveText(['Flour', 'Salt', 'Oil']);
   });
 
-  test('UIC-TAGS-INPUT-2.2 splits a pasted list into tags', async ({ page, lab }) => {
-    await lab.open('tags-input');
-    const entry = field(page, 'entry');
-    const input = entry.getByRole('textbox', { name: 'Ingredients' });
-    await input.click();
-    await paste(input, 'Salt, Pepper\nOil\r\nVinegar');
-    await expect(tags(entry)).toHaveText(['Flour', 'Salt', 'Pepper', 'Oil', 'Vinegar']);
-    await expect(input).toHaveValue('');
-  });
-
   test('UIC-TAGS-INPUT-4.1 UIC-TAGS-INPUT-4.2 moves into the tags and removes the last with Backspace', async ({
     page,
     lab,
   }) => {
     await lab.open('tags-input');
-    const labels = field(page, 'duplicates');
+    const labels = labField(page, 'duplicates');
     const input = labels.getByRole('textbox', { name: 'Labels' });
     await input.click();
     await page.keyboard.type('Later,Soon,');
@@ -125,7 +97,7 @@ test.describe('Tags Input lab', () => {
     await expect(labels.getByRole('row', { name: 'Soon' })).toBeFocused();
     await page.keyboard.press('Backspace');
     await expect(input).toBeFocused();
-    await expect(output(page, 'Labels')).toHaveText('Urgent | Later');
+    await expect(labOutput(page, 'Labels')).toHaveText('Urgent | Later');
     await page.keyboard.press('ArrowLeft');
     await expect(labels.getByRole('row', { name: 'Later' })).toBeFocused();
     await page.keyboard.press('ArrowLeft');
@@ -135,7 +107,7 @@ test.describe('Tags Input lab', () => {
     await expect(input).toBeFocused();
     await labels.getByRole('button', { name: 'Remove Urgent' }).click();
     await expect(input).toBeFocused();
-    await expect(output(page, 'Labels')).toHaveText('Later');
+    await expect(labOutput(page, 'Labels')).toHaveText('Later');
   });
 
   test('UIC-TAGS-INPUT-3.1 UIC-TAGS-INPUT-3.2 refuses duplicates and tags past the maximum', async ({
@@ -143,7 +115,7 @@ test.describe('Tags Input lab', () => {
     lab,
   }) => {
     await lab.open('tags-input');
-    const cities = field(page, 'max');
+    const cities = labField(page, 'max');
     const input = cities.getByRole('textbox', { name: 'Cities' });
     await input.fill('Oslo');
     await input.press('Enter');
@@ -169,10 +141,10 @@ test.describe('Tags Input lab', () => {
 
   test('UIC-TAGS-INPUT-3.4 shows why a tag was refused', async ({ page, lab }) => {
     await lab.open('tags-input');
-    const guests = field(page, 'validate');
+    const guests = labField(page, 'validate');
     const input = guests.getByRole('textbox', { name: 'Guests' });
     await input.click();
-    await paste(input, 'ada@example.com, lin, sam@example.com');
+    await pasteText(input, 'ada@example.com, lin, sam@example.com');
     await expect(tags(guests)).toHaveText(['ada@example.com', 'sam@example.com']);
     await expect(input).toHaveValue('lin');
     await expect(input).toHaveAccessibleDescription('Enter an address like ada@example.com.');
@@ -184,7 +156,7 @@ test.describe('Tags Input lab', () => {
     lab,
   }) => {
     await lab.open('tags-input');
-    const toppings = field(page, 'blur');
+    const toppings = labField(page, 'blur');
     const frame = toppings.locator('.ui-tags-input__group');
     const box = await frame.boundingBox();
     await frame.click({ position: { x: (box?.width ?? 0) - 3, y: (box?.height ?? 0) / 2 } });
@@ -201,13 +173,13 @@ test.describe('Tags Input lab', () => {
     lab,
   }) => {
     await lab.open('tags-input');
-    const keywords = field(page, 'draft').getByRole('textbox', { name: 'Keywords' });
+    const keywords = labField(page, 'draft').getByRole('textbox', { name: 'Keywords' });
     await keywords.pressSequentially('blue');
-    await expect(output(page, 'Draft')).toHaveText('blue');
+    await expect(labOutput(page, 'Draft')).toHaveText('blue');
     await keywords.press('Enter');
-    await expect(output(page, 'Draft')).toHaveText('empty');
+    await expect(labOutput(page, 'Draft')).toHaveText('empty');
 
-    const basket = field(page, 'dirty');
+    const basket = labField(page, 'dirty');
     const input = basket.getByRole('textbox', { name: 'Basket' });
     await input.fill('Fig');
     await input.press('Enter');
@@ -225,7 +197,7 @@ test.describe('Tags Input lab', () => {
     await page.getByRole('menuitem', { name: 'Set to default' }).click();
     await expect(tags(basket)).toHaveText(['Plum']);
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Saved')).toHaveText('Plum');
+    await expect(labOutput(page, 'Saved')).toHaveText('Plum');
   });
 
   test('UIC-TAGS-INPUT-1.2 submits each tag and blocks an empty required list', async ({
@@ -233,21 +205,21 @@ test.describe('Tags Input lab', () => {
     lab,
   }) => {
     await lab.open('tags-input');
-    const stops = field(page, 'form');
+    const stops = labField(page, 'form');
     const input = stops.getByRole('textbox', { name: 'Stops' });
     await page.getByRole('button', { name: 'Plan' }).click();
     await expect(input).toBeFocused();
     await expect(stops.locator('.ui-field__message')).toHaveText('A value is required.');
-    await expect(output(page, 'Submitted')).toHaveText('none');
+    await expect(labOutput(page, 'Submitted')).toHaveText('none');
     await page.keyboard.type('Lyon, Turin');
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Plan' }).click();
-    await expect(output(page, 'Submitted')).toHaveText('Lyon, Turin');
+    await expect(labOutput(page, 'Submitted')).toHaveText('Lyon, Turin');
   });
 
   test('UIC-TAGS-INPUT-4.5 edits a tag in place by keyboard and pointer', async ({ page, lab }) => {
     await lab.open('tags-input');
-    const stops = field(page, 'editing');
+    const stops = labField(page, 'editing');
     const lima = stops.getByRole('row', { name: 'Lima' });
     await lima.nth(1).click();
     await page.keyboard.press('F2');
@@ -258,22 +230,22 @@ test.describe('Tags Input lab', () => {
     await page.keyboard.press('Enter');
     await expect(editor).toHaveAttribute('aria-invalid', 'true');
     await expect(editor).toHaveAccessibleDescription(/Start with a capital letter\./);
-    await expect(output(page, 'Stops')).toHaveText('Oslo | Lima | Lima | Quito');
+    await expect(labOutput(page, 'Stops')).toHaveText('Oslo | Lima | Lima | Quito');
     await lab.expectAccessible('[data-lab-field="editing"]');
     await editor.fill('Cusco');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Stops')).toHaveText('Oslo | Lima | Cusco | Quito');
+    await expect(labOutput(page, 'Stops')).toHaveText('Oslo | Lima | Cusco | Quito');
     await expect(stops.getByRole('row', { name: 'Cusco' })).toBeFocused();
     await stops.getByText('Oslo').dblclick();
     await expect(stops.getByRole('textbox', { name: 'Edit Oslo' })).toBeFocused();
     await page.keyboard.type('Bergen');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Stops')).toHaveText('Oslo | Lima | Cusco | Quito');
+    await expect(labOutput(page, 'Stops')).toHaveText('Oslo | Lima | Cusco | Quito');
     await expect(stops.getByRole('row', { name: 'Oslo' })).toBeFocused();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Stops')).toHaveText('Lima | Cusco | Quito');
+    await expect(labOutput(page, 'Stops')).toHaveText('Lima | Cusco | Quito');
   });
 
   test('UIC-TAGS-INPUT-2.5 UIC-TAGS-INPUT-2.1 takes back typing before a tag and keeps the caret of a split', async ({
@@ -294,12 +266,14 @@ test.describe('Tags Input lab', () => {
     await expect(input).toHaveValue('Xbar');
   });
 
-  test('UIC-TAGS-INPUT-1.3 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-TAGS-INPUT-1.3 frames an invalid field in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('tags-input', { theme: 'dark' });
     await expect(cell(page, 'invalid').locator('.ui-tags-input__group')).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 });

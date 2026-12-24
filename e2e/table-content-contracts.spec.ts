@@ -1,17 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const width = async (cell: Locator) => (await cell.boundingBox())?.width ?? 0;
 
 async function dragHandle(page: Page, source: Locator, target: Locator) {
   await source.scrollIntoViewIfNeeded();
-  const from = await source.boundingBox();
-  const to = await target.boundingBox();
-  if (!from || !to) throw new Error('The source and target must have layout boxes');
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(to.x + Math.min(160, to.width / 2), to.y + to.height - 4, { steps: 8 });
-  await page.mouse.up();
+  const from = await boxOf(source);
+  const to = await boxOf(target);
+  await drag(
+    page,
+    { x: from.x + from.width / 2, y: from.y + from.height / 2 },
+    { x: to.x + Math.min(160, to.width / 2), y: to.y + to.height - 4 },
+    8,
+  );
 }
 
 for (const virtualized of [false, true]) {
@@ -19,7 +21,7 @@ for (const virtualized of [false, true]) {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Content widths' });
     const demo = page.locator('[data-lab="content-widths"]');
     if (virtualized)
       await demo.getByRole('button', { name: 'Use virtualized layout', exact: true }).click();
@@ -53,7 +55,7 @@ for (const virtualized of [false, true]) {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Content widths' });
     const demo = page.locator('[data-lab="content-widths"]');
     if (virtualized)
       await demo.getByRole('button', { name: 'Use virtualized layout', exact: true }).click();
@@ -83,7 +85,7 @@ test('UIC-TABLE-4.3 UIC-TABLE-4.5 a resized content track stays fixed after upda
   page,
   lab,
 }) => {
-  await lab.open('table');
+  await lab.open('table', { section: 'Content widths' });
   const demo = page.locator('[data-lab="content-widths"]');
   const header = () => demo.getByRole('columnheader', { name: /^Name/ });
   await header().focus();
@@ -106,9 +108,7 @@ test('UIC-TABLE-5.7 grouped pointer and keyboard moves stay inside the leaf grou
   page,
   lab,
 }) => {
-  // This whole-lab flow can outlast the default budget on a loaded machine.
-  test.slow();
-  await lab.open('table');
+  await lab.open('table', { section: 'Moves within groups' });
   const demo = page.locator('[data-lab="grouped-reorder"]');
   const grid = demo.getByRole('treegrid', {
     name: 'Entries, reordered within groups',

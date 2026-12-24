@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { startTimer } from './start-timer.js';
 
 const day = 86_400_000;
@@ -6,9 +6,6 @@ const day = 86_400_000;
 describe('startTimer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('runs once after an ordinary delay', () => {

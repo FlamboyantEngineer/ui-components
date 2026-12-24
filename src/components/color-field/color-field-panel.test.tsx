@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
@@ -10,10 +10,6 @@ function trigger(name: string) {
 }
 
 describe('ColorField picker', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-COLOR-FIELD-4.1 offers preset swatches that set the color and keep the picker open', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

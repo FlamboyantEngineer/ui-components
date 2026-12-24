@@ -10,7 +10,7 @@ test.describe('Select Field native lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Layouts and states' });
     const cells = page.locator(
       `${familySelector('native')} table[data-lab-matrix="state layout"] td[data-lab-cell]`,
     );
@@ -21,14 +21,13 @@ test.describe('Select Field native lab', () => {
       `${familySelector('native')} ${cellSelector('state=disabled layout=label-control')} select`,
     );
     await expect(disabled).toBeDisabled();
-    await lab.expectAccessible(familySelector('native'));
   });
 
   test('UIC-SELECT-FIELD-14.3 keeps the choice while sources change and falls back to the placeholder', async ({
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Changing options' });
     const section = demo(page, 'changing-options');
     const select = section.getByRole('combobox', { name: 'Source' });
     await expect(select).toHaveValue('source-b');
@@ -53,7 +52,7 @@ test.describe('Select Field native lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Forms and fieldsets' });
     const form = demo(page, 'native-form');
     const rate = form.getByRole('combobox', { name: 'Rate' });
     const output = form.locator('[data-lab-output="Form"]');
@@ -84,7 +83,7 @@ test.describe('Select Field native lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Layouts and states' });
     const select = page
       .locator(
         `${familySelector('native')} ${cellSelector('state=read-only layout=label-control')}`,
@@ -101,7 +100,7 @@ test.describe('Select Field native lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Empty-string choice' });
     const form = demo(page, 'native-empty-id');
     const select = form.getByRole('combobox', { name: 'Channel' });
     const selected = select.locator('option:checked');
@@ -128,7 +127,7 @@ test.describe('Select Field native lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Native: Select ref' });
     const section = demo(page, 'select-ref');
     await section.getByRole('button', { name: 'Read and focus the channel' }).click();
     await expect(section.locator('[data-lab-output="Read"]')).toHaveText('source-a');

@@ -1,4 +1,5 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { characterLefts } from './rects.js';
 
 test.describe('Code Block lab', () => {
   test('UIC-CODE-BLOCK-1.1 UIC-CODE-BLOCK-1.2 UIC-CODE-BLOCK-1.4 draws every variant with its header and highlighted code', async ({
@@ -135,22 +136,6 @@ test.describe('Code Block lab', () => {
       'Get-Date\r\nGet-Location',
     );
     await expect(terminal.getByRole('button', { name: 'Copy output' })).toBeVisible();
-  });
-
-  test('UIC-CODE-BLOCK-2.2 hands the value to Apply and its renamed action', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('code-block');
-    const demo = page.locator('[data-lab-demo="apply"]');
-    const output = demo.locator('[data-lab-output="applied"]');
-    await demo
-      .getByRole('group', { name: 'count-nights.ts' })
-      .getByRole('button', { name: 'Apply' })
-      .click();
-    await expect(output).toHaveText('Applied 7 lines.');
-    await demo.getByRole('button', { name: 'Run' }).press('Enter');
-    await expect(output).toHaveText('Ran: npm test');
   });
 
   test('UIC-CODE-BLOCK-1.2 UIC-CODE-BLOCK-4.1 marks a query and draws a Markdown answer’s code', async ({
@@ -428,30 +413,3 @@ test('UIC-CODE-BLOCK-6.1 UIC-CODE-BLOCK-6.2 draws a composed block with marked l
   );
   await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
-
-/**
- * Where the first and last characters of `text`'s first occurrence inside `root` are drawn, from
- * the left: left to right text draws the first one further left.
- */
-function characterLefts(root: Element, text: string): { first: number; last: number } | null {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let whole = '';
-  const nodes: Array<{ node: Text; start: number }> = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node instanceof Text) {
-      nodes.push({ node, start: whole.length });
-      whole += node.data;
-    }
-  }
-  const at = whole.indexOf(text);
-  if (at < 0) return null;
-  const leftOf = (offset: number) => {
-    const holder = nodes.findLast((entry) => entry.start <= offset);
-    if (!holder) return Number.NaN;
-    const range = document.createRange();
-    range.setStart(holder.node, offset - holder.start);
-    range.setEnd(holder.node, offset - holder.start + 1);
-    return range.getBoundingClientRect().left;
-  };
-  return { first: leftOf(at), last: leftOf(at + text.length - 1) };
-}

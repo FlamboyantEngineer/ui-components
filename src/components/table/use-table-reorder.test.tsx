@@ -11,6 +11,7 @@ import {
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { createDataTransfer } from '../../../test/data-transfer.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -196,8 +197,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const refused = createEvent.dragStart(row('Pinned'));
     fireEvent(row('Pinned'), refused);
     expect(refused.defaultPrevented).toBe(true);
-    const dataTransfer = { clearData: () => {}, setData: () => {}, items: { add: () => {} } };
-    const allowed = createEvent.dragStart(row('Wash'), { dataTransfer });
+    const allowed = createEvent.dragStart(row('Wash'), { dataTransfer: createDataTransfer() });
     fireEvent(row('Wash'), allowed);
     expect(allowed.defaultPrevented).toBe(false);
   });
@@ -338,14 +338,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
         reorder={{ renderDragPreview: (rows) => `${rows.length} task: ${rows[0]?.title}` }}
       />,
     );
-    const dataTransfer = {
-      clearData: () => {},
-      setData: () => {},
-      setDragImage,
-      items: { add: () => {} },
-      dropEffect: 'none',
-      effectAllowed: 'all',
-    };
+    const dataTransfer = Object.assign(createDataTransfer(), { setDragImage });
     fireEvent(row('Dry'), createEvent.dragStart(row('Dry'), { dataTransfer }));
     expect(setDragImage).toHaveBeenCalledTimes(1);
     // React Aria hands the browser its own wrapper around the preview.
@@ -427,14 +420,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
       />,
     );
     const setDragImage = vi.fn();
-    const dataTransfer = {
-      clearData: () => {},
-      setData: () => {},
-      setDragImage,
-      items: { add: () => {} },
-      dropEffect: 'none',
-      effectAllowed: 'all',
-    };
+    const dataTransfer = Object.assign(createDataTransfer(), { setDragImage });
     fireEvent(row('Text'), createEvent.dragStart(row('Text'), { dataTransfer }));
     const preview = htmlElement(htmlElement(setDragImage.mock.lastCall?.[0]).firstElementChild);
     expect(preview).toHaveAttribute('data-count', '1');

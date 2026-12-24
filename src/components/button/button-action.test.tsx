@@ -268,59 +268,53 @@ describe('Button', () => {
 
   it('UIC-BUTTON-21.7 shows the pending state only after the pending delay', async () => {
     vi.useFakeTimers();
-    try {
-      const task = deferred();
-      const onPress = vi.fn(() => task.promise);
-      render(
-        <Button pendingDelay={400} onPress={onPress}>
-          Save
-        </Button>,
-      );
-      const button = screen.getByRole('button', { name: 'Save' });
-      act(() => button.click());
-      expect(onPress).toHaveBeenCalledTimes(1);
-      expect(button).not.toHaveAttribute('data-pending');
-      expect(button).not.toHaveAttribute('aria-disabled');
-      act(() => button.click());
-      expect(onPress).toHaveBeenCalledTimes(1);
-      await act(async () => {
-        vi.advanceTimersByTime(400);
-      });
-      expect(button).toHaveAttribute('data-pending', 'true');
-      await act(async () => {
-        task.resolve();
-        await task.promise;
-      });
-      expect(button).not.toHaveAttribute('data-pending');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const task = deferred();
+    const onPress = vi.fn(() => task.promise);
+    render(
+      <Button pendingDelay={400} onPress={onPress}>
+        Save
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Save' });
+    act(() => button.click());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(button).not.toHaveAttribute('data-pending');
+    expect(button).not.toHaveAttribute('aria-disabled');
+    act(() => button.click());
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(button).toHaveAttribute('data-pending', 'true');
+    await act(async () => {
+      task.resolve();
+      await task.promise;
+    });
+    expect(button).not.toHaveAttribute('data-pending');
   });
 
   it('UIC-BUTTON-21.7 never shows a pending state for an action faster than the delay', async () => {
     vi.useFakeTimers();
-    try {
-      const { rerender } = render(
-        <Button pendingDelay={400} isPending>
-          Apply
-        </Button>,
-      );
-      const controlled = screen.getByRole('button', { name: 'Apply' });
-      await act(async () => {
-        vi.advanceTimersByTime(200);
-      });
-      expect(controlled).not.toHaveAttribute('data-pending');
-      rerender(
-        <Button pendingDelay={400} isPending={false}>
-          Apply
-        </Button>,
-      );
-      await act(async () => {
-        vi.advanceTimersByTime(400);
-      });
-      expect(controlled).not.toHaveAttribute('data-pending');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const { rerender } = render(
+      <Button pendingDelay={400} isPending>
+        Apply
+      </Button>,
+    );
+    const controlled = screen.getByRole('button', { name: 'Apply' });
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(controlled).not.toHaveAttribute('data-pending');
+    rerender(
+      <Button pendingDelay={400} isPending={false}>
+        Apply
+      </Button>,
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(controlled).not.toHaveAttribute('data-pending');
   });
 });

@@ -1,18 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labField, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, layout: string): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
-  return rect;
 }
 
 test.describe('Field lab', () => {
@@ -23,38 +14,38 @@ test.describe('Field lab', () => {
     await lab.open('field');
     const compact = page.locator('[data-lab-filter-row="compact"]');
     const roomy = page.locator('[data-lab-filter-row="default"]');
-    const apply = await box(compact.getByRole('button', { name: 'Apply' }));
+    const apply = await boxOf(compact.getByRole('button', { name: 'Apply' }));
     for (const name of ['Search', 'Owner']) {
-      const fieldBox = await box(
+      const fieldBox = await boxOf(
         compact.locator('.ui-field').filter({ has: page.getByRole('textbox', { name }) }),
       );
       expect(fieldBox.height, name).toBeLessThanOrEqual(apply.height + 1);
       expect(Math.abs(fieldBox.y - apply.y), name).toBeLessThanOrEqual(1);
     }
-    const roomyOwner = await box(roomy.locator('.ui-field').nth(2));
+    const roomyOwner = await boxOf(roomy.locator('.ui-field').nth(2));
     expect(roomyOwner.height).toBeGreaterThan(apply.height + 8);
 
     const status = compact.locator('.ui-field').nth(1);
-    expect((await box(status)).height).toBeLessThanOrEqual(apply.height + 1);
+    expect((await boxOf(status)).height).toBeLessThanOrEqual(apply.height + 1);
     await status.getByRole('button').first().click();
     await page.getByRole('option', { name: 'Open' }).click();
     await expect(status).toHaveAttribute('data-dirty', 'true');
     await expect(status.getByRole('button', { name: 'Restore Status' })).toBeVisible();
-    expect((await box(status)).height).toBeLessThanOrEqual(apply.height + 1);
+    expect((await boxOf(status)).height).toBeLessThanOrEqual(apply.height + 1);
 
     const owner = compact.locator('.ui-field').nth(2);
-    const ownerWidth = (await box(owner)).width;
+    const ownerWidth = (await boxOf(owner)).width;
     await owner.getByRole('textbox', { name: 'Owner' }).fill('Maria 2');
     await expect(owner.locator('.ui-field__message')).toHaveText('Names have no digits.');
-    expect((await box(owner)).height).toBeGreaterThan(apply.height + 4);
-    expect((await box(owner)).width).toBeLessThanOrEqual(ownerWidth + 30);
+    expect((await boxOf(owner)).height).toBeGreaterThan(apply.height + 4);
+    expect((await boxOf(owner)).width).toBeLessThanOrEqual(ownerWidth + 30);
     await owner.getByRole('button', { name: 'Restore Owner' }).press('Enter');
     await expect(owner.locator('.ui-field__message')).toBeEmpty();
 
     const narrow = page.locator('[data-lab-filter-row="compact-narrow"]');
-    const row = await box(narrow);
+    const row = await boxOf(narrow);
     for (const part of await narrow.locator('.ui-field, .ui-button').all()) {
-      const rect = await box(part);
+      const rect = await boxOf(part);
       expect(rect.x + rect.width).toBeLessThanOrEqual(row.x + row.width + 1);
     }
   });
@@ -65,23 +56,23 @@ test.describe('Field lab', () => {
   }) => {
     await lab.open('field');
     const stacked = cell(page, 'resting', 'label-control');
-    const label = await box(stacked.locator('.ui-field__label'));
-    const input = await box(stacked.getByRole('textbox', { name: 'Fruit' }));
+    const label = await boxOf(stacked.locator('.ui-field__label'));
+    const input = await boxOf(stacked.getByRole('textbox', { name: 'Fruit' }));
     expect(label.y + label.height).toBeLessThanOrEqual(input.y);
 
     const colon = cell(page, 'resting', 'label-colon-control');
     await expect(colon.locator('.ui-field__colon')).toHaveText(':');
-    const colonLabel = await box(colon.locator('.ui-field__label'));
-    const colonInput = await box(colon.getByRole('textbox', { name: 'Fruit' }));
+    const colonLabel = await boxOf(colon.locator('.ui-field__label'));
+    const colonInput = await boxOf(colon.getByRole('textbox', { name: 'Fruit' }));
     expect(colonLabel.x + colonLabel.width).toBeLessThanOrEqual(colonInput.x);
     expect(
       Math.abs(colonLabel.y + colonLabel.height / 2 - (colonInput.y + colonInput.height / 2)),
     ).toBeLessThan(2);
 
     const after = cell(page, 'resting', 'control-label');
-    const afterInput = await box(after.getByRole('textbox', { name: 'Fruit' }));
+    const afterInput = await boxOf(after.getByRole('textbox', { name: 'Fruit' }));
     expect(afterInput.x + afterInput.width).toBeLessThanOrEqual(
-      (await box(after.locator('.ui-field__label'))).x,
+      (await boxOf(after.locator('.ui-field__label'))).x,
     );
 
     const only = cell(page, 'resting', 'control-only');
@@ -93,7 +84,7 @@ test.describe('Field lab', () => {
 
   test('UIC-FIELD-2.7 keeps a plain input clean while it changes', async ({ page, lab }) => {
     await lab.open('field');
-    const plain = field(page, 'plain');
+    const plain = labField(page, 'plain');
     const input = plain.getByRole('textbox', { name: 'Filter text' });
     await input.fill('Pear');
     await input.press('Enter');
@@ -120,7 +111,7 @@ test.describe('Field lab', () => {
     // The empty message keeps its line, so a status never moves what follows the field.
     const resting = cell(page, 'resting', 'label-control').locator('.ui-field__message');
     const invalid = cell(page, 'invalid', 'label-control').locator('.ui-field__message');
-    expect((await box(resting)).height).toBe((await box(invalid)).height);
+    expect((await boxOf(resting)).height).toBe((await boxOf(invalid)).height);
     await lab.expectAccessible();
   });
 
@@ -129,7 +120,7 @@ test.describe('Field lab', () => {
     lab,
   }) => {
     await lab.open('field');
-    const parts = field(page, 'parts');
+    const parts = labField(page, 'parts');
     await expect(parts.getByRole('textbox', { name: 'Variety' })).toHaveAccessibleDescription(
       'The apple variety grown in this orchard. Imported',
     );
@@ -193,15 +184,15 @@ test.describe('Field lab', () => {
         const dirty = matrixCell(section, `kind=${kind} width=${width} state=dirty`);
         await dirty.scrollIntoViewIfNeeded();
         await expect(clean.locator('.ui-field-restore-button')).toHaveCount(0);
-        const restore = await box(dirty.locator('.ui-field-restore-button'));
-        const framed = await box(dirty.locator(frame).first());
+        const restore = await boxOf(dirty.locator('.ui-field-restore-button'));
+        const framed = await boxOf(dirty.locator(frame).first());
         const message = `${kind} at ${width}`;
         expect(restore.x, message).toBeGreaterThanOrEqual(framed.x);
         expect(restore.x + restore.width, message).toBeLessThanOrEqual(framed.x + framed.width);
         expect(restore.y, message).toBeGreaterThanOrEqual(framed.y);
         expect(restore.y + restore.height, message).toBeLessThanOrEqual(framed.y + framed.height);
-        const cleanWidth = (await box(clean.locator('.ui-field__control'))).width;
-        const dirtyWidth = (await box(dirty.locator('.ui-field__control'))).width;
+        const cleanWidth = (await boxOf(clean.locator('.ui-field__control'))).width;
+        const dirtyWidth = (await boxOf(dirty.locator('.ui-field__control'))).width;
         expect(Math.abs(cleanWidth - dirtyWidth), message).toBeLessThanOrEqual(1);
       }
     }
@@ -212,8 +203,8 @@ test.describe('Field lab', () => {
     lab,
   }) => {
     await lab.open('field');
-    const fruit = field(page, 'fruit').getByRole('textbox', { name: 'Fruit' });
-    const city = field(page, 'city').getByRole('textbox', { name: 'City' });
+    const fruit = labField(page, 'fruit').getByRole('textbox', { name: 'Fruit' });
+    const city = labField(page, 'city').getByRole('textbox', { name: 'City' });
     await fruit.fill('Figs');
     await city.fill('Oslox');
     await fruit.focus();
@@ -234,8 +225,8 @@ test.describe('Field lab', () => {
     await expect(fruit).toHaveValue('Figs');
 
     // A field in another field's description keeps its chords to itself.
-    const dish = field(page, 'dish').getByRole('textbox', { name: 'Dish' });
-    const note = field(page, 'dish').getByRole('textbox', { name: 'Note' });
+    const dish = labField(page, 'dish').getByRole('textbox', { name: 'Dish' });
+    const note = labField(page, 'dish').getByRole('textbox', { name: 'Note' });
     await dish.fill('Soups');
     await note.fill('hot');
     await page.keyboard.press('ControlOrMeta+z');
@@ -270,7 +261,7 @@ test.describe('Field lab', () => {
     lab,
   }) => {
     await lab.open('field');
-    const menuField = field(page, 'menu');
+    const menuField = labField(page, 'menu');
     const input = menuField.getByRole('textbox', { name: 'Fruit' });
     const output = page.locator('[data-lab-output="Menu"]');
     await menuField.locator('.ui-field__label').click({ button: 'right' });
@@ -335,13 +326,15 @@ test.describe('Field lab', () => {
     await expect(handle.locator('.ui-field__message')).toHaveText('ada is taken.');
   });
 
-  test('UIC-FIELD-3.2 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-FIELD-3.2 draws an invalid message in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('field', { theme: 'dark' });
     await expect(cell(page, 'invalid', 'label-control').locator('.ui-field__message')).toHaveCSS(
       'color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-FIELD-3.7 UIC-FIELD-1.9 shows a required field message when its mode allows', async ({
@@ -372,7 +365,7 @@ test.describe('Field lab', () => {
     lab,
   }) => {
     await lab.open('field');
-    const parts = field(page, 'blur-parts');
+    const parts = labField(page, 'blur-parts');
     const input = parts.getByRole('textbox', { name: 'Town' });
     await input.focus();
     await page.keyboard.press('Tab');
@@ -396,7 +389,7 @@ test.describe('Field lab', () => {
 
   test('UIC-FIELD-3.5 UIC-FIELD-3.6 lists every issue in the message', async ({ page, lab }) => {
     await lab.open('field');
-    const issues = field(page, 'issues');
+    const issues = labField(page, 'issues');
     await expect(issues.locator('.ui-field__message li')).toHaveText([
       'Use 8 characters or more.',
       'Add a digit.',
@@ -414,7 +407,7 @@ test.describe('Field lab', () => {
     // The check waits 300 ms and answers after 500 ms; a paused clock keeps each step observable.
     await page.clock.install();
     await lab.open('field');
-    const handle = field(page, 'async');
+    const handle = labField(page, 'async');
     const input = handle.getByRole('textbox', { name: 'Handle' });
     await expect(handle).toHaveAttribute('data-validation', 'valid');
     await page.clock.pauseAt(Date.now() + 1000);
@@ -434,7 +427,7 @@ test.describe('Field lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('field');
-    const handle = field(page, 'async');
+    const handle = labField(page, 'async');
     const input = handle.getByRole('textbox', { name: 'Handle' });
     await expect(handle).toHaveAttribute('data-validation', 'valid');
     await page.clock.pauseAt(Date.now() + 1000);
@@ -477,13 +470,13 @@ test.describe('Field lab', () => {
       ['single', 'wrapped', 'several'].map((name) => `${prefix}${name}`),
     );
     const parts = async (name: string) => ({
-      root: await box(field(page, name)),
-      control: await box(field(page, name).locator('.ui-field__control')),
-      message: await box(field(page, name).locator('.ui-field__message')),
+      root: await boxOf(labField(page, name)),
+      control: await boxOf(labField(page, name).locator('.ui-field__control')),
+      message: await boxOf(labField(page, name).locator('.ui-field__message')),
     });
     const offsets: number[] = [];
     for (const name of names) {
-      await expect(field(page, name)).toHaveAttribute('data-validation', 'invalid');
+      await expect(labField(page, name)).toHaveAttribute('data-validation', 'invalid');
       const { root, control, message } = await parts(name);
       if (name.startsWith('rtl-')) {
         expect(Math.abs(message.x + message.width - (control.x + control.width))).toBeLessThan(1);
@@ -499,10 +492,10 @@ test.describe('Field lab', () => {
       wrapped.control.x + wrapped.control.width + 1,
     );
     // Several issues start where one does: the list has no indent and no bullets.
-    const items = field(page, 'several').locator('.ui-field__message li');
+    const items = labField(page, 'several').locator('.ui-field__message li');
     await expect(items).toHaveCount(3);
     const several = await parts('several');
-    expect(Math.abs((await box(items.first())).x - several.control.x)).toBeLessThan(1);
+    expect(Math.abs((await boxOf(items.first())).x - several.control.x)).toBeLessThan(1);
     expect(await items.first().evaluate((node) => getComputedStyle(node).listStyleType)).toBe(
       'none',
     );
@@ -510,7 +503,7 @@ test.describe('Field lab', () => {
     // Without errors each control keeps its place in its field.
     await page.getByRole('button', { name: 'Fix the values' }).click();
     for (const [index, name] of names.entries()) {
-      await expect(field(page, name)).toHaveAttribute('data-validation', 'valid');
+      await expect(labField(page, name)).toHaveAttribute('data-validation', 'valid');
       const { root, control } = await parts(name);
       expect(Math.abs(control.y - root.y - (offsets[index] ?? 0))).toBeLessThan(1);
     }
@@ -526,10 +519,10 @@ test.describe('Field lab', () => {
     const tooltip = page.locator('.ui-field__message-tooltip:not([data-exiting])');
     const row = page.locator('[data-lab-tooltip-row]');
     const below = page.locator('[data-lab-below-row]');
-    const code = field(page, 'tooltip-code');
+    const code = labField(page, 'tooltip-code');
     const input = code.getByRole('textbox', { name: 'Code' });
-    const rowBefore = await box(row);
-    const belowBefore = await box(below);
+    const rowBefore = await boxOf(row);
+    const belowBefore = await boxOf(below);
     // Invalid, described and announced, with no message drawn in the layout.
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAccessibleDescription(/No spaces\./);
@@ -547,15 +540,15 @@ test.describe('Field lab', () => {
     await expect(tooltip.locator('li')).toHaveText(['Use 4 characters or more.']);
     // Errors on other fields, shown on hover, and the asynchronous check, shown on focus.
     await page.getByRole('button', { name: 'Show errors' }).click();
-    await field(page, 'tooltip-select').locator('.ui-field__label').hover();
+    await labField(page, 'tooltip-select').locator('.ui-field__label').hover();
     await expect(tooltip).toHaveText('Fix this before saving.');
     await page.mouse.move(0, 0);
     await expect(tooltip).toHaveCount(0);
-    await field(page, 'tooltip-async').getByRole('textbox').focus();
+    await labField(page, 'tooltip-async').getByRole('textbox').focus();
     await expect(tooltip).toHaveText('That name is taken.');
     // Nothing moved while messages came and went.
-    const rowAfter = await box(row);
-    const belowAfter = await box(below);
+    const rowAfter = await boxOf(row);
+    const belowAfter = await boxOf(below);
     expect(rowAfter.height).toBe(rowBefore.height);
     expect(belowAfter.y - rowAfter.y).toBe(belowBefore.y - rowBefore.y);
   });

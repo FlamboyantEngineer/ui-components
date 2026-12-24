@@ -1,13 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { prefersReducedMotion, usePrefersReducedMotion } from './prefers-reduced-motion.js';
 
 describe('prefersReducedMotion', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('reads the reduced-motion media query', () => {
     const matchMedia = vi.fn((query: string) => ({ matches: query.includes('reduce') }));
     vi.stubGlobal('matchMedia', matchMedia);
@@ -26,10 +22,6 @@ function Probe() {
 }
 
 describe('usePrefersReducedMotion', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-CAROUSEL-3.4 re-renders when the preference changes and stops listening on unmount', () => {
     let onChange: (() => void) | undefined;
     const list = {

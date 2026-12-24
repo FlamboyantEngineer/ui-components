@@ -1,46 +1,18 @@
-import { act } from '@testing-library/react';
-import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { serializeHtml } from '../../../test/html-tree.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { HtmlMarkup } from './html-markup.js';
-import { type HtmlNode, sanitizeHtml } from './sanitize-html.js';
+import { sanitizeHtml } from './sanitize-html.js';
 
-/** The tree as compact markup, to compare structure at a glance. */
-function serialize(nodes: readonly HtmlNode[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === 'text') return node.text;
-      const attributes = Object.entries(node.attributes)
-        .map(([name, value]) => ` ${name}="${value}"`)
-        .join('');
-      return `<${node.tag}${attributes}>${serialize(node.children)}</${node.tag}>`;
-    })
-    .join('');
-}
-
-const clean = (markup: string) => serialize(sanitizeHtml(markup));
+const clean = (markup: string) => serializeHtml(sanitizeHtml(markup));
 
 /** Server-renders the markup, lets the browser parser read that HTML, then hydrates it. */
 async function hydrate(markup: string) {
-  const host = document.createElement('div');
-  document.body.append(host);
-  host.innerHTML = renderToString(<HtmlMarkup markup={markup} />);
-  const errors: unknown[] = [];
-  let root: ReturnType<typeof hydrateRoot> | undefined;
-  await act(async () => {
-    root = hydrateRoot(host, <HtmlMarkup markup={markup} />, {
-      onRecoverableError: (error) => errors.push(error),
-    });
-  });
+  const { host, onRecoverableError } = await hydrateServerHtml(<HtmlMarkup markup={markup} />);
   const html = host.innerHTML;
-  act(() => root?.unmount());
-  host.remove();
-  return { errors, html };
+  return { onRecoverableError, html };
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const shorthands = {
   'omitted colgroup': '<table><col span="2"><col span="3"><tr><td>A</td></tr></table>',
@@ -88,8 +60,8 @@ describe('HtmlMarkup table structure', () => {
   for (const [name, markup] of Object.entries(shorthands)) {
     it(`UIC-HTML-MARKUP-1.2 hydrates the server HTML of ${name} without recovery`, async () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const { errors } = await hydrate(markup);
-      expect(errors).toEqual([]);
+      const { onRecoverableError } = await hydrate(markup);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
     });
   }
@@ -133,8 +105,8 @@ describe('HtmlMarkup structure through server HTML', () => {
       const host = document.createElement('div');
       host.innerHTML = view;
       expect(host.innerHTML).toBe(view);
-      const { errors } = await hydrate(markup);
-      expect(errors).toEqual([]);
+      const { onRecoverableError } = await hydrate(markup);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
     });
   }

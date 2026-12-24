@@ -1,6 +1,6 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createJsonCodec } from '../utils/json-codec.js';
 import { requireDefined } from '../utils/require-defined.js';
 import { type PersistentState, UiProvider, usePersistentState } from './provider.js';
@@ -69,10 +69,6 @@ function renderDelayed(storage: UiStorage, initialKey = 'note') {
     },
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('persistent state with a write delay', () => {
   it('UIC-PROVIDER-6.3 persists immediate writes without queuing a timer', () => {

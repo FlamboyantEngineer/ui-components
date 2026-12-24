@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ChatTypingIndicator } from './chat-typing-indicator.js';
 
 describe('ChatTypingIndicator', () => {
@@ -36,13 +37,10 @@ describe('ChatTypingIndicator', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-5.6 forwards attributes to the indicator', () => {
-    const { container } = render(
-      <ChatTypingIndicator id="t1" className="caller" data-testid="probe" names={['Ana']} />,
+    expectRootProps(
+      (props) => <ChatTypingIndicator {...props} names={['Ana']} />,
+      'ui-chat-typing-indicator',
+      'CHAT-TRANSCRIPT',
     );
-    const indicator = container.querySelector('.ui-chat-typing-indicator');
-    expect(indicator).toHaveAttribute('id', 't1');
-    expect(indicator).toHaveClass('caller');
-    expect(indicator).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 });

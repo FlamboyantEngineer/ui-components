@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -280,60 +281,50 @@ describe('Breadcrumb', () => {
     const long = 'Seasonal recipes from the coast';
     const current = 'Tables, figures and captions for the printed edition';
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      render(
-        <Breadcrumb
-          items={[
-            { label: 'Home', href: '/home' },
-            { label: long, href: '/seasonal' },
-            { label: current },
-          ]}
-        />,
-      );
-      const labels = Array.from(document.querySelectorAll<HTMLElement>('.ui-breadcrumb__label'));
-      expect(labels.map((label) => label.textContent)).toEqual(['Home', long, current]);
-      for (const label of labels) expect(label).toHaveClass('ui-truncation-tooltip');
-      const home = requireDefined(labels[0]);
-      const seasonal = requireDefined(labels[1]);
-      const last = requireDefined(labels[2]);
-      setBox(home, { cut: false });
-      setBox(seasonal, { cut: true });
-      setBox(last, { cut: true });
 
-      await rest(user, home);
-      expect(tooltip()).toBeNull();
-      await rest(user, last);
-      expect(tooltip()).toHaveTextContent(current);
-      expect(tooltip()).toHaveClass('ui-truncation-tooltip__panel');
-      expect(crumb(current)).not.toHaveAttribute('aria-describedby');
-      expectHooksMatchSpec(document.body, 'BREADCRUMB', { slots: ['label'] });
-      await user.unhover(last);
-      expect(tooltip()).toBeNull();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <Breadcrumb
+        items={[
+          { label: 'Home', href: '/home' },
+          { label: long, href: '/seasonal' },
+          { label: current },
+        ]}
+      />,
+    );
+    const labels = Array.from(document.querySelectorAll<HTMLElement>('.ui-breadcrumb__label'));
+    expect(labels.map((label) => label.textContent)).toEqual(['Home', long, current]);
+    for (const label of labels) expect(label).toHaveClass('ui-truncation-tooltip');
+    const home = requireDefined(labels[0]);
+    const seasonal = requireDefined(labels[1]);
+    const last = requireDefined(labels[2]);
+    setBox(home, { cut: false });
+    setBox(seasonal, { cut: true });
+    setBox(last, { cut: true });
 
-      await user.tab();
-      await user.tab();
-      expect(crumb(long)).toHaveFocus();
-      expect(tooltip()).toHaveTextContent(long);
-      expect(crumb(long)).toHaveAccessibleName(long);
-      await act(async () => crumb('Home').focus());
-      expect(tooltip()).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    await rest(user, home);
+    expect(tooltip()).toBeNull();
+    await rest(user, last);
+    expect(tooltip()).toHaveTextContent(current);
+    expect(tooltip()).toHaveClass('ui-truncation-tooltip__panel');
+    expect(crumb(current)).not.toHaveAttribute('aria-describedby');
+    expectHooksMatchSpec(document.body, 'BREADCRUMB', { slots: ['label'] });
+    await user.unhover(last);
+    expect(tooltip()).toBeNull();
+
+    await user.tab();
+    await user.tab();
+    expect(crumb(long)).toHaveFocus();
+    expect(tooltip()).toHaveTextContent(long);
+    expect(crumb(long)).toHaveAccessibleName(long);
+    await act(async () => crumb('Home').focus());
+    expect(tooltip()).toBeNull();
   });
 
   it('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 collapses middle crumbs into a menu after the first crumb', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.tagName === 'LI' ? (this.textContent ?? '').length * 10 : 0;
-      return new DOMRect(0, 0, width, 24);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.tagName === 'OL' ? 250 : 0;
+    stubSizes({
+      li: { width: (crumb) => crumb.textContent.length * 10, height: 24 },
+      ol: { clientWidth: 250 },
     });
     const navigate = vi.fn();
     const onAction = vi.fn();
@@ -344,40 +335,37 @@ describe('Breadcrumb', () => {
       { id: 'tarts', label: 'Tarts', href: '/tarts' },
       { id: 'lemon', label: 'Lemon tart' },
     ];
-    try {
-      const { container } = render(
-        <UiProvider navigate={navigate}>
-          <Breadcrumb items={long} overflow="menu" onAction={onAction} />
-        </UiProvider>,
-      );
-      // React Aria fills the trail's collection one render later; the row measures it then.
-      await act(async () => {
-        await Promise.resolve();
-      });
-      const nav = screen.getByRole('navigation');
-      expect(nav).toHaveAttribute('data-overflow', 'menu');
-      const items = within(nav).getAllByRole('listitem');
-      // Home and the current crumb stay; Tarts (50) fits from the end; the rest are hidden.
-      expect(items.map((item) => item.textContent)).toEqual(['Home', '', 'Tarts', 'Lemon tart']);
-      expect(items[1]).toHaveClass('ui-breadcrumb__item', 'ui-breadcrumb__overflow');
-      expect(crumb('Lemon tart')).toHaveAttribute('aria-current', 'page');
-      expectHooksMatchSpec(container, 'BREADCRUMB', {
-        slots: ['list', 'item', 'link', 'label', 'overflow', 'separator'],
-      });
 
-      await userEvent.click(within(nav).getByRole('button', { name: '2 more items' }));
-      const menu = await screen.findByRole('menu');
-      expect(
-        within(menu)
-          .getAllByRole('menuitem')
-          .map((item) => item.textContent),
-      ).toEqual(['Recipes', 'Desserts']);
-      await userEvent.click(within(menu).getByRole('menuitem', { name: 'Desserts' }));
-      expect(onAction).toHaveBeenCalledWith('desserts');
-      expect(navigate.mock.calls[0]?.[0]).toBe('/desserts');
-    } finally {
-      vi.restoreAllMocks();
-    }
+    const { container } = render(
+      <UiProvider navigate={navigate}>
+        <Breadcrumb items={long} overflow="menu" onAction={onAction} />
+      </UiProvider>,
+    );
+    // React Aria fills the trail's collection one render later; the row measures it then.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const nav = screen.getByRole('navigation');
+    expect(nav).toHaveAttribute('data-overflow', 'menu');
+    const items = within(nav).getAllByRole('listitem');
+    // Home and the current crumb stay; Tarts (50) fits from the end; the rest are hidden.
+    expect(items.map((item) => item.textContent)).toEqual(['Home', '', 'Tarts', 'Lemon tart']);
+    expect(items[1]).toHaveClass('ui-breadcrumb__item', 'ui-breadcrumb__overflow');
+    expect(crumb('Lemon tart')).toHaveAttribute('aria-current', 'page');
+    expectHooksMatchSpec(container, 'BREADCRUMB', {
+      slots: ['list', 'item', 'link', 'label', 'overflow', 'separator'],
+    });
+
+    await userEvent.click(within(nav).getByRole('button', { name: '2 more items' }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Recipes', 'Desserts']);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Desserts' }));
+    expect(onAction).toHaveBeenCalledWith('desserts');
+    expect(navigate.mock.calls[0]?.[0]).toBe('/desserts');
   });
 
   it('UIC-BREADCRUMB-1.7 keeps every crumb of a trail that fits, or of a short trail', () => {

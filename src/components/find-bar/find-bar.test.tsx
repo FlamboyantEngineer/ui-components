@@ -4,6 +4,7 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { FindBar, type FindBarProps } from './find-bar.js';
 
@@ -412,11 +413,6 @@ describe('FindBar', () => {
   });
 
   it('UIC-FIND-BAR-2.2 forwards the caller class, id and data attributes to the root', () => {
-    const { container } = render(<FindBar className="toolbar-find" id="find" data-region="top" />);
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-find-bar', 'toolbar-find');
-    expect(root).toHaveAttribute('id', 'find');
-    expect(root).toHaveAttribute('data-region', 'top');
-    expectHooksMatchSpec(container, 'FIND-BAR', { callerAttributes: ['data-region'] });
+    expectRootProps((props) => <FindBar {...props} />, 'ui-find-bar', 'FIND-BAR');
   });
 });

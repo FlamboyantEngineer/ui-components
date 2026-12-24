@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
@@ -8,7 +9,7 @@ for (const stylesheet of ['reference', 'shadcn']) {
     page,
     lab,
   }) => {
-    await lab.open('chat', { stylesheet });
+    await lab.open('chat', { stylesheet, section: 'Surfaces' });
     const pane = page
       .getByRole('region', { name: 'Trip tools' })
       .getByRole('tabpanel', { name: 'Trip planner' });
@@ -20,10 +21,9 @@ for (const stylesheet of ['reference', 'shadcn']) {
     await expect
       .poll(() => viewport.evaluate((node) => node.scrollHeight - node.clientHeight))
       .toBeGreaterThan(0);
-    const paneRect = await pane.boundingBox();
-    const viewportRect = await viewport.boundingBox();
-    const composerRect = await composer.boundingBox();
-    if (!paneRect || !viewportRect || !composerRect) throw new Error('The docked chat is hidden');
+    const paneRect = await boxOf(pane);
+    const viewportRect = await boxOf(viewport);
+    const composerRect = await boxOf(composer);
     expect(paneRect.x + paneRect.width - viewportRect.x - viewportRect.width).toBeCloseTo(2);
     expect(viewportRect.y).toBeCloseTo(paneRect.y);
     expect(composerRect.x - paneRect.x).toBeCloseTo(5);
@@ -56,7 +56,7 @@ for (const stylesheet of ['reference', 'shadcn']) {
     browserName,
   }) => {
     test.skip(browserName === 'firefox', 'Headless Firefox can suppress all native scrollbars.');
-    await lab.open('chat', { stylesheet });
+    await lab.open('chat', { stylesheet, section: 'Presets' });
     const viewport = page
       .locator('[data-lab-demo="preset-standard"]')
       .locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');
@@ -98,7 +98,7 @@ for (const stylesheet of ['reference', 'shadcn']) {
     page,
     lab,
   }) => {
-    await lab.open('chat', { stylesheet });
+    await lab.open('chat', { stylesheet, section: 'Surfaces' });
     const panel = page.getByRole('region', { name: 'Trip tools' });
     const viewport = panel.locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');
     await viewport.evaluate((node) => node.scrollTo({ top: node.scrollHeight }));

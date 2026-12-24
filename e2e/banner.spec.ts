@@ -27,7 +27,6 @@ test.describe('Banner lab', () => {
         await expect(icon).toHaveCount(0);
       }
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-BANNER-1.1 UIC-BANNER-1.3 lays out content, actions and dismiss on one row', async ({

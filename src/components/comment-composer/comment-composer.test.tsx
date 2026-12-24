@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { CommentComposer, type CommentComposerProps } from './comment-composer.js';
@@ -270,33 +271,19 @@ describe('CommentComposer', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('UIC-COMMENT-COMPOSER-1.7 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<CommentComposer onSubmit={() => {}} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-comment-composer'));
-  });
-
-  it('UIC-COMMENT-COMPOSER-1.7 focuses on mount, and forwards caller attributes', () => {
-    const { container } = render(
-      <UiProvider messages={{ addComment: 'Kommentieren', comment: 'Senden' }}>
-        <CommentComposer
-          onSubmit={() => {}}
-          autoFocus
-          placeholder="Say something"
-          className="extra"
-          id="composer"
-          data-test="composer"
-        />
-      </UiProvider>,
+  it('UIC-COMMENT-COMPOSER-1.7 focuses on mount, and forwards caller attributes and ref', () => {
+    expectRootProps(
+      (props) => (
+        <UiProvider messages={{ addComment: 'Kommentieren', comment: 'Senden' }}>
+          <CommentComposer {...props} onSubmit={() => {}} autoFocus placeholder="Say something" />
+        </UiProvider>
+      ),
+      'ui-comment-composer',
+      'COMMENT-COMPOSER',
     );
     const box = screen.getByRole('textbox', { name: 'Kommentieren' });
     expect(box).toHaveFocus();
     expect(box).toHaveAttribute('placeholder', 'Say something');
     expect(screen.getByRole('button', { name: 'Senden' })).toBeInTheDocument();
-    const root = container.querySelector('.ui-comment-composer');
-    expect(root).toHaveClass('extra');
-    expect(root).toHaveAttribute('id', 'composer');
-    expect(root).toHaveAttribute('data-test', 'composer');
-    expectHooksMatchSpec(container, 'COMMENT-COMPOSER', { callerAttributes: ['data-test'] });
   });
 });

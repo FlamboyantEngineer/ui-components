@@ -1,11 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFile, Panel, panelRoot as root } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { EditGlyph, FolderGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
 import { isElement } from '../../utils/is-element.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -13,10 +12,6 @@ import { DockPanel, DockPanelPane } from './dock-panel.js';
 
 beforeEach(() => {
   addFile.mockClear();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('DockPanel structure', () => {
@@ -223,23 +218,15 @@ describe('DockPanel structure', () => {
   });
 
   it('UIC-DOCK-PANEL-1.1 renders the panes in place on the server and hydrates without errors', async () => {
-    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
-    const markup = renderToString(<Panel />);
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = markup;
-    expect(host.querySelectorAll('.ui-dock-panel__body > .ui-dock-panel__pane')).toHaveLength(3);
-    const hydrateErrors: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, <Panel />, {
-        onRecoverableError: (error) => hydrateErrors.push(error),
-      });
+    const { host, onRecoverableError } = await hydrateServerHtml(<Panel />, {
+      onServer: (host) => {
+        expect(host.querySelectorAll('.ui-dock-panel__body > .ui-dock-panel__pane')).toHaveLength(
+          3,
+        );
+      },
     });
-    expect(hydrateErrors).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelectorAll('.ui-dock-panel__panes > .ui-dock-panel__pane')).toHaveLength(3);
-    act(() => app?.unmount());
-    host.remove();
   });
 });
 

@@ -1,3 +1,4 @@
+import { expectDeepNestingDrawn } from './deep-nesting.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('Markdown lab', () => {
@@ -29,7 +30,6 @@ test.describe('Markdown lab', () => {
     await expect(
       matrixCell(page, 'content=text text=small').locator('.ui-markdown p').first(),
     ).toHaveCSS('font-size', '12px');
-    await lab.expectAccessible();
   });
 
   test('UIC-MARKDOWN-1.5 UIC-MARKDOWN-1.6 continues only an open paragraph lazily', async ({
@@ -59,26 +59,6 @@ test.describe('Markdown lab', () => {
       .toEqual(['press:\n\tpress --batch 4', 'clean:\n\trm -f cider']);
   });
 
-  test('UIC-MARKDOWN-2.3 draws links through Link, opening absolute URLs in a new tab', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('markdown');
-    const links = matrixCell(page, 'content=links text=body').locator('.ui-markdown');
-    const internal = links.getByRole('link', { name: 'planting guide' });
-    await expect(internal).toHaveAttribute('href', '/guides/planting');
-    await expect(internal).not.toHaveAttribute('target');
-    await expect(internal).toHaveAttribute('title', 'Planting by season');
-    const external = links.getByRole('link', { name: 'seed catalogue (opens in a new tab)' });
-    await expect(external).toHaveAttribute('target', '_blank');
-    await expect(external).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(external).toHaveAttribute('title', 'Seeds for every orchard');
-    await expect(links.getByRole('link', { name: 'orchard@example.com' })).toHaveAttribute(
-      'href',
-      'mailto:orchard@example.com',
-    );
-  });
-
   test('UIC-MARKDOWN-2.4 UIC-MARKDOWN-2.5 styles code blocks by hook and aligns table columns', async ({
     page,
     lab,
@@ -96,21 +76,6 @@ test.describe('Markdown lab', () => {
     await expect(table.getByRole('columnheader')).toHaveText(['Fruit', 'Orchard', 'Crates']);
     await expect(table.locator('td[data-align="end"]').first()).toHaveCSS('text-align', 'end');
     await expect(table.locator('th[data-align="center"]')).toHaveCSS('text-align', 'center');
-  });
-
-  test('UIC-MARKDOWN-2.6 shows task items as read-only checkboxes', async ({ page, lab }) => {
-    await lab.open('markdown');
-    const tasks = page.locator('[data-lab-tasks]');
-    const done = tasks.getByRole('checkbox', { name: 'Prune the apple trees' });
-    const open = tasks.getByRole('checkbox', { name: 'Order crates' });
-    await expect(done).toBeChecked();
-    await expect(open).not.toBeChecked();
-    await tasks.getByText('Order').click();
-    await expect(open).not.toBeChecked();
-    await expect(tasks.locator('.ui-markdown__task')).toHaveCount(3);
-    await expect(tasks.locator('.ui-markdown__task').nth(2).locator('p')).toHaveText(
-      'Use the small press first.',
-    );
   });
 
   test('UIC-MARKDOWN-2.2 UIC-MARKDOWN-2.9 feeds an outline and follows in-page links', async ({
@@ -264,23 +229,7 @@ test.describe('Markdown lab', () => {
   });
 
   test('UIC-MARKUP-1.6 draws deep nesting without overflowing the stack', async ({ page, lab }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
     await lab.open('markdown');
-    const demo = page.locator('[data-lab-demo="deep-nesting"]');
-    await demo.getByRole('button', { name: 'Load 2,000 nested quotes and emphasis' }).click();
-    const region = demo.getByRole('region', { name: 'Large input' });
-    await expect(region).toContainText('Deepest quote');
-    const depth = await region.evaluate((root) => {
-      let deepest = 0;
-      const pending: Array<[Element, number]> = [[root, 0]];
-      for (let next = pending.pop(); next; next = pending.pop()) {
-        deepest = Math.max(deepest, next[1]);
-        for (const child of next[0].children) pending.push([child, next[1] + 1]);
-      }
-      return deepest;
-    });
-    expect(depth).toBeLessThanOrEqual(260);
-    expect(errors).toEqual([]);
+    await expectDeepNestingDrawn(page, 'Load 2,000 nested quotes and emphasis', 'Deepest quote');
   });
 });

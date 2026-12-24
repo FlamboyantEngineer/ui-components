@@ -1,5 +1,7 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('state-machine-view');
 
 const sizes = [
   { size: 'xs', height: 28, compactHeight: 24, fontSize: 11 },
@@ -18,9 +20,7 @@ for (const density of ['default', 'compact'] as const) {
   for (const { size, height, compactHeight, fontSize } of sizes) {
     test(`UIC-STATE-MACHINE-VIEW-4.6 ${size} ${density} scales content and preserves boundary attachments`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('state-machine-view');
       const scope = page.getByRole('group', { name: `Sequence ${size} ${density}`, exact: true });
       await expect(scope).toHaveAttribute('data-size', size);
       await expect(scope).toHaveAttribute('data-density', density);

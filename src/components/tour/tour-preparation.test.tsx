@@ -196,59 +196,50 @@ describe('Tour step preparation', () => {
 
   it('UIC-TOUR-1.4 waits again when revisiting a step whose target timed out', async () => {
     vi.useFakeTimers();
-    try {
-      const steps = [
-        { target: '#missing', title: 'Missing', targetTimeout: 1000 },
-        { target: '#intro', title: 'Intro' },
-      ];
-      const { rerender } = render(<Page steps={steps} step={0} />);
-      expect(root()).toHaveAttribute('data-status', 'pending');
-      await act(() => vi.advanceTimersByTimeAsync(1000));
-      expect(spotlight()).toHaveAttribute('data-target-missing');
-      rerender(<Page steps={steps} step={1} />);
-      expect(root()).toHaveAttribute('data-status', 'ready');
-      rerender(<Page steps={steps} step={0} />);
-      expect(root()).toHaveAttribute('data-status', 'pending');
-      await act(() => vi.advanceTimersByTimeAsync(1000));
-      expect(spotlight()).toHaveAttribute('data-target-missing');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const steps = [
+      { target: '#missing', title: 'Missing', targetTimeout: 1000 },
+      { target: '#intro', title: 'Intro' },
+    ];
+    const { rerender } = render(<Page steps={steps} step={0} />);
+    expect(root()).toHaveAttribute('data-status', 'pending');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(spotlight()).toHaveAttribute('data-target-missing');
+    rerender(<Page steps={steps} step={1} />);
+    expect(root()).toHaveAttribute('data-status', 'ready');
+    rerender(<Page steps={steps} step={0} />);
+    expect(root()).toHaveAttribute('data-status', 'pending');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(spotlight()).toHaveAttribute('data-target-missing');
   });
 
   it('UIC-TOUR-1.4 waits up to targetTimeout for a target that appears later', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const { rerender } = render(<Late shows={false} />);
-      await screen.findByRole('dialog', { name: 'Late' });
-      expect(root()).toHaveAttribute('data-status', 'pending');
-      expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled();
-      rerender(<Late shows />);
-      expect(root()).toHaveAttribute('data-status', 'ready');
-      expect(spotlight()).not.toHaveAttribute('data-target-missing');
-      rerender(<Page steps={[{ target: '#gone', title: 'Gone', targetTimeout: 1000 }]} />);
-      expect(root()).toHaveAttribute('data-status', 'pending');
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
-      });
-      expect(root()).toHaveAttribute('data-status', 'ready');
-      expect(spotlight()).toHaveAttribute('data-target-missing', 'true');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const { rerender } = render(<Late shows={false} />);
+    await screen.findByRole('dialog', { name: 'Late' });
+    expect(root()).toHaveAttribute('data-status', 'pending');
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled();
+    rerender(<Late shows />);
+    expect(root()).toHaveAttribute('data-status', 'ready');
+    expect(spotlight()).not.toHaveAttribute('data-target-missing');
+    rerender(<Page steps={[{ target: '#gone', title: 'Gone', targetTimeout: 1000 }]} />);
+    expect(root()).toHaveAttribute('data-status', 'pending');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(root()).toHaveAttribute('data-status', 'ready');
+    expect(spotlight()).toHaveAttribute('data-target-missing', 'true');
   });
 
   it('UIC-TOUR-1.4 waits for a target without end when targetTimeout is infinite', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      render(<Page steps={[{ target: '#gone', title: 'Gone', targetTimeout: Infinity }]} />);
-      await screen.findByRole('dialog', { name: 'Gone' });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(60_000);
-      });
-      expect(root()).toHaveAttribute('data-status', 'pending');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    render(<Page steps={[{ target: '#gone', title: 'Gone', targetTimeout: Infinity }]} />);
+    await screen.findByRole('dialog', { name: 'Gone' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(root()).toHaveAttribute('data-status', 'pending');
   });
 });

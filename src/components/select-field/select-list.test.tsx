@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { stubElementSize } from '../../../test/element-size.js';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -48,8 +48,7 @@ const items = (length: number): SelectFieldOption[] =>
 /** jsdom lays nothing out: lists show 160 pixels of rows 32 high, as the reference sheet draws them. */
 function stubListLayout() {
   stubElementSize(200, 160);
-  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+  stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
 }
 
 describe('SelectField list', () => {

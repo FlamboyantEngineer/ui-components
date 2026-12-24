@@ -1,25 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactElement, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { getNow, renderInLocale } from '../../../test/relative-date-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { RelativeDateField } from './relative-date-field.js';
-
-const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
-
-function renderInLocale(element: ReactElement) {
-  return render(
-    <UiProvider locale="en-US" getNow={getNow}>
-      {element}
-    </UiProvider>,
-  );
-}
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-relative-date-field');
@@ -72,40 +63,37 @@ describe('RelativeDateField', () => {
 
   it('UIC-RELATIVE-DATE-FIELD-1.2 refreshes its words and presets as time passes', async () => {
     vi.useFakeTimers({ now: new Date('2026-04-20T23:59:00Z') });
-    try {
-      // The real clock under fake timers, not the suite's fixed one.
-      const { container, unmount } = render(
-        <UiProvider locale="en-US">
-          <RelativeDateField
-            label="Due"
-            timeZone="UTC"
-            defaultValue="2026-04-20"
-            maxValue="2026-04-20"
-          />
-          <RelativeDateField
-            label="Call"
-            mode="date-time"
-            timeZone="UTC"
-            defaultValue="2026-04-20T23:58:00Z"
-          />
-        </UiProvider>,
-      );
-      expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Today');
-      expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('1 minute ago');
-      await act(async () => {
-        vi.advanceTimersByTime(60_000);
-      });
-      expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Yesterday');
-      expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('2 minutes ago');
-      expect(container.querySelector('.ui-relative-date-field')).toHaveAttribute(
-        'data-relation',
-        'past',
-      );
-      unmount();
-      expect(vi.getTimerCount()).toBe(0);
-    } finally {
-      vi.useRealTimers();
-    }
+
+    // The real clock under fake timers, not the suite's fixed one.
+    const { container, unmount } = render(
+      <UiProvider locale="en-US">
+        <RelativeDateField
+          label="Due"
+          timeZone="UTC"
+          defaultValue="2026-04-20"
+          maxValue="2026-04-20"
+        />
+        <RelativeDateField
+          label="Call"
+          mode="date-time"
+          timeZone="UTC"
+          defaultValue="2026-04-20T23:58:00Z"
+        />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Today');
+    expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('1 minute ago');
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Yesterday');
+    expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('2 minutes ago');
+    expect(container.querySelector('.ui-relative-date-field')).toHaveAttribute(
+      'data-relation',
+      'past',
+    );
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('UIC-RELATIVE-DATE-FIELD-1.2 shows the placeholder for no value or one that is not a date', () => {

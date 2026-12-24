@@ -1,10 +1,10 @@
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
+import { stubInView } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { Tree } from './tree.js';
 import { useTreeLoads } from './use-tree-loads.js';
@@ -20,13 +20,6 @@ const START: Place[] = [
   { id: 'europe', name: 'Europe', isLazy: true },
   { id: 'asia', name: 'Asia', isLazy: true },
 ];
-
-/** Reports every observed loading sentinel as in view at once: jsdom has no layout. */
-class VisibleObserver extends IntersectionObserverStub {
-  override observe(target: Element) {
-    this.callback([intersectionEntry(target)], this);
-  }
-}
 
 function Places({ onLoad }: { onLoad: (place: Place) => Promise<Place[]> }) {
   const [places, setPlaces] = useState(START);
@@ -49,8 +42,9 @@ function Places({ onLoad }: { onLoad: (place: Place) => Promise<Place[]> }) {
 const row = (label: string) => screen.getByRole('row', { name: label });
 
 describe('Tree loading children', () => {
-  beforeEach(() => vi.stubGlobal('IntersectionObserver', VisibleObserver));
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    stubInView();
+  });
 
   it('UIC-TREE-4.7 renders only the branch whose load starts or fails', async () => {
     const renderLabel = vi.fn((place: Place) => place.name);

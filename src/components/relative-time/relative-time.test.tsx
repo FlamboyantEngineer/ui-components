@@ -1,10 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeTime } from './relative-time.js';
 
@@ -12,16 +13,6 @@ const fixedNow = new Date(2026, 4, 23, 10, 30);
 const getNow = () => fixedNow;
 /** A local moment on the fixed day as a UTC ISO text. */
 const at = (hours: number, minutes: number) => new Date(2026, 4, 23, hours, minutes).toISOString();
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
 
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
@@ -34,13 +25,12 @@ describe('RelativeTime', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     if (vi.isFakeTimers()) await advance(5000);
-    vi.useRealTimers();
   });
 
   it('UIC-RELATIVE-TIME-1.1 renders a time element with the value, relation and format', () => {
     const value = at(10, 25);
     const { container, rerender } = render(<RelativeTime value={value} getNow={getNow} />);
-    const time = root(container);
+    const time = rootOf(container);
     expect(time.tagName).toBe('TIME');
     expect(time).toHaveClass('ui-relative-time');
     expect(time).toHaveAttribute('datetime', value);
@@ -48,23 +38,23 @@ describe('RelativeTime', () => {
     expect(time).toHaveAttribute('data-format', 'relative');
     expect(time).toHaveTextContent('5 minutes ago');
     rerender(<RelativeTime value="2026-06-30" getNow={getNow} />);
-    expect(root(container)).toHaveAttribute('data-relation', 'future');
-    expect(root(container)).toHaveAttribute('data-format', 'absolute');
-    expect(root(container)).toHaveTextContent('Jun 30, 2026');
+    expect(rootOf(container)).toHaveAttribute('data-relation', 'future');
+    expect(rootOf(container)).toHaveAttribute('data-format', 'absolute');
+    expect(rootOf(container)).toHaveTextContent('Jun 30, 2026');
     rerender(<RelativeTime value="2026-05-23" getNow={getNow} />);
-    expect(root(container)).toHaveAttribute('data-relation', 'present');
+    expect(rootOf(container)).toHaveAttribute('data-relation', 'present');
     expectHooksMatchSpec(container, 'RELATIVE-TIME');
   });
 
   it('UIC-RELATIVE-TIME-1.2 words the value in the locale, capitalized unless asked not to', () => {
     const { container, rerender } = render(<RelativeTime value="2026-05-22" getNow={getNow} />);
-    expect(root(container)).toHaveTextContent(/^Yesterday$/);
+    expect(rootOf(container)).toHaveTextContent(/^Yesterday$/);
     rerender(<RelativeTime value="2026-05-22" getNow={getNow} capitalize={false} />);
-    expect(root(container)).toHaveTextContent(/^yesterday$/);
+    expect(rootOf(container)).toHaveTextContent(/^yesterday$/);
     rerender(<RelativeTime value="2026-05-23T12:30" getNow={getNow} capitalize={false} />);
-    expect(root(container)).toHaveTextContent(/^in 2 hours$/);
+    expect(rootOf(container)).toHaveTextContent(/^in 2 hours$/);
     rerender(<RelativeTime value="2026-05-19" getNow={getNow} fallbackAfterDays={3} />);
-    expect(root(container)).toHaveTextContent('May 19, 2026');
+    expect(rootOf(container)).toHaveTextContent('May 19, 2026');
     rerender(
       <UiProvider locale="fr-FR">
         <RelativeTime value="2026-05-22" getNow={getNow} />
@@ -79,7 +69,7 @@ describe('RelativeTime', () => {
     const { container } = render(
       <RelativeTime value="2026-05-21T09:00" getNow={getNow} dateStyle="long" timeStyle="short" />,
     );
-    const time = root(container);
+    const time = rootOf(container);
     expect(time).toHaveAttribute('tabindex', '0');
     await user.tab();
     expect(time).toHaveFocus();
@@ -96,7 +86,7 @@ describe('RelativeTime', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { container } = render(<RelativeTime value={at(9, 0)} getNow={getNow} />);
-    const time = root(container);
+    const time = rootOf(container);
     // Move onto the page first, so React Aria reads a pointer modality when the time is entered.
     await user.pointer({ target: document.body });
     await user.hover(time);
@@ -108,10 +98,10 @@ describe('RelativeTime', () => {
     const { container, rerender } = render(
       <RelativeTime value="2026-05-22" getNow={getNow} showTooltip={false} />,
     );
-    expect(root(container)).not.toHaveAttribute('tabindex');
+    expect(rootOf(container)).not.toHaveAttribute('tabindex');
     rerender(<RelativeTime value="2026-01-02" getNow={getNow} />);
-    expect(root(container)).not.toHaveAttribute('tabindex');
-    expect(root(container)).toHaveTextContent('Jan 2, 2026');
+    expect(rootOf(container)).not.toHaveAttribute('tabindex');
+    expect(rootOf(container)).toHaveTextContent('Jan 2, 2026');
   });
 
   it('UIC-RELATIVE-TIME-3.2 adds no role or accessible name', () => {
@@ -119,43 +109,35 @@ describe('RelativeTime', () => {
     const { container } = render(<RelativeTime value="2026-05-22" getNow={getNow} />);
     // A tab stop without an interactive role must not trip React Aria's focusable warning.
     expect(warn).not.toHaveBeenCalled();
-    expect(root(container)).not.toHaveAttribute('role');
-    expect(root(container)).not.toHaveAttribute('aria-label');
-    expect(screen.getByText('Yesterday')).toBe(root(container));
+    expect(rootOf(container)).not.toHaveAttribute('role');
+    expect(rootOf(container)).not.toHaveAttribute('aria-label');
+    expect(screen.getByText('Yesterday')).toBe(rootOf(container));
   });
 
   it('UIC-RELATIVE-TIME-1.4 shows the placeholder for missing or unreadable values', () => {
     const { container, rerender } = render(<RelativeTime value={null} getNow={getNow} />);
     expect(container).toBeEmptyDOMElement();
     rerender(<RelativeTime value="someday" getNow={getNow} placeholder="never" />);
-    const element = root(container);
+    const element = rootOf(container);
     expect(element.tagName).toBe('SPAN');
     expect(element).toHaveClass('ui-relative-time');
     expect(element).toHaveAttribute('data-empty', 'true');
     expect(element).toHaveTextContent(/^Never$/);
     expect(element).not.toHaveAttribute('tabindex');
     rerender(<RelativeTime value="" getNow={getNow} placeholder="never" capitalize={false} />);
-    expect(root(container)).toHaveTextContent(/^never$/);
+    expect(rootOf(container)).toHaveTextContent(/^never$/);
     expectHooksMatchSpec(container, 'RELATIVE-TIME');
   });
 
   it('UIC-RELATIVE-TIME-1.5 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <RelativeTime
-        value="2026-05-22"
-        getNow={getNow}
-        className="extra"
-        id="stamp"
-        data-row="4"
-        data-format="caller"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <RelativeTime {...props} value="2026-05-22" getNow={getNow} data-format="caller" />
+      ),
+      'ui-relative-time',
+      'RELATIVE-TIME',
     );
-    const time = root(container);
-    expect(time).toHaveClass('ui-relative-time', 'extra');
-    expect(time).toHaveAttribute('id', 'stamp');
-    expect(time).toHaveAttribute('data-row', '4');
-    expect(time).toHaveAttribute('data-format', 'relative');
-    expectHooksMatchSpec(container, 'RELATIVE-TIME', { callerAttributes: ['data-row'] });
+    expect(root).toHaveAttribute('data-format', 'relative');
   });
 
   it('UIC-RELATIVE-TIME-2.2 updates on the shared clock and stops it on unmount', async () => {
@@ -190,7 +172,7 @@ describe('RelativeTime', () => {
       const { container } = render(
         <RelativeTime value={value} getNow={frozen} precision={precision} showTooltip={false} />,
       );
-      expect(root(container)).toHaveTextContent(text);
+      expect(rootOf(container)).toHaveTextContent(text);
       for (let step = 0; step < 100; step += 1) await advance(10);
       const early = frozen.mock.calls.length;
       expect(early).toBeLessThanOrEqual(3);
@@ -198,7 +180,7 @@ describe('RelativeTime', () => {
       expect(frozen.mock.calls.length).toBe(early);
       await advance(2000);
       expect(frozen.mock.calls.length).toBeLessThanOrEqual(early + 1);
-      expect(root(container)).toHaveTextContent(text);
+      expect(rootOf(container)).toHaveTextContent(text);
     },
   );
 
@@ -207,9 +189,9 @@ describe('RelativeTime', () => {
     const { container } = render(
       <RelativeTime value="2026-03-10T11:59:10Z" getNow={getMinute} showTooltip={false} />,
     );
-    expect(root(container)).toHaveTextContent('Now');
+    expect(rootOf(container)).toHaveTextContent('Now');
     for (let second = 0; second < 635; second += 1) await advance(1000);
-    expect(root(container)).toHaveTextContent('10 minutes ago');
+    expect(rootOf(container)).toHaveTextContent('10 minutes ago');
   });
 
   it('UIC-RELATIVE-TIME-2.2 corrects its words after the device clock is set back', async () => {
@@ -220,11 +202,11 @@ describe('RelativeTime', () => {
         <RelativeTime value="2026-03-10T11:59:50Z" showTooltip={false} />
       </>,
     );
-    expect(root(container)).toHaveTextContent('1 hour ago');
+    expect(rootOf(container)).toHaveTextContent('1 hour ago');
     await advance(2000);
     vi.setSystemTime(new Date('2026-03-10T11:00:07Z'));
     for (let second = 0; second < 90; second += 1) await advance(1000);
-    expect(root(container)).toHaveTextContent('1 minute ago');
+    expect(rootOf(container)).toHaveTextContent('1 minute ago');
   });
 
   it('UIC-RELATIVE-TIME-2.2 wakes again once a frozen clock moves on', async () => {
@@ -235,15 +217,15 @@ describe('RelativeTime', () => {
       <RelativeTime {...props} getNow={() => new Date('2026-10-31T12:00:00Z')} />,
     );
     await advance(10);
-    expect(root(container)).toHaveTextContent('In 1 minute');
+    expect(rootOf(container)).toHaveTextContent('In 1 minute');
     // The host hands over a clock that runs: the timestamp follows it on the shared timer.
     const start = Date.now();
     const running = () => new Date(Date.parse('2026-10-31T11:59:00Z') + Date.now() - start);
     rerender(<RelativeTime {...props} getNow={running} />);
-    expect(root(container)).toHaveTextContent('In 2 minutes');
+    expect(rootOf(container)).toHaveTextContent('In 2 minutes');
     expect(vi.getTimerCount()).toBe(1);
     await advance(60_000);
-    expect(root(container)).toHaveTextContent('In 1 minute');
+    expect(rootOf(container)).toHaveTextContent('In 1 minute');
   });
 
   it.each([
@@ -276,51 +258,37 @@ describe('RelativeTime', () => {
     async ({ props, server, client, stable, live }) => {
       vi.useFakeTimers({ now: new Date(server) });
       const element = <RelativeTime {...props} showTooltip={false} />;
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(element);
-      const time = host.querySelector('time');
-      expect(time).toHaveTextContent(stable);
-      expect(time).toHaveAttribute('data-format', 'absolute');
-      expect(time).not.toHaveAttribute('data-relation');
-      vi.setSystemTime(new Date(client));
       const errors = vi.spyOn(console, 'error');
-      const recoverable: unknown[] = [];
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, element, {
-          onRecoverableError: (error) => recoverable.push(error),
-        });
+      const { host, onRecoverableError } = await hydrateServerHtml(element, {
+        onServer: (host) => {
+          const time = host.querySelector('time');
+          expect(time).toHaveTextContent(stable);
+          expect(time).toHaveAttribute('data-format', 'absolute');
+          expect(time).not.toHaveAttribute('data-relation');
+          vi.setSystemTime(new Date(client));
+        },
       });
-      expect(recoverable).toEqual([]);
+      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(errors).not.toHaveBeenCalled();
       const { words, relation, format } = live;
       expect(host.querySelector('time')).toHaveTextContent(words);
       expect(host.querySelector('time')).toHaveAttribute('data-relation', relation);
       expect(host.querySelector('time')).toHaveAttribute('data-format', format);
-      act(() => app?.unmount());
-      host.remove();
     },
   );
 
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element, { onRecoverableError: (error) => recoverable.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
+      },
     });
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     const time = host.querySelector('time');
     expect(time).toHaveTextContent('5 minutes ago');
     expect(time).toHaveAttribute('tabindex', '0');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-RELATIVE-TIME-2.3 renders live text at once without hydration', () => {

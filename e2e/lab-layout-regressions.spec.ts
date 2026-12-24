@@ -1,4 +1,5 @@
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-ATTRIBUTION-1.4 aligns card names with the surrounding sentence', async ({
   page,
@@ -76,11 +77,8 @@ test('UIC-POPOVER-1.5 demonstrates start placement with and without an arrow', a
     const panel = page.locator(`[data-lab-popover="start-${arrow}"]`);
     await expect(panel).toHaveAttribute('data-placement', 'left');
     await expect(panel).not.toHaveAttribute('data-entering');
-    const anchor = await trigger.boundingBox();
-    const edge = await (
-      arrow === 'arrow' ? panel.locator('.ui-popover__arrow') : panel
-    ).boundingBox();
-    if (!anchor || !edge) throw new Error('Missing popover geometry');
+    const anchor = await boxOf(trigger);
+    const edge = await boxOf(arrow === 'arrow' ? panel.locator('.ui-popover__arrow') : panel);
     const gap = anchor.x - edge.x - edge.width;
     expect(gap).toBeGreaterThanOrEqual(-0.5);
     expect(gap).toBeLessThanOrEqual(arrow === 'arrow' ? 1.5 : 9);

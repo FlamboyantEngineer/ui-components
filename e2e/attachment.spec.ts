@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('attachment');
 
 function cell(page: Page, status: string, removable: string, kind: string) {
   return matrixCell(page, `status=${status} removable=${removable} kind=${kind}`);
@@ -12,11 +15,9 @@ async function settledViewer(page: Page) {
 }
 
 test.describe('Chat Attachment lab', () => {
-  test('UIC-ATTACHMENT-1.1 UIC-ATTACHMENT-1.2 UIC-ATTACHMENT-1.3 UIC-ATTACHMENT-1.6 shows every kind as a thumbnail or a chip, accessibly', async ({
+  test('UIC-ATTACHMENT-1.1 UIC-ATTACHMENT-1.2 UIC-ATTACHMENT-1.3 UIC-ATTACHMENT-1.6 shows every kind as a thumbnail or a chip', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const image = cell(page, 'complete', 'no', 'image').locator('.ui-attachment');
     await expect(image).toHaveAttribute('data-display', 'thumbnail');
     const thumbnail = image.getByRole('img', { name: 'Harbour.svg' });
@@ -39,14 +40,11 @@ test.describe('Chat Attachment lab', () => {
       'data-glyph',
       'file-image',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-ATTACHMENT-1.4 UIC-ATTACHMENT-1.5 UIC-ATTACHMENT-1.7 shows progress, errors and the remove button', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const uploading = cell(page, 'uploading-75', 'no', 'archive');
     const bar = uploading.getByRole('progressbar', { name: 'Uploading Photos from the coast.zip' });
     await expect(bar).toHaveAttribute('aria-valuenow', '75');
@@ -73,7 +71,6 @@ test.describe('Chat Attachment lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('attachment');
     const gallery = page.locator('[data-lab-demo="gallery"]');
     const list = gallery.getByRole('list', { name: 'Trip photos and plans' });
     await expect(list.getByRole('listitem')).toHaveCount(6);
@@ -93,9 +90,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-1.2 UIC-ATTACHMENT-2.1 lists the thumbnail and views and downloads the original', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const list = page
       .locator('[data-lab-demo="thumbnails"]')
       .getByRole('list', { name: 'Thumbnails and originals' });
@@ -123,9 +118,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-2.2 ends the viewer when its gallery empties and opens nothing once refilled', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const demo = page.locator('[data-lab-demo="emptying"]');
     await demo.getByRole('button', { name: 'Clear in a moment' }).click();
     await demo.getByRole('button', { name: 'View Harbour.svg' }).click();
@@ -141,9 +134,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-2.3 UIC-ATTACHMENT-2.4 keeps the focus in the composer strip as files are removed', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const strip = page.locator('[data-lab-demo="composer"]');
     const remove = (name: string) => strip.getByRole('button', { name: `Remove ${name}` });
     await remove('Trip itinerary.pdf').focus();
@@ -163,9 +154,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-1.5 UIC-ATTACHMENT-2.3 retries a failed upload from the composer strip', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const strip = page.locator('[data-lab-demo="composer"]');
     const archive = strip
       .locator('.ui-attachment')
@@ -186,9 +175,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-1.2 asks the owner for a preview from a standalone thumbnail', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const demo = page.locator('[data-lab-demo="standalone"]');
     await demo.getByRole('button', { name: 'View Harbour.svg' }).click();
     await expect(demo.locator('[data-lab-output="previews"]')).toHaveText('1');
@@ -196,9 +183,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-1.10 shows each image preview in its own shape, cropping only extreme ones', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const demo = page.locator('[data-lab-demo="shapes"]');
     // Width over height of each previewed image, within a pixel of rounding.
     const expected: [string, number][] = [
@@ -240,9 +225,7 @@ test.describe('Chat Attachment lab', () => {
 
   test('UIC-ATTACHMENT-1.6 opens a file on another origin in a new tab and keeps the application', async ({
     page,
-    lab,
   }) => {
-    await lab.open('attachment');
     const downloads = page.locator('[data-lab-demo="downloads"]');
     const labUrl = page.url();
     const remote = downloads.getByRole('link', { name: 'Download Stored report.pdf' });
@@ -270,12 +253,10 @@ test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each
   page,
   lab,
 }) => {
-  await lab.open('attachment');
   const sides = async (name: string) => {
     const attachment = page.getByRole('group', { name });
-    const media = await attachment.locator('.ui-attachment__media').boundingBox();
-    const content = await attachment.locator('.ui-attachment__content').boundingBox();
-    if (!media || !content) throw new Error(`Expected a laid-out ${name}`);
+    const media = await boxOf(attachment.locator('.ui-attachment__media'));
+    const content = await boxOf(attachment.locator('.ui-attachment__content'));
     return { media, content };
   };
   const beside = await sides('horizontal md complete attachment');
@@ -289,8 +270,7 @@ test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each
   await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
 
-test('UIC-ATTACHMENT-3.2 scrolls a row of composed attachments sideways', async ({ page, lab }) => {
-  await lab.open('attachment');
+test('UIC-ATTACHMENT-3.2 scrolls a row of composed attachments sideways', async ({ page }) => {
   const row = page.getByRole('list', { name: 'Composed files' });
   await expect(row.getByRole('listitem')).toHaveCount(3);
   expect(await row.evaluate((group) => group.scrollWidth > group.clientWidth)).toBe(true);

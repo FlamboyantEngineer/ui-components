@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { recordResizes } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { mapScrollOffset, type ScrollAnchor } from './scroll-offset-map.js';
 import { useSyncedScroll } from './use-synced-scroll.js';
@@ -22,7 +23,6 @@ const anchors = (offsets: number[]): ScrollAnchor[] =>
 const readAnchors = () => anchors([0, 100, 200]);
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
@@ -144,38 +144,23 @@ describe('useSyncedScroll', () => {
   });
 
   it('UIC-SYNCED-SCROLL-1.4 keeps anchors across scrolls until the containers change', async () => {
-    const resized: Array<() => void> = [];
-    const observed: Element[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resized.push(callback);
-        }
-        observe(element: Element) {
-          observed.push(element);
-        }
-        disconnect() {
-          observed.length = 0;
-        }
-      },
-    );
+    const resizes = recordResizes();
     const first = createContainer(300);
     const second = createContainer(400);
     first.append(document.createElement('p'));
     const getAnchors = vi.fn((_container: HTMLElement) => anchors([0, 100, 200]));
     const { unmount } = renderHook(() => useSyncedScroll([first, second], { getAnchors }));
-    expect(observed).toEqual([first, requireDefined(first.firstElementChild), second]);
+    expect(resizes.watched()).toEqual([first, first.firstElementChild, second]);
     for (const top of [20, 60, 100, 140]) scrollTo(first, top);
     expect(second.scrollTop).toBe(140);
     expect(getAnchors).toHaveBeenCalledTimes(2);
 
     second.append(document.createElement('p'));
     await Promise.resolve();
-    expect(observed).toContain(second.firstElementChild);
+    expect(resizes.watched()).toContain(second.firstElementChild);
     scrollTo(first, 120);
     expect(getAnchors).toHaveBeenCalledTimes(4);
-    requireDefined(resized[0])();
+    resizes.report();
     scrollTo(first, 80);
     expect(getAnchors).toHaveBeenCalledTimes(6);
     Object.defineProperty(second, 'scrollHeight', { configurable: true, value: 450 });
@@ -183,22 +168,11 @@ describe('useSyncedScroll', () => {
     expect(getAnchors).toHaveBeenCalledTimes(7);
     expect(getAnchors).toHaveBeenLastCalledWith(second);
     unmount();
-    expect(observed).toHaveLength(0);
+    expect(resizes.watched()).toEqual([]);
   });
 
   it('UIC-SYNCED-SCROLL-1.4 releases anchor observers while aligning by fraction and resumes anchor alignment', () => {
-    const observed = new Set<Element>();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe(element: Element) {
-          observed.add(element);
-        }
-        disconnect() {
-          observed.clear();
-        }
-      },
-    );
+    const resizes = recordResizes();
     const first = createContainer(300);
     const second = createContainer(500);
     const { rerender } = renderHook(
@@ -208,32 +182,21 @@ describe('useSyncedScroll', () => {
     );
     scrollTo(first, 50);
     expect(second.scrollTop).toBe(50);
-    expect(observed).toEqual(new Set([first, second]));
+    expect(resizes.watched()).toEqual([first, second]);
 
     rerender({ withAnchors: false });
-    expect(observed.size).toBe(0);
+    expect(resizes.watched()).toEqual([]);
     scrollTo(first, 75);
     expect(second.scrollTop).toBe(150);
 
     rerender({ withAnchors: true });
-    expect(observed).toEqual(new Set([first, second]));
+    expect(resizes.watched()).toEqual([first, second]);
     scrollTo(first, 100);
     expect(second.scrollTop).toBe(100);
   });
 
   it("UIC-SYNCED-SCROLL-1.4 switches to a frame's observers when its containers move there", () => {
-    const observedOnPage = new Set<Element>();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe(element: Element) {
-          observedOnPage.add(element);
-        }
-        disconnect() {
-          observedOnPage.clear();
-        }
-      },
-    );
+    const onPage = recordResizes();
     const frame = document.createElement('iframe');
     document.body.append(frame);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin frame's window is a full window realm
@@ -258,9 +221,9 @@ describe('useSyncedScroll', () => {
       ({ targets }) => useSyncedScroll(targets, { getAnchors: readAnchors }),
       { initialProps: { targets: pageContainers } },
     );
-    expect(observedOnPage).toEqual(new Set(pageContainers));
+    expect(onPage.watched()).toEqual(pageContainers);
     rerender({ targets: containers });
-    expect(observedOnPage.size).toBe(0);
+    expect(onPage.watched()).toEqual([]);
     expect(observed).toEqual(containers);
   });
 

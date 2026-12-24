@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, Profiler } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Profiler } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
+import { advance, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -24,34 +27,15 @@ function setBox(element: HTMLElement, { cut }: { cut: boolean }) {
 
 let user: ReturnType<typeof userEvent.setup>;
 
-/**
- * Fake timers with a user-event session. Testing Library drains a zero timeout after each user-event
- * call and advances it only under Jest's fake timers, so it is pointed at Vitest's clock here.
- */
-function useFakeClock() {
-  vi.useFakeTimers();
-  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-}
-
 /** Brings the mouse to rest on `element`, arriving from elsewhere on the page. */
 async function rest(element: Element) {
   await user.pointer({ target: document.body });
   await user.hover(element);
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
 describe('TruncationTooltip', () => {
   beforeEach(() => {
     user = useFakeClock();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TOOLTIP-3.1 renders the text without semantics of its own', () => {
@@ -310,29 +294,20 @@ describe('TruncationTooltip', () => {
   });
 
   it('UIC-TOOLTIP-3.6 appends the caller class and forwards id, ref, native and data attributes', async () => {
-    const ref = createRef<HTMLSpanElement>();
-    render(
-      <TruncationTooltip
-        className="caller"
-        id="name"
-        ref={ref}
-        aria-live="polite"
-        dir="ltr"
-        data-test="probe"
-      >
-        {FULL_TEXT}
-      </TruncationTooltip>,
+    const root = expectRootProps(
+      (props) => (
+        <TruncationTooltip {...props} aria-live="polite" dir="ltr">
+          {FULL_TEXT}
+        </TruncationTooltip>
+      ),
+      'ui-truncation-tooltip',
+      'TOOLTIP',
     );
-    const text = screen.getByText(FULL_TEXT);
-    expect(ref.current).toBe(text);
-    expect(text).toHaveAttribute('data-test', 'probe');
-    expect(text).toHaveClass('ui-truncation-tooltip', 'caller');
-    expect(text).toHaveAttribute('id', 'name');
-    expect(text).toHaveAttribute('aria-live', 'polite');
-    expect(text).toHaveAttribute('dir', 'ltr');
-    expectHooksMatchSpec(document.body, 'TOOLTIP', { callerAttributes: ['data-test'] });
-    setBox(text, { cut: true });
-    await rest(text);
+    expect(root).toBe(screen.getByText(FULL_TEXT));
+    expect(root).toHaveAttribute('aria-live', 'polite');
+    expect(root).toHaveAttribute('dir', 'ltr');
+    setBox(htmlElement(root), { cut: true });
+    await rest(root);
     await advance(500);
     expect(tooltip()).toHaveTextContent(FULL_TEXT);
   });
@@ -342,11 +317,9 @@ describe('TruncationTooltip', () => {
     vi.unstubAllGlobals();
     const user = userEvent.setup();
     // Text measures as cut until it is shown whole, as the reference sheet draws it.
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.hasAttribute('data-expanded') ? 100 : 240;
+    stubSizes({
+      '[data-expanded]': { scrollWidth: 100 },
+      '*': { scrollWidth: 240, clientWidth: 100 },
     });
     const onExpandedChange = vi.fn();
     const { container } = render(
@@ -386,15 +359,13 @@ describe('TruncationTooltip', () => {
     expect(onExpandedChange).toHaveBeenLastCalledWith(false);
     expect(text).not.toHaveAttribute('data-expanded');
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
-    vi.restoreAllMocks();
   });
 
   it('UIC-TOOLTIP-4.1 measures again when fonts load or a child changes its text', async () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     let textWidth = 80;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => textWidth);
+    stubSizes({ '*': { scrollWidth: () => textWidth, clientWidth: 100 } });
     const fonts = new EventTarget();
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
     try {
@@ -417,7 +388,6 @@ describe('TruncationTooltip', () => {
         expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
       );
     } finally {
-      vi.restoreAllMocks();
       delete (document as { fonts?: unknown }).fonts;
     }
   });

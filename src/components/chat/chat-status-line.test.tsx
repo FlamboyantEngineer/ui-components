@@ -1,10 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatStatusLine } from './chat-status-line.js';
-
-afterEach(() => vi.useRealTimers());
 
 describe('ChatStatusLine', () => {
   it('UIC-CHAT-10.1 shows the thinking text alone by default, and the busy indicator on request', () => {

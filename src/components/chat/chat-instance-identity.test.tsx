@@ -20,7 +20,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 it('UIC-CHAT-1.3 preserves message ids that also name transcript separators', () => {

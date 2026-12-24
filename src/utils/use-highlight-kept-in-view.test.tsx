@@ -1,33 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ResizeObserverStub } from '../../test/observers.js';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { recordResizes } from '../../test/observers.js';
 import { useHighlightKeptInView } from './use-highlight-kept-in-view.js';
 
-class FakeObserver extends ResizeObserverStub {
-  static latest: FakeObserver | null = null;
-  constructor(callback: ResizeObserverCallback) {
-    super(callback);
-    FakeObserver.latest = this;
-  }
-  report() {
-    this.callback([], this);
-  }
-}
-
-const scrollIntoView = vi.fn();
-const original = Element.prototype.scrollIntoView;
+let resizes: ReturnType<typeof recordResizes>;
+let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', FakeObserver);
-  Element.prototype.scrollIntoView = scrollIntoView;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  Element.prototype.scrollIntoView = original;
-  scrollIntoView.mockClear();
-  FakeObserver.latest = null;
+  resizes = recordResizes();
+  scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
 function List({ isActive = true }: { isActive?: boolean }) {
@@ -49,7 +31,7 @@ function List({ isActive = true }: { isActive?: boolean }) {
   );
 }
 
-const resize = () => FakeObserver.latest?.report();
+const resize = () => resizes.report();
 
 describe('useHighlightKeptInView', () => {
   it('UIC-SELECT-FIELD-7.3 UIC-COMBOBOX-4.1 reveals the highlighted option as rows are measured', () => {
@@ -72,6 +54,6 @@ describe('useHighlightKeptInView', () => {
 
   it('UIC-SELECT-FIELD-7.3 watches nothing for a list that draws every row', () => {
     render(<List isActive={false} />);
-    expect(FakeObserver.latest).toBeNull();
+    expect(resizes.observers).toHaveLength(0);
   });
 });

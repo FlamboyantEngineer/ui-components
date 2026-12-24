@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { ColorSwatch } from './color-swatch.js';
 
@@ -100,23 +101,11 @@ describe('ColorSwatch', () => {
     expectHooksMatchSpec(container, 'COLOR-SWATCH');
   });
 
-  it('UIC-COLOR-SWATCH-1.4 forwards the class name, data attributes and id', () => {
-    const { container } = render(
-      <ColorSwatch color="#cc3300" id="marker" className="legend" data-test="marker" />,
+  it('UIC-COLOR-SWATCH-1.4 forwards the class name, data attributes, id and ref', () => {
+    expectRootProps(
+      (props) => <ColorSwatch {...props} color="#cc3300" />,
+      'ui-color-swatch',
+      'COLOR-SWATCH',
     );
-    const swatch = container.querySelector('.ui-color-swatch');
-    expect(swatch).toHaveClass('ui-color-swatch', 'legend');
-    expect(swatch).toHaveAttribute('id', 'marker');
-    expect(swatch).toHaveAttribute('data-test', 'marker');
-    expectHooksMatchSpec(container, 'COLOR-SWATCH', { callerAttributes: ['data-test'] });
-  });
-});
-
-describe('ColorSwatch root ref', () => {
-  it('UIC-COLOR-SWATCH-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    const { container } = render(<ColorSwatch ref={ref} color="#336699" />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-color-swatch'));
   });
 });

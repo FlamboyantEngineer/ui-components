@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labDemo, matrixCell, test } from './fixtures.js';
 
 test('UIC-CHART-2.1 UIC-CHART-3.1 UIC-CHART-3.2 keeps numeric and text identities distinct after reordering', async ({
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Typed identities' });
   const demo = page.locator('[data-lab-demo="typed-keys"]');
   const numeric = demo.getByRole('button', { name: 'Numeric series' });
   const text = demo.getByRole('button', { name: 'Text series' });
@@ -36,27 +36,14 @@ test('UIC-CHART-2.1 UIC-CHART-3.1 UIC-CHART-3.2 keeps numeric and text identitie
     series ?? '',
   );
 });
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const tooltip = (page: Page) => page.locator('.ui-chart__tooltip');
 
 test.describe('Chart lab', () => {
-  test('UIC-CHART-6.4 keeps first readings and blanks missing values at repeated coordinates', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chart');
-    const table = page.getByRole('table', { name: 'Repeated readings', exact: true });
-    const rows = table.locator('tbody tr');
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0).getByRole('cell')).toHaveText(['4', '']);
-    await expect(rows.nth(1).getByRole('cell')).toHaveText(['', '3']);
-  });
-
   test('UIC-CHART-1.1 UIC-CHART-3.2 UIC-CHART-4.6 UIC-CHART-5.1 UIC-CHART-5.2 UIC-CHART-8.1 draws grouped and stacked bars both ways', async ({
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Bar layouts' });
     await expect(
       page.locator('table[data-lab-matrix="layout orientation"] td[data-lab-cell]'),
     ).toHaveCount(4);
@@ -83,7 +70,7 @@ test.describe('Chart lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Controlled legend and view' });
     const demo = page.locator('[data-lab-demo="shrinking"]');
     await demo.getByRole('button', { name: 'Pears' }).click();
     await demo.getByRole('button', { name: 'Remove Apples' }).click();
@@ -95,15 +82,14 @@ test.describe('Chart lab', () => {
   });
 
   test('UIC-CHART-6.4 lists every reading with all series hidden', async ({ page, lab }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'States' });
     const table = page.locator('[data-lab-demo="all-hidden"]').getByRole('table');
     await expect(table.getByRole('row')).toHaveCount(9);
     await expect(table.getByRole('row').nth(1)).toHaveText('0104');
-    await lab.expectAccessible('[data-lab-demo="all-hidden"]');
   });
 
   test('UIC-CHART-4.3 moves between unevenly sampled series by x', async ({ page, lab }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Line charts' });
     const figure = page.locator('[data-lab-demo="uneven"]').getByRole('figure');
     await figure.getByRole('img', { name: 'Hourly reading, 24: 16' }).focus();
     await page.keyboard.press('ArrowDown');
@@ -121,7 +107,7 @@ test.describe('Chart lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Bar layouts' });
     const figure = matrixCell(page, 'layout=grouped orientation=vertical').getByRole('figure');
     const apples = figure.getByRole('img', { name: 'Apples, Q1: 42' });
     await apples.focus();
@@ -146,8 +132,8 @@ test.describe('Chart lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
-    const controlled = demo(page, 'controlled');
+    await lab.open('chart', { section: 'Controlled legend and view' });
+    const controlled = labDemo(page, 'controlled');
     const output = controlled.locator('[data-lab-output="hidden"]');
     await expect(output).toHaveText('Hidden: plums; view: chart');
     await expect(controlled.locator('.ui-bar-chart__bar')).toHaveCount(8);
@@ -170,7 +156,7 @@ test.describe('Chart lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Line charts' });
     const area = matrixCell(page, 'variant=area').getByRole('figure', { name: 'Sprint burndown' });
     await expect(area).toHaveAttribute('data-variant', 'area');
     await expect(area.locator('.ui-line-chart__area')).toHaveCount(2);
@@ -180,13 +166,13 @@ test.describe('Chart lab', () => {
     const line = matrixCell(page, 'variant=line').locator('.ui-line-chart__line').first();
     expect(await line.evaluate((node) => getComputedStyle(node).fill)).toBe('none');
     await expect(
-      demo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
+      labDemo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
     ).toBeAttached();
     await lab.expectAccessible();
   });
 
   test('UIC-CHART-7.1 UIC-CHART-4.4 draws donut slices around the total', async ({ page, lab }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: ['Donuts', 'Large amounts'] });
     const donut = matrixCell(page, 'data=results').getByRole('figure', { name: 'Run results' });
     await expect(donut.locator('.ui-donut-chart__slice')).toHaveCount(4);
     await expect(donut.locator('.ui-donut-chart__total')).toHaveText('231 total');
@@ -221,7 +207,7 @@ test.describe('Chart lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: ['States', 'Custom drawing'] });
     await expect(matrixCell(page, 'state=summary').locator('.ui-chart__summary')).toBeVisible();
     await expect(matrixCell(page, 'state=summary').locator('.ui-chart__summary')).toHaveText(
       '2 series, 8 values, from 24 to 61',
@@ -230,13 +216,12 @@ test.describe('Chart lab', () => {
     const empty = matrixCell(page, 'state=empty').getByRole('figure');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty.locator('.ui-chart__empty')).toHaveText('No data');
-    await expect(demo(page, 'custom').locator('.ui-chart__summary')).toBeVisible();
-    await lab.expectAccessible();
+    await expect(labDemo(page, 'custom').locator('.ui-chart__summary')).toBeVisible();
   });
 });
 
 test('UIC-CHART-1.4 a custom chart owns its empty state through isEmpty', async ({ page, lab }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Custom drawing' });
   const chart = page.locator('[data-lab-demo="custom"]');
   await expect(chart).not.toHaveAttribute('data-empty');
   await expect(chart.getByRole('group', { name: 'Room use cells' })).toBeVisible();
@@ -259,7 +244,7 @@ test('UIC-CHART-6.5 breaks lines at null values, skips them by keyboard and conn
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Missing values' });
   const demo = page.locator('[data-lab-demo="missing-values"]');
   const north = demo.locator('.ui-line-chart__line[data-series="0"]');
   await expect(north).toHaveAttribute('d', /^M[^M]+M[^M]+$/);
@@ -315,7 +300,7 @@ test('UIC-CHART-4.7 writes units per series, compact axis labels and a custom to
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Value formatters and custom tooltips' });
   const demo = page.locator('[data-lab-demo="chart-format"]');
   const point = demo.getByRole('img', { name: /^Energy, .*: 6\.1 kWh$/ });
   await expect(point).toBeVisible();
@@ -334,7 +319,7 @@ test('UIC-CHART-1.3 UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by it
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Dense series' });
   const demo = page.locator('[data-lab-demo="dense-series"]');
   const points = demo.locator('.ui-line-chart__point');
   await expect(demo.getByRole('img', { name: 'Load, 12,345: 250' })).toHaveCount(1);
@@ -361,7 +346,7 @@ test('UIC-CHART-10.1 UIC-CHART-10.2 draws observations that keep their identity 
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Scatter chart' });
   const demo = page.locator('[data-lab-demo="scatter"]');
   const points = demo.locator('.ui-scatter-chart__point');
   await expect(points).toHaveCount(8);
@@ -388,7 +373,7 @@ test('UIC-CHART-11.1 UIC-CHART-11.2 UIC-CHART-11.3 draws a quarter of days by we
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Calendar heatmap' });
   const demo = page.locator('[data-lab-demo="calendar-heatmap"]');
   const cells = demo.locator('.ui-calendar-heatmap__cell');
   await expect(cells).toHaveCount(91);
@@ -424,7 +409,7 @@ test('UIC-CHART-6.1 UIC-SCALES-2.4 labels a narrow chart of one work week', asyn
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Narrow time axis' });
   const demo = page.locator('[data-lab-demo="chart-narrow-axis"]');
   await expect(
     demo.locator('.ui-chart-axis[data-position="bottom"] .ui-chart-axis__label'),

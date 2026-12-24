@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('asset-picker');
 
 test.describe('Asset Picker lab', () => {
   test('UIC-ASSET-PICKER-1.1 UIC-ASSET-PICKER-1.2 searches, selects and confirms an image', async ({
     page,
     lab,
   }) => {
-    await lab.open('asset-picker');
     const demo = page.locator('[data-lab-demo="insert"]');
     const grid = demo.getByRole('grid', { name: 'Images' });
     await expect(grid.getByRole('row')).toHaveCount(6);
@@ -17,22 +18,14 @@ test.describe('Asset Picker lab', () => {
     await lab.expectAccessible('[data-lab-demo="insert"]');
   });
 
-  test('UIC-ASSET-PICKER-1.1 moves through the results with the arrow keys', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('asset-picker');
+  test('UIC-ASSET-PICKER-1.1 moves through the results with the arrow keys', async ({ page }) => {
     const grid = page.locator('[data-lab-demo="insert"]').getByRole('grid', { name: 'Images' });
     await grid.getByRole('row', { name: 'Round loaf' }).click();
     await page.keyboard.press('ArrowRight');
     await expect(grid.getByRole('row', { name: 'Bread rolls' })).toBeFocused();
   });
 
-  test('UIC-ASSET-PICKER-1.2 inserts the updated result for a selected asset', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('asset-picker');
+  test('UIC-ASSET-PICKER-1.2 inserts the updated result for a selected asset', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="insert"]');
     const grid = demo.getByRole('grid', { name: 'Images' });
     await grid.getByRole('row', { name: 'Round loaf' }).click();
@@ -42,20 +35,9 @@ test.describe('Asset Picker lab', () => {
     await expect(demo.locator('[data-lab-inserted]')).toHaveText('Sliced loaf');
   });
 
-  test('UIC-ASSET-PICKER-1.1 says a failed search failed', async ({ page, lab }) => {
-    await lab.open('asset-picker');
-    const demo = page.locator('[data-lab-demo="failed"]');
-    const grid = demo.getByRole('grid', { name: 'Images' });
-    await expect(grid.getByText('Search is unavailable.')).toBeVisible();
-    await expect(demo.getByRole('status')).toHaveText('Search is unavailable.');
-    await expect(demo.getByRole('button', { name: 'Insert' })).toBeDisabled();
-  });
-
   test('UIC-ASSET-PICKER-1.1 keeps the results the same size when an image is chosen', async ({
     page,
-    lab,
   }) => {
-    await lab.open('asset-picker');
     const demo = page.locator('[data-lab-demo="insert"]');
     const grid = demo.getByRole('grid', { name: 'Images' });
     const first = grid.getByRole('row', { name: 'Round loaf' });

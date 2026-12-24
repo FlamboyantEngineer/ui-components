@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -123,23 +124,19 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.3 appends the caller class and forwards id and data attributes to the row', () => {
-    const { container } = render(
-      <FourSidePropertyStrip
-        label="Margins"
-        className="caller"
-        id="margins"
-        data-probe="strip"
-        renderSide={(side) => <span>{side}</span>}
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <FourSidePropertyStrip
+          {...props}
+          label="Margins"
+          renderSide={(side) => <span>{side}</span>}
+        />
+      ),
+      'ui-four-side-property-strip',
+      'FOUR-SIDE-PROPERTY-STRIP',
     );
-    const row = htmlElement(container.firstElementChild);
-    expect(row).toHaveClass('ui-property-row', 'ui-four-side-property-strip', 'caller');
-    expect(row).toHaveAttribute('id', 'margins');
-    expect(row).toHaveAttribute('data-probe', 'strip');
-    expect(document.getElementById('margins-label')).toHaveTextContent('Margins');
-    expectHooksMatchSpec(container, 'FOUR-SIDE-PROPERTY-STRIP', {
-      callerAttributes: ['data-probe'],
-    });
+    expect(root).toHaveClass('ui-property-row');
+    expect(document.getElementById('caller-id-label')).toHaveTextContent('Margins');
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.4 names flow-relative sides and hands them to the controls', () => {

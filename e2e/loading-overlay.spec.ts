@@ -1,4 +1,5 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Loading Overlay lab', () => {
   test('UIC-LOADING-OVERLAY-1.1 UIC-LOADING-OVERLAY-1.2 UIC-LOADING-OVERLAY-1.4 draws status cards with one bar each', async ({
@@ -374,8 +375,7 @@ test.describe('Loading Overlay lab', () => {
     for (const name of ['Name', 'Price', 'Look']) {
       const header = demo.getByRole('columnheader', { name });
       await header.scrollIntoViewIfNeeded();
-      const box = await header.boundingBox();
-      if (!box) throw new Error(`${name} is not drawn.`);
+      const box = await boxOf(header);
       // Inert content is left out of hit testing, so the check lifts it for a moment to read the
       // paint order: what the reader sees on top at that point.
       const isCovered = await demo.locator('.ui-loading-region__content').evaluate(

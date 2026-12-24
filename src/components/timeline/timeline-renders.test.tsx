@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits, totalDrawn } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn, totalDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { Timeline, type TimelineItem, type TimelineRow } from './timeline.js';
 
@@ -71,7 +71,7 @@ describe('Timeline render cost', () => {
       );
       // Before, every item and row label rendered again: 240 at 100 items, 2,310 at 1,000.
       expect(changed.drawn.TimelineItemButton).toBe(1);
-      expect(changed.drawn.TimelineRowLabel).toBeUndefined();
+      expectNotDrawn(changed, 'TimelineRowLabel');
       expect(totalDrawn(changed)).toBeLessThan(20);
       expect(screen.getByRole('button', { name: /^Renamed\b/ })).toBeInTheDocument();
     },

@@ -6,17 +6,10 @@ import {
   settle,
   type TestStream,
 } from '../../../test/chat-controller-fixtures.js';
+import { beanQuestions } from '../../../test/chat-question-fixtures.js';
 import type { ChatReaderResponse } from './chat-controller.js';
 
 const draftCall = { type: 'tool-call', id: 'call-1', name: 'delete_draft' } as const;
-const questions = [
-  {
-    id: 'q1',
-    question: 'Which beans?',
-    selectionMode: 'single',
-    options: [{ id: 'black', label: 'Black beans' }],
-  },
-] as const;
 const answers = [{ questionId: 'q1', optionIds: ['black'] }];
 
 /** What a tracked `waitFor` settled or failed with, once it has. */
@@ -63,7 +56,7 @@ describe('useChatController responses', () => {
       at(),
       draftCall,
       { type: 'approval-request', id: 'call-1', await: true },
-      { type: 'question', id: 'card', questions, await: true },
+      { type: 'question', id: 'card', questions: beanQuestions, await: true },
     );
     const denial = track(at(), 'call-1');
     const reply = track(at(), 'card');
@@ -81,7 +74,7 @@ describe('useChatController responses', () => {
   it('UIC-CHAT-13.1 rejects waitFor when the reader stops the reply', async () => {
     const { result, at } = renderController();
     act(() => result.current.send({ text: 'Clean up' }));
-    await push(at(), { type: 'question', id: 'card', questions, await: true });
+    await push(at(), { type: 'question', id: 'card', questions: beanQuestions, await: true });
     const stream = at();
     const outcome = track(stream, 'card');
     act(() => result.current.stop());
@@ -130,11 +123,19 @@ describe('useChatController responses', () => {
   it('UIC-CHAT-13.2 sends again once the reader answers or dismisses a question', async () => {
     const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
-    await push(at(), { type: 'question', id: 'card', questions }, { type: 'finish' });
+    await push(
+      at(),
+      { type: 'question', id: 'card', questions: beanQuestions },
+      { type: 'finish' },
+    );
     act(() => result.current.props.onAnswerQuestion(target('card'), answers));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts[0]).toMatchObject({ status: 'answered', answers });
-    await push(at(), { type: 'question', id: 'card-2', questions }, { type: 'finish' });
+    await push(
+      at(),
+      { type: 'question', id: 'card-2', questions: beanQuestions },
+      { type: 'finish' },
+    );
     act(() => result.current.props.onDismissQuestion(target('card-2')));
     expect(send).toHaveBeenCalledTimes(3);
     expect(at().messages.at(-1)?.parts[1]).toMatchObject({ status: 'dismissed' });
@@ -143,7 +144,7 @@ describe('useChatController responses', () => {
   it('UIC-CHAT-13.2 continues after the reply when the reader answers while it runs', async () => {
     const { target, result, at, send } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
-    await push(at(), { type: 'question', id: 'card', questions });
+    await push(at(), { type: 'question', id: 'card', questions: beanQuestions });
     act(() => result.current.props.onAnswerQuestion(target('card'), answers));
     expect(send).toHaveBeenCalledTimes(1);
     await push(at(), { type: 'finish' });
@@ -269,7 +270,7 @@ describe('useChatController responses', () => {
     act(() => result.current.send({ text: 'Plan dinner' }));
     await push(
       at(),
-      { type: 'question', id: 'card', questions },
+      { type: 'question', id: 'card', questions: beanQuestions },
       draftCall,
       { type: 'approval-request', id: 'call-1' },
       { type: 'finish' },
@@ -286,7 +287,7 @@ describe('useChatController responses', () => {
   it('UIC-CHAT-13.4 dismisses an awaited question and queues the message', async () => {
     const { result, at } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
-    await push(at(), { type: 'question', id: 'card', questions, await: true });
+    await push(at(), { type: 'question', id: 'card', questions: beanQuestions, await: true });
     const outcome = track(at(), 'card');
     act(() => result.current.send({ text: 'Just soup.' }));
     await settle();

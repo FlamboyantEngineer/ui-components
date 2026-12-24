@@ -5,7 +5,7 @@ test.describe('Chat native embedded controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Native embedded conversation' });
     const demo = page.locator('[data-lab-demo="native-chat"]');
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('article[data-message-id="long-1"]')).toHaveCount(0);
@@ -29,7 +29,7 @@ test.describe('Chat native embedded controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Native embedded conversation' });
     const demo = page.locator('[data-lab-demo="native-chat"]');
     await demo.scrollIntoViewIfNeeded();
     const result = demo.getByRole('button', { name: /^80 new check errors/ });
@@ -94,7 +94,7 @@ test.describe('Chat native embedded controls', () => {
   }) => {
     await page.setViewportSize({ width: 420, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await lab.open('chat', { theme: 'dark' });
+    await lab.open('chat', { theme: 'dark', section: 'Native embedded conversation' });
     const demo = page.locator('[data-lab-demo="native-chat"]');
     await demo.evaluate((element) => element.setAttribute('dir', 'rtl'));
     await demo.scrollIntoViewIfNeeded();
@@ -137,7 +137,7 @@ test.describe('Chat native embedded controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Native embedded conversation' });
     const demo = page.locator('[data-lab-demo="native-chat"]');
     await demo.scrollIntoViewIfNeeded();
     const composer = demo.getByRole('textbox', { name: 'Message', exact: true });
@@ -179,7 +179,7 @@ test.describe('Chat native embedded controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Native embedded conversation' });
     const demo = page.locator('[data-lab-demo="native-chat"]');
     await demo.scrollIntoViewIfNeeded();
     const composer = demo.getByRole('textbox', { name: 'Message', exact: true });

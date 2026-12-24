@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import type { PivotLayout } from '../../utils/pivot.js';
 import { PivotTable, type PivotTableField } from './pivot-table.js';
 
@@ -38,13 +38,11 @@ describe('PivotTable table identity', () => {
     const restyled = await countCommits(() => {
       rerender(tree([], 'second'));
     });
-    expect(restyled.drawn).not.toHaveProperty('TableDataRow');
-    expect(restyled.drawn).not.toHaveProperty('TableDataCell');
+    expectNotDrawn(restyled, 'TableDataRow', 'TableDataCell');
     const expanded = await countCommits(() => {
       rerender(tree(['["North"]'], 'second'));
     });
-    expect(expanded.drawn).not.toHaveProperty('TableDataRow');
-    expect(expanded.drawn).not.toHaveProperty('TableDataCell');
+    expectNotDrawn(expanded, 'TableDataRow', 'TableDataCell');
     expect(screen.getByRole('row', { name: /Pear/ })).toBeVisible();
   });
 

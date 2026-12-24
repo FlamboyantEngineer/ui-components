@@ -1,11 +1,11 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('user-identity');
 
 test.describe('User Identity lab avatar options and badges', () => {
   test('UIC-USER-IDENTITY-1.4 passes initials, shapes, colors and image props to the avatar', async ({
     page,
-    lab,
   }) => {
-    await lab.open('user-identity');
     for (const shape of ['circle', 'rounded', 'square']) {
       const avatar = matrixCell(page, `option=initials shape=${shape}`).locator('.ui-avatar');
       await expect(avatar).toHaveAttribute('data-shape', shape);
@@ -23,9 +23,7 @@ test.describe('User Identity lab avatar options and badges', () => {
 
   test('UIC-USER-IDENTITY-1.4 keeps a keyed color across renames and options across a fallback', async ({
     page,
-    lab,
   }) => {
-    await lab.open('user-identity');
     const demo = page.locator('[data-lab-demo="stable-identity"]');
     const avatars = demo.locator('.ui-avatar');
     const keyed = await avatars.nth(0).getAttribute('data-color');
@@ -44,9 +42,7 @@ test.describe('User Identity lab avatar options and badges', () => {
 
   test('UIC-USER-IDENTITY-1.8 places labelled and decorative badges beside the status', async ({
     page,
-    lab,
   }) => {
-    await lab.open('user-identity');
     const labelled = matrixCell(page, 'badge=labelled status=none placement=top-start');
     await expect(labelled.locator('.ui-avatar__badge')).toHaveAttribute(
       'data-placement',

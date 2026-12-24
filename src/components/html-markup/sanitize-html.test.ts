@@ -1,27 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { htmlScopeCases } from '../../../test/html-scope-fixtures.js';
-import { defaultHtmlPolicy, type HtmlNode, sanitizeHtml } from './sanitize-html.js';
+import { serializeHtml } from '../../../test/html-tree.js';
+import { defaultHtmlPolicy, sanitizeHtml } from './sanitize-html.js';
 
-/** The tree as compact markup, to compare structure at a glance. */
-function serialize(nodes: readonly HtmlNode[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === 'text') return node.text;
-      const attributes = Object.entries(node.attributes)
-        .map(([name, value]) => ` ${name}="${value}"`)
-        .join('');
-      return `<${node.tag}${attributes}>${serialize(node.children)}</${node.tag}>`;
-    })
-    .join('');
-}
-
-const clean = (markup: string) => serialize(sanitizeHtml(markup));
+const clean = (markup: string) => serializeHtml(sanitizeHtml(markup));
 
 describe('sanitizeHtml', () => {
   for (const sample of htmlScopeCases) {
     it(`UIC-HTML-MARKUP-1.2 UIC-HTML-MARKUP-1.3 UIC-HTML-MARKUP-1.7 preserves content and allowed structure after ${sample.name}`, () => {
       const nodes = sanitizeHtml(sample.markup, sample.policy);
-      expect(serialize(nodes)).toBe(sample.html);
+      expect(serializeHtml(nodes)).toBe(sample.html);
       const allowed = new Set((sample.policy ?? defaultHtmlPolicy).elements);
       const pending = [...nodes];
       for (let node = pending.pop(); node; node = pending.pop()) {
@@ -84,7 +72,7 @@ describe('sanitizeHtml', () => {
     const nodes = sanitizeHtml(
       'Before' + '<x-wrap>'.repeat(depth) + '<b>Leaf</b>' + '</x-wrap>'.repeat(depth) + 'After',
     );
-    expect(serialize(nodes)).toBe('Before<b>Leaf</b>After');
+    expect(serializeHtml(nodes)).toBe('Before<b>Leaf</b>After');
     expect(Object.isFrozen(nodes)).toBe(true);
   });
 
@@ -156,16 +144,18 @@ describe('sanitizeHtml', () => {
   it('UIC-HTML-MARKUP-1.4 keeps only the classes a policy names, exactly or by prefix', () => {
     const policy = { ...defaultHtmlPolicy, classes: ['mention', 'tone-*'] };
     expect(
-      serialize(
+      serializeHtml(
         sanitizeHtml('<span class="mention fixed tone-warm ui-tone-x inset-0">@Ana</span>', policy),
       ),
     ).toBe('<span class="mention tone-warm">@Ana</span>');
-    expect(serialize(sanitizeHtml('<span class="fixed">x</span>', policy))).toBe('<span>x</span>');
+    expect(serializeHtml(sanitizeHtml('<span class="fixed">x</span>', policy))).toBe(
+      '<span>x</span>',
+    );
     const anyClass = {
       ...defaultHtmlPolicy,
       attributes: [...defaultHtmlPolicy.attributes, 'class'],
     };
-    expect(serialize(sanitizeHtml('<p class="ui-button note">t</p>', anyClass))).toBe(
+    expect(serializeHtml(sanitizeHtml('<p class="ui-button note">t</p>', anyClass))).toBe(
       '<p class="note">t</p>',
     );
   });
@@ -196,7 +186,7 @@ describe('sanitizeHtml', () => {
       attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
     };
     expect(
-      serialize(sanitizeHtml('<span data-person="ana" data-key="k">@Ana</span>', people)),
+      serializeHtml(sanitizeHtml('<span data-person="ana" data-key="k">@Ana</span>', people)),
     ).toBe('<span data-person="ana">@Ana</span>');
     expect(clean('<table><td colspan="2" rowspan="3">x</td></table>')).toBe(
       '<table><tbody><tr><td colspan="2" rowspan="3">x</td></tr></tbody></table>',
@@ -241,7 +231,7 @@ describe('sanitizeHtml', () => {
       schemes: ['https', 'data'],
     };
     expect(
-      serialize(
+      serializeHtml(
         sanitizeHtml(
           '<p id="x" aria-label="y" class="z"><b>bold</b> <video src="https://e.com/v.mp4"></video>' +
             '<img src="data:image/png;base64,AA" srcset="a.png 1x, javascript:x 2x"><img srcset="a.png 1x, https://e.com/b.png 2x"></p>',

@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('combobox');
 
 test.describe('Combobox change reasons', () => {
   test('UIC-COMBOBOX-6.1 UIC-COMBOBOX-6.2 reports why each callback ran', async ({ page, lab }) => {
-    await lab.open('combobox');
     const section = page.locator('[data-lab-section="Change reasons"]');
     const single = section.getByRole('combobox', { name: 'Herb, with reasons' });
     const singleLog = section.locator('[data-lab-output="Single reasons"]');

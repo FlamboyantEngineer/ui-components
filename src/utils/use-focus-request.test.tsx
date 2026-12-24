@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
 import { requireDefined } from './require-defined.js';
 import { focusWithRetry, useFocusRequest } from './use-focus-request.js';
@@ -33,11 +33,6 @@ function Editor({
     </div>
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 function advanceFrames(count: number) {
   for (let frame = 0; frame < count; frame += 1) {

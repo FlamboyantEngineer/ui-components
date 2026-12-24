@@ -161,6 +161,7 @@ import { requireDefined } from '../src/utils/require-defined.js';
 import { assistantPeople, getNow, helper } from './chat-fixtures.js';
 import { nameQuestion } from './chat-question-fixtures.js';
 import { toolCallBase } from './chat-tool-call-fixtures.js';
+import { IntersectionObserverStub } from './observers.js';
 
 /** Hands the element a ref receives to `onElement`; a callback fits every root's element type. */
 type RefTo = (element: Element | null) => void;
@@ -1102,25 +1103,12 @@ const restCases = {
 describe('root refs', () => {
   beforeEach(() => {
     // jsdom has neither; a drawer watches its snap points and the reduced-motion setting.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener() {},
       removeEventListener() {},
     }));
-    // Nor scrollTo, which a drawer's snap points call.
-    Element.prototype.scrollTo = () => {};
-    return () => {
-      vi.unstubAllGlobals();
-      // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the test.
-      delete Element.prototype.scrollTo;
-    };
   });
 
   it.each(Object.entries({ ...cases, ...fieldCases, ...inputCases, ...panelCases, ...restCases }))(

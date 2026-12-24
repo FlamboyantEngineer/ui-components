@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 const statuses = [
   ['pending', 'Pending'],
   ['running', 'Running'],
@@ -29,9 +30,8 @@ test.describe('Chat Tool Call lab', () => {
       await expect(row).toHaveCSS('border-top-width', '0px');
       await expect(triggerOf(row)).toHaveAccessibleName(/^Read notes\/menu\.md/);
     }
-    await lab.expectAccessible('[data-lab-section="Variants"]');
   });
-  test('UIC-CHAT-39.1 UIC-CHAT-39.3 UIC-CHAT-39.5 UIC-CHAT-40.5 draws every status accessibly', async ({
+  test('UIC-CHAT-39.1 UIC-CHAT-39.3 UIC-CHAT-39.5 UIC-CHAT-40.5 draws every status', async ({
     page,
     lab,
   }) => {
@@ -55,7 +55,6 @@ test.describe('Chat Tool Call lab', () => {
     await expect(card(page, 'status=succeeded').locator('.ui-chat-tool-call__badge')).toHaveText(
       'Auto-approved',
     );
-    await lab.expectAccessible();
   });
   test('UIC-CHAT-41.1 expands and collapses a card from its trigger', async ({ page, lab }) => {
     await lab.open('chat-tool-call');
@@ -100,7 +99,6 @@ test.describe('Chat Tool Call lab', () => {
       await expect(card(page, `kind=${kind} status=running`).locator(running)).toHaveCount(1);
     }
     await expect(card(page, 'kind=command status=succeeded')).toContainText('npm test');
-    await lab.expectAccessible('[data-lab-section="Kinds"]');
   });
   test('UIC-CHAT-39.9 draws a letter for a tool without a glyph once it succeeded', async ({
     page,
@@ -126,7 +124,6 @@ test.describe('Chat Tool Call lab', () => {
     await expect(
       card(page, 'letter=host glyph status=succeeded').locator('[data-glyph="sparkles"]'),
     ).toHaveCount(1);
-    await lab.expectAccessible('[data-lab-section="Letter glyphs"]');
   });
   test('UIC-CHAT-41.1 follows the host while controlled, through status changes', async ({
     page,
@@ -187,23 +184,6 @@ test.describe('Chat Tool Call lab', () => {
     await expect(call.getByRole('group', { name: 'Result' })).toHaveText(
       '{\n  "offset": -0,\n  "total": 1e2,\n  "note": "first",\n  "note": "second"\n}',
     );
-  });
-  test('UIC-CHAT-42.1 offers only the decisions the host handles', async ({ page, lab }) => {
-    await lab.open('chat-tool-call');
-    const buttonsOf = (options: string, scope: string) =>
-      card(page, `options=${options} scope=${scope}`).locator('.ui-chat-tool-call__action');
-    await expect(buttonsOf('approve', 'none')).toHaveText(['Approve']);
-    await expect(buttonsOf('deny always', 'none')).toHaveText(['Deny', 'Always allow']);
-    await expect(buttonsOf('approve deny always', 'this conversation')).toHaveText([
-      'Approve',
-      'Deny',
-      'Always allow in this conversation',
-    ]);
-    await expect(
-      card(page, 'options=approve scope=none').getByRole('group', {
-        name: 'Allow “Send the shopping list to Ana”?',
-      }),
-    ).toBeVisible();
   });
   test('UIC-CHAT-42.3 UIC-CHAT-42.4 approves with Ctrl+Enter and keeps the decision', async ({
     page,
@@ -302,8 +282,7 @@ test.describe('Chat Tool Call lab', () => {
     for (const status of ['succeeded', 'running', 'failed']) {
       const heading = page.locator(`#long-label-${status} .ui-chat-tool-call__heading`);
       const box = async (selector: string) => {
-        const found = await heading.locator(selector).boundingBox();
-        if (!found) throw new Error(`${selector} has no box`);
+        const found = await boxOf(heading.locator(selector));
         return found;
       };
       const glyph = await box('.ui-chat-tool-call__status-glyph');

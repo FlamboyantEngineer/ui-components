@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   flushFrames,
   Frame,
@@ -22,13 +22,6 @@ import { DockPanel, DockPanelPane, type DockPanelProps } from './dock-panel.js';
 
 beforeEach(() => {
   stubFrames();
-  Element.prototype.scrollTo = () => {};
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  // @ts-expect-error -- jsdom has no scrollTo; React Aria's sheet calls it.
-  delete Element.prototype.scrollTo;
 });
 
 /** Presses the separator at `x`, moves through `moves` (a frame after each) and releases. */

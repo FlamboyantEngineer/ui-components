@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useEffect, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { useEffect, useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
@@ -23,10 +23,6 @@ function slides() {
       </a>
     </p>
   ));
-}
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
 }
 
 function shown(container: HTMLElement): string | undefined {
@@ -52,11 +48,6 @@ function mockReducedMotion(matches: boolean) {
     });
   };
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 function shownCards(container: HTMLElement) {
   return [...container.querySelectorAll('.ui-carousel__slide:not([hidden])')].map(
@@ -152,7 +143,7 @@ describe('Carousel', () => {
         {slides()}
       </Carousel>,
     );
-    expect(root(container)).toHaveAttribute('data-pagination', 'dots');
+    expect(rootOf(container)).toHaveAttribute('data-pagination', 'dots');
     const picker = screen.getByRole('group', { name: 'Choose a slide' });
     const dots = within(picker).getAllByRole('button');
     expect(dots.map((dot) => dot.getAttribute('aria-label'))).toEqual([
@@ -197,7 +188,7 @@ describe('Carousel', () => {
     );
     expect(container.querySelector('.ui-carousel__controls')).toBeNull();
     expect(container.querySelector('.ui-carousel__pagination')).toBeNull();
-    expect(root(container)).not.toHaveAttribute('data-rotating');
+    expect(rootOf(container)).not.toHaveAttribute('data-rotating');
     expect(shown(container)).toBe('Lisbon');
   });
 
@@ -362,7 +353,7 @@ describe('Carousel', () => {
       </Carousel>,
     );
     const viewport = container.querySelector('.ui-carousel__viewport');
-    expect(root(container)).toHaveAttribute('data-rotating', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-rotating', 'true');
     expect(viewport).toHaveAttribute('aria-live', 'off');
     act(() => {
       vi.advanceTimersByTime(1999);
@@ -470,7 +461,7 @@ describe('Carousel', () => {
         {slides()}
       </Carousel>,
     );
-    const carousel = root(container);
+    const carousel = rootOf(container);
     await user.hover(carousel);
     expect(carousel).not.toHaveAttribute('data-rotating');
     expect(container.querySelector('.ui-carousel__viewport')).toHaveAttribute(
@@ -547,7 +538,7 @@ describe('Carousel', () => {
       vi.advanceTimersByTime(20_000);
     });
     expect(shown(container)).toBe('Lisbon');
-    expect(root(container)).not.toHaveAttribute('data-rotating');
+    expect(rootOf(container)).not.toHaveAttribute('data-rotating');
   });
 
   it('UIC-CAROUSEL-3.4 follows a reduced-motion preference that changes until the reader chooses', async () => {
@@ -561,7 +552,7 @@ describe('Carousel', () => {
     expect(screen.getByRole('button', { name: 'Stop automatic slide show' })).toBeInTheDocument();
     setReducedMotion(true);
     expect(screen.getByRole('button', { name: 'Start automatic slide show' })).toBeInTheDocument();
-    expect(root(container)).not.toHaveAttribute('data-rotating');
+    expect(rootOf(container)).not.toHaveAttribute('data-rotating');
     setReducedMotion(false);
     expect(screen.getByRole('button', { name: 'Stop automatic slide show' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Stop automatic slide show' }));
@@ -570,48 +561,32 @@ describe('Carousel', () => {
     expect(screen.getByRole('button', { name: 'Start automatic slide show' })).toBeInTheDocument();
   });
 
-  it('UIC-CAROUSEL-3.4 hydrates the server HTML without a mismatch, then stops for reduced motion', () => {
+  it('UIC-CAROUSEL-3.4 hydrates the server HTML without a mismatch, then stops for reduced motion', async () => {
     mockReducedMotion(true);
     const carousel = (
       <Carousel aria-label="Cities" autoplay>
         {slides()}
       </Carousel>
     );
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(carousel);
-    expect(root(host)).toHaveAttribute('data-rotating');
-    const errors: unknown[] = [];
-    let hydrated: ReturnType<typeof hydrateRoot> | undefined;
-    act(() => {
-      hydrated = hydrateRoot(host, carousel, { onRecoverableError: (error) => errors.push(error) });
+    const { host, onRecoverableError } = await hydrateServerHtml(carousel, {
+      onServer: (host) => {
+        expect(rootOf(host)).toHaveAttribute('data-rotating');
+      },
     });
-    expect(errors).toEqual([]);
-    expect(root(host)).not.toHaveAttribute('data-rotating');
-    act(() => hydrated?.unmount());
-    host.remove();
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(rootOf(host)).not.toHaveAttribute('data-rotating');
   });
 
-  it('UIC-CAROUSEL-4.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLElement>();
-    const { container } = render(
-      <Carousel aria-label="Cities" ref={ref}>
-        {slides()}
-      </Carousel>,
+  it('UIC-CAROUSEL-4.2 forwards the class name, caller attributes, id and ref', () => {
+    expectRootProps(
+      (props) => (
+        <Carousel {...props} aria-label="Cities">
+          {slides()}
+        </Carousel>
+      ),
+      'ui-carousel',
+      'CAROUSEL',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-carousel'));
-  });
-
-  it('UIC-CAROUSEL-4.2 forwards the class name, caller attributes and id', () => {
-    const { container } = render(
-      <Carousel aria-label="Cities" className="hero" id="cities" data-row="2">
-        {slides()}
-      </Carousel>,
-    );
-    expect(root(container)).toHaveClass('ui-carousel', 'hero');
-    expect(root(container)).toHaveAttribute('id', 'cities');
-    expect(root(container)).toHaveAttribute('data-row', '2');
-    expectHooksMatchSpec(container, 'CAROUSEL', { callerAttributes: ['data-row'] });
   });
 
   describe('pages, mounting and swiping', () => {
@@ -633,7 +608,7 @@ describe('Carousel', () => {
           {letterSlides()}
         </Carousel>,
       );
-      expect(root(container).style.getPropertyValue('--ui-carousel-per-page')).toBe('3');
+      expect(rootOf(container).style.getPropertyValue('--ui-carousel-per-page')).toBe('3');
       expect(shownCards(container)).toEqual(['Card A', 'Card B', 'Card C']);
       const slotsShown = [
         ...container.querySelectorAll<HTMLElement>('.ui-carousel__slide[data-current]'),
@@ -745,7 +720,7 @@ describe('Carousel', () => {
           {slides()}
         </Carousel>,
       );
-      expect(root(container)).toHaveAttribute('data-swipeable', 'true');
+      expect(rootOf(container)).toHaveAttribute('data-swipeable', 'true');
       const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
       expect(viewport.style.touchAction).toBe('pan-y pinch-zoom');
       const swipe = (from: number, to: number, dy = 0) =>

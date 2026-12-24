@@ -7,17 +7,10 @@ import {
   type TestStream,
   textMessage,
 } from '../../../test/chat-controller-fixtures.js';
+import { beanQuestions } from '../../../test/chat-question-fixtures.js';
 import type { ChatReaderResponse } from './chat-controller.js';
 
 const draftCall = { type: 'tool-call', id: 'call-1', name: 'delete_draft' } as const;
-const questions = [
-  {
-    id: 'q1',
-    question: 'Which beans?',
-    selectionMode: 'single',
-    options: [{ id: 'black', label: 'Black beans' }],
-  },
-] as const;
 const answers = [{ questionId: 'q1', optionIds: ['black'] }];
 
 /** What a tracked `waitFor` settled with, once it has. */
@@ -36,7 +29,9 @@ describe('useChatController responses that do not fit', () => {
   it('UIC-CHAT-13.1 records an older card dismissal without answering another reply’s approval', async () => {
     const older = {
       ...textMessage('old', 'helper', ''),
-      parts: [{ type: 'question', id: 'call-1', questions, status: 'pending' } as const],
+      parts: [
+        { type: 'question', id: 'call-1', questions: beanQuestions, status: 'pending' } as const,
+      ],
     };
     const { result, at, target } = renderController({
       initialMessages: [older, textMessage('notice', 'ana', 'Next')],
@@ -58,7 +53,7 @@ describe('useChatController responses that do not fit', () => {
     act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, { type: 'approval-request', id: 'call-1', await: true });
     const waiting = at().context.waitFor('call-1');
-    await push(at(), { type: 'question', id: 'call-1', questions, await: true });
+    await push(at(), { type: 'question', id: 'call-1', questions: beanQuestions, await: true });
     await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
     expect(result.current.messages[1]?.status).toBe('error');
     expect(result.current.isPending).toBe(false);
@@ -67,7 +62,7 @@ describe('useChatController responses that do not fit', () => {
   it('UIC-CHAT-13.1 leaves an awaited question waiting when it receives a decision', async () => {
     const { target, result, at } = renderController();
     act(() => result.current.send({ text: 'Plan dinner' }));
-    await push(at(), { type: 'question', id: 'card', questions, await: true });
+    await push(at(), { type: 'question', id: 'card', questions: beanQuestions, await: true });
     const outcome = track(at(), 'card');
     act(() => result.current.props.onApprove(target('card')));
     act(() => result.current.props.onDeny(target('card'), 'No'));
@@ -102,7 +97,7 @@ describe('useChatController responses that do not fit', () => {
     act(() => result.current.send({ text: 'Plan dinner' }));
     await push(
       at(),
-      { type: 'question', id: 'card', questions },
+      { type: 'question', id: 'card', questions: beanQuestions },
       draftCall,
       { type: 'approval-request', id: 'call-1' },
       { type: 'finish' },

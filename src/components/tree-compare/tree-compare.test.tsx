@@ -1,8 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CompareTreeNode } from '../../utils/compare-trees.js';
@@ -93,17 +94,10 @@ const flat = (count: number, suffix = ''): CompareTreeNode[] =>
     label: `Row ${id}${id === count - 1 ? suffix : ''}`,
   }));
 
-// jsdom has no scrolling; the tree's handle scrolls a revealed row into view.
-const scrollIntoView = vi.fn();
-const originalScrollIntoView = Element.prototype.scrollIntoView;
+let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  scrollIntoView.mockClear();
-  Element.prototype.scrollIntoView = scrollIntoView;
-});
-
-afterEach(() => {
-  Element.prototype.scrollIntoView = originalScrollIntoView;
+  scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
 describe('TreeCompare', () => {
@@ -116,9 +110,7 @@ describe('TreeCompare', () => {
   });
 
   it('UIC-TREE-COMPARE-6.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<Compare ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-tree-compare'));
+    expectRootProps((props) => <Compare {...props} />, 'ui-tree-compare', 'TREE-COMPARE');
   });
 
   it('UIC-TREE-COMPARE-2.1 UIC-TREE-COMPARE-6.2 aligns both trees in one tree of rows', () => {

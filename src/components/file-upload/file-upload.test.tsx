@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -586,22 +588,12 @@ describe('FileUpload', () => {
   });
 
   it('UIC-FILE-UPLOAD-4.1 appends the caller class and forwards the id and data attributes', () => {
-    const { container } = render(
-      <FileUpload
-        label="Attach"
-        className="caller"
-        id="upload"
-        data-testid="probe"
-        data-variant="other"
-        onSelect={() => {}}
-      />,
+    const root = expectRootProps(
+      (props) => <FileUpload {...props} label="Attach" data-variant="other" onSelect={() => {}} />,
+      'ui-file-upload',
+      'FILE-UPLOAD',
     );
-    const element = root(container);
-    expect(element).toHaveClass('ui-file-upload', 'caller');
-    expect(element).toHaveAttribute('id', 'upload');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-variant', 'button');
-    expectHooksMatchSpec(container, 'FILE-UPLOAD');
+    expect(root).toHaveAttribute('data-variant', 'button');
   });
 
   it('UIC-FILE-UPLOAD-1.2 lists the count limit in the default description', () => {
@@ -768,13 +760,9 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer!: (message: null) => void;
+      const validation = deferred<null>();
       const validate = vi.fn((candidate: File) =>
-        candidate.name === 'pending.txt'
-          ? new Promise<null>((resolve) => {
-              answer = resolve;
-            })
-          : null,
+        candidate.name === 'pending.txt' ? validation.promise : null,
       );
       const props = {
         label: 'Attach',
@@ -801,7 +789,7 @@ describe('FileUpload', () => {
       view.rerender(
         <FileUpload {...props} files={files} maxFiles={change === 'maxFiles' ? 0 : 2} />,
       );
-      answer(null);
+      validation.resolve(null);
       await waitFor(() =>
         expect(onReject.mock.calls).toEqual([
           [
@@ -823,13 +811,9 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer!: (message: null) => void;
+      const validation = deferred<null>();
       const validate = vi.fn((candidate: File) =>
-        candidate.name === 'pending.txt'
-          ? new Promise<null>((resolve) => {
-              answer = resolve;
-            })
-          : null,
+        candidate.name === 'pending.txt' ? validation.promise : null,
       );
       const props = {
         label: 'Attach',
@@ -851,7 +835,7 @@ describe('FileUpload', () => {
           files={change === 'files' ? [] : files}
         />,
       );
-      answer(null);
+      validation.resolve(null);
       await waitFor(() => expect(onSelect).toHaveBeenCalledExactlyOnceWith([first]));
       expect(onReject).toHaveBeenCalledExactlyOnceWith([{ file: pending, reason: 'count' }]);
     },
@@ -861,12 +845,9 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer!: (message: string | null) => void;
+    const validation = deferred<string | null>();
     const validate = (candidate: File) => {
-      if (candidate.name === 'slow.txt')
-        return new Promise<string | null>((resolve) => {
-          answer = resolve;
-        });
+      if (candidate.name === 'slow.txt') return validation.promise;
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return null;
     };
@@ -890,7 +871,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), slow);
     await user.upload(chooser(container), broken);
     expect(onReject).toHaveBeenCalledTimes(1);
-    await act(async () => answer(null));
+    await act(async () => validation.resolve(null));
     await waitFor(() => expect(onReject).toHaveBeenCalledTimes(2));
     expect(onSelect.mock.calls).toEqual([[[fine]], [[slow]]]);
     expect(onReject).toHaveBeenLastCalledWith([{ file: broken, reason: 'unchecked' }]);
@@ -900,12 +881,10 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer!: (message: string | null) => void;
+    const validation = deferred<string | null>();
     const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
-      return new Promise<string | null>((resolve) => {
-        answer = resolve;
-      });
+      return validation.promise;
     };
     const { container, unmount } = render(
       <FileUpload label="Attach" validateFile={validate} onSelect={onSelect} onReject={onReject} />,
@@ -913,7 +892,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), file('slow.txt', 'text/plain'));
     await user.upload(chooser(container), file('broken.txt', 'text/plain'));
     unmount();
-    await act(async () => answer(null));
+    await act(async () => validation.resolve(null));
     expect(onSelect).not.toHaveBeenCalled();
     expect(onReject).not.toHaveBeenCalled();
   });
@@ -922,13 +901,8 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer!: (message: string | null) => void;
-    const validate = vi.fn(
-      () =>
-        new Promise<string | null>((resolve) => {
-          answer = resolve;
-        }),
-    );
+    const validation = deferred<string | null>();
+    const validate = vi.fn(() => validation.promise);
     const { container, unmount } = render(
       <FileUpload
         label="Attach"
@@ -943,7 +917,7 @@ describe('FileUpload', () => {
       file('later.txt', 'text/plain'),
     ]);
     unmount();
-    await act(async () => answer(null));
+    await act(async () => validation.resolve(null));
     expect(validate).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
     expect(onReject).not.toHaveBeenCalled();
@@ -991,11 +965,8 @@ describe('FileUpload', () => {
 
   it('UIC-FILE-UPLOAD-2.7 hands an answer to the callbacks the upload renders with now', async () => {
     const user = userEvent.setup();
-    let answer!: (message: string | null) => void;
-    const validate = () =>
-      new Promise<string | null>((resolve) => {
-        answer = resolve;
-      });
+    const validation = deferred<string | null>();
+    const validate = () => validation.promise;
     const first = vi.fn();
     const second = vi.fn();
     const { container, rerender } = render(
@@ -1004,7 +975,7 @@ describe('FileUpload', () => {
     const a = file('a.txt', 'text/plain');
     await user.upload(chooser(container), a);
     rerender(<FileUpload label="Attach" validateFile={validate} onSelect={second} />);
-    await act(async () => answer(null));
+    await act(async () => validation.resolve(null));
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith([a]);
   });
@@ -1077,10 +1048,6 @@ describe('FileUpload', () => {
   });
 
   describe('previews', () => {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
       const createObjectURL = vi.fn(() => 'blob:photo');
       const revokeObjectURL = vi.fn<(url: string) => void>();
@@ -1279,7 +1246,6 @@ describe('FileUpload', () => {
     document.querySelector('input[name="docs"]')?.setAttribute('form', 'second-owner');
     expect(submitted('First')).toEqual([]);
     expect(submitted('Second')).toHaveLength(1);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-FILE-UPLOAD-4.2 submits the listed files with a form inside a shadow root', () => {
@@ -1296,7 +1262,6 @@ describe('FileUpload', () => {
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
     expect(fileEntries(formData, 'attachment').map((file) => file.name)).toEqual(['sample.txt']);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-FILE-UPLOAD-4.2 sets the form input files again only when the listed files change', () => {
@@ -1325,26 +1290,23 @@ describe('FileUpload', () => {
     ) {
       assigned.set(this, value);
     });
-    try {
-      const a = file('a.txt', 'text/plain');
-      const b = file('b.txt', 'text/plain');
-      const listing = (progress: number, extra: FileUploadItem[] = []) => (
-        <FileUpload
-          label="Attach"
-          name="docs"
-          files={[{ id: 'a', name: 'a.txt', file: a, progress }, ...extra]}
-          onSelect={() => {}}
-        />
-      );
-      const { rerender } = render(listing(10));
-      expect(transfers).toHaveBeenCalledTimes(1);
-      rerender(listing(20));
-      rerender(listing(30));
-      expect(transfers).toHaveBeenCalledTimes(1);
-      rerender(listing(40, [{ id: 'b', name: 'b.txt', file: b }]));
-      expect(transfers).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const listing = (progress: number, extra: FileUploadItem[] = []) => (
+      <FileUpload
+        label="Attach"
+        name="docs"
+        files={[{ id: 'a', name: 'a.txt', file: a, progress }, ...extra]}
+        onSelect={() => {}}
+      />
+    );
+    const { rerender } = render(listing(10));
+    expect(transfers).toHaveBeenCalledTimes(1);
+    rerender(listing(20));
+    rerender(listing(30));
+    expect(transfers).toHaveBeenCalledTimes(1);
+    rerender(listing(40, [{ id: 'b', name: 'b.txt', file: b }]));
+    expect(transfers).toHaveBeenCalledTimes(2);
   });
 });

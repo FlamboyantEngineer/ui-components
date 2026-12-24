@@ -1,9 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
-
-function section(page: Page, title: string): Locator {
-  return page.locator(`[data-lab-section="${title}"]`);
-}
+import { expect, labSection, matrixCell, test } from './fixtures.js';
 
 test.describe('People Picker lab', () => {
   test('UIC-PEOPLE-PICKER-1.1 draws combobox fields at three sizes and five states', async ({
@@ -22,7 +17,6 @@ test.describe('People Picker lab', () => {
     await expect(
       matrixCell(page, 'state=invalid size=md').locator('.ui-field__message'),
     ).toHaveText('Choose someone on the team');
-    await lab.expectAccessible();
   });
 
   test('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 UIC-PEOPLE-PICKER-2.1 lists you and recent people, then searches', async ({
@@ -30,7 +24,7 @@ test.describe('People Picker lab', () => {
     lab,
   }) => {
     await lab.open('people-picker');
-    const area = section(page, 'Single person');
+    const area = labSection(page, 'Single person');
     const input = area.getByRole('combobox', { name: 'Assignee' });
     await input.click();
     const listbox = page.getByRole('listbox');
@@ -59,7 +53,7 @@ test.describe('People Picker lab', () => {
     lab,
   }) => {
     await lab.open('people-picker');
-    const area = section(page, 'People and groups');
+    const area = labSection(page, 'People and groups');
     const input = area.getByRole('combobox', { name: 'Reviewers' });
     await input.click();
     await page.keyboard.type('s');
@@ -93,7 +87,7 @@ test.describe('People Picker lab', () => {
     lab,
   }) => {
     await lab.open('people-picker');
-    const area = section(page, 'Saved value');
+    const area = labSection(page, 'Saved value');
     const chips = area.getByRole('grid', { name: 'Watchers selected values' });
     await expect(chips.getByRole('row').nth(0)).toHaveAccessibleName('Chen Wei');
     await expect(chips.getByRole('row').nth(1)).toHaveAccessibleName('Support desk');
@@ -109,7 +103,7 @@ test.describe('People Picker lab', () => {
     lab,
   }) => {
     await lab.open('people-picker');
-    const area = section(page, 'Restoring a chosen person');
+    const area = labSection(page, 'Restoring a chosen person');
     const input = area.getByRole('combobox', { name: 'Handover owner' });
     const listbox = page.getByRole('listbox');
     await input.focus();

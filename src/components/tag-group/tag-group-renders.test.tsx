@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Tag, TagGroup } from './tag-group.js';
 
 // Every remove button draws one close icon, so the icon's draws count the remove buttons drawn.
@@ -55,7 +55,7 @@ describe('TagGroup render cost', () => {
       await user.pointer({ keys: '[MouseLeft]', target: document.body });
       await user.keyboard('a');
     });
-    expect(counts.drawn.Icon).toBeUndefined();
+    expectNotDrawn(counts, 'Icon');
   });
 
   it('UIC-TAG-GROUP-1.8 renders no tag for a parent render with the same props', async () => {
@@ -65,7 +65,7 @@ describe('TagGroup render cost', () => {
       user.click(screen.getByRole('button', { name: 'Render again' })),
     );
     expect(counts.drawn).toMatchObject({ Baskets: 1 });
-    expect(counts.drawn.Icon).toBeUndefined();
+    expectNotDrawn(counts, 'Icon');
   });
 
   it('UIC-TAG-GROUP-1.8 draws only the changed tag when the items change', async () => {
@@ -75,7 +75,7 @@ describe('TagGroup render cost', () => {
       user.click(screen.getByRole('button', { name: 'Remove Pear' })),
     );
     expect(screen.queryByRole('row', { name: 'Pear' })).not.toBeInTheDocument();
-    expect(counts.drawn.Icon).toBeUndefined();
+    expectNotDrawn(counts, 'Icon');
   });
 
   it('UIC-TAG-GROUP-2.2 describes Delete on the removable tag a key focused', async () => {

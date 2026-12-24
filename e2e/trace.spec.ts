@@ -1,7 +1,8 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('trace');
 
 test('UIC-TRACE-1.1 draws each line status in its own treatment', async ({ page, lab }) => {
-  await lab.open('trace');
   const colorOf = (status: string) =>
     page
       .getByRole('group', { name: `${status} trace` })
@@ -23,7 +24,6 @@ test('UIC-TRACE-1.1 draws each line status in its own treatment', async ({ page,
 });
 
 test('UIC-TRACE-2.1 opens a step’s details under a start rule', async ({ page, lab }) => {
-  await lab.open('trace');
   const steps = page.getByRole('group', { name: 'collapsed steps' });
   const trigger = steps.getByRole('button', { name: 'Thought for 4s' });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');

@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('find-bar');
 
 function cell(page: Page, state: string, layout: string): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
@@ -12,9 +14,7 @@ function passage(page: Page): Locator {
 test.describe('Find Bar lab', () => {
   test('UIC-FIND-BAR-1.2 UIC-FIND-BAR-2.1 draws each state with its count and its parts', async ({
     page,
-    lab,
   }) => {
-    await lab.open('find-bar');
     await expect(cell(page, 'empty', 'find').locator('.ui-find-bar__status')).toHaveText('');
     await expect(cell(page, 'matches', 'find').locator('.ui-find-bar__status')).toHaveText(
       '3 of 12',
@@ -38,14 +38,11 @@ test.describe('Find Bar lab', () => {
     await expect(
       cell(page, 'matches', 'options').getByRole('button', { name: 'Find options' }),
     ).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-FIND-BAR-1.1 UIC-FIND-BAR-1.3 finds and steps with Enter, Shift+Enter and the buttons', async ({
     page,
-    lab,
   }) => {
-    await lab.open('find-bar');
     const area = passage(page);
     const box = area.getByRole('searchbox', { name: 'Find in the recipe' });
     const status = area.locator('.ui-find-bar__status');
@@ -94,7 +91,6 @@ test.describe('Find Bar lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('find-bar');
     const area = passage(page);
     const status = area.locator('.ui-find-bar__status');
     await area.getByRole('button', { name: 'Find options' }).click();
@@ -114,11 +110,7 @@ test.describe('Find Bar lab', () => {
     await expect(area.locator('[data-lab-output="open"]')).toHaveText('yes');
   });
 
-  test('UIC-FIND-BAR-1.5 replaces the current match and then every match', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('find-bar');
+  test('UIC-FIND-BAR-1.5 replaces the current match and then every match', async ({ page }) => {
     const area = passage(page);
     const status = area.locator('.ui-find-bar__status');
     const text = area.locator('[data-lab-text]');
@@ -138,9 +130,7 @@ test.describe('Find Bar lab', () => {
 
   test('UIC-FIND-BAR-1.7 keeps chosen options and typed replacement while their controls are gone', async ({
     page,
-    lab,
   }) => {
-    await lab.open('find-bar');
     const area = page.locator('[data-lab-case="changing-controls"]');
     await area.getByRole('button', { name: 'Find options' }).click();
     const menu = page.getByRole('menu', { name: 'Find options' });
@@ -169,7 +159,6 @@ test.describe('Find Bar lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('find-bar');
     const area = passage(page);
     const box = area.getByRole('searchbox', { name: 'Find in the recipe' });
     await box.press('Escape');
@@ -191,7 +180,6 @@ test('UIC-FIND-BAR-1.5 replaces with the replacement text the page holds', async
   page,
   lab,
 }) => {
-  await lab.open('find-bar');
   const demo = page.locator('[data-lab-demo="host-replacement"]');
   const box = demo.getByRole('textbox', { name: 'Replace with' });
   const text = demo.locator('[data-lab-text]');

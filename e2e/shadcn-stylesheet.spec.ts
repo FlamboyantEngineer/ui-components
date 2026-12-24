@@ -146,7 +146,11 @@ test('UIC-LABS-3.11 UIC-SELECT-FIELD-14.1 reserves the native chevron clearance 
   page,
   lab,
 }) => {
-  await lab.open('select-field', { stylesheet: 'shadcn', theme: 'light' });
+  await lab.open('select-field', {
+    stylesheet: 'shadcn',
+    theme: 'light',
+    section: 'Native: Narrow directions',
+  });
   for (const name of ['Transfer rate', 'معدل النقل']) {
     const select = page.getByRole('combobox', { name, exact: true });
     await expect(select).toHaveCSS('padding-inline-start', '10px');

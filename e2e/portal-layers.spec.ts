@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('portal');
 
 /** Which card paints on top where the level's host panel and tooltip portal overlap. */
 async function topmost(page: Page, level: string) {
   const panel = page.locator(`[data-lab-host-panel="${level}"]`);
   await panel.scrollIntoViewIfNeeded();
-  const box = await panel.boundingBox();
-  if (!box) throw new Error('not rendered');
+  const box = await boxOf(panel);
   return page.evaluate(
     ({ x, y }) => {
       const element = document.elementFromPoint(x, y);
@@ -23,9 +25,7 @@ async function topmost(page: Page, level: string) {
 test.describe('Portal lab layers', () => {
   test('UIC-PORTAL-2.2 useLayerZIndex reads the z-index in effect under nested overrides', async ({
     page,
-    lab,
   }) => {
-    await lab.open('portal');
     await expect(page.locator('[data-lab-output="layer-default"]')).toHaveText(
       'default: dropdown 130, tooltip 150',
     );

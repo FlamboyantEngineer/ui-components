@@ -119,7 +119,7 @@ test.describe('Avatar lab', () => {
     expect(await image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
   });
 
-  test('UIC-AVATAR-1.2 UIC-AVATAR-3.1 names avatars, hides decorative ones and passes axe', async ({
+  test('UIC-AVATAR-1.2 UIC-AVATAR-3.1 names avatars and hides decorative ones', async ({
     page,
     lab,
   }) => {
@@ -139,7 +139,6 @@ test.describe('Avatar lab', () => {
     }).locator('.ui-avatar');
     await expect(decorative).toHaveAttribute('aria-hidden', 'true');
     await expect(decorative).not.toHaveAttribute('role');
-    await lab.expectAccessible();
   });
 
   test('UIC-AVATAR-2.3 rounds or squares the corners by shape', async ({ page, lab }) => {

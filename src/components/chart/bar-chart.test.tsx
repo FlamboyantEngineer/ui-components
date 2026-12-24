@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { BarChart, type BarChartSeries } from './bar-chart.js';
 
@@ -276,22 +277,21 @@ describe('BarChart', () => {
   });
 
   it('UIC-CHART-1.4 forwards caller attributes without replacing its hooks', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <BarChart
-        aria-label="Crates"
-        categories={months}
-        series={crates}
-        className="caller"
-        ref={ref}
-        data-owner="crates"
-        data-layout="caller"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <BarChart
+          {...props}
+          aria-label="Crates"
+          categories={months}
+          series={crates}
+          data-layout="caller"
+        />
+      ),
+      'ui-chart',
+      'CHART',
     );
-    const figure = screen.getByRole('figure', { name: 'Crates' });
-    expect(figure).toHaveClass('ui-chart', 'ui-bar-chart', 'caller');
-    expect(figure).toHaveAttribute('data-owner', 'crates');
-    expect(figure).toHaveAttribute('data-layout', 'grouped');
-    expect(ref.current).toBe(figure);
+    expect(root).toBe(screen.getByRole('figure', { name: 'Crates' }));
+    expect(root).toHaveClass('ui-bar-chart');
+    expect(root).toHaveAttribute('data-layout', 'grouped');
   });
 });

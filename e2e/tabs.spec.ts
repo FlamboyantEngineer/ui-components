@@ -1,5 +1,8 @@
 import type { Locator } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('tabs');
 
 async function centerOffset(list: Locator, tab: Locator): Promise<number> {
   const listBox = await list.boundingBox();
@@ -9,11 +12,7 @@ async function centerOffset(list: Locator, tab: Locator): Promise<number> {
 }
 
 test.describe('Tabs lab', () => {
-  test('UIC-TABS-1.1 UIC-TABS-2.1 keeps typed and whitespace IDs separate', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('tabs');
+  test('UIC-TABS-1.1 UIC-TABS-2.1 keeps typed and whitespace IDs separate', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="typed-tab-keys"]');
     const ids = await demo.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.id));
     expect(new Set(ids).size).toBe(4);
@@ -31,9 +30,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.2 UIC-TABS-2.8 keeps disabled close marks inert as disabled states change', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="disabled-removal"]');
     const output = demo.locator('[data-lab-output="removed"]');
     await demo.getByRole('tab', { name: 'Summer' }).locator('.ui-tabs__remove').click();
@@ -49,9 +46,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-1.1 UIC-TABS-1.4 draws three tab heights in rows and columns', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     for (const [size, height] of [
       ['sm', 30],
       ['md', 36],
@@ -72,9 +67,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.1 UIC-TABS-2.5 selects with arrows, Home and End and shows keyboard focus', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const cell = matrixCell(page, 'orientation=horizontal size=md');
     const tab = (name: string) => cell.getByRole('tab', { name });
     await tab('Apple').focus();
@@ -115,9 +108,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-1.2 UIC-TABS-2.2 describes counted tabs and skips disabled tabs', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const counts = matrixCell(page, 'content=counts state=default');
     const inbox = counts.getByRole('tab', { name: 'Inbox 9+' });
     await expect(inbox.locator('.ui-tabs__count')).toHaveText('9+');
@@ -145,8 +136,7 @@ test.describe('Tabs lab', () => {
     );
   });
 
-  test('UIC-TABS-1.3 moves the selection indicator to the selected tab', async ({ page, lab }) => {
-    await lab.open('tabs');
+  test('UIC-TABS-1.3 moves the selection indicator to the selected tab', async ({ page }) => {
     const cell = matrixCell(page, 'orientation=horizontal size=md');
     const apple = cell.getByRole('tab', { name: 'Apple' });
     const indicator = apple.locator('.ui-tabs__indicator');
@@ -168,9 +158,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.4 centers the selected tab of an overflowing strip and clamps at its end', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const list = page.getByRole('tablist', { name: 'Cities' });
     await expect(list).toHaveAttribute('data-overflowing', 'true');
     await expect(page.getByRole('tablist', { name: 'Fruit, horizontal, md' })).not.toHaveAttribute(
@@ -201,7 +189,6 @@ test.describe('Tabs lab', () => {
   });
 
   test('UIC-TABS-2.3 navigates link tabs through the provider router', async ({ page, lab }) => {
-    await lab.open('tabs');
     const sections = page.getByRole('tablist', { name: 'Sections' });
     const schedule = sections.getByRole('tab', { name: 'Schedule' });
     await expect(schedule).toHaveAttribute('href', '#schedule');
@@ -218,7 +205,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const frame = page.locator('[data-lab-overflow="menu"]');
     const bar = frame.locator('.ui-tabs__bar');
     await expect(bar).toHaveAttribute('data-overflow', 'menu');
@@ -250,13 +236,10 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.4 scrolls a list without buttons by wheel and trackpad and holds the page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const scrollY = () => page.evaluate(() => window.scrollY);
     const wheelOver = async (frame: string, x: number, y: number) => {
-      const box = await page.locator(`[data-lab-wheel="${frame}"] [role="tablist"]`).boundingBox();
-      if (!box) throw new Error(`no ${frame} list`);
+      const box = await boxOf(page.locator(`[data-lab-wheel="${frame}"] [role="tablist"]`));
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.wheel(x, y);
     };
@@ -299,7 +282,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="live-rename"]');
     const list = demo.getByRole('tablist', { name: 'Pages' });
     const field = demo.getByRole('textbox', { name: 'Selected tab name' });
@@ -331,7 +313,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const faded = page.locator('[data-lab-fades="on"]');
     const list = faded.getByRole('tablist');
     const start = faded.locator('.ui-tabs__fade[data-edge="start"]');
@@ -355,7 +336,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const frame = page.locator('[data-lab-overflow="buttons"]');
     const back = frame.getByRole('button', { name: 'Scroll backward', includeHidden: true });
     const forward = frame.getByRole('button', { name: 'Scroll forward' });
@@ -375,7 +355,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="editable"]');
     const output = demo.locator('[data-lab-output="notes"]');
     const recipes = demo.getByRole('tab', { name: 'Recipes' });
@@ -419,9 +398,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.4 UIC-TABS-2.8 closes a tab by its mark at the edge of a scrolled list', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="editable"]');
     const travel = demo.getByRole('tab', { name: 'Travel' });
     const mark = travel.locator('.ui-tabs__remove');
@@ -437,8 +414,7 @@ test.describe('Tabs lab', () => {
       const left = box.left + box.width / 2 - list.getBoundingClientRect().right;
       list.scrollBy({ left, behavior: 'instant' });
     });
-    const box = await mark.boundingBox();
-    if (!box) throw new Error('The mark is not visible');
+    const box = await boxOf(mark);
     await page.mouse.click(box.x + 3, box.y + box.height / 2);
     await expect(demo.locator('[data-lab-output="notes"]')).toHaveText('Notes: Groceries, Recipes');
   });
@@ -447,7 +423,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="meals"]');
     const output = demo.locator('[data-lab-output="meals"]');
     await demo.getByRole('tab', { name: 'Lunch' }).dblclick();
@@ -472,9 +447,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-3.3 UIC-TABS-3.4 UIC-TABS-3.6 reorders tabs by dragging and with Alt+Arrow keys', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="meals"]');
     const output = demo.locator('[data-lab-output="meals"]');
     const dinner = demo.getByRole('tab', { name: 'Dinner' });
@@ -504,9 +477,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-3.3 UIC-TABS-3.12 drags, closes by mark and closes others from the menu', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="workspace"]');
     const output = demo.locator('[data-lab-output="workspace"]');
     const names = () => demo.getByRole('tab').allTextContents();
@@ -530,7 +501,6 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="meals"]');
     const output = demo.locator('[data-lab-output="meals"]');
     await demo.getByRole('tab', { name: 'Lunch' }).click({ button: 'right' });
@@ -566,11 +536,7 @@ test.describe('Tabs lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-TABS-3.7 restores the remembered tab when the tabs mount again', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('tabs');
+  test('UIC-TABS-3.7 restores the remembered tab when the tabs mount again', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="remembered"]');
     await expect(demo.getByRole('tab', { selected: true })).toHaveText('Summer');
     await demo.getByRole('tab', { name: 'Winter' }).click();
@@ -582,8 +548,7 @@ test.describe('Tabs lab', () => {
     ).toHaveText('Winter');
   });
 
-  test('UIC-TABS-3.8 ends a rename without renaming when the tabs lock', async ({ page, lab }) => {
-    await lab.open('tabs');
+  test('UIC-TABS-3.8 ends a rename without renaming when the tabs lock', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="locking"]');
     await demo.getByRole('button', { name: 'Lock in a second' }).click();
     await demo.getByRole('tab', { name: 'Soup' }).focus();
@@ -597,8 +562,7 @@ test.describe('Tabs lab', () => {
     await expect(demo.getByRole('tab', { name: 'Soup' })).toBeVisible();
   });
 
-  test('UIC-TABS-3.9 closes an open tab menu when the tabs lock', async ({ page, lab }) => {
-    await lab.open('tabs');
+  test('UIC-TABS-3.9 closes an open tab menu when the tabs lock', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="locking"]');
     await demo.getByRole('button', { name: 'Lock in a second' }).click();
     await demo.getByRole('tab', { name: 'Salad' }).click({ button: 'right' });
@@ -610,9 +574,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-3.10 keeps a rename draft while the list gains scroll buttons', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-demo="switching"]');
     await demo.getByRole('button', { name: 'Switch scroll buttons in a second' }).click();
     await demo.getByRole('tab', { name: 'Noon' }).focus();
@@ -635,17 +597,15 @@ test.describe('Tabs lab', () => {
     ['scaled down', 'transform: scale(0.7)'],
     ['zoomed in', 'zoom: 1.5'],
   ] as const) {
-    test(`UIC-TABS-3.1 lays the name field over its tab when ${name}`, async ({ page, lab }) => {
-      await lab.open('tabs');
+    test(`UIC-TABS-3.1 lays the name field over its tab when ${name}`, async ({ page }) => {
       const demo = page.locator('[data-lab-demo="meals"]');
       await demo.evaluate((element, css) => {
         element.style.cssText += `;${css}`;
       }, style);
       const tab = demo.getByRole('tab').nth(1);
       await tab.dblclick();
-      const field = await demo.locator('.ui-tabs__rename').boundingBox();
-      const box = await tab.boundingBox();
-      if (!field || !box) throw new Error('No name field over a tab');
+      const field = await boxOf(demo.locator('.ui-tabs__rename'));
+      const box = await boxOf(tab);
       for (const side of ['x', 'y', 'height'] as const) {
         expect(Math.abs(field[side] - box[side]), side).toBeLessThanOrEqual(1.5);
       }
@@ -656,9 +616,7 @@ test.describe('Tabs lab', () => {
 
   test('UIC-TABS-2.4 centers the selected tab of a list that was hidden when it is shown', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const list = page.locator('.ui-tabs__list[data-overflowing]').first();
     await expect(list).toBeVisible();
     const handle = await list.elementHandle();

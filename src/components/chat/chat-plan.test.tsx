@@ -1,12 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPlanStep, ChatPlanStepStatus } from './chat-activity.js';
 import { ChatPlan } from './chat-plan.js';
-
-afterEach(() => vi.useRealTimers());
 
 const allStatuses: ChatPlanStep[] = [
   { id: 'hotel', label: 'Book the hotel', status: 'done' },

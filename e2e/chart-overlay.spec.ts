@@ -1,11 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, type LabFixture, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-CHART-15.5 UIC-CHART-15.6 moves a host Start cursor across one overlay plot', async ({
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Overlay capture' });
   const chart = page.getByRole('figure', { name: 'Pulse capture' });
   const overlay = chart.getByRole('region', { name: 'Pulse capture' });
   await overlay.scrollIntoViewIfNeeded();
@@ -54,8 +55,8 @@ test('UIC-CHART-15.5 UIC-CHART-15.6 moves a host Start cursor across one overlay
     .toBeGreaterThan(30e-6);
 });
 
-async function openOverlay(page: Page, lab: { open: (name: string) => Promise<void> }) {
-  await lab.open('chart');
+async function openOverlay(page: Page, lab: LabFixture) {
+  await lab.open('chart', { section: 'Overlay capture' });
   const overlay = page
     .getByRole('figure', { name: 'Pulse capture' })
     .getByRole('region', { name: 'Pulse capture' });
@@ -75,9 +76,8 @@ async function ctrlWheel(page: Page, at: { x: number; y: number }, deltaY = -100
 
 /** A point inside an axis's gutter: its strip ends at its axis line, under its right-aligned title. */
 async function gutterPoint(overlay: Locator, index: number) {
-  const title = await overlay.locator('.ui-linked-line-chart__axis-title').nth(index).boundingBox();
-  const plot = await overlay.locator('svg.ui-chart__plot').boundingBox();
-  if (!title || !plot) throw new Error('The overlay has not laid out.');
+  const title = await boxOf(overlay.locator('.ui-linked-line-chart__axis-title').nth(index));
+  const plot = await boxOf(overlay.locator('svg.ui-chart__plot'));
   return { x: title.x + title.width - 6, y: plot.y + plot.height / 2 };
 }
 
@@ -214,8 +214,7 @@ test('UIC-CHART-15.8 UIC-CHART-15.9 a Ctrl+drag moves one axis and its zero snap
 
 test('UIC-CHART-15.9 the menu below the plot holds the x axis entries', async ({ page, lab }) => {
   const { overlay } = await openOverlay(page, lab);
-  const plot = await overlay.locator('svg.ui-chart__plot').boundingBox();
-  if (!plot) throw new Error('The overlay has not laid out.');
+  const plot = await boxOf(overlay.locator('svg.ui-chart__plot'));
   await page.mouse.click(plot.x + plot.width / 2, plot.y + plot.height - 8, { button: 'right' });
   await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText([
     'Zoom between cursors',

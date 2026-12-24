@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -533,7 +533,7 @@ describe('TransferList', () => {
     await user.click(filter);
     const typed = await countCommits(() => user.keyboard('x'));
     expect(typed.drawn['TransferPane']).toBe(1);
-    expect(typed.drawn['ListViewItem']).toBeUndefined();
+    expectNotDrawn(typed, 'ListViewItem');
     expect(filter).toHaveValue('x');
   });
 

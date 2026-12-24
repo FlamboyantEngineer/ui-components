@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, matrix, test } from './fixtures.js';
+import { expect, labOutput, matrix, test } from './fixtures.js';
 
-const output = (page: Page, name: string) =>
-  matrix(page, 'preview-trigger').locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, name: string) => labOutput(matrix(page, 'preview-trigger'), name);
 
 test.describe('Preview Trigger lab timings, defaults, plain buttons and commands', () => {
   test('UIC-HOVER-CARD-4.3 opens and closes after the chosen delays', async ({ page, lab }) => {

@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
@@ -47,13 +49,6 @@ async function renderPicker(props: Parameters<typeof EmojiPicker>[0] = {}) {
   return view;
 }
 
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when the tab changes.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
 const failing = () => Promise.reject(new Error('offline'));
 
 const throwing = (): Promise<readonly NativeEmoji[]> => {
@@ -92,17 +87,14 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   beforeEach(() => stubElementSize(304, 4000));
 
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
-    let resolve!: (emoji: readonly NativeEmoji[]) => void;
-    const pending = new Promise<readonly NativeEmoji[]>((done) => {
-      resolve = done;
-    });
-    const loadEmoji = () => pending;
+    const pending = deferred<readonly NativeEmoji[]>();
+    const loadEmoji = () => pending.promise;
     const { container, unmount } = render(<EmojiPicker loadEmoji={loadEmoji} />);
     const root = htmlElement(container.querySelector('.ui-emoji-picker'));
     expect(root).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'EMOJI-PICKER', { slots: ['message', 'search'] });
-    await act(async () => resolve(fixture));
+    await act(async () => pending.resolve(fixture));
     expect(root).not.toHaveAttribute('data-loading');
     expect(screen.getByRole('grid')).toBeInTheDocument();
     unmount();
@@ -260,8 +252,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.6 renders only the emoji in view of a virtualized grid and reaches the last', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(304);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(304, 160);
     const user = userEvent.setup();
     const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
       shortcode: `sticker_${index}`,
@@ -486,11 +477,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-2.1 chooses nothing on Enter while the emoji load or failed to', async () => {
     const onSelect = vi.fn();
     const onRecentEmojiChange = vi.fn();
-    let finish!: (data: NativeEmoji[]) => void;
-    const pending = () =>
-      new Promise<NativeEmoji[]>((resolve) => {
-        finish = resolve;
-      });
+    const emojiData = deferred<NativeEmoji[]>();
+    const pending = () => emojiData.promise;
     const props = { customEmoji: [parrot], onSelect, onRecentEmojiChange };
     const { unmount } = render(<EmojiPicker {...props} loadEmoji={pending} />);
     const search = screen.getByRole('searchbox');
@@ -501,7 +489,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(onSelect).not.toHaveBeenCalled();
     expect(onRecentEmojiChange).not.toHaveBeenCalled();
-    await act(async () => finish(fixture));
+    await act(async () => emojiData.resolve(fixture));
     await screen.findByRole('row', { name: ':party_parrot:' });
     await userEvent.click(search);
     await userEvent.keyboard('{Enter}');
@@ -579,8 +567,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.6 UIC-EMOJI-PICKER-2.1 moves down to the first emoji of a virtualized grid scrolled past it', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(304);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(304, 160);
     const user = userEvent.setup();
     const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
       shortcode: `sticker_${index}`,
@@ -632,7 +619,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
         user.click(screen.getByRole('radio', { name: 'Dark' })),
       );
       // React Aria keeps the grid's collection: no cell is built again, each drawn emoji redraws.
-      expect(counts.drawn.GridListItem).toBeUndefined();
+      expectNotDrawn(counts, 'GridListItem');
       expect(counts.drawn.EmojiCellContent).toBe(cells.length);
     },
   );
@@ -852,25 +839,19 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 });
 
+const message = () => screen.getByRole('textbox', { name: 'Message' });
+
 describe('EmojiPicker shown inline', () => {
   it('UIC-EMOJI-PICKER-3.2 leaves focus where it was when it mounts and hydrates', async () => {
-    const { hydrateRoot } = await import('react-dom/client');
-    const { renderToString } = await import('react-dom/server');
     const page = (
       <UiProvider>
         <input aria-label="Message" />
         <EmojiPicker aria-label="Emoji" loadEmoji={loadFixture} />
       </UiProvider>
     );
-    const container = document.createElement('div');
-    container.innerHTML = renderToString(page);
-    document.body.append(container);
-    const message = screen.getByRole('textbox', { name: 'Message' });
-    message.focus();
-    const root = await act(async () => hydrateRoot(container, page));
-    expect(message).toHaveFocus();
-    act(() => root.unmount());
-    container.remove();
+    const { unmount } = await hydrateServerHtml(page, { onServer: () => message().focus() });
+    expect(message()).toHaveFocus();
+    unmount();
     render(
       <UiProvider>
         <input aria-label="Name" autoFocus />

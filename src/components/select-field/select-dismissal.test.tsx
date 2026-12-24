@@ -1,13 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { appleAndPear } from '../../../test/option-fixtures.js';
 import { Dialog } from '../dialog/dialog.js';
 import { SelectField } from './select-field.js';
-
-const choices = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
 
 for (const mode of ['list', 'tree'] as const) {
   for (const query of ['', 'p']) {
@@ -19,9 +15,14 @@ for (const mode of ['list', 'tree'] as const) {
       const props = { label: 'Choice', defaultValue: 'pear', onChange, onCommit, onOpenChange };
       render(
         mode === 'tree' ? (
-          <SelectField {...props} mode="tree" items={choices} getTextValue={(item) => item.label} />
+          <SelectField
+            {...props}
+            mode="tree"
+            items={appleAndPear}
+            getTextValue={(item) => item.label}
+          />
         ) : (
-          <SelectField {...props} options={choices} isFilterable />
+          <SelectField {...props} options={appleAndPear} isFilterable />
         ),
       );
       const trigger = screen.getByRole('button', { name: /Choice/ });
@@ -50,9 +51,14 @@ for (const mode of ['list', 'tree'] as const) {
     render(
       <Dialog isOutsideDismissDisabled title="Catalogue" defaultOpen onOpenChange={onOpenChange}>
         {mode === 'tree' ? (
-          <SelectField {...props} mode="tree" items={choices} getTextValue={(item) => item.label} />
+          <SelectField
+            {...props}
+            mode="tree"
+            items={appleAndPear}
+            getTextValue={(item) => item.label}
+          />
         ) : (
-          <SelectField {...props} options={choices} isFilterable />
+          <SelectField {...props} options={appleAndPear} isFilterable />
         )}
       </Dialog>,
     );

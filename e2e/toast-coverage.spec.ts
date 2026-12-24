@@ -1,18 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
-
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
+import { expect, labOutput, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 /** Drags a toast by its title along a screen direction, then releases it. */
-async function drag(page: Page, toast: Locator, dx: number, dy: number) {
-  const title = await toast.locator('.ui-toast__title').boundingBox();
-  if (!title) throw new Error('not rendered');
+async function dragToast(page: Page, toast: Locator, dx: number, dy: number) {
+  const title = await boxOf(toast.locator('.ui-toast__title'));
   const x = title.x + 10;
   const y = title.y + title.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx, y + dy, { steps: 8 });
-  await page.mouse.up();
+  await drag(page, { x, y }, { x: x + dx, y: y + dy }, 8);
 }
 
 test.describe('Toast lab coverage', () => {
@@ -32,10 +27,10 @@ test.describe('Toast lab coverage', () => {
     await preview.getByRole('button', { name: 'Dismiss' }).press('Enter');
     await expect(preview).toHaveCount(0);
     await expect(live).toHaveAttribute('data-exiting', 'true');
-    await expect(output(page, 'Shared dismissal count')).toHaveText('0');
+    await expect(labOutput(page, 'Shared dismissal count')).toHaveText('0');
     await live.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()));
     await expect(live).toHaveCount(0);
-    await expect(output(page, 'Shared dismissal count')).toHaveText('1');
+    await expect(labOutput(page, 'Shared dismissal count')).toHaveText('1');
   });
 
   test('UIC-TOAST-3.3 UIC-TOAST-4.1 runs an action only once through its exit', async ({
@@ -58,9 +53,9 @@ test.describe('Toast lab coverage', () => {
     await expect(toast).toHaveAttribute('data-exiting', 'true');
     await expect(undo).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Undo count')).toHaveText('1');
+    await expect(labOutput(page, 'Undo count')).toHaveText('1');
     await expect(toast).toHaveCount(0);
-    await expect(output(page, 'Archive dismissal count')).toHaveText('1');
+    await expect(labOutput(page, 'Archive dismissal count')).toHaveText('1');
   });
 
   for (const stylesheet of ['reference', 'shadcn']) {
@@ -121,16 +116,16 @@ test.describe('Toast lab coverage', () => {
     await lab.open('toast');
     const area = page.locator('[data-lab-demo="toast-swipe"]');
     const add = area.getByRole('button', { name: 'Add a toast' });
-    const swiped = output(page, 'Swiped away');
+    const swiped = labOutput(page, 'Swiped away');
 
     // end, left to right: a short drag springs back, a long one closes it.
     await add.click();
     let toast = area.locator('.ui-toast', { hasText: 'Crate 1 packed' });
     await expect(toast).toHaveAttribute('data-swipe-direction', 'right');
-    await drag(page, toast, 80, 0);
+    await dragToast(page, toast, 80, 0);
     await expect(toast).toBeVisible();
     await expect(swiped).toHaveText('none');
-    await drag(page, toast, 150, 0);
+    await dragToast(page, toast, 150, 0);
     await expect(toast).toHaveCount(0);
     await expect(swiped).toHaveText('crate 1');
 
@@ -139,7 +134,7 @@ test.describe('Toast lab coverage', () => {
     await add.click();
     toast = area.locator('.ui-toast', { hasText: 'Crate 2 packed' });
     await expect(toast).toHaveAttribute('data-swipe-direction', 'left');
-    await drag(page, toast, -150, 0);
+    await dragToast(page, toast, -150, 0);
     await expect(swiped).toHaveText('crate 1, crate 2');
 
     // up, with a 40px threshold.
@@ -148,14 +143,14 @@ test.describe('Toast lab coverage', () => {
     const threshold = area.getByRole('textbox', { name: 'Swipe threshold (px)' });
     await threshold.fill('40');
     await threshold.press('Enter');
-    await expect(output(page, 'Swipe settings')).toHaveText('top, 40px, left to right');
+    await expect(labOutput(page, 'Swipe settings')).toHaveText('top, 40px, left to right');
     await add.click();
     toast = page.locator('[data-lab-region="swipe"] .ui-toast', { hasText: 'Crate 3 packed' });
     await expect(toast).toHaveAttribute('data-swipe-direction', 'top');
     // A drag across the axis does nothing, and leaves no selection that would stop the next swipe.
-    await drag(page, toast, 60, 0);
+    await dragToast(page, toast, 60, 0);
     await expect(toast).toBeVisible();
-    await drag(page, toast, 0, -60);
+    await dragToast(page, toast, 0, -60);
     await expect(swiped).toHaveText('crate 1, crate 2, crate 3');
   });
 
@@ -164,7 +159,7 @@ test.describe('Toast lab coverage', () => {
     await lab.open('toast');
     await page.mouse.move(0, 0);
     const area = page.locator('[data-lab-demo="toast-timer"]');
-    const result = output(page, 'Timer result');
+    const result = labOutput(page, 'Timer result');
     const add = area.getByRole('button', { name: 'Add a 3 s toast' });
 
     await page.clock.pauseAt(Date.now() + 1000);

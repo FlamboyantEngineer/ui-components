@@ -1,13 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { expectPopoverFits } from './date-popover-fit.js';
-import { expect, test } from './fixtures.js';
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
+import { expect, labField, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 async function openCalendar(page: Page, name: string): Promise<Locator> {
-  const trigger = field(page, name).getByRole('button', { name: /Calendar/ });
+  const trigger = labField(page, name).getByRole('button', { name: /Calendar/ });
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
   const dialog = page.getByRole('dialog');
@@ -107,9 +104,8 @@ test.describe('Date Time Field weeks', () => {
       await expect(grid.locator('.ui-date-time-field__calendar-weekday').nth(1)).toHaveText('S');
     }
     // The week number sits before the first day.
-    const week = await dialog.getByRole('rowheader').first().boundingBox();
-    const day = await dialog.locator('.ui-date-time-field__calendar-cell').first().boundingBox();
-    if (!week || !day) throw new Error('calendar not drawn');
+    const week = await boxOf(dialog.getByRole('rowheader').first());
+    const day = await boxOf(dialog.locator('.ui-date-time-field__calendar-cell').first());
     expect(week.x).toBeLessThan(day.x);
   });
 });
@@ -149,11 +145,11 @@ test.describe('Date Time Field ranges across unavailable days', () => {
     await expect(endpoints.getByRole('button', { name: 'Holiday week' })).toBeEnabled();
     // A typed end on the holiday is refused.
     await page.keyboard.press('Escape');
-    const end = field(page, 'range-endpoints').getByRole('spinbutton', { name: /^day/ }).nth(1);
+    const end = labField(page, 'range-endpoints').getByRole('spinbutton', { name: /^day/ }).nth(1);
     await end.focus();
     await page.keyboard.type('15');
     await expect(
-      field(page, 'range-endpoints').getByText('Choose an available date.'),
+      labField(page, 'range-endpoints').getByText('Choose an available date.'),
     ).toBeVisible();
   });
 });

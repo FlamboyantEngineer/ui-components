@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { Menu, MenuItem, MenuSeparator } from '../menu/menu.js';
 import { ToolbarRow, ToolbarRowSeparator } from '../toolbar-row/toolbar-row.js';
 import { Separator } from './separator.js';
@@ -55,22 +56,15 @@ describe('Separator', () => {
     }
   });
 
-  it('UIC-SEPARATOR-1.4 appends the caller class and keeps its hooks over caller attributes', () => {
-    const { container } = render(
-      <Separator
-        className="caller"
-        id="rule"
-        data-variant="caller"
-        data-owner="kitchen"
-        aria-label="Desserts"
-      />,
+  it('UIC-SEPARATOR-1.4 appends the caller class, forwards ref and keeps its hooks over caller attributes', () => {
+    const root = expectRootProps(
+      (props) => <Separator {...props} data-variant="caller" aria-label="Desserts" />,
+      'ui-separator',
+      'SEPARATOR',
     );
-    const rule = screen.getByRole('separator', { name: 'Desserts' });
-    expect(rule).toHaveClass('ui-separator', 'caller');
-    expect(rule).toHaveAttribute('id', 'rule');
-    expect(rule).toHaveAttribute('data-variant', 'solid');
-    expect(rule).toHaveAttribute('data-owner', 'kitchen');
-    expectHooksMatchSpec(container, 'SEPARATOR', { callerAttributes: ['data-owner'] });
+    expect(root).toBe(screen.getByRole('separator', { name: 'Desserts' }));
+    expect(root).toHaveAttribute('data-variant', 'solid');
+    expect(root.tagName).toBe('HR');
   });
 
   it('UIC-SEPARATOR-1.5 hands the finished props to render', () => {
@@ -229,15 +223,5 @@ describe('Separator', () => {
     expectHooksMatchSpec(container, 'SEPARATOR');
     expectHooksMatchSpec(container, 'TOOLBAR-ROW', { slots: ['ui-toolbar-row__separator'] });
     expectHooksMatchSpec(document.body, 'MENU');
-  });
-});
-
-describe('Separator root ref', () => {
-  it('UIC-SEPARATOR-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLElement | null };
-    const { container } = render(<Separator ref={ref} />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-separator'));
-    expect(ref.current?.tagName).toBe('HR');
   });
 });

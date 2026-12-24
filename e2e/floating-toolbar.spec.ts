@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('floating-toolbar');
 
 const passage = (page: Page) => page.locator('[data-lab-passage]');
 const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Selection actions' });
@@ -27,9 +29,7 @@ async function selectWords(page: Page, first: string, last: string) {
 test.describe('Floating Toolbar lab', () => {
   test('UIC-FLOATING-TOOLBAR-1.1 floats over the selection and leaves focus in the page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('floating-toolbar');
     await expect(toolbar(page)).toHaveCount(0);
     await selectWords(page, 'Select', 'words');
     await expect(toolbar(page)).toBeVisible();
@@ -43,11 +43,7 @@ test.describe('Floating Toolbar lab', () => {
     expect(moved?.x).not.toBe(box?.x);
   });
 
-  test('UIC-FLOATING-TOOLBAR-1.2 takes focus on request and hides on Escape', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('floating-toolbar');
+  test('UIC-FLOATING-TOOLBAR-1.2 takes focus on request and hides on Escape', async ({ page }) => {
     await selectWords(page, 'Select', 'words');
     // The toolbar opens on the next selectionchange event; Alt+F10 before then has no row to focus.
     await expect(toolbar(page)).toBeVisible();
@@ -66,9 +62,7 @@ test.describe('Floating Toolbar lab', () => {
 
   test('UIC-FLOATING-TOOLBAR-1.1 follows its target as the frame scrolls and hides it out of view', async ({
     page,
-    lab,
   }) => {
-    await lab.open('floating-toolbar');
     const frame = page.locator('[data-lab-frame]');
     const actions = page.getByRole('toolbar', { name: 'Frame actions' });
     await frame.evaluate((element) => {

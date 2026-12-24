@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView } from '../components/calendar-view/calendar-view.js';
 import { useToday } from './clock.js';
 import { UiProvider } from './provider.js';
@@ -23,9 +23,6 @@ const readCurrentDays = () =>
 describe('today on a page left open', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-03-31T23:59:00Z') });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('UIC-PROVIDER-8.1 moves on at midnight in the time zone', () => {

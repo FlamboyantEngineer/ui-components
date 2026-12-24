@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 async function settled(page: Page) {
   const overlay = page.locator('.ui-dialog.ui-media-viewer');
@@ -366,8 +367,7 @@ test.describe('Media Viewer lab', () => {
     const start = await size();
     expect(start.scrollHeight).toBeLessThanOrEqual(start.clientHeight);
     expect(start.maxLeft).toBeGreaterThan(0);
-    const box = await strip.boundingBox();
-    if (!box) throw new Error('The strip has no box.');
+    const box = await boxOf(strip);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 300);
     await expect.poll(async () => (await size()).scrollLeft).toBeGreaterThan(0);
@@ -492,8 +492,7 @@ test.describe('Media Viewer lab', () => {
     const value = page.locator('.ui-zoom-control__value');
     const viewport = page.locator('.ui-media-viewer__viewport');
     const image = page.locator('.ui-media-viewer__image');
-    const box = await viewport.boundingBox();
-    if (!box) throw new Error('no viewport');
+    const box = await boxOf(viewport);
     const pointer = { x: box.x + box.width * 0.75, y: box.y + box.height * 0.6 };
     await page.mouse.move(pointer.x, pointer.y);
     // The point of the image under the pointer, as a fraction of the image's box.

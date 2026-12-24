@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { Button } from '../button/button.js';
 import { CommandPalette } from '../command-palette/command-palette.js';
@@ -237,20 +238,8 @@ function setupDialog(kind: DialogKind) {
 describe('Dialogs opened from loading content are their own loading boundary', () => {
   // React Aria's sheet watches its panel with an intersection observer, which jsdom lacks.
   beforeEach(() => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    Element.prototype.scrollTo = () => {};
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
-    delete Element.prototype.scrollTo;
   });
 
   it.each<DialogKind>(['modal', 'drawer'])(

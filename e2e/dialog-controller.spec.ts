@@ -125,7 +125,6 @@ test.describe('Dialog Controller lab', () => {
 
   test('UIC-DIALOG-24.2 passes an accessibility check in the dark theme', async ({ page, lab }) => {
     await lab.open('dialog', { theme: 'dark' });
-    await lab.expectAccessible();
     await matrix(page, 'modal-controller').locator('[data-lab-open="color"]').click();
     await expect(page.getByRole('dialog', { name: 'Pick a color' })).toBeVisible();
     await lab.expectAccessible('.ui-dialog');

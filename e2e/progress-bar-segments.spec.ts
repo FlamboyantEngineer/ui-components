@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const family = familySelector('progress-segment-cases');
 
@@ -76,11 +77,10 @@ test.describe('Progress Bar segments', () => {
     expect(await cells.count()).toBe(4 * 3);
     for (const cell of await cells.all()) {
       const bar = cell.getByRole('progressbar');
-      const root = await bar.boundingBox();
-      const track = await bar.locator('.ui-progress-bar__track').boundingBox();
-      const label = await bar.locator('.ui-progress-bar__label').boundingBox();
-      const value = await bar.locator('.ui-progress-bar__value').boundingBox();
-      if (!root || !track || !label || !value) throw new Error('Segmented bar parts are missing');
+      const root = await boxOf(bar);
+      const track = await boxOf(bar.locator('.ui-progress-bar__track'));
+      const label = await boxOf(bar.locator('.ui-progress-bar__label'));
+      const value = await boxOf(bar.locator('.ui-progress-bar__value'));
       expect(track.x + track.width).toBeLessThanOrEqual(root.x + root.width + 0.5);
       expect(Math.abs(label.y - value.y)).toBeLessThan(4);
       const boxes = await segmentBoxes(bar);

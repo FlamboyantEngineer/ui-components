@@ -119,7 +119,6 @@ describe('BlockHandle', () => {
     expect(handle()?.getAttribute('style')).toContain('top: 30px');
     await user.unhover(gutter);
     expect(handle()).toBeNull();
-    vi.restoreAllMocks();
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.1 renders nothing in a read-only editor', () => {

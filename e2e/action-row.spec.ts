@@ -1,5 +1,6 @@
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Action Row lab', () => {
   test('UIC-ACTION-ROW-1.1 UIC-ACTION-ROW-1.3 draws actions in caller order', async ({
@@ -33,7 +34,7 @@ test.describe('Action Row lab', () => {
     const schedule = row.getByRole('button', { name: 'Schedule' });
     await expect(schedule).toHaveText('Schedule');
     await expect(schedule).toBeVisible();
-    expect(requireDefined(await schedule.boundingBox()).width).toBeGreaterThan(40);
+    expect((await boxOf(schedule)).width).toBeGreaterThan(40);
     await expect(schedule).toHaveAttribute('aria-pressed', 'false');
   });
 

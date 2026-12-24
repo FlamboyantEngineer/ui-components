@@ -1,5 +1,6 @@
 import { chromiumName } from './chromium-name.js';
 import { expect, matrix, test } from './fixtures.js';
+import { expectCardKeyboard, expectEscapeClosesHoveredCard } from './hover-cards.js';
 
 test.describe('Preview Trigger lab', () => {
   test('UIC-HOVER-CARD-4.3 opens the first hover preview after programmatic trigger focus', async ({
@@ -147,7 +148,6 @@ test.describe('Preview Trigger lab', () => {
     lab,
   }) => {
     await lab.open('hover-card', { theme: 'dark' });
-    await lab.expectAccessible();
     const strip = matrix(page, 'preview-trigger').locator('[data-lab-strip="cards"]');
     await strip.getByRole('button', { name: 'Sam Okafor, Idle' }).click();
     const card = page.getByRole('dialog', { name: 'Sam Okafor' });
@@ -191,22 +191,11 @@ test.describe('Preview Trigger lab', () => {
   }) => {
     await lab.open('hover-card');
     const trigger = matrix(page, 'preview-trigger').locator('[data-lab-trigger="hover-avatar"]');
-    await trigger.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
+    await expectEscapeClosesHoveredCard(
+      page,
+      trigger,
+      page.getByRole('dialog', { name: 'Priya Nair' }),
     );
-    const card = page.getByRole('dialog', { name: 'Priya Nair' });
-    await trigger.hover();
-    await expect(card).toBeVisible();
-    await card.hover();
-    await expect(page.locator('body')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(card).toHaveCount(0);
-    await expect(page.locator('body')).toBeFocused();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('UIC-HOVER-CARD-4.3 closes a hover card before reporting its action', async ({
@@ -255,25 +244,14 @@ test.describe('Preview Trigger lab', () => {
     await page.clock.install();
     await lab.open('hover-card');
     await page.clock.pauseAt(Date.now() + 1000);
-    const trigger = matrix(page, 'preview-trigger').locator('[data-lab-trigger="hover-name"]');
+    const triggers = matrix(page, 'preview-trigger');
     const card = page.getByRole('dialog', { name: 'Tom Li' });
-    await matrix(page, 'preview-trigger').locator('[data-lab-trigger="hover-avatar"]').focus();
-    await page.clock.runFor(100);
-    await page.keyboard.press('Tab');
-    await expect(trigger).toBeFocused();
-    await page.clock.runFor(600);
-    await expect(card).toBeVisible();
-    await expect(trigger).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(card.getByRole('button', { name: 'Message' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await page.clock.runFor(1000);
-    await expect(card).toHaveCount(0);
-    // Focus returns in an animation frame once the card has gone.
-    await page.clock.runFor(100);
-    await expect(trigger).toBeFocused();
-    await page.clock.resume();
-    await page.clock.runFor(600);
+    await expectCardKeyboard(page, {
+      previous: triggers.locator('[data-lab-trigger="hover-avatar"]'),
+      trigger: triggers.locator('[data-lab-trigger="hover-name"]'),
+      card,
+      control: card.getByRole('button', { name: 'Message' }),
+    });
     await lab.expectAccessible();
   });
 

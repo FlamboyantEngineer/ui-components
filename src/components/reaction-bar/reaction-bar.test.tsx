@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { ReactionBar, type ReactionBarProps } from './reaction-bar.js';
 
@@ -37,13 +38,6 @@ const reactions = [
   { emoji: ':otter:', count: 1 },
   { emoji: '🍌', count: 0 },
 ];
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when overlays change.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function ToggledReactions() {
   const [entries, setEntries] = useState([
@@ -256,9 +250,11 @@ describe('ReactionBar', () => {
   });
 
   it('UIC-REACTION-BAR-1.6 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<ReactionBar reactions={reactions} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-reaction-bar'));
+    expectRootProps(
+      (props) => <ReactionBar {...props} reactions={reactions} />,
+      'ui-reaction-bar',
+      'REACTION-BAR',
+    );
   });
 
   it('UIC-REACTION-BAR-1.6 takes its names from the caller and the provider', () => {

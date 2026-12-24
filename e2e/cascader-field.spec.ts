@@ -1,13 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, labOutput, labTest, matrixCell } from './fixtures.js';
 
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+const test = labTest('cascader-field');
 
 function panel(page: Page, name: string): Locator {
   return page.getByRole('listbox', { name });
@@ -18,7 +12,6 @@ test.describe('Cascader Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('cascader-field');
     const resting = matrixCell(page, 'state=resting layout=label-control');
     const trigger = resting.locator('.ui-cascader-field__trigger');
     await expect(trigger).toHaveAccessibleName('Place North / Lakes / Pine Harbour');
@@ -27,7 +20,7 @@ test.describe('Cascader Field lab', () => {
       matrixCell(page, 'state=required layout=label-control').locator('.ui-cascader-field__value'),
     ).toHaveAttribute('data-placeholder', 'true');
     await expect(
-      field(page, 'unknown').locator('.ui-cascader-field__trigger'),
+      labField(page, 'unknown').locator('.ui-cascader-field__trigger'),
     ).toHaveAccessibleName('Restored North / gone');
     const readOnly = matrixCell(page, 'state=read-only layout=label-control').locator(
       '.ui-cascader-field__trigger',
@@ -47,8 +40,7 @@ test.describe('Cascader Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('cascader-field');
-    const trigger = field(page, 'choosing').locator('.ui-cascader-field__trigger');
+    const trigger = labField(page, 'choosing').locator('.ui-cascader-field__trigger');
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(panel(page, 'Destination').getByRole('option', { name: 'North' })).toBeFocused();
@@ -68,14 +60,12 @@ test.describe('Cascader Field lab', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveAccessibleName('Destination North / Lakes / Reed Point');
-    await expect(output(page, 'Committed')).toHaveText('["north","lakes","reed"]');
+    await expect(labOutput(page, 'Committed')).toHaveText('["north","lakes","reed"]');
   });
 
   test('UIC-CASCADER-FIELD-2.1 mirrors the arrows and the panels right to left', async ({
     page,
-    lab,
   }) => {
-    await lab.open('cascader-field');
     const trigger = page.getByRole('button', { name: /^RTL/ });
     await trigger.click();
     await expect(page.getByRole('option', { name: 'Pine Harbour' })).toBeFocused();
@@ -90,10 +80,8 @@ test.describe('Cascader Field lab', () => {
 
   test('UIC-CASCADER-FIELD-3.1 loads a level, retries a failure and keeps a replaced value', async ({
     page,
-    lab,
   }) => {
-    await lab.open('cascader-field');
-    const trigger = field(page, 'loading').locator('.ui-cascader-field__trigger');
+    const trigger = labField(page, 'loading').locator('.ui-cascader-field__trigger');
     await trigger.click();
     await page.getByRole('option', { name: 'Unreachable' }).click();
     const status = page.getByRole('dialog').getByRole('status');
@@ -111,23 +99,21 @@ test.describe('Cascader Field lab', () => {
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Choose East Market' }).click();
     await expect(trigger).toHaveAccessibleName('Branch office East / East Market');
-    await expect(output(page, 'Loads')).toHaveText('faulty faulty faulty east');
+    await expect(labOutput(page, 'Loads')).toHaveText('faulty faulty faulty east');
   });
 
   test('UIC-CASCADER-FIELD-1.3 clears with Backspace, then submits and resets the leaf id', async ({
     page,
-    lab,
   }) => {
-    await lab.open('cascader-field');
     const form = page.locator('form').filter({ has: page.getByRole('button', { name: /^Stop/ }) });
     const trigger = form.getByRole('button', { name: /^Stop/ });
     await form.getByRole('button', { name: 'Submit' }).click();
-    await expect(output(page, 'Form')).toHaveText('stop=oak');
+    await expect(labOutput(page, 'Form')).toHaveText('stop=oak');
     await trigger.focus();
     await page.keyboard.press('Backspace');
     await expect(trigger).toHaveAccessibleName('Stop Select an option');
     await form.getByRole('button', { name: 'Submit' }).click();
-    await expect(output(page, 'Form')).toHaveText('stop=');
+    await expect(labOutput(page, 'Form')).toHaveText('stop=');
     await form.getByRole('button', { name: 'Reset' }).click();
     await expect(trigger).toHaveAccessibleName('Stop North / Hills / Oak Rise');
   });
@@ -136,8 +122,7 @@ test.describe('Cascader Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('cascader-field');
-    const trigger = field(page, 'long').locator('.ui-cascader-field__trigger');
+    const trigger = labField(page, 'long').locator('.ui-cascader-field__trigger');
     await trigger.click();
     const level = panel(page, 'Store');
     await expect(level).toHaveAttribute('data-virtualized', 'true');
@@ -156,10 +141,8 @@ test.describe('Cascader Field lab', () => {
 
   test('UIC-CASCADER-FIELD-2.2 UIC-CASCADER-FIELD-2.3 shows the chosen branch of a long level and goes back to it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('cascader-field');
-    await field(page, 'long-first').locator('.ui-cascader-field__trigger').click();
+    await labField(page, 'long-first').locator('.ui-cascader-field__trigger').click();
     await expect(page.getByRole('option', { name: 'Bin 250' })).toBeFocused();
     const rack = panel(page, 'Bin').getByRole('option', { name: 'Rack 250' });
     await expect(rack).toBeInViewport({ ratio: 0.95 });

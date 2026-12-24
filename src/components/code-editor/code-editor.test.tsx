@@ -9,7 +9,7 @@ import {
   expectReplacedValueDropsCompletions,
 } from '../../../test/completion-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
+import { recordResizes, stubReportedSize } from '../../../test/observers.js';
 import {
   type Completion,
   type Completions,
@@ -314,35 +314,18 @@ describe('CodeEditor', () => {
 
   it("UIC-CODE-EDITOR-2.2 gives the gutter the input's text width so wrapped lines keep one number", () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
-    class ReportingObserver implements ResizeObserver {
-      constructor(readonly callback: ResizeObserverCallback) {}
-      observe(element: Element) {
-        this.callback([resizeEntry(element, { width: 320, height: 80 })], this);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', ReportingObserver);
+    stubReportedSize({ width: 320, height: 80 });
     const { container } = render(
       <CodeEditor variant="surface" aria-label="Source" value="a" lineNumbers />,
     );
     const gutter = container.querySelector<HTMLElement>('.ui-code-editor__gutter');
     expect(gutter?.style.getPropertyValue('--ui-code-editor-text-width')).toBe('320px');
     expectHooksMatchSpec(container, 'CODE-EDITOR');
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CODE-EDITOR-12.3 watches each chunk of lines once and keeps its watch while typing within a line', async () => {
     const user = userEvent.setup();
-    const observed: Element[] = [];
-    class CountingObserver {
-      observe(element: Element) {
-        observed.push(element);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', CountingObserver);
+    const { observed } = recordResizes();
     const diagnostics = [{ message: 'Unknown name.', line: 3 }];
     function Editor() {
       const [value, setValue] = useState(Array.from({ length: 200 }, (_, i) => `l${i}`).join('\n'));
@@ -367,7 +350,6 @@ describe('CodeEditor', () => {
     const before = observed.length;
     await user.type(screen.getByRole('textbox', { name: 'Source' }), 'x');
     expect(observed.slice(before)).toEqual([]);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CODE-EDITOR-1.10 draws line by line only the chunks within a viewport of the visible part, and moves them on scroll', () => {

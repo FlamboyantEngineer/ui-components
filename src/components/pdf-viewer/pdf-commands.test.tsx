@@ -68,22 +68,19 @@ describe('PdfViewer commands', () => {
     await renderReady({ source: new Uint8Array([1, 2]) }, engine);
     // Fake timers that still follow real time, so the address's lifetime can be skipped.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      await chooseCommand('Download');
-      await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-      const link = requireDefined(clicked[0]);
-      expect(link.download).toBe('Report.pdf');
-      expect(link.href).toBe('blob:page-1');
-      expect(engine.pdf.getData).toHaveBeenCalled();
-      // The file's address is released once the download has had time to start.
-      expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:page-1');
-      act(() => {
-        vi.advanceTimersByTime(40_000);
-      });
-      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    await chooseCommand('Download');
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    const link = requireDefined(clicked[0]);
+    expect(link.download).toBe('Report.pdf');
+    expect(link.href).toBe('blob:page-1');
+    expect(engine.pdf.getData).toHaveBeenCalled();
+    // The file's address is released once the download has had time to start.
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:page-1');
+    act(() => {
+      vi.advanceTimersByTime(40_000);
+    });
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
   });
 
   it('UIC-PDF-VIEWER-9.3 prints every page as an image in a hidden frame and removes it after', async () => {

@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { renderInLocale } from '../../../test/date-field-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -11,10 +12,6 @@ import { Fieldset } from '../field/field.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { DateTimeField } from './date-time-field.js';
-
-function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
-}
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-date-time-field');
@@ -655,8 +652,6 @@ describe('DateTimeField calendar', () => {
   });
 
   describe('with the clock held', () => {
-    afterEach(() => vi.useRealTimers());
-
     it('UIC-DATE-TIME-FIELD-2.2 reads the clock when Now or Today is pressed, not when the popover opened', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(2026, 3, 13, 9, 0));

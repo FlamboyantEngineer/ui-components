@@ -2,27 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
-import { PlusGlyph } from '../../core/glyphs.js';
+import { groupedFruit } from '../../../test/option-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { PortalContainerProvider } from '../portal/portal.js';
 import { Combobox, type ComboboxItem, type ComboboxOption } from './combobox.js';
-
-const fruit: ComboboxItem[] = [
-  { id: 'apple', label: 'Apple', description: 'Crisp', icon: PlusGlyph },
-  { id: 'banana', label: 'Banana' },
-  {
-    id: 'citrus',
-    label: 'Citrus',
-    options: [
-      { id: 'lemon', label: 'Lemon' },
-      { id: 'lime', label: 'Lime', isDisabled: true },
-      { id: 'orange', label: 'Orange' },
-    ],
-  },
-];
 
 function input() {
   return screen.getByRole('combobox');
@@ -83,7 +70,7 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-2.1 checks the selected option after its content', async () => {
     const user = userEvent.setup();
-    render(<Combobox aria-label="Fruit" defaultItems={fruit} defaultValue="banana" />);
+    render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} defaultValue="banana" />);
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     const listbox = await screen.findByRole('listbox');
@@ -98,7 +85,7 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-2.1 draws options with icon, label and description, grouped in sections', async () => {
     const user = userEvent.setup();
-    render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     const listbox = await screen.findByRole('listbox');
@@ -132,7 +119,7 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-2.2 filters its own suggestions, ignoring case, and leaves given items alone', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    const { unmount } = render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     await user.click(input());
     await user.keyboard('AN');
     await screen.findByRole('listbox');
@@ -182,7 +169,7 @@ describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.4 highlights options by keyboard, skips disabled ones and picks with Enter', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Combobox aria-label="Fruit" defaultItems={fruit} onChange={onChange} />);
+    render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} onChange={onChange} />);
     await user.click(input());
     await user.keyboard('l');
     // Apple, then Lemon and the disabled Lime under Citrus.
@@ -216,7 +203,7 @@ describe('Combobox suggestions', () => {
     'UIC-COMBOBOX-1.2 publishes %s on its portalled suggestion list',
     async (size) => {
       const user = userEvent.setup();
-      render(<Combobox aria-label="Fruit" defaultItems={fruit} size={size} />);
+      render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} size={size} />);
       await user.click(screen.getByRole('button', { name: /Show suggestions/ }));
       const list = await screen.findByRole('listbox');
       expect(list.closest('.ui-combobox__popover')).toHaveAttribute('data-size', size);
@@ -226,7 +213,7 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-2.6 opens an empty list with the empty state', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    const { rerender } = render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     await user.click(input());
     await user.keyboard('zz');
     expect(await screen.findByRole('listbox')).toHaveAttribute('data-empty', 'true');
@@ -234,7 +221,7 @@ describe('Combobox suggestions', () => {
     expectHooksMatchSpec(document.body, 'COMBOBOX', { slots: ['empty'] });
     rerender(
       <UiProvider messages={{ noResults: 'Nothing grows here' }}>
-        <Combobox aria-label="Fruit" defaultItems={fruit} />
+        <Combobox aria-label="Fruit" defaultItems={groupedFruit} />
       </UiProvider>,
     );
     await user.click(input());
@@ -247,7 +234,7 @@ describe('Combobox suggestions', () => {
     const user = userEvent.setup();
     render(
       <PortalContainerProvider layerZIndex={{ dropdown: 777 }}>
-        <Combobox aria-label="Fruit" defaultItems={fruit} />
+        <Combobox aria-label="Fruit" defaultItems={groupedFruit} />
       </PortalContainerProvider>,
     );
     await user.click(input());
@@ -268,7 +255,7 @@ describe('Combobox suggestions', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         onCreateOption={onCreateOption}
         onChange={onChange}
       />,
@@ -304,11 +291,9 @@ describe('Combobox suggestions', () => {
   });
 
   it('UIC-COMBOBOX-4.1 renders a long list virtualized and reaches its end by keyboard', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    stubElementSize(200, 160);
     // jsdom lays nothing out; rows measure as 32 pixels high, as the reference sheet draws them.
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
     const user = userEvent.setup();
     const many: ComboboxOption[] = Array.from({ length: 300 }, (_, index) => ({
       id: index,
@@ -355,10 +340,8 @@ describe('Combobox suggestions', () => {
   ])(
     'UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to ($count, $virtualized)',
     async ({ count, virtualized, isVirtual }) => {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
-      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+      stubElementSize(200, 160);
+      stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
       const user = userEvent.setup();
       render(<Combobox aria-label="City" defaultItems={cities(count)} virtualized={virtualized} />);
       await user.click(input());
@@ -402,12 +385,11 @@ describe('Combobox suggestions', () => {
     rerender(<Paged isLoading items={[]} />);
     expect(document.querySelector('.ui-combobox__empty')).toBeNull();
     expect(screen.getByRole('listbox')).toHaveTextContent(/^Loading$/);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMBOBOX-4.3 marks the typed text in option labels', async () => {
     const user = userEvent.setup();
-    render(<Combobox aria-label="Fruit" defaultItems={fruit} highlightMatches />);
+    render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} highlightMatches />);
     await user.type(input(), 'an');
     await screen.findByRole('listbox');
     const marks = [...document.querySelectorAll('.ui-combobox__option-label mark.ui-text-match')];
@@ -422,7 +404,7 @@ describe('Combobox suggestions', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         renderOption={(option, state) => {
           states.push(state);
           return (

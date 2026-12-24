@@ -1,20 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { UserIdentity } from './user-identity.js';
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
 
 describe('UserIdentity', () => {
   it('UIC-USER-IDENTITY-1.1 draws a decorative avatar, the name and the secondary line', () => {
     const { container } = render(
       <UserIdentity name=" Maria Santos " description="maria@example.com" />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     const [avatar, content] = Array.from(element.children);
     expect(avatar).toHaveClass('ui-avatar', 'ui-user-identity__avatar');
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
@@ -75,10 +72,10 @@ describe('UserIdentity', () => {
 
   it('UIC-USER-IDENTITY-1.3 sizes the avatar with the row, medium by default', () => {
     const { container, rerender } = render(<UserIdentity name="Jon Berg" />);
-    expect(root(container)).toHaveAttribute('data-size', 'md');
+    expect(rootOf(container)).toHaveAttribute('data-size', 'md');
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
       rerender(<UserIdentity name="Jon Berg" size={size} />);
-      expect(root(container)).toHaveAttribute('data-size', size);
+      expect(rootOf(container)).toHaveAttribute('data-size', size);
       expect(container.querySelector('.ui-avatar')).toHaveAttribute('data-size', size);
       expectHooksMatchSpec(container, 'USER-IDENTITY');
     }
@@ -126,7 +123,7 @@ describe('UserIdentity', () => {
         statusLabel=" Away until noon "
       />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element).toHaveAttribute('data-status', 'away');
     const badge = htmlElement(element.lastElementChild);
     expect(badge).toHaveClass('ui-user-identity__indicator');
@@ -141,7 +138,7 @@ describe('UserIdentity', () => {
     expect(screen.getByRole('img', { name: 'Busy' })).toHaveClass('ui-user-identity__indicator');
 
     rerender(<UserIdentity name="Lena Ortiz" statusLabel="Away" />);
-    expect(root(container)).not.toHaveAttribute('data-status');
+    expect(rootOf(container)).not.toHaveAttribute('data-status');
     expect(container.querySelector('.ui-user-identity__indicator')).toBeNull();
   });
 
@@ -159,30 +156,12 @@ describe('UserIdentity', () => {
     expect(container.querySelector('img')).toHaveAttribute('srcset', '/bot-2x.png 2x');
   });
 
-  it('UIC-USER-IDENTITY-1.6 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <UserIdentity
-        name="Sam Okafor"
-        className="caller"
-        id="identity-1"
-        data-testid="probe"
-        data-size="xl"
-      />,
+  it('UIC-USER-IDENTITY-1.6 appends the caller class and forwards id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <UserIdentity {...props} name="Sam Okafor" data-size="xl" />,
+      'ui-user-identity',
+      'USER-IDENTITY',
     );
-    const element = root(container);
-    expect(element).toHaveClass('ui-user-identity', 'caller');
-    expect(element).toHaveAttribute('id', 'identity-1');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'USER-IDENTITY');
-  });
-});
-
-describe('UserIdentity root ref', () => {
-  it('UIC-USER-IDENTITY-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<UserIdentity ref={ref} name="Maria Santos" />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-user-identity'));
+    expect(root).toHaveAttribute('data-size', 'md');
   });
 });

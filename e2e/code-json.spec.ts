@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('code-editor');
 
 function cell(page: Page, state: string, layout: string): Locator {
   return page.locator(
@@ -11,22 +14,15 @@ function saved(page: Page): Locator {
   return page.locator(`${familySelector('json')} [data-lab-editor="saved"]`);
 }
 
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('not rendered');
-  return rect;
-}
-
 test.describe('Code Editor JSON mode lab', () => {
   test('UIC-CODE-EDITOR-8.1 UIC-CODE-EDITOR-8.2 labels a numbered, highlighted code editor', async ({
     page,
     lab,
   }) => {
-    await lab.open('code-editor');
     const resting = cell(page, 'resting', 'label-control');
-    const label = await box(resting.locator('.ui-field__label'));
+    const label = await boxOf(resting.locator('.ui-field__label'));
     const input = resting.getByRole('textbox', { name: 'Basket' });
-    expect(label.y + label.height).toBeLessThanOrEqual((await box(input)).y);
+    expect(label.y + label.height).toBeLessThanOrEqual((await boxOf(input)).y);
     await expect(resting.locator('.ui-code-editor__line-number')).toHaveText(['1', '2', '3', '4']);
     const key = resting.locator('.ui-code-editor__token[data-token="key"]').first();
     await expect(key).toHaveText('"fruit"');
@@ -40,9 +36,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-9.1 reports where the text stops parsing and clears once fixed', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const invalid = cell(page, 'invalid', 'label-control');
     await expect(invalid.locator('.ui-field')).toHaveAttribute('data-validation', 'invalid');
     await expect(invalid.locator('.ui-field__message')).toHaveText(
@@ -63,9 +57,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-10.1 formats the text with the chosen indentation, keeping every number, and commits it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const editor = saved(page);
     const format = editor.getByRole('button', { name: 'Format' });
     await format.click();
@@ -81,9 +73,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-11.1 restores the committed text and commits on leaving the editor', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const editor = saved(page);
     const input = editor.getByRole('textbox', { name: 'Order' });
     await input.click();
@@ -103,9 +93,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-FIELD-1.11 UIC-CODE-EDITOR-11.1 reaches the restore button by Tab and commits on leaving the field', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const editor = saved(page);
     const committed = page.locator(`${familySelector('json')} [data-lab-output="Committed"]`);
     const input = editor.getByRole('textbox', { name: 'Order' });
@@ -128,11 +116,7 @@ test.describe('Code Editor JSON mode lab', () => {
     await expect(editor).not.toHaveAttribute('data-focused');
   });
 
-  test('UIC-CODE-EDITOR-9.3 marks where the text stops parsing in the editor', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('code-editor');
+  test('UIC-CODE-EDITOR-9.3 marks where the text stops parsing in the editor', async ({ page }) => {
     const invalid = cell(page, 'invalid', 'label-control');
     await expect(invalid.locator('.ui-code-editor__mark')).toHaveText(['}']);
     await expect(invalid.locator('.ui-code-editor__mark')).toHaveCSS(
@@ -150,20 +134,19 @@ test.describe('Code Editor JSON mode lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('code-editor');
     const recipe = page.locator(`${familySelector('json')} [data-lab-editor="recipe"]`);
     await recipe.scrollIntoViewIfNeeded();
     await expect(recipe.locator('.ui-field__message')).toHaveText(
       'Line 3, column 15: Enter 8 or less.',
     );
     await expect(recipe.locator('.ui-code-editor__mark')).toHaveText(['12', '"brunch"']);
-    const inputBox = await box(recipe.getByRole('textbox', { name: 'Recipe' }));
+    const inputBox = await boxOf(recipe.getByRole('textbox', { name: 'Recipe' }));
     expect(inputBox.width).toBeGreaterThan(300);
-    const key = await box(recipe.locator('.ui-code-editor__token', { hasText: '"servings"' }));
+    const key = await boxOf(recipe.locator('.ui-code-editor__token', { hasText: '"servings"' }));
     await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
     const tip = page.getByRole('tooltip');
     await expect(tip).toHaveText('How many people it feeds.');
-    const value = await box(recipe.locator('.ui-code-editor__mark').first());
+    const value = await boxOf(recipe.locator('.ui-code-editor__mark').first());
     await page.mouse.move(value.x + value.width / 2, value.y + value.height / 2);
     await expect(tip).toHaveText('Enter 8 or less.How many people it feeds.');
     await lab.expectAccessible();
@@ -171,9 +154,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-13.2 UIC-CODE-EDITOR-14.1 completes keys from the schema with paired quotes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const recipe = page.locator(`${familySelector('json')} [data-lab-editor="recipe"]`);
     const input = recipe.getByRole('textbox', { name: 'Recipe' });
     await input.click();
@@ -195,9 +176,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-13.1 UIC-CODE-EDITOR-13.2 validates reordered objects and inserts constant and null defaults', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const sample = page.locator(`${familySelector('json')} [data-lab-editor="literal-schema"]`);
     const input = sample.getByRole('textbox', { name: 'Schema values' });
     await expect(sample).toHaveAttribute('data-validation', 'valid');
@@ -217,9 +196,7 @@ test.describe('Code Editor JSON mode lab', () => {
 
   test('UIC-CODE-EDITOR-2.3 UIC-CODE-EDITOR-9.3 marks its own problems on the gutter line of an excerpt', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const excerpt = page.locator(`${familySelector('json')} [data-lab-editor="excerpt"]`);
     await expect(excerpt.locator('.ui-field__message')).toHaveText(
       'Enter valid JSON: check line 122, column 12.',

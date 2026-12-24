@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react';
-import { act } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { parseSvgMarkup, type SvgNode } from './parse-svg-markup.js';
 import { SvgMarkup } from './svg-markup.js';
 
@@ -60,16 +58,10 @@ describe('SVG text whitespace', () => {
 
   it('UIC-SVG-MARKUP-2.1 hydrates whitespace inside text without a mismatch', async () => {
     const app = <SvgMarkup markup={multiline} />;
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(app);
-    document.body.append(host);
-    const served = host.innerHTML;
     const errors = vi.spyOn(console, 'error');
-    const root = await act(async () => hydrateRoot(host, app));
-    expect(host.innerHTML).toBe(served);
+    const { host, serverHtml } = await hydrateServerHtml(app);
+    expect(host.innerHTML).toBe(serverHtml);
     expect(errors).not.toHaveBeenCalled();
     expect(host.querySelector('text')?.textContent).toBe('\n    Orchard\n    north field\n  ');
-    act(() => root.unmount());
-    host.remove();
   });
 });

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Outline } from './outline.js';
 import type { OutlineHeading } from './outline-tree.js';
 
@@ -38,7 +38,7 @@ describe('Outline renders', () => {
     const restyled = await countCommits(() => {
       rerender(outline('c3s1', 'contents'));
     });
-    expect(restyled.drawn).not.toHaveProperty('OutlineItem');
+    expectNotDrawn(restyled, 'OutlineItem');
   });
 
   it('UIC-OUTLINE-2.3 collapsing one entry redraws that entry only', async () => {

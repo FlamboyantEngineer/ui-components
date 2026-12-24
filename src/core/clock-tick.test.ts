@@ -1,13 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { subscribeClock } from './clock-tick.js';
 
 describe('relative time clock', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date(2026, 4, 23, 10, 30) });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('UIC-RELATIVE-TIME-2.2 wakes each subscriber at its moment from one shared timer', () => {

@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('dashboard-grid');
 
 const overview = (page: Page) => page.locator('[data-lab-demo="overview"]');
 const layout = (page: Page) => overview(page).locator('[data-lab-output="layout"]');
@@ -15,7 +17,6 @@ test.describe('Dashboard Grid menus', () => {
     page,
     lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const orders = grid.getByRole('group', { name: 'Orders', exact: true });
     await orders.locator('.ui-dashboard-grid__tile-content').click({ button: 'right' });
@@ -54,14 +55,12 @@ test.describe('Dashboard Grid menus', () => {
 
   test('UIC-DASHBOARD-GRID-5.2 adds a tile from the empty space menu, whose field keeps its own menu', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const notesTile = grid.getByRole('group', { name: 'Notes', exact: true });
     await notesTile.scrollIntoViewIfNeeded();
-    const notes = requireDefined(await notesTile.boundingBox());
-    const gridBox = requireDefined(await grid.boundingBox());
+    const notes = await boxOf(notesTile);
+    const gridBox = await boxOf(grid);
     // The empty cells after Notes, on its row.
     await page.mouse.click(
       (notes.x + notes.width + gridBox.x + gridBox.width) / 2,

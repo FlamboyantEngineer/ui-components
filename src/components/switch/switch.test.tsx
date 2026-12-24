@@ -1,10 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type FormEvent } from 'react';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
+import {
+  expectFlipsFromEveryPart,
+  expectReadOnlyBlocksNoForm,
+  expectToggleRefs,
+  expectToggleRootProps,
+} from '../../../test/toggle-cases.js';
 import { Switch } from './switch.js';
 
 describe('Switch', () => {
@@ -54,17 +59,11 @@ describe('Switch', () => {
   });
 
   it('UIC-SWITCH-1.2 flips from the track, the label and Space', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const { container } = render(<Switch onChange={onChange}>Dark mode</Switch>);
-    await user.click(elementOf(container.querySelector('.ui-switch__track'), 'Element'));
-    expect(onChange).toHaveBeenLastCalledWith(true);
-    await user.click(screen.getByText('Dark mode'));
-    expect(onChange).toHaveBeenLastCalledWith(false);
-    screen.getByRole('switch').focus();
-    await user.keyboard(' ');
-    expect(onChange).toHaveBeenLastCalledWith(true);
-    expect(screen.getByRole('switch')).toBeChecked();
+    await expectFlipsFromEveryPart({
+      Toggle: Switch,
+      role: 'switch',
+      drawing: '.ui-switch__track',
+    });
   });
 
   it('UIC-SWITCH-1.2 keeps its state while read-only and leaves the focus order while disabled', async () => {
@@ -141,18 +140,7 @@ describe('Switch', () => {
   });
 
   it('UIC-SWITCH-1.4 forwards the class name and data attributes to its root', () => {
-    const { container } = render(
-      <Switch className="dense" data-test="toggle">
-        Option
-      </Switch>,
-    );
-    const root = container.querySelector('.ui-switch');
-    expect(root).toHaveClass('ui-switch', 'dense');
-    expect(root).toHaveAttribute('data-test', 'toggle');
-    expectHooksMatchSpec(container, 'SWITCH', { callerAttributes: ['data-test'] });
-    expect(root).toHaveAttribute('data-size', 'md');
-    const small = render(<Switch size="sm">Small</Switch>).container;
-    expect(small.querySelector('.ui-switch')).toHaveAttribute('data-size', 'sm');
+    expectToggleRootProps({ Toggle: Switch, role: 'switch' });
   });
 
   it('UIC-SWITCH-1.5 keeps its state through a cancelled native reset and resets otherwise', async () => {
@@ -188,35 +176,10 @@ describe('Switch', () => {
 
 describe('Switch root ref', () => {
   it('UIC-SWITCH-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLLabelElement | null };
-    const input = { current: null as HTMLInputElement | null };
-    const { container } = render(
-      <Switch ref={ref} inputRef={input}>
-        Wi-Fi
-      </Switch>,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-switch'));
-    expect(ref.current?.tagName).toBe('LABEL');
-    expect(input.current).toBe(screen.getByRole('switch', { name: 'Wi-Fi' }));
+    expectToggleRefs({ Toggle: Switch, role: 'switch' });
   });
 
   it('UIC-SWITCH-1.3 blocks no form while it is read-only', async () => {
-    const user = userEvent.setup();
-    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
-    const form = (isReadOnly: boolean) => (
-      <form onSubmit={onSubmit}>
-        <Switch isRequired isReadOnly={isReadOnly}>
-          Accept
-        </Switch>
-        <button type="submit">Send</button>
-      </form>
-    );
-    const { rerender } = render(form(false));
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).not.toHaveBeenCalled();
-    rerender(form(true));
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await expectReadOnlyBlocksNoForm({ Toggle: Switch });
   });
 });

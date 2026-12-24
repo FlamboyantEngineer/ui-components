@@ -1,18 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
-
-function section(page: Page, title: string): Locator {
-  return page.locator(`[data-lab-section="${title}"]`);
-}
-
-/** Open menu popovers (the lab also shows standalone menus). */
-function popovers(page: Page): Locator {
-  return page.locator('.ui-menu-popover');
-}
-
-function item(page: Page, name: string | RegExp): Locator {
-  return popovers(page).getByRole('menuitem', { name });
-}
+import type { Page } from '@playwright/test';
+import { cellSelector, expect, labSection, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
+import { menuItem, menuPopovers } from './row-menu.js';
 
 /** The element drawn topmost at the centre of a box. */
 async function topmostAt(page: Page, box: { x: number; y: number; width: number; height: number }) {
@@ -46,8 +35,7 @@ test.describe('Menu lab', () => {
       element.scrollTop -= 8;
     });
     await expect(page.getByRole('menu', { name: 'Hinted choices', exact: true })).toBeVisible();
-    const box = await scroller.boundingBox();
-    if (!box) throw new Error('The scroller is not visible');
+    const box = await boxOf(scroller);
     await page.mouse.move(box.x + 4, box.y + 4);
     await page.mouse.wheel(0, -8);
     await expect(page.getByRole('menu', { name: 'Hinted choices', exact: true })).toHaveCount(0);
@@ -59,20 +47,19 @@ test.describe('Menu lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('menu');
-    const trigger = section(page, 'Composed with JSX').getByRole('button', {
+    const trigger = labSection(page, 'Composed with JSX').getByRole('button', {
       name: 'Edit actions',
       exact: true,
     });
     for (const hold of [0, 80]) {
       await trigger.click();
-      await expect(popovers(page).getByRole('menu')).toBeVisible();
-      const box = await trigger.boundingBox();
-      if (!box) throw new Error('Menu trigger is not visible');
+      await expect(menuPopovers(page).getByRole('menu')).toBeVisible();
+      const box = await boxOf(trigger);
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       if (hold) await page.clock.runFor(hold);
       await page.mouse.up();
-      await expect(popovers(page)).toHaveCount(0);
+      await expect(menuPopovers(page)).toHaveCount(0);
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
       await expect(trigger).toBeFocused();
     }
@@ -176,7 +163,7 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const trigger = section(page, 'Opened from a button, items as data').getByRole('button', {
+    const trigger = labSection(page, 'Opened from a button, items as data').getByRole('button', {
       name: 'File',
     });
     await trigger.focus();
@@ -184,15 +171,15 @@ test.describe('Menu lab', () => {
     const menu = page.getByRole('menu', { name: 'File' });
     await expect(menu).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(item(page, /^New file/)).toBeFocused();
+    await expect(menuItem(page, /^New file/)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     // The disabled item is passed over.
-    const exportItem = item(page, 'Export as');
+    const exportItem = menuItem(page, 'Export as');
     await expect(exportItem).toBeFocused();
     await expect(exportItem).toHaveAttribute('data-focus-visible', 'true');
     await page.keyboard.press('ArrowRight');
-    const pdf = item(page, 'Report.pdf');
+    const pdf = menuItem(page, 'Report.pdf');
     await expect(pdf).toBeFocused();
     const itemBox = await exportItem.boundingBox();
     const submenuBox = await page
@@ -201,13 +188,13 @@ test.describe('Menu lab', () => {
     expect(submenuBox?.x).toBeGreaterThan((itemBox?.x ?? 0) + (itemBox?.width ?? 0) - 12);
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowRight');
-    await expect(item(page, 'PNG')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(3);
+    await expect(menuItem(page, 'PNG')).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(3);
     await page.keyboard.press('ArrowLeft');
-    await expect(item(page, 'Image')).toBeFocused();
+    await expect(menuItem(page, 'Image')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(exportItem).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuPopovers(page)).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -219,16 +206,16 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Opened from a button, items as data');
+    const area = labSection(page, 'Opened from a button, items as data');
     const trigger = area.getByRole('button', { name: 'File' });
     await trigger.click();
     // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled item chooses nothing
-    await item(page, 'Recent (none)').click({ force: true });
+    await menuItem(page, 'Recent (none)').click({ force: true });
     await expect(page.getByRole('menu', { name: 'File' })).toBeVisible();
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('none');
-    await item(page, 'Export as').hover();
-    await item(page, 'Table.csv').click();
-    await expect(popovers(page)).toHaveCount(0);
+    await menuItem(page, 'Export as').hover();
+    await menuItem(page, 'Table.csv').click();
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('csv');
     await expect(trigger).toBeFocused();
   });
@@ -238,11 +225,11 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const trigger = section(page, 'Composed with JSX').getByRole('button', {
+    const trigger = labSection(page, 'Composed with JSX').getByRole('button', {
       name: 'Edit actions',
     });
     await trigger.click();
-    const popover = popovers(page);
+    const popover = menuPopovers(page);
     await expect(popover).toHaveAttribute('data-placement', 'bottom');
     await expect(popover).toHaveAttribute('data-layer', 'dropdown');
     const triggerBox = await trigger.boundingBox();
@@ -250,7 +237,7 @@ test.describe('Menu lab', () => {
     const gap = (popoverBox?.y ?? 0) - ((triggerBox?.y ?? 0) + (triggerBox?.height ?? 0));
     expect(Math.abs(gap - 4)).toBeLessThan(1);
     expect(Math.abs((popoverBox?.x ?? 0) - (triggerBox?.x ?? 0))).toBeLessThan(1);
-    const copy = item(page, /^Copy/);
+    const copy = menuItem(page, /^Copy/);
     await copy.hover();
     await expect(copy).toHaveAttribute('data-hovered', 'true');
     await page.mouse.down();
@@ -269,14 +256,14 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Selection');
+    const area = labSection(page, 'Selection');
     await area.getByRole('button', { name: 'View' }).click();
-    const kind = popovers(page).getByRole('menuitemcheckbox', { name: 'Kind' });
+    const kind = menuPopovers(page).getByRole('menuitemcheckbox', { name: 'Kind' });
     await kind.click();
     await expect(kind).toHaveAttribute('aria-checked', 'true');
     await expect(area.locator('[data-lab-output="Columns"]')).toHaveText('size, kind');
-    await popovers(page).getByRole('menuitemradio', { name: 'Date' }).click();
-    await expect(popovers(page)).toHaveCount(0);
+    await menuPopovers(page).getByRole('menuitemradio', { name: 'Date' }).click();
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(area.locator('[data-lab-output="Sort"]')).toHaveText('date');
   });
 
@@ -288,7 +275,7 @@ test.describe('Menu lab', () => {
     await expect(
       matrixCell(page, 'state=check item size=md').locator('.ui-menu-item'),
     ).toHaveAttribute('aria-checked', 'true');
-    const area = section(page, 'Check items');
+    const area = labSection(page, 'Check items');
     const trigger = area.getByRole('button', { name: 'Editor' });
     await trigger.focus();
     await page.keyboard.press('ArrowDown');
@@ -303,10 +290,10 @@ test.describe('Menu lab', () => {
     await expect(area.locator('[data-lab-output="Wrap lines"]')).toHaveText('on');
     await menu.getByRole('menuitemcheckbox', { name: 'Show ruler' }).click();
     await expect(area.locator('[data-lab-output="Show ruler"]')).toHaveText('off');
-    await expect(popovers(page)).not.toHaveAttribute('data-entering');
+    await expect(menuPopovers(page)).not.toHaveAttribute('data-entering');
     await lab.expectAccessible('.ui-menu-popover');
     await menu.getByRole('menuitem', { name: 'Reload' }).click();
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(area.locator('[data-lab-output="Editor action"]')).toHaveText('reload');
     await expect(trigger).toBeFocused();
   });
@@ -314,18 +301,18 @@ test.describe('Menu lab', () => {
   test('UIC-MENU-4.3 fits a long menu to the viewport and scrolls it', async ({ page, lab }) => {
     await page.setViewportSize({ width: 800, height: 500 });
     await lab.open('menu');
-    const trigger = section(page, 'Long menu').getByRole('button', { name: 'Cities' });
+    const trigger = labSection(page, 'Long menu').getByRole('button', { name: 'Cities' });
     await trigger.scrollIntoViewIfNeeded();
     await trigger.focus();
     await page.keyboard.press('ArrowDown');
-    const popover = popovers(page);
+    const popover = menuPopovers(page);
     const box = await popover.boundingBox();
     await expect(popover).toHaveCSS('background-image', 'none');
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(500 - 8 + 1);
     expect(box?.y ?? -1).toBeGreaterThanOrEqual(8 - 1);
     expect(await popover.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
     await page.keyboard.press('End');
-    const last = item(page, 'Turin 45');
+    const last = menuItem(page, 'Turin 45');
     await expect(last).toBeFocused();
     await expect(last).toBeInViewport();
     await page.setViewportSize({ width: 800, height: 650 });
@@ -339,9 +326,9 @@ test.describe('Menu lab', () => {
   }) => {
     await page.setViewportSize({ width: 800, height: 500 });
     await lab.open('menu');
-    const area = section(page, 'Long menu');
+    const area = labSection(page, 'Long menu');
     const trigger = area.getByRole('button', { name: 'Cities' });
-    const popover = popovers(page);
+    const popover = menuPopovers(page);
     /** How far the popover is from its 4 pixel offset to the trigger, on whichever side it opened. */
     const gap = async () => {
       const [menuBox, triggerBox] = [await popover.boundingBox(), await trigger.boundingBox()];
@@ -385,28 +372,26 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    await section(page, 'Layering').getByRole('button', { name: 'Layered menu' }).click();
-    await expect(popovers(page)).toHaveCSS('z-index', '130');
-    const note = await page.locator('[data-lab-tooltip-note]').boundingBox();
-    if (!note) throw new Error('tooltip note not rendered');
+    await labSection(page, 'Layering').getByRole('button', { name: 'Layered menu' }).click();
+    await expect(menuPopovers(page)).toHaveCSS('z-index', '130');
+    const note = await boxOf(page.locator('[data-lab-tooltip-note]'));
     expect(await topmostAt(page, note)).toBe('Tooltip layer');
-    const first = await item(page, 'First action').boundingBox();
-    const panel = await page.locator('[data-lab-modal-panel]').boundingBox();
-    if (!first || !panel) throw new Error('menu or panel not rendered');
+    const first = await boxOf(menuItem(page, 'First action'));
+    const panel = await boxOf(page.locator('[data-lab-modal-panel]'));
     expect(first.y).toBeLessThan(panel.y + panel.height);
     expect(await topmostAt(page, first)).toBe('First action');
   });
 
   test('UIC-MENU-1.1 renders unstyled without errors', async ({ page, lab }) => {
     await lab.open('menu', { stylesheet: 'none' });
-    const area = section(page, 'Opened from a button, items as data');
+    const area = labSection(page, 'Opened from a button, items as data');
     await area.getByRole('button', { name: 'File' }).click();
-    await expect(item(page, 'Export as')).toBeVisible();
-    await expect(popovers(page).getByRole('separator')).toHaveCount(1);
+    await expect(menuItem(page, 'Export as')).toBeVisible();
+    await expect(menuPopovers(page).getByRole('separator')).toHaveCount(1);
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('none');
-    await item(page, /^Open…/).click();
+    await menuItem(page, /^Open…/).click();
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('open');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
   });
 
   test('UIC-MENU-4.1 UIC-MENU-1.4 selects an item by dragging from the trigger', async ({
@@ -414,37 +399,37 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Opened from a button, items as data');
+    const area = labSection(page, 'Opened from a button, items as data');
     const trigger = area.getByRole('button', { name: 'File' });
     await trigger.hover();
     await page.mouse.down();
-    const entry = item(page, /^New file/);
+    const entry = menuItem(page, /^New file/);
     await expect(entry).toBeVisible();
-    const box = await entry.boundingBox();
-    if (!box) throw new Error('menu item not rendered');
+    const box = await boxOf(entry);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
     await page.mouse.up();
     await expect(area.locator('[data-lab-output="File action"]')).toHaveText('new');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(trigger).toBeFocused();
   });
 
   test('UIC-MENU-2.1 UIC-MENU-2.3 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('menu', { theme: 'dark' });
-    await lab.expectAccessible();
-    await section(page, 'Composed with JSX').getByRole('button', { name: 'Edit actions' }).click();
-    await expect(popovers(page)).toHaveCount(1);
+    await labSection(page, 'Composed with JSX')
+      .getByRole('button', { name: 'Edit actions' })
+      .click();
+    await expect(menuPopovers(page)).toHaveCount(1);
     await lab.expectAccessible('.ui-menu-popover');
   });
 
   test('UIC-MENU-5.1 filters a menu from its search field', async ({ page, lab }) => {
     await lab.open('menu');
-    const area = section(page, 'Filterable menu');
+    const area = labSection(page, 'Filterable menu');
     await area.getByRole('button', { name: 'Move to' }).click();
-    const search = popovers(page).getByRole('searchbox', { name: 'Search' });
+    const search = menuPopovers(page).getByRole('searchbox', { name: 'Search' });
     await expect(search).toBeFocused();
     await page.keyboard.type('li');
-    await expect(popovers(page).getByRole('menuitem')).toHaveText([
+    await expect(menuPopovers(page).getByRole('menuitem')).toHaveText([
       'Lima 2',
       'Lima 11',
       'Lima 20',
@@ -452,12 +437,12 @@ test.describe('Menu lab', () => {
       'Lima 38',
     ]);
     await expect(search).toBeFocused();
-    await expect(item(page, /^Lima 2$/)).toHaveAttribute('data-focused', 'true');
+    await expect(menuItem(page, /^Lima 2$/)).toHaveAttribute('data-focused', 'true');
     await page.keyboard.press('ArrowDown');
-    await expect(item(page, /^Lima 11$/)).toHaveAttribute('data-focused', 'true');
+    await expect(menuItem(page, /^Lima 11$/)).toHaveAttribute('data-focused', 'true');
     await lab.expectAccessible('.ui-menu-popover');
     await page.keyboard.press('Enter');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(area.locator('[data-lab-output="Move action"]')).toHaveText('city-11');
     const cellSearch = matrixCell(page, 'state=no match size=md').locator('.ui-menu__empty');
     await expect(cellSearch).toHaveText('No results');
@@ -465,13 +450,13 @@ test.describe('Menu lab', () => {
 
   test('UIC-MENU-5.4 marks the typed text in the matching labels', async ({ page, lab }) => {
     await lab.open('menu');
-    await section(page, 'Highlighted matches')
+    await labSection(page, 'Highlighted matches')
       .getByRole('button', { name: 'Highlighted cities' })
       .click();
     await page.keyboard.type('qu');
-    const marks = popovers(page).locator('mark.ui-text-match');
+    const marks = menuPopovers(page).locator('mark.ui-text-match');
     await expect(marks).toHaveText(['Qu', 'Qu', 'Qu', 'Qu', 'Qu']);
-    await expect(item(page, /^Quito 5$/)).toHaveAccessibleName('Quito 5');
+    await expect(menuItem(page, /^Quito 5$/)).toHaveAccessibleName('Quito 5');
     await lab.expectAccessible('.ui-menu-popover');
   });
 
@@ -482,19 +467,19 @@ test.describe('Menu lab', () => {
     await page.clock.install();
     await lab.open('menu');
     await page.clock.pauseAt(Date.now() + 1000);
-    const area = section(page, 'Loading more');
+    const area = labSection(page, 'Loading more');
     await area.getByRole('button', { name: 'Paged cities' }).click();
-    await expect(item(page, /^Paris 1$/)).toBeVisible();
-    await popovers(page).evaluate((popover) => {
+    await expect(menuItem(page, /^Paris 1$/)).toBeVisible();
+    await menuPopovers(page).evaluate((popover) => {
       popover.scrollTop = popover.scrollHeight;
     });
-    const loading = popovers(page).locator('.ui-menu__load-more');
+    const loading = menuPopovers(page).locator('.ui-menu__load-more');
     await expect(loading).toBeVisible();
     await expect(loading).toHaveText('Loading');
     await expect(loading.locator('.ui-menu__load-more-spinner')).toBeVisible();
     await page.clock.runFor(500);
     await expect(area.locator('[data-lab-output="Loaded"]')).toHaveText('40');
-    await expect(item(page, /^Quito 23$/)).toBeAttached();
+    await expect(menuItem(page, /^Quito 23$/)).toBeAttached();
     await page.clock.resume();
     await expect(
       matrixCell(page, 'state=loading size=md').locator('.ui-menu__load-more'),
@@ -503,25 +488,27 @@ test.describe('Menu lab', () => {
 
   test('UIC-MENU-5.3 renders a long menu virtualized', async ({ page, lab }) => {
     await lab.open('menu');
-    const trigger = section(page, 'Virtualized menu').getByRole('button', { name: '5000 cities' });
+    const trigger = labSection(page, 'Virtualized menu').getByRole('button', {
+      name: '5000 cities',
+    });
     await trigger.focus();
     await page.keyboard.press('ArrowDown');
     const menu = page.getByRole('menu', { name: '5000 cities' });
-    await expect(item(page, /^Paris 1$/)).toBeFocused();
+    await expect(menuItem(page, /^Paris 1$/)).toBeFocused();
     expect(await menu.getByRole('menuitem').count()).toBeLessThan(100);
-    await expect(item(page, /^Paris 1$/)).toHaveAttribute('aria-setsize', '5000');
+    await expect(menuItem(page, /^Paris 1$/)).toHaveAttribute('aria-setsize', '5000');
     await page.keyboard.press('End');
-    await expect(item(page, /^Quito 5000$/)).toBeFocused();
-    await expect(item(page, /^Quito 5000$/)).toHaveAttribute('aria-posinset', '5000');
+    await expect(menuItem(page, /^Quito 5000$/)).toBeFocused();
+    await expect(menuItem(page, /^Quito 5000$/)).toHaveAttribute('aria-posinset', '5000');
     expect(await menu.getByRole('menuitem').count()).toBeLessThan(100);
     await expect(menu).toHaveAttribute('data-virtualized', 'true');
     // The last row shows whole, though the rows before it were measured after the jump.
-    await expect(item(page, /^Quito 5000$/)).toBeInViewport({ ratio: 1 });
+    await expect(menuItem(page, /^Quito 5000$/)).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Home');
-    await expect(item(page, /^Paris 1$/)).toBeFocused();
+    await expect(menuItem(page, /^Paris 1$/)).toBeFocused();
     await page.keyboard.type('Lima 40');
-    await expect(item(page, /^Lima 40/)).toBeFocused();
-    await expect(item(page, /^Lima 40/)).toBeInViewport({ ratio: 1 });
+    await expect(menuItem(page, /^Lima 40/)).toBeFocused();
+    await expect(menuItem(page, /^Lima 40/)).toBeInViewport({ ratio: 1 });
     await lab.expectAccessible('.ui-menu-popover');
   });
 
@@ -530,14 +517,14 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Virtualized and loading more');
+    const area = labSection(page, 'Virtualized and loading more');
     await area.getByRole('button', { name: 'Tall rows' }).click();
-    const first = item(page, /^Paris 1 Opens/);
+    const first = menuItem(page, /^Paris 1 Opens/);
     await expect(first).toBeVisible();
     await expect(async () => {
       const boxes = await Promise.all(
         [/^Paris 1 Opens/, /^Lima 2$/, /^Oslo 3 Opens/].map((name) =>
-          item(page, name).boundingBox(),
+          menuItem(page, name).boundingBox(),
         ),
       );
       const [tall, short, next] = boxes;
@@ -550,9 +537,9 @@ test.describe('Menu lab', () => {
     await expect(first).toHaveAttribute('aria-setsize', '200');
     await first.focus();
     await page.keyboard.press('End');
-    await expect(item(page, /^Lima 200$/)).toBeFocused();
+    await expect(menuItem(page, /^Lima 200$/)).toBeFocused();
     await expect(area.locator('[data-lab-output="Loaded"]')).toHaveText('400');
-    await expect(item(page, /^Lima 200$/)).toHaveAttribute('aria-setsize', '400');
+    await expect(menuItem(page, /^Lima 200$/)).toHaveAttribute('aria-setsize', '400');
   });
 
   test('UIC-MENU-3.3 keeps the checked items while the presentation options switch', async ({
@@ -583,7 +570,7 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const trailing = section(page, 'Trailing badges');
+    const trailing = labSection(page, 'Trailing badges');
     for (const direction of ['ltr', 'rtl'] as const) {
       for (const width of ['wide', 'narrow'] as const) {
         const menu = matrixCell(trailing, `direction=${direction} width=${width}`).getByRole(

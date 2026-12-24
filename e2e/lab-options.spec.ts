@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labDemo, labOutput, test } from './fixtures.js';
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
-const output = (page: Page, scope: string, name: string) =>
-  demo(page, scope).locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, scope: string, name: string) => labOutput(labDemo(page, scope), name);
 
 // Options of several components that their labs gained so each one can be tried by hand.
 test.describe('Lab options', () => {
@@ -12,7 +10,7 @@ test.describe('Lab options', () => {
     lab,
   }) => {
     await lab.open('chat-list');
-    const list = demo(page, 'history-load-error');
+    const list = labDemo(page, 'history-load-error');
     const loadMore = list.getByRole('button', { name: 'Load more' });
     await loadMore.click();
     await expect(output(page, 'history-load-error', 'load error')).toHaveText('The server is busy');
@@ -23,7 +21,7 @@ test.describe('Lab options', () => {
 
   test('UIC-CHAT-36.4 lets the host show the sources', async ({ page, lab }) => {
     await lab.open('chat-sources');
-    const sources = demo(page, 'host-expanded');
+    const sources = labDemo(page, 'host-expanded');
     await sources.getByRole('button', { name: 'Host shows the sources' }).click();
     await expect(output(page, 'host-expanded', 'expanded')).toHaveText('true');
     await expect(sources.getByRole('link').first()).toBeVisible();
@@ -31,7 +29,7 @@ test.describe('Lab options', () => {
 
   test('UIC-PROGRESS-BAR-1.4 writes the value in the host format', async ({ page, lab }) => {
     await lab.open('progress-bar');
-    await expect(demo(page, 'format-options').getByRole('progressbar').first()).toHaveAttribute(
+    await expect(labDemo(page, 'format-options').getByRole('progressbar').first()).toHaveAttribute(
       'aria-valuetext',
       /45\s?MB/,
     );
@@ -42,7 +40,7 @@ test.describe('Lab options', () => {
     lab,
   }) => {
     await lab.open('message-composer');
-    const composer = demo(page, 'own-menu');
+    const composer = labDemo(page, 'own-menu');
     const input = composer.getByRole('textbox', { name: 'Message with sending options' });
     await input.fill('Lunch at noon');
     await input.press('Enter');
@@ -54,7 +52,7 @@ test.describe('Lab options', () => {
 
   test('UIC-MINI-APP-1.3 restarts with an allowed origin in its policy', async ({ page, lab }) => {
     await lab.open('mini-app');
-    const app = demo(page, 'network');
+    const app = labDemo(page, 'network');
     await expect(output(page, 'network', 'ready')).toHaveText('1');
     // The frames above size themselves to their content as they start, moving the button, so a
     // press by pointer can land beside it; the keyboard presses it wherever it is.
@@ -75,14 +73,14 @@ test.describe('Lab options', () => {
 
   test('UIC-FORM-LAYOUT-3.2 follows the host selection', async ({ page, lab }) => {
     await lab.open('form-layout');
-    const designer = demo(page, 'host-selection');
+    const designer = labDemo(page, 'host-selection');
     await designer.getByRole('button', { name: 'Host selects Full name' }).click();
     await expect(output(page, 'host-selection', 'Selected')).toHaveText('name');
   });
 
   test('UIC-SEPARATOR-1.1 draws a rule as a div', async ({ page, lab }) => {
     await lab.open('separator');
-    await expect(demo(page, 'element').locator('div.ui-separator')).toHaveCount(1);
+    await expect(labDemo(page, 'element').locator('div.ui-separator')).toHaveCount(1);
   });
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.2 shows an inherited value and resets to it', async ({
@@ -96,12 +94,5 @@ test.describe('Lab options', () => {
     await expect(strip.locator('[data-lab-output="padding"]')).toContainText('top 4');
     await strip.getByRole('button', { name: /Reset/ }).click();
     await expect(strip.locator('[data-lab-output="padding"]')).toHaveText('inherited');
-  });
-
-  test('UIC-COMMENT-THREAD-3.2 reads the host mention format with parse', async ({ page, lab }) => {
-    await lab.open('comment-thread');
-    const text = demo(page, 'host-mention-format');
-    await expect(text.locator('.ui-comment-text__mention')).toHaveText(['Jon Berg', 'Lena Ortiz']);
-    await expect(text).not.toContainText('<@');
   });
 });

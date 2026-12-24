@@ -20,7 +20,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 interface Line {

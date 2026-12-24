@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { renderReady, stubLayout } from '../../../test/pdf-fixtures.js';
 import { readPageKey, readShortcut } from './use-pdf-keyboard.js';
@@ -30,10 +30,6 @@ function focus(element: HTMLElement) {
 }
 
 describe('PdfViewer keyboard', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-3.5 UIC-PDF-VIEWER-5.8 reads the shortcut a key stands for', () => {
     expect(readShortcut('F')).toBe('find');
     expect(readShortcut('=')).toBe('zoom-in');

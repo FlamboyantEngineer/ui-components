@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import type { ControlSize } from '../../core/props.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
@@ -53,8 +53,7 @@ describe('SelectField render cost', () => {
     const { rerender } = render(<FullBasket size="md" />);
     const hostRender = await countCommits(() => rerender(<FullBasket size="sm" />));
     expect(hostRender.drawn.SelectListField).toBeGreaterThan(0);
-    expect(hostRender.drawn.OptionRow).toBeUndefined();
-    expect(hostRender.drawn.PickerItemRows).toBeUndefined();
+    expectNotDrawn(hostRender, 'OptionRow', 'PickerItemRows');
   });
 
   it('UIC-SELECT-FIELD-7.3 draws no found option again when the host renders', async () => {
@@ -65,7 +64,6 @@ describe('SelectField render cost', () => {
     expect(await screen.findAllByRole('option')).toHaveLength(5);
     const hostRender = await countCommits(() => rerender(<RemoteFruit size="sm" />));
     expect(hostRender.drawn.SelectListField).toBeGreaterThan(0);
-    expect(hostRender.drawn.OptionRow).toBeUndefined();
-    expect(hostRender.drawn.PickerItemRows).toBeUndefined();
+    expectNotDrawn(hostRender, 'OptionRow', 'PickerItemRows');
   });
 });

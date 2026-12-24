@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('calendar-view');
 
 const demo = (page: Page) => page.locator('[data-lab-demo="dragging"]');
 const output = (page: Page) => demo(page).locator('[data-lab-output]');
@@ -8,7 +10,7 @@ const day = (page: Page, date: string) => demo(page).locator(`[data-date="${date
 const timed = (page: Page, date: string) => day(page, date).locator('.ui-calendar-view__timed');
 
 async function center(locator: Locator) {
-  const box = requireDefined(await locator.boundingBox());
+  const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -33,10 +35,6 @@ async function expectSettled(event: Locator) {
   await expect(event).toHaveCSS('opacity', '1');
 }
 
-async function boxOf(locator: Locator) {
-  return requireDefined(await locator.boundingBox());
-}
-
 async function boxesOf(page: Page, titles: string[]) {
   return Promise.all(titles.map((title) => boxOf(eventNamed(page, title))));
 }
@@ -54,9 +52,7 @@ const editor = (page: Page) => page.getByRole('dialog', { name: 'Edit event' });
 test.describe('Calendar View dragging', () => {
   test('UIC-CALENDAR-VIEW-6.1 UIC-CALENDAR-VIEW-6.2 drags an event to move it, without handles, and clicks it to edit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     // No handle bars: only invisible edges, and no edge or move on the read-only event.
     await expect(
@@ -73,7 +69,7 @@ test.describe('Calendar View dragging', () => {
     const standup = eventNamed(page, 'Standup');
     await standup.scrollIntoViewIfNeeded();
     const from = await center(standup);
-    const hour = requireDefined(await timed(page, '2026-11-03').boundingBox()).height / 24;
+    const hour = (await boxOf(timed(page, '2026-11-03'))).height / 24;
     const next = await center(timed(page, '2026-11-03'));
     await dragTo(page, standup, { x: next.x, y: from.y + hour });
     const preview = grid.locator('.ui-calendar-view__event[data-preview]');
@@ -96,9 +92,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 abandons a drag on Escape and drags a bar end by days', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     await dragTo(
       page,
@@ -128,13 +122,11 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 does not open an event released over itself after Escape cancelled its drag', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     const pairing = eventNamed(page, 'Pairing');
     await pairing.scrollIntoViewIfNeeded();
-    const box = requireDefined(await pairing.boundingBox());
+    const box = await boxOf(pairing);
     const from = await center(pairing);
     // A short drag that leaves the pointer over the event.
     await dragTo(page, pairing, { x: from.x, y: from.y + box.height / 4 });
@@ -151,9 +143,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 keeps a drag while the host re-renders with copies of its events', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     await demo(page).getByText('Re-render with copied events').click();
     await expect(
       demo(page).getByRole('checkbox', { name: 'Re-render with copied events' }),
@@ -174,9 +164,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.1 UIC-CALENDAR-VIEW-6.2 changes the start and end alone in the resize mode', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     await grid.getByRole('radio', { name: 'Start and end' }).click();
     await expect(eventNamed(page, 'Offsite')).not.toHaveAttribute('data-movable');
@@ -199,7 +187,7 @@ test.describe('Calendar View dragging', () => {
     // A block's bottom edge follows the pointer down an hour; its start stays.
     const end = grid.getByRole('button', { name: 'Change end of Standup' });
     await end.scrollIntoViewIfNeeded();
-    const hour = requireDefined(await timed(page, '2026-11-02').boundingBox()).height / 24;
+    const hour = (await boxOf(timed(page, '2026-11-02'))).height / 24;
     const from = await center(end);
     await dragTo(page, end, { x: from.x, y: from.y + hour });
     await expectGhost(eventNamed(page, 'Standup'));
@@ -216,9 +204,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 moves a multi-day bar across weeks in the month view as one event', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     await grid.getByRole('radio', { name: 'Month' }).click();
     // Pressed at its middle day, 4 November, the bar keeps that grip: dropped on the 10th it starts
@@ -235,9 +221,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 keeps the preview of a moving block at the start of its day and the others in place until release', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     const preview = grid.locator('.ui-calendar-view__event[data-preview]');
     const pairing = eventNamed(page, 'Pairing');
@@ -269,9 +253,7 @@ test.describe('Calendar View dragging', () => {
 
   test('UIC-CALENDAR-VIEW-6.2 keeps the preview of a resized bar on the first row until release, cancelled or declined', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     await grid.getByRole('radio', { name: 'Start and end' }).click();
     const preview = grid.locator('.ui-calendar-view__event[data-preview]');
@@ -304,7 +286,6 @@ test.describe('Calendar View dragging', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const grid = demo(page);
     await grid.getByRole('button', { name: 'Previous week' }).click();
     await eventNamed(page, 'Night shift').focus();

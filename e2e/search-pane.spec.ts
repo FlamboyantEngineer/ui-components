@@ -1,20 +1,11 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labDemo, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
-function demo(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-demo="${name}"]`);
-}
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('The element has no box.');
-  return rect;
-}
+const test = labTest('search-pane');
 
 test.describe('Search Pane lab', () => {
-  test('UIC-SEARCH-PANE-2.1 repeats activation of the current result', async ({ page, lab }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'many-results');
+  test('UIC-SEARCH-PANE-2.1 repeats activation of the current result', async ({ page }) => {
+    const area = labDemo(page, 'many-results');
     const row = area.getByRole('option').first();
     await row.click();
     await expect(area.locator('[data-lab-output="activations"]')).toHaveText('1');
@@ -30,7 +21,6 @@ test.describe('Search Pane lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('search-pane');
     for (const state of ['empty', 'idle', 'pending', 'results', 'no-results', 'error']) {
       for (const mode of ['none', 'hidable', 'shown']) {
         const pane = matrixCell(page, `state=${state} mode=${mode}`).locator('.ui-search-pane');
@@ -76,8 +66,7 @@ test.describe('Search Pane lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'document');
+    const area = labDemo(page, 'document');
     const query = area.getByRole('searchbox', { name: 'Find in the guide' });
     const status = area.locator('.ui-find-bar__status');
     const list = area.getByRole('listbox', { name: 'Search results' });
@@ -93,8 +82,8 @@ test.describe('Search Pane lab', () => {
     await query.press('Shift+Enter');
     await expect(last).toHaveAttribute('aria-selected', 'true');
     await expect(async () => {
-      const row = await box(last);
-      const scroller = await box(list);
+      const row = await boxOf(last);
+      const scroller = await boxOf(list);
       expect(row.y + row.height).toBeLessThanOrEqual(scroller.y + scroller.height + 1);
     }).toPass({ timeout: 10_000 });
     await expect(query).toBeFocused();
@@ -110,10 +99,8 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-1.4 closes on Escape, keeps the query, and opens again with Ctrl+F and Ctrl+H', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'document');
+    const area = labDemo(page, 'document');
     const query = area.getByRole('searchbox', { name: 'Find in the guide' });
     await query.press('Enter');
     await query.press('Escape');
@@ -138,10 +125,8 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-3.2 UIC-SEARCH-PANE-3.3 replaces what may be replaced', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'document');
+    const area = labDemo(page, 'document');
     const status = area.locator('.ui-find-bar__status');
     await area.getByRole('button', { name: 'Toggle replace' }).click();
     const replace = area.getByRole('button', { name: 'Replace', exact: true });
@@ -165,8 +150,7 @@ test.describe('Search Pane lab', () => {
   });
 
   test('UIC-SEARCH-PANE-3.1 searches only in a read-only document', async ({ page, lab }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'read-only');
+    const area = labDemo(page, 'read-only');
     await expect(area.locator('.ui-search-pane')).toHaveAttribute('data-replace-mode', 'none');
     await expect(area.getByRole('button', { name: 'Toggle replace' })).toHaveCount(0);
     const query = area.getByRole('searchbox', { name: 'Find in the guide' });
@@ -178,10 +162,8 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-2.3 mounts a page of rows while counting and stepping cover every match', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'many-results');
+    const area = labDemo(page, 'many-results');
     const list = area.getByRole('listbox', { name: 'Search results' });
     const status = area.locator('.ui-find-bar__status');
     await expect(list.getByRole('option')).toHaveCount(200);
@@ -201,10 +183,8 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-2.3 realigns an open result page when its cap changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'many-results');
+    const area = labDemo(page, 'many-results');
     const rows = area.getByRole('listbox', { name: 'Search results' }).getByRole('option');
     await area.getByRole('button', { name: 'Show 620 more results' }).click();
     await expect(rows.first()).toContainText('Entry 201');
@@ -222,20 +202,18 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-5.2 wraps a narrow find row with the count and arrows together at the start', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'read-only');
+    const area = labDemo(page, 'read-only');
     const find = area.locator('.ui-find-bar');
     const query = area.locator('.ui-find-bar__query');
     const status = area.locator('.ui-find-bar__status');
     const next = area.getByRole('button', { name: 'Next match' });
     await expect(async () => {
       const [findBox, queryBox, statusBox, nextBox] = await Promise.all([
-        box(find),
-        box(query),
-        box(status),
-        box(next),
+        boxOf(find),
+        boxOf(query),
+        boxOf(status),
+        boxOf(next),
       ]);
       expect(statusBox.y).toBeGreaterThanOrEqual(queryBox.y + queryBox.height - 1);
       expect(Math.abs(statusBox.x - findBox.x)).toBeLessThanOrEqual(1);
@@ -245,24 +223,22 @@ test.describe('Search Pane lab', () => {
     }).toPass({ timeout: 10_000 });
     await area.getByText('Narrow panel').click();
     await expect(async () => {
-      const [queryBox, statusBox] = await Promise.all([box(query), box(status)]);
+      const [queryBox, statusBox] = await Promise.all([boxOf(query), boxOf(status)]);
       expect(Math.abs(statusBox.y - queryBox.y)).toBeLessThanOrEqual(queryBox.height);
     }).toPass({ timeout: 10_000 });
   });
 
   test('UIC-SEARCH-PANE-4.2 UIC-SEARCH-PANE-5.2 draws snippets on one line and keeps the match in a narrow row', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const gallery = demo(page, 'snippets');
+    const gallery = labDemo(page, 'snippets');
     for (const name of ['multiline', 'long-context', 'inside-word', 'long-word', 'unicode']) {
       const item = gallery.locator(`[data-lab-case="${name}"]`);
       for (const width of ['wide', 'narrow']) {
         const snippet = item.locator(`[data-lab-width="${width}"] .ui-search-snippet`);
         const match = snippet.locator('.ui-search-snippet__match');
         await expect(async () => {
-          const [snippetBox, matchBox] = await Promise.all([box(snippet), box(match)]);
+          const [snippetBox, matchBox] = await Promise.all([boxOf(snippet), boxOf(match)]);
           expect(matchBox.height).toBeLessThanOrEqual(snippetBox.height + 1);
           expect(snippetBox.height).toBeLessThan(40);
           expect(matchBox.x).toBeGreaterThanOrEqual(snippetBox.x - 1);
@@ -280,22 +256,20 @@ test.describe('Search Pane lab', () => {
     const near = narrow.locator('.ui-search-snippet__near');
     await expect(async () => {
       const [nearBox, leadBox] = await Promise.all([
-        box(near),
-        box(narrow.locator('.ui-search-snippet__lead')),
+        boxOf(near),
+        boxOf(narrow.locator('.ui-search-snippet__lead')),
       ]);
       expect(leadBox.width).toBeLessThan(30);
       expect(nearBox.width).toBeGreaterThan(10);
     }).toPass({ timeout: 10_000 });
-    await lab.expectAccessible('[data-lab-demo="snippets"]');
   });
 
-  test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page, lab }) => {
-    await lab.open('search-pane');
+  test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page }) => {
     const idle = matrixCell(page, 'state=idle mode=none');
     await expect(async () => {
       const [query, previous] = await Promise.all([
-        box(idle.locator('.ui-find-bar__query')),
-        box(idle.getByRole('button', { name: 'Previous match' })),
+        boxOf(idle.locator('.ui-find-bar__query')),
+        boxOf(idle.getByRole('button', { name: 'Previous match' })),
       ]);
       expect(previous.x - (query.x + query.width)).toBeLessThanOrEqual(6);
     }).toPass({ timeout: 10_000 });
@@ -303,10 +277,8 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-3.1 UIC-SEARCH-PANE-5.2 keeps Replace and Replace all on the replacement line', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
-    const area = demo(page, 'document');
+    const area = labDemo(page, 'document');
     await area.getByRole('radio', { name: 'Replace shown' }).click();
     await expect(area.getByRole('button', { name: 'Toggle replace' })).toHaveCount(0);
     const replacement = area.getByRole('textbox', { name: 'Replace with' });
@@ -316,10 +288,10 @@ test.describe('Search Pane lab', () => {
       if (narrow) await area.getByText('Narrow panel').click();
       await expect(async () => {
         const [field, all, search, pane] = await Promise.all([
-          box(replacement),
-          box(replaceAll),
-          box(query),
-          box(area.locator('.ui-search-pane__find')),
+          boxOf(replacement),
+          boxOf(replaceAll),
+          boxOf(query),
+          boxOf(area.locator('.ui-search-pane__find')),
         ]);
         expect(Math.abs(field.y + field.height / 2 - (all.y + all.height / 2))).toBeLessThanOrEqual(
           2,

@@ -1,20 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { elementOf } from '../../test/elements.js';
+import { appleAndPear } from '../../test/option-fixtures.js';
 import { ComboboxField } from '../components/combobox/combobox.js';
 import { FileField } from '../components/file-field/file-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { getFieldDescription, getFieldError, getHookElement } from './index.js';
 
-const fruit = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
-
 describe('testing queries', () => {
   it('UIC-TESTING-3.1 finds a root or slot hook element and names a missing one', () => {
     const { container } = render(
-      <SelectField label="Fruit" options={fruit} defaultValue="apple" />,
+      <SelectField label="Fruit" options={appleAndPear} defaultValue="apple" />,
     );
     const root = getHookElement(container, 'select-field');
     expect(root).toHaveClass('ui-select-field');
@@ -39,12 +35,12 @@ describe('testing queries', () => {
 
   it('UIC-TESTING-3.2 reads the error and description a field control announces', () => {
     const { container, rerender } = render(
-      <SelectField label="Fruit" options={fruit} description="Pick one." isRequired />,
+      <SelectField label="Fruit" options={appleAndPear} description="Pick one." isRequired />,
     );
     const field = getHookElement(container, 'select-field');
     expect(getFieldError(field)).toBe('A value is required.');
     expect(getFieldDescription(field)).toBe('Pick one.');
-    rerender(<SelectField label="Fruit" options={fruit} defaultValue="pear" />);
+    rerender(<SelectField label="Fruit" options={appleAndPear} defaultValue="pear" />);
     expect(getFieldError(field)).toBeNull();
     expect(getFieldDescription(field)).toBeNull();
   });
@@ -53,7 +49,7 @@ describe('testing queries', () => {
     const { rerender } = render(
       <SelectField
         label="Fruit"
-        options={fruit}
+        options={appleAndPear}
         defaultValue="pear"
         validate={() => ({ severity: 'warning', message: 'Pears are seasonal.' })}
       />,
@@ -65,7 +61,7 @@ describe('testing queries', () => {
         label="Fruit"
         description="Type a fruit."
         errorMessage="Choose a fruit."
-        defaultItems={fruit}
+        defaultItems={appleAndPear}
       />,
     );
     const input = screen.getByRole('combobox', { name: 'Fruit' });

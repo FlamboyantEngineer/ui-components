@@ -2,48 +2,24 @@ import { act, createElement, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { appendElement } from '../../test/elements.js';
-import { resizeEntry } from '../../test/observers.js';
+import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { useResizeObserver as entryUseResizeObserver } from './index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
 
-class FakeObserver implements ResizeObserver {
-  static instances: FakeObserver[] = [];
-  readonly elements = new Set<Element>();
-  readonly boxes: ResizeObserverOptions[] = [];
-  disconnected = false;
-  constructor(readonly callback: ResizeObserverCallback) {
-    FakeObserver.instances.push(this);
-  }
-  observe(element: Element, options: ResizeObserverOptions): void {
-    this.elements.add(element);
-    this.boxes.push(options);
-  }
-  unobserve(element: Element): void {
-    this.elements.delete(element);
-  }
-  disconnect(): void {
-    this.disconnected = true;
-    this.elements.clear();
-  }
-  report(entries: ResizeObserverEntry[] = []): void {
-    this.callback(entries, this);
-  }
-}
+let resizes: ReturnType<typeof recordResizes>;
 
 const roots: Root[] = [];
 
 beforeEach(() => {
-  FakeObserver.instances = [];
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('ResizeObserver', FakeObserver);
+  resizes = recordResizes();
 });
 
 afterEach(async () => {
   await act(async () => {
     for (const root of roots.splice(0)) root.unmount();
   });
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
@@ -84,24 +60,24 @@ test('UIC-MEASUREMENT-1.1 shares one observer across refs, keeps it for fresh ar
     );
   }
   await commit(root, createElement(Panel, { version: 0 }));
-  expect(FakeObserver.instances).toHaveLength(1);
-  const observer = requireDefined(FakeObserver.instances[0]);
-  expect([...observer.elements]).toEqual([refs[0].current, refs[1].current]);
-  expect(observer.boxes).toEqual([{ box: 'content-box' }, { box: 'content-box' }]);
+  expect(resizes.observers).toHaveLength(1);
+  const observer = requireDefined(resizes.observers[0]);
+  expect([...observer.targets]).toEqual([refs[0].current, refs[1].current]);
+  expect(observer.options).toEqual([{ box: 'content-box' }, { box: 'content-box' }]);
 
   const entries = [resizeEntry(requireDefined(refs[0].current))];
-  observer.report(entries);
+  observer.callback(entries, observer);
   expect(callbacks[0]).toHaveBeenCalledWith(entries, observer);
 
   await commit(root, createElement(Panel, { version: 1, second: false }));
-  expect(FakeObserver.instances).toHaveLength(1);
-  expect([...observer.elements]).toEqual([refs[0].current]);
-  observer.report(entries);
+  expect(resizes.observers).toHaveLength(1);
+  expect([...observer.targets]).toEqual([refs[0].current]);
+  observer.callback(entries, observer);
   expect(callbacks[0]).toHaveBeenCalledTimes(1);
   expect(callbacks[1]).toHaveBeenCalledWith(entries, observer);
 
   await commit(root, createElement(Panel, { version: 1 }));
-  expect(observer.elements.has(requireDefined(refs[1].current))).toBe(true);
+  expect(observer.targets.has(requireDefined(refs[1].current))).toBe(true);
 });
 
 test('UIC-MEASUREMENT-1.2 target functions swap elements, and no targets disconnects and silences late reports', async () => {
@@ -114,27 +90,27 @@ test('UIC-MEASUREMENT-1.2 target functions swap elements, and no targets disconn
   const render = () => commit(root, createElement(Watch, { targets, onResize: callback }));
 
   await render();
-  expect(FakeObserver.instances).toHaveLength(0);
+  expect(resizes.observers).toHaveLength(0);
   target = first;
   await render();
-  const observer = requireDefined(FakeObserver.instances[0]);
+  const observer = requireDefined(resizes.observers[0]);
   target = second;
   await render();
-  expect(FakeObserver.instances).toHaveLength(1);
-  expect([...observer.elements]).toEqual([second]);
+  expect(resizes.observers).toHaveLength(1);
+  expect([...observer.targets]).toEqual([second]);
 
   target = null;
   await render();
-  expect(observer.disconnected).toBe(true);
-  observer.report();
+  expect(observer.disconnects).toBeGreaterThan(0);
+  observer.callback([], observer);
   expect(callback).not.toHaveBeenCalled();
 
   target = first;
   await render();
-  const next = requireDefined(FakeObserver.instances[1]);
+  const next = requireDefined(resizes.observers[1]);
   await act(async () => requireDefined(roots.pop()).unmount());
-  expect(next.disconnected).toBe(true);
-  next.report();
+  expect(next.disconnects).toBeGreaterThan(0);
+  next.callback([], next);
   expect(callback).not.toHaveBeenCalled();
 });
 
@@ -143,7 +119,7 @@ test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and ski
   const iframe = document.createElement('iframe');
   document.body.append(iframe);
   const inner = requireDefined(iframe.contentDocument).body;
-  class FrameObserver extends FakeObserver {}
+  class FrameObserver extends resizes.Observer {}
   Object.defineProperty(requireDefined(iframe.contentWindow), 'ResizeObserver', {
     configurable: true,
     value: FrameObserver,
@@ -151,21 +127,21 @@ test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and ski
   const callback = vi.fn();
   const targets = [document.body, inner];
   await commit(root, createElement(Watch, { targets, onResize: callback }));
-  expect(FakeObserver.instances).toHaveLength(2);
-  const outer = requireDefined(FakeObserver.instances[0]);
-  const framed = requireDefined(FakeObserver.instances[1]);
+  expect(resizes.observers).toHaveLength(2);
+  const outer = requireDefined(resizes.observers[0]);
+  const framed = requireDefined(resizes.observers[1]);
   expect(framed).toBeInstanceOf(FrameObserver);
-  expect([...framed.elements]).toEqual([inner]);
-  expect([...outer.elements]).toEqual([document.body]);
-  framed.report();
+  expect([...framed.targets]).toEqual([inner]);
+  expect([...outer.targets]).toEqual([document.body]);
+  framed.callback([], framed);
   expect(callback).toHaveBeenCalledTimes(1);
 
   Reflect.deleteProperty(requireDefined(iframe.contentWindow), 'ResizeObserver');
   await commit(root, createElement(Watch, { targets, onResize: callback }));
-  expect(framed.disconnected).toBe(true);
-  expect(FakeObserver.instances).toHaveLength(2);
+  expect(framed.disconnects).toBeGreaterThan(0);
+  expect(resizes.observers).toHaveLength(2);
   await act(async () => requireDefined(roots.pop()).unmount());
-  expect(outer.disconnected).toBe(true);
+  expect(outer.disconnects).toBeGreaterThan(0);
 });
 
 test('UIC-MEASUREMENT-1.3 watches one element in two boxes with one observer per box', async () => {
@@ -176,7 +152,7 @@ test('UIC-MEASUREMENT-1.3 watches one element in two boxes with one observer per
     { element, box: 'content-box' as const },
   ];
   await commit(root, createElement(Watch, { targets, onResize() {} }));
-  expect(FakeObserver.instances.map((observer) => observer.boxes)).toEqual([
+  expect(resizes.observers.map((observer) => observer.options)).toEqual([
     [{ box: 'border-box' }],
     [{ box: 'content-box' }],
   ]);

@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectControlledKeyRange } from '../../../test/key-range-cases.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { CollectionMove, Selection } from '../../core/props.js';
@@ -77,6 +78,17 @@ const manyFruits = (
     {(item) => <ListViewItem title={item.name} />}
   </ListView>
 );
+
+/** Picks the row Apple up by keyboard, as a reader who reorders the list does. */
+async function liftApple(user: ReturnType<typeof userEvent.setup>) {
+  screen.getByRole('row', { name: 'Apple' }).focus();
+  await user.keyboard('{ArrowRight}{Enter}');
+  await waitFor(() => {
+    expect(
+      document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
+    ).toHaveLength(1);
+  });
+}
 
 describe('ListView', () => {
   it('UIC-LIST-ROW-3.1 returns focus to a trailing control as its menu closes', async () => {
@@ -180,38 +192,11 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.3 preserves Shift ranges across controlled numeric, textual and spaced selections', async () => {
-    const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
-    const items = [
-      { id: 1, name: 'Numeric' },
-      { id: '1', name: 'Textual' },
-      { id: 'a b', name: 'Spaced' },
-      { id: 'ab', name: 'Compact' },
-    ];
-    function Controlled() {
-      const [selected, setSelected] = useState<Selection>(new Set());
-      return (
-        <ListView
-          aria-label="Keys"
-          items={items}
-          selectionMode="multiple"
-          selectionBehavior="replace"
-          selectedKeys={selected}
-          onSelectionChange={(keys) => {
-            setSelected(keys);
-            onSelectionChange(keys);
-          }}
-        >
-          {(item) => <ListViewItem title={item.name} />}
-        </ListView>
-      );
-    }
-    render(<Controlled />);
-    await user.click(screen.getByRole('row', { name: 'Numeric' }));
-    await user.keyboard('{Shift>}');
-    await user.click(screen.getByRole('row', { name: 'Compact' }));
-    await user.keyboard('{/Shift}');
-    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set([1, '1', 'a b', 'ab']));
+    await expectControlledKeyRange(({ rows, ...props }) => (
+      <ListView {...props} items={rows}>
+        {(item) => <ListViewItem title={item.name} />}
+      </ListView>
+    ));
   });
   it('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.3 keeps mixed and whitespace IDs distinct through focus and selection', async () => {
     const user = userEvent.setup();
@@ -528,14 +513,8 @@ describe('ListView', () => {
       const onMove = vi.fn<(move: CollectionMove) => void>();
       const { rerender } = render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
-      screen.getByRole('row', { name: 'Apple' }).focus();
       try {
-        await user.keyboard('{ArrowRight}{Enter}');
-        await waitFor(() => {
-          expect(
-            document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
-          ).toHaveLength(1);
-        });
+        await liftApple(user);
         rerender(<Reorderable onMove={onMove} disabledKeys={['apple']} />);
         await user.keyboard('{ArrowDown}{Enter}');
         expect(onMove).not.toHaveBeenCalled();
@@ -552,14 +531,8 @@ describe('ListView', () => {
       const onMove = vi.fn<(move: CollectionMove) => void>();
       render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
-      screen.getByRole('row', { name: 'Apple' }).focus();
       try {
-        await user.keyboard('{ArrowRight}{Enter}');
-        await waitFor(() => {
-          expect(
-            document.querySelectorAll('.ui-list-view__drop-indicator[data-drop-target]'),
-          ).toHaveLength(1);
-        });
+        await liftApple(user);
         await user.keyboard('{ArrowDown}{Enter}');
         expect(onMove).toHaveBeenCalledTimes(1);
         const move = onMove.mock.lastCall?.[0];
@@ -664,17 +637,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 asks for more rows only while none are loading', () => {
-    // An observer that reports the loader in view as soon as it watches it.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
-        observe() {
-          this.report([{ isIntersecting: true }]);
-        }
-        disconnect() {}
-      },
-    );
+    stubInView();
     const onLoadMore = vi.fn();
     const list = (isLoading: boolean, count: number) => (
       <ListView
@@ -694,13 +657,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 shows a loading row while more rows load, and the empty state', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, unmount } = render(
       <ListView
         aria-label="Few"
@@ -722,13 +679,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 UIC-COLLECTIONS-1.2 shows the loading row in place of the empty state while loading', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     for (const loadingState of ['loading', 'loadingMore'] as const) {
       const { container, unmount } = render(
         <ListView

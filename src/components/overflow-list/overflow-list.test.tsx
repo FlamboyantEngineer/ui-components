@@ -1,37 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
+import { recordResizes } from '../../../test/observers.js';
 import { stubTextLayout } from '../../../test/overflow-fixtures.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { resolveOverflowCount } from '../../utils/overflow-measure.js';
 import { OverflowList } from './overflow-list.js';
 
 const fruit = ['Apple', 'Banana', 'Cherry', 'Fig'];
-
-class FakeObserver implements ResizeObserver {
-  static instances: FakeObserver[] = [];
-  constructor(readonly callback: ResizeObserverCallback) {
-    FakeObserver.instances.push(this);
-  }
-  readonly targets = new Set<Element>();
-  observe(target: Element): void {
-    this.targets.add(target);
-  }
-  unobserve(target: Element): void {
-    this.targets.delete(target);
-  }
-  disconnect(): void {
-    this.targets.clear();
-  }
-  /** Tells every observer of the element, as a browser does, that its size changed. */
-  static report(target: Element): void {
-    for (const observer of FakeObserver.instances) {
-      if (observer.targets.has(target)) observer.callback([resizeEntry(target)], observer);
-    }
-  }
-}
 
 function List({
   room,
@@ -71,12 +48,7 @@ function shownItems(): string[] {
 }
 
 beforeEach(() => {
-  FakeObserver.instances = [];
   stubTextLayout();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('resolveOverflowCount', () => {
@@ -166,15 +138,15 @@ describe('OverflowList', () => {
   });
 
   it('UIC-OVERFLOW-LIST-1.3 solves again when the room changes', () => {
-    vi.stubGlobal('ResizeObserver', FakeObserver);
+    const resizes = recordResizes();
     const { rerender } = render(<List room={120} />);
     expect(shownItems()).toEqual(['Apple']);
     const root = screen.getByRole('group');
     rerender(<List room={200} />);
-    act(() => FakeObserver.report(root));
+    act(() => resizes.report(root));
     expect(shownItems()).toEqual(fruit);
     rerender(<List room={160} />);
-    act(() => FakeObserver.report(root));
+    act(() => resizes.report(root));
     expect(shownItems()).toEqual(['Apple', 'Banana']);
     expect(screen.getByRole('button')).toHaveTextContent('+2');
   });

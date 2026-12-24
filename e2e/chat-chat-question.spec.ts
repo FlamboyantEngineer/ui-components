@@ -1,24 +1,17 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labDemo, matrix, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 const database = 'Which database should the notes app use?';
 const features = 'Which features should the first version include?';
 const appName = 'What should the app be called?';
 function demo(page: Page, name: string): Locator {
-  return matrix(page, 'chat-question').locator(`[data-lab-demo="${name}"]`);
+  return labDemo(matrix(page, 'chat-question'), name);
 }
 function cell(page: Page, axes: string): Locator {
   return matrixCell(matrix(page, 'chat-question'), axes).locator(`.ui-chat-question`);
 }
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('The element has no layout box.');
-  return box;
-}
 test.describe('Chat Question lab', () => {
-  test('UIC-CHAT-31.1 UIC-CHAT-34.1 UIC-CHAT-34.2 passes axe in every status', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-CHAT-31.1 UIC-CHAT-34.1 UIC-CHAT-34.2 shows every status', async ({ page, lab }) => {
     await lab.open('chat-question');
     for (const questions of ['one', 'several']) {
       const pending = cell(page, `questions=${questions} status=pending`);
@@ -37,14 +30,8 @@ test.describe('Chat Question lab', () => {
     await expect(
       cell(page, 'questions=one status=answered').locator('.ui-chat-question__summary-choice'),
     ).toHaveText(['PostgreSQLRelational, with JSON columns and full-text search.']);
-    await lab.expectAccessible('[data-lab-section="Statuses"]');
-    await lab.expectAccessible('[data-lab-section="Selection modes"]');
-    await lab.expectAccessible('[data-lab-section="Several questions"]');
   });
-  test('UIC-CHAT-31.9 draws questions and descriptions as Markdown and passes axe', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-CHAT-31.9 draws questions and descriptions as Markdown', async ({ page, lab }) => {
     await lab.open('chat-question');
     const title = 'How should notes sync between devices?';
     const pending = demo(page, 'rich-pending');
@@ -68,7 +55,6 @@ test.describe('Chat Question lab', () => {
         name: 'What should the sync setting be called?',
       }),
     ).toBeVisible();
-    await lab.expectAccessible('[data-lab-section="Rich text"]');
   });
   test('UIC-CHAT-31.6 UIC-CHAT-31.7 UIC-CHAT-32.5 passes axe with Other, previews and a message shown', async ({
     page,

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { CheckGlyph, InfoGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Badge, type BadgeProps } from './badge.js';
@@ -29,12 +30,9 @@ void [countProps, stringCount, countChildren, cappedLabel, countVariant, dotChil
 describe('Badge', () => {
   it('UIC-BADGE-1.9 renders labels when the browser lacks Intl.Segmenter', () => {
     vi.stubGlobal('Intl', Object.create(Intl, { Segmenter: { value: undefined } }));
-    try {
-      render(<Badge>🌱 Seedling</Badge>);
-      expect(screen.getByText('🌱 Seedling')).toBeVisible();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    render(<Badge>🌱 Seedling</Badge>);
+    expect(screen.getByText('🌱 Seedling')).toBeVisible();
   });
 
   it('UIC-BADGE-1.1 renders a non-interactive span with its label and no states', () => {
@@ -386,10 +384,7 @@ describe('Badge', () => {
 
 describe('Badge root ref', () => {
   it('UIC-BADGE-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<Badge ref={ref}>Seasonal</Badge>);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-badge'));
+    expectRootProps((props) => <Badge {...props}>Seasonal</Badge>, 'ui-badge', 'BADGE');
   });
 });
 

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -15,11 +15,6 @@ const thread = (ids: string[], visibleReplies = 1) => (
     ))}
   </CommentThread>
 );
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function')
-    Element.prototype.getAnimations = () => [];
-});
 
 describe('CommentThread updates', () => {
   it.each([['Ana', 'Ben', 'Cam'], ['Ben']].map((ids) => ({ ids })))(

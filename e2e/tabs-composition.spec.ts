@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tabs');
 
 test.describe('Tabs composition', () => {
   test('UIC-TABS-1.1 keeps hidden panels and their drafts mounted with shouldForceMount', async ({
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-case="force-mount"]');
     const tab = (name: string) => demo.getByRole('tab', { name });
     const mounts = demo.locator('[data-lab-output="mounts"]');
@@ -35,7 +36,6 @@ test.describe('Tabs composition', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-case="composed"]');
     await expect(demo.locator('[data-lab-swapped="tabs"]')).toHaveAttribute(
       'data-lab-orientation',
@@ -60,9 +60,7 @@ test.describe('Tabs composition', () => {
 
   test('UIC-TABS-2.6 lists an icon tab in the overflow menu by its text value', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tabs');
     const demo = page.locator('[data-lab-case="text-value"]');
     await demo.getByRole('button', { name: /more items?$/ }).click();
     await page.getByRole('menuitem', { name: 'Starred' }).click();

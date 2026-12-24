@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('image');
 
 test.describe('Image lab', () => {
   test('UIC-IMAGE-1.1 UIC-IMAGE-1.2 UIC-IMAGE-1.5 UIC-IMAGE-2.3 UIC-IMAGE-2.4 loads, falls back and names each image once', async ({
     page,
     lab,
   }) => {
-    await lab.open('image');
     const cell = (source: string) => matrixCell(page, `source=${source}`).locator('.ui-image');
     await expect(cell('loads')).toHaveAttribute('data-status', 'loaded');
     await expect(
@@ -25,8 +26,7 @@ test.describe('Image lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-IMAGE-2.5 retries a failed image', async ({ page, lab }) => {
-    await lab.open('image');
+  test('UIC-IMAGE-2.5 retries a failed image', async ({ page }) => {
     const image = matrixCell(page, 'source=fails, retry').locator('.ui-image');
     await expect(image).toHaveAttribute('data-status', 'error');
     const retry = image.getByRole('button', { name: 'Reload image' });
@@ -39,9 +39,7 @@ test.describe('Image lab', () => {
 
   test('UIC-IMAGE-1.3 UIC-IMAGE-1.4 UIC-IMAGE-2.1 loads a lazy image as it nears the view', async ({
     page,
-    lab,
   }) => {
-    await lab.open('image');
     const gallery = page.locator('[data-lab-demo="lazy"]');
     const image = gallery.locator('.ui-image');
     await expect(image.locator('img')).toHaveAttribute('loading', 'lazy');
@@ -52,8 +50,7 @@ test.describe('Image lab', () => {
     await expect(image.locator('.ui-image__placeholder')).toHaveCount(0);
   });
 
-  test('UIC-IMAGE-1.3 starts each new source afresh', async ({ page, lab }) => {
-    await lab.open('image');
+  test('UIC-IMAGE-1.3 starts each new source afresh', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="switch"]');
     const status = demo.locator('[data-lab-output="status"]');
     await expect(status).toHaveText('loaded');

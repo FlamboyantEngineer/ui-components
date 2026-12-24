@@ -1,43 +1,25 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labField, labOutput, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+const test = labTest('pivot-table');
 
 function rowHeaders(scope: Locator): Locator {
   return scope.locator('tbody .ui-pivot-table__key');
 }
 
 test.describe('Pivot Table lab', () => {
-  test('UIC-PIVOT-TABLE-1.1 shows mixed group keys in the same order on both axes', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('pivot-table');
-    const table = page.getByRole('grid', { name: 'Readings by key', exact: true });
-    const order = ['-10', '-2', '"-5"', 'false', 'true', '(empty)'];
-    await expect(rowHeaders(table)).toHaveText(order);
-    await expect(table.locator('.ui-table__column-label')).toHaveText(['Key', ...order, 'Total']);
-  });
-
   test('UIC-PIVOT-TABLE-3.2 UIC-PIVOT-TABLE-3.3 moves repeated fields independently', async ({
     page,
-    lab,
   }) => {
-    await lab.open('pivot-table');
-    const repeated = field(page, 'repeated');
+    const repeated = labField(page, 'repeated');
     const chooser = repeated.getByRole('group', { name: 'Pivot fields' });
     const zone = (name: string) => chooser.getByRole('grid', { name });
     await expect(zone('Fields').locator('.ui-board__card')).toHaveText(['Other', 'Third']);
     await zone('Values').getByRole('row', { name: 'Sum of Amount' }).focus();
     await page.keyboard.press('Alt+ArrowLeft');
-    await expect(output(page, 'repeated-layout')).toHaveText('rows a; columns a; values -');
+    await expect(labOutput(page, 'repeated-layout')).toHaveText('rows a; columns a; values -');
     await expect(zone('Rows').getByRole('row', { name: 'Amount' })).toHaveCount(1);
     await expect(zone('Columns').getByRole('row', { name: 'Amount' })).toHaveCount(1);
     await expect(zone('Fields').locator('.ui-board__card')).toHaveText(['Other', 'Third']);
@@ -45,9 +27,7 @@ test.describe('Pivot Table lab', () => {
 
   test('UIC-PIVOT-TABLE-1.2 summarizes a large dataset into finite min, max and average cells', async ({
     page,
-    lab,
   }) => {
-    await lab.open('pivot-table');
     const table = page.getByRole('grid', { name: 'Large dataset', exact: true });
     await expect(table.locator('tbody .ui-pivot-table__value')).toHaveText([
       '0',
@@ -58,9 +38,7 @@ test.describe('Pivot Table lab', () => {
 
   test('UIC-PIVOT-TABLE-2.1 UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 UIC-PIVOT-TABLE-2.4 draws every state', async ({
     page,
-    lab,
   }) => {
-    await lab.open('pivot-table');
     const cell = (layout: string) => matrixCell(page, `layout=${layout}`);
     const basic = cell('rows and columns');
     await expect(basic.getByRole('columnheader', { name: 'Sum of Boxes' })).toBeVisible();
@@ -75,19 +53,17 @@ test.describe('Pivot Table lab', () => {
     await expect(rowHeaders(cell('no row fields'))).toHaveText(['Total']);
     await expect(cell('no row fields').getByRole('columnheader', { name: 'Q1' })).toBeVisible();
     await expect(cell('empty').getByText('No results')).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-PIVOT-TABLE-2.5 UIC-PIVOT-TABLE-2.6 expands groups and sorts by a column', async ({
     page,
     lab,
   }) => {
-    await lab.open('pivot-table');
-    const quarters = field(page, 'quarters');
+    const quarters = labField(page, 'quarters');
     await expect(rowHeaders(quarters)).toHaveText(['2025', '2026']);
     await quarters.getByRole('button', { name: 'Expand 2026' }).click();
     await expect(rowHeaders(quarters)).toHaveText(['2025', '2026', 'Q1', 'Q2', 'Q3', 'Q4']);
-    await expect(output(page, 'expanded')).toHaveText('[2026]');
+    await expect(labOutput(page, 'expanded')).toHaveText('[2026]');
     const total = quarters.getByRole('columnheader', { name: 'Total' });
     await total.click();
     await total.click();
@@ -101,27 +77,15 @@ test.describe('Pivot Table lab', () => {
     await lab.expectAccessible('[data-lab-field="quarters"]');
   });
 
-  test('UIC-PIVOT-TABLE-1.1 UIC-PIVOT-TABLE-1.2 draws a field a record lacks as empty', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('pivot-table');
-    const missing = field(page, 'missing');
-    await expect(rowHeaders(missing)).toHaveText(['Maker 1', '(empty)']);
-    await expect(missing.locator('tbody .ui-pivot-table__value')).toHaveText(['1', '0']);
-    await expect(missing).not.toContainText('native code');
-  });
-
-  test('UIC-PIVOT-TABLE-2.6 reports the sort in pivot terms', async ({ page, lab }) => {
-    await lab.open('pivot-table');
-    const sales = field(page, 'sales');
-    await expect(output(page, 'sort')).toHaveText('none');
+  test('UIC-PIVOT-TABLE-2.6 reports the sort in pivot terms', async ({ page }) => {
+    const sales = labField(page, 'sales');
+    await expect(labOutput(page, 'sort')).toHaveText('none');
     await sales.getByRole('columnheader', { name: 'Total' }).click();
-    await expect(output(page, 'sort')).toHaveText(
+    await expect(labOutput(page, 'sort')).toHaveText(
       '{"by":"value","value":"boxes","direction":"ascending"}',
     );
     await sales.getByRole('columnheader', { name: 'Total' }).click();
-    await expect(output(page, 'sort')).toHaveText(
+    await expect(labOutput(page, 'sort')).toHaveText(
       '{"by":"value","value":"boxes","direction":"descending"}',
     );
   });
@@ -130,8 +94,7 @@ test.describe('Pivot Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('pivot-table');
-    const changing = field(page, 'changing');
+    const changing = labField(page, 'changing');
     const amounts = changing.getByRole('columnheader', { name: 'Sum of Amount' });
     const sorted = changing.locator('th[aria-sort="ascending"]');
     // Regions in key order, then the row totals; South's amount sorts Team A first.
@@ -155,8 +118,7 @@ test.describe('Pivot Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('pivot-table');
-    const sales = field(page, 'sales');
+    const sales = labField(page, 'sales');
     const chooser = sales.getByRole('group', { name: 'Pivot fields' });
     const zone = (name: string) => chooser.getByRole('grid', { name });
     await expect(zone('Rows').locator('.ui-board__card')).toHaveText(['Region', 'Fruit']);
@@ -164,20 +126,20 @@ test.describe('Pivot Table lab', () => {
     await zone('Fields').getByRole('row', { name: 'Quarter' }).focus();
     await page.keyboard.press('Alt+ArrowRight');
     await page.keyboard.press('Alt+ArrowRight');
-    await expect(output(page, 'layout')).toHaveText(
+    await expect(labOutput(page, 'layout')).toHaveText(
       'rows region, fruit; columns year, quarter; values sum boxes',
     );
     await expect(sales.getByRole('columnheader', { name: '2025 / Q1' })).toBeVisible();
     await sales.getByRole('button', { name: /Aggregation of Boxes/ }).click();
     await page.getByRole('option', { name: 'Average' }).click();
-    await expect(output(page, 'layout')).toHaveText(
+    await expect(labOutput(page, 'layout')).toHaveText(
       'rows region, fruit; columns year, quarter; values average boxes',
     );
     await expect(sales.getByRole('columnheader', { name: 'Average of Boxes' })).toBeVisible();
     await zone('Columns').getByRole('row', { name: 'Year' }).focus();
     await page.keyboard.press('Alt+ArrowLeft');
     await page.keyboard.press('Alt+ArrowLeft');
-    await expect(output(page, 'layout')).toHaveText(
+    await expect(labOutput(page, 'layout')).toHaveText(
       'rows region, fruit; columns quarter; values average boxes',
     );
     await expect(zone('Fields').locator('.ui-board__card')).toContainText(['Year']);
@@ -188,7 +150,6 @@ test.describe('Pivot Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('pivot-table');
     const demo = page.locator('[data-lab-demo="virtualized"]');
     const grid = demo.getByRole('grid', { name: 'Deliveries by store' });
     await expect(demo.locator('.ui-pivot-table__table')).toHaveAttribute(
@@ -201,12 +162,10 @@ test.describe('Pivot Table lab', () => {
     const groups = grid.locator('.ui-table__column-group[role="columnheader"]');
     await expect(groups).toHaveText(['Apple', 'Cherry', 'Pear', 'Plum', 'Total']);
     await expect(groups.first()).toHaveAttribute('aria-colspan', '2');
-    const apple = requireDefined(await groups.first().boundingBox());
+    const apple = await boxOf(groups.first());
     const values = grid.getByRole('columnheader', { name: 'Sum of Boxes' });
-    const firstValue = requireDefined(await values.first().boundingBox());
-    const deliveries = requireDefined(
-      await grid.getByRole('columnheader', { name: 'Deliveries' }).first().boundingBox(),
-    );
+    const firstValue = await boxOf(values.first());
+    const deliveries = await boxOf(grid.getByRole('columnheader', { name: 'Deliveries' }).first());
     expect(apple.y + apple.height).toBeLessThanOrEqual(firstValue.y + 1);
     expect(Math.abs(apple.x - firstValue.x)).toBeLessThan(1);
     expect(Math.abs(apple.x + apple.width - (deliveries.x + deliveries.width))).toBeLessThan(1);

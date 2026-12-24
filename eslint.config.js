@@ -71,13 +71,13 @@ const PRIMITIVES_MODULES = {
   message: 'Labs use the public API, not src/primitives (UIC-PRIMITIVES-1.4).',
 };
 
-// The accessibility sweep scans every lab in both themes in one load (UIC-LABS-3.4), so a component
-// spec does not reload its lab dark only to end on the same scan.
-const DARK_RELOAD_SYNTAX = {
+// The accessibility sweep scans every lab in both themes (UIC-LABS-3.4), so a component spec does not
+// scan a lab it has only just opened.
+const UNTOUCHED_SCAN_SYNTAX = {
   selector:
-    "ExpressionStatement:has(CallExpression[callee.property.name='open'] Property[key.name='theme'][value.value='dark']) + ExpressionStatement:last-child:has(CallExpression[callee.property.name='expectAccessible'][arguments.length=0])",
+    "ExpressionStatement[expression.argument.callee.object.name='lab'][expression.argument.callee.property.name='open'] + ExpressionStatement[expression.argument.callee.property.name='expectAccessible'][expression.argument.arguments.length=0]",
   message:
-    'The accessibility sweep already scans this lab in the dark theme; drop the reload (UIC-LABS-3.4).',
+    'The accessibility sweep already scans every lab as it opens, in both themes; scan only what the test changed (UIC-LABS-3.4).',
 };
 
 // e2e/fixtures.ts owns the lab's cell and family addresses (matrix, matrixCell and their selectors).
@@ -186,7 +186,7 @@ export default tseslint.config(
         'error',
         ENUM_SYNTAX,
         CONTEXT_PROVIDER_SYNTAX,
-        DARK_RELOAD_SYNTAX,
+        UNTOUCHED_SCAN_SYNTAX,
         ...LAB_ADDRESS_SYNTAX,
         CONTROL_HEIGHT_SYNTAX,
       ],
@@ -200,7 +200,7 @@ export default tseslint.config(
         'error',
         ENUM_SYNTAX,
         CONTEXT_PROVIDER_SYNTAX,
-        DARK_RELOAD_SYNTAX,
+        UNTOUCHED_SCAN_SYNTAX,
         ...LAB_ADDRESS_SYNTAX,
       ],
     },

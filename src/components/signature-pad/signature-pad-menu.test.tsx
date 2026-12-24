@@ -2,30 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
+import { drawing, signatureImage } from '../../../test/signature-fixtures.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FieldMenus } from '../field/menus/index.js';
-import {
-  type DrawnSignature,
-  type ImageSignature,
-  SignaturePad,
-  type SignatureValue,
-} from './signature-pad.js';
-
-const drawing: DrawnSignature = {
-  kind: 'drawn',
-  width: 600,
-  height: 200,
-  paths: ['M10 10 L50 40', 'M60 20 L90 20'],
-};
-
-const image: ImageSignature = {
-  kind: 'image',
-  src: 'data:image/png;base64,iVBORw0KGgo=',
-  type: 'image/png',
-  width: 96,
-  height: 32,
-};
+import { SignaturePad, type SignatureValue } from './signature-pad.js';
 
 const srcDescriptor = requireDefined(
   Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'),
@@ -50,7 +31,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', srcDescriptor);
-  vi.restoreAllMocks();
 });
 
 /** Opens the field menu with a secondary click on `target`. */
@@ -125,7 +105,7 @@ describe('SignaturePad field menu', () => {
     const onMenuAction = vi.fn();
     render(
       <FieldMenus onMenuAction={onMenuAction}>
-        <SignaturePad label="Signature" defaultValue={image} onCommit={onCommit} />
+        <SignaturePad label="Signature" defaultValue={signatureImage} onCommit={onCommit} />
       </FieldMenus>,
     );
     const menu = await openMenu(screen.getByRole('img', { name: 'Signature' }));
@@ -187,7 +167,7 @@ describe('SignaturePad field menu', () => {
   it('UIC-SIGNATURE-PAD-5.3 shows the pad actions disabled while read-only and no menu while disabled', async () => {
     const { rerender } = render(
       <FieldMenus>
-        <SignaturePad label="Signature" value={image} isReadOnly />
+        <SignaturePad label="Signature" value={signatureImage} isReadOnly />
       </FieldMenus>,
     );
     const menu = await openMenu(screen.getByRole('img', { name: 'Signature' }));
@@ -196,7 +176,7 @@ describe('SignaturePad field menu', () => {
     }
     rerender(
       <FieldMenus>
-        <SignaturePad label="Signature" value={image} isDisabled />
+        <SignaturePad label="Signature" value={signatureImage} isDisabled />
       </FieldMenus>,
     );
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());

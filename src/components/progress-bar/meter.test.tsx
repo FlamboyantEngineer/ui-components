@@ -1,9 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { Meter, resolveMeterTone } from './progress-bar.js';
 
 const fill = (meter: HTMLElement) => meter.querySelector<HTMLElement>('.ui-meter__fill');
@@ -248,20 +247,14 @@ describe('Meter', () => {
     const element = (
       <Meter label="Storage" description="Of 128 GB" value={40} low={60} high={85} optimum={0} />
     );
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(element);
-    document.body.append(host);
-    const serverMeter = host.querySelector('.ui-meter');
-    const errors = vi.fn();
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, element, { onRecoverableError: errors });
-      await Promise.resolve();
+    let serverMeter: Element | null = null;
+    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+      onServer: (host) => {
+        serverMeter = host.querySelector('.ui-meter');
+      },
     });
-    expect(errors).not.toHaveBeenCalled();
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelector('.ui-meter')).toBe(serverMeter);
     expect(screen.getByRole('meter', { name: 'Storage' })).toHaveAccessibleDescription('Of 128 GB');
-    act(() => root?.unmount());
-    host.remove();
   });
 });

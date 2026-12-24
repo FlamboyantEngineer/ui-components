@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
@@ -30,7 +30,6 @@ function addSheet(css: string) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.head.replaceChildren();
 });
 

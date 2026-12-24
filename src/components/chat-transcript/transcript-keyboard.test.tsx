@@ -21,7 +21,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 const ana = { name: 'Ana Lima' };

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from './color-swatch-picker.js';
 
 const palette = ['#cc3300', '#2e8b57', '#336699'];
@@ -70,27 +71,20 @@ describe('ColorSwatchPicker', () => {
   });
 
   it('UIC-COLOR-SWATCH-2.3 publishes its swatch size and forwards caller hooks', () => {
-    const { container } = render(
-      <ColorSwatchPicker
-        aria-label="Palette"
-        size="lg"
-        id="palette"
-        className="compact"
-        data-test="palette"
-        layout="stack"
-      >
-        <ColorSwatchPickerItem color="#cc3300" className="warm" data-test="red" />
-      </ColorSwatchPicker>,
+    const root = expectRootProps(
+      (props) => (
+        <ColorSwatchPicker {...props} aria-label="Palette" size="lg" layout="stack">
+          <ColorSwatchPickerItem color="#cc3300" className="warm" data-caller="red" />
+        </ColorSwatchPicker>
+      ),
+      'ui-color-swatch-picker',
+      'COLOR-SWATCH',
     );
-    const list = screen.getByRole('listbox');
-    expect(list).toHaveClass('ui-color-swatch-picker', 'compact');
-    expect(list).toHaveAttribute('id', 'palette');
-    expect(list).toHaveAttribute('data-test', 'palette');
-    expect(list).toHaveAttribute('data-layout', 'stack');
+    expect(root).toBe(screen.getByRole('listbox'));
+    expect(root).toHaveAttribute('data-layout', 'stack');
     const option = screen.getByRole('option');
     expect(option).toHaveClass('ui-color-swatch-picker__item', 'warm');
-    expect(option).toHaveAttribute('data-test', 'red');
+    expect(option).toHaveAttribute('data-caller', 'red');
     expect(option.querySelector('.ui-color-swatch')).toHaveAttribute('data-size', 'lg');
-    expectHooksMatchSpec(container, 'COLOR-SWATCH', { callerAttributes: ['data-test'] });
   });
 });

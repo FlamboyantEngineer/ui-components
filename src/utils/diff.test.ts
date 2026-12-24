@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRandom } from '../../test/random.js';
 import {
   diffLines,
   diffSequences,
@@ -40,14 +41,6 @@ function mostlyDifferentLines(prefix: string): string[] {
   return Array.from({ length: 100_000 }, (_, index) =>
     index % 50 === 0 ? `shared ${index}` : `${prefix} ${index}`,
   );
-}
-
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state / 2_147_483_648;
-  };
 }
 
 describe('diffLines', () => {

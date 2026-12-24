@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tree');
 
 test('UIC-TREE-3.8 UIC-TREE-3.9 activates and opens menus on a virtualized row', async ({
   page,
   lab,
 }) => {
-  await lab.open('tree');
   const area = page.locator('[data-lab-demo="item-actions"]');
   const tree = area.getByRole('treegrid');
   const action = area.locator('[data-lab-output="action"]');
@@ -39,7 +40,6 @@ test('UIC-TREE-2.5 refreshes a loaded branch on expansion and by handle, retaini
   page,
   lab,
 }) => {
-  await lab.open('tree');
   const area = page.locator('[data-lab-demo="refresh-branches"]');
   const list = (n: number) => area.getByRole('row', { name: `Plants list ${n}` });
   await area.getByRole('button', { name: 'Expand Plants' }).click();
@@ -54,7 +54,6 @@ test('UIC-TREE-2.5 refreshes a loaded branch on expansion and by handle, retaini
 });
 
 test('UIC-TREE-3.10 expands and collapses every branch from a row menu', async ({ page, lab }) => {
-  await lab.open('tree');
   const area = page.locator('[data-lab-demo="expansion-menu"]');
   const tree = area.getByRole('treegrid');
   const expanded = area.locator('[data-lab-output="expanded"]');

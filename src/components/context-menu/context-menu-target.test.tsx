@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -9,11 +9,6 @@ import { Button } from '../button/button.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
 import { Menu, MenuItem, MenuPopover, SubmenuTrigger } from '../menu/menu.js';
 import { ContextMenuTrigger } from './context-menu.js';
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 function popover() {
   return document.querySelector<HTMLElement>('.ui-menu-popover');

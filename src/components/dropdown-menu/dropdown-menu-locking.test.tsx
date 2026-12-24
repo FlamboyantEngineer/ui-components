@@ -1,18 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DropdownMenu, type DropdownMenuProps } from './dropdown-menu.js';
 
 const items = [
   { id: 'copy', label: 'Copy' },
   { id: 'move', label: 'Move' },
 ];
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function Menu(props: Partial<DropdownMenuProps>) {
   return <DropdownMenu label="Actions" items={items} {...props} />;

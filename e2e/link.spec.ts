@@ -1,6 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('link');
 
 const style = (locator: Locator, property: string) =>
   locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
@@ -8,9 +10,7 @@ const style = (locator: Locator, property: string) =>
 test.describe('Link lab', () => {
   test('UIC-LINK-1.2 UIC-LINK-1.3 UIC-LINK-1.4 draws emphasis, placement and underline policy', async ({
     page,
-    lab,
   }) => {
-    await lab.open('link');
     const link = (placement: string, variant: string, underline: string) =>
       page.locator(
         `${cellSelector(`placement=${placement} variant=${variant} underline=${underline}`)} .ui-link`,
@@ -43,11 +43,7 @@ test.describe('Link lab', () => {
     expect(await style(link('inline', 'secondary', 'none'), 'font-weight')).toBe('500');
   });
 
-  test('UIC-LINK-1.1 UIC-LINK-2.1 navigates client-side through the provider', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('link');
+  test('UIC-LINK-1.1 UIC-LINK-2.1 navigates client-side through the provider', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="router"]');
     const route = demo.locator('[data-lab-output="route"]');
     const tart = demo.getByRole('link', { name: 'Lemon tart' });
@@ -69,9 +65,7 @@ test.describe('Link lab', () => {
 
   test('UIC-LINK-2.2 UIC-LINK-3.1 says a link opens a new tab and opens it safely', async ({
     page,
-    lab,
   }) => {
-    await lab.open('link');
     const cell = matrixCell(page, 'state=new tab variant=primary');
     const link = cell.getByRole('link', { name: 'Seasonal fruit (opens in a new tab)' });
     await expect(link).toHaveAttribute('target', '_blank');
@@ -103,9 +97,7 @@ test.describe('Link lab', () => {
 
   test('UIC-LINK-2.3 UIC-LINK-3.2 runs a pressable link with Enter but not Space', async ({
     page,
-    lab,
   }) => {
-    await lab.open('link');
     const demo = page.locator('[data-lab-demo="press"]');
     const items = demo.getByRole('listitem');
     const more = demo.getByRole('link', { name: 'Show 3 more fruit' });
@@ -132,7 +124,6 @@ test.describe('Link lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('link');
     const current = matrixCell(page, 'state=current variant=primary').locator('.ui-link');
     await expect(current).toHaveAttribute('aria-current', 'page');
     await expect(current).toHaveAttribute('data-current', 'true');
@@ -166,7 +157,6 @@ test.describe('Link lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('link');
     const demo = page.locator('[data-lab-demo="render"]');
     const log = demo.locator('[data-lab-output="events"] li');
     const pie = demo.getByRole('link', { name: 'Apple pie' });

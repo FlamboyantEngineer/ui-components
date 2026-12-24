@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../components/button/button.js';
 import { CommandPalette } from '../components/command-palette/command-palette.js';
 import { Dialog } from '../components/dialog/dialog.js';
@@ -184,10 +184,6 @@ function settle() {
 }
 
 describe('An inner popover closing in a dialog', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-PRIMITIVES-3.8 returns focus to its opener though the dialog takes it first', async () => {
     const { dialog } = await closeInner();
     act(() => {

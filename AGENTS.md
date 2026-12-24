@@ -19,7 +19,7 @@ npm run test:changed   # unit tests related to your changes since origin/dev
 
   ```sh
   npx playwright test e2e/<name>.spec.ts e2e/<name>-*.spec.ts
-  npx playwright test e2e/accessibility.spec.ts -g " <name> (renders|passes)"
+  npx playwright test e2e/accessibility.spec.ts -g " <name> passes"
   ```
 
   A change to the lab harness (`labs/src/chrome/`, `scripts/*lab*`, `e2e/fixtures.ts`, `playwright.config.ts`) also runs `e2e/lab-harness.spec.ts` and the whole `e2e/accessibility.spec.ts`.

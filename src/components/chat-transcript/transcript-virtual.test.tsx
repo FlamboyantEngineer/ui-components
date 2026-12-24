@@ -29,7 +29,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.unstubAllGlobals();
 });
 
 /** Messages `first` to `last`, the last one sent by the reader when `lastSent`. */

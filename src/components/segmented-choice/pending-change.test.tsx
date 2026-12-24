@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Deferred, deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FilterGlyph } from '../../core/glyphs.js';
@@ -13,13 +13,6 @@ const filters: SegmentedChoiceOption<string>[] = [
   { id: 'done', label: 'Done', count: 120 },
   { id: 'all', label: 'All', count: 0 },
 ];
-
-beforeAll(() => {
-  // React Aria's selection indicator waits for animations, which jsdom does not implement.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 const radio = (name: string) => screen.getByRole('radio', { name });
 

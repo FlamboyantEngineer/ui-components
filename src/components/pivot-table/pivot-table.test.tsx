@@ -1,8 +1,8 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { PivotLayout } from '../../utils/pivot.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type PivotSort, PivotTable, type PivotTableField } from './pivot-table.js';
@@ -376,30 +376,12 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     expect(screen.getByRole('columnheader', { name: 'Maximum of Boxes' })).toBeInTheDocument();
   });
 
-  it('UIC-PIVOT-TABLE-4.1 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <PivotTable aria-label="Sales" records={sales} fields={fields} ref={ref} />,
+  it('UIC-PIVOT-TABLE-4.1 forwards the class name, id, caller data attributes and ref', () => {
+    expectRootProps(
+      (props) => <PivotTable {...props} aria-label="Sales" records={sales} fields={fields} />,
+      'ui-pivot-table',
+      'PIVOT-TABLE',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-pivot-table'));
-  });
-
-  it('UIC-PIVOT-TABLE-4.1 forwards the class name, id and caller data attributes', () => {
-    const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        className="report"
-        id="pivot"
-        data-testid="pivot"
-      />,
-    );
-    const root = requireDefined(container.firstElementChild);
-    expect(root).toHaveClass('ui-pivot-table', 'report');
-    expect(root).toHaveAttribute('id', 'pivot');
-    expect(root).toHaveAttribute('data-testid', 'pivot');
-    expectHooksMatchSpec(container, 'PIVOT-TABLE', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-PIVOT-TABLE-2.8 passes virtualization to its table', () => {

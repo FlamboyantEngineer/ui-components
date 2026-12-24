@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../test/canvas.js';
+import { deferred } from '../../test/deferred.js';
 import { requireDefined } from './require-defined.js';
 import { useWidestTextWidth } from './use-widest-text-width.js';
 
@@ -58,7 +59,6 @@ function installFonts(ready: Promise<void>) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'fonts');
 });
 
@@ -79,15 +79,12 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 measures again once the fonts load', async () => {
     const { measureText } = stubCanvas();
-    let loaded!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      loaded = resolve;
-    });
-    installFonts(ready);
+    const ready = deferred();
+    installFonts(ready.promise);
     render(createElement(Probe, { texts: ['Pear'] }));
     await waitFor(() => expect(probe()).toHaveTextContent('26'));
     const calls = measureText.mock.calls.length;
-    loaded();
+    ready.resolve();
     await waitFor(() => expect(measureText.mock.calls.length).toBeGreaterThan(calls));
   });
 
@@ -109,16 +106,13 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 ignores font readiness after unmount', async () => {
     const { measureText } = stubCanvas();
-    let loaded!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      loaded = resolve;
-    });
-    installFonts(ready);
+    const ready = deferred();
+    installFonts(ready.promise);
     const { unmount } = render(createElement(Probe, { texts: ['Pear'] }));
     expect(measureText).toHaveBeenCalledTimes(1);
     unmount();
-    loaded();
-    await ready;
+    ready.resolve();
+    await ready.promise;
     expect(measureText).toHaveBeenCalledTimes(1);
   });
 

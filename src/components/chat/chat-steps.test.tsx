@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatSteps, type ChatStepsProps } from './chat-steps.js';
 
@@ -181,7 +181,6 @@ describe('ChatSteps', () => {
   });
 
   describe('labels and lead glyph', () => {
-    afterEach(() => vi.unstubAllGlobals());
     const inspected: ChatStepsProps['actions'] = [{ kind: 'search', count: 2 }];
 
     it('UIC-CHAT-8.6 leads a running group with its kind animated, then still, labelled by the caller', () => {

@@ -10,7 +10,9 @@ test.describe('Select Field icon choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', {
+      section: ['Icon choices: Layouts and states', 'Icon choices: Picking'],
+    });
     const cells = page.locator(
       `${familySelector('icons')} table[data-lab-matrix="state layout"] td[data-lab-cell]`,
     );
@@ -39,8 +41,7 @@ test.describe('Select Field icon choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field', { theme: 'dark' });
-    await lab.expectAccessible();
+    await lab.open('select-field', { theme: 'dark', section: 'Icon choices: Picking' });
     await field(page, 'symbol').getByRole('button', { name: 'Square Symbol' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await lab.expectAccessible('.ui-select-field__popover');

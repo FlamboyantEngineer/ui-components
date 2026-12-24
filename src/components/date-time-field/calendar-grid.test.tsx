@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { openCalendar } from '../../../test/calendar-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -14,13 +15,6 @@ function renderField(props: Partial<AnyProps>, locale = 'en-US') {
       <DateTimeField<'date' | 'date-range'> label="Due" {...props} />
     </UiProvider>,
   );
-}
-
-async function openCalendar(user: ReturnType<typeof userEvent.setup>) {
-  const [button] = document.getElementsByClassName('ui-date-time-field__button');
-  if (!button) throw new Error('no calendar button');
-  await user.click(button);
-  return screen.getByRole('dialog');
 }
 
 /** The visible next button: React Aria also renders a hidden one for screen reader users. */

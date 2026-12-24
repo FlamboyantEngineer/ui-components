@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tooltip');
 
 for (const relationship of ['description', 'label'] as const) {
   test(`UIC-TOOLTIP-2.3 UIC-TOOLTIP-2.4 maintains the anchored ${relationship} through host updates`, async ({
     page,
-    lab,
   }) => {
-    await lab.open('tooltip');
     const demo = page.locator(`[data-lab-demo="anchored-${relationship}-updates"]`);
     const hint = page.getByRole('tooltip', { name: `${relationship} hint` });
     const anchor = demo.getByRole('button', {

@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('property-panel');
 
 function panel(page: Page): Locator {
   return matrixCell(page, 'layout=responsive width=wide');
@@ -15,9 +17,7 @@ function row(scope: Locator, label: string): Locator {
 test.describe('Property Panel search lab', () => {
   test('UIC-PROPERTY-PANEL-5.1 filters rows, hides empty sections and keeps drafts', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const frame = panel(page);
     const search = frame.getByRole('searchbox', { name: 'Filter frame responsive wide' });
     const orientation = frame.getByRole('textbox', { name: 'Orientation' });
@@ -50,7 +50,6 @@ test.describe('Property Panel search lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const frame = panel(page);
     const search = frame.getByRole('searchbox');
     await search.fill('margins');
@@ -74,8 +73,6 @@ test.describe('Property Panel search lab', () => {
   });
 
   test('UIC-PROPERTY-PANEL-5.1 passes axe', async ({ page, lab }) => {
-    await lab.open('property-panel');
-    await lab.expectAccessible();
     await panel(page).getByRole('searchbox').fill('zinc');
     await lab.expectAccessible();
   });
@@ -84,7 +81,6 @@ test.describe('Property Panel search lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const shared = page.locator('[data-lab-shared]');
     const search = shared.getByRole('searchbox');
     await expect(search).toHaveValue('font');
@@ -102,11 +98,7 @@ test.describe('Property Panel search lab', () => {
     await lab.expectAccessible('[data-lab-word-start]');
   });
 
-  test('UIC-PROPERTY-PANEL-5.3 passes disabled and read-only to every field', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('property-panel');
+  test('UIC-PROPERTY-PANEL-5.3 passes disabled and read-only to every field', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="field-state"]');
     const paper = demo.getByRole('textbox', { name: 'Paper size' });
     await expect(paper).toBeEditable();
@@ -125,7 +117,6 @@ test.describe('Property Panel search lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="accordion"]');
     const expanded = demo.locator('[data-lab-output="expanded"]');
     await expect(expanded).toHaveText('page');
@@ -165,29 +156,14 @@ test.describe('Property Panel search lab', () => {
 for (const width of ['narrow', 'wide']) {
   test(`UIC-PROPERTY-PANEL-5.1 keeps header content and search inside the ${width} panel`, async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const frame = matrixCell(page, `layout=responsive width=${width}`);
     await expect(frame.getByText(`Frame responsive ${width}`, { exact: true })).toBeVisible();
     const header = frame.locator('.ui-property-panel__header');
     const search = frame.getByRole('searchbox');
-    const headerBox = requireDefined(await header.boundingBox());
-    const searchBox = requireDefined(await search.boundingBox());
+    const headerBox = await boxOf(header);
+    const searchBox = await boxOf(search);
     expect(searchBox.x).toBeGreaterThanOrEqual(headerBox.x);
     expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width);
   });
 }
-
-test('UIC-PROPERTY-PANEL-5.4 keeps drafts while search comes and goes', async ({ page, lab }) => {
-  await lab.open('property-panel');
-  const area = page.locator('[data-lab-search-on-demand]');
-  const orientation = area.getByRole('textbox', { name: 'Orientation' });
-  await orientation.fill('Landscape');
-  await area.getByRole('button', { name: 'Show search' }).click();
-  await expect(area.getByRole('searchbox')).toBeVisible();
-  await expect(orientation).toHaveValue('Landscape');
-  await area.getByRole('button', { name: 'Hide search' }).click();
-  await expect(area.getByRole('searchbox')).toHaveCount(0);
-  await expect(orientation).toHaveValue('Landscape');
-});

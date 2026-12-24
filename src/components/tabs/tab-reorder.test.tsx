@@ -1,7 +1,8 @@
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createDataTransfer, drag, startDrag } from '../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key, Orientation } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -52,50 +53,10 @@ function Reorderable({
 const tab = (name: string) => screen.getByRole('tab', { name });
 const shownTabs = () => screen.getAllByRole('tab').map((element) => element.textContent);
 
-/** A data transfer that keeps what a drag writes, as jsdom has none. */
-function createDataTransfer() {
-  const data = new Map<string, string>();
-  return {
-    items: {
-      add: (value: string, type: string) => data.set(type, value),
-      *[Symbol.iterator]() {
-        for (const type of data.keys()) yield { kind: 'string', type };
-      },
-    },
-    get types() {
-      return [...data.keys()];
-    },
-    getData: (type: string) => data.get(type) ?? '',
-    clearData: () => data.clear(),
-    effectAllowed: 'all',
-    dropEffect: 'none',
-  };
-}
-
-type DragType = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd';
-
-function drag(type: DragType, target: Element, options: { transfer: object; clientX?: number }) {
-  const event = createEvent[type](target);
-  Object.defineProperty(event, 'dataTransfer', { value: options.transfer });
-  Object.defineProperty(event, 'clientX', { value: options.clientX ?? 0 });
-  Object.defineProperty(event, 'clientY', { value: 10 });
-  fireEvent(target, event);
-}
-
 /** Lays the tab out at `left`, 100 pixels wide. */
 function place(element: Element, left: number) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 100, 30));
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('resolveTabMove and stepTabMove', () => {
   it('UIC-TABS-3.3 refuses moves that leave a tab where it is', () => {
@@ -147,16 +108,9 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     const numeric = tab('Numeric');
     const text = tab('Text');
     place(text, 100);
-    const transfer = createDataTransfer();
-    drag('dragStart', numeric, { transfer });
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
-    drag('dragEnter', text, { transfer, clientX: 180 });
-    drag('drop', text, { transfer, clientX: 180 });
+    const transfer = await startDrag(numeric);
+    drag('dragEnter', text, { transfer, x: 180 });
+    drag('drop', text, { transfer, x: 180 });
     drag('dragEnd', numeric, { transfer });
     expect(onReorder).toHaveBeenCalledExactlyOnceWith({
       key: 1,
@@ -232,12 +186,12 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     );
     expect(tab('Apple')).toHaveAttribute('data-dragging', 'true');
 
-    drag('dragEnter', cherry, { transfer, clientX: 220 });
+    drag('dragEnter', cherry, { transfer, x: 220 });
     expect(cherry).toHaveAttribute('data-drop-position', 'before');
-    drag('dragOver', cherry, { transfer, clientX: 280 });
+    drag('dragOver', cherry, { transfer, x: 280 });
     expect(cherry).toHaveAttribute('data-drop-position', 'after');
     expectHooksMatchSpec(container, 'TABS', { slots: ['tab'] });
-    drag('drop', cherry, { transfer, clientX: 280 });
+    drag('drop', cherry, { transfer, x: 280 });
     drag('dragEnd', apple, { transfer });
     expect(onReorder).toHaveBeenCalledWith({
       key: 'apple',
@@ -255,18 +209,11 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     const apple = tab('Apple');
     const cherry = tab('Cherry');
     place(cherry, 200);
-    const transfer = createDataTransfer();
-    drag('dragStart', apple, { transfer });
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
-    drag('dragEnter', cherry, { transfer, clientX: 220 });
+    const transfer = await startDrag(apple);
+    drag('dragEnter', cherry, { transfer, x: 220 });
     expect(cherry).toHaveAttribute('data-drop-position', 'before');
     rerender(<Reorderable onReorder={current} disabledKeys={['cherry']} />);
-    drag('drop', cherry, { transfer, clientX: 220 });
+    drag('drop', cherry, { transfer, x: 220 });
     drag('dragEnd', apple, { transfer });
     expect(previous).not.toHaveBeenCalled();
     expect(current).toHaveBeenCalledExactlyOnceWith({
@@ -284,20 +231,20 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     place(banana, 100);
     const transfer = createDataTransfer();
     drag('dragStart', tab('Apple'), { transfer });
-    drag('dragEnter', banana, { transfer, clientX: 120 });
+    drag('dragEnter', banana, { transfer, x: 120 });
     expect(banana).not.toHaveAttribute('data-drop-position');
-    drag('drop', banana, { transfer, clientX: 120 });
+    drag('drop', banana, { transfer, x: 120 });
     drag('dragEnd', tab('Apple'), { transfer });
 
     drag('dragStart', tab('Fig'), { transfer });
-    drag('dragEnter', banana, { transfer, clientX: 120 });
-    drag('drop', banana, { transfer, clientX: 120 });
+    drag('dragEnter', banana, { transfer, x: 120 });
+    drag('drop', banana, { transfer, x: 120 });
     drag('dragEnd', tab('Fig'), { transfer });
 
     const outside = createDataTransfer();
     outside.items.add('Plum', 'text/plain');
-    drag('dragEnter', banana, { transfer: outside, clientX: 120 });
-    drag('drop', banana, { transfer: outside, clientX: 120 });
+    drag('dragEnter', banana, { transfer: outside, x: 120 });
+    drag('drop', banana, { transfer: outside, x: 120 });
     expect(onReorder).not.toHaveBeenCalled();
     expect(tab('Fig')).toHaveAttribute('draggable', 'false');
   });

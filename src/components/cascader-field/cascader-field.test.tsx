@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { stubElementSize } from '../../../test/element-size.js';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { CascaderField, type CascaderOption, type CascaderValue } from './cascader-field.js';
@@ -69,8 +69,7 @@ const loadChildren: CascaderLoader = () => {
 /** jsdom lays nothing out: a 160 pixel high level of 32 pixel rows, as the reference sheet draws. */
 function stubLevelSize() {
   stubElementSize(200, 160);
-  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+  stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
 }
 
 function createParts(count: number): CascaderOption[] {
@@ -468,8 +467,7 @@ describe('CascaderField', () => {
 
   it('UIC-CASCADER-FIELD-2.3 renders only the options in view of a long level', async () => {
     stubElementSize(200, 160);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
     const user = userEvent.setup();
     const parts: CascaderOption[] = Array.from({ length: 3000 }, (_, index) => ({
       id: `part-${index + 1}`,

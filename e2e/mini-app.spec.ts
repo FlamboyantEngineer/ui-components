@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('mini-app');
 
 test.describe('Mini App lab', () => {
   test('UIC-MINI-APP-2.2 UIC-MINI-APP-2.3 UIC-MINI-APP-3.1 runs the calculator with a host capability and saves its inputs', async ({
     page,
     lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="calculator"]');
     await expect(demo.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
     const app = page.frameLocator('iframe[title="Loan payment calculator"]');
@@ -23,9 +24,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-1.2 UIC-MINI-APP-2.1 isolates the mini-app from the host page and its storage', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     await expect(page.locator('[data-lab-demo="calculator"] .ui-mini-app')).toHaveAttribute(
       'data-status',
       'ready',
@@ -66,7 +65,6 @@ test.describe('Mini App lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="chart"]');
     const root = demo.locator('.ui-mini-app');
     await expect(root).toHaveAttribute('data-status', 'ready');
@@ -105,9 +103,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-4.2 moves focus through the mini-app’s controls with Tab', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="calculator"]');
     await expect(demo.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
     const app = page.frameLocator('iframe[title="Loan payment calculator"]');
@@ -124,9 +120,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-1.4 UIC-MINI-APP-3.1 UIC-MINI-APP-3.2 shows each outcome on its own instance', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const ready = matrixCell(page, 'outcome=ready');
     await expect(ready.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
     await expect(ready.locator('iframe')).toBeVisible();
@@ -154,14 +148,12 @@ test.describe('Mini App lab', () => {
     await expect(wandered.locator('[data-lab-output="error"]')).toHaveText(
       'navigation: The mini-app frame loaded another document.',
     );
-    await lab.expectAccessible('[data-lab-matrix]');
   });
 
   test('UIC-MINI-APP-2.3 UIC-MINI-APP-4.2 probes the engineering chart from its sliders', async ({
     page,
     lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="bode"]');
     await expect(demo.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
     const app = page.frameLocator('iframe[title="Low-pass filter Bode plot"]');
@@ -184,7 +176,6 @@ test.describe('Mini App lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="projectile"]');
     await expect(demo.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
     const app = page.frameLocator('iframe[title="Projectile calculator"]');
@@ -210,9 +201,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-4.1 gives a mini-app below the fold its height before the reader scrolls to it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const root = page.locator('[data-lab-demo="projectile"] .ui-mini-app');
     const frame = root.locator('iframe');
     await expect(root).toHaveAttribute('data-status', 'ready');
@@ -231,9 +220,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-4.1 sizes every ready frame to its content without a scrollbar', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const frames = page.locator('.ui-mini-app[data-status="ready"] iframe');
     await expect(page.locator('.ui-mini-app[data-status="loading"]')).toHaveCount(0);
     // The navigation sample is ready until its reload, so wait for it to fail first.
@@ -259,9 +246,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-4.1 scrolls a mini-app only once the host caps its frame', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const root = page.locator('[data-lab-demo="bode"] .ui-mini-app');
     await expect(root).toHaveAttribute('data-status', 'ready');
     await root.scrollIntoViewIfNeeded();
@@ -280,9 +265,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-3.2 starts over instead of failing when the host moves its frame', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="moved"]');
     const root = demo.locator('.ui-mini-app');
     await expect(root).toHaveAttribute('data-status', 'ready');
@@ -299,9 +282,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-3.2 UIC-MINI-APP-4.1 lets a capped mini-app scroll again after its frame moved', async ({
     page,
-    lab,
   }) => {
-    await lab.open('mini-app');
     const demo = page.locator('[data-lab-demo="moved"]');
     const root = demo.locator('.ui-mini-app');
     await expect(root).toHaveAttribute('data-status', 'ready');

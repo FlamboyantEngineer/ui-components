@@ -1,13 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 /** A cell's English name, with its numbers written in the provider locale. */
 function cellName(rows: number, columns: number, locale = 'en-US'): string {
@@ -37,7 +28,6 @@ test.describe('Grid Size Picker lab', () => {
     await expect(
       cell('state=enabled bounds=default').locator('.ui-grid-size-picker__readout'),
     ).toHaveText('1 × 1');
-    await lab.expectAccessible();
   });
 
   test('UIC-GRID-SIZE-PICKER-1.2 UIC-GRID-SIZE-PICKER-1.3 UIC-GRID-SIZE-PICKER-1.4 previews, grows and chooses by pointer', async ({
@@ -45,7 +35,7 @@ test.describe('Grid Size Picker lab', () => {
     lab,
   }) => {
     await lab.open('grid-size-picker');
-    const picker = field(page, 'inline');
+    const picker = labField(page, 'inline');
     await picker.getByRole('gridcell', { name: cellName(5, 5) }).hover();
     await expect(picker.locator('.ui-grid-size-picker__readout')).toHaveText('5 × 5');
     await expect(picker.getByRole('row')).toHaveCount(6);
@@ -56,7 +46,7 @@ test.describe('Grid Size Picker lab', () => {
     await picker.getByRole('gridcell', { name: cellName(6, 6) }).hover();
     await expect(picker.getByRole('row')).toHaveCount(7);
     await picker.getByRole('gridcell', { name: cellName(3, 4) }).click();
-    await expect(output(page, 'inline')).toHaveText('3 × 4');
+    await expect(labOutput(page, 'inline')).toHaveText('3 × 4');
   });
 
   test('UIC-GRID-SIZE-PICKER-2.1 moves from the focused cell while the pointer previews another', async ({
@@ -64,14 +54,14 @@ test.describe('Grid Size Picker lab', () => {
     lab,
   }) => {
     await lab.open('grid-size-picker');
-    const picker = field(page, 'inline');
+    const picker = labField(page, 'inline');
     await picker.getByRole('gridcell', { name: cellName(1, 1) }).focus();
     await picker.getByRole('gridcell', { name: cellName(3, 3) }).hover();
     await expect(picker.locator('.ui-grid-size-picker__readout')).toHaveText('3 × 3');
     await page.keyboard.press('ArrowRight');
     await expect(picker.getByRole('gridcell', { name: cellName(1, 2) })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(output(page, 'inline')).toHaveText('1 × 2');
+    await expect(labOutput(page, 'inline')).toHaveText('1 × 2');
   });
 
   test('UIC-GRID-SIZE-PICKER-2.1 UIC-GRID-SIZE-PICKER-2.3 chooses from the keyboard in a popover', async ({
@@ -91,7 +81,7 @@ test.describe('Grid Size Picker lab', () => {
     await page.keyboard.press('Home');
     await page.keyboard.press('Enter');
     await expect(dialog).toHaveCount(0);
-    await expect(output(page, 'table')).toHaveText('2 × 1');
+    await expect(labOutput(page, 'table')).toHaveText('2 × 1');
     await expect(page.locator('[data-lab-trigger]')).toBeFocused();
   });
 
@@ -100,7 +90,7 @@ test.describe('Grid Size Picker lab', () => {
     lab,
   }) => {
     await lab.open('grid-size-picker');
-    const picker = field(page, 'rtl');
+    const picker = labField(page, 'rtl');
     await picker.getByRole('gridcell', { name: cellName(1, 1, 'ar-EG') }).focus();
     await page.keyboard.press('ArrowLeft');
     await expect(picker.getByRole('gridcell', { name: cellName(1, 2, 'ar-EG') })).toBeFocused();
@@ -115,7 +105,7 @@ test.describe('Grid Size Picker lab', () => {
 
   test('UIC-GRID-SIZE-PICKER-1.2 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('grid-size-picker', { theme: 'dark' });
-    await field(page, 'inline')
+    await labField(page, 'inline')
       .getByRole('gridcell', { name: cellName(2, 2) })
       .hover();
     await lab.expectAccessible();
@@ -126,7 +116,7 @@ test.describe('Grid Size Picker lab', () => {
     lab,
   }) => {
     await lab.open('grid-size-picker');
-    const picker = field(page, 'limited');
+    const picker = labField(page, 'limited');
     await picker.getByRole('gridcell', { name: cellName(1, 1) }).focus();
     await page.keyboard.press('Control+End');
     await expect(picker.getByRole('gridcell', { name: cellName(8, 8) })).toBeFocused();

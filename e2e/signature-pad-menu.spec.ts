@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('signature-pad');
 
 /** A 2 × 1 PNG: one opaque dark pixel beside a transparent one. */
 const tinyPng = Buffer.from(
@@ -28,7 +30,6 @@ test.describe('Signature Pad field menu', () => {
     page,
     lab,
   }) => {
-    await lab.open('signature-pad');
     const drawn = pad(page, 'drawn');
     await drawn.locator('.ui-signature-pad__canvas').click({ button: 'right' });
     expect(await names(page)).toEqual(['Undo stroke', 'Clear', 'Reset']);
@@ -48,9 +49,7 @@ test.describe('Signature Pad field menu', () => {
 
   test('UIC-SIGNATURE-PAD-5.1 follows the mode chosen, empty or not, and never switches it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('signature-pad');
     const empty = pad(page, 'empty-draw');
     await empty.locator('.ui-signature-pad__canvas').click({ button: 'right' });
     expect(await names(page)).toEqual(['Clear', 'Reset']);
@@ -71,9 +70,7 @@ test.describe('Signature Pad field menu', () => {
 
   test('UIC-SIGNATURE-PAD-5.1 UIC-SIGNATURE-PAD-5.2 uploads an image into an empty image mode from the keyboard menu', async ({
     page,
-    lab,
   }) => {
-    await lab.open('signature-pad');
     const empty = pad(page, 'empty-image');
     await empty.getByRole('img', { name: 'Signature' }).focus();
     await page.keyboard.press('Shift+F10');
@@ -100,9 +97,7 @@ test.describe('Signature Pad field menu', () => {
 
   test('UIC-SIGNATURE-PAD-5.1 UIC-SIGNATURE-PAD-5.2 opens from a typed name with the keyboard, with no image intake', async ({
     page,
-    lab,
   }) => {
-    await lab.open('signature-pad');
     await pad(page, 'typed').getByRole('textbox').focus();
     await page.keyboard.press('Shift+F10');
     expect(await names(page)).toEqual(['Clear', 'Reset']);
@@ -112,9 +107,7 @@ test.describe('Signature Pad field menu', () => {
 
   test('UIC-SIGNATURE-PAD-5.3 disables the pad actions while read-only and opens no menu while disabled', async ({
     page,
-    lab,
   }) => {
-    await lab.open('signature-pad');
     await pad(page, 'image', 'read-only')
       .locator('.ui-signature-pad__image-preview')
       .click({ button: 'right' });

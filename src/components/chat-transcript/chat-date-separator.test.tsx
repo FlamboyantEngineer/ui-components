@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { ChatDateSeparator } from './chat-date-separator.js';
 
@@ -44,20 +45,11 @@ describe('ChatDateSeparator', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-5.6 forwards attributes to the separator', () => {
-    const { container } = render(
-      <ChatDateSeparator
-        id="d1"
-        className="caller"
-        data-testid="probe"
-        date="2026-04-20"
-        getNow={getNow}
-      />,
+    expectRootProps(
+      (props) => <ChatDateSeparator {...props} date="2026-04-20" getNow={getNow} />,
+      'ui-chat-date-separator',
+      'CHAT-TRANSCRIPT',
     );
-    const separator = container.querySelector('.ui-chat-date-separator');
-    expect(separator).toHaveAttribute('id', 'd1');
-    expect(separator).toHaveClass('caller');
-    expect(separator).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-CHAT-TRANSCRIPT-5.2 reads an instant as a day in the provider time zone', () => {

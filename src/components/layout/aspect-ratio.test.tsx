@@ -1,23 +1,22 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { requireDefined } from '../../utils/require-defined.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { AspectRatio, type AspectRatioValue } from './aspect-ratio.js';
 
 describe('AspectRatio', () => {
   it('UIC-LAYOUT-1.1 UIC-LAYOUT-1.3 renders a div with its hooks, caller class and attributes', () => {
-    const { container } = render(
-      <AspectRatio className="caller" id="map" data-owner="atlas" aria-label="Map">
-        <img alt="" src="data:," />
-      </AspectRatio>,
+    const root = expectRootProps(
+      (props) => (
+        <AspectRatio {...props} aria-label="Map">
+          <img alt="" src="data:," />
+        </AspectRatio>
+      ),
+      'ui-aspect-ratio',
+      'LAYOUT',
     );
-    const box = requireDefined(container.firstElementChild);
-    expect(box.tagName).toBe('DIV');
-    expect(box).toHaveClass('ui-aspect-ratio', 'caller');
-    expect(box).toHaveAttribute('id', 'map');
-    expect(box).toHaveAttribute('data-owner', 'atlas');
-    expect(box.querySelector('img')).not.toBeNull();
-    expectHooksMatchSpec(container, 'LAYOUT', { callerAttributes: ['data-owner'] });
+    expect(root.tagName).toBe('DIV');
+    expect(root.querySelector('img')).not.toBeNull();
   });
 
   it('UIC-LAYOUT-3.4 publishes the ratio, square by default', () => {

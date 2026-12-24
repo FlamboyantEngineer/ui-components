@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('comment-composer');
 
 /** A one-pixel PNG, as a file the chooser or the clipboard hands over. */
 const pixel = Buffer.from(
@@ -9,9 +11,7 @@ const pixel = Buffer.from(
 test.describe('Comment Composer images', () => {
   test('UIC-COMMENT-COMPOSER-3.2 UIC-COMMENT-COMPOSER-3.3 adds chosen and uploaded images on their own lines', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-composer');
     const section = page.locator('[data-lab-section="Images"]');
     const box = section.getByRole('textbox', { name: 'Comment' });
     await box.click();
@@ -41,9 +41,7 @@ test.describe('Comment Composer images', () => {
 
   test('UIC-COMMENT-COMPOSER-3.3 UIC-COMMENT-COMPOSER-3.4 retries a failed upload and resizes an image', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-composer');
     const section = page.locator('[data-lab-section="Images without a picker"]');
     const box = section.getByRole('textbox', { name: 'Comment' });
     await expect(box.getByRole('img', { name: 'Valve symbol' })).toBeVisible();
@@ -69,8 +67,7 @@ test.describe('Comment Composer images', () => {
     await expect(section.getByRole('button', { name: 'Comment', exact: true })).toBeEnabled();
   });
 
-  test('UIC-COMMENT-COMPOSER-3.2 uploads a pasted image', async ({ page, lab }) => {
-    await lab.open('comment-composer');
+  test('UIC-COMMENT-COMPOSER-3.2 uploads a pasted image', async ({ page }) => {
     const section = page.locator('[data-lab-section="Images"]');
     const box = section.getByRole('textbox', { name: 'Comment' });
     await box.click();
@@ -95,9 +92,7 @@ test.describe('Comment Composer images', () => {
 
   test('UIC-COMMENT-COMPOSER-3.5 shows the description of an image that does not load', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-composer');
     const box = page
       .locator('[data-lab-section="Images without a picker"]')
       .getByRole('textbox', { name: 'Comment' });

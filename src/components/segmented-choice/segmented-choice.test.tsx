@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -15,13 +18,6 @@ const views: SegmentedChoiceOption<string>[] = [
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
 ];
-
-beforeAll(() => {
-  // React Aria's selection indicator waits for animations, which jsdom does not implement.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function Setting() {
   const inherited = 'day';
@@ -288,30 +284,25 @@ describe('SegmentedChoice', () => {
   });
 
   it('UIC-SEGMENTED-CHOICE-1.5 appends the caller class and forwards id, ref, aria and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <>
-        <p id="hint">Applies to every page</p>
-        <SegmentedChoice
-          aria-label="View"
-          aria-describedby="hint"
-          options={views}
-          className="caller"
-          id="view"
-          ref={ref}
-          data-sample="probe"
-          data-size="caller"
-        />
-      </>,
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <p id="hint">Applies to every page</p>
+          <SegmentedChoice
+            {...props}
+            aria-label="View"
+            aria-describedby="hint"
+            options={views}
+            data-size="caller"
+          />
+        </>
+      ),
+      'ui-segmented-choice',
+      'SEGMENTED-CHOICE',
     );
-    const group = screen.getByRole('radiogroup', { name: 'View' });
-    expect(group).toHaveClass('ui-segmented-choice', 'caller');
-    expect(group).toHaveAttribute('id', 'view');
-    expect(group).toHaveAttribute('data-size', 'md');
-    expect(group).toHaveAttribute('data-sample', 'probe');
-    expect(group).toHaveAccessibleDescription('Applies to every page');
-    expect(ref.current).toBe(group);
-    expectHooksMatchSpec(document.body, 'SEGMENTED-CHOICE', { callerAttributes: ['data-sample'] });
+    expect(root).toBe(screen.getByRole('radiogroup', { name: 'View' }));
+    expect(root).toHaveAttribute('data-size', 'md');
+    expect(root).toHaveAccessibleDescription('Applies to every page');
   });
 
   it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop whose arrow keys pick, as a radio group', async () => {
@@ -788,14 +779,8 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-2.6 UIC-SEGMENTED-CHOICE-2.7 drops a pending change on a reset and reports a controlled reset', async () => {
     const user = userEvent.setup();
-    let settle!: () => void;
-    const onChange = vi.fn((next: string | null) =>
-      next === 'week'
-        ? new Promise<void>((resolve) => {
-            settle = resolve;
-          })
-        : undefined,
-    );
+    const change = deferred();
+    const onChange = vi.fn((next: string | null) => (next === 'week' ? change.promise : undefined));
     function Controlled() {
       const [view, setView] = useState<string | null>('day');
       return (
@@ -830,7 +815,7 @@ describe('SegmentedChoice', () => {
     await waitFor(() => expect(view).not.toHaveAttribute('data-pending'));
     // The pending change never took effect, so the reset has nothing to report.
     expect(onChange).toHaveBeenCalledExactlyOnceWith('week');
-    await act(async () => settle());
+    await act(async () => change.resolve());
     expect(within(view).getByRole('radio', { name: 'Day' })).toBeChecked();
     expect(within(shown).getByRole('radio', { name: 'Day' })).toBeChecked();
     expect(new FormData(form).getAll('view')).toEqual(['day']);
@@ -876,82 +861,65 @@ describe('SegmentedChoice', () => {
       { id: 'fit', label: 'Fit', icon: FitPageGlyph },
     ];
     let room = 300;
-    const widths = vi
-      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-      .mockImplementation(function (this: HTMLElement) {
-        return this.dataset.host === 'row' ? room : 0;
-      });
-    const content = vi
-      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
-      .mockImplementation(function (this: HTMLElement) {
-        if (!this.classList.contains('ui-segmented-choice')) return 0;
-        return this.hasAttribute('data-icon-only') ? 60 : 200;
-      });
-    try {
-      const { container, rerender } = render(
-        <div data-host="row">
-          <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
-        </div>,
-      );
-      const group = requireDefined(container.querySelector<HTMLElement>('.ui-segmented-choice'));
-      expect(group).not.toHaveAttribute('data-icon-only');
-      expect(screen.getByRole('radio', { name: 'Sort' })).toHaveTextContent('Sort');
-      room = 120;
-      rerender(
-        <div data-host="row">
-          <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
-        </div>,
-      );
-      await waitFor(() => expect(group).toHaveAttribute('data-icon-only', 'true'));
-      const sort = screen.getByRole('radio', { name: 'Sort' });
-      expect(sort).toHaveAttribute('aria-label', 'Sort');
-      expect(sort.querySelector('.ui-segmented-choice__label')).toBeNull();
-      // Wider, but not yet as wide as the labels needed: still icons.
-      room = 180;
-      rerender(
-        <div data-host="row">
-          <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
-        </div>,
-      );
-      expect(group).toHaveAttribute('data-icon-only', 'true');
-      room = 220;
-      rerender(
-        <div data-host="row">
-          <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
-        </div>,
-      );
-      await waitFor(() => expect(group).not.toHaveAttribute('data-icon-only'));
-      expect(screen.getByRole('radio', { name: 'Sort' })).toBe(sort);
-      // An option without an icon keeps every label.
-      room = 100;
-      rerender(
-        <div data-host="row">
-          <SegmentedChoice
-            aria-label="Tools"
-            options={[...iconViews, { id: 'plain', label: 'Plain' }]}
-            value="sort"
-            iconOnly="auto"
-          />
-        </div>,
-      );
-      expect(group).not.toHaveAttribute('data-icon-only');
-    } finally {
-      widths.mockRestore();
-      content.mockRestore();
-    }
+    stubSizes({
+      '[data-host="row"]': { clientWidth: () => room },
+      '.ui-segmented-choice[data-icon-only]': { scrollWidth: 60 },
+      '.ui-segmented-choice': { scrollWidth: 200 },
+    });
+    const { container, rerender } = render(
+      <div data-host="row">
+        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+      </div>,
+    );
+    const group = requireDefined(container.querySelector<HTMLElement>('.ui-segmented-choice'));
+    expect(group).not.toHaveAttribute('data-icon-only');
+    expect(screen.getByRole('radio', { name: 'Sort' })).toHaveTextContent('Sort');
+    room = 120;
+    rerender(
+      <div data-host="row">
+        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+      </div>,
+    );
+    await waitFor(() => expect(group).toHaveAttribute('data-icon-only', 'true'));
+    const sort = screen.getByRole('radio', { name: 'Sort' });
+    expect(sort).toHaveAttribute('aria-label', 'Sort');
+    expect(sort.querySelector('.ui-segmented-choice__label')).toBeNull();
+    // Wider, but not yet as wide as the labels needed: still icons.
+    room = 180;
+    rerender(
+      <div data-host="row">
+        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+      </div>,
+    );
+    expect(group).toHaveAttribute('data-icon-only', 'true');
+    room = 220;
+    rerender(
+      <div data-host="row">
+        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+      </div>,
+    );
+    await waitFor(() => expect(group).not.toHaveAttribute('data-icon-only'));
+    expect(screen.getByRole('radio', { name: 'Sort' })).toBe(sort);
+    // An option without an icon keeps every label.
+    room = 100;
+    rerender(
+      <div data-host="row">
+        <SegmentedChoice
+          aria-label="Tools"
+          options={[...iconViews, { id: 'plain', label: 'Plain' }]}
+          value="sort"
+          iconOnly="auto"
+        />
+      </div>,
+    );
+    expect(group).not.toHaveAttribute('data-icon-only');
   });
 
   it('UIC-SEGMENTED-CHOICE-1.10 shows its labels again once shorter ones or a loaded font fit the same room', async () => {
     let letterWidth = 20;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.dataset.host === 'row' ? 120 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.matches('.ui-segmented-choice') ? this.textContent.length * letterWidth : 0;
+    stubSizes({
+      '[data-host="row"]': { clientWidth: 120 },
+      '.ui-segmented-choice': { scrollWidth: (group) => group.textContent.length * letterWidth },
     });
     const fonts = new EventTarget();
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });

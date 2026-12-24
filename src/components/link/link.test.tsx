@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, type Ref } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Link, type LinkProps } from './link.js';
@@ -66,28 +67,26 @@ describe('Link', () => {
   });
 
   it('UIC-LINK-1.5 appends the caller class and keeps its hooks over caller attributes', () => {
-    const { container } = render(
-      <Link
-        href="/a"
-        download="apples.txt"
-        title="Apple varieties"
-        className="caller"
-        id="apples"
-        data-variant="caller"
-        data-owner="kitchen"
-      >
-        Apples
-      </Link>,
+    const root = expectRootProps(
+      (props) => (
+        <Link
+          {...props}
+          href="/a"
+          download="apples.txt"
+          title="Apple varieties"
+          data-variant="caller"
+        >
+          Apples
+        </Link>
+      ),
+      'ui-link',
+      'LINK',
     );
-    const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('download', 'apples.txt');
-    expect(link).toHaveAttribute('title', 'Apple varieties');
-    expect(link).toHaveAccessibleName('Apples');
-    expect(link).toHaveClass('ui-link', 'caller');
-    expect(link).toHaveAttribute('id', 'apples');
-    expect(link).toHaveAttribute('data-variant', 'primary');
-    expect(link).toHaveAttribute('data-owner', 'kitchen');
-    expectHooksMatchSpec(container, 'LINK', { callerAttributes: ['data-owner'] });
+    expect(root).toBe(screen.getByRole('link'));
+    expect(root).toHaveAttribute('download', 'apples.txt');
+    expect(root).toHaveAttribute('title', 'Apple varieties');
+    expect(root).toHaveAccessibleName('Apples');
+    expect(root).toHaveAttribute('data-variant', 'primary');
   });
 
   it('UIC-LINK-1.6 renders through the caller element with the hooks and its state', () => {

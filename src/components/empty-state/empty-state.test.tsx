@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import { Section } from '../section-header/section-header.js';
 import { EmptyState } from './empty-state.js';
@@ -95,24 +96,14 @@ describe('EmptyState', () => {
     expect(container.querySelector('[role], [aria-live]')).toBeNull();
   });
 
-  it('UIC-EMPTY-STATE-1.6 appends the caller class and forwards id, visibility and data attributes', () => {
-    const { container } = render(
-      <EmptyState
-        description="Nothing yet."
-        className="caller"
-        id="empty"
-        hidden
-        data-testid="probe"
-        data-variant="caller"
-      />,
+  it('UIC-EMPTY-STATE-1.6 appends the caller class and forwards id, visibility, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <EmptyState {...props} description="Nothing yet." hidden data-variant="caller" />,
+      'ui-empty-state',
+      'EMPTY-STATE',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-empty-state', 'caller');
-    expect(root).toHaveAttribute('id', 'empty');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-variant', 'empty');
-    expect(root.hidden).toBe(true);
-    expectHooksMatchSpec(container, 'EMPTY-STATE');
+    expect(htmlElement(root).hidden).toBe(true);
   });
 
   it('UIC-EMPTY-STATE-2.1 draws a decorative illustration before the heading, or the spinner while loading', () => {
@@ -158,16 +149,5 @@ describe('EmptyState', () => {
 
     rerender(<EmptyState description="Nothing yet." actions={false} />);
     expect(container.querySelector('.ui-empty-state__actions')).toBeNull();
-  });
-});
-
-describe('EmptyState root ref', () => {
-  it('UIC-EMPTY-STATE-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLElement | null };
-    const { container } = render(
-      <EmptyState ref={ref} title="No rows" description="Add a row to start." />,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-empty-state'));
   });
 });

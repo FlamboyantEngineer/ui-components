@@ -1,8 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useActiveAfter, useDelayedFlag } from './use-delayed-flag.js';
-
-afterEach(() => vi.useRealTimers());
 
 describe('useDelayedFlag', () => {
   it('UIC-BUTTON-21.7 UIC-LOADING-OVERLAY-3.2 waits again after activation or delay changes', () => {

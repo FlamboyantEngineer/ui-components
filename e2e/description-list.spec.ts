@@ -1,13 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
-import { viewportBoxes } from './rects.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf, viewportBoxes } from './rects.js';
+
+const test = labTest('description-list');
 
 test.describe('Description List lab', () => {
   test('UIC-DESCRIPTION-LIST-1.1 UIC-DESCRIPTION-LIST-1.3 aligns inline tracks and stacks values', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     const inline = matrixCell(page, 'layout=inline columns=1').locator('.ui-description-list');
     await expect(inline).toHaveAttribute('data-layout', 'inline');
     const values = await viewportBoxes(inline.locator('.ui-description-list__value'));
@@ -48,9 +48,7 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 lays two columns out side by side and one on a narrow viewport', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     const rows = page.locator(
       `${cellSelector('layout=inline columns=2')} .ui-description-list__row`,
     );
@@ -67,7 +65,6 @@ test.describe('Description List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('description-list');
     const demo = page.locator('[data-lab-focusable]');
     const log = demo.locator('[data-lab-log]');
     const created = demo.locator('[data-lab-row="Created"]');
@@ -86,15 +83,13 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 lays out wider columns and spanning rows', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     for (const layout of ['inline', 'stacked'] as const) {
       const list = page.locator(
         `${cellSelector(`layout=${layout} columns=4`)} .ui-description-list`,
       );
       const rows = await viewportBoxes(list.locator('.ui-description-list__row'));
-      const listBox = requireDefined(await list.boundingBox());
+      const listBox = await boxOf(list);
       expect(new Set(rows.slice(0, 4).map((box) => Math.round(box.top))).size).toBe(1);
       const [single, pair, full] = [
         requireDefined(rows[0]),
@@ -112,9 +107,7 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 keeps a nested list in its own layout', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     for (const outer of ['inline', 'stacked'] as const) {
       for (const inner of ['inline', 'stacked'] as const) {
         const list = page.locator(
@@ -123,7 +116,7 @@ test.describe('Description List lab', () => {
         const rows = list.locator(':scope > .ui-description-list__row');
         const boxes = await viewportBoxes(rows);
         const [carrier, crates, route] = boxes.map((box) => requireDefined(box));
-        const listBox = requireDefined(await list.boundingBox());
+        const listBox = await boxOf(list);
         // Two columns of rows, and a row spanning both.
         expect(Math.round(requireDefined(crates).top)).toBe(
           Math.round(requireDefined(carrier).top),
@@ -131,15 +124,9 @@ test.describe('Description List lab', () => {
         expect(requireDefined(crates).left).toBeGreaterThan(requireDefined(carrier).right - 1);
         expect(Math.round(requireDefined(route).width)).toBe(Math.round(listBox.width));
         const first = rows.first();
-        const label = requireDefined(
-          await first.locator('.ui-description-list__label').boundingBox(),
-        );
-        const value = requireDefined(
-          await first.locator('.ui-description-list__value').boundingBox(),
-        );
-        const secondary = requireDefined(
-          await first.locator('.ui-description-list__secondary').boundingBox(),
-        );
+        const label = await boxOf(first.locator('.ui-description-list__label'));
+        const value = await boxOf(first.locator('.ui-description-list__value'));
+        const secondary = await boxOf(first.locator('.ui-description-list__secondary'));
         if (inner === 'inline') {
           expect(Math.round(value.y)).toBe(Math.round(label.y));
           expect(value.x).toBeGreaterThan(label.x + label.width - 1);
@@ -162,7 +149,6 @@ test.describe('Description List lab', () => {
   });
 
   test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page, lab }) => {
-    await lab.open('description-list');
     const values = (locale: string) =>
       page.locator(`[data-lab-locale="${locale}"] .ui-description-list__value`);
     const expected = await page.evaluate(() => {
@@ -190,21 +176,4 @@ test.describe('Description List lab', () => {
     await expect(values('de-DE').nth(3)).toHaveText('Apples, pears und plums');
     await lab.expectAccessible();
   });
-});
-
-test('UIC-DESCRIPTION-LIST-1.5 shows the exported helpers in a host-side snippet', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('description-list');
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(
-    call("formatDescriptionValue(['Oak', 'Ash', 'Elm'], { locale: 'en-US', timeZone: 'UTC' })"),
-  ).toHaveText('Oak, Ash, and Elm');
-  // An instant reads in the zone the host passes: the next day in Kiritimati.
-  await expect(
-    call(
-      "formatDescriptionValue('2026-10-30T13:30:00Z', { locale: 'en-US', timeZone: 'Pacific/Kiritimati' })",
-    ),
-  ).toHaveText('Oct 31, 2026');
 });

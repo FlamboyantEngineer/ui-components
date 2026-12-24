@@ -6,19 +6,15 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getContent,
   installEditorDom,
+  pearNote,
   renderEditor,
   selectRange,
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
-import { type RichTextDocument, RichTextEditor } from './rich-text-editor.js';
+import { RichTextEditor } from './rich-text-editor.js';
 import { SelectionToolbar } from './selection-toolbar.js';
 
 installEditorDom();
-
-const note: RichTextDocument = {
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
-};
 
 function floating() {
   return screen.queryByRole('toolbar', { name: 'Selection formatting' });
@@ -27,7 +23,7 @@ function floating() {
 describe('SelectionToolbar', () => {
   it('UIC-RICH-TEXT-EDITOR-7.1 UIC-RICH-TEXT-EDITOR-11.2 floats the marks and the link over selected text', async () => {
     const { user, value } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -69,9 +65,9 @@ describe('SelectionToolbar', () => {
     expect(floating()).toBeNull();
   });
 
-  it('UIC-RICH-TEXT-EDITOR-7.1 shows nothing in a read-only editor and takes a name', () => {
+  it('UIC-RICH-TEXT-EDITOR-7.1 shows nothing in a read-only editor', () => {
     renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       isReadOnly: true,
       children: (
         <>
@@ -80,7 +76,10 @@ describe('SelectionToolbar', () => {
         </>
       ),
     });
+    // A read-only editor takes focus too, so only its being read only keeps the toolbar away.
+    act(() => getContent().focus());
     selectRange(1, 5);
+    expect(getContent()).toHaveFocus();
     expect(screen.queryByRole('toolbar', { name: 'Quick marks' })).not.toBeInTheDocument();
   });
 
@@ -88,7 +87,7 @@ describe('SelectionToolbar', () => {
     const frame = vi.spyOn(window, 'requestAnimationFrame');
     const cancel = vi.spyOn(window, 'cancelAnimationFrame');
     const { unmount } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       isReadOnly: true,
       children: (
         <>
@@ -97,15 +96,17 @@ describe('SelectionToolbar', () => {
         </>
       ),
     });
+    act(() => getContent().focus());
     // A caret is never followed: a range the toolbar cannot show for costs no more frames.
     selectRange(2);
     const caretFrames = frame.mock.calls.length;
     selectRange(1, 5);
+    expect(getContent()).toHaveFocus();
     const readOnlyFrames = frame.mock.calls.length - caretFrames;
     frame.mockClear();
     unmount();
     renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -125,7 +126,7 @@ describe('SelectionToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-7.2 takes focus on Alt+F10 and gives it back on Escape', async () => {
     const { user } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -149,7 +150,7 @@ describe('SelectionToolbar', () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(
       <form aria-label="Page" onSubmit={onSubmit}>
-        <RichTextEditor label="Notes" defaultValue={note}>
+        <RichTextEditor label="Notes" defaultValue={pearNote}>
           <ViewProbe />
           <SelectionToolbar />
         </RichTextEditor>

@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const layers = ['backdrop', 'drawer', 'modal', 'dropdown', 'context-menu', 'tooltip', 'toast'];
 
 /** The card drawn topmost at an offset from the top-left of a stacking cell's stage. */
 async function topCardAt(page: Page, order: string, { x, y }: { x: number; y: number }) {
-  const stage = await matrixCell(page, `order=${order}`).locator(`[data-lab-stage]`).boundingBox();
-  if (!stage) throw new Error('stage not rendered');
+  const stage = await boxOf(matrixCell(page, `order=${order}`).locator(`[data-lab-stage]`));
   return page.evaluate(
     ({ px, py }) =>
       document
@@ -35,7 +35,6 @@ test.describe('Portal lab', () => {
       expect(box?.x).toBeCloseTo(stage?.x ?? -1, 0);
       expect(box?.y).toBeCloseTo(stage?.y ?? -1, 0);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PORTAL-2.2 keeps later layers on top whatever the mount order', async ({
@@ -188,10 +187,4 @@ test.describe('Portal lab', () => {
     expect(box?.x).toBeCloseTo(stageBox?.x ?? -1, 0);
     expect(box?.y).toBeCloseTo(stageBox?.y ?? -1, 0);
   });
-});
-
-test('UIC-PORTAL-2.1 shows the exported helpers in a host-side snippet', async ({ page, lab }) => {
-  await lab.open('portal');
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call("isLayerAbove('tooltip', 'modal')")).toHaveText('true');
 });

@@ -1,4 +1,5 @@
-// Pure parts of scripts/lab-shards.mjs: the duration-balanced plan and the durations record.
+// Pure parts of scripts/lab-shards.mjs: the duration-balanced plan, which scripts/unit-shards.mjs
+// shares, and the durations record.
 
 const SEPARATOR = ' › ';
 const RESULT_LINE =
@@ -7,7 +8,10 @@ const RESULT_LINE =
 const UNIT_SECONDS = { ms: 0.001, s: 1, m: 60 };
 
 /** @typedef {{ file: string, titles: string[] }} LabTest */
-/** @typedef {{ seconds: number, tests: LabTest[] }} Shard */
+/**
+ * @template {{ file: string, titles?: string[] }} [Test=LabTest]
+ * @typedef {{ seconds: number, tests: Test[] }} Shard
+ */
 
 /** @param {number[]} values */
 function median(values) {
@@ -17,10 +21,11 @@ function median(values) {
 
 /**
  * Deals the tests to `count` shards, slowest first, each to the shard with the least time.
- * @param {LabTest[]} tests
+ * @template {{ file: string, titles?: string[] }} Test a test, or a whole file
+ * @param {Test[]} tests
  * @param {Record<string, number>} durations seconds per test of each file
  * @param {number} count
- * @returns {Shard[]}
+ * @returns {Shard<Test>[]}
  */
 export function planShards(tests, durations, count) {
   const fallback = median(Object.values(durations));
@@ -29,7 +34,7 @@ export function planShards(tests, durations, count) {
   timed.sort(
     (a, b) => b.seconds - a.seconds || describeTest(a.test).localeCompare(describeTest(b.test)),
   );
-  /** @type {Shard[]} */
+  /** @type {Shard<Test>[]} */
   const shards = Array.from({ length: count }, () => ({ seconds: 0, tests: [] }));
   for (const { test, seconds } of timed) {
     const lightest = shards.reduce((best, shard) => (shard.seconds < best.seconds ? shard : best));
@@ -39,9 +44,18 @@ export function planShards(tests, durations, count) {
   return shards;
 }
 
-/** @param {LabTest} test */
+/**
+ * The files the durations hold no time for, once each.
+ * @param {LabTest[]} tests
+ * @param {Record<string, number>} durations
+ */
+export function untimedFiles(tests, durations) {
+  return [...new Set(tests.map((test) => test.file))].filter((file) => !(file in durations));
+}
+
+/** @param {{ file: string, titles?: string[] }} test */
 function describeTest(test) {
-  return [test.file, ...test.titles].join(SEPARATOR);
+  return [test.file, ...(test.titles ?? [])].join(SEPARATOR);
 }
 
 /**

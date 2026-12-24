@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { PropertyPanel, PropertyRow, PropertySection } from './property-panel.js';
 
@@ -97,15 +98,12 @@ describe('PropertyPanel', () => {
   });
 
   it('UIC-PROPERTY-PANEL-5.3 appends the caller class and forwards id, data attributes and the label layout', () => {
-    const { container } = render(
-      <Fruit className="caller" id="fruit" data-probe="filter" labelLayout="inline" />,
+    const root = expectRootProps(
+      (props) => <Fruit {...props} labelLayout="inline" />,
+      'ui-property-panel',
+      'PROPERTY-PANEL',
     );
-    const panel = htmlElement(container.firstElementChild);
-    expect(panel).toHaveClass('ui-property-panel', 'caller');
-    expect(panel).toHaveAttribute('id', 'fruit');
-    expect(panel).toHaveAttribute('data-probe', 'filter');
-    expect(panel).toHaveAttribute('data-label-layout', 'inline');
-    expectHooksMatchSpec(container, 'PROPERTY-PANEL', { callerAttributes: ['data-probe'] });
+    expect(root).toHaveAttribute('data-label-layout', 'inline');
   });
 
   it('UIC-PROPERTY-PANEL-5.4 follows a controlled query and reports every change', async () => {

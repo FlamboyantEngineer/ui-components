@@ -5,7 +5,7 @@ import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
 import { recordIntersections } from '../../../test/observers.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Autocomplete } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { TextMatch, TextMatchProvider } from '../text-match/text-match.js';
@@ -63,12 +63,12 @@ describe('Menu', () => {
     }));
     const { rerender } = render(<Menu aria-label="Rows" items={entries} />);
     const again = await countCommits(() => rerender(<Menu aria-label="Rows" items={entries} />));
-    expect(again.drawn['MenuItem']).toBeUndefined();
+    expectNotDrawn(again, 'MenuItem');
     // A new list holding the same entry objects, as a narrowed one does, keeps them too.
     const narrowed = await countCommits(() =>
       rerender(<Menu aria-label="Rows" items={entries.slice(0, 100)} />),
     );
-    expect(narrowed.drawn['MenuItem']).toBeUndefined();
+    expectNotDrawn(narrowed, 'MenuItem');
     expect(screen.getAllByRole('menuitem')).toHaveLength(100);
   });
 
@@ -427,8 +427,7 @@ describe('Menu', () => {
   });
 
   it('UIC-COLLECTIONS-1.1 UIC-COLLECTIONS-1.2 renders virtualized and loads more from props', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    stubElementSize(200, 100);
     stubRowHeight();
     const reportInView = stubIntersections();
     const cities: MenuEntry[] = Array.from({ length: 500 }, (_, index) => ({
@@ -451,8 +450,6 @@ describe('Menu', () => {
 
     reportInView();
     expect(onLoadMore).toHaveBeenCalledTimes(1);
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it('UIC-MENU-5.1 filters the items from a search field that keeps focus', async () => {
@@ -546,7 +543,6 @@ describe('Menu', () => {
     );
     expect(screen.getByRole('menu').lastElementChild).toBe(row);
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['load-more', 'load-more-spinner'] });
-    vi.unstubAllGlobals();
   });
 
   it('UIC-MENU-5.2 shows only the loading row while an empty menu loads', () => {
@@ -558,7 +554,6 @@ describe('Menu', () => {
     expect(screen.getByRole('menu')).toHaveTextContent(/^\s*Loading$/);
     rerender(<Menu aria-label="Cities" items={[]} emptyState={'Nothing yet'} />);
     expect(screen.getByRole('menu')).toHaveTextContent('Nothing yet');
-    vi.unstubAllGlobals();
   });
 
   it('UIC-MENU-5.4 marks the text typed in its own search field in data labels', async () => {
