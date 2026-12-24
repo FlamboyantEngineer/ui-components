@@ -117,10 +117,10 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-3.1 - Initial focus
 
-When the modal opens, focus shall move to the element inside it that has `autoFocus` (including a footer action with `autoFocus`); otherwise, with `initialFocus="first"` (the default), to the first focusable element of the body, then of the footer, then of the header; otherwise to the dialog element. Unavailable elements, including ones hidden by CSS or disabled by a fieldset, shall be skipped. `initialFocus="dialog"` focuses the dialog element.
+When the modal opens, focus shall move to the element inside it that has `autoFocus` (including a footer action with `autoFocus`); otherwise, with `initialFocus="first"` (the default), to the first focusable element of the body, then of the footer, then of the header; otherwise to the dialog element. Unavailable elements, including ones hidden by CSS (their own, an ancestor's or a slot wrapper's), inside `inert` or closed `details` content, or disabled by a fieldset, shall be skipped in every supported browser, also where `checkVisibility` is absent or knows only its older option; a descendant restoring `visibility: visible` and a transparent or off-screen control stay eligible. `initialFocus="dialog"` focuses the dialog element.
 
-Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-focus.tsx`
-Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
+Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-focus.tsx`, `src/utils/tabbable.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `src/utils/tabbable.test.ts`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-3.2 - Containment
 

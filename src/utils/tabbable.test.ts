@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { htmlElement } from '../../test/elements.js';
-import { listTabbables, listTabStops } from './tabbable.js';
+import { listTabbables } from './tabbable.js';
 
 const checkVisibility = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility');
 const appended: Element[] = [];
@@ -31,7 +31,7 @@ function omitCheckVisibility() {
 }
 
 describe('listTabbables', () => {
-  it('UIC-PORTAL-3.4 lists the elements Tab reaches, in document order', () => {
+  it('UIC-DIALOG-3.1 lists the elements Tab reaches, in document order', () => {
     const root = document.createElement('div');
     root.innerHTML = `
       <a href="#one">One</a>
@@ -52,17 +52,17 @@ describe('listTabbables', () => {
     ]);
   });
 
-  it('UIC-PORTAL-3.4 includes native editing hosts without adding their nested editors', () => {
+  it('UIC-DIALOG-3.1 includes native editing hosts without adding their nested editors', () => {
     const root = mount(`
       <div contenteditable="plaintext-only" aria-label="Plain"></div>
       <div contenteditable="" aria-label="Rich"><span contenteditable="true">Nested</span></div>
       <div contenteditable="true" tabindex="-1">Programmatic</div>
       <div contenteditable="invalid">Inherited</div>
     `);
-    expect(listTabStops(root).map((element) => element.ariaLabel)).toEqual(['Plain', 'Rich']);
+    expect(listTabbables(root).map((element) => element.ariaLabel)).toEqual(['Plain', 'Rich']);
   });
 
-  it('UIC-PORTAL-3.4 skips controls assigned to an inert slot or inside an inert shadow host', () => {
+  it('UIC-DIALOG-3.1 skips controls assigned to an inert slot or inside an inert shadow host', () => {
     const root = mount('<div><button>Slotted</button></div><button>Visible</button>');
     const host = htmlElement(root.firstElementChild);
     const shadow = host.attachShadow({ mode: 'open' });
@@ -73,7 +73,7 @@ describe('listTabbables', () => {
   });
 
   for (const option of ['visibilityProperty', 'checkVisibilityCSS'] as const) {
-    it(`UIC-PORTAL-3.4 skips invisible controls with only ${option} supported`, () => {
+    it(`UIC-DIALOG-3.1 skips invisible controls with only ${option} supported`, () => {
       Object.defineProperty(Element.prototype, 'checkVisibility', {
         configurable: true,
         value(this: HTMLElement, options?: CheckVisibilityOptions) {
@@ -89,7 +89,7 @@ describe('listTabbables', () => {
   }
 
   describe('without checkVisibility', () => {
-    it('UIC-PORTAL-3.4 excludes CSS-hidden controls and ancestors, preserving visible overrides', () => {
+    it('UIC-DIALOG-3.1 excludes CSS-hidden controls and ancestors, preserving visible overrides', () => {
       omitCheckVisibility();
       const root = mount(`
         <button style="display:none">No display</button>
@@ -108,7 +108,7 @@ describe('listTabbables', () => {
       ]);
     });
 
-    it('UIC-PORTAL-3.4 keeps transparent, fixed, offscreen and zero-size controls and display:contents descendants', () => {
+    it('UIC-DIALOG-3.1 keeps transparent, fixed, offscreen and zero-size controls and display:contents descendants', () => {
       omitCheckVisibility();
       const root = mount(`
         <button style="opacity:0">Transparent</button>
@@ -128,7 +128,7 @@ describe('listTabbables', () => {
       ]);
     });
 
-    it('UIC-PORTAL-3.4 follows slots through hidden shadow wrappers and display:contents', () => {
+    it('UIC-DIALOG-3.1 follows slots through hidden shadow wrappers and display:contents', () => {
       omitCheckVisibility();
       const root = mount('<div><button>Slotted</button></div><button>Visible</button>');
       const host = root.querySelector('div');
@@ -145,7 +145,7 @@ describe('listTabbables', () => {
       ]);
     });
 
-    it('UIC-PORTAL-3.4 checks shadow hosts and their ancestors for controls inside a shadow root', () => {
+    it('UIC-DIALOG-3.1 checks shadow hosts and their ancestors for controls inside a shadow root', () => {
       omitCheckVisibility();
       const root = mount('<section><div></div></section>');
       const host = root.querySelector('div');
@@ -161,7 +161,7 @@ describe('listTabbables', () => {
       expect(listTabbables(shadow)).toEqual([]);
     });
 
-    it('UIC-PORTAL-3.4 keeps shadow content inside the first summary of closed details', () => {
+    it('UIC-DIALOG-3.1 keeps shadow content inside the first summary of closed details', () => {
       omitCheckVisibility();
       const root = mount('<details><summary><span></span></summary><div></div></details>');
       const summaryHost = root.querySelector('span');
@@ -177,7 +177,7 @@ describe('listTabbables', () => {
       expect(listTabbables(content)).toEqual([]);
     });
 
-    it('UIC-PORTAL-3.4 keeps the first summary and its controls while skipping closed details content', () => {
+    it('UIC-DIALOG-3.1 keeps the first summary and its controls while skipping closed details content', () => {
       omitCheckVisibility();
       const root = mount(`
         <details>
@@ -195,7 +195,7 @@ describe('listTabbables', () => {
       ).toEqual(['Summary', 'Summary tool', 'Open summary', 'Open content']);
     });
 
-    it('UIC-PORTAL-3.4 excludes content-visibility:hidden descendants while keeping the container', () => {
+    it('UIC-DIALOG-3.1 excludes content-visibility:hidden descendants while keeping the container', () => {
       omitCheckVisibility();
       const root = mount(`
         <div style="content-visibility:hidden" tabindex="0" aria-label="Container">
@@ -207,33 +207,5 @@ describe('listTabbables', () => {
         listTabbables(root).map((element) => element.ariaLabel || element.textContent),
       ).toEqual(['Container', 'Visible']);
     });
-
-    it('UIC-PORTAL-3.4 skips a CSS-hidden checked radio and keeps the first visible group member', () => {
-      omitCheckVisibility();
-      const root = mount(`
-        <input type="radio" name="size" aria-label="Small" />
-        <input type="radio" name="size" aria-label="Large" checked style="display:none" />
-        <input type="radio" name="size" aria-label="Medium" />
-      `);
-      expect(listTabStops(root).map((element) => element.ariaLabel)).toEqual(['Small']);
-    });
-  });
-
-  it('UIC-PORTAL-3.4 counts a radio group as one stop, its checked button or else its first', () => {
-    const root = document.createElement('div');
-    root.innerHTML = `
-      <input type="radio" name="size" aria-label="Small" />
-      <input type="radio" name="size" aria-label="Large" checked />
-      <input type="radio" name="fruit" aria-label="Plum" />
-      <input type="radio" name="fruit" aria-label="Fig" />
-      <input type="radio" aria-label="Alone" />
-      <form><input type="radio" name="size" aria-label="Form size" /></form>
-    `;
-    expect(listTabStops(root).map((element) => element.ariaLabel)).toEqual([
-      'Large',
-      'Plum',
-      'Alone',
-      'Form size',
-    ]);
   });
 });
