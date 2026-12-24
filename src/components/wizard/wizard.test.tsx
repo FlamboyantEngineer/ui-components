@@ -366,6 +366,25 @@ describe('Wizard', () => {
     expect(container.querySelector('.ui-wizard')).not.toHaveAttribute('data-pending');
   });
 
+  it('UIC-WIZARD-2.2 refuses edits of the step while its check runs', async () => {
+    const user = userEvent.setup();
+    let settle!: (value: boolean | string) => void;
+    const validate = () =>
+      new Promise<boolean | string>((resolve) => {
+        settle = resolve;
+      });
+    render(<Wizard steps={tripSteps({ city: { validate } })} />);
+    const city = screen.getByRole('textbox', { name: 'City name' });
+    await user.type(city, 'Lisbon{Enter}');
+    await user.keyboard('zz');
+    expect(city).toHaveValue('Lisbon');
+    expect(city).toHaveFocus();
+    expect(city).toHaveAttribute('readonly');
+    await act(async () => settle('Pick another city.'));
+    await user.keyboard('!');
+    expect(city).toHaveValue('Lisbon!');
+  });
+
   it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
     let settle!: () => void;
     const onFinish = vi.fn(
