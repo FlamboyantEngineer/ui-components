@@ -4,14 +4,16 @@
 // library imports, so the built package needs no JSON import attributes. It also splits the English
 // file by text module (src/core/strings/<area>.ts) into src/core/locales/en/<area>.ts, the default
 // text each module carries, so a component bundles only the English of the modules it reads.
+// Texts several keys share stand once in the JSON files (scripts/lib/shared-texts.mjs).
 // Edit the JSON files, then run:
 //   node scripts/generate-locales.mjs
 // src/core/locales/index.test.ts fails while a module and its JSON file disagree.
 
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import ts from 'typescript';
 import { root } from './lib/root.mjs';
+import { readLanguageFile } from './lib/shared-texts.mjs';
 
 const localesDir = join(root, 'src/core/locales');
 const stringsDir = join(root, 'src/core/strings');
@@ -22,7 +24,7 @@ const header = (file) =>
 
 for (const file of readdirSync(localesDir).filter((name) => name.endsWith('.json'))) {
   const language = basename(file, '.json');
-  const messages = JSON.parse(readFileSync(join(localesDir, file), 'utf8'));
+  const messages = readLanguageFile(join(localesDir, file));
   const target = join(localesDir, `${language}.ts`);
   // One line, as the emoji data is: a generated file stays within the line limits, and the
   // annotation keeps every key type-checked against UiMessages.
@@ -70,7 +72,7 @@ function readModules() {
   });
 }
 
-const english = JSON.parse(readFileSync(join(localesDir, 'en.json'), 'utf8'));
+const english = readLanguageFile(join(localesDir, 'en.json'));
 const modules = readModules();
 const claimed = new Set(modules.flatMap(({ keys }) => keys));
 const unclaimed = Object.keys(english).filter((key) => !claimed.has(key));
