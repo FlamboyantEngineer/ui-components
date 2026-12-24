@@ -35,6 +35,17 @@ describe('decimal locale text', () => {
     }
   });
 
+  it.each(['-', '\u2212', '\u2012', '\u2013', '\ufe63', '\uff0d'])(
+    'UIC-NUMBER-FIELD-9.3 reads %s before a number as a minus, and nowhere else',
+    (minus) => {
+      expect(parseLocaleDecimal(`${minus}3.25`, 'en-US')).toEqual({ value: '-3.25' });
+      expect(parseLocaleDecimal(`${minus} 3.25`, 'en-US')).toEqual({ value: '-3.25' });
+      for (const text of [`5${minus}7`, `5${minus}`, `${minus}${minus}5`, minus]) {
+        expect(parseLocaleDecimal(text, 'en-US'), text).toBeNull();
+      }
+    },
+  );
+
   it('UIC-NUMBER-FIELD-9.3 reads back the negative decimals right-to-left locales write', () => {
     for (const locale of ['he-IL', 'ar', 'ar-EG', 'ar-SA', 'fa-IR', 'ur', 'ps', 'ckb', 'sd']) {
       const text = formatLocaleDecimal('-1234.5', locale);

@@ -13,6 +13,11 @@ const accounting: Intl.NumberFormatOptions = {
   currencySign: 'accounting',
 };
 
+/** A length as a field in millimetres reads it. */
+function read(text: string, locale = 'en-US', options?: Intl.NumberFormatOptions) {
+  return parseQuantity(text, lengths, { locale, options });
+}
+
 describe('unit numbers', () => {
   it.each(['de-DE', 'fr-FR'])(
     'UIC-NUMBER-FIELD-3.4 preserves decimal commas without grouping in %s',
@@ -111,6 +116,43 @@ describe('unit numbers', () => {
     expect(parseLocaleNumber('−3', 'en-US')).toBe(-3);
     expect(parseLocaleNumber('1.5e3', 'en-US')).toBe(1500);
     expect(parseLocaleNumber('abc', 'en-US')).toBeNaN();
+  });
+
+  it.each(['-', '\u2212', '\u2012', '\u2013', '\ufe63', '\uff0d'])(
+    'UIC-NUMBER-FIELD-3.4 reads %s as a minus where a sign may stand, and nowhere else',
+    (minus) => {
+      for (const text of [`${minus}5cm`, `${minus}5 cm`, ` ${minus} 5 cm `, `${minus}50`]) {
+        expect(read(text), text).toBe(-50);
+      }
+      expect(read(`${minus}1.234,5`, 'de-DE')).toBe(-1234.5);
+      expect(read(`${minus}1,5 cm`, 'sv-SE')).toBe(-15);
+      expect(read(`\u200e${minus}5 cm`, 'he-IL')).toBe(-50);
+      expect(read(`\u061c${minus}١٫٥ cm`, 'ar-EG')).toBe(-15);
+      expect(read(`${minus}$1.50`, 'en-US', accounting)).toBe(-1.5);
+      expect(read(`$${minus}1.50`, 'en-US', accounting)).toBe(-1.5);
+      expect(read(`2e${minus}3 m`)).toBe(2);
+      for (const text of [
+        `5${minus}7`,
+        `5${minus}7 cm`,
+        `5 ${minus} 7 cm`,
+        `5${minus}`,
+        `5 ${minus} cm`,
+        `${minus}${minus}5`,
+        `${minus}5${minus}7`,
+        `+${minus}5`,
+        `${minus} cm`,
+        minus,
+      ]) {
+        expect(read(text), text).toBeNaN();
+      }
+      expect(read(`(${minus}1.50)`, 'en-US', accounting)).toBeNaN();
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-3.4 leaves an em dash and a hyphen that never breaks unreadable', () => {
+    for (const text of ['\u20145 cm', '\u20115 cm']) {
+      expect(parseQuantity(text, lengths, { locale: 'en-US' }), text).toBeNaN();
+    }
   });
 
   it('UIC-NUMBER-FIELD-3.4 reads back what the locale and format options write', () => {

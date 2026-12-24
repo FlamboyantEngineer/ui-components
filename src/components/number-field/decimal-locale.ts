@@ -2,7 +2,7 @@
 
 import { getNumberFormat, normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { toCanonicalDecimal } from './decimal.js';
-import { bidiMarks, readLocaleSigns } from './locale-signs.js';
+import { bidiMarks, readLocaleSigns, toAsciiMinus } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** How a decimal field writes its value. */
@@ -15,7 +15,6 @@ export interface DecimalFormatOptions {
 
 // Spaces, and the bidi marks right-to-left locales write before a minus sign.
 const space = new RegExp(`^[\\s\u00a0\u202f${bidiMarks}]$`);
-const minusSigns = /[\u2212\u2012\u2013\ufe63\uff0d]/g;
 
 /**
  * The canonical decimal a locale text spells: `{ value: null }` for empty text, `{ value }` for a
@@ -28,7 +27,7 @@ export function parseLocaleDecimal(text: string, locale: string): { value: strin
   if (hasMalformedGrouping(text, locale)) return null;
   const { decimal, group, digits } = readLocaleSigns(locale);
   let plain = '';
-  for (const character of text.replaceAll(minusSigns, '-')) {
+  for (const character of toAsciiMinus(text)) {
     const digit = digits.indexOf(character);
     if (digit >= 0) plain += String(digit);
     else if (character === decimal) plain += '.';
