@@ -224,7 +224,12 @@ export function CodeArea({ model, props, locks, ...area }: CodeAreaProps) {
         aria-multiline={multiline ? undefined : false}
         aria-invalid={isInvalid || undefined}
         aria-describedby={describedBy}
-        {...(listId === undefined ? {} : toCompletionInputAttributes(model.completion, listId))}
+        {...(listId === undefined
+          ? {}
+          : toCompletionInputAttributes(
+              { isOpen: model.completion.isOpen, activeKey: model.completion.activeIndex },
+              listId,
+            ))}
       />
     </div>
   );

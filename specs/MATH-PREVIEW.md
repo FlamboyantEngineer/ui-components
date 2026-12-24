@@ -6,9 +6,9 @@
 
 ### UIC-MATH-PREVIEW-1.1 - Typesetting
 
-`MathPreview` shall render a `<span>` (`ui-math-preview`) that publishes `data-display` (`inline` by default, or `display`) and `data-status`: `empty` for blank source, `pending` while the renderer works, `ready` with the math in `ui-math-preview__math`, and `invalid` when the source does not typeset. Display math is a MathML `<math display="block">`; inline math sits in its line of text. While the math is wider than the `ui-math-preview__math` box, the box publishes `data-overflowing` and takes keyboard focus (`tabindex="0"`), so a reader can scroll it from the keyboard; the reference sheet scrolls such math sideways inside the box rather than letting it spill past, and keeps inline math on its line's baseline. While nothing has typeset yet, `ui-math-preview__pending` holds the provider string `mathPending`.
+`MathPreview` shall render a `<span>` (`ui-math-preview`) that publishes `data-display` (`inline` by default, or `display`) and `data-status`: `empty` for blank source, `pending` while the renderer works, `ready` with the math in `ui-math-preview__math`, and `invalid` when the source does not typeset. Display math is a MathML `<math display="block">`; inline math sits in its line of text. While the math is wider than the `ui-math-preview__math` box, the box publishes `data-overflowing` and takes keyboard focus (`tabindex="0"`), so a reader can scroll it from the keyboard; the width is measured again when the box resizes, its content changes or the document's fonts finish loading, height never counts, and math in a message or a comment follows the same rule; the reference sheet scrolls such math sideways inside the box rather than letting it spill past, and keeps inline math on its line's baseline. While nothing has typeset yet, `ui-math-preview__pending` holds the provider string `mathPending`.
 
-Implementation: `src/components/math-preview/math-preview.tsx`, `src/components/math-preview/math-render.ts`
+Implementation: `src/components/math-preview/math-preview.tsx`, `src/components/math-preview/math-slot.tsx`, `src/components/math-preview/math-render.ts`, `src/utils/math-text.tsx`, `src/utils/use-scroll-overflow.ts`
 Verification: `src/components/math-preview/math-preview.test.tsx`, `e2e/math-preview.spec.ts`
 
 ### UIC-MATH-PREVIEW-1.2 - Invalid source

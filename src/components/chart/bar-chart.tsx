@@ -1,25 +1,20 @@
 'use client';
 
-import { memo, type ReactNode, useMemo } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
+import { memo, useMemo } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, Orientation, RefProps } from '../../core/props.js';
+import type { Orientation, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { readBarValues, splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
-import { ChartFrame, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from './chart-format.js';
-import { barChartHooks, chartHooks } from './chart-hooks.js';
-import {
-  type ChartHiddenKeysProps,
-  ChartLegend,
-  hasLegendByDefault,
-  useHiddenKeys,
-} from './chart-legend.js';
+import { barChartHooks } from './chart-hooks.js';
+import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
+import type { SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { useChartFrame } from './use-chart-box.js';
 
@@ -33,16 +28,7 @@ export interface BarChartSeries extends ChartSeries {
 }
 
 export interface BarChartProps
-  extends
-    BaseProps,
-    AriaLabellingProps,
-    ChartViewProps,
-    Pick<ChartProps, 'legendPlacement'>,
-    ChartHiddenKeysProps,
-    ChartFormatProps<string>,
-    RefProps<HTMLDivElement> {
-  /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
-  label?: ReactNode;
+  extends SeriesChartProps, ChartFormatProps<string>, RefProps<HTMLDivElement> {
   /** The categories along the category axis, each named once. */
   categories: readonly string[];
   /** The series, in the order of their color slots. */
@@ -51,8 +37,6 @@ export interface BarChartProps
   layout?: BarChartLayout | undefined;
   /** `vertical` bars rise from the bottom; `horizontal` bars grow from the left. Defaults to `vertical`. */
   orientation?: Orientation | undefined;
-  /** Drawing height, in pixels. Defaults to 240; the width follows the container. */
-  height?: number | undefined;
   /**
    * The value at the low end of the value axis, so charts side by side can share a scale. Defaults
    * to a nice value at or below zero and the lowest bar end. A bar past a fixed end is cut there.
@@ -60,21 +44,11 @@ export interface BarChartProps
   minValue?: number | undefined;
   /** The value at the high end of the value axis (100 for a share that always runs to 100). */
   maxValue?: number | undefined;
-  /** How values are formatted on the axis, in names, the tooltip and the table. */
-  formatOptions?: Intl.NumberFormatOptions | undefined;
   /**
    * Lines and bands at values of the value axis, across the bars whichever way they run; they do
    * not stretch the axis, and the plot cuts them.
    */
   references?: readonly ChartReference[] | undefined;
-  /** Heads the table's column of categories. Defaults to the provider's `chartCategory` string. */
-  categoryLabel?: string | undefined;
-  /** Replaces the generated summary of the values. */
-  summary?: string | undefined;
-  /** Show the summary under the title. Defaults to `false`. */
-  showSummary?: boolean | undefined;
-  /** Show the legend. Defaults to `true` when there is more than one series. */
-  showLegend?: boolean | undefined;
 }
 
 interface BarPlotProps {
@@ -170,7 +144,7 @@ export function BarChart(props: BarChartProps) {
     categoryLabel,
     summary,
     showSummary,
-    showLegend: showLegendProp,
+    showLegend,
     hiddenKeys,
     defaultHiddenKeys,
     onHiddenKeysChange,
@@ -181,8 +155,12 @@ export function BarChart(props: BarChartProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = useValueFormat(scale.formatOptions, series, readBarValues);
-  const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
-  const showLegend = showLegendProp ?? hasLegendByDefault(series, hidden);
+  const { hidden, legend } = useSeriesLegend(series, {
+    showLegend,
+    hiddenKeys,
+    defaultHiddenKeys,
+    onHiddenKeysChange,
+  });
   const model = useBarChartModel({
     element,
     series,
@@ -208,14 +186,10 @@ export function BarChart(props: BarChartProps) {
       summary={summary ?? model.generated}
       showSummary={showSummary}
       table={model.table}
-      legend={
-        showLegend ? (
-          <ChartLegend items={series} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />
-        ) : null
-      }
+      legend={legend}
     >
       {isEmpty ? (
-        <p {...chartHooks.slot('empty')}>{strings.noData}</p>
+        <ChartEmpty />
       ) : (
         <BarPlot
           geometry={geometry}

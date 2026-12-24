@@ -90,3 +90,9 @@ it('UIC-CHART-14.1 places nearby readings at distinct positions on a logarithmic
   expect(position('Low')).toBeLessThan(position('Center'));
   expect(position('Center')).toBeLessThan(position('High'));
 });
+
+it('UIC-CHART-4.5 says in its empty slot that it has no events', () => {
+  render(<EventChart label="Observations" events={[]} />);
+  expect(screen.getByRole('figure')).toHaveAttribute('data-empty', 'true');
+  expect(screen.getByText('No data')).toHaveClass('ui-chart__empty');
+});

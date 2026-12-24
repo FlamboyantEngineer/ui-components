@@ -4,7 +4,7 @@ import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import type { CodeSearchModel } from './use-code-search.js';
 
-interface CodeSearchPanelProps {
+export interface CodeSearchPanelProps {
   model: CodeSearchModel;
   /** A read-only or disabled editor finds but does not replace. */
   canReplace: boolean;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
@@ -44,10 +44,7 @@ export interface ChartLegendProps
  * Whether a bar or line chart draws its legend by default: with more than one series, or while a
  * series is hidden, so a series the owner's data left alone and hidden can still be shown again.
  */
-export function hasLegendByDefault(
-  series: readonly { id: Key }[],
-  hidden: ReadonlySet<Key>,
-): boolean {
+function hasLegendByDefault(series: readonly { id: Key }[], hidden: ReadonlySet<Key>): boolean {
   return series.length > 1 || series.some((entry) => hidden.has(entry.id));
 }
 
@@ -124,4 +121,29 @@ export function ChartLegend({
       ))}
     </ToggleButtonGroup>
   );
+}
+
+/** The series a chart hides, and its legend unless it draws none. */
+interface SeriesLegend {
+  hidden: ReadonlySet<Key>;
+  legend: ReactNode;
+}
+
+/**
+ * The series a chart hides and the legend it draws by default or as `showLegend` asks. `options`
+ * say how the legend's swatches look and what hears a highlighted entry.
+ */
+export function useSeriesLegend(
+  series: readonly ChartLegendItem[],
+  { showLegend, ...hiddenProps }: ChartHiddenKeysProps & { showLegend: boolean | undefined },
+  options?: Pick<ChartLegendProps, 'swatch' | 'onHighlight'>,
+): SeriesLegend {
+  const [hidden, setHidden] = useHiddenKeys(hiddenProps);
+  const isShown = showLegend ?? hasLegendByDefault(series, hidden);
+  return {
+    hidden,
+    legend: isShown ? (
+      <ChartLegend {...options} items={series} hiddenKeys={hidden} onHiddenKeysChange={setHidden} />
+    ) : null,
+  };
 }

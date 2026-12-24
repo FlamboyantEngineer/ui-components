@@ -9,7 +9,7 @@ import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { ChartFrame, type ChartProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartProps } from './chart.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
 import type { ChartReferenceLine } from './chart-references.js';
@@ -284,7 +284,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
       {hasData ? (
         <CaptureView props={props} model={model} placement={placement} visibility={visibility} />
       ) : (
-        strings.noData
+        <ChartEmpty />
       )}
     </ChartFrame>
   );

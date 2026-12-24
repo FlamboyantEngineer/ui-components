@@ -15,7 +15,7 @@ import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useScrollStripOverflow } from '../../utils/use-scroll-strip-overflow.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
-import { ZoomControl } from '../zoom-control/zoom-control.js';
+import { ZoomControlBase } from '../zoom-control/zoom-control.js';
 
 /** One file a media viewer shows: an image it draws itself, or another file the caller renders. */
 export interface MediaViewerItem {
@@ -108,7 +108,7 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
       ) : null}
       {isImageItem(item) ? (
         <>
-          <ZoomControl
+          <ZoomControlBase
             className={hooks.slotClass('zoom')}
             isDisabled={!props.isImageReady}
             value={zoom}

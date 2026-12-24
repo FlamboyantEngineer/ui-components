@@ -90,6 +90,14 @@
   background: var(--ref-selected);
 }
 
+/* Matches away from the view stand in as their labels, a line each: an option's height and padding. */
+.ui-completion-list__window {
+  grid-column: 2;
+  color: var(--ref-muted);
+  line-height: calc(var(--ref-control-height-xs) + 4px);
+  white-space: pre;
+}
+
 /* A kind is a small tag tinted by what it names, so kinds tell apart at a glance. */
 .ui-completion-list__option[data-kind] {
   --ref-completion-list-kind: var(--ref-muted);

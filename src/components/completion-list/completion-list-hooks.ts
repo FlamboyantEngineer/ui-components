@@ -8,6 +8,7 @@ export const completionListHooks = createHooks('completion-list', [
   'group',
   'group-header',
   'option',
+  'window',
   'icon',
   'label',
   'description',

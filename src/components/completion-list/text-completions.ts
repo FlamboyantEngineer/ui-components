@@ -1,6 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef } from 'react';
+import type { Key } from '../../core/props.js';
 import { fitText } from '../../utils/fit-text.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { getCompletionOptionId } from './completion-option-id.js';
@@ -69,16 +70,15 @@ function findTextQuery(value: string, caret: number): string {
  * its active descendant while the list is open. It keeps its text box role.
  */
 export function toCompletionInputAttributes(
-  model: CompletionsModel,
+  { isOpen, activeKey }: { isOpen: boolean; activeKey: Key | undefined },
   listId: string,
 ): CompletionInputAttributes {
   return {
     'aria-autocomplete': 'list',
     'aria-haspopup': 'listbox',
-    'aria-controls': model.isOpen ? listId : undefined,
-    'aria-activedescendant': model.isOpen
-      ? getCompletionOptionId(listId, model.activeIndex)
-      : undefined,
+    'aria-controls': isOpen ? listId : undefined,
+    'aria-activedescendant':
+      isOpen && activeKey !== undefined ? getCompletionOptionId(listId, activeKey) : undefined,
   };
 }
 
@@ -166,7 +166,10 @@ export function useTextCompletions(options: TextCompletionsOptions): TextComplet
     model,
     listId,
     inputProps: {
-      ...toCompletionInputAttributes(model, listId),
+      ...toCompletionInputAttributes(
+        { isOpen: model.isOpen, activeKey: model.activeIndex },
+        listId,
+      ),
       onClick: () => model.track('move'),
       onKeyUp: (event) => model.handleKeyUp(event),
     },

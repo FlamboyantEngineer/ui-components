@@ -15,7 +15,11 @@ import { useImageLoading } from '../../utils/use-image-loading.js';
 import { useZoomViewport } from '../../utils/use-zoom-viewport.js';
 import { toZoomStep } from '../../utils/zoom-levels.js';
 import { Button } from '../button/button.js';
-import { defaultZoomLevels, findNextZoomLevel, ZoomControl } from '../zoom-control/index.js';
+import {
+  defaultZoomLevels,
+  findNextZoomLevel,
+  ZoomControlBase,
+} from '../zoom-control/zoom-control.js';
 import { clampHotspotRect, type HotspotRect } from './hotspot-layout.js';
 
 /** One pressable area of the image. */
@@ -198,7 +202,7 @@ export function ImageHotspots({
   const imageStatus = status === 'idle' ? 'error' : status;
   return (
     <div {...rest} {...hooks.root({ className, props: rest, data: { status: imageStatus } })}>
-      <ZoomControl
+      <ZoomControlBase
         className={hooks.slotClass('zoom')}
         value={zoom}
         onChange={setZoom}

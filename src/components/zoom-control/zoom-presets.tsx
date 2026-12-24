@@ -15,7 +15,7 @@ export interface ZoomPreset {
   label: string;
 }
 
-interface ZoomPresetMenuProps {
+export interface ZoomPresetMenuProps {
   /** Percentages and named presets, in menu order. No entries draw no menu. */
   presets: readonly (number | ZoomPreset)[] | undefined;
   onPresetAction: ((id: string) => void) | undefined;

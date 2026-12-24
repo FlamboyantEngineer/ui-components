@@ -23,18 +23,24 @@ function reportsResizes(element: HTMLElement | null): boolean {
  * Whether the element's content is wider or taller than its box, so it scrolls, measured after each render, whenever the
  * element resizes, whenever its content changes outside React (such as asynchronous highlighting),
  * and whenever the document's fonts finish loading, which changes text metrics in a box of fixed
- * size. The first render leaves its measurement to the resize observer, which reports a new element
+ * size. With `axis` only width counts, for a box that scrolls sideways. The first render leaves its measurement to the resize observer, which reports a new element
  * before the frame paints: a page that mounts many blocks at once is then laid out once for all of
  * them, not once for each.
  */
-export function useScrollOverflow(ref: RefObject<HTMLElement | null>): boolean {
+export function useScrollOverflow(
+  ref: RefObject<HTMLElement | null>,
+  axis?: 'horizontal',
+): boolean {
   const [overflowing, setOverflowing] = useState(false);
   const measure = useCallback(() => {
     const element = ref.current;
     if (element) {
-      setOverflowing(isOverflowing(element, 'horizontal') || isOverflowing(element, 'vertical'));
+      setOverflowing(
+        isOverflowing(element, 'horizontal') ||
+          (axis !== 'horizontal' && isOverflowing(element, 'vertical')),
+      );
     }
-  }, [ref]);
+  }, [ref, axis]);
   const isFirstRender = useRef(true);
   useResizeObserver([ref], measure);
   // An unchanged result sets the same state, which React skips, so measuring every render settles.

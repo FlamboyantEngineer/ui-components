@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -62,6 +63,9 @@ function MirrorHarness({ onOpenChange }: Pick<CompletionListProps, 'onOpenChange
     </section>
   );
 }
+
+/** The stand-ins of the options away from the view. */
+const windows = () => document.querySelectorAll('.ui-completion-list__window');
 
 describe('CompletionList', () => {
   it('UIC-COMPLETION-LIST-1.2 keeps numeric and text keys distinct through reordering', async () => {
@@ -281,5 +285,68 @@ describe('CompletionList', () => {
     });
     fireEvent.scroll(screen.getByRole('region', { name: 'Editor' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  describe('with many matches', () => {
+    const many: CompletionListItem[] = Array.from({ length: 1000 }, (_, index) => ({
+      id: index,
+      label: `item${index}`,
+    }));
+
+    it('UIC-COMPLETION-LIST-1.7 draws the options near the view and the active one', async () => {
+      const { observed, reportInView } = recordIntersections();
+      const { rerender } = render(<Harness items={many} activeKey={0} />);
+      const first = await screen.findByRole('option', { name: 'item0' });
+      expect(first).toHaveAttribute('aria-setsize', '1000');
+      expect(first).toHaveAttribute('aria-posinset', '1');
+      expect(screen.getAllByRole('option')).toHaveLength(50);
+      expect(windows()).toHaveLength(19);
+      expect(windows()[0]).toHaveTextContent('item50 item51');
+      expectHooksMatchSpec(document.body, 'COMPLETION-LIST', { slots: ['window'] });
+
+      // Up from the first option wraps to the last, which draws in the same render.
+      rerender(<Harness items={many} activeKey={999} />);
+      const last = document.getElementById(getCompletionOptionId('people', 999));
+      expect(last).toHaveAttribute('aria-selected', 'true');
+      expect(last).toHaveAttribute('aria-posinset', '1000');
+      expect(screen.getAllByRole('option')).toHaveLength(100);
+
+      const second = requireDefined(windows()[0]);
+      expect(observed).toContain(second);
+      act(() => reportInView(second));
+      expect(screen.getByRole('option', { name: 'item50' })).toBeInTheDocument();
+    });
+
+    it('UIC-COMPLETION-LIST-1.7 keeps the headings of groups away from the view', async () => {
+      recordIntersections();
+      const grouped = many.map((item, index) => ({ ...item, group: index < 120 ? 'Near' : 'Far' }));
+      render(<Harness items={grouped} activeKey={0} />);
+      const near = await screen.findByRole('group', { name: 'Near' });
+      expect(within(near).getAllByRole('option')).toHaveLength(50);
+      const far = screen.getByRole('group', { name: 'Far' });
+      expect(within(far).queryByRole('option')).not.toBeInTheDocument();
+      // The chunk of 100 to 149 stands in once in each group.
+      expect(within(near).getByText(/item119$/)).toHaveTextContent(/^item100 /);
+      expect(within(far).getByText(/item149$/)).toHaveTextContent(/^item120 /);
+    });
+
+    it('UIC-COMPLETION-LIST-1.7 draws two options when the active one moves', async () => {
+      const drawn: string[] = [];
+      const renderItem = (item: CompletionListItem) => {
+        drawn.push(item.label);
+        return item.label;
+      };
+      const items = many.slice(0, 80);
+      const { rerender } = render(
+        <Harness items={items} activeKey={0} renderItem={renderItem} onAction={() => undefined} />,
+      );
+      await screen.findByRole('option', { name: 'item0' });
+      expect(document.querySelector('[aria-setsize]')).toBeNull();
+      drawn.length = 0;
+      rerender(
+        <Harness items={items} activeKey={1} renderItem={renderItem} onAction={() => undefined} />,
+      );
+      expect(drawn).toEqual(['item0', 'item1']);
+    });
   });
 });

@@ -440,3 +440,9 @@ it('UIC-CHART-15.3 edits a position in source units where the axis shows others'
   await user.type(input, '1240{Enter}');
   expect(change).toHaveBeenLastCalledWith([{ id: 'A', value: 1240 }]);
 });
+
+it('UIC-CHART-4.5 says in its empty slot that no channel has samples', () => {
+  render(<LinkedLineChart label="Capture" channels={[]} />);
+  expect(screen.getByRole('figure')).toHaveAttribute('data-empty', 'true');
+  expect(screen.getByText('No data', { selector: 'p.ui-chart__empty' })).toBeInTheDocument();
+});

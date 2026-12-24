@@ -8,12 +8,12 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type RefObject, useRef, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { measureScale, toLocalPoint } from '../../utils/element-scale.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
-import { wrapIndex } from '../../utils/wrap-index.js';
+import { useActiveOption } from '../completion-list/completion-list.js';
 import { type InsertMenuItem, matchInsertItems } from './insert-items.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
 import {
@@ -76,16 +76,16 @@ export function useSlashMenu(
   const range = isEditable ? findSlashRange(state) : null;
   const hasFocus = useEditorFocus();
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
-  const [active, setActive] = useState({ query: '', index: 0 });
   const [caret, setCaret] = useState<CaretPlace | null>(null);
-  const shownRef = useRef(false);
   if (!range && dismissedAt !== null) setDismissedAt(null);
   const matches =
     range && hasFocus && dismissedAt !== range.from ? findMatches(state, range, items) : [];
   const openPosition = matches.length > 0 ? range?.from : undefined;
   const isOpen = openPosition !== undefined;
-  const activeIndex =
-    active.query === range?.query ? Math.max(0, Math.min(active.index, matches.length - 1)) : 0;
+  const { activeIndex, setActiveIndex, setShown, readKey } = useActiveOption({
+    query: range?.query ?? '',
+    count: matches.length,
+  });
 
   const measure = useEditorEventCallback((view, position: number) => {
     const place = placeCaret(view, surfaceRef.current, position);
@@ -115,15 +115,10 @@ export function useSlashMenu(
 
   useEditorEventListener('keydown', (_view, event) => {
     if (!isOpen || isComposingKey(event)) return false;
-    const count = matches.length;
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (step !== undefined)
-      setActive({ query: range?.query ?? '', index: wrapIndex(activeIndex + step, count) });
-    else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
-      const item = matches[activeIndex];
-      if (shownRef.current && (!item || !choose(item))) return false;
-    } else if (event.key === 'Escape') setDismissedAt(range?.from ?? null);
-    else return false;
+    const action = readKey(event);
+    const item = matches[activeIndex];
+    if (action === null || (action === 'accept' && (!item || !choose(item)))) return false;
+    if (action === 'dismiss') setDismissedAt(range?.from ?? null);
     event.preventDefault();
     return true;
   });
@@ -134,9 +129,7 @@ export function useSlashMenu(
     activeIndex,
     caret,
     choose,
-    setShown: (shown: boolean) => {
-      shownRef.current = shown;
-    },
-    setActiveIndex: (index: number) => setActive({ query: range?.query ?? '', index }),
+    setShown,
+    setActiveIndex,
   };
 }

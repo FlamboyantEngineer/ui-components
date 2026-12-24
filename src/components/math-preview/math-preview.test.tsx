@@ -65,6 +65,34 @@ describe('MathPreview', () => {
     }
   });
 
+  it('UIC-MATH-PREVIEW-1.1 measures its width again once the fonts load, and never its height', async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    const width = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(100);
+    const spies = [
+      width,
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100),
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(80),
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(20),
+    ];
+    try {
+      const { renderer, calls } = createRenderer();
+      const { container } = render(<MathPreview source="a" renderer={renderer} />);
+      await waitFor(() => expect(calls).toHaveLength(1));
+      await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('a') }));
+      const math = container.querySelector('.ui-math-preview__math');
+      expect(math).not.toHaveAttribute('tabindex');
+      width.mockReturnValue(400);
+      act(() => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+      });
+      expect(math).toHaveAttribute('tabindex', '0');
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
   it('UIC-MATH-PREVIEW-1.1 shows the pending note before anything has typeset', async () => {
     const { renderer, calls } = createRenderer();
     const { container } = render(<MathPreview source="x" renderer={renderer} />);
