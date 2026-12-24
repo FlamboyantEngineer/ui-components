@@ -8,19 +8,27 @@ export const defaultUrlSchemes: readonly string[] = Object.freeze([
   'tel',
 ]);
 
-const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
 const externalPattern = /^(?:https?:|\/\/)/i;
 
-/** The address without the control characters and whitespace a browser ignores. */
-function readAddress(url: string): string {
-  return Array.from(url)
-    .filter((char) => char > ' ' && char !== '\u007f')
-    .join('');
+/** The characters of an address without the control characters and whitespace a browser ignores. */
+function* readCharacters(url: string): Generator<string> {
+  for (const char of url) {
+    if (char > ' ' && char !== '\u007f') yield char;
+  }
 }
 
-/** The scheme a browser reads in `url`: control characters and whitespace are ignored first. */
+/**
+ * The scheme a browser reads in `url`: control characters and whitespace are ignored first. It
+ * stops at the first character no scheme holds, since a `data:` address can hold a whole picture.
+ */
 function readScheme(url: string): string | undefined {
-  return schemePattern.exec(readAddress(url))?.[1]?.toLowerCase();
+  let scheme = '';
+  for (const char of readCharacters(url)) {
+    if (char === ':') return scheme === '' ? undefined : scheme.toLowerCase();
+    if (!(scheme === '' ? /[a-z]/i : /[a-z0-9+.-]/i).test(char)) return undefined;
+    scheme += char;
+  }
+  return undefined;
 }
 
 /**
@@ -48,7 +56,12 @@ export function isSafeUrl(url: string, schemes: readonly string[] = defaultUrlSc
  * also written with backslashes, which a browser reads as slashes.
  */
 export function isExternalUrl(url: string): boolean {
-  return externalPattern.test(readAddress(url).replaceAll('\\', '/'));
+  let start = '';
+  for (const char of readCharacters(url)) {
+    start += char;
+    if (start.length >= 'https:'.length) break;
+  }
+  return externalPattern.test(start.replaceAll('\\', '/'));
 }
 
 /** The host an external address names, or undefined for any other address. */
@@ -56,7 +69,7 @@ export function readExternalHost(url: string): string | undefined {
   if (!isExternalUrl(url)) return undefined;
   try {
     // The base gives `//host` a scheme; it never names the host itself.
-    return new URL(readAddress(url), 'https://localhost').hostname;
+    return new URL([...readCharacters(url)].join(''), 'https://localhost').hostname;
   } catch {
     return undefined;
   }

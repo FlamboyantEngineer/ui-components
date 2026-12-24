@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   defaultUrlSchemes,
   dropScriptUrl,
@@ -38,6 +38,30 @@ describe('isSafeUrl', () => {
     expect(isSafeUrl('data:image/png;base64,AA', ['data'])).toBe(true);
     expect(isSafeUrl('mailto:a@b.c', ['https'])).toBe(false);
     expect(defaultUrlSchemes).toEqual(['http', 'https', 'mailto', 'tel']);
+  });
+
+  it('UIC-MARKUP-2.1 reads an address no further than its scheme', () => {
+    let read = 0;
+    const picture = `data:image/png;base64,${'A'.repeat(1000)}`;
+    vi.spyOn(String.prototype, Symbol.iterator).mockImplementation(function* (this: string) {
+      for (let index = 0; index < this.length; index += 1) {
+        read += 1;
+        yield this.charAt(index);
+      }
+    });
+    const answers = [isSafeUrl(picture, ['data']), isSafeUrl(picture), isExternalUrl(picture)];
+    const characters = read;
+    vi.restoreAllMocks();
+    expect(answers).toEqual([true, false, false]);
+    expect(characters).toBeLessThan(20);
+  });
+
+  it('UIC-MARKUP-2.1 reads an address without a scheme as relative', () => {
+    for (const url of [':x', '1a:x', '\u0000:', 'a b/c:d', 'é:x', '\u{1F600}:x', 'https']) {
+      expect(isSafeUrl(url, []), url).toBe(true);
+    }
+    expect(isSafeUrl('a+b.c-1:x', [])).toBe(false);
+    expect(isExternalUrl('\u{1F600}//site.example')).toBe(false);
   });
 
   it('UIC-LINK-1.1 drops only the addresses that run as script', () => {
