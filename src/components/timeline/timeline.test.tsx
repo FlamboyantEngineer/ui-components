@@ -1107,15 +1107,6 @@ describe('Timeline', () => {
     expect(item('Handover')).not.toHaveAttribute('aria-pressed');
   });
 
-  it('UIC-TIMELINE-3.1 is busy until its table has loaded', async () => {
-    renderTimeline({ view: 'table' });
-    const root = screen.getByRole('group', { name: 'Kitchen plan' });
-    expect(root).toHaveAttribute('aria-busy', 'true');
-    expect(root).toBeEmptyDOMElement();
-    expect(await within(root).findByRole('grid', { name: 'Kitchen plan' })).toBeVisible();
-    expect(root).not.toHaveAttribute('aria-busy');
-  });
-
   it('UIC-TIMELINE-3.1 lists the items in a table view with the shared selection', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

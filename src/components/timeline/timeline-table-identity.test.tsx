@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
 import { Timeline, type TimelineItem, type TimelineRow } from './timeline.js';
 
@@ -30,7 +30,23 @@ const tree = (selected: string[]) => (
   />
 );
 
+describe('Timeline table loading', () => {
+  // The table loads once for every timeline of the page, so this comes before any other table view.
+  it('UIC-TIMELINE-3.1 is busy until its table has loaded', async () => {
+    render(tree([]));
+    const root = screen.getByRole('group', { name: 'Plan' });
+    expect(root).toHaveAttribute('aria-busy', 'true');
+    expect(root).toBeEmptyDOMElement();
+    await waitFor(() => expect(screen.getByRole('grid', { name: 'Plan' })).toBeVisible(), {
+      timeout: 30_000,
+    });
+    expect(root).not.toHaveAttribute('aria-busy');
+  });
+});
+
 describe('Timeline table identity', () => {
+  beforeAll(() => import('./timeline-table.js'));
+
   it('UIC-TIMELINE-3.2 keeps the columns and rows it hands the table, so a selection change redraws no row', async () => {
     const { rerender } = render(tree([]));
     await screen.findByRole('grid', { name: 'Plan' });
