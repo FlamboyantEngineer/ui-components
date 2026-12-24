@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -341,7 +341,8 @@ describe('NavigationMenu', () => {
     expect(screen.getByRole('menu')).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sort' })).toHaveFocus();
+    // React Aria returns the focus a frame after the menu left.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sort' })).toHaveFocus());
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{Escape}');
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
