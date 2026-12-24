@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Carousel, type CarouselPagination } from '../../src/components/carousel/carousel.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { Icon } from '../../src/components/icon/icon.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ChevronRightGlyph } from '../../src/core/glyphs.js';
@@ -219,14 +220,9 @@ function CardRow() {
         value={perPage}
         onChange={(value) => setPerPage(value ?? '3')}
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={allowsSwiping}
-          onChange={(event) => setAllowsSwiping(event.target.checked)}
-        />
+      <Checkbox isSelected={allowsSwiping} onChange={setAllowsSwiping}>
         Allow swiping
-      </label>
+      </Checkbox>
       <Carousel
         aria-label="Trees"
         slidesPerPage={Number(perPage)}

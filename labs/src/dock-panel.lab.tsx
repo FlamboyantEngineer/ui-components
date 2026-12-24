@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import {
   DockPanel,
   type DockPanelHandle,
@@ -222,14 +223,9 @@ function SwitchWorkspace() {
         >
           Open Notes, select Files and close
         </button>{' '}
-        <label>
-          <input
-            type="checkbox"
-            checked={interrupt}
-            onChange={(event) => setInterrupt(event.target.checked)}
-          />{' '}
+        <Checkbox isSelected={interrupt} onChange={setInterrupt}>
           Switch during next resize
-        </label>
+        </Checkbox>
       </div>
       <UiProvider storage={storage}>
         <Frame

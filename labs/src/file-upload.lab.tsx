@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import {
   type FileRejection,
   FileUpload,
@@ -268,14 +269,9 @@ function SlowCheck() {
   const [isOpen, setOpen] = useState(true);
   return (
     <>
-      <label>
-        <input
-          type="checkbox"
-          checked={isDisabled}
-          onChange={(event) => setDisabled(event.target.checked)}
-        />{' '}
+      <Checkbox isSelected={isDisabled} onChange={setDisabled}>
         Disable the upload
-      </label>{' '}
+      </Checkbox>{' '}
       <button type="button" onClick={() => setOpen((open) => !open)}>
         {isOpen ? 'Close the editor' : 'Open the editor'}
       </button>
