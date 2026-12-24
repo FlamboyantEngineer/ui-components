@@ -96,21 +96,6 @@ export function sortTableRows<T extends TableRow>(
 }
 
 /**
- * The sort after a header press, given what React Aria requests: ascending, then descending, then
- * unsorted again.
- */
-export function nextSortDescriptor(
-  current: SortDescriptor | null,
-  requested: SortDescriptor,
-): SortDescriptor | null {
-  const restarts =
-    current?.column === requested.column &&
-    current.direction === 'descending' &&
-    requested.direction === 'ascending';
-  return restarts ? null : requested;
-}
-
-/**
  * The sort list after a press on `column`'s header. Its direction steps from unsorted to
  * ascending, descending and unsorted again. A plain press sorts by that column alone; an additive
  * press (with Shift) keeps the other columns, changing the column in place or adding it last.
@@ -120,12 +105,13 @@ export function nextSortDescriptors(
   column: Key,
   isAdditive: boolean,
 ): SortDescriptor[] {
-  const existing = current.find((descriptor) => descriptor.column === column);
+  const isPressed = (descriptor: SortDescriptor) => String(descriptor.column) === String(column);
+  const existing = current.find(isPressed);
   const direction = nextDirection(existing);
   const next = direction ? { column, direction } : null;
   if (!isAdditive) return next ? [next] : [];
   if (!existing) return next ? [...current, next] : [...current];
   return current.flatMap((descriptor) =>
-    descriptor.column !== column ? [descriptor] : next ? [next] : [],
+    isPressed(descriptor) ? (next ? [next] : []) : [descriptor],
   );
 }

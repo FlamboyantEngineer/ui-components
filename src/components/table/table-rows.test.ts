@@ -13,7 +13,7 @@ import {
   type TableCellValue,
   type TableColumn,
 } from './table-rows.js';
-import { nextSortDescriptor, sortTableRows } from './table-sort.js';
+import { sortTableRows } from './table-sort.js';
 
 interface Fruit {
   id: string;
@@ -184,17 +184,6 @@ describe('table row helpers', () => {
     // Another array of columns reads the rows again.
     filterTableRows(fruit, { columns: [...searched], filter: { query: 'ban' } });
     expect(getValue).toHaveBeenCalledTimes(fruit.length * 2);
-  });
-
-  it('UIC-TABLE-2.1 cycles ascending, descending, then unsorted', () => {
-    const ascending = { column: 'name', direction: 'ascending' } as const;
-    const descending = { column: 'name', direction: 'descending' } as const;
-    expect(nextSortDescriptor(null, ascending)).toBe(ascending);
-    expect(nextSortDescriptor(ascending, descending)).toBe(descending);
-    expect(nextSortDescriptor(descending, ascending)).toBeNull();
-    expect(nextSortDescriptor({ column: 'weight', direction: 'descending' }, ascending)).toBe(
-      ascending,
-    );
   });
 
   it('UIC-TABLE-5.4 places moved rows before or after the target in a copy', () => {

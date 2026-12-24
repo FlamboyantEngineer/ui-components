@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { SortDescriptor } from '../../core/props.js';
-import { nextSortDescriptor, nextSortDescriptors, toSortDescriptors } from './table-sort.js';
+import { nextSortDescriptors, toSortDescriptors } from './table-sort.js';
 
 /** A table's sort props: one column, or several in priority order. */
 export interface TableSortOptions {
@@ -65,8 +65,9 @@ function useIsMultipleSort({
 }
 
 /**
- * A table's sort: one column cycling through ascending, descending and unsorted, or, with a sort
- * list, several columns where a plain press sorts by one column and Shift adds or cycles a column.
+ * A table's sort, held as a list in either form of the props: one column cycling through ascending,
+ * descending and unsorted, or, with a sort list, several columns where a plain press sorts by one
+ * column and Shift adds or cycles a column.
  * `onChange` runs after every change, so the table can return to its first page. A sort on a
  * column missing from `columnIds` is ignored, and dropped while the table owns it.
  */
@@ -76,15 +77,16 @@ export function useTableSort(
   onChange: () => void,
 ): TableSortState {
   const isMultiple = useIsMultipleSort(options);
-  const [single, setSingle] = useControllableState(
-    options.sortDescriptor,
-    options.defaultSortDescriptor ?? null,
-    options.onSortChange,
+  const { sortDescriptor, sortDescriptors, onSortChange: onSingleChange } = options;
+  const single = useMemo(
+    () => (sortDescriptor === undefined ? undefined : toSortDescriptors(sortDescriptor)),
+    [sortDescriptor],
   );
-  const [multiple, setMultiple] = useControllableState(
-    options.sortDescriptors,
-    options.defaultSortDescriptors ?? [],
-    options.onSortDescriptorsChange,
+  const controlled = isMultiple ? sortDescriptors : single;
+  const [held, setHeld] = useControllableState<readonly SortDescriptor[]>(
+    controlled,
+    options.defaultSortDescriptors ?? toSortDescriptors(options.defaultSortDescriptor),
+    isMultiple ? options.onSortDescriptorsChange : ([first]) => onSingleChange?.(first ?? null),
   );
   // React Aria reports the requested sort without the event, so the press notes Shift first.
   const isAdditive = useRef(false);
@@ -92,25 +94,16 @@ export function useTableSort(
     isAdditive.current = event.shiftKey;
   };
   const descriptors = useMemo(
-    () =>
-      (isMultiple ? multiple : toSortDescriptors(single)).filter((descriptor) =>
-        columnIds.has(String(descriptor.column)),
-      ),
-    [isMultiple, multiple, single, columnIds],
+    () => held.filter((descriptor) => columnIds.has(String(descriptor.column))),
+    [held, columnIds],
   );
-  const isControlled = isMultiple
-    ? options.sortDescriptors !== undefined
-    : options.sortDescriptor !== undefined;
-  const heldCount = isMultiple ? multiple.length : Number(single !== null);
-  useStaleSortRemoval(!isControlled && heldCount !== descriptors.length, () => {
-    if (isMultiple) setMultiple(descriptors);
-    else setSingle(descriptors[0] ?? null);
-  });
+  const isControlled = controlled !== undefined;
+  useStaleSortRemoval(!isControlled && held.length !== descriptors.length, () =>
+    setHeld(descriptors),
+  );
 
-  const onSortChange = (requested: SortDescriptor) => {
-    if (isMultiple)
-      setMultiple(nextSortDescriptors(descriptors, requested.column, isAdditive.current));
-    else setSingle(nextSortDescriptor(descriptors[0] ?? null, requested));
+  const onSortChange = ({ column }: SortDescriptor) => {
+    setHeld(nextSortDescriptors(descriptors, column, isMultiple && isAdditive.current));
     onChange();
   };
 
