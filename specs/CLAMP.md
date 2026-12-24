@@ -1,6 +1,6 @@
 # Clamp
 
-`clamp` limits a number to a range, for sizes, positions and indexes components compute.
+`clamp` limits a number to a range, for sizes, positions and indexes components compute. It is internal: the package does not export it.
 
 ## UIC-CLAMP-1 - Range
 

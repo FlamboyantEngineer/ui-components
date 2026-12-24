@@ -1,7 +1,6 @@
 export type { BandScale, BandScaleOptions } from './band-scale.js';
 export { createBandScale } from './band-scale.js';
 export type { CanvasPoint, CanvasRect, CanvasViewport } from './canvas-viewport.js';
-export { clamp } from './clamp.js';
 export type {
   ClipboardWriter,
   CopyOptions,
@@ -50,13 +49,6 @@ export {
   keyListCodec,
   numberCodec,
 } from './json-codec.js';
-export type {
-  LayeredLayoutEdge,
-  LayeredLayoutNode,
-  LayeredLayoutOptions,
-  LayeredLayoutPosition,
-} from './layered-layout.js';
-export { layoutLayeredGraph } from './layered-layout.js';
 export type { LinearScale, LinearScaleOptions, ScaleInterval, ScaleTick } from './linear-scale.js';
 export { createLinearScale } from './linear-scale.js';
 export type { MergedProps } from './merge-props.js';
@@ -116,8 +108,6 @@ export type {
 } from './scroll-overview.js';
 export type { SlotRef, SlotRegistry } from './slot-registry.js';
 export { createSlotRegistry } from './slot-registry.js';
-export type { KeyedValue } from './stable-keys.js';
-export { assignOccurrenceKeys, toOccurrenceKey } from './stable-keys.js';
 export { drawSvgImage, type SvgImageOptions } from './svg-image.js';
 export type { MergeChunk, MergeChunkKind } from './three-way-merge.js';
 export { mergeThreeWay } from './three-way-merge.js';

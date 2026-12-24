@@ -1,6 +1,6 @@
 # State Machine View
 
-`StateMachineGraph` renders a graph on a [Diagram Canvas](DIAGRAM-CANVAS.md): its states as nodes laid out automatically in layers from the initial state, its transitions as labelled edges, a marker on the initial state, final states marked, and the current state highlighted. It is read only by default; in edit mode the reader moves and removes states and adds and removes transitions, and each change reaches the caller as plain data. States and transitions are plain data (`{ id, label, isFinal?, x?, y? }`, `{ id, from, to, label? }`). The layout is `layoutLayeredGraph`, a pure function in the library. Hosts compose menus and dialogs to change a state and ordered lists to display its history.
+`StateMachineGraph` renders a graph on a [Diagram Canvas](DIAGRAM-CANVAS.md): its states as nodes laid out automatically in layers from the initial state, its transitions as labelled edges, a marker on the initial state, final states marked, and the current state highlighted. It is read only by default; in edit mode the reader moves and removes states and adds and removes transitions, and each change reaches the caller as plain data. States and transitions are plain data (`{ id, label, isFinal?, x?, y? }`, `{ id, from, to, label? }`). The layout is `layoutLayeredGraph`, a pure function internal to the library. Hosts compose menus and dialogs to change a state and ordered lists to display its history.
 
 ## UIC-STATE-MACHINE-VIEW-1 - Diagram
 
