@@ -3,32 +3,59 @@
 // The completion list's options: each item an option the pointer activates and presses without
 // taking focus from the editor, neighbouring items of a group under its heading.
 
-import { type MouseEvent, type PointerEvent, useRef } from 'react';
+import {
+  memo,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefCallback,
+  type RefObject,
+  useMemo,
+  useRef,
+} from 'react';
 import { useHover, usePress } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useChunkWindow } from '../../utils/use-chunk-window.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import type { CompletionListItem, CompletionListProps } from './completion-list.js';
 import { completionListHooks as hooks } from './completion-list-hooks.js';
 import { getCompletionOptionId } from './completion-option-id.js';
 
-function CompletionOption({
-  item,
-  listId,
-  props,
-  documentationId,
-}: {
+interface CompletionOptionProps {
+  /** Watches the option of a list drawn in chunks. */
+  ref: RefCallback<Element> | undefined;
   item: CompletionListItem;
+  isActive: boolean;
   listId: string;
-  props: CompletionListProps;
+  /** The active option's documentation. */
   documentationId: string | undefined;
-}) {
-  const isActive = item.id === props.activeKey;
+  /** Where the option is among all the matches, while not all of them are drawn. */
+  position: number | undefined;
+  size: number | undefined;
+  renderItem: CompletionListProps['renderItem'];
+  /** The list's callbacks as of its latest render, so new ones do not draw every option again. */
+  latest: RefObject<Pick<CompletionListProps, 'onAction' | 'onActiveKeyChange'>>;
+}
+
+/** Skips its render while its own props stay, so moving the active option draws two options. */
+const CompletionOption = memo(function CompletionOption({
+  ref,
+  item,
+  isActive,
+  listId,
+  documentationId,
+  position,
+  size,
+  renderItem,
+  latest,
+}: CompletionOptionProps) {
   const acceptsPointer = useRef(false);
   const { pressProps } = usePress({
     // A press inserts the option without taking focus from the editor.
     preventFocusOnPress: true,
-    onPress: () => props.onAction(item.id),
+    onPress: () => latest.current.onAction(item.id),
   });
   const { hoverProps } = useHover({
     onHoverStart: () => {
@@ -39,7 +66,7 @@ function CompletionOption({
     },
   });
   const activate = () => {
-    if (acceptsPointer.current && !isActive) props.onActiveKeyChange?.(item.id);
+    if (acceptsPointer.current && !isActive) latest.current.onActiveKeyChange?.(item.id);
   };
   return (
     <div
@@ -59,13 +86,16 @@ function CompletionOption({
         if (!('PointerEvent' in globalThis)) activate();
       }}
       {...hooks.slot('option', { focused: isActive, kind: item.kind })}
+      ref={ref}
       id={getCompletionOptionId(listId, item.id)}
       role="option"
       aria-selected={isActive}
-      aria-describedby={isActive ? documentationId : undefined}
+      aria-describedby={documentationId}
+      aria-posinset={position}
+      aria-setsize={size}
     >
-      {props.renderItem ? (
-        props.renderItem(item, { isActive })
+      {renderItem ? (
+        renderItem(item, { isActive })
       ) : (
         <>
           {item.icon ? (
@@ -79,20 +109,51 @@ function CompletionOption({
       )}
     </div>
   );
+});
+
+/** Neighbouring items that share a group, or that have none, from the item at `start`. */
+interface CompletionRun {
+  group: string | undefined;
+  start: number;
+  items: CompletionListItem[];
 }
 
-/** The items in runs of neighbours that share a group; items without one run on their own. */
 function groupRuns(items: readonly CompletionListItem[]) {
-  const runs: { group: string | undefined; items: CompletionListItem[] }[] = [];
-  for (const item of items) {
+  const runs: CompletionRun[] = [];
+  for (const [index, item] of items.entries()) {
     const last = runs.at(-1);
-    if (last && item.group !== undefined && last.group === item.group) last.items.push(item);
-    else runs.push({ group: item.group, items: [item] });
+    if (last && last.group === item.group) last.items.push(item);
+    else runs.push({ group: item.group, start: index, items: [item] });
   }
   return runs;
 }
 
-/** The options of the items, each group of neighbours in a group under its heading. */
+/** The part of a chunk of matches a run holds, away from the view: its labels, a line each. */
+function CompletionWindow({
+  ref,
+  items,
+}: {
+  ref: RefCallback<Element>;
+  items: readonly CompletionListItem[];
+}) {
+  return (
+    <div
+      ref={ref}
+      {...hooks.slot('window')}
+      role="presentation"
+      aria-hidden="true"
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      {items.map((item) => item.label).join('\n')}
+    </div>
+  );
+}
+
+/**
+ * The options of the items, each group of neighbours in a group under its heading. Past 100 they
+ * draw in chunks of 50: a chunk away from the view stands in as its labels, and the chunk of the
+ * active option always draws, so the editor's active descendant is in the page.
+ */
 export function CompletionOptions({
   items,
   listId,
@@ -104,24 +165,54 @@ export function CompletionOptions({
   props: CompletionListProps;
   documentationId: string | undefined;
 }) {
-  return groupRuns(items).flatMap((run, index) => {
-    const options = run.items.map((item) => (
-      <CompletionOption
-        key={toKeyIdentity(item.id)}
-        item={item}
-        listId={listId}
-        props={props}
-        documentationId={documentationId}
-      />
-    ));
-    if (run.group === undefined) return options;
-    const headerId = `${listId}-group-${String(index)}`;
+  const { activeKey, renderItem } = props;
+  const latest = useLatest(props);
+  const runs = useMemo(() => groupRuns(items), [items]);
+  const active = items.findIndex((item) => item.id === activeKey);
+  const chunks = useChunkWindow({ rows: items.length, pinned: active === -1 ? [] : [active] });
+  const isWindowed = chunks.count > 1;
+  const drawOption = (item: CompletionListItem, index: number) => (
+    <CompletionOption
+      key={toKeyIdentity(item.id)}
+      ref={isWindowed ? chunks.watchRow(index) : undefined}
+      item={item}
+      isActive={index === active}
+      listId={listId}
+      documentationId={index === active ? documentationId : undefined}
+      position={isWindowed ? index + 1 : undefined}
+      size={isWindowed ? items.length : undefined}
+      renderItem={renderItem}
+      latest={latest}
+    />
+  );
+  /** The run's options, one flat list, so an option that moves to another chunk stays mounted. */
+  const drawRun = (run: CompletionRun) => {
+    const end = run.start + run.items.length;
+    const drawn: ReactNode[] = [];
+    for (let chunk = chunks.chunkOf(run.start); chunk <= chunks.chunkOf(end - 1); chunk += 1) {
+      const rows = chunks.rows(chunk);
+      const from = Math.max(rows.start, run.start);
+      const shown = items.slice(from, Math.min(rows.end, end));
+      if (chunks.isDrawn(chunk)) {
+        drawn.push(...shown.map((item, at) => drawOption(item, from + at)));
+      } else {
+        const name = `window ${String(from)}`;
+        drawn.push(
+          <CompletionWindow key={name} ref={chunks.watchChunk(chunk, name)} items={shown} />,
+        );
+      }
+    }
+    return drawn;
+  };
+  return runs.flatMap((run) => {
+    if (run.group === undefined) return drawRun(run);
+    const headerId = `${listId}-group-${String(run.start)}`;
     return [
       <div key={headerId} {...hooks.slot('group')} role="group" aria-labelledby={headerId}>
         <div {...hooks.slot('group-header')} id={headerId} role="presentation">
           {run.group}
         </div>
-        {options}
+        {drawRun(run)}
       </div>,
     ];
   });

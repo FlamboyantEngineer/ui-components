@@ -46,6 +46,13 @@ Items next to each other that name the same `group` shall show together in a gro
 Implementation: `src/components/completion-list/completion-options.tsx`, `labs/reference/completion-list.css`
 Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/completion-list.spec.ts`
 
+### UIC-COMPLETION-LIST-1.7 - Many matches
+
+A list of more than 100 items shall draw them in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a view of the listbox's view, and the chunk of the active option, draws its options, each with `aria-setsize` and `aria-posinset` over all the items, and every other chunk stands in as one `ui-completion-list__window` holding its options' labels, a line each, hidden from assistive technology. So the option the editor names in `aria-activedescendant` is always in the page, the arrow keys reach every match, wrapping included, and scrolling brings the others in; groups keep their headings. Where `IntersectionObserver` is missing every chunk draws. A list of 100 or fewer draws each option. An option renders again only when its own item, its active state or `renderItem` changes, so moving the active option renders two options when the caller keeps `renderItem` stable.
+
+Implementation: `src/components/completion-list/completion-options.tsx`, `src/utils/use-chunk-window.ts`, `labs/reference/completion-list.css`
+Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/completion-list.spec.ts`
+
 ## UIC-COMPLETION-LIST-2 - Completions engine
 
 ### UIC-COMPLETION-LIST-2.1 - Matching
@@ -114,6 +121,7 @@ Verification: `src/components/completion-list/text-completions.test.tsx`
 | `ui-completion-list__group`         | slot      |                                            | Options of a group, under its heading.                  |
 | `ui-completion-list__group-header`  | slot      |                                            | A group's heading.                                      |
 | `ui-completion-list__option`        | slot      |                                            | An option.                                              |
+| `ui-completion-list__window`        | slot      |                                            | Options away from the view, as their labels.            |
 | `ui-completion-list__icon`          | slot      |                                            | An option's icon, before its label (also `ui-icon`).    |
 | `ui-completion-list__label`         | slot      |                                            | An option's label.                                      |
 | `ui-completion-list__description`   | slot      |                                            | An option's description.                                |
