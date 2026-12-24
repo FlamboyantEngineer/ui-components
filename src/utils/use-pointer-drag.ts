@@ -87,7 +87,7 @@ function watchDocument(
  * One primary-pointer gesture at a time. Moves and endings from other pointers are ignored;
  * release, cancellation, Escape, lost capture and unmount share the same capture cleanup. A gesture whose
  * release the element never saw (no capture, released outside) ends as abandoned when the document
- * sees the release, when a mouse move arrives with no button pressed, or when a new primary press starts.
+ * sees the release, when a mouse or pen moves with no button pressed, or when a new primary press starts.
  * React bubbles a press in a dialog or popover to the element that rendered it, so a press outside
  * the element's own DOM starts nothing.
  */
@@ -165,8 +165,9 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     onPointerMove: (event: PointerEvent<E>) => {
       const drag = active.current;
       if (drag?.pointerId !== event.pointerId) return;
-      // A mouse keeps its pointer id: a move with no button pressed follows a release unseen.
-      if (event.pointerType === 'mouse' && event.buttons === 0) {
+      // A mouse or pen keeps its pointer id: a move with no button pressed follows a release unseen.
+      const hovers = event.pointerType === 'mouse' || event.pointerType === 'pen';
+      if (hovers && event.buttons === 0) {
         finish(event, true);
         return;
       }
