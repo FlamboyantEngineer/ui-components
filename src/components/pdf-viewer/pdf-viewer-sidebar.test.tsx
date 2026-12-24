@@ -201,6 +201,7 @@ describe('PdfViewer sidebar', () => {
     await user.keyboard('{End}');
     const last = await within(list).findByRole('option', { name: 'Page 250' });
     expect(last).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(last).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByLabelText('Page')).toHaveValue('250');
     expect(shown().length).toBeLessThan(20);
