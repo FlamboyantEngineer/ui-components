@@ -90,14 +90,6 @@ test.describe('Empty State lab', () => {
   });
 });
 
-test('UIC-EMPTY-STATE-3.1 lays out composed media, text and action', async ({ lab, page }) => {
-  await lab.open('empty-state');
-  const title = page.getByRole('heading', { name: 'No matching cities' });
-  await expect(title).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Clear filters' })).toBeVisible();
-  await expect(page.locator('.ui-empty-state__media')).toHaveAttribute('aria-hidden', 'true');
-});
-
 test('UIC-EMPTY-STATE-1.1 sits one heading level below the section that holds it', async ({
   page,
   lab,

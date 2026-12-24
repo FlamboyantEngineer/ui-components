@@ -24,8 +24,7 @@
   line-height: 1.625;
 }
 
-.ui-empty-state:not([data-size='sm']) .ui-empty-state__icon,
-.ui-empty-state__media[data-variant='icon'] {
+.ui-empty-state:not([data-size='sm']) .ui-empty-state__icon {
   box-sizing: border-box;
   width: 32px;
   height: 32px;

@@ -177,6 +177,7 @@ describe('SplitView', () => {
   it('UIC-SPLIT-VIEW-2.2 applies pane bounds and the initial size directly', () => {
     expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveSplitBounds');
     expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveInitialSplitSize');
+    expectTypeOf<typeof splitViewApi>().not.toHaveProperty('resolveResizeKeyboardValue');
     const { container } = render(resizable());
     const first = requireDefined(container.querySelector<HTMLElement>('[data-pane="first"]'));
     expect(first.style.flexBasis).toBe('30%');
