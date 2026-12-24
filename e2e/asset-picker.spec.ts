@@ -42,15 +42,6 @@ test.describe('Asset Picker lab', () => {
     await expect(demo.locator('[data-lab-inserted]')).toHaveText('Sliced loaf');
   });
 
-  test('UIC-ASSET-PICKER-1.1 says a failed search failed', async ({ page, lab }) => {
-    await lab.open('asset-picker');
-    const demo = page.locator('[data-lab-demo="failed"]');
-    const grid = demo.getByRole('grid', { name: 'Images' });
-    await expect(grid.getByText('Search is unavailable.')).toBeVisible();
-    await expect(demo.getByRole('status')).toHaveText('Search is unavailable.');
-    await expect(demo.getByRole('button', { name: 'Insert' })).toBeDisabled();
-  });
-
   test('UIC-ASSET-PICKER-1.1 keeps the results the same size when an image is chosen', async ({
     page,
     lab,

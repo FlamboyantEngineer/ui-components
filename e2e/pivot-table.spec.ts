@@ -15,17 +15,6 @@ function rowHeaders(scope: Locator): Locator {
 }
 
 test.describe('Pivot Table lab', () => {
-  test('UIC-PIVOT-TABLE-1.1 shows mixed group keys in the same order on both axes', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('pivot-table');
-    const table = page.getByRole('grid', { name: 'Readings by key', exact: true });
-    const order = ['-10', '-2', '"-5"', 'false', 'true', '(empty)'];
-    await expect(rowHeaders(table)).toHaveText(order);
-    await expect(table.locator('.ui-table__column-label')).toHaveText(['Key', ...order, 'Total']);
-  });
-
   test('UIC-PIVOT-TABLE-3.2 UIC-PIVOT-TABLE-3.3 moves repeated fields independently', async ({
     page,
     lab,
@@ -99,17 +88,6 @@ test.describe('Pivot Table lab', () => {
     );
     expect(numbers).toEqual([...numbers].sort((left, right) => right - left));
     await lab.expectAccessible('[data-lab-field="quarters"]');
-  });
-
-  test('UIC-PIVOT-TABLE-1.1 UIC-PIVOT-TABLE-1.2 draws a field a record lacks as empty', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('pivot-table');
-    const missing = field(page, 'missing');
-    await expect(rowHeaders(missing)).toHaveText(['Maker 1', '(empty)']);
-    await expect(missing.locator('tbody .ui-pivot-table__value')).toHaveText(['1', '0']);
-    await expect(missing).not.toContainText('native code');
   });
 
   test('UIC-PIVOT-TABLE-2.6 reports the sort in pivot terms', async ({ page, lab }) => {

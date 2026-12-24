@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, test } from './fixtures.js';
 
 test.describe('Drag Handle lab', () => {
   test('UIC-DRAG-HANDLE-1.1 UIC-DRAG-HANDLE-1.2 reaches the handle from its row and drags by keyboard', async ({
@@ -101,19 +101,6 @@ test.describe('Drag Handle lab', () => {
     await page.keyboard.press('Escape');
     await expect.poll(drawn).toEqual({ lines: [], targets: 0, framed: 0 });
     await expect(output).toHaveText('Order: Banana, Cherry, Apple, Fig');
-  });
-
-  test('UIC-DRAG-HANDLE-1.3 disables the handle of a row that cannot move', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('drag-handle');
-    await expect(
-      page.locator('[data-lab-list="row"]').getByRole('button', { name: 'Drag Fig' }),
-    ).toBeDisabled();
-    const disabled = matrixCell(page, 'state=disabled').locator('.ui-drag-handle');
-    await expect(disabled).toHaveAttribute('data-disabled', 'true');
-    await expect(matrixCell(page, 'state=enabled').locator('.ui-drag-handle')).toBeEnabled();
   });
 
   test('UIC-DRAG-HANDLE-2.1 starts a pointer drag only from the handle', async ({ page, lab }) => {

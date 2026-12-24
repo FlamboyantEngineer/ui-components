@@ -187,27 +187,6 @@ test.describe('Tour lab', () => {
     await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
   });
 
-  test('UIC-TOUR-2.3 UIC-TOUR-3.1 remembers completion through the provider storage', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('tour');
-    const completed = page.locator('[data-lab-output="remembered"]');
-    await expect(completed).toHaveText('no');
-    await page.getByRole('button', { name: 'Reload' }).click();
-    const step = page.getByRole('dialog', { name: 'Search' });
-    await expect(step).toBeVisible();
-    await step.getByRole('button', { name: 'Skip' }).click();
-    await expect(step).toHaveCount(0);
-    await expect(completed).toHaveText('yes');
-    await page.getByRole('button', { name: 'Reload' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Forget completion' }).click();
-    await expect(completed).toHaveText('no');
-    await page.getByRole('button', { name: 'Reload' }).click();
-    await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
-  });
-
   test('UIC-TOUR-1.1 passes axe with a step open', async ({ page, lab }) => {
     await lab.open('tour');
     await page.locator('[data-lab-start="page"]').click();

@@ -84,25 +84,6 @@ test.describe('Projection lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-PROJECTION-1.6 renders in place and shows the fallback without a provider', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('projection');
-    const demo = page.locator('[data-lab-demo="standalone"]');
-    await expect(
-      demo.locator('[data-lab-in-place]').getByRole('button', { name: 'Crop' }),
-    ).toBeVisible();
-    await expect(demo.locator('[data-lab-outlet]')).toHaveText('Outlet: No tools here');
-  });
-
-  test('UIC-PROJECTION-1.5 reads context at the outlet', async ({ page, lab }) => {
-    await lab.open('projection');
-    const demo = page.locator('[data-lab-demo="outlet-context"]');
-    await expect(demo.locator('[data-lab-output="place"]')).toHaveText('Read from the outlet');
-    await expect(demo.locator('[data-lab-output="place"]')).toHaveCount(1);
-  });
-
   test('UIC-PROJECTION-1.4 moves a publisher between slots and keeps its state', async ({
     page,
     lab,

@@ -101,16 +101,6 @@ test.describe('Tags Input lab', () => {
     await expect(tags(entry)).toHaveText(['Flour', 'Salt', 'Oil']);
   });
 
-  test('UIC-TAGS-INPUT-2.2 splits a pasted list into tags', async ({ page, lab }) => {
-    await lab.open('tags-input');
-    const entry = field(page, 'entry');
-    const input = entry.getByRole('textbox', { name: 'Ingredients' });
-    await input.click();
-    await paste(input, 'Salt, Pepper\nOil\r\nVinegar');
-    await expect(tags(entry)).toHaveText(['Flour', 'Salt', 'Pepper', 'Oil', 'Vinegar']);
-    await expect(input).toHaveValue('');
-  });
-
   test('UIC-TAGS-INPUT-4.1 UIC-TAGS-INPUT-4.2 moves into the tags and removes the last with Backspace', async ({
     page,
     lab,

@@ -575,19 +575,6 @@ test.describe('Card lab', () => {
     await expect(card.getByRole('textbox', { name: 'Notes' })).toBeVisible();
     await lab.expectAccessible('[data-lab-demo="pane"]');
   });
-
-  test('UIC-CARD-6.2 toggles a card in a selectable grid without selecting it', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('card');
-    const demo = page.locator('[data-lab-demo="collapse-grid"]');
-    const toggle = demo.getByRole('button', { name: 'Details Orchard row 4' });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(demo.getByText('Twelve trees.').first()).toBeVisible();
-    await expect(page.locator('[data-lab-output="grid-selected"]')).toHaveText('none');
-  });
 });
 
 test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', async ({

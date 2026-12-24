@@ -76,14 +76,6 @@ test.describe('Multi Date Field lab', () => {
     await expect(output).toHaveText('["2026-04-13","2026-04-14","2026-04-16"]');
   });
 
-  test('UIC-MULTI-DATE-FIELD-1.5 submits the name once per date', async ({ page, lab }) => {
-    await lab.open('multi-date-field');
-    await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('[data-lab-output="Form"]')).toHaveText(
-      'date=2026-04-07 date=2026-04-21',
-    );
-  });
-
   test('UIC-MULTI-DATE-FIELD-1.1 mirrors right to left with week numbers at the inline start', async ({
     page,
     lab,

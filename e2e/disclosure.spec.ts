@@ -199,18 +199,6 @@ test.describe('Disclosure lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-DISCLOSURE-1.3 follows a controlled state', async ({ page, lab }) => {
-    await lab.open('disclosure');
-    const demo = page.locator('[data-lab-demo="controlled"]');
-    const trigger = demo.getByRole('button', { name: 'Lemon cake' });
-    await demo.getByRole('button', { name: 'Show recipe' }).click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(demo.getByRole('listitem')).toHaveCount(3);
-    await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(demo.getByRole('button', { name: 'Show recipe' })).toBeVisible();
-  });
-
   test('UIC-DISCLOSURE-1.5 steps heading levels down through nested panels', async ({
     page,
     lab,

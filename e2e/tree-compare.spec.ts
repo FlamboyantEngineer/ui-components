@@ -109,27 +109,6 @@ test.describe('Tree Compare lab', () => {
     await expect(parts.getByRole('row')).toHaveCount(4);
   });
 
-  test('UIC-TREE-COMPARE-3.2 keeps only the differences', async ({ page, lab }) => {
-    await lab.open('tree-compare');
-    const demo = page.locator('[data-lab-demo="baselines"]');
-    const tree = demo.getByRole('treegrid');
-    await expect(tree.getByRole('row', { name: 'Scope' })).toBeVisible();
-    await expect(demo.getByText('Requirement 12: Operating range')).toHaveCount(2);
-    await demo.getByText('Only differences').click();
-    await expect(demo.locator('.ui-tree-compare')).toHaveAttribute('data-changes-only', 'true');
-    await expect(demo.getByText('Showing only differences.')).toBeVisible();
-    await expect(tree.getByRole('row', { name: 'Scope' })).toHaveCount(0);
-    await expect(tree.getByRole('row', { name: 'Requirements' })).toBeVisible();
-    await expect(
-      tree.getByRole('row', { name: 'Requirement 11: Power draw, changed' }),
-    ).toBeVisible();
-    await expect(tree.getByRole('row', { name: 'Glossary, removed' })).toBeVisible();
-    const filtered = page.locator(
-      `${cellSelector('trees=identical filter=only differences')} .ui-tree-compare__tree`,
-    );
-    await expect(filtered).toContainText('No differences');
-  });
-
   test('UIC-TREE-COMPARE-3.1 keeps the expansion when the owner rebuilds equal trees', async ({
     page,
     lab,

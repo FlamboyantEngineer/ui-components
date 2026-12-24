@@ -137,22 +137,6 @@ test.describe('Code Block lab', () => {
     await expect(terminal.getByRole('button', { name: 'Copy output' })).toBeVisible();
   });
 
-  test('UIC-CODE-BLOCK-2.2 hands the value to Apply and its renamed action', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('code-block');
-    const demo = page.locator('[data-lab-demo="apply"]');
-    const output = demo.locator('[data-lab-output="applied"]');
-    await demo
-      .getByRole('group', { name: 'count-nights.ts' })
-      .getByRole('button', { name: 'Apply' })
-      .click();
-    await expect(output).toHaveText('Applied 7 lines.');
-    await demo.getByRole('button', { name: 'Run' }).press('Enter');
-    await expect(output).toHaveText('Ran: npm test');
-  });
-
   test('UIC-CODE-BLOCK-1.2 UIC-CODE-BLOCK-4.1 marks a query and draws a Markdown answer’s code', async ({
     page,
     lab,

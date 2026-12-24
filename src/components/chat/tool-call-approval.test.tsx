@@ -11,6 +11,11 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatToolCall } from './chat-tool-call.js';
 
+const offeredDecisions = () =>
+  within(screen.getByRole('group', { name: 'Allow “Delete notes.txt”?' }))
+    .getAllByRole('button')
+    .map((button) => button.textContent);
+
 describe('ChatToolCall approval', () => {
   it('UIC-CHAT-42.1 asks to run the tool with a button for each callback', async () => {
     const user = userEvent.setup();
@@ -47,7 +52,7 @@ describe('ChatToolCall approval', () => {
   });
 
   it('UIC-CHAT-42.1 offers only the decisions the host handles', () => {
-    render(
+    const { rerender } = render(
       <ChatToolCall
         {...toolCallBase}
         status="approval-requested"
@@ -55,12 +60,16 @@ describe('ChatToolCall approval', () => {
         approval={{}}
       />,
     );
-    const group = screen.getByRole('group', { name: 'Allow “Delete notes.txt”?' });
-    expect(
-      within(group)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Approve']);
+    expect(offeredDecisions()).toEqual(['Approve']);
+    rerender(
+      <ChatToolCall
+        {...toolCallBase}
+        status="approval-requested"
+        onDeny={() => {}}
+        onAlwaysAllow={() => {}}
+      />,
+    );
+    expect(offeredDecisions()).toEqual(['Deny', 'Always allow']);
   });
 
   it('UIC-CHAT-42.1 names Always allow without a scope', () => {

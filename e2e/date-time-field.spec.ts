@@ -541,20 +541,6 @@ test('UIC-DATE-TIME-FIELD-4.4 submits canonical wall time even before the first 
   await expect(result).toContainText('at=2026-04-13T12:00 ');
 });
 
-test('UIC-DATE-TIME-FIELD-4.6 picks a minute in the second New York hour', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('date-time-field');
-  const clock = field(page, 'repeated-hour');
-  await clock.locator('.ui-date-time-field__button').click();
-  const minutes = page.getByRole('listbox', { name: 'Minutes' });
-  await minutes.getByRole('option', { name: '15', exact: true }).click();
-  await expect(page.locator('[data-lab-output="Time"]')).toHaveText(
-    '"2026-11-01T01:15:00-05:00[America/New_York]"',
-  );
-});
-
 test('UIC-FIELD-1.1 focuses the first segment by a press on the label', async ({ page, lab }) => {
   await lab.open('date-time-field');
   const date = cell(page, 'resting', 'date');

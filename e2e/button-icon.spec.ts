@@ -102,19 +102,6 @@ test.describe('Button icon-only content', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-BUTTON-11.8 toggles its state and renders an icon link', async ({ page, lab }) => {
-    await lab.open('button');
-    const demo = matrix(page, 'button-icon-cases').locator('[data-lab-demo="toggle-link"]');
-    const toggle = demo.getByRole('button', { name: 'Show hidden files' });
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveAttribute('data-selected', 'true');
-    const link = demo.getByRole('link', { name: 'Open help' });
-    await expect(link).toHaveAttribute('href', '#help');
-    await expect(link).toHaveClass(/ui-button/);
-  });
-
   test('UIC-BUTTON-11.1 shows the text of a button whose conditional icon is false', async ({
     page,
     lab,

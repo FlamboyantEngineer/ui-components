@@ -136,28 +136,6 @@ test.describe('Select Field tree choices lab', () => {
     await expect(area.locator('.ui-select-field__value')).toHaveText('Americas');
   });
 
-  test('UIC-SELECT-FIELD-10.4 UIC-SELECT-FIELD-9.5 loads a branch lazily', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('select-field', { section: 'Tree choices: Lazy branches' });
-    const lazy = field(page, 'lazy');
-    await expect(lazy.locator('.ui-select-field__value')).toHaveAttribute('data-missing', 'true');
-    await expect(lazy.locator('.ui-select-field__value')).toHaveText('vietnam');
-    const dialog = await openPopover(
-      page,
-      lazy.locator('.ui-select-field__trigger'),
-      'Destination',
-    );
-    await dialog
-      .getByRole('row', { name: 'Asia' })
-      .getByRole('button', { name: /Expand/ })
-      .click();
-    await expect(dialog.getByRole('row', { name: 'Vietnam' })).toBeVisible();
-    await expect(lazy.locator('.ui-select-field__value')).toHaveText('Vietnam');
-    await expect(lazy.locator('.ui-select-field__value')).not.toHaveAttribute('data-missing', /.*/);
-  });
-
   test('UIC-SELECT-FIELD-9.2 passes axe in the dark theme with the popover open', async ({
     page,
     lab,

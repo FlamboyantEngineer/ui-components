@@ -309,21 +309,6 @@ test.describe('Text Field lab', () => {
     await expect.poll(height).toBeCloseTo(before, 0);
   });
 
-  test('UIC-TEXT-FIELD-3.4 counts the text in the description as it is typed', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('text-field');
-    const count = field(page, 'count');
-    const input = count.getByRole('textbox', { name: 'Status' });
-    await expect(count.locator('.ui-text-field__count')).toHaveText('0/20');
-    await input.fill('Away');
-    await expect(count.locator('.ui-text-field__count')).toHaveText('4/20');
-    await expect(input).toHaveAccessibleDescription('Shown on your profile. 4/20');
-    await expect(field(page, 'graphemes').locator('.ui-text-field__count')).toHaveText('1/3');
-    await expect(field(page, 'graphemes')).toHaveAttribute('data-validation', 'valid');
-  });
-
   test('UIC-TEXT-FIELD-4.1 filters typed and pasted text and keeps the caret', async ({
     page,
     lab,

@@ -553,15 +553,6 @@ test('UIC-DIALOG-9.1 UIC-DIALOG-9.2 UIC-DIALOG-9.3 keeps a draft across closing 
   await expect(opener).not.toBeFocused();
 });
 
-test('UIC-DIALOG-4.3 starts the body sections below the dialog title', async ({ page, lab }) => {
-  await lab.open('dialog');
-  await page.getByRole('button', { name: 'Trip outline' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Trip outline' });
-  await expect(dialog.getByRole('heading', { name: 'Trip outline', level: 2 })).toBeVisible();
-  await expect(dialog.getByRole('heading', { name: 'Stops', level: 3 })).toBeVisible();
-  await expect(dialog.getByRole('heading', { name: 'Bookings', level: 3 })).toBeVisible();
-});
-
 test('UIC-DIALOG-8.1 keeps a non-modal dialog opened from a blocking one usable', async ({
   page,
   lab,

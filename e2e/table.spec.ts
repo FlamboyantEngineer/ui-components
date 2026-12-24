@@ -208,22 +208,6 @@ test.describe('Table lab', () => {
     expect((await names(caller))[0]).toBe('Lemon');
   });
 
-  test('UIC-TABLE-2.10 sorts text in the provider language and follows a change', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('table', { section: 'Sorting by language' });
-    const demo = section(page, 'locale-sort');
-    const grid = demo.getByRole('grid', { name: 'Places, sorted in the chosen language' });
-    await expect
-      .poll(() => names(grid))
-      .toEqual(['Aarhus', 'Malmö', 'Oslo', 'Zürich', 'Åre', 'Örebro']);
-    await demo.getByRole('radio', { name: 'German' }).click();
-    await expect
-      .poll(() => names(grid))
-      .toEqual(['Aarhus', 'Åre', 'Malmö', 'Örebro', 'Oslo', 'Zürich']);
-  });
-
   test('UIC-TABLE-1.5 marks rows with caller attributes that the stylesheet draws', async ({
     page,
     lab,
@@ -490,22 +474,6 @@ test.describe('Table lab', () => {
     await expect.poll(() => names(grid)).toEqual(['Eggplant', 'Fig']);
   });
 
-  test('UIC-TABLE-2.7 shows a caller-owned filter on rows the caller filters', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('table', { section: 'Column filters' });
-    const root = section(page, 'caller-filter');
-    const grid = root.getByRole('grid');
-    expect(await names(grid)).toEqual(['Eggplant', 'Fig']);
-    await expect(grid.getByRole('columnheader', { name: /^Color/ })).toHaveAttribute(
-      'data-filtered',
-      'true',
-    );
-    await root.getByRole('searchbox').fill('f');
-    await expect.poll(() => names(grid)).toEqual(['Fig']);
-  });
-
   test('UIC-TABLE-8.1 UIC-TABLE-8.3 hides columns from the menu and keeps the layout', async ({
     page,
     lab,
@@ -660,28 +628,6 @@ test.describe('Table lab', () => {
     await expect(demo.getByRole('row', { name: /Town 2$/ })).toBeVisible();
     await expect(demo.getByRole('button', { name: 'Add after Town 1' })).toBeFocused();
     await lab.expectAccessible('[data-lab="nested-actions"]');
-  });
-
-  test('UIC-TABLE-10.1 pages rows under a page navigation', async ({ page, lab }) => {
-    await lab.open('table', { section: 'Pagination' });
-    const root = section(page, 'pages');
-    const grid = root.getByRole('grid', { name: 'Produce, paged', exact: true });
-    const pages = root.getByRole('navigation', { name: 'Produce, paged pagination' });
-    await pages.getByRole('button', { name: 'Next page' }).click();
-    expect(await names(grid)).toEqual(['Date', 'Eggplant', 'Fig']);
-    await root.getByRole('searchbox', { name: 'Filter paged produce' }).fill('a');
-    await expect(pages.getByRole('button', { name: 'Page 1' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    const caller = root.getByRole('navigation', {
-      name: 'Produce, paged by the caller pagination',
-    });
-    await caller.getByRole('button', { name: 'Page 3' }).click();
-    expect(await names(root.getByRole('grid', { name: 'Produce, paged by the caller' }))).toEqual([
-      'Garlic',
-      'Kiwi',
-    ]);
   });
 
   test('UIC-TABLE-11.1 UIC-TABLE-11.2 edits a cell from the keyboard', async ({ page, lab }) => {

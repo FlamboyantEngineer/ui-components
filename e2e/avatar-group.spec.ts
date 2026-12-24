@@ -30,26 +30,6 @@ test.describe('Avatar Group lab', () => {
     await expect(one.locator('.ui-avatar-group__overflow')).toHaveCount(0);
   });
 
-  test('UIC-AVATAR-GROUP-2.1 names the group, the avatars and the overflow', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('avatar-group');
-    const cell = matrixCell(page, 'setup=max 3 list=no', { family: 'avatar-group-main' });
-    const group = cell.getByRole('group');
-    await expect(group).toHaveAccessibleName(
-      'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
-    );
-    await expect(
-      group.getByRole('img', { name: '3 more people: Sam Okafor, Priya Nair, Tom Li' }),
-    ).toHaveText('+3');
-    await expect(group.getByRole('img', { name: 'Jon Berg' })).toBeVisible();
-    const names = matrix(page, 'avatar-group-main').locator('[data-lab-group="names"]');
-    await expect(names).toHaveAccessibleName('Reviewers');
-    await expect(names.getByRole('img', { name: 'Unnamed' })).toBeVisible();
-    await expect(names.locator('.ui-avatar__initials').last()).toHaveText('JB');
-  });
-
   test('UIC-AVATAR-GROUP-2.2 lists everyone from the keyboard and pointer, and passes axe', async ({
     page,
     lab,

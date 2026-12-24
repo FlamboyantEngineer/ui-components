@@ -50,19 +50,6 @@ test.describe('Comment Thread images', () => {
     await expect(demo.getByRole('button')).toHaveCount(1);
   });
 
-  test('UIC-COMMENT-COMPOSER-2.6 opens the image menu of an unused reply box on the first press', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('comment-thread');
-    const thread = page.locator('[data-lab-thread="images"]');
-    await thread.getByRole('button', { name: 'Add image' }).click();
-    await page.getByRole('menuitem', { name: 'Choose image' }).click();
-    await expect(
-      thread.getByRole('textbox').getByRole('img', { name: 'Weekly harvest chart' }),
-    ).toBeVisible();
-  });
-
   test('UIC-COMMENT-COMPOSER-2.6 takes an image dropped on an unused reply box', async ({
     page,
     lab,

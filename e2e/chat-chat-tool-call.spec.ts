@@ -188,23 +188,6 @@ test.describe('Chat Tool Call lab', () => {
       '{\n  "offset": -0,\n  "total": 1e2,\n  "note": "first",\n  "note": "second"\n}',
     );
   });
-  test('UIC-CHAT-42.1 offers only the decisions the host handles', async ({ page, lab }) => {
-    await lab.open('chat-tool-call');
-    const buttonsOf = (options: string, scope: string) =>
-      card(page, `options=${options} scope=${scope}`).locator('.ui-chat-tool-call__action');
-    await expect(buttonsOf('approve', 'none')).toHaveText(['Approve']);
-    await expect(buttonsOf('deny always', 'none')).toHaveText(['Deny', 'Always allow']);
-    await expect(buttonsOf('approve deny always', 'this conversation')).toHaveText([
-      'Approve',
-      'Deny',
-      'Always allow in this conversation',
-    ]);
-    await expect(
-      card(page, 'options=approve scope=none').getByRole('group', {
-        name: 'Allow “Send the shopping list to Ana”?',
-      }),
-    ).toBeVisible();
-  });
   test('UIC-CHAT-42.3 UIC-CHAT-42.4 approves with Ctrl+Enter and keeps the decision', async ({
     page,
     lab,

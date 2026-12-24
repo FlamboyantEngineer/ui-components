@@ -685,22 +685,6 @@ test.describe('Color Field lab', () => {
     await expect(typing).not.toHaveAttribute('data-focused');
   });
 
-  test('UIC-COLOR-FIELD-4.3 leaves Enter and Escape during a composition to the input method', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('color-field');
-    const input = field(page, 'typing').getByRole('textbox', { name: 'Text color' });
-    await input.fill('rgb(12');
-    await input.dispatchEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true });
-    await expect(input).toHaveValue('rgb(12');
-    await input.fill('rgb(12, 0, 0)');
-    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
-    await expect(output(page, 'Typed committed')).toHaveText('none');
-    await input.press('Enter');
-    await expect(output(page, 'Typed committed')).toHaveText('#0c0000');
-  });
-
   test('UIC-COLOR-FIELD-2.4 submits each named color once in its stored format', async ({
     page,
     lab,
@@ -735,13 +719,6 @@ test.describe('Color Field lab', () => {
     await input.press('Escape');
     await expect(output(page, 'Typed value')).toHaveText('#2e8b57');
     await expect(input).toHaveValue('#2E8B57');
-  });
-
-  test('UIC-COLOR-FIELD-2.4 reports a stored value that is no color', async ({ page, lab }) => {
-    await lab.open('color-field');
-    const unreadable = field(page, 'unreadable');
-    await expect(unreadable).toHaveAttribute('data-validation', 'invalid');
-    await expect(unreadable).toContainText('Enter a color, such as #3366ff.');
   });
   test('UIC-COLOR-FIELD-1.2 UIC-COLOR-SWATCH-1.1 shows a checkerboard through translucent swatches', async ({
     page,

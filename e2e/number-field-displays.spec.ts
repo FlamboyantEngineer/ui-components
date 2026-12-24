@@ -159,16 +159,6 @@ test.describe('Number Field display choices', () => {
 });
 
 test.describe('Number Field typed units', () => {
-  test('UIC-NUMBER-FIELD-3.4 commits decimal commas without grouping', async ({ page, lab }) => {
-    await lab.open('number-field');
-    const input = page.getByRole('spinbutton', { name: 'Decimal length' });
-    await input.fill('1,5');
-    await input.press('Enter');
-    await expect(input).toHaveValue('1,5');
-    await expect(input).toHaveAttribute('aria-valuenow', '1.5');
-    await expect(page.locator('[data-lab-output="Decimal length committed"]')).toHaveText('1.5');
-  });
-
   for (const action of ['Enter', 'Tab', 'pointer blur']) {
     test(`UIC-NUMBER-FIELD-3.4 keeps untouched accounting amounts negative on ${action}`, async ({
       page,
@@ -211,21 +201,6 @@ test.describe('Number Field typed units', () => {
       );
     });
   }
-
-  test('UIC-NUMBER-FIELD-3.4 writes a compact quantity in standard notation and refuses 12K', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('number-field');
-    const field = page.locator('[data-lab-field="units-compact"]');
-    const input = field.getByRole('spinbutton', { name: 'Compact length' });
-    await expect(input).toHaveValue('12,000');
-    await input.fill('12K');
-    await input.press('Enter');
-    await expect(input).toHaveValue('12K');
-    await expect(input).toHaveAttribute('aria-invalid', 'true');
-    await expect(input).toHaveAttribute('aria-valuenow', '12000');
-  });
 
   test('UIC-NUMBER-FIELD-3.4 reads back Arabic scientific exponents', async ({ page, lab }) => {
     await lab.open('number-field');

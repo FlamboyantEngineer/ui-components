@@ -113,6 +113,19 @@ describe('Table pagination', { timeout: 15_000 }, () => {
     );
   });
 
+  it('UIC-TABLE-10.1 goes back to the first page when the reader filters', async () => {
+    const user = userEvent.setup();
+    renderItems({ pagination: { pageSize: 3 }, isFilterable: true });
+    await user.click(within(pages()).getByRole('button', { name: 'Page 3' }));
+    expect(names()).toEqual(['Item 7']);
+    await user.type(screen.getByRole('searchbox'), 'item');
+    expect(names()).toEqual(['Item 1', 'Item 2', 'Item 3']);
+    expect(within(pages()).getByRole('button', { name: 'Page 1' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
   it('UIC-TABLE-10.2 shows rows paged by the caller as given, counting pages from rowCount', () => {
     renderItems({ rows: items.slice(0, 2), pagination: { pageSize: 2, page: 2, rowCount: 41 } });
     expect(names()).toEqual(['Item 1', 'Item 2']);

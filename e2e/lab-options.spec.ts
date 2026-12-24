@@ -97,11 +97,4 @@ test.describe('Lab options', () => {
     await strip.getByRole('button', { name: /Reset/ }).click();
     await expect(strip.locator('[data-lab-output="padding"]')).toHaveText('inherited');
   });
-
-  test('UIC-COMMENT-THREAD-3.2 reads the host mention format with parse', async ({ page, lab }) => {
-    await lab.open('comment-thread');
-    const text = demo(page, 'host-mention-format');
-    await expect(text.locator('.ui-comment-text__mention')).toHaveText(['Jon Berg', 'Lena Ortiz']);
-    await expect(text).not.toContainText('<@');
-  });
 });

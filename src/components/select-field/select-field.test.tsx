@@ -247,13 +247,17 @@ describe('SelectField field', () => {
 
   it('UIC-SELECT-FIELD-1.4 clears and sets the default from the field menu', async () => {
     const user = userEvent.setup();
-    render(
+    const { container } = render(
       <FieldMenus menu={['clear', 'set-default']}>
         <SelectField label="Fruit" options={fruit} defaultValue="pear" />
       </FieldMenus>,
     );
     await chooseFieldMenuItem(user, trigger('Pear Fruit'), 'Clear');
     expect(trigger('Select an option Fruit')).toBeInTheDocument();
+    expect(container.querySelector('.ui-select-field__value')).toHaveAttribute(
+      'data-placeholder',
+      'true',
+    );
     await chooseFieldMenuItem(user, trigger('Select an option Fruit'), 'Set to default');
     expect(trigger('Pear Fruit')).toBeInTheDocument();
   });

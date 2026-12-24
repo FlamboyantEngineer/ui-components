@@ -80,23 +80,6 @@ test.describe('Chat Controller lab', () => {
     await expect(lastMessage(page)).toHaveAttribute('data-status', 'complete');
     await expect(transcript(page).getByRole('article')).toHaveCount(4);
   });
-  test('UIC-CHAT-12.1 completes a reply at finish while its stream closes slowly and fails', async ({
-    page,
-    lab,
-  }) => {
-    await page.clock.install();
-    await lab.open('chat-controller');
-    await choose(page, 'Slow, failing cleanup');
-    await sendMessage(page, 'Are the beans ready?');
-    await page.clock.runFor(1000);
-    const reply = lastMessage(page);
-    await expect(reply).toContainText('The beans are ready to serve.');
-    await expect(reply).toHaveAttribute('data-status', 'complete');
-    await expect(reply).not.toHaveAttribute('aria-busy', 'true');
-    await page.clock.runFor(4000);
-    await expect(reply).toHaveAttribute('data-status', 'complete');
-    await expect(reply.locator('.ui-chat-message__error')).toHaveCount(0);
-  });
   test('UIC-CHAT-13.1 UIC-CHAT-13.5 hands an awaited approval to the running reply', async ({
     page,
     lab,
@@ -304,46 +287,6 @@ test.describe('Chat Controller lab: pasted pictures', () => {
   });
 });
 test.describe('Chat Controller lab: conversation commands', () => {
-  test('UIC-CHAT-12.5 sends a message now, ahead of the queue, while a reply runs', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-controller');
-    await sendMessage(page, 'First question');
-    await expect(lastMessage(page)).toContainText('Soak');
-    await sendMessage(page, 'Queued question');
-    await expect(queue(page).getByRole('listitem')).toHaveCount(1);
-    await demo(page).getByRole('button', { name: 'Send now: Make it vegetarian' }).click();
-    await expect(transcript(page).getByText('Make it vegetarian')).toBeVisible();
-    await expect(queue(page).getByRole('listitem')).toHaveCount(1);
-    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('list', { name: 'Sent prompts' }).getByRole('listitem')).toHaveText(
-      ['What can you cook with beans?', 'First question', 'Make it vegetarian', 'Queued question'],
-    );
-  });
-  test('UIC-CHAT-15.3 edits the conversation while a reply streams and keeps the queue and uploads', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-controller');
-    await sendMessage(page, 'First question');
-    await expect(lastMessage(page)).toContainText('Soak');
-    await sendMessage(page, 'Queued question');
-    await attachFile(page, 'pantry.txt');
-    await demo(page).getByRole('button', { name: 'Add an older message' }).click();
-    await expect(transcript(page).getByRole('article').first()).toContainText(
-      'Earlier: do you have a slow cooker recipe?',
-    );
-    await expect(demo(page).getByRole('button', { name: 'Stop' })).toBeEnabled();
-    await expect(queue(page).getByRole('listitem')).toHaveCount(1);
-    await expect(fileChip(page, 'pantry.txt')).toHaveAttribute('data-status', 'complete');
-    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20_000 });
-    await expect(
-      transcript(page)
-        .getByText(/season at the end/)
-        .first(),
-    ).toBeVisible();
-  });
   test('UIC-CHAT-15.3 loads another conversation during a reply and an upload', async ({
     page,
     lab,

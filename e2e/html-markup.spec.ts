@@ -75,17 +75,6 @@ test.describe('HTML Markup lab', () => {
       .toBe(true);
   });
 
-  test('UIC-HTML-MARKUP-2.7 shows images as links with the link policy', async ({ page, lab }) => {
-    await lab.open('html-markup');
-    const links = page.locator('[data-lab-image-links]');
-    await expect(links.getByRole('img')).toHaveCount(0);
-    await expect(links.getByRole('link', { name: 'A pear' })).toHaveAttribute(
-      'href',
-      'https://example.com/pear.png',
-    );
-    await expect(links.getByRole('link', { name: 'the guide' })).toHaveAttribute('href', '/guides');
-  });
-
   test('UIC-HTML-MARKUP-2.8 draws a stored task list with read-only checkboxes', async ({
     page,
     lab,

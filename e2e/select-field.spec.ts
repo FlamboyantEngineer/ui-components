@@ -485,23 +485,6 @@ test.describe('Select Field lab', () => {
     await expect(page.getByRole('searchbox')).toHaveValue('');
   });
 
-  test('UIC-SELECT-FIELD-1.4 clears and sets the default from the field menu', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('select-field', { section: 'Field menu' });
-    const area = page.locator('[data-lab-section="Field menu"]');
-    await area.locator('.ui-field__label', { hasText: 'Fruit' }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Clear' }).click();
-    await expect(area.locator('.ui-select-field__value')).toHaveAttribute(
-      'data-placeholder',
-      'true',
-    );
-    await area.locator('.ui-field__label', { hasText: 'Fruit' }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Set to default' }).click();
-    await expect(area.getByRole('button', { name: 'Pear Fruit' })).toBeVisible();
-  });
-
   test('UIC-SELECT-FIELD-7.1 lists grouped options under headings and filters them', async ({
     page,
     lab,

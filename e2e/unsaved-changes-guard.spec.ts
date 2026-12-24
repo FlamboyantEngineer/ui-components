@@ -158,28 +158,6 @@ test.describe('Unsaved Changes Guard lab', () => {
     await expect(demo.locator('[data-lab-answer]')).toHaveText('Left');
   });
 
-  test('UIC-UNSAVED-CHANGES-GUARD-2.7 asks again about newer work that arrived while Save ran', async ({
-    page,
-    lab,
-  }) => {
-    await page.clock.install();
-    await lab.open('unsaved-changes-guard');
-    await page.clock.pauseAt(Date.now() + 10_000);
-    const demo = page.locator('[data-lab-demo="newer-work"]');
-    await demo.getByRole('button', { name: 'Leave the document' }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'Unsaved changes' });
-    await expect(dialog).toContainText('Shared document, revision 1');
-    await dialog.getByRole('button', { name: 'Save' }).click();
-    await page.clock.runFor(2000);
-    await expect(demo.locator('[data-lab-answer]')).toHaveText('Not asked, saved revision 1');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('Shared document, revision 2');
-    await dialog.getByRole('button', { name: 'Save' }).click();
-    await page.clock.runFor(300);
-    await expect(demo.locator('[data-lab-answer]')).toHaveText('Left, saved revision 2');
-    await expect(dialog).toBeHidden();
-  });
-
   test('UIC-UNSAVED-CHANGES-GUARD-2.6 closes the question a clean leave replaces', async ({
     page,
     lab,

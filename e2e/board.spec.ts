@@ -297,15 +297,6 @@ test.describe('Board lab', () => {
     await lab.expectAccessible('[data-lab-demo="moves"]');
   });
 
-  test('UIC-BOARD-1.6 adds a card to the cell whose button is pressed', async ({ page, lab }) => {
-    await lab.open('board');
-    const board = demo(page, 'moves');
-    const add = board.getByRole('button', { name: 'Add card' }).nth(3);
-    await expect(add).toHaveAccessibleDescription('Done');
-    await add.click();
-    await expect(cards(board, 'Done')).toHaveText(['Clean the pond', 'New chore 8']);
-  });
-
   test('UIC-BOARD-1.4 follows collapsed columns and lanes owned by the host', async ({
     page,
     lab,

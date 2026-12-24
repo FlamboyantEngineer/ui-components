@@ -686,7 +686,9 @@ describe('SelectTreeField', () => {
     await user.click(trigger('Place nepal'));
     await user.click(within(row('Asia')).getByRole('button'));
     await waitFor(() => expect(row('Nepal')).toBeInTheDocument());
-    expect(container.querySelector('.ui-select-field__value')).toHaveTextContent('Nepal');
+    const value = container.querySelector('.ui-select-field__value');
+    expect(value).toHaveTextContent('Nepal');
+    expect(value).not.toHaveAttribute('data-missing');
   });
 
   it('UIC-SELECT-FIELD-9.3 lets a node whose id is empty text satisfy a required field', async () => {
