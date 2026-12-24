@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilterGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -9,127 +9,88 @@ import {
   CheckboxFieldContext,
   DialogTrigger,
   Provider,
-  useLocale,
 } from '../../primitives/index.js';
+import { containsFocus } from '../../utils/focus-target.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
-import { walkTree } from '../../utils/walk-tree.js';
+import { listTabbables } from '../../utils/tabbable.js';
 import { Button } from '../button/button.js';
-import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
-import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { Dialog } from '../dialog/dialog.js';
-import { NumberField } from '../number-field/number-field.js';
-import { TextField } from '../text-field/text-field.js';
-import {
-  isDateRange,
-  isNumberRange,
-  listFilterOptions,
-  type TableColumnFilterValue,
-} from './table-filters.js';
+import { EmptyState } from '../empty-state/empty-state.js';
+import { InlineError } from '../inline-error/inline-error.js';
+import type { TableColumnFilterProps, TableFilterField } from './table-filter-field.js';
 import { tableHooks as hooks } from './table-hooks.js';
-import type { TableColumn, TableRow } from './table-rows.js';
-import type { TableChildRows } from './table-tree.js';
+import type { TableRow } from './table-rows.js';
 
-/** One column's filter: its value, where to report a new one, and the rows that list options. */
-interface TableColumnFilterProps<T extends TableRow> {
-  column: TableColumn<T>;
-  /** The column's accessible name. */
-  label: string;
-  value: TableColumnFilterValue | undefined;
-  /** Reports the new value, or null to clear the filter. */
-  onChange: (value: TableColumnFilterValue | null) => void;
-  /** Every row given to the table, from which a `set` filter lists its values. */
-  rows: readonly T[];
-  /** The nested rows under a row, whose values a `set` filter lists too. */
-  getChildRows?: TableChildRows<T>;
+type FilterField = typeof TableFilterField;
+
+/** The filter fields once their code has loaded, so that every later dialog holds its field at once. */
+let loadedField: FilterField | null = null;
+
+/** Loads the fields, code only an opened filter needs; a failed load is tried again at the next call. */
+async function loadField(): Promise<FilterField> {
+  const module = await import('./table-filter-field.js');
+  loadedField = module.TableFilterField;
+  return loadedField;
 }
 
-/** Whether a filter value is the ticked values of a `set` filter. */
-function isTextList(value: TableColumnFilterValue | undefined): value is readonly string[] {
-  return Array.isArray(value);
+/** Loads the fields once the pointer enters or focus reaches the filter button, ahead of its press. */
+function useLoadOnIntent(buttonRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const button = buttonRef.current;
+    if (!button || loadedField) return undefined;
+    // The dialog tries a failed load again and shows its failure.
+    const prepare = () => void loadField().catch(() => {});
+    button.addEventListener('pointerenter', prepare, { once: true });
+    button.addEventListener('focus', prepare, { once: true });
+    return () => {
+      button.removeEventListener('pointerenter', prepare);
+      button.removeEventListener('focus', prepare);
+    };
+  }, [buttonRef]);
 }
 
-/** Two bounds for a `number` filter; either may stay empty. */
-function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnFilterProps<T>) {
+/**
+ * The column's filter field or, until its code has loaded, a loading notice that holds the dialog's
+ * focus and hands it to the field, unless the reader moved it on.
+ */
+function LoadedFilterField<T extends TableRow>({
+  noticeRef,
+  ...props
+}: TableColumnFilterProps<T> & { noticeRef: RefObject<HTMLDivElement | null> }) {
   const strings = useText(commonStrings, contentStrings);
-  const range = isNumberRange(value) ? value : {};
-  const min = range.min ?? null;
-  const max = range.max ?? null;
+  const [Field, setField] = useState<FilterField | null>(() => loadedField);
+  const [hasFailed, setFailed] = useState(false);
+  // Where the field appears, noted while the notice it replaces still holds focus.
+  const handover = useRef<HTMLElement | null>(null);
+  const load = useCallback(async () => {
+    try {
+      const field = await loadField();
+      const notice = noticeRef.current;
+      if (notice && containsFocus(notice)) handover.current = notice.parentElement;
+      setField(() => field);
+    } catch {
+      setFailed(true);
+    }
+  }, [noticeRef]);
+  useEffect(() => {
+    if (!Field) void load();
+  }, [Field, load]);
+  useLayoutEffect(() => {
+    if (!Field || !handover.current) return;
+    const [first] = listTabbables(handover.current);
+    handover.current = null;
+    first?.focus();
+  }, [Field]);
+  if (Field) return <Field {...props} />;
   return (
-    <>
-      <NumberField
-        label={strings.rangeFrom}
-        value={min}
-        tracksChanges={false}
-        onChange={(next) => onChange({ ...range, min: next })}
-      />
-      <NumberField
-        label={strings.rangeTo}
-        value={max}
-        tracksChanges={false}
-        onChange={(next) => onChange({ ...range, max: next })}
-      />
-    </>
+    <div ref={noticeRef} tabIndex={-1}>
+      {hasFailed ? (
+        <InlineError onRetry={load}>{strings.actionFailed}</InlineError>
+      ) : (
+        <EmptyState variant="loading" size="sm" description={strings.loading} />
+      )}
+    </div>
   );
-}
-
-/** The field a column's filter type edits its value with. */
-function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
-  const strings = useText(commonStrings, contentStrings);
-  const { locale } = useLocale();
-  const { column, label, value, onChange } = props;
-  switch (column.filter?.type) {
-    case 'number':
-      return <NumberRangeFields {...props} />;
-    case 'date': {
-      const range = isDateRange(value) ? value : null;
-      return (
-        <DateTimeField
-          mode="date-range"
-          label={label}
-          value={range}
-          tracksChanges={false}
-          onChange={(next) => onChange(next)}
-        />
-      );
-    }
-    case 'set': {
-      const ticked = isTextList(value) ? [...value] : [];
-      const options = listFilterOptions(
-        walkTree(props.rows, props.getChildRows),
-        column,
-        locale,
-      ).map((option) => ({
-        value: option,
-        label: option,
-      }));
-      return (
-        <ChoiceGroup
-          selectionMode="multiple"
-          label={label}
-          value={ticked}
-          tracksChanges={false}
-          onChange={(next) => onChange(next.map(String))}
-        >
-          {options.map((option) => (
-            <Choice key={option.value} value={option.value}>
-              {option.label}
-            </Choice>
-          ))}
-        </ChoiceGroup>
-      );
-    }
-    default: {
-      const text = typeof value === 'string' ? value : '';
-      return (
-        <TextField
-          label={strings.contains}
-          value={text}
-          tracksChanges={false}
-          onChange={onChange}
-        />
-      );
-    }
-  }
 }
 
 /**
@@ -166,6 +127,8 @@ export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterPr
   const strings = useText(commonStrings, contentStrings);
   const title = strings.filterLabel(props.label);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useLoadOnIntent(buttonRef);
   return (
     <DialogTrigger
       onOpenChange={(isOpen) => {
@@ -184,6 +147,7 @@ export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterPr
         title={title}
         placement="bottom start"
         size="sm"
+        initialFocus={noticeRef}
         className={hooks.slotClass('column-filter-dialog')}
         actions={
           <Button variant="ghost" size="sm" onPress={() => props.onChange(null)}>
@@ -198,7 +162,7 @@ export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterPr
             [CheckboxFieldContext, null],
           ]}
         >
-          <TableFilterField {...props} />
+          <LoadedFilterField {...props} noticeRef={noticeRef} />
         </Provider>
       </Dialog>
     </DialogTrigger>

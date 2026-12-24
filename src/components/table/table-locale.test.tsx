@@ -67,10 +67,8 @@ describe('Table locale', { timeout: 15_000 }, () => {
     );
     await user.click(screen.getByRole('button', { name: 'Filter Word' }));
     const dialog = screen.getByRole('dialog', { name: 'Filter Word' });
-    expect(
-      within(dialog)
-        .getAllByRole('checkbox')
-        .map((box) => box.getAttribute('value')),
-    ).toEqual(['ab', 'z', 'äa']);
+    // The first filter opened loads the field's code.
+    const boxes = await within(dialog).findAllByRole('checkbox');
+    expect(boxes.map((box) => box.getAttribute('value'))).toEqual(['ab', 'z', 'äa']);
   });
 });
