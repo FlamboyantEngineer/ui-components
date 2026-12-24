@@ -232,7 +232,7 @@ const publicNamesByIndex = new Map();
 /** Adds to `names` what one module re-exports by name, by the module it takes the names from. */
 function addReexports(names, file, followed) {
   for (const [, , list, source] of readFileSync(file, 'utf8').matchAll(INDEX_REEXPORT)) {
-    if (list === undefined) continue;
+    if (list === undefined || source === undefined) continue;
     const own = names.get(source) ?? new Set();
     const exported =
       list === '*'
