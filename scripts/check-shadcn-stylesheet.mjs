@@ -6,11 +6,9 @@
 // token or one of the bridge's own --ref-shadcn-* values; literal colors stay in the token defaults
 // and the bridge; and no rule styles the lab page.
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { referenceDir, SHADCN_PARTS, shadcnDir } from './lib/labs.mjs';
+import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
 
 /** The tokens a shadcn/ui theme defines, which the parts read and the token defaults set. */
 const SHADCN_TOKENS = new Set([
@@ -58,9 +56,6 @@ const SHADCN_TOKENS = new Set([
   ].map((name) => `--${name}`),
 ]);
 
-const colorLiteral =
-  /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink)\b/i;
-
 const withoutComments = (css) =>
   css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) => comment.replaceAll(/[^\n]/g, ' '));
 const lineOf = (css, index) => css.slice(0, index).split('\n').length;
@@ -68,12 +63,12 @@ const lineOf = (css, index) => css.slice(0, index).split('\n').length;
 const hooksOf = (text) => text.match(/\.ui-[\w-]+/g) ?? [];
 
 /**
- * Each selector of the style rules in `css`, nested ones too, with its offset and its hooks. A
+ * Each selector of the style rules in `tree`, nested ones too, with its offset and its hooks. A
  * nested selector that names no hook (`&:hover`) selects those of the rule around it.
  */
-function* selectorsOf(css) {
+function* selectorsOf(tree) {
   const rules = [];
-  postcss.parse(css).walkRules((rule) => {
+  tree.walkRules((rule) => {
     const { parent } = rule;
     const isKeyframe = parent && 'name' in parent && /keyframes$/i.test(String(parent.name));
     if (!isKeyframe) rules.push(rule);
@@ -101,19 +96,14 @@ function* selectorsOf(css) {
 function shadcnPartProblems(dir, reference) {
   const problems = [];
   const referenceParts = new Map(
-    readdirSync(reference)
-      .filter((file) => file.endsWith('.css'))
-      .map((file) => [file, withoutComments(readFileSync(join(reference, file), 'utf8'))]),
+    readStylesheets(reference).map(({ file, css }) => [file, withoutComments(css)]),
   );
   const referenceCss = [...referenceParts.values()].join('\n');
   const hooks = new Set(referenceCss.match(/\.ui-[\w-]+/g));
   const referenceTokens = new Set(referenceCss.match(/--ref-[\w-]+/g));
   const shared = new Set(Object.values(SHADCN_PARTS).map((name) => `${name}.css`));
 
-  const parts = readdirSync(dir)
-    .filter((file) => file.endsWith('.css'))
-    .sort()
-    .map((file) => ({ file, css: withoutComments(readFileSync(join(dir, file), 'utf8')) }));
+  const parts = readStylesheets(dir).map((part) => ({ ...part, css: withoutComments(part.css) }));
   const own = new Set();
   for (const { file, css } of parts) {
     for (const match of css.matchAll(/(--ref-shadcn-[\w-]+)\s*:/g)) {
@@ -126,7 +116,7 @@ function shadcnPartProblems(dir, reference) {
     }
   }
   const used = new Set();
-  for (const { file, css } of parts) {
+  for (const { file, css, tree } of parts) {
     const at = (index) => `labs/shadcn/${file}:${lineOf(css, index)}`;
     const component = !shared.has(file);
     const namesake = referenceParts.get(file);
@@ -140,7 +130,7 @@ function shadcnPartProblems(dir, reference) {
     }
     if (component && namesake !== undefined) {
       const drawn = new Set(namesake.match(/\.ui-[\w-]+/g));
-      for (const { selector, index, hooks: selected } of selectorsOf(css)) {
+      for (const { selector, index, hooks: selected } of selectorsOf(tree)) {
         if (!selected.some((hook) => drawn.has(hook))) {
           problems.push(`${at(index)}: ${selector} selects no hook reference/${file} draws`);
         }
