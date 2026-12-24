@@ -57,7 +57,9 @@ test.describe('Badge lab', () => {
     await expect(status).toHaveAttribute('data-pending', 'true');
     await expect(dot).toHaveCSS('animation-name', 'ref-badge-pulse');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(dot).toHaveCSS('animation-name', 'none');
+    // The base part stops every animation by its duration, so the dot keeps its full opacity.
+    await expect(dot).toHaveCSS('animation-duration', '0s');
+    await expect(dot).toHaveCSS('opacity', '1');
   });
 
   test('UIC-BADGE-2.3 names and colors each presence state', async ({ page, lab }) => {
