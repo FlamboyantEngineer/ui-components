@@ -4,6 +4,7 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { relationLinks } from '../../../test/relation-fixtures.js';
 import { fr } from '../../core/locales/fr.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -26,15 +27,8 @@ const entries = new Map<string, Entry>(
   ].map((item) => [item.id, item]),
 );
 const entryOf = (id: string) => requireDefined(entries.get(id));
-const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
-  ['goal', { downstream: ['need'] }],
-  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
-  ['spec', { upstream: ['need'], downstream: ['test'] }],
-  ['plan', { upstream: ['need'] }],
-  ['test', { upstream: ['spec'] }],
-]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
+  (relationLinks.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
 
 const getTitle = (entry: Entry) => entry.title;
 

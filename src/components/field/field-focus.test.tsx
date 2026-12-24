@@ -2,13 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { fieldOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { Input } from '../../primitives/index.js';
 import { Field, type FieldStateOptions, useFieldState } from './field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 /** A field whose control leaves committing to the field, as the library's text controls do. */
 function LeavingField({ options }: { options: FieldStateOptions<string> }) {
@@ -64,7 +61,7 @@ describe('Field focus', () => {
         showHelpButton
       />,
     );
-    const field = root(container);
+    const field = fieldOf(container);
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     const help = screen.getByRole('button', { name: 'Help for Fruit' });
     await user.click(input);
@@ -86,7 +83,7 @@ describe('Field focus', () => {
         <button type="button">After</button>
       </>,
     );
-    const field = root(container);
+    const field = fieldOf(container);
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     const after = screen.getByRole('button', { name: 'After' });
     await user.click(input);
@@ -123,15 +120,15 @@ describe('Field focus', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'Restore Fruit' })).toHaveFocus();
     expect(onCommit).not.toHaveBeenCalled();
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Help for Fruit' })).toHaveFocus();
     expect(onCommit).not.toHaveBeenCalled();
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('Figs');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
-    expect(root(container)).toHaveAttribute('data-touched', 'true');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).toHaveAttribute('data-touched', 'true');
   });
 
   it('UIC-FIELD-1.11 moves focus to the control when the focused restore button leaves', async () => {
@@ -146,7 +143,7 @@ describe('Field focus', () => {
     act(() => screen.getByRole('button', { name: 'Save' }).click());
     expect(restore).not.toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(root(container)).toHaveAttribute('data-focused', 'true');
-    expect(root(container)).not.toHaveAttribute('data-touched');
+    expect(fieldOf(container)).toHaveAttribute('data-focused', 'true');
+    expect(fieldOf(container)).not.toHaveAttribute('data-touched');
   });
 });

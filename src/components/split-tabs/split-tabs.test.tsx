@@ -4,18 +4,9 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { drag, startDrag } from '../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { twoViews } from '../../../test/split-tabs-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { listSplitTabsGroups, SplitTabs, type SplitTabsNode } from './split-tabs.js';
-
-const twoViews: SplitTabsNode = {
-  type: 'split',
-  id: 'root',
-  orientation: 'horizontal',
-  children: [
-    { type: 'group', id: 'a', tabs: ['north', 'south'], selectedKey: 'south' },
-    { type: 'group', id: 'b', tabs: ['east'] },
-  ],
-};
 
 const title = (key: Key) => String(key)[0]?.toUpperCase() + String(key).slice(1);
 

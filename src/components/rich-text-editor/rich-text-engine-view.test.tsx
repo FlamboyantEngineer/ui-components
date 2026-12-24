@@ -1,10 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
-import { Schema } from 'prosemirror-model';
 import { EditorState, Plugin, PluginKey, TextSelection, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { installEditorDom, noteSchema } from '../../../test/rich-text-fixtures.js';
 import { createRichTextHeadlessEngine, withoutReactKeys } from './headless-engine.js';
 import type { RichTextEngineCommit } from './rich-text-engine.js';
 import {
@@ -16,18 +15,9 @@ import {
 
 installEditorDom();
 
-const schema = new Schema({
-  nodes: {
-    doc: { content: 'block+' },
-    paragraph: { group: 'block', content: 'text*', toDOM: () => ['p', 0] },
-    note: { group: 'block', content: 'text*', toDOM: () => ['aside', 0] },
-    text: {},
-  },
-});
-
 function createState(text: string, plugins: Plugin[] = []) {
-  const paragraph = schema.node('paragraph', null, [schema.text(text)]);
-  return EditorState.create({ doc: schema.node('doc', null, [paragraph]), plugins });
+  const paragraph = noteSchema.node('paragraph', null, [noteSchema.text(text)]);
+  return EditorState.create({ doc: noteSchema.node('doc', null, [paragraph]), plugins });
 }
 
 type Events = Omit<RichTextEngineHostProps, 'state' | 'onStateChange'>;
@@ -138,8 +128,11 @@ describe('RichTextEngineHost', () => {
       key: new PluginKey('watcher'),
       view: () => ({ update: (view) => updates.push(view.state.doc.textContent) }),
     });
-    const note = schema.node('note', null, [schema.text('Mind the step')]);
-    const state = EditorState.create({ doc: schema.node('doc', null, [note]), plugins: [watcher] });
+    const note = noteSchema.node('note', null, [noteSchema.text('Mind the step')]);
+    const state = EditorState.create({
+      doc: noteSchema.node('doc', null, [note]),
+      plugins: [watcher],
+    });
     const { dispatch, unmount } = renderEngine(state, { nodeViews: { note: NoteView } });
     expect(screen.getByLabelText('Note')).toHaveTextContent('Mind the step');
     dispatch(append('!'));

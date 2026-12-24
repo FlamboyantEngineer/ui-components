@@ -1,23 +1,11 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { serializeHtml } from '../../../test/html-tree.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { HtmlMarkup } from './html-markup.js';
-import { type HtmlNode, sanitizeHtml } from './sanitize-html.js';
+import { sanitizeHtml } from './sanitize-html.js';
 
-/** The tree as compact markup, to compare structure at a glance. */
-function serialize(nodes: readonly HtmlNode[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === 'text') return node.text;
-      const attributes = Object.entries(node.attributes)
-        .map(([name, value]) => ` ${name}="${value}"`)
-        .join('');
-      return `<${node.tag}${attributes}>${serialize(node.children)}</${node.tag}>`;
-    })
-    .join('');
-}
-
-const clean = (markup: string) => serialize(sanitizeHtml(markup));
+const clean = (markup: string) => serializeHtml(sanitizeHtml(markup));
 
 /** Server-renders the markup, lets the browser parser read that HTML, then hydrates it. */
 async function hydrate(markup: string) {

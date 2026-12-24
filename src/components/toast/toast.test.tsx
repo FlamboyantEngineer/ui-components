@@ -5,6 +5,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { advance, useFakeClock } from '../../../test/timers.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -18,21 +19,6 @@ const toneGlyphs = { info: 'info', success: 'success', warning: 'warning', dange
 
 const titles = () =>
   [...document.querySelectorAll('.ui-toast__title')].map((node) => node.textContent);
-
-/**
- * Fake timers with a user-event session. Testing Library drains a zero timeout after each user-event
- * call and advances it only under Jest's fake timers, so it is pointed at Vitest's clock here.
- */
-function useFakeClock() {
-  vi.useFakeTimers();
-  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
 
 /** The body of a same-origin iframe, a document with its own element constructors. */
 function requireFrameBody(frame: HTMLIFrameElement): HTMLElement {

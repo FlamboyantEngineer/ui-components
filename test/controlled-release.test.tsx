@@ -17,13 +17,9 @@ import { Section } from '../src/components/section-header/section-header.js';
 import { SegmentedChoice } from '../src/components/segmented-choice/segmented-choice.js';
 import { Tour } from '../src/components/tour/tour.js';
 import { Tree, type TreeProps } from '../src/components/tree/tree.js';
-
-const fruit = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
-const branches = [{ id: 'fruit', label: 'Fruit', children: fruit }];
-const conversations = fruit.map(({ id, label }) => ({ id, title: label }));
+import { appleAndPear } from './option-fixtures.js';
+const branches = [{ id: 'fruit', label: 'Fruit', children: appleAndPear }];
+const conversations = appleAndPear.map(({ id, label }) => ({ id, title: label }));
 
 /** What a reader finds in the page, such as a row's or a button's state. */
 const stateOf = (role: string, name: string, attribute: string) => () =>
@@ -72,7 +68,7 @@ const cases: ReleaseCase[] = [
     draw: (on) => (
       <ListView
         aria-label="Fruit"
-        items={fruit}
+        items={appleAndPear}
         selectionMode="multiple"
         selectedKeys={on ? ['pear'] : undefined}
       >
@@ -87,7 +83,7 @@ const cases: ReleaseCase[] = [
     draw: (on) => (
       <Menu
         aria-label="Fruit"
-        items={fruit}
+        items={appleAndPear}
         selectionMode="single"
         selectedKeys={on ? ['pear'] : undefined}
       />
@@ -140,7 +136,7 @@ const cases: ReleaseCase[] = [
     draw: (on) => (
       <SegmentedChoice
         aria-label="Fruit"
-        options={fruit}
+        options={appleAndPear}
         defaultValue="apple"
         value={on ? 'pear' : undefined}
       />

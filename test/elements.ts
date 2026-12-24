@@ -48,3 +48,13 @@ export function appendElement<K extends keyof HTMLElementTagNameMap>(
   parent.append(element);
   return element;
 }
+
+/** The element a component drew first in `container`; throws when it drew none. */
+export function rootOf(container: HTMLElement): HTMLElement {
+  return htmlElement(container.firstElementChild);
+}
+
+/** The field in `container`, if one is drawn. */
+export function fieldOf(container: HTMLElement) {
+  return container.querySelector<HTMLElement>('.ui-field');
+}

@@ -4,26 +4,12 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { groupedFruit } from '../../../test/option-fixtures.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
-import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextField } from '../text-field/text-field.js';
-import { Combobox, type ComboboxItem } from './combobox.js';
-
-const fruit: ComboboxItem[] = [
-  { id: 'apple', label: 'Apple', description: 'Crisp', icon: PlusGlyph },
-  { id: 'banana', label: 'Banana' },
-  {
-    id: 'citrus',
-    label: 'Citrus',
-    options: [
-      { id: 'lemon', label: 'Lemon' },
-      { id: 'lime', label: 'Lime', isDisabled: true },
-      { id: 'orange', label: 'Orange' },
-    ],
-  },
-];
+import { Combobox } from './combobox.js';
 
 function input() {
   return screen.getByRole('combobox');
@@ -65,7 +51,7 @@ describe('Combobox', () => {
       render(
         <Combobox
           aria-label="Types"
-          defaultItems={fruit}
+          defaultItems={groupedFruit}
           loadItems={loadItems}
           defaultInputValue="a"
           searchDelay={0}
@@ -85,11 +71,13 @@ describe('Combobox', () => {
         <span id="fruit-name">
           <strong>Fresh</strong> fruit
         </span>
-        <Combobox aria-labelledby="fruit-name" defaultItems={fruit} />
+        <Combobox aria-labelledby="fruit-name" defaultItems={groupedFruit} />
       </>,
     );
     expect(input()).toHaveAccessibleName('Fresh fruit');
-    rerender(<Combobox aria-label="Caller name" aria-describedby="note" defaultItems={fruit} />);
+    rerender(
+      <Combobox aria-label="Caller name" aria-describedby="note" defaultItems={groupedFruit} />,
+    );
     expect(input()).toHaveAccessibleName('Caller name');
     expect(input()).toHaveAttribute('aria-describedby', expect.stringContaining('note'));
     expect(container.querySelector('label')).toBeNull();
@@ -97,7 +85,7 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-1.1 draws the field, input and button, and marks an invalid input', () => {
     const { container, rerender } = render(
-      <Combobox aria-label="Fruit" isInvalid defaultItems={fruit} variant="search" />,
+      <Combobox aria-label="Fruit" isInvalid defaultItems={groupedFruit} variant="search" />,
     );
     expect(input()).toHaveAccessibleName('Fruit');
     expect(input()).toHaveAttribute('aria-invalid', 'true');
@@ -113,18 +101,22 @@ describe('Combobox', () => {
     expectHooksMatchSpec(container, 'COMBOBOX', {
       slots: ['field', 'search-icon', 'input', 'button'],
     });
-    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    rerender(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     expect(input()).not.toHaveAttribute('aria-invalid');
     expect(container.querySelector('.ui-combobox__search-icon')).toBeNull();
   });
 
   it('UIC-COMBOBOX-1.2 publishes the variant and size', () => {
-    const { container, rerender } = render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    const { container, rerender } = render(
+      <Combobox aria-label="Fruit" defaultItems={groupedFruit} />,
+    );
     const root = container.querySelector('.ui-combobox');
     expect(root).toHaveAttribute('data-variant', 'default');
     expect(root).toHaveAttribute('data-size', 'md');
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
-      rerender(<Combobox aria-label="Fruit" defaultItems={fruit} variant="search" size={size} />);
+      rerender(
+        <Combobox aria-label="Fruit" defaultItems={groupedFruit} variant="search" size={size} />,
+      );
       expect(root).toHaveAttribute('data-size', size);
       expect(root).toHaveAttribute('data-variant', 'search');
       expectHooksMatchSpec(container, 'COMBOBOX');
@@ -134,7 +126,7 @@ describe('Combobox', () => {
   it('UIC-COMBOBOX-1.3 reflects disabled, read-only, invalid, required and loading states', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(
-      <Combobox aria-label="Fruit" defaultItems={fruit} defaultInputValue="Ap" isDisabled />,
+      <Combobox aria-label="Fruit" defaultItems={groupedFruit} defaultInputValue="Ap" isDisabled />,
     );
     const root = container.querySelector('.ui-combobox');
     expect(root).toHaveAttribute('data-disabled', 'true');
@@ -142,7 +134,7 @@ describe('Combobox', () => {
     expect(container.querySelector('.ui-combobox__clear')).toBeNull();
 
     rerender(
-      <Combobox aria-label="Fruit" defaultItems={fruit} defaultInputValue="Ap" isReadOnly />,
+      <Combobox aria-label="Fruit" defaultItems={groupedFruit} defaultInputValue="Ap" isReadOnly />,
     );
     expect(root).toHaveAttribute('data-readonly', 'true');
     expect(input()).toHaveAttribute('readonly');
@@ -154,7 +146,7 @@ describe('Combobox', () => {
     rerender(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         isInvalid
         isRequired
         loadingState="loading"
@@ -175,7 +167,7 @@ describe('Combobox', () => {
       <UiProvider messages={{ clear: 'Clear fruit' }}>
         <Combobox
           aria-label="Fruit"
-          defaultItems={fruit}
+          defaultItems={groupedFruit}
           defaultValue="banana"
           onChange={onChange}
         />
@@ -195,7 +187,7 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-1.4 keeps focus in the input when the clear button is pressed with the list open', async () => {
     const user = userEvent.setup();
-    const { container } = render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    const { container } = render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     await user.type(input(), 'ba');
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     // The open list hides the rest of the field from assistive technology, so find the hook.
@@ -206,7 +198,7 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-2.3 opens as the user types, on focus or only on request', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
+    const { rerender } = render(<Combobox aria-label="Fruit" defaultItems={groupedFruit} />);
     await user.click(input());
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     await user.keyboard('b');
@@ -216,7 +208,7 @@ describe('Combobox', () => {
     await user.tab();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 
-    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} menuTrigger="manual" />);
+    rerender(<Combobox aria-label="Fruit" defaultItems={groupedFruit} menuTrigger="manual" />);
     await user.clear(input());
     await user.keyboard('b');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -226,7 +218,7 @@ describe('Combobox', () => {
     await user.click(screen.getByRole('button', { name: /Show suggestions/ }));
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
 
-    rerender(<Combobox aria-label="Fruit" defaultItems={fruit} menuTrigger="focus" />);
+    rerender(<Combobox aria-label="Fruit" defaultItems={groupedFruit} menuTrigger="focus" />);
     await user.click(document.body);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     await user.click(input());
@@ -236,7 +228,7 @@ describe('Combobox', () => {
   it('UIC-COMBOBOX-2.5 keeps typed text only when custom values are allowed', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
-      <Combobox aria-label="Fruit" defaultItems={fruit} allowsCustomValue />,
+      <Combobox aria-label="Fruit" defaultItems={groupedFruit} allowsCustomValue />,
     );
     await user.click(input());
     await user.keyboard('Quince');
@@ -244,7 +236,7 @@ describe('Combobox', () => {
     expect(input()).toHaveValue('Quince');
 
     rerender(
-      <Combobox key="strict" aria-label="Fruit" defaultItems={fruit} defaultValue="apple" />,
+      <Combobox key="strict" aria-label="Fruit" defaultItems={groupedFruit} defaultValue="apple" />,
     );
     await user.click(input());
     await user.keyboard('{End}s');
@@ -260,7 +252,7 @@ describe('Combobox', () => {
         <form>
           <Combobox
             aria-label="Fruit"
-            defaultItems={fruit}
+            defaultItems={groupedFruit}
             allowsCustomValue
             name="fruit"
             {...{ [property]: 'Quince' }}
@@ -279,7 +271,7 @@ describe('Combobox', () => {
       <form>
         <Combobox
           aria-label="Fruit"
-          defaultItems={fruit}
+          defaultItems={groupedFruit}
           allowsCustomValue
           value={value}
           inputValue={inputValue}
@@ -336,7 +328,7 @@ describe('Combobox', () => {
     const { container } = render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         className="caller"
         data-owner="probe"
         data-size="xl"
@@ -360,7 +352,7 @@ describe('Combobox', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         listHeader={
           <button type="button" onClick={onPress}>
             Only citrus
@@ -391,7 +383,7 @@ describe('Combobox', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         listHeader={<TextField label="Starts with" size="sm" />}
       />,
     );
@@ -414,7 +406,7 @@ describe('Combobox', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         listHeader={
           <>
             <input aria-label="Filter options" />
@@ -452,7 +444,7 @@ describe('Combobox', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         listHeader={
           <input
             aria-label="Filter options"
@@ -485,7 +477,7 @@ describe('Combobox', () => {
     render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         listHeader={
           <>
             <label>
@@ -513,7 +505,12 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     const { container } = render(
-      <Combobox aria-label="Fruit" defaultItems={fruit} defaultOpen onOpenChange={onOpenChange} />,
+      <Combobox
+        aria-label="Fruit"
+        defaultItems={groupedFruit}
+        defaultOpen
+        onOpenChange={onOpenChange}
+      />,
     );
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     // React Aria hides the button from assistive technology while the list is open.
@@ -528,7 +525,7 @@ describe('Combobox', () => {
     const { rerender } = render(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         isOpen={false}
         onOpenChange={onOpenChange}
       />,
@@ -538,7 +535,12 @@ describe('Combobox', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true, { reason: 'manual' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     rerender(
-      <Combobox aria-label="Fruit" defaultItems={fruit} isOpen onOpenChange={onOpenChange} />,
+      <Combobox
+        aria-label="Fruit"
+        defaultItems={groupedFruit}
+        isOpen
+        onOpenChange={onOpenChange}
+      />,
     );
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     onOpenChange.mockClear();
@@ -548,7 +550,7 @@ describe('Combobox', () => {
     rerender(
       <Combobox
         aria-label="Fruit"
-        defaultItems={fruit}
+        defaultItems={groupedFruit}
         isOpen={false}
         onOpenChange={onOpenChange}
       />,
@@ -558,7 +560,9 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-5.7 hands its input to inputRef and focuses it on mount with autoFocus', () => {
     const inputRef = createRef<HTMLInputElement>();
-    render(<Combobox aria-label="Fruit" defaultItems={fruit} inputRef={inputRef} autoFocus />);
+    render(
+      <Combobox aria-label="Fruit" defaultItems={groupedFruit} inputRef={inputRef} autoFocus />,
+    );
     expect(inputRef.current).toBe(input());
     expect(input()).toHaveFocus();
   });
@@ -571,7 +575,7 @@ describe('Combobox', () => {
         <Combobox
           aria-label="Fruit"
           name="fruit"
-          defaultItems={fruit}
+          defaultItems={groupedFruit}
           defaultValue="apple"
           onChange={onChange}
         />

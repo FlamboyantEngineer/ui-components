@@ -1,25 +1,16 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactElement, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { getNow, renderInLocale } from '../../../test/relative-date-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { RelativeDateField } from './relative-date-field.js';
-
-const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
-
-function renderInLocale(element: ReactElement) {
-  return render(
-    <UiProvider locale="en-US" getNow={getNow}>
-      {element}
-    </UiProvider>,
-  );
-}
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-relative-date-field');

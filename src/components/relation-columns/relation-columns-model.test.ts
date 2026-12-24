@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { relationLinks } from '../../../test/relation-fixtures.js';
 import {
   chooseRelation,
   listRelationTrail,
@@ -9,16 +10,8 @@ import {
 interface Node {
   id: string;
 }
-
-const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
-  ['goal', { downstream: ['need'] }],
-  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
-  ['spec', { upstream: ['need'], downstream: ['test'] }],
-  ['plan', { upstream: ['need'] }],
-  ['test', { upstream: ['spec'] }],
-]);
 const getRelated = (node: Node, direction: RelationDirection) =>
-  (links.get(node.id)?.[direction] ?? []).map((id) => ({ id }));
+  (relationLinks.get(node.id)?.[direction] ?? []).map((id) => ({ id }));
 const ids = (nodes: readonly Node[]) => nodes.map((node) => node.id);
 
 describe('relation columns model', () => {

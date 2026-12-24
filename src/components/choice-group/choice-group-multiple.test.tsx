@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf } from '../../../test/elements.js';
+import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -16,10 +16,6 @@ const toppings: Array<{ value: string; label: string; isDisabled?: boolean }> = 
   { value: 'peppers', label: 'Peppers' },
   { value: 'truffle', label: 'Truffle', isDisabled: true },
 ];
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function Toppings() {
   const [value, setValue] = useState<Key[]>(['truffle']);
@@ -59,7 +55,7 @@ describe('ChoiceGroup', () => {
         ))}
       </ChoiceGroup>,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-choice-group');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-choice-group');
     const group = screen.getByRole('group', { name: 'Toppings' });
     expect(group).toHaveClass('ui-choice-group__box');
     const boxes = within(group).getAllByRole('checkbox');
@@ -131,13 +127,13 @@ describe('ChoiceGroup', () => {
       </ChoiceGroup>,
     );
     const group = screen.getByRole('group', { name: 'Toppings' });
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     expect(group).toHaveAttribute('data-invalid', 'true');
     expect(group).not.toHaveAttribute('aria-errormessage');
     expect(group).toHaveAccessibleDescription('Pick any. A value is required.');
     expect(screen.getByRole('checkbox', { name: 'Basil' })).toHaveAttribute('aria-invalid', 'true');
     await user.click(screen.getByText('Basil'));
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     expect(group).not.toHaveAttribute('data-invalid');
   });
 
@@ -180,7 +176,7 @@ describe('ChoiceGroup', () => {
       </FieldMenus>,
     );
     await user.click(screen.getByText('Olives'));
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Toppings' }));
     expect(screen.getByRole('checkbox', { name: 'Olives' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Basil' })).toHaveFocus();
@@ -227,7 +223,7 @@ describe('ChoiceGroup', () => {
       </FieldMenus>,
     );
     expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeDisabled();
-    expect(root(container)).toHaveAttribute('data-disabled', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-disabled', 'true');
   });
 
   it('UIC-CHOICE-GROUP-4.6 forwards the class name, data attributes and id to its root', () => {
@@ -246,9 +242,9 @@ describe('ChoiceGroup', () => {
         ))}
       </ChoiceGroup>,
     );
-    expect(root(container)).toHaveClass('ui-choice-group', 'wide');
-    expect(root(container)).toHaveAttribute('id', 'toppings');
-    expect(root(container)).toHaveAttribute('data-test', 'group');
+    expect(fieldOf(container)).toHaveClass('ui-choice-group', 'wide');
+    expect(fieldOf(container)).toHaveAttribute('id', 'toppings');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'group');
     expect(screen.getByRole('group')).toHaveAttribute('id', 'toppings-control');
     expectHooksMatchSpec(container, 'CHOICE-GROUP', { callerAttributes: ['data-test'] });
   });
@@ -277,7 +273,7 @@ describe('ChoiceGroup', () => {
         ))}
       </ChoiceGroup>,
     );
-    expect(root(container)).toHaveAttribute('data-size', 'sm');
+    expect(fieldOf(container)).toHaveAttribute('data-size', 'sm');
     const sizes = [...container.querySelectorAll('.ui-checkbox')].map((box) =>
       box.getAttribute('data-size'),
     );
@@ -377,7 +373,7 @@ it('UIC-CHOICE-GROUP-3.3 UIC-CHOICE-GROUP-4.3 keeps removed choices in the value
   await user.click(screen.getByRole('button', { name: 'Order' }));
   expect(submitted).toEqual([['pear', 'plum']]);
   rerender(order(['fig']));
-  await waitFor(() => expect(root(container)).toHaveAttribute('data-validation', 'invalid'));
+  await waitFor(() => expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid'));
   await user.click(screen.getByRole('button', { name: 'Order' }));
   expect(submitted).toHaveLength(1);
   await user.click(screen.getByRole('checkbox', { name: 'All fruit' }));

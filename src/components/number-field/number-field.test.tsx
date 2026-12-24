@@ -2,17 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { type NumberEntryFieldProps, NumberField } from './number-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function message(container: HTMLElement) {
   return container.querySelector('.ui-field__message')?.textContent;
@@ -64,7 +60,7 @@ describe('NumberField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<NumberField showStepper label="Weight" onChange={onChange} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-number-field');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-number-field');
     const input = screen.getByRole('textbox', { name: 'Weight' });
     expect(input).toHaveValue('');
     await user.type(input, '12');
@@ -97,8 +93,8 @@ describe('NumberField', () => {
           );
           const role = radix === 10 ? 'textbox' : 'spinbutton';
           expect(screen.getByRole(role, { name: 'Count' })).toHaveValue('');
-          expect(root(container)).not.toHaveAttribute('data-filled');
-          expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+          expect(fieldOf(container)).not.toHaveAttribute('data-filled');
+          expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
           const form = elementOf(screen.getByRole('form', { name: 'Order' }), 'HTMLFormElement');
           expect(new FormData(form).getAll('count').filter(Boolean)).toEqual([]);
           unmount();
@@ -106,7 +102,7 @@ describe('NumberField', () => {
       }
     }
     const { container } = render(<NumberField label="Count" value={Infinity} maxValue={10} />);
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it('UIC-NUMBER-FIELD-1.1 submits an empty string for an empty field in every format', async () => {
@@ -179,12 +175,12 @@ describe('NumberField', () => {
     await user.click(input);
     await user.keyboard('{ArrowDown}');
     expect(input).toHaveValue('9');
-    expect(root(container)).toHaveAttribute('data-show-stepper', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-show-stepper', 'true');
     unmount();
 
     const view = render(<NumberField label="Weight" defaultValue={2} step={2} />);
     expect(screen.queryByRole('button', { name: 'Increase Weight' })).not.toBeInTheDocument();
-    expect(root(view.container)).not.toHaveAttribute('data-show-stepper');
+    expect(fieldOf(view.container)).not.toHaveAttribute('data-show-stepper');
     await user.click(screen.getByRole('textbox'));
     await user.keyboard('{ArrowUp}');
     expect(screen.getByRole('textbox')).toHaveValue('4');
@@ -213,8 +209,8 @@ describe('NumberField', () => {
     const { container } = render(
       <NumberField id="weight" label="Weight" className="narrow" data-test="weight" />,
     );
-    expect(root(container)).toHaveClass('ui-number-field', 'narrow');
-    expect(root(container)).toHaveAttribute('data-test', 'weight');
+    expect(fieldOf(container)).toHaveClass('ui-number-field', 'narrow');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'weight');
     expect(screen.getByRole('textbox')).toHaveAttribute('id', 'weight-control');
     expectHooksMatchSpec(container, 'NUMBER-FIELD', { callerAttributes: ['data-test'] });
   });
@@ -289,7 +285,7 @@ describe('NumberField', () => {
     await user.clear(input);
     await user.type(input, '2.5');
     await user.tab();
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it.each([
@@ -300,7 +296,7 @@ describe('NumberField', () => {
     { value: 9_007_199_254_740_990, step: 5 },
   ])('UIC-NUMBER-FIELD-2.2 takes $value as on the step of $step', ({ value, ...rules }) => {
     const { container } = render(<NumberField label="Amount" defaultValue={value} {...rules} />);
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     expect(screen.getByRole('textbox', { name: 'Amount' })).not.toHaveAttribute('aria-invalid');
   });
 
@@ -363,10 +359,10 @@ describe('NumberField', () => {
         }
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     expect(message(container)).toBe('Heavy.');
     rerender(<NumberField label="Weight" defaultValue={90} isPending />);
-    expect(root(container)).toHaveAttribute('data-validation', 'pending');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'pending');
   });
 
   it('UIC-NUMBER-FIELD-2.3 shows dirty state, restores, undoes and redoes', async () => {
@@ -385,7 +381,7 @@ describe('NumberField', () => {
     const input = screen.getByRole('textbox');
     await user.click(screen.getByRole('button', { name: 'Increase Weight' }));
     expect(onCommit).toHaveBeenLastCalledWith(5);
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Weight' }));
     expect(input).toHaveValue('4');
     expect(input).toHaveFocus();
@@ -407,7 +403,7 @@ describe('NumberField', () => {
     expect(input).toHaveValue('');
     await chooseFieldMenuItem(user, input, 'Set to default');
     expect(input).toHaveValue('2');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
   });
 
   it('UIC-NUMBER-FIELD-3.1 draws zero affixes and skips empty ones', () => {

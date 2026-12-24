@@ -2,12 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { appleAndPear } from '../../../test/option-fixtures.js';
 import { SelectField } from './select-field.js';
-
-const options = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
 
 describe.each(['list', 'tree'] as const)('SelectField %s popup', (mode) => {
   it('UIC-SELECT-FIELD-12.1 forwards popup attributes without changing the field or layer', async () => {
@@ -24,9 +20,14 @@ describe.each(['list', 'tree'] as const)('SelectField %s popup', (mode) => {
     const common = { id: 'choice-field', label: 'Choice', popoverProps };
     const { container } = render(
       mode === 'tree' ? (
-        <SelectField {...common} mode="tree" items={options} getTextValue={(item) => item.label} />
+        <SelectField
+          {...common}
+          mode="tree"
+          items={appleAndPear}
+          getTextValue={(item) => item.label}
+        />
       ) : (
-        <SelectField {...common} options={options} />
+        <SelectField {...common} options={appleAndPear} />
       ),
     );
     const trigger = screen.getByRole('button', {

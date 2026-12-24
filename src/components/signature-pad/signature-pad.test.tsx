@@ -3,16 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { drawing } from '../../../test/signature-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { type DrawnSignature, SignaturePad, type SignatureValue } from './signature-pad.js';
-
-const drawing: DrawnSignature = {
-  kind: 'drawn',
-  width: 600,
-  height: 200,
-  paths: ['M10 10 L50 40', 'M60 20 L90 20'],
-};
 
 function root(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLElement>('.ui-field'));

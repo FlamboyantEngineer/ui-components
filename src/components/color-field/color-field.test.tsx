@@ -1,15 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { ColorField } from './color-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function trigger() {
   return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
@@ -20,7 +16,7 @@ const form = () => elementOf(screen.getByRole('form', { name: 'Theme' }), 'HTMLF
 describe('ColorField', () => {
   it('UIC-COLOR-FIELD-1.1 is a field that starts with no color', () => {
     const { container } = render(<ColorField label="Accent" />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-color-field');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-color-field');
     expect(trigger()).toHaveAccessibleName('Accent No color');
     expect(container.querySelector('.ui-color-swatch')).toHaveAttribute('data-empty', 'true');
     expectHooksMatchSpec(container, 'COLOR-FIELD', { slots: ['trigger', 'swatch', 'value'] });
@@ -125,9 +121,9 @@ describe('ColorField', () => {
     const { container } = render(
       <ColorField id="accent" label="Accent" className="compact" data-test="accent" />,
     );
-    expect(root(container)).toHaveClass('ui-color-field', 'compact');
-    expect(root(container)).toHaveAttribute('id', 'accent');
-    expect(root(container)).toHaveAttribute('data-test', 'accent');
+    expect(fieldOf(container)).toHaveClass('ui-color-field', 'compact');
+    expect(fieldOf(container)).toHaveAttribute('id', 'accent');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'accent');
     expectHooksMatchSpec(container, 'COLOR-FIELD', { callerAttributes: ['data-test'] });
   });
 
@@ -232,7 +228,7 @@ describe('ColorField', () => {
     );
     await chooseFieldMenuItem(user, trigger(), 'Set to default');
     expect(trigger()).toHaveAccessibleName('Accent #000000');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Accent' }));
     expect(trigger()).toHaveAccessibleName('Accent #336699');
     await user.keyboard('{Control>}z{/Control}');
@@ -243,7 +239,7 @@ describe('ColorField', () => {
 
   it('UIC-COLOR-FIELD-2.3 shows validation statuses', () => {
     const { container, rerender } = render(<ColorField label="Accent" isRequired />);
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     rerender(
       <ColorField
         label="Accent"
@@ -251,10 +247,10 @@ describe('ColorField', () => {
         validate={() => ({ severity: 'warning', message: 'Low contrast.' })}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     expect(trigger()).toHaveAccessibleDescription('Low contrast.');
     rerender(<ColorField label="Accent" value="#ffff00" isPending />);
-    expect(root(container)).toHaveAttribute('data-validation', 'pending');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'pending');
   });
 
   it('UIC-COLOR-FIELD-2.4 reports a value that is no color as invalid', () => {

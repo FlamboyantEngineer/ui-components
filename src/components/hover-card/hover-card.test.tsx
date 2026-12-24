@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance } from '../../../test/timers.js';
 import { Dialog, Link } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { Tooltip } from '../tooltip/tooltip.js';
@@ -30,12 +31,6 @@ async function hover(user: User, element: Element) {
     { target: document.body, coords: { clientX: 1, clientY: 1 } },
     { target: element },
   ]);
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 function Preview({

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance, useFakeClock } from '../../../test/timers.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { PortalContainerProvider } from '../portal/portal.js';
@@ -11,15 +12,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './index.js';
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
 let user: ReturnType<typeof userEvent.setup>;
-
-/**
- * Fake timers with a user-event session. Testing Library drains a zero timeout after each user-event
- * call and advances it only under Jest's fake timers, so it is pointed at Vitest's clock here.
- */
-function useFakeClock() {
-  vi.useFakeTimers();
-  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-}
 
 /** Moves the mouse across the page and onto `element`, so React Aria sees a pointer before the hover. */
 async function hover(element: Element) {
@@ -36,12 +28,6 @@ async function tabTo(element: HTMLElement) {
     await user.tab();
   }
   expect(element).toHaveFocus();
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 describe('Tooltip', () => {

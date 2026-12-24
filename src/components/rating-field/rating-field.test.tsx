@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ThumbsDownGlyph, ThumbsUpGlyph } from '../../core/glyphs.js';
@@ -10,10 +10,6 @@ import { UiProvider } from '../../core/provider.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { RatingField, type RatingFieldProps } from './rating-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function radio(name: string) {
   return screen.getByRole<HTMLInputElement>('radio', { name });
@@ -40,8 +36,8 @@ describe('RatingField', () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
     const { container } = render(<Quality onChange={onChange} onCommit={onCommit} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-rating-field');
-    expect(root(container)).toHaveAttribute('data-step', 'whole');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-rating-field');
+    expect(fieldOf(container)).toHaveAttribute('data-step', 'whole');
     const group = screen.getByRole('radiogroup', { name: 'Quality' });
     expect(group).toHaveClass('ui-rating-field__group');
     expect(
@@ -66,7 +62,7 @@ describe('RatingField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<Quality maxValue={3} step={0.5} onChange={onChange} />);
-    expect(root(container)).toHaveAttribute('data-step', 'half');
+    expect(fieldOf(container)).toHaveAttribute('data-step', 'half');
     const values = screen.getAllByRole('radio').map((input) => input.getAttribute('value'));
     expect(values).toEqual(['0.5', '1', '1.5', '2', '2.5', '3']);
     expect(radio('1.5 out of 3').closest('label')).toHaveAttribute('data-half', 'true');
@@ -208,9 +204,9 @@ describe('RatingField', () => {
 
   it('UIC-RATING-FIELD-1.6 forwards the class name, data attributes and id to its root', () => {
     const { container } = render(<Quality id="quality" className="wide" data-test="rating" />);
-    expect(root(container)).toHaveClass('ui-rating-field', 'wide');
-    expect(root(container)).toHaveAttribute('id', 'quality');
-    expect(root(container)).toHaveAttribute('data-test', 'rating');
+    expect(fieldOf(container)).toHaveClass('ui-rating-field', 'wide');
+    expect(fieldOf(container)).toHaveAttribute('id', 'quality');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'rating');
     expectHooksMatchSpec(container, 'RATING-FIELD', { callerAttributes: ['data-test'] });
   });
 
@@ -291,7 +287,7 @@ describe('RatingField', () => {
       </FieldMenus>,
     );
     await user.click(radio('5 out of 5'));
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Quality' }));
     expect(radio('3 out of 5')).toBeChecked();
     expect(radio('3 out of 5')).toHaveFocus();
@@ -308,7 +304,7 @@ describe('RatingField', () => {
     expect(group).toHaveAttribute('aria-invalid', 'true');
     expect(group).toHaveAccessibleErrorMessage('A value is required.');
     await user.click(radio('1 out of 5'));
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     expect(group).not.toHaveAttribute('aria-invalid');
   });
 });

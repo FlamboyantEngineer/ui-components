@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem, TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { namesOf } from '../../../test/records.js';
@@ -18,12 +18,8 @@ import { TextMatchProvider } from '../text-match/text-match.js';
 import { Field, type FieldLabelLayout, FieldPreviousValue, useFieldState } from './field.js';
 import { FieldMenus } from './menus/index.js';
 
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
-
 function parts(container: HTMLElement) {
-  return Array.from(root(container)?.children ?? []).map((node) =>
+  return Array.from(fieldOf(container)?.children ?? []).map((node) =>
     node.className.replace(/^.*ui-field__([a-z-]+).*$/, '$1'),
   );
 }
@@ -40,7 +36,7 @@ const sizesOf = (size?: ControlSize) => {
   );
   expectHooksMatchSpec(container, 'FIELD');
   const sizes = [
-    root(container),
+    fieldOf(container),
     ...['.ui-field-restore-button', '.ui-field__help'].map((selector) =>
       container.querySelector(selector),
     ),
@@ -118,7 +114,7 @@ describe('Field', () => {
     };
     for (const layout of namesOf(order)) {
       const { container, unmount } = render(<TextField labelLayout={layout} />);
-      expect(root(container)).toHaveAttribute('data-label-layout', layout);
+      expect(fieldOf(container)).toHaveAttribute('data-label-layout', layout);
       expect(parts(container)).toEqual(order[layout]);
       const input = screen.getByRole('textbox', { name: 'Fruit' });
       const [named, unnamed] =
@@ -213,7 +209,7 @@ describe('Field', () => {
     const marker = container.querySelector('.ui-field__label .ui-field__required');
     expect(marker).toHaveTextContent('*');
     expect(marker).toHaveAttribute('aria-hidden', 'true');
-    expect(root(container)).toHaveAttribute('data-required', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-required', 'true');
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     expect(input).toBeRequired();
     expectHooksMatchSpec(container, 'FIELD', { slots: ['required'] });
@@ -224,12 +220,12 @@ describe('Field', () => {
     const { container, rerender } = render(
       <TextField options={{ ...options, isReadOnly: true }} />,
     );
-    expect(root(container)).toHaveAttribute('data-readonly', 'true');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).toHaveAttribute('data-readonly', 'true');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Restore Fruit' })).not.toBeInTheDocument();
     rerender(<TextField options={{ ...options, isDisabled: true }} />);
-    expect(root(container)).toHaveAttribute('data-disabled', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-disabled', 'true');
     expect(screen.getByRole('textbox')).toBeDisabled();
     expectHooksMatchSpec(container, 'FIELD');
   });
@@ -238,7 +234,7 @@ describe('Field', () => {
     const { container } = render(
       <TextField id="city" className="caller" data-testid="probe" description="Where" />,
     );
-    const field = root(container);
+    const field = fieldOf(container);
     expect(field).toHaveClass('ui-field', 'caller');
     expect(field).toHaveAttribute('id', 'city');
     expect(field).toHaveAttribute('data-testid', 'probe');
@@ -248,7 +244,7 @@ describe('Field', () => {
     const input = generated.querySelector('input');
     expect(input?.id).toMatch(/-control$/);
     expect(input?.getAttribute('aria-labelledby')).toBe(input?.id.replace(/-control$/, '-label'));
-    expect(root(generated)).not.toHaveAttribute('id');
+    expect(fieldOf(generated)).not.toHaveAttribute('id');
   });
 
   it('UIC-FIELD-1.10 publishes its size and sizes its buttons one step below', () => {
@@ -260,16 +256,16 @@ describe('Field', () => {
 
   it('UIC-FIELD-1.13 publishes where it shows the value an edit replaced', () => {
     const { container, rerender } = render(<TextField />);
-    expect(root(container)).toHaveAttribute('data-change-layout', 'inline');
+    expect(fieldOf(container)).toHaveAttribute('data-change-layout', 'inline');
     rerender(<TextField changeLayout="stacked" />);
-    expect(root(container)).toHaveAttribute('data-change-layout', 'stacked');
+    expect(fieldOf(container)).toHaveAttribute('data-change-layout', 'stacked');
     expectHooksMatchSpec(container, 'FIELD');
   });
 
   it('UIC-FIELD-1.12 publishes its density and keeps every part in a compact field', async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(<TextField showRestoreButton />);
-    expect(root(container)).toHaveAttribute('data-density', 'default');
+    expect(fieldOf(container)).toHaveAttribute('data-density', 'default');
     unmount();
     const view = render(
       <TextField
@@ -285,7 +281,7 @@ describe('Field', () => {
         }}
       />,
     );
-    expect(root(view.container)).toHaveAttribute('data-density', 'compact');
+    expect(fieldOf(view.container)).toHaveAttribute('data-density', 'compact');
     expectHooksMatchSpec(view.container, 'FIELD');
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     const message = view.container.querySelector('.ui-field__message');
@@ -295,7 +291,7 @@ describe('Field', () => {
     await user.clear(input);
     await user.type(input, 'Pear');
     expect(message).toBeEmptyDOMElement();
-    expect(root(view.container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(view.container)).toHaveAttribute('data-dirty', 'true');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Restore Fruit' })).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -305,11 +301,11 @@ describe('Field', () => {
   it('UIC-FIELD-2.3 publishes dirty state while the value differs from the committed value', async () => {
     const user = userEvent.setup();
     const { container } = render(<TextField options={{ committedValue: 'Fig' }} />);
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     await user.type(screen.getByRole('textbox'), 's');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.keyboard('{Backspace}');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
   });
 
   it('UIC-FIELD-3.2 UIC-FIELD-3.3 publishes each status with its message and control ARIA', () => {
@@ -322,7 +318,7 @@ describe('Field', () => {
     );
     const input = screen.getByRole('textbox');
     const message = container.querySelector('.ui-field__message');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     expect(message).toBeEmptyDOMElement();
     expect(message).not.toHaveAttribute('data-severity');
     expect(input).not.toHaveAttribute('aria-invalid');
@@ -335,7 +331,7 @@ describe('Field', () => {
         options={{ value: 'Stone', validate: validateFruit }}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     expect(message).toHaveTextContent('Not a fruit.');
     expect(message).toHaveAttribute('data-severity', 'error');
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -350,7 +346,7 @@ describe('Field', () => {
         options={{ value: 'Lime', validate: validateFruit }}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     expect(message).toHaveAttribute('data-severity', 'warning');
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).not.toHaveAttribute('aria-errormessage');
@@ -359,7 +355,7 @@ describe('Field', () => {
     rerender(
       <TextField id="f" options={{ value: 'Kiwi', validate: validateFruit, isPending: true }} />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'pending');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'pending');
     expect(message).toHaveTextContent('Validating');
     expect(message).not.toHaveAttribute('data-severity');
     expect(input).toHaveAttribute('aria-describedby', 'f-message');
@@ -450,14 +446,14 @@ describe('Field', () => {
     );
     const input = screen.getByRole('textbox');
     await user.type(input, 's');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
-    expect(root(container)).not.toHaveAttribute('data-restore-button');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).not.toHaveAttribute('data-restore-button');
     expect(screen.queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
     await chooseFieldMenuItem(user, input, 'Reset');
     expect(input).toHaveValue('Fig');
     unmount();
     const view = render(<Marked showRestoreButton />);
-    expect(root(view.container)).toHaveAttribute('data-restore-button', 'true');
+    expect(fieldOf(view.container)).toHaveAttribute('data-restore-button', 'true');
     await user.type(screen.getByRole('textbox'), 's');
     expect(screen.getByRole('button', { name: 'Restore Fruit' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore Fig' })).toBeInTheDocument();
@@ -467,7 +463,7 @@ describe('Field', () => {
     const user = userEvent.setup();
     const { container } = render(<TextField options={{ tracksChanges: false }} />);
     await user.type(screen.getByRole('textbox'), 'Fig');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     expect(screen.queryByRole('button', { name: 'Restore Fruit' })).not.toBeInTheDocument();
   });
 
@@ -508,9 +504,9 @@ describe('Field', () => {
       await user.click(label);
       const focused = document.activeElement;
       expect(focused).not.toBe(document.body);
-      expect(root(container)).toContainElement(htmlElement(focused));
+      expect(fieldOf(container)).toContainElement(htmlElement(focused));
       // A press on the label only focuses: it picks nothing.
-      expect(root(container)).not.toHaveAttribute('data-changed');
+      expect(fieldOf(container)).not.toHaveAttribute('data-changed');
       expect(container.querySelector(':checked')).toBeNull();
     },
   );

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { UiProvider } from '../../core/provider.js';
@@ -16,10 +16,6 @@ import {
 } from './avatar.js';
 import { DEFAULT_AVATAR_COLOR_COUNT, resolveAvatarColor } from './avatar-color.js';
 
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
-
 describe('Avatar', () => {
   it('UIC-AVATAR-1.1 draws the picture with an empty alt, or the initials without one', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" src=" /maria.png " />);
@@ -28,7 +24,7 @@ describe('Avatar', () => {
     expect(image).toHaveAttribute('src', '/maria.png');
     expect(image).toHaveAttribute('alt', '');
     expect(container.querySelector('.ui-avatar__initials')).toBeNull();
-    expect(root(container)).toHaveAttribute('data-kind', 'person');
+    expect(rootOf(container)).toHaveAttribute('data-kind', 'person');
     expectHooksMatchSpec(container, 'AVATAR', { slots: ['image'] });
 
     rerender(<Avatar name="Maria Santos" src="   " />);
@@ -55,7 +51,7 @@ describe('Avatar', () => {
         expect(glyph).toHaveAttribute('data-glyph', 'users');
         expect(glyph).toHaveAttribute('aria-hidden', 'true');
         expect(container.querySelector('img, .ui-avatar__initials')).toBeNull();
-        expect(root(container)).toHaveAttribute('data-kind', 'group');
+        expect(rootOf(container)).toHaveAttribute('data-kind', 'group');
         expectHooksMatchSpec(container, 'AVATAR', { slots: ['glyph'] });
         unmount();
       }
@@ -80,7 +76,7 @@ describe('Avatar', () => {
 
   it('UIC-AVATAR-1.3 publishes a stable color slot from the key, never an inline color', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" />);
-    expect(root(container)).toHaveAttribute(
+    expect(rootOf(container)).toHaveAttribute(
       'data-color',
       String(getColorIndex('Maria Santos', DEFAULT_AVATAR_COLOR_COUNT)),
     );
@@ -89,14 +85,17 @@ describe('Avatar', () => {
     const expected = String(getColorIndex('user-42', 8));
     for (const name of ['Maria Santos', 'Maria Oliveira']) {
       rerender(<Avatar name={name} colorKey="user-42" />);
-      expect(root(container)).toHaveAttribute('data-color', expected);
+      expect(rootOf(container)).toHaveAttribute('data-color', expected);
     }
     rerender(<Avatar name="Maria Santos" colorKey="  " />);
-    expect(root(container)).toHaveAttribute('data-color', String(getColorIndex('Maria Santos', 8)));
+    expect(rootOf(container)).toHaveAttribute(
+      'data-color',
+      String(getColorIndex('Maria Santos', 8)),
+    );
     rerender(<Avatar name="Maria Santos" colorKey="user-42" colorCount={50} />);
-    expect(root(container)).toHaveAttribute('data-color', String(getColorIndex('user-42', 50)));
+    expect(rootOf(container)).toHaveAttribute('data-color', String(getColorIndex('user-42', 50)));
     rerender(<Avatar name="Maria Santos" colorCount={0} />);
-    expect(root(container)).toHaveAttribute(
+    expect(rootOf(container)).toHaveAttribute(
       'data-color',
       String(getColorIndex('Maria Santos', DEFAULT_AVATAR_COLOR_COUNT)),
     );
@@ -105,17 +104,17 @@ describe('Avatar', () => {
 
   it('UIC-AVATAR-1.3 wraps an explicit slot into the palette and leaves groups neutral', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" colorIndex={3} />);
-    expect(root(container)).toHaveAttribute('data-color', '3');
+    expect(rootOf(container)).toHaveAttribute('data-color', '3');
     rerender(<Avatar name="Maria Santos" colorIndex={11.7} colorCount={8} />);
-    expect(root(container)).toHaveAttribute('data-color', '3');
+    expect(rootOf(container)).toHaveAttribute('data-color', '3');
     rerender(<Avatar name="Maria Santos" colorIndex={-1} colorCount={8} />);
-    expect(root(container)).toHaveAttribute('data-color', '7');
+    expect(rootOf(container)).toHaveAttribute('data-color', '7');
     rerender(<Avatar name="Maria Santos" colorIndex={Number.NaN} colorKey="apple" />);
-    expect(root(container)).toHaveAttribute('data-color', String(getColorIndex('apple', 8)));
+    expect(rootOf(container)).toHaveAttribute('data-color', String(getColorIndex('apple', 8)));
     rerender(<Avatar kind="group" name="Design team" />);
-    expect(root(container)).not.toHaveAttribute('data-color');
+    expect(rootOf(container)).not.toHaveAttribute('data-color');
     rerender(<Avatar kind="group" name="Design team" colorIndex={2} />);
-    expect(root(container)).toHaveAttribute('data-color', '2');
+    expect(rootOf(container)).toHaveAttribute('data-color', '2');
     expect(resolveAvatarColor({ name: 'Design team', kind: 'group' })).toBeUndefined();
     expect(resolveAvatarColor({ name: 'x', colorIndex: 9 }, 4)).toBe(1);
   });
@@ -158,14 +157,14 @@ describe('Avatar', () => {
       </StrictMode>
     );
     expect(statuses).toEqual(['loading']);
-    expect(root(container)).toHaveAttribute('data-loading', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-loading', 'true');
     expectHooksMatchSpec(container, 'AVATAR', { slots: ['image'] });
 
     rerender(avatar('/maria.png'));
     expect(statuses).toEqual(['loading']);
     fireEvent.load(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(statuses).toEqual(['loading', 'loaded']);
-    expect(root(container)).not.toHaveAttribute('data-loading');
+    expect(rootOf(container)).not.toHaveAttribute('data-loading');
 
     rerender(avatar('/gone.png'));
     fireEvent.error(elementOf(container.querySelector('img'), 'HTMLImageElement'));
@@ -175,7 +174,7 @@ describe('Avatar', () => {
     rerender(avatar('  '));
     rerender(avatar('/team.png', 'group'));
     expect(statuses).toEqual(['loading', 'loaded', 'loading', 'error', 'idle']);
-    expect(root(container)).not.toHaveAttribute('data-loading');
+    expect(rootOf(container)).not.toHaveAttribute('data-loading');
   });
 
   it('UIC-AVATAR-1.5 keeps a loaded picture for an equal request and reloads a changed one', () => {
@@ -211,7 +210,7 @@ describe('Avatar', () => {
       />,
     );
     expect(onLoadingStatusChange).toHaveBeenLastCalledWith('loaded');
-    expect(root(container)).not.toHaveAttribute('data-loading');
+    expect(rootOf(container)).not.toHaveAttribute('data-loading');
     expect(container.querySelector('img')).toHaveAttribute('src', '/cached.png');
     complete.mockRestore();
     width.mockRestore();
@@ -272,7 +271,7 @@ describe('Avatar', () => {
     const { container } = render(
       <Avatar name="Maria Santos" src="/later.png" imageProps={{ loading: 'lazy' }} />,
     );
-    expect(root(container)).toHaveAttribute('data-loading', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-loading', 'true');
     expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
     complete.mockRestore();
   });
@@ -304,33 +303,33 @@ describe('Avatar', () => {
 
   it('UIC-AVATAR-2.1 publishes the size, medium by default', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" />);
-    expect(root(container)).toHaveAttribute('data-size', 'md');
+    expect(rootOf(container)).toHaveAttribute('data-size', 'md');
     for (const size of ['xs', 'sm', 'md', 'lg', 'fill'] as const) {
       rerender(<Avatar name="Maria Santos" size={size} />);
-      expect(root(container)).toHaveAttribute('data-size', size);
+      expect(rootOf(container)).toHaveAttribute('data-size', size);
       expectHooksMatchSpec(container, 'AVATAR');
     }
-    expect(root(container)).not.toHaveAttribute('tabindex');
+    expect(rootOf(container)).not.toHaveAttribute('tabindex');
   });
 
   it('UIC-AVATAR-2.2 publishes the variant, filled by default', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" />);
-    expect(root(container)).toHaveAttribute('data-variant', 'filled');
+    expect(rootOf(container)).toHaveAttribute('data-variant', 'filled');
     rerender(<Avatar name="Maria Santos" variant="outlined" />);
-    expect(root(container)).toHaveAttribute('data-variant', 'outlined');
+    expect(rootOf(container)).toHaveAttribute('data-variant', 'outlined');
     expectHooksMatchSpec(container, 'AVATAR');
   });
 
   it('UIC-AVATAR-2.3 publishes the shape, a circle by default', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" />);
-    expect(root(container)).toHaveAttribute('data-shape', 'circle');
+    expect(rootOf(container)).toHaveAttribute('data-shape', 'circle');
     for (const shape of ['circle', 'rounded', 'square'] as const) {
       rerender(<Avatar name="Build bot" shape={shape} />);
-      expect(root(container)).toHaveAttribute('data-shape', shape);
+      expect(rootOf(container)).toHaveAttribute('data-shape', shape);
       expectHooksMatchSpec(container, 'AVATAR');
     }
     rerender(<Avatar name="Design team" kind="group" shape="square" />);
-    expect(root(container)).toHaveAttribute('data-shape', 'square');
+    expect(rootOf(container)).toHaveAttribute('data-shape', 'square');
   });
 
   it('UIC-AVATAR-3.1 is an image named by the name, or decorative on request', () => {
@@ -344,9 +343,9 @@ describe('Avatar', () => {
     expect(screen.getAllByRole('img')).toHaveLength(1);
 
     rerender(<Avatar name="Maria Santos" decorative />);
-    expect(root(container)).toHaveAttribute('aria-hidden', 'true');
-    expect(root(container)).not.toHaveAttribute('role');
-    expect(root(container)).not.toHaveAttribute('aria-label');
+    expect(rootOf(container)).toHaveAttribute('aria-hidden', 'true');
+    expect(rootOf(container)).not.toHaveAttribute('role');
+    expect(rootOf(container)).not.toHaveAttribute('aria-label');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
 
     rerender(<Avatar name=" " />);
@@ -397,7 +396,7 @@ describe('Avatar', () => {
         data-size="xl"
       />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element).toHaveClass('ui-avatar', 'caller');
     expect(element).toHaveAttribute('id', 'avatar-1');
     expect(element).toHaveAttribute('data-testid', 'probe');

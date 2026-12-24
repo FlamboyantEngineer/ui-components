@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PreviewContent } from '../../../test/preview-content-fixtures.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import { advance } from '../../../test/timers.js';
 import { EditGlyph } from '../../core/glyphs.js';
 import { Avatar } from '../avatar/avatar.js';
 import { Button } from '../button/button.js';
@@ -184,12 +185,6 @@ async function tabTo(element: HTMLElement) {
     await user.tab();
   }
   expect(element).toHaveFocus();
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 function renderHoverTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {

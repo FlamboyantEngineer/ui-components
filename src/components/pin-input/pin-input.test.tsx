@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -10,10 +10,6 @@ import { UiProvider } from '../../core/provider.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { PinInput, type PinInputProps } from './pin-input.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function cells() {
   return screen.getAllByRole<HTMLInputElement>('textbox');
@@ -62,12 +58,12 @@ describe('PinInput', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<PinInput label="Code" length={4} onChange={onChange} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-pin-input');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-pin-input');
     const group = screen.getByRole('group', { name: 'Code' });
     expect(group).toHaveClass('ui-pin-input__group');
     expect(within(group).getAllByRole('textbox')).toHaveLength(4);
     expect(values()).toEqual(['', '', '', '']);
-    expect(root(container)).not.toHaveAttribute('data-complete');
+    expect(fieldOf(container)).not.toHaveAttribute('data-complete');
     await user.click(htmlElement(cells()[0]));
     await user.keyboard('12');
     expect(onChange).toHaveBeenLastCalledWith('12');
@@ -78,7 +74,7 @@ describe('PinInput', () => {
       false,
     ]);
     await user.keyboard('34');
-    expect(root(container)).toHaveAttribute('data-complete', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-complete', 'true');
     expectHooksMatchSpec(container, 'PIN-INPUT', { slots: ['group', 'cell'] });
     expectHooksMatchSpec(container, 'FIELD', { slots: ['label', 'control', 'message'] });
   });
@@ -293,9 +289,9 @@ describe('PinInput', () => {
     const { container } = render(
       <PinInput id="code" label="Code" length={4} className="wide" data-test="code" />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-pin-input', 'wide');
-    expect(root(container)).toHaveAttribute('data-test', 'code');
-    expect(root(container)).toHaveAttribute('id', 'code');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-pin-input', 'wide');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'code');
+    expect(fieldOf(container)).toHaveAttribute('id', 'code');
     expect(cells()[0]).toHaveAttribute('id', 'code-control');
     expectHooksMatchSpec(container, 'PIN-INPUT', { callerAttributes: ['data-test'] });
   });
@@ -679,7 +675,7 @@ describe('PinInput', () => {
     expect(values()).toEqual(['A', 'B']);
     expect(onComplete).toHaveBeenCalledExactlyOnceWith('AB');
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('AB');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
   });
 
   it('UIC-PIN-INPUT-2.5 completes from the code the caller renders, once per edit', async () => {
@@ -851,14 +847,14 @@ describe('PinInput', () => {
         }
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     await user.click(htmlElement(cells()[0]));
     await user.keyboard('00');
     expect(message(container)).toBe('Use at least 4 characters.');
     await user.keyboard('00');
     expect(message(container)).toBe('Try another code.');
     await user.keyboard('{Backspace}{ArrowRight}5');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it('UIC-PIN-INPUT-2.6 reports a supplied code of the wrong length or characters and blocks its form', async () => {
@@ -875,28 +871,28 @@ describe('PinInput', () => {
     const { container, rerender } = render(<Verify length={4} value="12x456" />);
     expect(values()).toEqual(['1', '2', 'x', '4']);
     expect(message(container)).toBe('Enter a value in the expected format.');
-    expect(root(container)).not.toHaveAttribute('data-complete');
+    expect(fieldOf(container)).not.toHaveAttribute('data-complete');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     expect(onSubmit).not.toHaveBeenCalled();
 
     rerender(<Verify length={4} value="1234" />);
-    expect(root(container)).toHaveAttribute('data-complete', 'true');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-complete', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     rerender(<Verify length={2} value="1234" />);
     expect(values()).toEqual(['1', '2']);
     expect(message(container)).toBe('Use 2 characters or fewer.');
-    expect(root(container)).not.toHaveAttribute('data-complete');
+    expect(fieldOf(container)).not.toHaveAttribute('data-complete');
     rerender(<Verify length={6} value="1234" />);
     expect(message(container)).toBe('Use at least 6 characters.');
     rerender(<Verify length={4} type="alphabetic" value="1234" />);
     expect(message(container)).toBe('Enter a value in the expected format.');
     rerender(<Verify length={4} type="alphabetic" value="abcd" />);
-    expect(root(container)).toHaveAttribute('data-complete', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-complete', 'true');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
 
     rerender(<Verify length={4} value="" />);
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     rerender(<Verify length={4} value="" isRequired />);
     expect(message(container)).toBe('A value is required.');
   });
@@ -912,7 +908,7 @@ describe('PinInput', () => {
     await user.keyboard('9');
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('1239');
     await user.keyboard('{Backspace}');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Code' }));
     expect(values()).toEqual(['1', '2', '3', '9']);
     expect(focusedIndex()).toBe(0);

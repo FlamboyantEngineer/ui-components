@@ -1,30 +1,15 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { emojiList } from '../../../test/chat-message-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
 import { FieldMenus } from '../field/menus/index.js';
-import {
-  type ChatFeedback,
-  ChatMessageActions,
-  type ChatMessageActionsProps,
-} from './chat-message-actions.js';
+import { type ChatFeedback, ChatMessageActions } from './chat-message-actions.js';
 
-type EmojiList = Awaited<ReturnType<NonNullable<ChatMessageActionsProps['loadEmoji']>>>;
-
-const emojiList: EmojiList = [
-  {
-    unicode: '🎉',
-    hexcode: '1F389',
-    label: 'party popper',
-    category: 'smileys',
-    shortcodes: ['tada'],
-    keywords: [],
-  },
-];
 const loadEmoji = () => Promise.resolve(emojiList);
 const otter = { shortcode: 'otter', src: '/otter.png', label: 'Happy otter' };
 

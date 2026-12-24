@@ -1,6 +1,7 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
 import { expandSharedTexts, sharedTexts } from '../../../scripts/lib/shared-texts.mjs';
+import { collectArguments } from '../../../test/message-arguments.js';
 import { entriesOf } from '../../../test/records.js';
 import { createTextSource, englishCatalog, mergeMessages, readText } from '../strings.js';
 import { analysisStrings, chatToolStrings } from '../strings/index.js';
@@ -10,19 +11,6 @@ import frJson from './fr.json' with { type: 'json' };
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as locales from './index.js';
 import jaJson from './ja.json' with { type: 'json' };
-
-type Element = ReturnType<IntlMessageFormat['getAst']>[number];
-
-/** The argument names a message reads, in all of its branches. */
-function collectArguments(elements: readonly Element[], names = new Set<string>()): Set<string> {
-  for (const element of elements) {
-    if ('value' in element && element.type !== 0) names.add(element.value);
-    if ('options' in element) {
-      for (const option of Object.values(element.options)) collectArguments(option.value, names);
-    }
-  }
-  return names;
-}
 
 function readArguments(message: string, locale: string): string[] {
   const ast = new IntlMessageFormat(message, locale, undefined, { ignoreTag: true }).getAst();

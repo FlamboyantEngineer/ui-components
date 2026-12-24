@@ -1,23 +1,20 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { Card } from '../card/card.js';
 import { Avatar } from './avatar.js';
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
 
 describe('Avatar', () => {
   it('UIC-AVATAR-11.1 draws the avatar and publishes the status with a decorative indicator', () => {
     const { container, rerender } = render(
       <Avatar name="Maria Santos" status="away" colorKey="user-1" />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element).toHaveAttribute('data-status', 'away');
     const avatar = element;
     expect(avatar.querySelector('.ui-avatar__surface')).toBeInTheDocument();
@@ -27,10 +24,10 @@ describe('Avatar', () => {
 
     for (const status of ['active', 'busy', 'idle'] as const) {
       rerender(<Avatar name="Maria Santos" status={status} />);
-      expect(root(container)).toHaveAttribute('data-status', status);
+      expect(rootOf(container)).toHaveAttribute('data-status', status);
     }
     rerender(<Avatar name="Maria Santos" />);
-    expect(root(container)).not.toHaveAttribute('data-status');
+    expect(rootOf(container)).not.toHaveAttribute('data-status');
     expect(container.querySelector('.ui-avatar__indicator')).toBeNull();
   });
 
@@ -55,8 +52,8 @@ describe('Avatar', () => {
     const image = screen.getByRole('img', { name: 'Maria Santos, Away' });
     expect(image).toHaveClass('ui-avatar');
     expect(screen.getAllByRole('img')).toHaveLength(1);
-    expect(root(container)).toHaveAttribute('role', 'img');
-    expect(root(container)).toHaveAccessibleName('Maria Santos, Away');
+    expect(rootOf(container)).toHaveAttribute('role', 'img');
+    expect(rootOf(container)).toHaveAccessibleName('Maria Santos, Away');
 
     rerender(<Avatar name="Maria Santos" status="away" />);
     expect(screen.getByRole('img', { name: 'Maria Santos, Away' })).toBeInTheDocument();
@@ -109,10 +106,10 @@ describe('Avatar', () => {
 
   it('UIC-AVATAR-11.4 sizes the avatar, medium by default', () => {
     const { container, rerender } = render(<Avatar name="Jon Berg" />);
-    expect(root(container)).toHaveAttribute('data-size', 'md');
+    expect(rootOf(container)).toHaveAttribute('data-size', 'md');
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
       rerender(<Avatar name="Jon Berg" size={size} status="active" />);
-      expect(root(container)).toHaveAttribute('data-size', size);
+      expect(rootOf(container)).toHaveAttribute('data-size', size);
       expect(container.querySelector('.ui-avatar')).toHaveAttribute('data-size', size);
       expectHooksMatchSpec(container, 'AVATAR');
     }
@@ -128,7 +125,7 @@ describe('Avatar', () => {
         data-person="7"
       />,
     );
-    let element = root(container);
+    let element = rootOf(container);
     expect(element).toHaveClass('ui-avatar', 'caller');
     expect(element).toHaveAttribute('id', 'presence-1');
     expect(element).toHaveAttribute('data-testid', 'probe');
@@ -145,7 +142,7 @@ describe('Avatar', () => {
         onPress={() => {}}
       />,
     );
-    element = root(container);
+    element = rootOf(container);
     expect(element.tagName).toBe('BUTTON');
     expect(element).toHaveClass('ui-avatar', 'caller');
     expect(element).toHaveAttribute('id', 'presence-1');
@@ -173,7 +170,7 @@ describe('Avatar', () => {
       />,
     );
     const trigger = screen.getByRole('button', { name: 'Maria Santos, Away' });
-    expect(trigger).toBe(root(container));
+    expect(trigger).toBe(rootOf(container));
     expect(trigger).toHaveClass('ui-avatar', 'ui-preview-trigger');
     expect(trigger).toHaveAttribute('data-size', 'sm');
     expect(trigger).toHaveAttribute('data-status', 'away');
@@ -196,12 +193,6 @@ async function hover(user: UserEvent, element: Element) {
   await user.hover(element);
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
 describe('Avatar tooltips and hover cards', () => {
@@ -217,7 +208,7 @@ describe('Avatar tooltips and hover cards', () => {
       <Avatar name="Maria Santos" status="away" statusLabel="Away" nameTooltip />,
     );
     const image = screen.getByRole('img', { name: 'Maria Santos, Away' });
-    expect(image).toBe(root(container));
+    expect(image).toBe(rootOf(container));
     expect(image).toHaveClass('ui-avatar');
     expect(image).toHaveAttribute('tabindex', '0');
     expect(image.querySelector('.ui-avatar__initials')).toHaveAttribute('aria-hidden', 'true');
@@ -286,7 +277,7 @@ describe('Avatar tooltips and hover cards', () => {
       />,
     );
     const trigger = screen.getByRole('button', { name: 'Maria Santos, Away' });
-    expect(trigger).toBe(root(container));
+    expect(trigger).toBe(rootOf(container));
     expect(trigger).toHaveClass('ui-avatar', 'ui-preview-trigger');
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
     await hover(user, trigger);

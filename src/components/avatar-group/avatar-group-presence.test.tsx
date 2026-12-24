@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
@@ -11,10 +11,6 @@ import { AvatarGroup, type AvatarGroupPerson } from './avatar-group.js';
 
 const names = ['Maria Santos', 'Jon Berg', 'Lena Ortiz', 'Sam Okafor', 'Priya Nair', 'Tom Li'];
 const people: AvatarGroupPerson[] = names.map((name, index) => ({ id: `p${index}`, name }));
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
 
 function personNames(container: HTMLElement): Array<string | null> {
   return Array.from(container.querySelectorAll('.ui-avatar-group__avatar')).map((element) =>
@@ -220,7 +216,7 @@ describe('AvatarGroup', () => {
         onPersonAction={onAction}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-overflow', 'menu');
+    expect(rootOf(container)).toHaveAttribute('data-overflow', 'menu');
     const count = screen.getByRole('button', {
       name: '3 more people: Priya Nair, Tom Li, Ines Duarte',
     });
@@ -263,7 +259,7 @@ describe('AvatarGroup', () => {
     expect(container.querySelector('button, [role]')).toBeNull();
 
     rerender(<AvatarGroup layout="strip" people={people} maxVisible={2} />);
-    expect(root(container)).toHaveAttribute('data-overflow', 'count');
+    expect(rootOf(container)).toHaveAttribute('data-overflow', 'count');
     expect(screen.getByRole('img', { name: /^4 more people/ })).toBeInTheDocument();
 
     const person = requireDefined(people[0]);
@@ -323,20 +319,20 @@ describe('AvatarGroup', () => {
 
   it('UIC-AVATAR-GROUP-12.1 publishes the variant, avatars by default', () => {
     const { container } = render(<AvatarGroup layout="strip" people={people.slice(0, 1)} />);
-    expect(root(container)).toHaveAttribute('data-layout', 'strip');
-    expect(root(container).querySelector('.ui-avatar-group__dot')).toBeNull();
+    expect(rootOf(container)).toHaveAttribute('data-layout', 'strip');
+    expect(rootOf(container).querySelector('.ui-avatar-group__dot')).toBeNull();
   });
 
   it('UIC-AVATAR-GROUP-12.2 sizes every avatar and passes the color count', () => {
     const { container, rerender } = render(
       <AvatarGroup layout="strip" people={people.slice(0, 2)} />,
     );
-    expect(root(container)).toHaveAttribute('data-size', 'md');
+    expect(rootOf(container)).toHaveAttribute('data-size', 'md');
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
       rerender(
         <AvatarGroup layout="strip" people={people.slice(0, 2)} size={size} colorCount={50} />,
       );
-      expect(root(container)).toHaveAttribute('data-size', size);
+      expect(rootOf(container)).toHaveAttribute('data-size', size);
       for (const avatar of container.querySelectorAll('.ui-avatar')) {
         expect(avatar).toHaveAttribute('data-size', size);
       }
@@ -364,7 +360,7 @@ describe('AvatarGroup', () => {
         data-layout="spoofed"
       />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element).toHaveClass('ui-avatar-group', 'caller');
     expect(element).toHaveAttribute('id', 'strip-1');
     expect(element).toHaveAttribute('data-testid', 'probe');

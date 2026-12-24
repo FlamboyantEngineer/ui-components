@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
@@ -10,10 +10,6 @@ import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { NumberField, type NumberRange } from './number-field.js';
 import { keepThumbsApart } from './thumb-spacing.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function thumbs() {
   return screen.getAllByRole<HTMLInputElement>('slider');
@@ -53,7 +49,7 @@ describe('NumberField slider display', () => {
         </form>,
       );
       expect(screen.getByRole('slider', { name: 'Amount' })).toHaveValue('0.05');
-      expect(root(container)).not.toHaveAttribute('data-dirty');
+      expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
       rerender(
         <form aria-label="Values">
           <NumberField
@@ -75,7 +71,7 @@ describe('NumberField slider display', () => {
       expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('amount')).toBe(
         String(expected),
       );
-      expect(root(container)?.hasAttribute('data-dirty')).toBe(controlled);
+      expect(fieldOf(container)?.hasAttribute('data-dirty')).toBe(controlled);
       expect(onChange).not.toHaveBeenCalled();
       expect(onCommit).not.toHaveBeenCalled();
       expect(onChangeEnd).not.toHaveBeenCalled();
@@ -115,7 +111,7 @@ describe('NumberField slider display', () => {
         </form>,
       );
       expect(thumbs().map((thumb) => thumb.value)).toEqual(['0.05', '0.85']);
-      expect(root(container)).not.toHaveAttribute('data-dirty');
+      expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
       rerender(
         <form aria-label="Values">
           <NumberField
@@ -139,7 +135,7 @@ describe('NumberField slider display', () => {
       expect(validate).toHaveBeenLastCalledWith(expected);
       const data = new FormData(screen.getByRole<HTMLFormElement>('form'));
       expect([data.get('from'), data.get('to')]).toEqual(expected.map(String));
-      expect(root(container)?.hasAttribute('data-dirty')).toBe(controlled);
+      expect(fieldOf(container)?.hasAttribute('data-dirty')).toBe(controlled);
       expect(onChange).not.toHaveBeenCalled();
       expect(onCommit).not.toHaveBeenCalled();
       expect(onChangeEnd).not.toHaveBeenCalled();
@@ -227,8 +223,8 @@ describe('NumberField slider display', () => {
         onChangeEnd={onChangeEnd}
       />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-number-field');
-    expect(root(container)).toHaveAttribute('data-display', 'slider');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-number-field');
+    expect(fieldOf(container)).toHaveAttribute('data-display', 'slider');
     const group = screen.getByRole('group', { name: 'Volume' });
     expect(group).toHaveClass('ui-number-field__slider');
     const [thumb] = thumbs();
@@ -344,7 +340,7 @@ describe('NumberField slider display', () => {
     expect(onChange).toHaveBeenLastCalledWith(50);
     expect(onCommit).not.toHaveBeenCalled();
     expect(thumbs()[0]).toHaveValue('50');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
   });
 
   it('UIC-NUMBER-FIELD-5.2 moves a non-finite value onto the grid as a change', () => {
@@ -401,13 +397,13 @@ describe('NumberField slider display', () => {
     const { container, rerender } = render(
       <NumberField display="slider" label="Volume" defaultValue={40} />,
     );
-    expect(root(container)).toHaveAttribute('data-value-label', 'output');
+    expect(fieldOf(container)).toHaveAttribute('data-value-label', 'output');
     const output = container.querySelector('output');
     expect(output).toHaveClass('ui-number-field__output');
     expect(output).toHaveTextContent('40');
     expect(output).toHaveAttribute('for', thumbs()[0]?.id);
     rerender(<NumberField display="slider" label="Volume" defaultValue={40} valueLabel="thumb" />);
-    expect(root(container)).toHaveAttribute('data-value-label', 'thumb');
+    expect(fieldOf(container)).toHaveAttribute('data-value-label', 'thumb');
     expect(container.querySelector('output')).toBeNull();
     const label = container.querySelector('.ui-number-field__thumb-label');
     expect(label).toHaveTextContent('40');
@@ -454,7 +450,7 @@ describe('NumberField slider display', () => {
         defaultValue={5}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-size', 'lg');
+    expect(fieldOf(container)).toHaveAttribute('data-size', 'lg');
     for (const part of ['slider', 'track', 'fill', 'output']) {
       expect(container.querySelector(`.ui-number-field__${part}`)).toHaveAttribute(
         'data-orientation',
@@ -480,9 +476,9 @@ describe('NumberField slider display', () => {
         aria-details="volume-help"
       />,
     );
-    expect(root(container)).toHaveClass('ui-number-field', 'wide');
-    expect(root(container)).toHaveAttribute('id', 'volume');
-    expect(root(container)).toHaveAttribute('data-test', 'slider');
+    expect(fieldOf(container)).toHaveClass('ui-number-field', 'wide');
+    expect(fieldOf(container)).toHaveAttribute('id', 'volume');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'slider');
     expect(screen.getByRole('group')).toHaveAttribute('id', 'volume-control');
     expect(thumbs()[0]).toHaveAttribute('id', 'volume-control-0');
     expect(thumbs()[0]).toHaveAttribute('aria-details', 'volume-help');
@@ -570,7 +566,7 @@ describe('NumberField slider display', () => {
     expect(thumb).toHaveValue('50');
     expect(onChange).not.toHaveBeenCalled();
     expect(onChangeEnd).not.toHaveBeenCalled();
-    expect(root(container)).toHaveAttribute('data-readonly', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-readonly', 'true');
     rerender(<NumberField display="slider" label="Volume" defaultValue={50} />);
     expect(thumbs()[0]).not.toHaveAttribute('aria-readonly');
   });
@@ -594,8 +590,8 @@ describe('NumberField slider display', () => {
     const [thumb] = thumbs();
     await user.tab();
     await user.keyboard('{ArrowRight}');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     await user.click(screen.getByRole('button', { name: 'Restore Volume' }));
     expect(thumb).toHaveValue('20');
     expect(thumb).toHaveFocus();
@@ -704,8 +700,8 @@ describe('NumberField range', () => {
     const { container } = render(
       <NumberField range display="slider" label="Price" maxValue={200} onCommit={onCommit} />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-number-field');
-    expect(root(container)).toHaveAttribute('data-range');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-number-field');
+    expect(fieldOf(container)).toHaveAttribute('data-range');
     const [start, end] = thumbs();
     expect(start).toHaveAccessibleName('Minimum Price');
     expect(end).toHaveAccessibleName('Maximum Price');

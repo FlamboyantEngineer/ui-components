@@ -6,19 +6,15 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getContent,
   installEditorDom,
+  pearNote,
   renderEditor,
   selectRange,
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
-import { type RichTextDocument, RichTextEditor } from './rich-text-editor.js';
+import { RichTextEditor } from './rich-text-editor.js';
 import { SelectionToolbar } from './selection-toolbar.js';
 
 installEditorDom();
-
-const note: RichTextDocument = {
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
-};
 
 function floating() {
   return screen.queryByRole('toolbar', { name: 'Selection formatting' });
@@ -27,7 +23,7 @@ function floating() {
 describe('SelectionToolbar', () => {
   it('UIC-RICH-TEXT-EDITOR-7.1 UIC-RICH-TEXT-EDITOR-11.2 floats the marks and the link over selected text', async () => {
     const { user, value } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -71,7 +67,7 @@ describe('SelectionToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-7.1 shows nothing in a read-only editor', () => {
     renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       isReadOnly: true,
       children: (
         <>
@@ -91,7 +87,7 @@ describe('SelectionToolbar', () => {
     const frame = vi.spyOn(window, 'requestAnimationFrame');
     const cancel = vi.spyOn(window, 'cancelAnimationFrame');
     const { unmount } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       isReadOnly: true,
       children: (
         <>
@@ -110,7 +106,7 @@ describe('SelectionToolbar', () => {
     frame.mockClear();
     unmount();
     renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -130,7 +126,7 @@ describe('SelectionToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-7.2 takes focus on Alt+F10 and gives it back on Escape', async () => {
     const { user } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -154,7 +150,7 @@ describe('SelectionToolbar', () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(
       <form aria-label="Page" onSubmit={onSubmit}>
-        <RichTextEditor label="Notes" defaultValue={note}>
+        <RichTextEditor label="Notes" defaultValue={pearNote}>
           <ViewProbe />
           <SelectionToolbar />
         </RichTextEditor>

@@ -1,23 +1,13 @@
 import { useEditorEventCallback, useStopEvent } from '@handlewithcare/react-prosemirror';
 import { act } from '@testing-library/react';
-import { Schema } from 'prosemirror-model';
 import { EditorState } from 'prosemirror-state';
 import { createContext, useContext } from 'react';
 import { describe, expect, it } from 'vitest';
-import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { installEditorDom, noteSchema } from '../../../test/rich-text-fixtures.js';
 import type { RichTextNodeViewProps } from './rich-text-engine-view.js';
 import { mountRichTextView } from './rich-text-view-mount.js';
 
 installEditorDom();
-
-const schema = new Schema({
-  nodes: {
-    doc: { content: 'block+' },
-    paragraph: { group: 'block', content: 'text*', toDOM: () => ['p', 0] },
-    note: { group: 'block', content: 'text*', toDOM: () => ['aside', 0] },
-    text: {},
-  },
-});
 
 const Tone = createContext('plain');
 
@@ -36,9 +26,9 @@ function NoteView({ children, nodeProps, ref }: RichTextNodeViewProps) {
 
 function createState(...texts: string[]) {
   const blocks = texts.map((text, index) =>
-    schema.node(index % 2 ? 'note' : 'paragraph', null, [schema.text(text)]),
+    noteSchema.node(index % 2 ? 'note' : 'paragraph', null, [noteSchema.text(text)]),
   );
-  return EditorState.create({ doc: schema.node('doc', null, blocks) });
+  return EditorState.create({ doc: noteSchema.node('doc', null, blocks) });
 }
 
 describe('mountRichTextView', () => {

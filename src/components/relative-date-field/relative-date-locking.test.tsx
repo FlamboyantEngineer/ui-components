@@ -2,11 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { getNow } from '../../../test/relative-date-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { Fieldset } from '../field/field.js';
 import { RelativeDateField } from './relative-date-field.js';
-
-const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
 const within = (element: ReactElement) => (
   <UiProvider locale="en-US" getNow={getNow}>

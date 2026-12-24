@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
-import { elementOf, htmlElement } from '../../../test/elements.js';
+import { elementOf, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -10,10 +10,6 @@ import { QrCode } from './qr-code.js';
 
 function svg(container: HTMLElement): SVGSVGElement {
   return elementOf(container.querySelector('.ui-qr-code__symbol'), 'SVGSVGElement');
-}
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
 }
 
 /** The dark cells a path of `M x y h w v1 h-w z` runs covers, as `x,y` keys. */
@@ -65,19 +61,19 @@ describe('QrCode', () => {
 
   it('UIC-QR-CODE-2.2 chooses the error correction level and publishes the version', () => {
     const { container, rerender } = render(<QrCode value={'x'.repeat(100)} />);
-    expect(root(container)).toHaveAttribute('data-error-correction', 'medium');
-    expect(root(container)).toHaveAttribute('data-version', '6');
+    expect(rootOf(container)).toHaveAttribute('data-error-correction', 'medium');
+    expect(rootOf(container)).toHaveAttribute('data-version', '6');
     rerender(<QrCode value={'x'.repeat(100)} errorCorrection="high" />);
-    expect(root(container)).toHaveAttribute('data-error-correction', 'high');
-    expect(root(container)).toHaveAttribute('data-version', '10');
+    expect(rootOf(container)).toHaveAttribute('data-error-correction', 'high');
+    expect(rootOf(container)).toHaveAttribute('data-version', '10');
     expect(svg(container)).toHaveAttribute('viewBox', '0 0 65 65');
     expectHooksMatchSpec(container, 'QR-CODE');
   });
 
   it('UIC-QR-CODE-2.3 draws nothing and says so for text too long', () => {
     const { container } = render(<QrCode value={'k'.repeat(1300)} errorCorrection="high" />);
-    expect(root(container)).toHaveAttribute('data-invalid', 'length');
-    expect(root(container)).not.toHaveAttribute('data-version');
+    expect(rootOf(container)).toHaveAttribute('data-invalid', 'length');
+    expect(rootOf(container)).not.toHaveAttribute('data-version');
     expect(container.querySelector('svg')).toBeNull();
     expect(screen.getByRole('img')).toHaveAccessibleName('The text is too long for a QR code.');
     expectHooksMatchSpec(container, 'QR-CODE');
@@ -114,7 +110,7 @@ describe('QrCode', () => {
     const { container } = render(
       <QrCode value="hello" className="ticket" id="code" data-kind="entry" ref={ref} />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element).toHaveClass('ui-qr-code', 'ticket');
     expect(element).toHaveAttribute('id', 'code');
     expect(element).toHaveAttribute('data-kind', 'entry');

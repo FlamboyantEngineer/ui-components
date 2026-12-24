@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { twoViews } from '../../../test/split-tabs-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { SplitTabs, type SplitTabsNode, type SplitTabsProps } from './split-tabs.js';
 
@@ -11,16 +12,6 @@ const oneView: SplitTabsNode = {
   id: 'x',
   tabs: ['one', 'two'],
   selectedKey: 'one',
-};
-
-const twoViews: SplitTabsNode = {
-  type: 'split',
-  id: 'root',
-  orientation: 'horizontal',
-  children: [
-    { type: 'group', id: 'a', tabs: ['north', 'south'], selectedKey: 'south' },
-    { type: 'group', id: 'b', tabs: ['east'] },
-  ],
 };
 
 const renderNote = (key: Key) => <input aria-label={`note ${key}`} />;

@@ -1,13 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { appleAndPear } from '../../../test/option-fixtures.js';
 import { Dialog } from '../dialog/dialog.js';
 import { SelectField } from './select-field.js';
-
-const options = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
 
 describe('SelectField filtered cancellation', () => {
   it('UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.5 closes the filter with one Escape and leaves its modal and value intact', async () => {
@@ -17,7 +13,7 @@ describe('SelectField filtered cancellation', () => {
       <Dialog isOutsideDismissDisabled isOpen title="Fruit settings">
         <SelectField
           label="Fruit"
-          options={options}
+          options={appleAndPear}
           defaultValue="pear"
           isFilterable
           onChange={onChange}
@@ -42,7 +38,7 @@ describe('SelectField filtered cancellation', () => {
 
   it('UIC-SELECT-FIELD-3.1 leaves a composing Escape to its input method', async () => {
     const user = userEvent.setup();
-    render(<SelectField label="Fruit" options={options} defaultValue="pear" isFilterable />);
+    render(<SelectField label="Fruit" options={appleAndPear} defaultValue="pear" isFilterable />);
     await user.click(screen.getByRole('button', { name: 'Pear Fruit' }));
     const search = screen.getByRole('searchbox', { name: 'Search' });
     await user.type(search, 'app');

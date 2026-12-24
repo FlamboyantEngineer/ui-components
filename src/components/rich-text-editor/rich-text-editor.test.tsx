@@ -13,6 +13,7 @@ import {
   editorView,
   getContent,
   installEditorDom,
+  pearNote,
   renderEditor,
   sampleDocument,
   selectRange,
@@ -96,11 +97,6 @@ function pasteInto(content: HTMLElement, data: Record<string, string>) {
     clipboardData: { getData: (type: string) => data[type] ?? '', files: [], items: [] },
   });
 }
-
-const note: RichTextDocument = {
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
-};
 
 const customTaskSchema = createRichTextSchema({
   nodes: {
@@ -189,7 +185,7 @@ const revision = (number: number, text: string): RichTextDocument => ({
 const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 
 function LoadableNotes() {
-  const [value, setValue] = useState(note);
+  const [value, setValue] = useState(pearNote);
   return (
     <>
       <RichTextEditor label="Notes" value={value} onChange={setValue}>
@@ -720,7 +716,7 @@ describe('RichTextEditor', () => {
   ])(
     'UIC-RICH-TEXT-EDITOR-3.5 puts %s at a caret the engine has not seen yet',
     async (_name, keys, expected) => {
-      const { user, value } = renderEditor({ defaultValue: note, children: <ViewProbe /> });
+      const { user, value } = renderEditor({ defaultValue: pearNote, children: <ViewProbe /> });
       selectRange(1);
       const content = getContent();
       const text = requireDefined(content.querySelector('p')?.firstChild);
@@ -740,7 +736,7 @@ describe('RichTextEditor', () => {
   );
 
   it('UIC-RICH-TEXT-EDITOR-3.4 undoes and redoes edits', async () => {
-    const { user, value } = renderEditor({ defaultValue: note, children: <ViewProbe /> });
+    const { user, value } = renderEditor({ defaultValue: pearNote, children: <ViewProbe /> });
     selectRange(11);
     await user.keyboard(' now');
     expect(value()?.content?.[0]?.content?.[0]?.text).toBe('Pick pears now');
@@ -783,7 +779,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-RICH-TEXT-EDITOR-4.2 undoes a restore, bringing the edits back', async () => {
     const { user } = renderEditor({
       showRestoreButton: true,
-      defaultValue: note,
+      defaultValue: pearNote,
       children: <ViewProbe />,
     });
     selectRange(11);
@@ -799,7 +795,7 @@ describe('RichTextEditor', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { rerender, container } = render(
-      <RichTextEditor label="Notes" defaultValue={note} isReadOnly onChange={onChange} />,
+      <RichTextEditor label="Notes" defaultValue={pearNote} isReadOnly onChange={onChange} />,
     );
     const content = getContent();
     expect(content).toHaveAttribute('contenteditable', 'false');
@@ -810,7 +806,7 @@ describe('RichTextEditor', () => {
     await user.keyboard('x');
     expect(onChange).not.toHaveBeenCalled();
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
-    rerender(<RichTextEditor label="Notes" defaultValue={note} isDisabled />);
+    rerender(<RichTextEditor label="Notes" defaultValue={pearNote} isDisabled />);
     expect(getContent()).toHaveAttribute('aria-disabled', 'true');
     expect(getContent()).not.toHaveAttribute('tabindex');
     expect(getContent()).toHaveAttribute('data-disabled', 'true');
@@ -820,7 +816,7 @@ describe('RichTextEditor', () => {
     const { rerender } = render(
       <RichTextEditor
         label="Notes"
-        defaultValue={note}
+        defaultValue={pearNote}
         validate={() => ({ severity: 'error', message: 'Too short.' })}
       />,
     );
@@ -968,7 +964,7 @@ describe('RichTextEditor', () => {
     const { seen, Probe } = controllerProbe();
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe from this test's controllerProbe (a JSX use the rule does not count)
     function Controlled() {
-      const [value, setValue] = useState(note);
+      const [value, setValue] = useState(pearNote);
       return (
         <>
           <RichTextEditor label="Notes" value={value} onChange={setValue}>
@@ -1005,7 +1001,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-4.2 commits on blur and restores the committed document', async () => {
     const onCommit = vi.fn();
     const { user, container } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       onCommit,
       children: <ViewProbe />,
     });
@@ -1024,7 +1020,7 @@ describe('RichTextEditor', () => {
     const onCommit = vi.fn();
     const { user } = renderEditor({
       showRestoreButton: true,
-      defaultValue: note,
+      defaultValue: pearNote,
       onCommit,
       children: <ViewProbe />,
     });
@@ -1041,8 +1037,8 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-4.2 offers restore while the document differs from the committed one', async () => {
     const { user } = renderEditor({
       showRestoreButton: true,
-      defaultValue: note,
-      committedValue: note,
+      defaultValue: pearNote,
+      committedValue: pearNote,
       children: <ViewProbe />,
     });
     selectRange(11);
@@ -1054,7 +1050,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-5.2 UIC-RICH-TEXT-EDITOR-5.3 gives chrome a controller that reflects the selection and runs commands', async () => {
     const { seen, Probe } = controllerProbe();
     const { value } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       children: (
         <>
           <ViewProbe />
@@ -1087,7 +1083,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-5.2 refuses commands in a read-only editor', () => {
     const { seen, Probe } = controllerProbe();
     render(
-      <RichTextEditor label="Notes" defaultValue={note} isReadOnly>
+      <RichTextEditor label="Notes" defaultValue={pearNote} isReadOnly>
         <Probe />
       </RichTextEditor>,
     );
@@ -1169,7 +1165,7 @@ describe('RichTextEditor', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-11.1 names the document by its label in every layout', () => {
-    render(<RichTextEditor label="Summary" labelLayout="control-only" defaultValue={note} />);
+    render(<RichTextEditor label="Summary" labelLayout="control-only" defaultValue={pearNote} />);
     expect(screen.getByRole('textbox', { name: 'Summary' })).toHaveAttribute(
       'aria-label',
       'Summary',
@@ -1184,15 +1180,15 @@ describe('RichTextEditor', () => {
             showRestoreButton
             label="Notes"
             name="notes"
-            committedValue={note}
-            defaultValue={note}
+            committedValue={pearNote}
+            defaultValue={pearNote}
           >
             <ViewProbe />
           </RichTextEditor>
           <button type="reset">Reset</button>
         </form>,
       );
-      expect(submittedEntry('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(pearNote);
       selectRange(11);
       await user.keyboard(' now');
       expect(submittedEntry('notes')).toEqual({
@@ -1200,14 +1196,14 @@ describe('RichTextEditor', () => {
         content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears now' }] }],
       });
       await user.keyboard('{Control>}z{/Control}');
-      expect(submittedEntry('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(pearNote);
       await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
       await user.click(screen.getByRole('button', { name: 'Restore Notes' }));
-      expect(submittedEntry('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(pearNote);
       selectRange(11);
       await user.keyboard('!');
       await user.click(screen.getByRole('button', { name: 'Reset' }));
-      await waitFor(() => expect(submittedEntry('notes')).toEqual(note));
+      await waitFor(() => expect(submittedEntry('notes')).toEqual(pearNote));
     });
 
     it('keeps the structure of every block and mark', () => {
@@ -1228,7 +1224,7 @@ describe('RichTextEditor', () => {
         ],
       };
       function Controlled() {
-        const [value, setValue] = useState(note);
+        const [value, setValue] = useState(pearNote);
         return (
           <form aria-label="Plan">
             <RichTextEditor label="Notes" name="notes" value={value} onChange={setValue} />
@@ -1246,12 +1242,12 @@ describe('RichTextEditor', () => {
     it('submits a read-only editor and leaves out a disabled or unnamed one', () => {
       render(
         <form aria-label="Plan">
-          <RichTextEditor label="Notes" name="notes" defaultValue={note} isReadOnly />
-          <RichTextEditor label="Draft" name="draft" defaultValue={note} isDisabled />
+          <RichTextEditor label="Notes" name="notes" defaultValue={pearNote} isReadOnly />
+          <RichTextEditor label="Draft" name="draft" defaultValue={pearNote} isDisabled />
           <fieldset disabled>
-            <RichTextEditor label="Summary" name="summary" defaultValue={note} />
+            <RichTextEditor label="Summary" name="summary" defaultValue={pearNote} />
           </fieldset>
-          <RichTextEditor label="Scratch" defaultValue={note} />
+          <RichTextEditor label="Scratch" defaultValue={pearNote} />
         </form>,
       );
       const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });

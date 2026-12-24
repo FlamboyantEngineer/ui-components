@@ -3,22 +3,18 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
-import { htmlElement } from '../../../test/elements.js';
+import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { SaveStatus } from './save-status.js';
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
 
 const label = (container: HTMLElement) => container.querySelector('.ui-save-status__label');
 
 describe('SaveStatus', () => {
   it('UIC-SAVE-STATUS-1.1 words each phase and draws its glyph', () => {
     const { container, rerender } = render(<SaveStatus phase="idle" />);
-    expect(root(container)).toHaveClass('ui-save-status');
-    expect(root(container)).toHaveAttribute('data-phase', 'idle');
+    expect(rootOf(container)).toHaveClass('ui-save-status');
+    expect(rootOf(container)).toHaveAttribute('data-phase', 'idle');
     expect(label(container)).toBeNull();
     const phases = [
       ['dirty', 'Unsaved changes', null],
@@ -29,7 +25,7 @@ describe('SaveStatus', () => {
     ] as const;
     for (const [phase, text, glyph] of phases) {
       rerender(<SaveStatus phase={phase} />);
-      expect(root(container)).toHaveAttribute('data-phase', phase);
+      expect(rootOf(container)).toHaveAttribute('data-phase', phase);
       expect(label(container)).toHaveTextContent(text);
       expect(label(container)).toHaveClass('ui-truncation-tooltip');
       const icon = container.querySelector('.ui-save-status__icon');
@@ -65,7 +61,7 @@ describe('SaveStatus', () => {
     expect(region.querySelector('.ui-save-status__icon')).toBeNull();
     rerender(<SaveStatus phase="saved" />);
     expect(region.querySelector('.ui-save-status__icon')).toHaveAttribute('aria-hidden', 'true');
-    expect(root(container)).not.toHaveAttribute('role');
+    expect(rootOf(container)).not.toHaveAttribute('role');
   });
 
   it('UIC-SAVE-STATUS-1.3 offers Retry after a failed save only', async () => {
@@ -107,8 +103,8 @@ describe('SaveStatus', () => {
       vi.advanceTimersByTime(1);
     });
     expect(label(container)).toBeNull();
-    expect(root(container)).toHaveAttribute('data-phase', 'saved');
-    expect(root(container)).not.toHaveAttribute('data-exiting');
+    expect(rootOf(container)).toHaveAttribute('data-phase', 'saved');
+    expect(rootOf(container)).not.toHaveAttribute('data-exiting');
     rerender(<SaveStatus phase="dirty" hideSavedAfter={2000} />);
     expect(label(container)).toHaveTextContent('Unsaved changes');
     rerender(<SaveStatus phase="saved" hideSavedAfter={2000} />);
@@ -143,7 +139,7 @@ describe('SaveStatus', () => {
         : [];
     });
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
-    expect(root(container)).toHaveAttribute('data-entering', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-entering', 'true');
     // The enter animations are read a frame later, not before the first paint.
     expect(getAnimations).not.toHaveBeenCalled();
     act(() => {
@@ -154,12 +150,12 @@ describe('SaveStatus', () => {
       finished.resolve();
       await finished.promise;
     });
-    expect(root(container)).not.toHaveAttribute('data-entering');
+    expect(rootOf(container)).not.toHaveAttribute('data-entering');
     getAnimations.mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
-    expect(root(container)).toHaveAttribute('data-exiting', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-exiting', 'true');
     expect(label(container)).toHaveTextContent('Saved');
     expectHooksMatchSpec(container, 'SAVE-STATUS');
   });
@@ -172,8 +168,8 @@ describe('SaveStatus', () => {
       <SaveStatus phase="error" labels={{ error: 'Disk full' }} />,
     );
     rerender(<SaveStatus phase="idle" labels={{ error: 'Disk full' }} />);
-    expect(root(container)).toHaveAttribute('data-phase', 'idle');
-    expect(root(container)).toHaveAttribute('data-exiting', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-phase', 'idle');
+    expect(rootOf(container)).toHaveAttribute('data-exiting', 'true');
     expect(label(container)).toHaveTextContent('Disk full');
     expect(container.querySelector('.ui-save-status__icon')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
@@ -187,9 +183,9 @@ describe('SaveStatus', () => {
     const { container } = render(
       <SaveStatus phase="saving" className="extra" id="status" data-editor="notes" />,
     );
-    expect(root(container)).toHaveClass('ui-save-status', 'extra');
-    expect(root(container)).toHaveAttribute('id', 'status');
-    expect(root(container)).toHaveAttribute('data-editor', 'notes');
+    expect(rootOf(container)).toHaveClass('ui-save-status', 'extra');
+    expect(rootOf(container)).toHaveAttribute('id', 'status');
+    expect(rootOf(container)).toHaveAttribute('data-editor', 'notes');
     expect(label(container)).toHaveClass('ui-truncation-tooltip');
     expectHooksMatchSpec(container, 'SAVE-STATUS', { callerAttributes: ['data-editor'] });
   });

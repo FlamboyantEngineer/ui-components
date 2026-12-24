@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { fr } from '../../core/locales/fr.js';
@@ -12,10 +12,6 @@ import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { TagsInput, type TagsInputProps } from './tags-input.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function tagTexts() {
   return screen.queryAllByRole('row').map((row) => row.textContent);
@@ -50,7 +46,7 @@ describe('TagsInput', () => {
     const { container } = render(
       <TagsInput label="Fruit" onChange={onChange} onCommit={onCommit} />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-tags-input');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-tags-input');
     expect(container.querySelector('.ui-tags-input__tags')).toBeNull();
     expectHooksMatchSpec(container, 'TAGS-INPUT', { slots: ['group', 'input'] });
     const input = screen.getByRole('textbox', { name: 'Fruit' });
@@ -192,9 +188,9 @@ describe('TagsInput', () => {
     const { container } = render(
       <TagsInput id="fruit" label="Fruit" className="wide" data-test="fruit" />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-tags-input', 'wide');
-    expect(root(container)).toHaveAttribute('data-test', 'fruit');
-    expect(root(container)).toHaveAttribute('id', 'fruit');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-tags-input', 'wide');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'fruit');
+    expect(fieldOf(container)).toHaveAttribute('id', 'fruit');
     expect(screen.getByRole('textbox')).toHaveAttribute('id', 'fruit-control');
     expectHooksMatchSpec(container, 'TAGS-INPUT', { callerAttributes: ['data-test'] });
   });
@@ -269,7 +265,7 @@ describe('TagsInput', () => {
     await user.type(screen.getByRole('textbox', { name: 'Fruit' }), 'Ab{Enter}');
     expect(tagTexts()).toEqual(['ab']);
     expect(onCommit).toHaveBeenCalledExactlyOnceWith(['ab']);
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
   });
 
   it('UIC-TAGS-INPUT-2.2 splits a pasted list and pastes plain text as typed', async () => {
@@ -421,11 +417,11 @@ describe('TagsInput', () => {
     const { container, rerender } = render(
       <TagsInput label="Fruit" value={['', ' ']} isRequired />,
     );
-    expect(root(container)).not.toHaveAttribute('data-filled');
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).not.toHaveAttribute('data-filled');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     rerender(<TagsInput label="Fruit" value={['', 'Fig']} isRequired />);
-    expect(root(container)).toHaveAttribute('data-filled', 'true');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-filled', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it('UIC-TAGS-INPUT-3.3 refuses a tag that differs only in case or accents', async () => {
@@ -466,10 +462,10 @@ describe('TagsInput', () => {
     const { container, rerender } = render(
       <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} validationMode="immediate" />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     expect(message(container)).toBe('“Fig” is already added.');
     rerender(<TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} allowsDuplicates />);
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it('UIC-TAGS-INPUT-3.3 accepts duplicates as separate tags when allowed', async () => {
@@ -501,7 +497,7 @@ describe('TagsInput', () => {
     expect(tagTexts()).toEqual(['ada@example.com', 'sam@example.com', 'lee@example.com']);
     expect(input).toHaveValue('kim');
     expect(message(container)).toBe('Enter an address.');
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
   });
 
   it('UIC-TAGS-INPUT-4.1 moves between the input and the tags with Backspace and the arrows', async () => {
@@ -680,7 +676,7 @@ describe('TagsInput', () => {
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 'Fig{Enter}');
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Apple, Fig');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     await user.keyboard('{Control>}z{/Control}');
     expect(tagTexts()).toEqual(['Apple']);
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
@@ -701,7 +697,7 @@ describe('TagsInput', () => {
       />,
     );
     await user.type(screen.getByRole('textbox', { name: 'Fruit' }), 'Fig{Enter}');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Fruit' }));
     expect(tagTexts()).toEqual(['Apple']);
     expect(screen.getByRole('textbox', { name: 'Fruit' })).toHaveFocus();

@@ -2,16 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
-import { elementOf } from '../../../test/elements.js';
+import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { BooleanField, type BooleanFieldVariant } from './boolean-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function optionNames() {
   return within(screen.getByRole('listbox'))
@@ -35,14 +31,14 @@ describe('BooleanField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<BooleanField label="Ripe" onChange={onChange} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-boolean-field');
-    expect(root(container)).toHaveAttribute('data-value', 'false');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-boolean-field');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'false');
     const checkbox = screen.getByRole('checkbox', { name: 'Ripe' });
     expect(checkbox).not.toBeChecked();
     expect(checkbox).not.toBePartiallyChecked();
     await user.click(checkbox);
     expect(onChange).toHaveBeenLastCalledWith(true);
-    expect(root(container)).toHaveAttribute('data-value', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'true');
     expectHooksMatchSpec(container, 'BOOLEAN-FIELD');
     expectHooksMatchSpec(container, 'FIELD', { slots: ['label', 'control'] });
   });
@@ -52,38 +48,38 @@ describe('BooleanField', () => {
     const { container, rerender, unmount } = render(
       <BooleanField label="Agree" variant="segmented" isRequired />,
     );
-    expect(root(container)).toHaveAttribute('data-value', 'unset');
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'unset');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     expect(screen.getByText('A value is required.')).toBeInTheDocument();
     rerender(<BooleanField label="Agree" variant="segmented" isRequired value={false} />);
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     // Left uncontrolled, it keeps the last controlled value (UIC-COMPOSITION-5.1).
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     rerender(<BooleanField label="Agree" variant="segmented" isRequired />);
-    expect(root(container)).toHaveAttribute('data-value', 'false');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'false');
     warn.mockRestore();
     unmount();
     const view = render(<BooleanField label="Agree" allowsUnset isRequired />);
-    expect(root(view.container)).toHaveAttribute('data-value', 'unset');
+    expect(fieldOf(view.container)).toHaveAttribute('data-value', 'unset');
     expect(screen.getByRole('checkbox', { name: 'Agree' })).toBePartiallyChecked();
     view.unmount();
 
     for (const variant of ['checkbox', 'switch', 'toggle-button'] as const) {
       const view = render(<BooleanField label="Consent" variant={variant} isRequired />);
-      expect(root(view.container)).toHaveAttribute('data-value', 'false');
-      expect(root(view.container)).toHaveAttribute('data-validation', 'invalid');
+      expect(fieldOf(view.container)).toHaveAttribute('data-value', 'false');
+      expect(fieldOf(view.container)).toHaveAttribute('data-validation', 'invalid');
       view.rerender(<BooleanField label="Consent" variant={variant} isRequired value />);
-      expect(root(view.container)).toHaveAttribute('data-validation', 'valid');
+      expect(fieldOf(view.container)).toHaveAttribute('data-validation', 'valid');
       view.unmount();
     }
     const utils = render(<BooleanField label="Consent" isRequired />);
     const checkbox = screen.getByRole('checkbox', { name: 'Consent' });
     await user.click(checkbox);
     expect(checkbox).toBeChecked();
-    expect(root(utils.container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(utils.container)).toHaveAttribute('data-validation', 'valid');
     await user.click(checkbox);
     expect(checkbox).not.toBeChecked();
-    expect(root(utils.container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(utils.container)).toHaveAttribute('data-validation', 'invalid');
   });
 
   it('UIC-BOOLEAN-FIELD-1.4 picks a segment with the arrow keys, as a radio group', async () => {
@@ -99,7 +95,7 @@ describe('BooleanField', () => {
 
   it('UIC-BOOLEAN-FIELD-1.2 draws a checkbox, a switch or two segments', () => {
     const { container, rerender } = render(<BooleanField label="Ripe" defaultValue={null} />);
-    expect(root(container)).toHaveAttribute('data-variant', 'checkbox');
+    expect(fieldOf(container)).toHaveAttribute('data-variant', 'checkbox');
     expect(screen.getByRole('checkbox', { name: 'Ripe' })).toBePartiallyChecked();
     expect(container.querySelector('.ui-checkbox__label')).toBeNull();
     expectHooksMatchSpec(container, 'CHECKBOX', { slots: ['box', 'glyph'] });
@@ -107,7 +103,7 @@ describe('BooleanField', () => {
     rerender(<BooleanField label="Ripe" variant="switch" value />);
     const toggle = screen.getByRole('switch', { name: 'Ripe' });
     expect(toggle).toBeChecked();
-    expect(root(container)).toHaveAttribute('data-variant', 'switch');
+    expect(fieldOf(container)).toHaveAttribute('data-variant', 'switch');
     expect(container.querySelector('.ui-boolean-field__switch')?.tagName).toBe('LABEL');
     // The switch is the library Switch, with its own track, thumb and size.
     expect(container.querySelector('.ui-boolean-field__switch')).toHaveClass('ui-switch');
@@ -219,8 +215,8 @@ describe('BooleanField', () => {
     const { container } = render(
       <BooleanField id="ripe" label="Ripe" className="inline" data-test="ripe" />,
     );
-    expect(root(container)).toHaveClass('ui-boolean-field', 'inline');
-    expect(root(container)).toHaveAttribute('data-test', 'ripe');
+    expect(fieldOf(container)).toHaveClass('ui-boolean-field', 'inline');
+    expect(fieldOf(container)).toHaveAttribute('data-test', 'ripe');
     expect(screen.getByRole('checkbox')).toHaveAttribute('id', 'ripe-control');
     expectHooksMatchSpec(container, 'BOOLEAN-FIELD', { callerAttributes: ['data-test'] });
   });
@@ -307,7 +303,7 @@ describe('BooleanField', () => {
       </FieldMenus>,
     );
     await chooseFieldMenuItem(user, screen.getByRole('switch', { name: 'Inherit' }), 'Clear');
-    expect(root(container)).toHaveAttribute('data-value', 'unset');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'unset');
   });
 
   it('UIC-BOOLEAN-FIELD-2.3 refuses presses while locked', async () => {
@@ -334,7 +330,7 @@ describe('BooleanField', () => {
     );
     const box = screen.getByRole('checkbox');
     await user.click(box);
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.keyboard('{Control>}z{/Control}');
     expect(box).not.toBeChecked();
     expect(outer.at(-1)).toBe(true);
@@ -342,7 +338,7 @@ describe('BooleanField', () => {
     expect(box).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Restore Ripe' }));
     expect(box).not.toBeChecked();
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
   });
 
   it('UIC-BOOLEAN-FIELD-2.3 shows warnings and pending checks', () => {
@@ -353,9 +349,9 @@ describe('BooleanField', () => {
         validate={(value) => (value ? { severity: 'warning', message: 'Eat it soon.' } : null)}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     rerender(<BooleanField label="Ripe" value isPending />);
-    expect(root(container)).toHaveAttribute('data-validation', 'pending');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'pending');
   });
   it('UIC-BOOLEAN-FIELD-2.3 keeps the field behaviour in the toggle button', async () => {
     const user = userEvent.setup();
@@ -372,14 +368,14 @@ describe('BooleanField', () => {
     );
     const button = screen.getByRole('button', { name: 'False Ripe' });
     await user.click(button);
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.keyboard('{Control>}z{/Control}');
     expect(button).toHaveAttribute('aria-pressed', 'false');
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Ripe' }));
     expect(button).toHaveAttribute('aria-pressed', 'false');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     // A two-state field can never be cleared, so its menu leaves Clear out.
     act(() => button.focus());
     await user.keyboard('{Shift>}{F10}{/Shift}');
@@ -408,16 +404,16 @@ describe('BooleanField', () => {
     );
     await user.click(screen.getByRole('button', { name: 'True Ripe' }));
     await user.click(screen.getByRole('option', { name: 'False' }));
-    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
     expect(container.querySelector('.ui-select-field__select')).toHaveAttribute(
       'data-invalid',
       'true',
     );
     await waitFor(() => expect(screen.getByRole('button', { name: 'False Ripe' })).toHaveFocus());
     await user.keyboard('{Control>}z{/Control}');
-    expect(root(container)).toHaveAttribute('data-value', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'true');
     await chooseFieldMenuItem(user, screen.getByRole('button', { name: 'True Ripe' }), 'Clear');
-    expect(root(container)).toHaveAttribute('data-value', 'unset');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'unset');
     unmount();
     render(<BooleanField label="Ripe" variant="dropdown" value isReadOnly />);
     await user.click(screen.getByRole('button', { name: 'True Ripe' }));
@@ -437,7 +433,7 @@ describe('BooleanField', () => {
         onCommit={onCommit}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-variant', 'dropdown');
+    expect(fieldOf(container)).toHaveAttribute('data-variant', 'dropdown');
     const trigger = screen.getByRole('button', { name: 'Yes Ripe' });
     expect(trigger).toHaveClass('ui-select-field__trigger');
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
@@ -449,7 +445,7 @@ describe('BooleanField', () => {
     });
     await user.click(screen.getByRole('option', { name: 'No' }));
     expect(onCommit).toHaveBeenLastCalledWith(false);
-    expect(root(container)).toHaveAttribute('data-value', 'false');
+    expect(fieldOf(container)).toHaveAttribute('data-value', 'false');
     await waitFor(() => expect(screen.getByRole('button', { name: 'No Ripe' })).toHaveFocus());
   });
 

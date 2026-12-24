@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -25,25 +26,10 @@ function setBox(element: HTMLElement, { cut }: { cut: boolean }) {
 
 let user: ReturnType<typeof userEvent.setup>;
 
-/**
- * Fake timers with a user-event session. Testing Library drains a zero timeout after each user-event
- * call and advances it only under Jest's fake timers, so it is pointed at Vitest's clock here.
- */
-function useFakeClock() {
-  vi.useFakeTimers();
-  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-}
-
 /** Brings the mouse to rest on `element`, arriving from elsewhere on the page. */
 async function rest(element: Element) {
   await user.pointer({ target: document.body });
   await user.hover(element);
-}
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
 }
 
 describe('TruncationTooltip', () => {

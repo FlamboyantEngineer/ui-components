@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { ChatCitation, type ChatSource } from './chat-sources.js';
 
@@ -16,12 +17,6 @@ const weather: ChatSource = {
 };
 
 const notes: ChatSource = { id: 'notes', title: 'Trip notes', snippet: 'Pack light layers.' };
-
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
 
 const card = () => document.querySelector<HTMLElement>('.ui-chat-citation__card');
 

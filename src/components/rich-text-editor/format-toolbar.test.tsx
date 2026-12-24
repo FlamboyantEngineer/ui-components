@@ -7,20 +7,16 @@ import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import {
   getContent,
   installEditorDom,
+  pearNote,
   renderEditor,
   selectRange,
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
 import { Form } from '../form/form.js';
 import { FormatToolbar } from './format-toolbar.js';
-import { createRichTextSchema, type RichTextDocument, RichTextEditor } from './rich-text-editor.js';
+import { createRichTextSchema, RichTextEditor } from './rich-text-editor.js';
 
 installEditorDom();
-
-const note: RichTextDocument = {
-  type: 'doc',
-  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
-};
 
 function toolbar() {
   return screen.getByRole('toolbar', { name: 'Text formatting' });
@@ -29,7 +25,7 @@ function toolbar() {
 describe('FormatToolbar', () => {
   it('UIC-RICH-TEXT-EDITOR-6.1 draws again only the controls whose state a key changes', async () => {
     const { user } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
@@ -50,7 +46,7 @@ describe('FormatToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-6.1 UIC-RICH-TEXT-EDITOR-11.2 lists the history, block, mark, link and list commands', () => {
     const { container } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: (
         <FormatToolbar className="caller" data-testid="tools">
           <button type="button">Extra</button>
@@ -90,7 +86,7 @@ describe('FormatToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-6.1 reflects the selection and runs commands, keeping focus in the document', async () => {
     const { user, value } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
@@ -130,14 +126,14 @@ describe('FormatToolbar', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-6.1 disables its commands in a read-only editor', () => {
-    renderEditor({ defaultValue: note, isReadOnly: true, toolbar: <FormatToolbar /> });
+    renderEditor({ defaultValue: pearNote, isReadOnly: true, toolbar: <FormatToolbar /> });
     expect(within(toolbar()).getByRole('button', { name: 'Bold' })).toBeDisabled();
     expect(within(toolbar()).getByRole('button', { name: 'Link' })).toBeDisabled();
   });
 
   it('UIC-RICH-TEXT-EDITOR-6.2 shows and changes the block type', async () => {
     const { user, value, container } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
@@ -163,7 +159,7 @@ describe('FormatToolbar', () => {
     const schema = createRichTextSchema({ nodes: { codeBlock: null } });
     const { user, value } = renderEditor({
       schema,
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
@@ -198,7 +194,7 @@ describe('FormatToolbar', () => {
 
   it('UIC-RICH-TEXT-EDITOR-6.3 links the selection from the link editor and removes the link', async () => {
     const { user, value, container } = renderEditor({
-      defaultValue: note,
+      defaultValue: pearNote,
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
@@ -262,7 +258,7 @@ describe('FormatToolbar', () => {
     'UIC-RICH-TEXT-EDITOR-6.3 links %s as %s (bare hosts with or without a port as web addresses, e-mail addresses as mailto, relative ones kept)',
     async (typed, href) => {
       const { user, value } = renderEditor({
-        defaultValue: note,
+        defaultValue: pearNote,
         toolbar: <FormatToolbar />,
         children: <ViewProbe />,
       });
@@ -292,7 +288,7 @@ describe('FormatToolbar', () => {
           <RichTextEditor
             label="Notes"
             name="notes"
-            defaultValue={note}
+            defaultValue={pearNote}
             toolbar={<FormatToolbar />}
           >
             <ViewProbe />
@@ -339,20 +335,22 @@ describe('FormatToolbar', () => {
     async (lock) => {
       const user = userEvent.setup();
       const { rerender } = render(
-        <RichTextEditor label="Notes" defaultValue={note} toolbar={<FormatToolbar />} />,
+        <RichTextEditor label="Notes" defaultValue={pearNote} toolbar={<FormatToolbar />} />,
       );
       await user.click(within(toolbar()).getByRole('button', { name: 'Link' }));
       expect(screen.getByRole('textbox', { name: 'Link address' })).toBeInTheDocument();
       rerender(
         <RichTextEditor
           label="Notes"
-          defaultValue={note}
+          defaultValue={pearNote}
           toolbar={<FormatToolbar />}
           {...{ [lock]: true }}
         />,
       );
       expect(screen.queryByRole('textbox', { name: 'Link address' })).not.toBeInTheDocument();
-      rerender(<RichTextEditor label="Notes" defaultValue={note} toolbar={<FormatToolbar />} />);
+      rerender(
+        <RichTextEditor label="Notes" defaultValue={pearNote} toolbar={<FormatToolbar />} />,
+      );
       expect(screen.queryByRole('textbox', { name: 'Link address' })).not.toBeInTheDocument();
     },
   );

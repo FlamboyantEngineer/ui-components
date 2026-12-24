@@ -4,6 +4,7 @@
 import { useEditorEffect } from '@handlewithcare/react-prosemirror';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Schema } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { createRef, useState } from 'react';
@@ -113,3 +114,18 @@ export function selectRange(from: number, to = from): void {
     view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
   });
 }
+
+/** Paragraphs and notes of plain text. */
+export const noteSchema = new Schema({
+  nodes: {
+    doc: { content: 'block+' },
+    paragraph: { group: 'block', content: 'text*', toDOM: () => ['p', 0] },
+    note: { group: 'block', content: 'text*', toDOM: () => ['aside', 0] },
+    text: {},
+  },
+});
+
+export const pearNote: RichTextDocument = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears' }] }],
+};

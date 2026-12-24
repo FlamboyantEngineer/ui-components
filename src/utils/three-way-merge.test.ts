@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRandom } from '../../test/random.js';
 import { type MergeChunk, mergeThreeWay } from './three-way-merge.js';
 
 const text = (...lines: string[]) => lines.join('\n');
@@ -9,15 +10,6 @@ const summarize = (chunks: MergeChunk[]) =>
       ? `unchanged ${chunk.base.join(',')}`
       : `${chunk.kind} ${chunk.base.join(',')} | ${chunk.ours.join(',')} | ${chunk.theirs.join(',')}`,
   );
-
-/** A small deterministic pseudo-random generator, so the property checks are repeatable. */
-function createRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return state / 2_147_483_648;
-  };
-}
 
 function editLines(lines: readonly string[], random: () => number, tag: string): string[] {
   return lines.flatMap((line, index) => {
