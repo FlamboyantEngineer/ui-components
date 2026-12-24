@@ -389,7 +389,12 @@ test.describe('Property Panel host cases', () => {
     await lab.open('property-panel');
     for (const lock of ['disabled', 'read-only']) {
       const area = cell(page, `composites=${lock}`);
-      await area.getByRole('row', { name: 'Fig' }).dblclick();
+      // Pressed where it is drawn: Playwright waits for a disabled row to be enabled before it clicks.
+      const row = area.getByRole('row', { name: 'Fig' });
+      await row.scrollIntoViewIfNeeded();
+      const box = await row.boundingBox();
+      if (!box) throw new Error('The locked list draws no row.');
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
       await expect(area.getByRole('button', { name: 'Add rule' })).toBeDisabled();
       await expect(area.getByRole('button', { name: /^Remove Red/ })).toHaveCount(0);
       await expect(area.locator('[data-lab-output="edits"]')).toHaveText('0');
