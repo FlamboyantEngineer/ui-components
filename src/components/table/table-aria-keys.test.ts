@@ -15,6 +15,7 @@ describe('table collection keys', () => {
       drawnRows: [],
       expansion: { expandedKeys: new Set(), onExpandedChange() {} },
       disabledKeys: 'all',
+      canSelectAll: true,
     });
     expect(props.disabledKeys).toEqual(['a', 'l', 'l'].map(toCollectionKey));
   });
@@ -34,6 +35,7 @@ describe('table collection keys', () => {
       drawnRows: [],
       expansion: { expandedKeys: new Set([1, '1', group]), onExpandedChange },
       disabledKeys: [1],
+      canSelectAll: true,
     });
     expect(props.disabledKeys).toEqual([toCollectionKey(1)]);
     props.onSelectionChange?.(new Set([toCollectionKey('1'), toCollectionKey('outside')]));

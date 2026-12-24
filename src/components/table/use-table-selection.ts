@@ -21,6 +21,20 @@ export interface TableSelection<T> {
   disabledKeys: ReadonlySet<Key>;
 }
 
+/** Whether some row the table presents, on any page, is enabled, so that "all" selects something. */
+export function useHasSelectableRow<T extends TableRow>(
+  presented: readonly TableNode<T>[],
+  disabledKeys: ReadonlySet<Key>,
+): boolean {
+  return useMemo(() => {
+    if (disabledKeys.size === 0) return presented.length > 0;
+    for (const { row } of walkTree(presented, (node) => node.children)) {
+      if (!disabledKeys.has(row.id)) return true;
+    }
+    return false;
+  }, [presented, disabledKeys]);
+}
+
 function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undefined {
   if (keys === undefined) return undefined;
   if (keys === 'all') return 'all';

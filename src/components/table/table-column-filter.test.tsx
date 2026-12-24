@@ -18,6 +18,7 @@ const fruit: Fruit[] = [
   { id: 'apple', name: 'Apple', color: 'Red', weight: 30, picked: '2026-10-10' },
   { id: 'cherry', name: 'Cherry', color: 'Red', weight: 100, picked: '2026-10-20' },
 ];
+const emptyFruit = { weight: 0, picked: '' };
 const columns: TableColumn<Fruit>[] = [
   { id: 'name', header: 'Name', filter: { type: 'text' } },
   { id: 'color', header: 'Color', filter: { type: 'set' } },
@@ -38,7 +39,10 @@ function renderFruit(props: Partial<TableProps<Fruit>> = {}) {
 async function openFilter(name: string) {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: `Filter ${name}` }));
-  return { user, dialog: screen.getByRole('dialog', { name: `Filter ${name}` }) };
+  const dialog = screen.getByRole('dialog', { name: `Filter ${name}` });
+  // The first filter opened loads the fields' code.
+  await waitFor(() => expect(within(dialog).queryByText('Loading')).not.toBeInTheDocument());
+  return { user, dialog };
 }
 
 // Full React Aria tables and fields driven by userEvent are slow in jsdom on a busy machine.
@@ -83,6 +87,30 @@ describe('Table column filters', { timeout: 20_000 }, () => {
     ).toEqual(['Red', 'Yellow']);
     await user.click(within(group).getByRole('checkbox', { name: 'Yellow' }));
     expect(names()).toEqual(['Banana']);
+  });
+
+  it('UIC-TABLE-2.8 folds a long list of values, the ticked ones first, with a search', async () => {
+    const many = Array.from({ length: 300 }, (_, index) => {
+      const code = `Code ${String(index).padStart(3, '0')}`;
+      return { ...emptyFruit, id: code, name: code, color: code };
+    });
+    renderFruit({
+      rows: many,
+      pagination: { pageSize: 5 },
+      defaultFilter: { columns: { color: ['Code 250'] } },
+    });
+    const { user, dialog } = await openFilter('Color');
+    const boxes = () =>
+      within(dialog)
+        .getAllByRole('checkbox')
+        .map((box) => box.getAttribute('value'));
+    expect(boxes()).toHaveLength(10);
+    expect(boxes().slice(0, 2)).toEqual(['Code 250', 'Code 000']);
+    await user.click(within(dialog).getByRole('button', { name: /Show 100 more/ }));
+    expect(boxes()).toHaveLength(110);
+    await user.type(within(dialog).getByRole('searchbox', { name: 'Filter Color' }), '299');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Code 299' }));
+    expect(names()).toEqual(['Code 250', 'Code 299']);
   });
 
   it('UIC-TABLE-2.8 filters a number column by its bounds', async () => {

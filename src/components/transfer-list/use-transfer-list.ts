@@ -4,11 +4,7 @@ import { useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key, Selection } from '../../core/props.js';
 import { useKeySet } from '../../utils/use-key-set.js';
-import {
-  createFoldedTermsTest,
-  normalizeMatchText,
-  splitMatchTerms,
-} from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import {
   addChosenKeys,
   canStepChosenKeys,
@@ -53,10 +49,8 @@ function filterItems(
   all: readonly TransferListItem[],
   filterText: string,
 ): readonly TransferListItem[] {
-  const terms = splitMatchTerms(filterText, { ignoreAccents: true });
-  if (terms.length === 0) return all;
-  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
-  return all.filter((item) => matches(normalizeMatchText(item.label, { ignoreAccents: true })));
+  const matches = createTextFilter(filterText);
+  return matches ? all.filter((item) => matches(item.label)) : all;
 }
 
 /**

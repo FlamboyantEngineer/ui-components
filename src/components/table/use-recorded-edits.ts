@@ -14,6 +14,7 @@ import {
   type TableCellChange,
   type TableEditHistory,
 } from './table-edit-history.js';
+import { type RecordedChange, type TableEditAnswer, whenRefused } from './table-edit-refusal.js';
 import {
   acceptsCellWrites,
   getCellValue,
@@ -29,13 +30,13 @@ interface RecordedEditsOptions<T> {
   columns: readonly TableColumn<T>[];
   getChildRows?: TableChildRows<T>;
   isRowDisabled: (row: T) => boolean;
-  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => void) | undefined;
+  onCellsChange?: ((edits: readonly TableCellEdit<T>[]) => TableEditAnswer) | undefined;
   editHistory?: TableEditHistory | undefined;
 }
 
 /** The table's edit callbacks, recording what they report, and the root's undo and redo keys. */
 interface RecordedEdits<T> {
-  onCellsChange: ((edits: readonly TableCellEdit<T>[]) => void) | undefined;
+  onCellsChange: RecordedEditsOptions<T>['onCellsChange'];
   rootProps: object;
 }
 
@@ -47,6 +48,11 @@ function readHistoryKey(event: KeyboardEvent<HTMLElement>): 'undo' | 'redo' | nu
   const letter = readCommandKey(event);
   if (letter === 'z') return event.shiftKey ? 'redo' : 'undo';
   return letter === 'y' && !event.shiftKey ? 'redo' : null;
+}
+
+/** The cell an edit writes and the value its row held when the reader made it. */
+function toHeldCell<T extends TableRow>(row: T, column: TableColumn<T>) {
+  return { rowId: row.id, columnId: column.id, held: getCellValue(row, column) };
 }
 
 /**
@@ -61,12 +67,29 @@ function toChanges<T extends TableRow>(
   return edits.flatMap((edit) => {
     const column = columns.find((candidate) => candidate.id === edit.columnId);
     if (!column) return [];
-    const { columnId } = edit;
-    const cell = { rowId: edit.row.id, columnId, held: getCellValue(edit.row, column) };
+    const cell = toHeldCell(edit.row, column);
     const before = reported.read(cell);
-    reported.report(cell, edit.value);
     if (isSameCellValue(before, edit.value)) return [];
     return [{ rowId: edit.row.id, columnId: edit.columnId, before, after: edit.value }];
+  });
+}
+
+/**
+ * Counts the edits of an accepted batch as on their way until the rows hold them, or until the
+ * host's promise refuses them.
+ */
+function reportEdits<T extends TableRow>(
+  edits: readonly TableCellEdit<T>[],
+  { columns, reported }: { columns: readonly TableColumn<T>[]; reported: ReportedCells },
+  answer: TableEditAnswer,
+) {
+  if (answer === false) return;
+  const withdrawals = edits.flatMap(({ row, columnId, value }) => {
+    const column = columns.find((candidate) => candidate.id === columnId);
+    return column ? [reported.report(toHeldCell(row, column), value)] : [];
+  });
+  whenRefused(answer, () => {
+    for (const withdraw of withdrawals) withdraw();
   });
 }
 
@@ -74,7 +97,7 @@ function toChanges<T extends TableRow>(
  * Applies changes through the table's callbacks: a change applies only while its row is still
  * among the table's rows and enabled, its column allows editing and its cell still holds the value the change left there, or will
  * once the host applies what the table reported, so an entry never overwrites a change made since.
- * Returns the changes it applied.
+ * Returns the changes it applied and the host's answer to them.
  */
 function useHistoryApplier<T extends TableRow>(
   options: RecordedEditsOptions<T>,
@@ -101,23 +124,19 @@ function useHistoryApplier<T extends TableRow>(
   return (changes, direction) => {
     const { columns, isRowDisabled, onCellsChange } = latest.current;
     const isUndo = direction === 'undo';
-    const applied: TableCellChange[] = [];
+    const applied: RecordedChange[] = [];
     const edits = changes.flatMap((change) => {
       const row = latest.current.rowsById?.get(change.rowId);
       const column = columns.find((candidate) => candidate.id === change.columnId);
       if (!row || !column || !acceptsCellWrites(column) || isRowDisabled(row)) return [];
       const expected = isUndo ? change.after : change.before;
-      const { rowId, columnId } = change;
-      const cell = { rowId, columnId, held: getCellValue(row, column) };
-      if (!isSameCellValue(reported.read(cell), expected)) return [];
-      const value = isUndo ? change.before : change.after;
-      reported.report(cell, value);
+      if (!isSameCellValue(reported.read(toHeldCell(row, column)), expected)) return [];
       applied.push(change);
-      return [{ row, columnId, value }];
+      return [{ row, columnId: column.id, value: isUndo ? change.before : change.after }];
     });
-    if (edits.length === 0) return applied;
-    onCellsChange?.(edits);
-    return applied;
+    const answer = edits.length > 0 ? onCellsChange?.(edits) : undefined;
+    reportEdits(edits, { columns, reported }, answer);
+    return { applied, answer };
   };
 }
 
@@ -141,14 +160,16 @@ export function useRecordedEdits<T extends TableRow>(
     [connect, applyRef],
   );
   if (!channel || !editHistory) return { onCellsChange, rootProps: {} };
-  const record = (edits: readonly TableCellEdit<T>[]) =>
-    channel.record(toChanges(edits, columns, reported));
   return {
     onCellsChange:
       onCellsChange &&
       ((edits) => {
-        record(edits);
-        onCellsChange(edits);
+        const answer = onCellsChange(edits);
+        if (answer === false) return answer;
+        const withdraw = channel.record(toChanges(edits, columns, reported));
+        reportEdits(edits, { columns, reported }, answer);
+        whenRefused(answer, withdraw);
+        return answer;
       }),
     rootProps: {
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => {

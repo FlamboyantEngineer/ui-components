@@ -56,6 +56,8 @@ export interface TableHeaderModel<T> {
   hasStickyEdges: boolean;
   /** Takes the offsets the header measures for pinned rows, or null while none sticks. */
   onRowOffsets: ((offsets: TablePinOffsets) => void) | null;
+  /** Whether the select-all checkbox has a row to select. */
+  canSelectAll: boolean;
   /** The sorted columns in priority order. */
   sort: readonly SortDescriptor[];
   /** Several columns can sort at once, so sorted headers show their priority. */
@@ -146,9 +148,14 @@ function FixedColumn({
 }
 
 /** The selection checkbox of a row, or the select-all checkbox of the header. */
-export function TableCheckbox() {
+export function TableCheckbox({ isDisabled }: { isDisabled?: boolean }) {
   return (
-    <AriaCheckbox slot="selection" className={hooks.slotClass('checkbox')}>
+    <AriaCheckbox
+      slot="selection"
+      className={hooks.slotClass('checkbox')}
+      // Left out, it keeps what the row's own state says.
+      {...(isDisabled ? { isDisabled } : {})}
+    >
       {({ isSelected, isIndeterminate }) => {
         const glyph = isIndeterminate ? MinusGlyph : isSelected ? CheckGlyph : null;
         return (
@@ -226,7 +233,7 @@ function TableHeaderElement<T>(props: TableHeaderProps<T>) {
           pin={selectionPin}
           pinOffset={readOwn(model.pinOffsets, selectionColumnId)}
         >
-          <TableCheckbox />
+          <TableCheckbox isDisabled={!model.canSelectAll} />
         </FixedColumn>
       ) : null}
       {structure.columns.map((column, index) => (

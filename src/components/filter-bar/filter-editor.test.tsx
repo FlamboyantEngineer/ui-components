@@ -241,7 +241,10 @@ describe('FilterConditionFields', () => {
     });
   });
 
-  it('UIC-FILTER-BAR-2.2 searches people whatever the composition and case of their names', async () => {
+  it.each([
+    ['their composition and case', 'ZOË'],
+    ['their accents and the order of the words', 'adler zoe'],
+  ])('UIC-FILTER-BAR-2.2 searches people whatever %s', async (_what, query) => {
     const user = userEvent.setup();
     render(
       <Editor
@@ -249,7 +252,7 @@ describe('FilterConditionFields', () => {
         labelLayout="control-only"
       />,
     );
-    await user.type(screen.getByRole('combobox', { name: 'Value' }), 'ZOË');
+    await user.type(screen.getByRole('combobox', { name: 'Value' }), query);
     await act(
       () =>
         new Promise((resolve) => {

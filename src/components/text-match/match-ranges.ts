@@ -281,3 +281,26 @@ export function textMatchesTerms(
 ): boolean {
   return createFoldedTermsTest(terms, options)(normalizeMatchText(text, options));
 }
+
+/** How the library's collection filters compare text: without case, composition or accents. */
+const filterOptions: MatchTextOptions = { ignoreAccents: true };
+
+/** Text as `createFoldedTextFilter` tests it, for a caller that keeps folded text between queries. */
+export function foldMatchText(text: string): string {
+  return normalizeMatchText(text, filterOptions);
+}
+
+/**
+ * The test a collection filter makes of text folded by `foldMatchText`: it holds every word of
+ * `query`, in any order. A query without words is no filter: null.
+ */
+export function createFoldedTextFilter(query: string): ((folded: string) => boolean) | null {
+  const terms = splitMatchTerms(query, filterOptions);
+  return terms.length > 0 ? createFoldedTermsTest(terms, filterOptions) : null;
+}
+
+/** The test a collection filter makes of text as written; null for a query without words. */
+export function createTextFilter(query: string): ((text: string) => boolean) | null {
+  const matches = createFoldedTextFilter(query);
+  return matches && ((text) => matches(foldMatchText(text)));
+}

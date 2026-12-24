@@ -1,11 +1,7 @@
 import type { NumberBounds } from '../../core/props.js';
 import { readDay } from '../../utils/local-day.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
-import {
-  createFoldedTermsTest,
-  normalizeMatchText,
-  splitMatchTerms,
-} from '../text-match/match-ranges.js';
+import { createFoldedTextFilter, foldMatchText } from '../text-match/match-ranges.js';
 import {
   getCellValue,
   getRowText,
@@ -57,13 +53,9 @@ function isBound(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/** Collection filters match text without case or accents, as every filter in the library does. */
-const foldAccents = { ignoreAccents: true };
-
 function testText(text: string): CellTest {
-  const needle = normalizeMatchText(text.trim(), foldAccents);
-  return (value) =>
-    isTextValue(value) && normalizeMatchText(String(value), foldAccents).includes(needle);
+  const needle = foldMatchText(text.trim());
+  return (value) => isTextValue(value) && foldMatchText(String(value)).includes(needle);
 }
 
 function testNumber({ min, max }: NumberBounds): CellTest {
@@ -122,7 +114,7 @@ function readFoldedRowText<T extends TableRow>(row: T, columns: readonly FilterC
   }
   let text = texts.get(row);
   if (text === undefined) {
-    text = normalizeMatchText(getRowText(row, columns), foldAccents);
+    text = foldMatchText(getRowText(row, columns));
     texts.set(row, text);
   }
   return text;
@@ -137,17 +129,16 @@ export function createRowMatcher<T extends TableRow>(
   filter: TableFilter,
   timeZone?: string,
 ): ((row: T) => boolean) | null {
-  const terms = splitMatchTerms(filter.query ?? '', foldAccents);
+  const matchesQuery = createFoldedTextFilter(filter.query ?? '');
   const tests = Object.entries(filter.columns ?? {}).flatMap(([id, value]) => {
     const column = columns.find((candidate) => candidate.id === id);
     const test = createCellTest(value, timeZone);
     return column && test ? [{ column, test }] : [];
   });
-  if (terms.length === 0 && tests.length === 0) return null;
-  const matchesTerms = createFoldedTermsTest(terms, foldAccents);
+  if (!matchesQuery && tests.length === 0) return null;
   return (row) => {
     return (
-      (terms.length === 0 || matchesTerms(readFoldedRowText(row, columns))) &&
+      (!matchesQuery || matchesQuery(readFoldedRowText(row, columns))) &&
       tests.every(({ column, test }) => test(getCellValue(row, column)))
     );
   };

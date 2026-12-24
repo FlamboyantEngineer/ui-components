@@ -51,7 +51,8 @@ function applyEdits(rows: readonly Plant[], edits: readonly TableCellEdit<Plant>
 
 /**
  * Undo and redo: cell edits each undo as one step, from the
- * buttons or Control+Z on the grid. A height changed elsewhere is never overwritten.
+ * buttons or Control+Z on the grid. A height changed elsewhere is never overwritten, and a height
+ * above 500, which the host refuses, is never kept or undone to.
  */
 export function EditHistory() {
   const [rows, setRows] = useState(plants.slice(0, 4));
@@ -61,8 +62,14 @@ export function EditHistory() {
   const history = useTableEditHistory({ limit: 20, resetKey: generation });
   const [last, setLast] = useState('none');
   const apply = (edits: readonly TableCellEdit<Plant>[]) => {
-    setLast(edits.map((edit) => `${String(edit.row.id)}.${edit.columnId}`).join(' '));
+    const cells = edits.map((edit) => `${String(edit.row.id)}.${edit.columnId}`).join(' ');
+    if (edits.some(({ value }) => typeof value === 'number' && value > 500)) {
+      setLast(`refused ${cells}`);
+      return false;
+    }
+    setLast(cells);
     setRows((current) => applyEdits(current, edits));
+    return true;
   };
   return (
     <div data-lab="edit-history">

@@ -6,11 +6,7 @@ import type {
   ChatReader,
 } from '../chat-transcript/chat-transcript.js';
 import { tokenTriggers } from '../message-composer/composer-message.js';
-import {
-  createFoldedTermsTest,
-  normalizeMatchText,
-  splitMatchTerms,
-} from '../text-match/match-ranges.js';
+import { createFoldedTextFilter, foldMatchText } from '../text-match/match-ranges.js';
 import type { ChatStatusLineActivity } from './chat-activity.js';
 import type { ChatMessageData, ChatParticipant, ChatTextToken } from './chat-parts.js';
 import { groupChatParts } from './chat-parts-grouping.js';
@@ -243,7 +239,7 @@ const foldedTexts = new WeakMap<ChatMessageData, string>();
 function readFoldedText(message: ChatMessageData): string {
   let folded = foldedTexts.get(message);
   if (folded === undefined) {
-    folded = normalizeMatchText(readMessageText(message), chatMatchOptions);
+    folded = foldMatchText(readMessageText(message));
     foldedTexts.set(message, folded);
   }
   return folded;
@@ -251,9 +247,8 @@ function readFoldedText(message: ChatMessageData): string {
 
 /** The ids of the messages whose text holds every term of `query`, oldest first. */
 export function findMessageMatches(messages: readonly ChatMessageData[], query: string): string[] {
-  const terms = splitMatchTerms(query, chatMatchOptions);
-  if (terms.length === 0) return [];
-  const matches = createFoldedTermsTest(terms, chatMatchOptions);
+  const matches = createFoldedTextFilter(query);
+  if (!matches) return [];
   return messages.flatMap((message) =>
     !message.isDeleted && matches(readFoldedText(message)) ? [message.id] : [],
   );
