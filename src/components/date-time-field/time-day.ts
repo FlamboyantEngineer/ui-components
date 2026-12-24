@@ -1,8 +1,8 @@
 // Map instant limits onto the wall times that the time columns can actually write. A spring
 // gap splits the day. A repeated time belongs to the occurrence with the selected offset.
 
-import { Time, toCalendarDateTime, toZoned } from '../../primitives/index.js';
-import { findOffsetChange, toZoneDate } from '../../utils/zone-time.js';
+import { Time, toCalendarDateTime, toZoned, toZoneDate } from '../../primitives/index.js';
+import { findOffsetChange } from '../../utils/zone-time.js';
 import { type DateBounds, type DateValueOptions, readDateTimeInstant } from './date-values.js';
 import { type DayBounds, type TimeParts, wholeDay } from './time-columns-model.js';
 

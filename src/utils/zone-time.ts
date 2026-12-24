@@ -1,11 +1,6 @@
-// Instants read in a time zone: the day one falls on, and where the zone's offset changes.
+// Where the offset of a time zone changes.
 
-import { type CalendarDate, fromDate, toCalendarDate } from '../primitives/index.js';
-
-/** The calendar day an instant falls on in a time zone. */
-export function toZoneDate(at: Date | number, timeZone: string): CalendarDate {
-  return toCalendarDate(fromDate(new Date(at), timeZone));
-}
+import { fromDate } from '../primitives/index.js';
 
 /**
  * The first millisecond after `start` with another offset from UTC, when the offset at `end`

@@ -96,6 +96,12 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
     }
   });
 
+  it('UIC-PRIMITIVES-1.2 reads the day in a zone from a date or its milliseconds', () => {
+    const at = new Date('2026-03-08T02:00:00Z');
+    expect(primitives.toZoneDate(at, 'America/New_York').toString()).toBe('2026-03-07');
+    expect(primitives.toZoneDate(at.getTime(), 'Asia/Tokyo').toString()).toBe('2026-03-08');
+  });
+
   it('UIC-PRIMITIVES-1.2 groups the inventory by area and re-exports every area by name', () => {
     const { areas, exported } = areaExports();
     const index = readFileSync(join(primitivesDir, 'index.ts'), 'utf8');

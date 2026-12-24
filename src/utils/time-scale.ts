@@ -6,12 +6,12 @@ import {
   parseIsoDate,
   startOfWeek,
   toZoned,
+  toZoneDate,
 } from '../primitives/index.js';
 import { getDateTimeFormat } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
 import { readTimeInstant } from './read-time-instant.js';
 import { type ClockTicks, findClockTicks } from './time-scale-clock.js';
-import { toZoneDate } from './zone-time.js';
 
 /** The calendar unit between a time scale's ticks. */
 export type TimeScaleUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';

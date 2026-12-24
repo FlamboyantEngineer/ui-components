@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatModelPickerStrings } from '../../core/strings/index.js';
-import { SliderFill, type SliderState, SliderThumb, SliderTrack } from '../../primitives/index.js';
-import { AdaptedSlider } from '../../utils/adapted-slider.js';
+import { SliderFill, SliderThumb, SliderTrack } from '../../primitives/index.js';
+import { type AdaptableSliderState, AdaptedSlider } from '../../utils/adapted-slider.js';
 import { chatModelPickerHooks as hooks } from './chat-model-menu.js';
 import type { ChatModelChoice } from './use-chat-model-choice.js';
 
@@ -18,10 +18,12 @@ interface ChatEffortSliderProps {
 /** How many sparkles float in a `sparkles` fill; the stylesheet places each by its position. */
 const SPARKLE_COUNT = 8;
 
-/** The slider's state with each step's name, read aloud in place of its number. */
-function nameSteps(state: SliderState, efforts: ChatModelChoice['efforts']): SliderState {
+/** Each step's name, read aloud in place of its number. */
+function nameSteps(
+  state: AdaptableSliderState,
+  efforts: ChatModelChoice['efforts'],
+): Partial<AdaptableSliderState> {
   return {
-    ...state,
     getThumbValueLabel: (index) =>
       efforts[state.getThumbValue(index)]?.label ?? state.getThumbValueLabel(index),
   };

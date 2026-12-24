@@ -7,6 +7,7 @@ import {
   type CalendarDate,
   type CalendarDateTime,
   fromAbsolute,
+  fromDate,
   getLocalTimeZone,
   GregorianCalendar,
   parseDate,
@@ -97,6 +98,11 @@ export function readAbsoluteInstant(text: string): number | undefined {
   const fields = [year, month, day, hour, minute, second].map(Number);
   const local = readUtcFields(fields, Number(fraction.padEnd(3, '0').slice(0, 3)));
   return local === undefined ? undefined : local - offsetMs;
+}
+
+/** The calendar day an instant falls on in a time zone. */
+export function toZoneDate(at: Date | number, timeZone: string): CalendarDate {
+  return toCalendarDate(fromDate(new Date(at), timeZone));
 }
 
 /** A `YYYY-MM-DD` text as a calendar date, or `null` when it is not a real date. */

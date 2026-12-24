@@ -5,7 +5,6 @@ import type { HookProps } from '../core/hooks.js';
 import type { Orientation } from '../core/props.js';
 import {
   SliderOutputContext,
-  type SliderState,
   SliderStateContext,
   SliderTrackContext,
   useNumberFormatter,
@@ -13,11 +12,26 @@ import {
   useSliderState,
 } from '../primitives/index.js';
 
+/** What an adaptation reads of the slider's state and may replace in it, each thumb by its index. */
+export interface AdaptableSliderState {
+  readonly values: number[];
+  getThumbValue: (index: number) => number;
+  getThumbValueLabel: (index: number) => string;
+  setThumbValue: (index: number, value: number) => void;
+  /** Positions along the track run from 0 to 1. */
+  getValuePercent: (value: number) => number;
+  getPercentValue: (percent: number) => number;
+  getThumbPercent: (index: number) => number;
+  setThumbPercent: (index: number, percent: number) => void;
+  incrementThumb: (index: number, stepSize?: number) => void;
+  decrementThumb: (index: number, stepSize?: number) => void;
+}
+
 export interface AdaptedSliderProps<T extends number | number[]> {
   /** The slot hooks of the slider's group. */
   slot: HookProps;
-  /** The state the parts inside read, made from React Aria's. */
-  adapt: (state: SliderState) => SliderState;
+  /** The members that replace the slider's own in the state the parts inside read. */
+  adapt: (state: AdaptableSliderState) => Partial<AdaptableSliderState>;
   id?: string | undefined;
   'aria-label': string;
   'aria-describedby'?: string | undefined;
@@ -48,7 +62,8 @@ export function AdaptedSlider<T extends number | number[]>({
 }: AdaptedSliderProps<T>) {
   const trackRef = useRef<HTMLDivElement>(null);
   const numberFormatter = useNumberFormatter(formatOptions);
-  const state = adapt(useSliderState({ ...props, numberFormatter }));
+  const own = useSliderState({ ...props, numberFormatter });
+  const state = { ...own, ...adapt(own) };
   const { groupProps, trackProps, outputProps } = useSlider(props, state, trackRef);
   return (
     <SliderStateContext value={state}>

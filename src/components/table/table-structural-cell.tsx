@@ -2,11 +2,12 @@
 
 // What the data, group and summary rows of a table share about their cells.
 
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Cell } from '../../primitives/index.js';
 import { readOwn } from '../../utils/read-own.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableColumn } from './table-rows.js';
+import type { renderCellElement } from './table-spanning-row.js';
 import {
   actionsColumnId,
   getCellWrap,
@@ -35,7 +36,7 @@ export function TableEdgeCell<T>({
 }: CellPlace<T> & {
   kind: 'selection' | 'actions';
   slot: CellSlot;
-  render?: ComponentProps<typeof Cell>['render'];
+  render?: ReturnType<typeof renderCellElement> | undefined;
   children?: ReactNode;
 }) {
   const pin = getColumnPin(structure, kind);

@@ -138,6 +138,7 @@ export {
   toCalendarDate,
   toCalendarDateTime,
   toZoned,
+  toZoneDate,
 } from './date-values.js';
 export {
   Calendar,
@@ -199,7 +200,6 @@ export {
   SliderFill,
   SliderOutput,
   SliderOutputContext,
-  type SliderState,
   SliderStateContext,
   SliderThumb,
   SliderTrack,

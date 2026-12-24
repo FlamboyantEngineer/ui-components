@@ -6,9 +6,9 @@ import {
   parseIsoDate,
   parseIsoDateTime,
   toCalendarDate,
+  toZoneDate,
 } from '../primitives/index.js';
 import { getDateFormatter, getRelativeTimeFormat } from './intl-format.js';
-import { toZoneDate } from './zone-time.js';
 
 /** Whether a value lies before, at or after now. */
 export type RelativeTimeRelation = 'past' | 'present' | 'future';

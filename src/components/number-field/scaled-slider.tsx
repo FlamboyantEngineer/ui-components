@@ -1,7 +1,10 @@
 'use client';
 
-import type { SliderState } from '../../primitives/index.js';
-import { AdaptedSlider, type AdaptedSliderProps } from '../../utils/adapted-slider.js';
+import {
+  type AdaptableSliderState,
+  AdaptedSlider,
+  type AdaptedSliderProps,
+} from '../../utils/adapted-slider.js';
 import { clamp } from '../../utils/clamp.js';
 import { type NumberSliderScale, toTrackPercent } from './slider-scale.js';
 import { type SliderGrid, snapToStep } from './slider-values.js';
@@ -10,15 +13,15 @@ import { type SliderGrid, snapToStep } from './slider-values.js';
 const pageDistance = 0.1;
 
 /**
- * The slider state with its track geometry in the scale's positions: the thumbs, the fill, a press
+ * The slider's track geometry in the scale's positions: the thumbs, the fill, a press
  * on the track and a drag place values by position, and the Page keys move a tenth of the track
  * (at least one step). The values, the arrow keys (one `step`) and Home and End stay the state's.
  */
 function toScaledSliderState(
-  state: SliderState,
+  state: AdaptableSliderState,
   scale: NumberSliderScale,
   grid: SliderGrid,
-): SliderState {
+): Partial<AdaptableSliderState> {
   const toPercent = (value: number) => toTrackPercent(value, scale, grid);
   const toValue = (percent: number) => snapToStep(scale.toValue(clamp(percent, 0, 1), grid), grid);
   const page = (index: number, direction: 1 | -1) => {
@@ -31,7 +34,6 @@ function toScaledSliderState(
     );
   };
   return {
-    ...state,
     getValuePercent: toPercent,
     getThumbPercent: (index) => toPercent(state.values[index] ?? grid.minValue),
     getPercentValue: toValue,

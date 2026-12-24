@@ -2,8 +2,8 @@
 
 // The popup list that `Combobox` and `SelectField` share: its listbox and its items.
 
-import { type ComponentProps, type JSX, memo, type ReactNode } from 'react';
-import type { ComponentHooks } from '../../core/hooks.js';
+import { type JSX, memo, type ReactNode } from 'react';
+import type { ComponentHooks, HookProps } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
@@ -95,21 +95,20 @@ function PickerItemRows<T extends PickerOption>({
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `memo` calls the component with the props it gets, and only its type loses the type parameter.
 export const PickerItems = memo(PickerItemRows, isSameList) as typeof PickerItemRows;
 
-interface PickerListBoxProps extends Omit<
-  ComponentProps<typeof ListBox>,
-  'ref' | 'renderEmptyState'
-> {
+type PickerListBoxProps = HookProps & {
   /** The owning picker's hooks, which name the slots inside the listbox. */
   hooks: ComponentHooks<'empty' | 'load-more'>;
   /** Renders only the options in view. */
   isVirtualized: boolean;
+  /** Selects an option as the press on it ends, instead of as it starts. */
+  shouldSelectOnPressUp?: boolean | undefined;
   /** The content of the list while it holds no option; without it the list stays empty. */
   renderEmpty: (() => ReactNode) | undefined;
   /** The row at the end that loads the next page as it scrolls into view; `null` for none. */
   loadMore: { isLoading?: boolean | undefined; onLoadMore: () => void } | null;
   /** The list's `PickerItems`, and any row after them. */
   children: ReactNode;
-}
+};
 
 /**
  * A picker's listbox: its rows, then the loading row, or the empty content, virtualized on request

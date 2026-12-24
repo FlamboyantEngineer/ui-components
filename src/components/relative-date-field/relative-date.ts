@@ -17,6 +17,7 @@ import {
   parseIsoDateTime,
   toCalendarDate,
   toCalendarDateTime,
+  toZoneDate,
 } from '../../primitives/index.js';
 import { type BoundIssue, findOrderedBoundIssue } from '../../utils/date-bounds.js';
 import {
@@ -31,7 +32,6 @@ import {
   untilMidnight,
 } from '../../utils/relative-time.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
-import { toZoneDate } from '../../utils/zone-time.js';
 import type { DateRangeValue, DateTimeFieldMode } from '../date-time-field/date-time-field.js';
 
 /**
