@@ -13,7 +13,7 @@ import {
 } from '../people-picker/people-picker.js';
 import { SelectField } from '../select-field/select-field.js';
 import { TextField } from '../text-field/text-field.js';
-import { normalizeMatchText } from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import {
   changeFilterOperator,
   type FilterCondition,
@@ -59,11 +59,9 @@ function toPeople(options: FilterField['options']): PeoplePickerPerson[] {
 function usePeopleLoader({ options }: FilterField): PeoplePickerLoader {
   return useCallback(
     (query: string) => {
-      const needle = normalizeMatchText(query.trim());
-      const people = toPeople(options).filter((person) =>
-        normalizeMatchText(person.name).includes(needle),
-      );
-      return Promise.resolve(people);
+      const people = toPeople(options);
+      const isMatch = createTextFilter(query);
+      return Promise.resolve(isMatch ? people.filter(({ name }) => isMatch(name)) : people);
     },
     [options],
   );

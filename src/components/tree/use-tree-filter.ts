@@ -6,11 +6,7 @@
 import { useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { mapTree } from '../../utils/map-tree.js';
-import {
-  createFoldedTermsTest,
-  normalizeMatchText,
-  splitMatchTerms,
-} from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import type { TreeExpansion } from './use-tree-expansion.js';
 
@@ -113,9 +109,6 @@ function recordChoices(
   return { text: choices.text, expanded, collapsed };
 }
 
-/** The filter matches text without case or accents, as every filter in the library does. */
-const foldAccents = { ignoreAccents: true };
-
 /**
  * The tree as `filterText` filters it. While it is not blank, the rows whose text value matches
  * show, with their ancestors (expanded) and their descendants; expanding and collapsing then
@@ -129,11 +122,11 @@ export function useTreeFilter<T extends TreeItemData>(
   const isFiltering = filterText.trim() !== '';
   const result = useMemo(() => {
     if (!isFiltering) return null;
-    const matches = createFoldedTermsTest(splitMatchTerms(filterText, foldAccents), foldAccents);
+    const matches = createTextFilter(filterText) ?? (() => true);
     const context: FilterContext<T> = {
       isMatch(item) {
         const text = getTextValue(item);
-        return filter ? filter(text, filterText) : matches(normalizeMatchText(text, foldAccents));
+        return filter ? filter(text, filterText) : matches(text);
       },
       getChildren,
       children: new Map(),

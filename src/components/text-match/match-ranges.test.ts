@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findTermRanges, splitMatchTerms, textMatchesTerms } from './match-ranges.js';
+import {
+  createTextFilter,
+  findTermRanges,
+  splitMatchTerms,
+  textMatchesTerms,
+} from './match-ranges.js';
 
 const words =
   'the quick brown fox jumps over the lazy dog and the cat sat on the mat with a hat'.split(' ');
@@ -56,5 +61,25 @@ describe('Bounded queries', () => {
     // The first 64 distinct terms are searched; the 65th and later, and every sample word, are not.
     expect(ranges).toHaveLength(64);
     expect(ranges.map(({ term }) => term)).toEqual(Array.from({ length: 64 }, (_, index) => index));
+  });
+});
+
+describe('Collection filters', () => {
+  const cities = ['Málaga', 'New York', 'São Paulo', 'York New Town'];
+  const find = (query: string) => {
+    const matches = createTextFilter(query);
+    return matches && cities.filter((city) => matches(city));
+  };
+
+  it('UIC-TEXT-MATCH-1.6 finds every word in any order, without case or accents', () => {
+    expect(find('malaga')).toEqual(['Málaga']);
+    expect(find('SAO')).toEqual(['São Paulo']);
+    expect(find('york  new')).toEqual(['New York', 'York New Town']);
+    expect(find('york paulo')).toEqual([]);
+  });
+
+  it('UIC-TEXT-MATCH-1.6 filters nothing without a word in the query', () => {
+    expect(find('')).toBeNull();
+    expect(find('  - ')).toBeNull();
   });
 });

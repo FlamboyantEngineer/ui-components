@@ -72,6 +72,14 @@ describe('listFacetOptions', () => {
     expect(search('STRAẞE')).toEqual(['Hauptstraße']);
   });
 
+  it('UIC-FACET-LIST-1.3 finds every word of a query in any order, ignoring accents', () => {
+    const cities = ['Málaga', 'New York', 'São Paulo', 'York New Town'];
+    const options = cities.map((label) => ({ value: label, label }));
+    const search = (query: string) => labels(listFacetOptions({ ...base, options, query }));
+    expect(search('malaga')).toEqual(['Málaga']);
+    expect(search('new  york')).toEqual(['New York', 'York New Town']);
+  });
+
   it('UIC-FACET-LIST-1.5 lists the first values first, in option order', () => {
     expect(labels(listFacetOptions({ ...base, firstValues: ['perth', 'oslo'] }))).toEqual([
       'Oslo',

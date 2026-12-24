@@ -1,7 +1,7 @@
 // Which facet values a facet list shows: matched by the search, selected first, folded past a limit
 // and revealed a page at a time.
 
-import { normalizeMatchText } from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 
 /**
  * How many more options each "show more" reveals, and how many matches a query shows at first: a
@@ -49,10 +49,8 @@ export function listFacetOptions({
   limit,
   pages,
 }: FacetOptionsQuery): FacetOptions {
-  const needle = normalizeMatchText(query.trim());
-  const matches = needle
-    ? options.filter((option) => normalizeMatchText(option.label).includes(needle))
-    : options;
+  const isMatch = createTextFilter(query);
+  const matches = isMatch ? options.filter((option) => isMatch(option.label)) : options;
   let ordered = matches;
   if (firstValues?.length) {
     const first = new Set(firstValues);
@@ -63,7 +61,7 @@ export function listFacetOptions({
     }
     ordered = selected.concat(others);
   }
-  const shownCount = (needle ? facetPageSize : limit) + pages * facetPageSize;
+  const shownCount = (isMatch ? facetPageSize : limit) + pages * facetPageSize;
   const shown = ordered.length > shownCount ? ordered.slice(0, shownCount) : ordered;
   return {
     shown,
