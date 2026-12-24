@@ -6,6 +6,7 @@ import {
   planShards as plan,
   recordDurations as record,
   type Shard,
+  untimedFiles,
 } from '../scripts/lib/lab-shards.mjs';
 
 const testsOf = (file: string, count: number): LabTest[] =>
@@ -36,6 +37,18 @@ describe('lab shards', () => {
     expect(placed).toHaveLength(tests.length);
     expect(new Set(placed)).toEqual(new Set(tests));
     expect(shards.reduce((sum, shard) => sum + shard.seconds, 0)).toBe(3 * 1 + 4 * 3 + 5 * 3);
+  });
+
+  it('UIC-LABS-1.7 names each file without a recorded time once', () => {
+    const tests = [
+      ...testsOf('a.spec.ts', 2),
+      ...testsOf('new.spec.ts', 3),
+      ...testsOf('b.spec.ts', 1),
+    ];
+    expect(untimedFiles(tests, { 'a.spec.ts': 1, 'gone.spec.ts': 2 })).toEqual([
+      'new.spec.ts',
+      'b.spec.ts',
+    ]);
   });
 
   it('UIC-LABS-1.7 plans the same shards whatever order the tests are listed in', () => {
