@@ -21,9 +21,9 @@ import {
   useFocusRecovery,
 } from '../../utils/use-focus-recovery.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
-import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import { Button } from '../button/button.js';
 import { ResizeHandle } from '../split-view/split-view.js';
 import { NavigationRailContext, navigationRailHooks as hooks } from './navigation-rail-state.js';
@@ -215,7 +215,7 @@ export function NavigationRail({
   });
   // A drag or preview begun under another key, storage or bounds is dropped, never committed.
   const owner = useShallowStable({ persistKey, storage: useStorage(), minWidth, maxWidth });
-  const [liveWidth, setLiveWidth] = useOwnedPreview<number>(owner);
+  const [liveWidth, setLiveWidth] = useStateFor<number | null>(owner, null);
   // A stored or controlled width outside the bounds is drawn at the nearest bound.
   const width = clamp(liveWidth ?? committedWidth, minWidth, maxWidth);
   const state = useMemo(

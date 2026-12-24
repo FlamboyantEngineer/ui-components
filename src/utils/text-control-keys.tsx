@@ -1,10 +1,8 @@
 import type { ComponentProps, KeyboardEvent, KeyboardEventHandler } from 'react';
+import { nonTextInputTypes } from './is-editable-target.js';
 import { isElement } from './is-element.js';
 
-/** Inputs that take no caret or arrow keys: toggles, buttons and pickers. */
-const keylessInputs = ['checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image']
-  .map((type) => `[type="${type}"]`)
-  .join(', ');
+const keylessInputs = Array.from(nonTextInputTypes, (type) => `[type="${type}"]`).join(', ');
 
 /**
  * Controls that use the arrow, Home, End and character keys themselves: text inputs, sliders and
