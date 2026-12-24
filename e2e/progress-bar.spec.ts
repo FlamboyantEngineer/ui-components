@@ -252,4 +252,23 @@ test.describe('Progress Bar lab', () => {
     }
     await lab.expectAccessible();
   });
+
+  test('UIC-PROGRESS-BAR-2.1 rests a spinner scrolled out of view', async ({ page, lab }) => {
+    await lab.open('progress-bar');
+    const section = page.locator('section[data-lab-section="Spinner and circular progress"]');
+    const spinner = matrixCell(section, 'ring=lg').locator('.ui-spinner');
+    const isDrawn = () =>
+      spinner
+        .locator('.ui-spinner__ring')
+        .evaluate((ring) => ring.checkVisibility({ contentVisibilityAuto: true }));
+    await spinner.scrollIntoViewIfNeeded();
+    await expect.poll(isDrawn).toBe(true);
+    await spinner.evaluate((element) => {
+      const spacer = document.createElement('div');
+      spacer.style.height = '6000px';
+      document.body.append(spacer);
+      element.ownerDocument.defaultView?.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await expect.poll(isDrawn).toBe(false);
+  });
 });

@@ -4,6 +4,14 @@ const section = (page: Page, title: string) =>
   matrix(page, 'chat-activity').locator(`[data-lab-section="${title}"]`);
 const sim = (page: Page, part: string) =>
   matrix(page, 'chat-activity').locator(`[data-lab-sim="${part}"]`);
+/** Whether the browser draws the element, and so runs its animations, rather than skipping it. */
+const isDrawn = (element: Element) => element.checkVisibility({ contentVisibilityAuto: true });
+/** Scrolls the page to whichever end is farther from the element. */
+const scrollFarAway = (element: Element) => {
+  const end = document.documentElement.scrollHeight;
+  const top = element.getBoundingClientRect().top + window.scrollY;
+  window.scrollTo(0, top > end / 2 ? 0 : end);
+};
 test.describe('Chat Activity lab', () => {
   test('UIC-CHAT-7.1 UIC-CHAT-7.2 UIC-CHAT-7.3 UIC-CHAT-7.4 UIC-CHAT-7.5 draws reasoning in every state', async ({
     page,
@@ -118,6 +126,31 @@ test.describe('Chat Activity lab', () => {
     ).toBeVisible();
     await lab.expectAccessible('[data-lab-section="Plan"]');
   });
+  test('UIC-CHAT-7.1 UIC-CHAT-10.1 rests the shimmer of a line scrolled out of view, at its size', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-activity');
+    const cells = matrix(page, 'chat-activity');
+    const line = matrixCell(cells, 'running=running content=thinking');
+    const reasoning = matrixCell(cells, 'format=markdown state=streaming');
+    for (const [holder, shimmer] of [
+      [line.locator('.ui-chat-status-line'), line.locator('.ui-chat-status-line__text > span')],
+      [
+        reasoning.getByRole('button', { name: 'Thinking…' }),
+        reasoning.locator('.ui-chat-reasoning__label'),
+      ],
+    ] as const) {
+      await holder.scrollIntoViewIfNeeded();
+      await expect.poll(() => shimmer.evaluate(isDrawn)).toBe(true);
+      const height = await holder.evaluate((element) => element.getBoundingClientRect().height);
+      await holder.evaluate(scrollFarAway);
+      await expect.poll(() => shimmer.evaluate(isDrawn)).toBe(false);
+      expect(await holder.evaluate((element) => element.getBoundingClientRect().height)).toBe(
+        height,
+      );
+    }
+  });
   test('UIC-CHAT-10.1 UIC-CHAT-10.2 shows the status line only while running', async ({
     page,
     lab,
@@ -130,7 +163,7 @@ test.describe('Chat Activity lab', () => {
     await expect(running.getByRole('status')).toHaveText('Searching trains to Porto…');
     const thinking = matrixCell(matrix(page, 'chat-activity'), 'running=running content=thinking');
     await expect(thinking.locator('.ui-chat-status-line__text')).toHaveText('Thinking…');
-    await expect(thinking.locator('.ui-chat-status-line__text')).toHaveCSS(
+    await expect(thinking.locator('.ui-chat-status-line__text > span')).toHaveCSS(
       'animation-name',
       /shimmer/,
     );
