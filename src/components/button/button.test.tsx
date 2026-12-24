@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import {
@@ -471,19 +472,17 @@ describe('Button', () => {
   });
 
   it('UIC-BUTTON-2.5 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLButtonElement | null };
-    render(
-      <Button className="caller" id="save" ref={ref} data-owner="probe" data-variant="caller">
-        Save
-      </Button>,
+    const root = expectRootProps(
+      (props) => (
+        <Button {...props} data-variant="caller">
+          Save
+        </Button>
+      ),
+      'ui-button',
+      'BUTTON',
     );
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button).toHaveClass('ui-button', 'caller');
-    expect(button).toHaveAttribute('id', 'save');
-    expect(button).toHaveAttribute('data-variant', 'secondary');
-    expect(button).toHaveAttribute('data-owner', 'probe');
-    expect(ref.current).toBe(button);
-    expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-owner'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Save' }));
+    expect(root).toHaveAttribute('data-variant', 'secondary');
   });
 
   it('UIC-BUTTON-1.8 renders through the caller element with its hooks, states and ref', async () => {

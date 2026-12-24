@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { namesOf } from '../../../test/records.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { RestoreGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -238,21 +239,12 @@ describe('Banner', () => {
   });
 
   it('UIC-BANNER-3.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Banner
-        description="Note"
-        className="caller"
-        id="notice"
-        data-owner="probe"
-        data-tone="caller"
-      />,
+    const root = expectRootProps(
+      (props) => <Banner {...props} description="Note" data-tone="caller" />,
+      'ui-banner',
+      'BANNER',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-banner', 'caller');
-    expect(root).toHaveAttribute('id', 'notice');
     expect(root).toHaveAttribute('data-tone', 'neutral');
-    expect(root).toHaveAttribute('data-owner', 'probe');
-    expectHooksMatchSpec(container, 'BANNER', { callerAttributes: ['data-owner'] });
   });
 
   it('UIC-BANNER-1.5 moves focus to the banner once when it first renders with autoFocus', () => {

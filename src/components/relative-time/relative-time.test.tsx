@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeTime } from './relative-time.js';
@@ -129,22 +130,14 @@ describe('RelativeTime', () => {
   });
 
   it('UIC-RELATIVE-TIME-1.5 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <RelativeTime
-        value="2026-05-22"
-        getNow={getNow}
-        className="extra"
-        id="stamp"
-        data-row="4"
-        data-format="caller"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <RelativeTime {...props} value="2026-05-22" getNow={getNow} data-format="caller" />
+      ),
+      'ui-relative-time',
+      'RELATIVE-TIME',
     );
-    const time = rootOf(container);
-    expect(time).toHaveClass('ui-relative-time', 'extra');
-    expect(time).toHaveAttribute('id', 'stamp');
-    expect(time).toHaveAttribute('data-row', '4');
-    expect(time).toHaveAttribute('data-format', 'relative');
-    expectHooksMatchSpec(container, 'RELATIVE-TIME', { callerAttributes: ['data-row'] });
+    expect(root).toHaveAttribute('data-format', 'relative');
   });
 
   it('UIC-RELATIVE-TIME-2.2 updates on the shared clock and stops it on unmount', async () => {

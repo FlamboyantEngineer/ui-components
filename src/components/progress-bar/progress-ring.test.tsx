@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ProgressBar } from './progress-bar.js';
 
 const fill = (ring: HTMLElement) => ring.querySelector('.ui-progress-bar__fill');
@@ -93,23 +94,12 @@ describe('ProgressBar', () => {
   });
 
   it('UIC-PROGRESS-BAR-11.6 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <ProgressBar
-        shape="circular"
-        aria-label="Probe"
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-owner="probe"
-      />,
+    const root = expectRootProps(
+      (props) => <ProgressBar {...props} shape="circular" aria-label="Probe" />,
+      'ui-progress-bar',
+      'PROGRESS-BAR',
     );
-    const ring = screen.getByRole('progressbar', { name: 'Probe' });
-    expect(ring).toHaveClass('ui-progress-bar', 'caller');
-    expect(ring).toHaveAttribute('data-owner', 'probe');
-    expect(ring).toHaveAttribute('id', 'probe');
-    expect(ref.current).toBe(ring);
-    expectHooksMatchSpec(document.body, 'PROGRESS-BAR', { callerAttributes: ['data-owner'] });
+    expect(root).toBe(screen.getByRole('progressbar', { name: 'Probe' }));
   });
 
   it('UIC-PROGRESS-BAR-11.7 publishes completion and the tone', () => {

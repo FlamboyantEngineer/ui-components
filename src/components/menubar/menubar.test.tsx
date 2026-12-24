@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { I18nProvider, type Selection } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -216,41 +217,32 @@ describe('Menubar', () => {
 
   it('UIC-MENUBAR-1.5 carries its hooks and the caller attributes', async () => {
     const user = userEvent.setup();
-    render(
-      <Menubar
-        aria-label="Editor"
-        id="bar"
-        className="host-bar"
-        data-testid="bar"
-        data-size="caller"
-        title="Main menus"
-      >
-        <MenubarMenu
-          label="File"
-          items={fileEntries}
-          id="file"
-          className="host-item"
-          data-kind="file"
-        />
-      </Menubar>,
+    const root = expectRootProps(
+      (props) => (
+        <Menubar {...props} aria-label="Editor" data-size="caller" title="Main menus">
+          <MenubarMenu
+            label="File"
+            items={fileEntries}
+            id="file"
+            className="host-item"
+            data-caller="file"
+          />
+        </Menubar>
+      ),
+      'ui-menubar',
+      'MENUBAR',
+      'all',
     );
-    const bar = screen.getByRole('menubar');
-    expect(bar).toHaveClass('ui-menubar', 'host-bar');
-    expect(bar).toHaveAttribute('id', 'bar');
-    expect(bar).toHaveAttribute('title', 'Main menus');
-    expect(bar).toHaveAttribute('data-testid', 'bar');
-    expect(bar).toHaveAttribute('data-size', 'md');
+    expect(root).toBe(screen.getByRole('menubar'));
+    expect(root).toHaveAttribute('title', 'Main menus');
+    expect(root).toHaveAttribute('data-size', 'md');
     const file = top('File');
     expect(file).toHaveClass('ui-menubar__trigger', 'host-item');
-    expect(file).toHaveAttribute('data-kind', 'file');
+    expect(file).toHaveAttribute('data-caller', 'file');
     expect(file).toHaveAttribute('id', 'file');
     await user.click(file);
     expect(file).toHaveAttribute('data-open', 'true');
     expect(file).toHaveAttribute('data-pressed', 'true');
-    expectHooksMatchSpec(document.body, 'MENUBAR', {
-      slots: 'all',
-      callerAttributes: ['data-kind'],
-    });
   });
 
   it('UIC-MENUBAR-2.1 opens a menu on its first or last item from the keyboard', async () => {

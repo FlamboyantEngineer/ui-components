@@ -8,12 +8,13 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, Profiler, type ReactNode, useState } from 'react';
+import { Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createDataTransfer } from '../../../test/data-transfer.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { SortNoneGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -179,9 +180,7 @@ describe('Board', () => {
   });
 
   it('UIC-BOARD-1.8 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<TaskBoard ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-board'));
+    expectRootProps((props) => <TaskBoard {...props} />, 'ui-board', 'BOARD');
   });
 
   it('UIC-BOARD-1.1 UIC-BOARD-1.8 UIC-BOARD-4.1 renders columns, cells and cards', async () => {

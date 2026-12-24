@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ThumbsUpGlyph } from '../../core/glyphs.js';
 import { fr } from '../../core/locales/index.js';
 import { UiProvider } from '../../core/provider.js';
@@ -88,25 +89,13 @@ describe('Rating', () => {
   });
 
   it('UIC-RATING-FIELD-4.3 publishes its size, draws custom glyphs and forwards caller attributes', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    render(
-      <Rating
-        ref={ref}
-        id="score"
-        className="caller"
-        data-probe="rating"
-        value={2}
-        size="lg"
-        icon={ThumbsUpGlyph}
-      />,
+    const root = expectRootProps(
+      (props) => <Rating {...props} value={2} size="lg" icon={ThumbsUpGlyph} />,
+      'ui-rating',
+      'RATING-FIELD',
     );
-    const rating = screen.getByRole('img');
-    expect(rating).toHaveAttribute('data-size', 'lg');
-    expect(rating).toHaveClass('ui-rating', 'caller');
-    expect(rating).toHaveAttribute('id', 'score');
-    expect(rating).toHaveAttribute('data-probe', 'rating');
-    expect(ref.current).toBe(rating);
-    expect(rating.querySelectorAll('[data-glyph="thumbs-up"]')).toHaveLength(10);
-    expectHooksMatchSpec(document.body, 'RATING-FIELD', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByRole('img'));
+    expect(root).toHaveAttribute('data-size', 'lg');
+    expect(root.querySelectorAll('[data-glyph="thumbs-up"]')).toHaveLength(10);
   });
 });

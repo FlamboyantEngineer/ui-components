@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { CheckGlyph, InfoGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Badge, type BadgeProps } from './badge.js';
@@ -383,10 +384,7 @@ describe('Badge', () => {
 
 describe('Badge root ref', () => {
   it('UIC-BADGE-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<Badge ref={ref}>Seasonal</Badge>);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-badge'));
+    expectRootProps((props) => <Badge {...props}>Seasonal</Badge>, 'ui-badge', 'BADGE');
   });
 });
 

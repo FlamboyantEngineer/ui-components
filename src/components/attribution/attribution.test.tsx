@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Card } from '../card/card.js';
 import { Attribution } from './attribution.js';
@@ -138,14 +139,12 @@ describe('Attribution', () => {
     expect(screen.getByRole('dialog', { name: 'Maria Santos' })).toBeInTheDocument();
   });
 
-  it('UIC-ATTRIBUTION-1.5 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <Attribution time="2026-05-22" getNow={getNow} className="extra" id="edited" data-row="2" />,
+  it('UIC-ATTRIBUTION-1.5 forwards the class, id, data attributes and ref', () => {
+    expectRootProps(
+      (props) => <Attribution {...props} time="2026-05-22" getNow={getNow} />,
+      'ui-attribution',
+      'ATTRIBUTION',
     );
-    expect(rootOf(container)).toHaveClass('ui-attribution', 'extra');
-    expect(rootOf(container)).toHaveAttribute('id', 'edited');
-    expect(rootOf(container)).toHaveAttribute('data-row', '2');
-    expectHooksMatchSpec(container, 'ATTRIBUTION', { callerAttributes: ['data-row'] });
   });
 
   it('UIC-ATTRIBUTION-1.6 adds no role or name; the time tooltip is the only tab stop', () => {
@@ -156,16 +155,5 @@ describe('Attribution', () => {
     expect(rootOf(container)).not.toHaveAttribute('aria-label');
     expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     expect(container.querySelector('[tabindex="0"]')).toHaveClass('ui-attribution__time');
-  });
-});
-
-describe('Attribution root ref', () => {
-  it('UIC-ATTRIBUTION-1.5 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(
-      <Attribution ref={ref} time={fiveMinutesAgo} person={maria} getNow={getNow} />,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-attribution'));
   });
 });

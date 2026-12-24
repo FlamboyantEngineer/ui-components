@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { Fieldset } from '../field/field.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
@@ -466,23 +467,16 @@ describe('NumberField slider display', () => {
   });
 
   it('UIC-NUMBER-FIELD-5.7 forwards the class name, data attributes and id', () => {
-    const { container } = render(
-      <NumberField
-        display="slider"
-        id="volume"
-        label="Volume"
-        className="wide"
-        data-test="slider"
-        aria-details="volume-help"
-      />,
+    expectRootProps(
+      (props) => (
+        <NumberField {...props} display="slider" label="Volume" aria-details="volume-help" />
+      ),
+      'ui-number-field',
+      'NUMBER-FIELD',
     );
-    expect(fieldOf(container)).toHaveClass('ui-number-field', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('id', 'volume');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'slider');
-    expect(screen.getByRole('group')).toHaveAttribute('id', 'volume-control');
-    expect(thumbs()[0]).toHaveAttribute('id', 'volume-control-0');
+    expect(screen.getByRole('group')).toHaveAttribute('id', 'caller-id-control');
+    expect(thumbs()[0]).toHaveAttribute('id', 'caller-id-control-0');
     expect(thumbs()[0]).toHaveAttribute('aria-details', 'volume-help');
-    expectHooksMatchSpec(container, 'NUMBER-FIELD', { callerAttributes: ['data-test'] });
   });
 
   it('UIC-NUMBER-FIELD-6.1 names and describes each thumb and reports an invalid value', async () => {

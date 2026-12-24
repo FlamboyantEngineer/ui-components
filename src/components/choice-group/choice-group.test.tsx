@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -194,12 +195,8 @@ describe('ChoiceGroup', () => {
   });
 
   it('UIC-CHOICE-GROUP-1.6 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(<Sizes id="size" className="wide" data-test="group" />);
-    expect(fieldOf(container)).toHaveClass('ui-choice-group', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('id', 'size');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'group');
-    expect(screen.getByRole('radiogroup')).toHaveAttribute('id', 'size-control');
-    expectHooksMatchSpec(container, 'CHOICE-GROUP', { callerAttributes: ['data-test'] });
+    expectRootProps((props) => <Sizes {...props} />, 'ui-choice-group', 'CHOICE-GROUP');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-CHOICE-GROUP-2.1 names, describes and reports a required group left empty', async () => {

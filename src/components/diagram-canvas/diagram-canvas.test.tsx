@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
 import { stubViewportSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -32,9 +33,11 @@ const consumed = (event: WheelEvent) => event.preventDefault();
 
 describe('DiagramCanvas', () => {
   it('UIC-DIAGRAM-CANVAS-1.4 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<DiagramCanvas nodes={pipeNodes} edges={pipeEdges} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-diagram-canvas'));
+    expectRootProps(
+      (props) => <DiagramCanvas {...props} nodes={pipeNodes} edges={pipeEdges} />,
+      'ui-diagram-canvas',
+      'DIAGRAM-CANVAS',
+    );
   });
 
   it('UIC-DIAGRAM-CANVAS-1.1 UIC-DIAGRAM-CANVAS-1.4 renders a named group with a toolbar, viewport and status', () => {

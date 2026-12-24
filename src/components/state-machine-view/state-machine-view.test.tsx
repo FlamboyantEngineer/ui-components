@@ -1,9 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { fr } from '../../core/locales/index.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -85,11 +86,11 @@ const graph = (label: string, currentKey = 'paid') => (
 
 describe('StateMachineGraph', () => {
   it('UIC-STATE-MACHINE-VIEW-1.3 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <StateMachineGraph states={states} transitions={transitions} ref={ref} />,
+    expectRootProps(
+      (props) => <StateMachineGraph {...props} states={states} transitions={transitions} />,
+      'ui-state-machine-view',
+      'STATE-MACHINE-VIEW',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-state-machine-view'));
   });
 
   it('UIC-STATE-MACHINE-VIEW-1.1 UIC-STATE-MACHINE-VIEW-1.3 draws states and labelled transitions on a diagram canvas', () => {

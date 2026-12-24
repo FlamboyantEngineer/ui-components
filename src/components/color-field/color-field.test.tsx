@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { ColorField } from './color-field.js';
 
@@ -118,13 +119,11 @@ describe('ColorField', () => {
   });
 
   it('UIC-COLOR-FIELD-1.4 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <ColorField id="accent" label="Accent" className="compact" data-test="accent" />,
+    expectRootProps(
+      (props) => <ColorField {...props} label="Accent" />,
+      'ui-color-field',
+      'COLOR-FIELD',
     );
-    expect(fieldOf(container)).toHaveClass('ui-color-field', 'compact');
-    expect(fieldOf(container)).toHaveAttribute('id', 'accent');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'accent');
-    expectHooksMatchSpec(container, 'COLOR-FIELD', { callerAttributes: ['data-test'] });
   });
 
   it('UIC-COLOR-FIELD-2.1 sets lowercase hex while picking and commits when the picker closes', async () => {

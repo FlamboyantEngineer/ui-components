@@ -7,6 +7,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
 import { boxRect, rectList } from '../../../test/rects.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -479,31 +480,30 @@ describe('AnnotationMargin', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-3.1 UIC-ANNOTATION-LAYER-3.2 keeps marks decorative and forwards caller attributes', () => {
-    const { container } = render(
-      <AnnotationLayer annotations={annotations} className="notes" id="notes" data-owner="layer">
-        <span id="phrase">slice</span>
-        <AnnotationMargin
-          className="side"
-          id="side"
-          data-owner="margin"
-          aria-label="Review notes"
-          renderCard={() => 'Note'}
-        />
-      </AnnotationLayer>,
+    expectRootProps(
+      (props) => (
+        <AnnotationLayer {...props} annotations={annotations}>
+          <span id="phrase">slice</span>
+          <AnnotationMargin
+            className="side"
+            id="side"
+            data-caller="margin"
+            aria-label="Review notes"
+            renderCard={() => 'Note'}
+          />
+        </AnnotationLayer>
+      ),
+      'ui-annotation-layer',
+      'ANNOTATION-LAYER',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-annotation-layer', 'notes');
-    expect(root).toHaveAttribute('id', 'notes');
-    expect(root).toHaveAttribute('data-owner', 'layer');
     const margin = screen.getByRole('list', { name: 'Review notes' });
     expect(margin).toHaveClass('ui-annotation-layer__margin', 'side');
     expect(margin).toHaveAttribute('id', 'side');
-    expect(margin).toHaveAttribute('data-owner', 'margin');
-    expect(container.querySelector('.ui-annotation-layer__marks')).toHaveAttribute(
+    expect(margin).toHaveAttribute('data-caller', 'margin');
+    expect(document.querySelector('.ui-annotation-layer__marks')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
-    expectHooksMatchSpec(container, 'ANNOTATION-LAYER', { callerAttributes: ['data-owner'] });
   });
 });
 

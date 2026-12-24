@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ThumbsDownGlyph, ThumbsUpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -203,11 +204,7 @@ describe('RatingField', () => {
   });
 
   it('UIC-RATING-FIELD-1.6 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(<Quality id="quality" className="wide" data-test="rating" />);
-    expect(fieldOf(container)).toHaveClass('ui-rating-field', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('id', 'quality');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'rating');
-    expectHooksMatchSpec(container, 'RATING-FIELD', { callerAttributes: ['data-test'] });
+    expectRootProps((props) => <Quality {...props} />, 'ui-rating-field', 'RATING-FIELD');
   });
 
   it('UIC-RATING-FIELD-2.1 previews a hovered rating and restores the picked one on leaving', async () => {

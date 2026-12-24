@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubReportedSize } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -557,35 +558,31 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-1.3 appends caller classes and forwards ids, refs and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
     const tileRef = { current: null as HTMLDivElement | null };
-    render(
-      <DashboardGrid
-        aria-label="Probe"
-        defaultLayout={[{ id: 'a', x: 0, y: 0, w: 1, h: 1 }]}
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-owner="probe"
-        data-editing="caller"
-        isEditing
-      >
-        {() => (
-          <DashboardTile label="A" className="tile" id="tile" ref={tileRef} data-owner="tile">
-            A
-          </DashboardTile>
-        )}
-      </DashboardGrid>,
+    const root = expectRootProps(
+      (props) => (
+        <DashboardGrid
+          {...props}
+          aria-label="Probe"
+          defaultLayout={[{ id: 'a', x: 0, y: 0, w: 1, h: 1 }]}
+          data-editing="caller"
+          isEditing
+        >
+          {() => (
+            <DashboardTile label="A" className="tile" id="tile" ref={tileRef} data-caller="tile">
+              A
+            </DashboardTile>
+          )}
+        </DashboardGrid>
+      ),
+      'ui-dashboard-grid',
+      'DASHBOARD-GRID',
     );
-    const grid = screen.getByRole('group', { name: 'Probe' });
-    expect(grid).toHaveClass('ui-dashboard-grid', 'caller');
-    expect(grid).toHaveAttribute('data-owner', 'probe');
-    expect(grid).toHaveAttribute('id', 'probe');
-    expect(grid).toHaveAttribute('data-editing', 'true');
-    expect(ref.current).toBe(grid);
+    expect(root).toBe(screen.getByRole('group', { name: 'Probe' }));
+    expect(root).toHaveAttribute('data-editing', 'true');
     const tile = screen.getByRole('group', { name: 'A' });
     expect(tile).toHaveClass('ui-dashboard-grid__tile', 'tile');
-    expect(tile).toHaveAttribute('data-owner', 'tile');
+    expect(tile).toHaveAttribute('data-caller', 'tile');
     expect(tile).toHaveAttribute('id', 'tile');
     expect(tileRef.current).toBe(tile);
   });

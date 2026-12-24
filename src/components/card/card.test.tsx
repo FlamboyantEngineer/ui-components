@@ -5,6 +5,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
@@ -276,19 +277,19 @@ describe('Card', () => {
     expectHooksMatchSpec(container, 'CARD');
   });
 
-  it('UIC-CARD-2.5 appends the caller class and forwards id, visibility and data attributes', () => {
-    const { container } = render(
-      <Card className="caller" id="card-1" hidden data-testid="probe" data-variant="caller">
-        Body
-      </Card>,
+  it('UIC-CARD-2.5 appends the caller class and forwards id, visibility, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <Card {...props} hidden data-variant="caller">
+          Body
+        </Card>
+      ),
+      'ui-card',
+      'CARD',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-card', 'caller');
-    expect(root).toHaveAttribute('id', 'card-1');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-variant', 'default');
-    expect(root.hidden).toBe(true);
-    expectHooksMatchSpec(container, 'CARD');
+    expect(htmlElement(root).hidden).toBe(true);
+    expect(root.tagName).toBe('SECTION');
   });
 
   it('UIC-CARD-2.5 forwards no prop the card takes itself to its root', () => {
@@ -947,20 +948,6 @@ describe('CardGrid', () => {
     expect(onAction).toHaveBeenCalledWith('lisbon');
     await userEvent.click(screen.getByRole('group', { name: 'Oslo' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('Card root ref', () => {
-  it('UIC-CARD-2.5 forwards ref to its root', () => {
-    const ref = { current: null as HTMLElement | null };
-    const { container } = render(
-      <Card ref={ref} title="Harbour">
-        Ferries
-      </Card>,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-card'));
-    expect(ref.current?.tagName).toBe('SECTION');
   });
 });
 

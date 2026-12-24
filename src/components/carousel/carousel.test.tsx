@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
@@ -576,26 +577,16 @@ describe('Carousel', () => {
     expect(rootOf(host)).not.toHaveAttribute('data-rotating');
   });
 
-  it('UIC-CAROUSEL-4.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLElement>();
-    const { container } = render(
-      <Carousel aria-label="Cities" ref={ref}>
-        {slides()}
-      </Carousel>,
+  it('UIC-CAROUSEL-4.2 forwards the class name, caller attributes, id and ref', () => {
+    expectRootProps(
+      (props) => (
+        <Carousel {...props} aria-label="Cities">
+          {slides()}
+        </Carousel>
+      ),
+      'ui-carousel',
+      'CAROUSEL',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-carousel'));
-  });
-
-  it('UIC-CAROUSEL-4.2 forwards the class name, caller attributes and id', () => {
-    const { container } = render(
-      <Carousel aria-label="Cities" className="hero" id="cities" data-row="2">
-        {slides()}
-      </Carousel>,
-    );
-    expect(rootOf(container)).toHaveClass('ui-carousel', 'hero');
-    expect(rootOf(container)).toHaveAttribute('id', 'cities');
-    expect(rootOf(container)).toHaveAttribute('data-row', '2');
-    expectHooksMatchSpec(container, 'CAROUSEL', { callerAttributes: ['data-row'] });
   });
 
   describe('pages, mounting and swiping', () => {

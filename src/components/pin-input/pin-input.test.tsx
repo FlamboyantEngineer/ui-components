@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -286,14 +287,13 @@ describe('PinInput', () => {
   });
 
   it('UIC-PIN-INPUT-1.8 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <PinInput id="code" label="Code" length={4} className="wide" data-test="code" />,
+    const root = expectRootProps(
+      (props) => <PinInput {...props} label="Code" length={4} />,
+      'ui-pin-input',
+      'PIN-INPUT',
     );
-    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-pin-input', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'code');
-    expect(fieldOf(container)).toHaveAttribute('id', 'code');
-    expect(cells()[0]).toHaveAttribute('id', 'code-control');
-    expectHooksMatchSpec(container, 'PIN-INPUT', { callerAttributes: ['data-test'] });
+    expect(root).toHaveClass('ui-field');
+    expect(cells()[0]).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-PIN-INPUT-2.1 advances as characters are typed and replaces a focused character', async () => {

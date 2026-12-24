@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Icon } from '../icon/icon.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
@@ -306,13 +307,10 @@ describe('SvgMarkup', () => {
   });
 
   it('UIC-SVG-MARKUP-2.5 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <SvgMarkup markup={solidMarkup} className="caller" id="mark" data-sample="probe" />,
+    expectRootProps(
+      (props) => <SvgMarkup {...props} markup={solidMarkup} />,
+      'ui-svg-markup',
+      'SVG-MARKUP',
     );
-    const svg = container.querySelector('svg');
-    expect(svg).toHaveClass('ui-svg-markup', 'caller');
-    expect(svg).toHaveAttribute('id', 'mark');
-    expect(svg).toHaveAttribute('data-sample', 'probe');
-    expectHooksMatchSpec(container, 'SVG-MARKUP', { callerAttributes: ['data-sample'] });
   });
 });

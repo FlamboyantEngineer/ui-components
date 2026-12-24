@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextDiff, type TextDiffLine } from './text-diff.js';
@@ -399,29 +399,15 @@ describe('TextDiff', () => {
     expect(within(split).getByRole('group', { name: 'After' })).toHaveAttribute('tabindex', '0');
   });
 
-  it('UIC-TEXT-DIFF-3.3 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<TextDiff oldText={oldText} newText={newText} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-text-diff'));
-  });
-
-  it('UIC-TEXT-DIFF-3.3 forwards caller attributes and matches its hooks', () => {
-    const { container } = render(
-      <TextDiff
-        oldText={oldText}
-        newText={newText}
-        className="recipe"
-        id="recipe-diff"
-        data-test="diff"
-        aria-describedby="hint"
-      />,
+  it('UIC-TEXT-DIFF-3.3 matches its hooks and forwards caller attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <TextDiff {...props} oldText={oldText} newText={newText} aria-describedby="hint" />
+      ),
+      'ui-text-diff',
+      'TEXT-DIFF',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveAttribute('data-test', 'diff');
-    expect(root).toHaveClass('ui-text-diff', 'recipe');
-    expect(root).toHaveAttribute('id', 'recipe-diff');
     expect(root).toHaveAttribute('aria-describedby', 'hint');
-    expectHooksMatchSpec(container, 'TEXT-DIFF', { callerAttributes: ['data-test'] });
   });
 
   it('UIC-TEXT-DIFF-1.9 lets each line take the direction of its own text', () => {

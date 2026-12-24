@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Sparkline } from './sparkline.js';
 
@@ -124,25 +125,13 @@ describe('Sparkline', () => {
   });
 
   it('UIC-CHART-12.5 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as SVGSVGElement | null };
-    render(
-      <Sparkline
-        aria-label="Probe"
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-sample="probe"
-        data-variant="caller"
-        values={week}
-      />,
+    const root = expectRootProps(
+      (props) => <Sparkline {...props} aria-label="Probe" data-variant="caller" values={week} />,
+      'ui-sparkline',
+      'CHART',
     );
-    const image = screen.getByRole('img', { name: 'Probe' });
-    expect(image).toHaveClass('ui-sparkline', 'caller');
-    expect(image).toHaveAttribute('id', 'probe');
-    expect(image).toHaveAttribute('data-variant', 'line');
-    expect(image).toHaveAttribute('data-sample', 'probe');
-    expect(ref.current).toBe(image);
-    expectHooksMatchSpec(document.body, 'CHART', { callerAttributes: ['data-sample'] });
+    expect(root).toBe(screen.getByRole('img', { name: 'Probe' }));
+    expect(root).toHaveAttribute('data-variant', 'line');
   });
 
   it('UIC-CHART-13.1 takes no tab stop', async () => {

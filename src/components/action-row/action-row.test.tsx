@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import {
   CloseGlyph as ActionCloseGlyph,
@@ -656,21 +657,18 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <ActionRow
-        actions={[{ id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop }]}
-        className="caller"
-        id="row"
-        data-testid="probe"
-        data-size="huge"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <ActionRow
+          {...props}
+          actions={[{ id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop }]}
+          data-size="huge"
+        />
+      ),
+      'ui-action-row',
+      'ACTION-ROW',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-action-row', 'caller');
-    expect(root).toHaveAttribute('id', 'row');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'ACTION-ROW');
   });
 
   it('UIC-ACTION-ROW-2.4 makes the actions one toolbar with arrow-key focus', async () => {

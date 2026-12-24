@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Size } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { SegmentedBar, type SegmentedBarSegment, type SegmentedBarSize } from './segmented-bar.js';
@@ -232,25 +233,15 @@ describe('SegmentedBar', () => {
   });
 
   it('UIC-SEGMENTED-BAR-1.7 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <SegmentedBar
-        aria-label="Probe"
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-sample="probe"
-        data-size="caller"
-        segments={results}
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <SegmentedBar {...props} aria-label="Probe" data-size="caller" segments={results} />
+      ),
+      'ui-segmented-bar',
+      'SEGMENTED-BAR',
     );
-    const bar = screen.getByRole('group', { name: 'Probe' });
-    expect(bar).toHaveClass('ui-segmented-bar', 'caller');
-    expect(bar).toHaveAttribute('id', 'probe');
-    expect(bar).toHaveAttribute('data-size', 'md');
-    expect(bar).toHaveAttribute('data-sample', 'probe');
-    expect(ref.current).toBe(bar);
-    expectHooksMatchSpec(document.body, 'SEGMENTED-BAR', { callerAttributes: ['data-sample'] });
+    expect(root).toBe(screen.getByRole('group', { name: 'Probe' }));
+    expect(root).toHaveAttribute('data-size', 'md');
   });
 
   it('UIC-SEGMENTED-BAR-2.2 takes no tab stop', async () => {

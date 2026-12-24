@@ -1,9 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewEvent, type CalendarViewProps } from './calendar-view.js';
@@ -149,9 +149,7 @@ describe('CalendarView', () => {
     expect(onEventAction.mock.calls).toEqual([[1], ['1']]);
   });
   it('UIC-CALENDAR-VIEW-4.3 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<Calendar ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-calendar-view'));
+    expectRootProps((props) => <Calendar {...props} />, 'ui-calendar-view', 'CALENDAR-VIEW');
   });
 
   it('UIC-CALENDAR-VIEW-1.1 UIC-CALENDAR-VIEW-4.1 UIC-CALENDAR-VIEW-4.3 shows the month of the focused day', () => {

@@ -1,8 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { LinkGlyph } from '../../core/glyphs.js';
 import { ReactionBar } from '../reaction-bar/reaction-bar.js';
 import { CommentThread } from './comment-thread.js';
@@ -326,29 +326,12 @@ describe('CommentThreadReply', () => {
     expect(screen.getByRole('button', { name: '👍 1' })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('UIC-COMMENT-THREAD-2.6 forwards ref to its root', () => {
-    const ref = createRef<HTMLElement>();
-    const { container } = render(
-      <CommentThreadReply author={ana} time={minutesAgo(1)} text="Hi" ref={ref} />,
+  it('UIC-COMMENT-THREAD-2.6 forwards caller attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <CommentThreadReply {...props} author={ana} time={minutesAgo(1)} text="Hi" />,
+      'ui-comment-thread-reply',
+      'COMMENT-THREAD',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-comment-thread-reply'));
-  });
-
-  it('UIC-COMMENT-THREAD-2.6 forwards caller attributes', () => {
-    const { container } = render(
-      <CommentThreadReply
-        author={ana}
-        time={minutesAgo(1)}
-        text="Hi"
-        className="extra"
-        id="reply-1"
-        data-test="reply"
-      />,
-    );
-    const article = screen.getByRole('article');
-    expect(article).toHaveClass('ui-comment-thread-reply', 'extra');
-    expect(article).toHaveAttribute('id', 'reply-1');
-    expect(article).toHaveAttribute('data-test', 'reply');
-    expectHooksMatchSpec(container, 'COMMENT-THREAD', { callerAttributes: ['data-test'] });
+    expect(root).toBe(screen.getByRole('article'));
   });
 });

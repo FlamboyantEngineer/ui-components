@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Outline, type OutlineProps } from './outline.js';
@@ -635,31 +636,19 @@ describe('Outline', () => {
     expect(toggle('Terms')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('UIC-OUTLINE-5.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLElement>();
-    const { container } = render(<Outline headings={headings} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-outline'));
-  });
-
-  it('UIC-OUTLINE-5.2 forwards its class, id, caller attributes and description', () => {
-    const { container } = render(
-      <>
-        <p id="outline-hint">Follow an entry to jump to it.</p>
-        <Outline
-          headings={headings}
-          className="side-outline"
-          id="page-outline"
-          data-panel="left"
-          aria-describedby="outline-hint"
-        />
-      </>,
+  it('UIC-OUTLINE-5.2 forwards its class, id, caller attributes, description and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <p id="outline-hint">Follow an entry to jump to it.</p>
+          <Outline {...props} headings={headings} aria-describedby="outline-hint" />
+        </>
+      ),
+      'ui-outline',
+      'OUTLINE',
     );
-    const nav = screen.getByRole('navigation');
-    expect(nav).toHaveClass('ui-outline', 'side-outline');
-    expect(nav).toHaveAttribute('id', 'page-outline');
-    expect(nav).toHaveAttribute('data-panel', 'left');
-    expect(nav).toHaveAccessibleDescription('Follow an entry to jump to it.');
-    expectHooksMatchSpec(container, 'OUTLINE', { callerAttributes: ['data-panel'] });
+    expect(root).toBe(screen.getByRole('navigation'));
+    expect(root).toHaveAccessibleDescription('Follow an entry to jump to it.');
   });
 });
 

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { elementOf, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { encodeQr } from './encode-qr.js';
@@ -106,15 +106,6 @@ describe('QrCode', () => {
   });
 
   it('UIC-QR-CODE-3.2 forwards the class name, caller attributes, id and ref', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <QrCode value="hello" className="ticket" id="code" data-kind="entry" ref={ref} />,
-    );
-    const element = rootOf(container);
-    expect(element).toHaveClass('ui-qr-code', 'ticket');
-    expect(element).toHaveAttribute('id', 'code');
-    expect(element).toHaveAttribute('data-kind', 'entry');
-    expect(ref.current).toBe(element);
-    expectHooksMatchSpec(container, 'QR-CODE', { callerAttributes: ['data-kind'] });
+    expectRootProps((props) => <QrCode {...props} value="hello" />, 'ui-qr-code', 'QR-CODE');
   });
 });

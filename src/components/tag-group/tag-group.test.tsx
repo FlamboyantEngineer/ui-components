@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -350,30 +351,21 @@ describe('TagGroup', () => {
   });
 
   it('UIC-TAG-GROUP-1.6 forwards class names, ids and data attributes', () => {
-    const { container } = render(
-      <TagGroup
-        aria-label="Basket"
-        id="basket"
-        className="compact"
-        data-test="basket"
-        data-size="xl"
-      >
-        <Tag id="apple" className="fresh" data-change="added" data-tone="loud">
-          Apple
-        </Tag>
-      </TagGroup>,
+    const root = expectRootProps(
+      (props) => (
+        <TagGroup {...props} aria-label="Basket" data-size="xl">
+          <Tag id="apple" className="fresh" data-caller="added" data-tone="loud">
+            Apple
+          </Tag>
+        </TagGroup>
+      ),
+      'ui-tag-group',
+      'TAG-GROUP',
     );
-    const root = container.querySelector('.ui-tag-group');
-    expect(root).toHaveAttribute('id', 'basket');
-    expect(root).toHaveClass('ui-tag-group', 'compact');
-    expect(root).toHaveAttribute('data-test', 'basket');
     expect(root).toHaveAttribute('data-size', 'md');
     expect(tag('Apple')).toHaveClass('ui-tag-group__tag', 'fresh');
-    expect(tag('Apple')).toHaveAttribute('data-change', 'added');
+    expect(tag('Apple')).toHaveAttribute('data-caller', 'added');
     expect(tag('Apple')).toHaveAttribute('data-tone', 'neutral');
-    expectHooksMatchSpec(container, 'TAG-GROUP', {
-      callerAttributes: ['data-test', 'data-change'],
-    });
   });
 
   it('UIC-TAG-GROUP-2.1 is one tab stop that the arrow keys move through', async () => {
@@ -578,18 +570,19 @@ describe('TagGroup', () => {
 
 describe('TagGroup root ref', () => {
   it('UIC-TAG-GROUP-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLDivElement | null };
     const tag = { current: null as HTMLDivElement | null };
-    const { container } = render(
-      <TagGroup ref={ref} aria-label="Filters">
-        <Tag ref={tag} id="fig">
-          Fig
-        </Tag>
-      </TagGroup>,
+    expectRootProps(
+      (props) => (
+        <TagGroup {...props} aria-label="Filters">
+          <Tag ref={tag} id="fig">
+            Fig
+          </Tag>
+        </TagGroup>
+      ),
+      'ui-tag-group',
+      'TAG-GROUP',
     );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-tag-group'));
-    expect(tag.current).toBe(container.querySelector('.ui-tag-group__tag'));
+    expect(tag.current).toBe(document.querySelector('.ui-tag-group__tag'));
   });
 });
 

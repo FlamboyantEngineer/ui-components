@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { keysOf } from '../../../test/selection.js';
 import { MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
@@ -196,25 +197,14 @@ describe('DropdownMenu', () => {
   });
 
   it('UIC-DROPDOWN-MENU-1.6 appends caller classes and forwards id, ref and data attributes', () => {
-    const ref = createRef<HTMLButtonElement>();
-    const { container } = render(
-      <DropdownMenu
-        label="Edit"
-        items={items}
-        className="caller"
-        id="edit-menu"
-        ref={ref}
-        data-probe="menu"
-        data-open="always"
-      />,
+    const root = expectRootProps(
+      (props) => <DropdownMenu {...props} label="Edit" items={items} data-open="always" />,
+      'ui-dropdown-menu',
+      'DROPDOWN-MENU',
     );
-    const trigger = screen.getByRole('button', { name: 'Edit' });
-    expect(trigger).toHaveClass('ui-button', 'ui-dropdown-menu', 'caller');
-    expect(trigger).toHaveAttribute('id', 'edit-menu');
-    expect(trigger).toHaveAttribute('data-probe', 'menu');
-    expect(ref.current).toBe(trigger);
-    expect(trigger).not.toHaveAttribute('data-open');
-    expectHooksMatchSpec(container, 'DROPDOWN-MENU', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Edit' }));
+    expect(root).toHaveClass('ui-button');
+    expect(root).not.toHaveAttribute('data-open');
   });
 
   it('UIC-DROPDOWN-MENU-1.7 splits the trigger into an action and a chevron that opens the menu', async () => {

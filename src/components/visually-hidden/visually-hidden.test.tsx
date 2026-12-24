@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { Badge } from '../badge/badge.js';
 import { CopyButton } from '../copy-button/copy-button.js';
 import { Shortcut } from '../shortcut/shortcut.js';
@@ -45,25 +46,19 @@ describe('VisuallyHidden', () => {
 
   it('UIC-VISUALLY-HIDDEN-1.3 appends the caller class and forwards id, data and DOM props', async () => {
     const onFocus = vi.fn();
-    const { container } = render(
-      <VisuallyHidden
-        isFocusable
-        className="caller"
-        id="hint"
-        data-variant="caller"
-        onFocus={onFocus}
-      >
-        <a href="#main">Skip</a>
-      </VisuallyHidden>,
+    const root = expectRootProps(
+      (props) => (
+        <VisuallyHidden {...props} isFocusable onFocus={onFocus}>
+          <a href="#main">Skip</a>
+        </VisuallyHidden>
+      ),
+      'ui-visually-hidden',
+      'VISUALLY-HIDDEN',
     );
-    const hidden = screen.getByRole('link', { name: 'Skip' }).parentElement;
-    expect(hidden).toHaveClass('ui-visually-hidden', 'caller');
-    expect(hidden).toHaveAttribute('id', 'hint');
-    expect(hidden).toHaveAttribute('data-variant', 'caller');
+    expect(root).toBe(screen.getByRole('link', { name: 'Skip' }).parentElement);
     await userEvent.tab();
     expect(onFocus).toHaveBeenCalled();
-    expect(hidden).toHaveAttribute('data-focus-within', 'true');
-    expectHooksMatchSpec(container, 'VISUALLY-HIDDEN', { callerAttributes: ['data-variant'] });
+    expect(root).toHaveAttribute('data-focus-within', 'true');
   });
 
   it('UIC-VISUALLY-HIDDEN-2.2 shows focusable content while it or a descendant has focus', async () => {

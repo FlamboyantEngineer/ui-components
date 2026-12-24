@@ -4,6 +4,7 @@ import { createRef, type KeyboardEvent, type ReactNode, useRef, useState } from 
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import {
   type FocusManager,
   FocusScope,
@@ -112,25 +113,17 @@ describe('FocusScope', () => {
   });
 
   it('UIC-FOCUS-SCOPE-1.2 UIC-FOCUS-SCOPE-2.1 appends the caller class and forwards id, data, ARIA and DOM props', () => {
-    const { container } = render(
-      <FocusScope
-        contain
-        className="caller"
-        id="editor"
-        role="group"
-        aria-label="Editor"
-        data-contain="caller"
-        data-owner="kitchen"
-      >
-        <button type="button">Save</button>
-      </FocusScope>,
+    const root = expectRootProps(
+      (props) => (
+        <FocusScope {...props} contain role="group" aria-label="Editor" data-contain="caller">
+          <button type="button">Save</button>
+        </FocusScope>
+      ),
+      'ui-focus-scope',
+      'FOCUS-SCOPE',
     );
-    const root = screen.getByRole('group', { name: 'Editor' });
-    expect(root).toHaveClass('ui-focus-scope', 'caller');
-    expect(root).toHaveAttribute('id', 'editor');
+    expect(root).toBe(screen.getByRole('group', { name: 'Editor' }));
     expect(root).toHaveAttribute('data-contain', 'true');
-    expect(root).toHaveAttribute('data-owner', 'kitchen');
-    expectHooksMatchSpec(container, 'FOCUS-SCOPE', { callerAttributes: ['data-owner'] });
   });
 
   it('UIC-FOCUS-SCOPE-2.2 keeps Tab and Shift+Tab inside while it contains focus', async () => {

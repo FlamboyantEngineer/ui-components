@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -350,21 +351,13 @@ describe('AvatarGroup', () => {
   });
 
   it('UIC-AVATAR-GROUP-12.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <AvatarGroup
-        layout="strip"
-        people={people.slice(0, 1)}
-        className="caller"
-        id="strip-1"
-        data-testid="probe"
-        data-layout="spoofed"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <AvatarGroup {...props} layout="strip" people={people.slice(0, 1)} data-layout="spoofed" />
+      ),
+      'ui-avatar-group',
+      'AVATAR-GROUP',
     );
-    const element = rootOf(container);
-    expect(element).toHaveClass('ui-avatar-group', 'caller');
-    expect(element).toHaveAttribute('id', 'strip-1');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-layout', 'strip');
-    expectHooksMatchSpec(container, 'AVATAR-GROUP');
+    expect(root).toHaveAttribute('data-layout', 'strip');
   });
 });

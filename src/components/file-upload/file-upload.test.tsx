@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -587,22 +588,12 @@ describe('FileUpload', () => {
   });
 
   it('UIC-FILE-UPLOAD-4.1 appends the caller class and forwards the id and data attributes', () => {
-    const { container } = render(
-      <FileUpload
-        label="Attach"
-        className="caller"
-        id="upload"
-        data-testid="probe"
-        data-variant="other"
-        onSelect={() => {}}
-      />,
+    const root = expectRootProps(
+      (props) => <FileUpload {...props} label="Attach" data-variant="other" onSelect={() => {}} />,
+      'ui-file-upload',
+      'FILE-UPLOAD',
     );
-    const element = root(container);
-    expect(element).toHaveClass('ui-file-upload', 'caller');
-    expect(element).toHaveAttribute('id', 'upload');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-variant', 'button');
-    expectHooksMatchSpec(container, 'FILE-UPLOAD');
+    expect(root).toHaveAttribute('data-variant', 'button');
   });
 
   it('UIC-FILE-UPLOAD-1.2 lists the count limit in the default description', () => {

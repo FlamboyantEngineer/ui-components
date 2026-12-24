@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type ChatSource, ChatSources } from './chat-sources.js';
@@ -102,21 +103,12 @@ describe('ChatSources', () => {
   });
 
   it('UIC-CHAT-36.3 carries its hooks, the caller class, id and data attributes', () => {
-    const { container } = render(
-      <ChatSources
-        sources={[]}
-        className="caller"
-        id="answer-sources"
-        data-probe="sources"
-        defaultExpanded
-      />,
+    expectRootProps(
+      (props) => <ChatSources {...props} sources={[]} defaultExpanded />,
+      'ui-chat-sources',
+      'CHAT',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-chat-sources', 'caller');
-    expect(root).toHaveAttribute('id', 'answer-sources');
-    expect(root).toHaveAttribute('data-probe', 'sources');
     expect(screen.getByRole('list', { name: 'Sources (0)' })).toBeEmptyDOMElement();
-    expectHooksMatchSpec(container, 'CHAT', { callerAttributes: ['data-probe'] });
   });
 
   it('UIC-CHAT-36.4 starts collapsed and toggles the list from its trigger', async () => {

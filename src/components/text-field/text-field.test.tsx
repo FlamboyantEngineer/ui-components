@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { TextField, type TextFieldProps } from './text-field.js';
 
@@ -109,14 +110,13 @@ describe('TextField', () => {
   });
 
   it('UIC-TEXT-FIELD-1.4 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <TextField id="fruit" label="Fruit" className="wide" data-test="fruit" />,
+    const root = expectRootProps(
+      (props) => <TextField {...props} label="Fruit" />,
+      'ui-text-field',
+      'TEXT-FIELD',
     );
-    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-text-field', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'fruit');
-    expect(fieldOf(container)).toHaveAttribute('id', 'fruit');
-    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'fruit-control');
-    expectHooksMatchSpec(container, 'TEXT-FIELD', { callerAttributes: ['data-test'] });
+    expect(root).toHaveClass('ui-field');
+    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-TEXT-FIELD-2.1 commits on blur and Enter, once per value', async () => {

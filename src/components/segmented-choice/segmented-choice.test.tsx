@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -283,30 +284,25 @@ describe('SegmentedChoice', () => {
   });
 
   it('UIC-SEGMENTED-CHOICE-1.5 appends the caller class and forwards id, ref, aria and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <>
-        <p id="hint">Applies to every page</p>
-        <SegmentedChoice
-          aria-label="View"
-          aria-describedby="hint"
-          options={views}
-          className="caller"
-          id="view"
-          ref={ref}
-          data-sample="probe"
-          data-size="caller"
-        />
-      </>,
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <p id="hint">Applies to every page</p>
+          <SegmentedChoice
+            {...props}
+            aria-label="View"
+            aria-describedby="hint"
+            options={views}
+            data-size="caller"
+          />
+        </>
+      ),
+      'ui-segmented-choice',
+      'SEGMENTED-CHOICE',
     );
-    const group = screen.getByRole('radiogroup', { name: 'View' });
-    expect(group).toHaveClass('ui-segmented-choice', 'caller');
-    expect(group).toHaveAttribute('id', 'view');
-    expect(group).toHaveAttribute('data-size', 'md');
-    expect(group).toHaveAttribute('data-sample', 'probe');
-    expect(group).toHaveAccessibleDescription('Applies to every page');
-    expect(ref.current).toBe(group);
-    expectHooksMatchSpec(document.body, 'SEGMENTED-CHOICE', { callerAttributes: ['data-sample'] });
+    expect(root).toBe(screen.getByRole('radiogroup', { name: 'View' }));
+    expect(root).toHaveAttribute('data-size', 'md');
+    expect(root).toHaveAccessibleDescription('Applies to every page');
   });
 
   it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop whose arrow keys pick, as a radio group', async () => {

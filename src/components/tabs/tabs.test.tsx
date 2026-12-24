@@ -6,6 +6,7 @@ import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -369,42 +370,40 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-1.5 appends caller classes and forwards ids, refs, data attributes and events', async () => {
-    const rootRef = { current: null as HTMLDivElement | null };
     const tabRef = { current: null as HTMLDivElement | null };
     const onContextMenu = vi.fn((event: React.MouseEvent) => event.preventDefault());
-    const { container } = render(
-      <Tabs className="caller-root" id="fruit" ref={rootRef} data-size="x">
-        <TabsList aria-label="Fruit" className="caller-list">
-          <TabsTrigger
-            id="apple"
-            className="caller-tab"
-            ref={tabRef}
-            data-section="a"
-            onContextMenu={onContextMenu}
-          >
-            Apple
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent id="apple" className="caller-panel">
-          Apples
-        </TabsContent>
-      </Tabs>,
+    const root = expectRootProps(
+      (props) => (
+        <Tabs {...props} data-size="x">
+          <TabsList aria-label="Fruit" className="caller-list">
+            <TabsTrigger
+              id="apple"
+              className="caller-tab"
+              ref={tabRef}
+              data-caller="a"
+              onContextMenu={onContextMenu}
+            >
+              Apple
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent id="apple" className="caller-panel">
+            Apples
+          </TabsContent>
+        </Tabs>
+      ),
+      'ui-tabs',
+      'TABS',
     );
     const list = screen.getByRole('tablist', { name: 'Fruit' });
-    const root = list.closest('.ui-tabs');
-    expect(root).toHaveClass('ui-tabs', 'caller-root');
-    expect(root).toHaveAttribute('id', 'fruit');
     expect(root).toHaveAttribute('data-size', 'md');
-    expect(rootRef.current).toBe(root);
     expect(list).toHaveClass('ui-tabs__list', 'caller-list');
     const tab = screen.getByRole('tab');
     expect(tab).toHaveClass('ui-tabs__tab', 'caller-tab');
-    expect(tab).toHaveAttribute('data-section', 'a');
+    expect(tab).toHaveAttribute('data-caller', 'a');
     expect(tabRef.current).toBe(tab);
     expect(screen.getByRole('tabpanel')).toHaveClass('ui-tabs__panel', 'caller-panel');
     await userEvent.pointer({ keys: '[MouseRight]', target: tab });
     expect(onContextMenu).toHaveBeenCalledTimes(1);
-    expectHooksMatchSpec(container, 'TABS', { callerAttributes: ['data-section'] });
   });
 
   it('UIC-TABS-2.1 roves focus with wrapping arrows, Home and End, selecting automatically', async () => {

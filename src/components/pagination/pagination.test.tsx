@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { getPaginationItems, Pagination } from './pagination.js';
 
@@ -156,13 +157,10 @@ describe('Pagination', () => {
   });
 
   it('UIC-PAGINATION-1.6 appends the class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Pagination pageCount={2} className="caller" id="pages" data-testid="probe" />,
+    expectRootProps(
+      (props) => <Pagination {...props} pageCount={2} />,
+      'ui-pagination',
+      'PAGINATION',
     );
-    const nav = container.firstElementChild;
-    expect(nav).toHaveClass('ui-pagination', 'caller');
-    expect(nav).toHaveAttribute('id', 'pages');
-    expect(nav).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'PAGINATION');
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { fr } from '../../core/locales/fr.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -185,14 +186,13 @@ describe('TagsInput', () => {
   });
 
   it('UIC-TAGS-INPUT-1.4 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <TagsInput id="fruit" label="Fruit" className="wide" data-test="fruit" />,
+    const root = expectRootProps(
+      (props) => <TagsInput {...props} label="Fruit" />,
+      'ui-tags-input',
+      'TAGS-INPUT',
     );
-    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-tags-input', 'wide');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'fruit');
-    expect(fieldOf(container)).toHaveAttribute('id', 'fruit');
-    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'fruit-control');
-    expectHooksMatchSpec(container, 'TAGS-INPUT', { callerAttributes: ['data-test'] });
+    expect(root).toHaveClass('ui-field');
+    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-TAGS-INPUT-2.1 adds tags on Enter and on each delimiter', async () => {

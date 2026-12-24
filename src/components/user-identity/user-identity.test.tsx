@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { elementOf, htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { UserIdentity } from './user-identity.js';
 
@@ -155,30 +156,12 @@ describe('UserIdentity', () => {
     expect(container.querySelector('img')).toHaveAttribute('srcset', '/bot-2x.png 2x');
   });
 
-  it('UIC-USER-IDENTITY-1.6 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <UserIdentity
-        name="Sam Okafor"
-        className="caller"
-        id="identity-1"
-        data-testid="probe"
-        data-size="xl"
-      />,
+  it('UIC-USER-IDENTITY-1.6 appends the caller class and forwards id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <UserIdentity {...props} name="Sam Okafor" data-size="xl" />,
+      'ui-user-identity',
+      'USER-IDENTITY',
     );
-    const element = rootOf(container);
-    expect(element).toHaveClass('ui-user-identity', 'caller');
-    expect(element).toHaveAttribute('id', 'identity-1');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'USER-IDENTITY');
-  });
-});
-
-describe('UserIdentity root ref', () => {
-  it('UIC-USER-IDENTITY-1.6 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<UserIdentity ref={ref} name="Maria Santos" />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-user-identity'));
+    expect(root).toHaveAttribute('data-size', 'md');
   });
 });

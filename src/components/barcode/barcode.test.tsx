@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Barcode } from './barcode.js';
 import { encodeBarcode } from './encode-barcode.js';
@@ -112,15 +112,6 @@ describe('Barcode', () => {
   });
 
   it('UIC-BARCODE-3.2 forwards the class name, caller attributes, id and ref', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <Barcode value="CRATE-7" className="label" id="code" data-kind="crate" ref={ref} />,
-    );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-barcode', 'label');
-    expect(root).toHaveAttribute('id', 'code');
-    expect(root).toHaveAttribute('data-kind', 'crate');
-    expect(ref.current).toBe(root);
-    expectHooksMatchSpec(container, 'BARCODE', { callerAttributes: ['data-kind'] });
+    expectRootProps((props) => <Barcode {...props} value="CRATE-7" />, 'ui-barcode', 'BARCODE');
   });
 });

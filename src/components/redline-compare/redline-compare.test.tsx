@@ -1,11 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { compareBlocks, type DocumentBlock } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -506,28 +506,14 @@ describe('RedlineCompare', () => {
     expect(screen.getByRole('group', { name: 'Changes' })).toBeInTheDocument();
   });
 
-  it('UIC-REDLINE-COMPARE-4.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-redline-compare'));
-  });
-
-  it('UIC-REDLINE-COMPARE-4.2 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <RedlineCompare
-        oldBlocks={before}
-        newBlocks={after}
-        className="host"
-        id="compare"
-        data-testid="redline"
-        data-layout="caller"
-      />,
+  it('UIC-REDLINE-COMPARE-4.2 forwards the class, id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <RedlineCompare {...props} oldBlocks={before} newBlocks={after} data-layout="caller" />
+      ),
+      'ui-redline-compare',
+      'REDLINE-COMPARE',
     );
-    const root = requireDefined(container.firstElementChild);
-    expect(root).toHaveClass('ui-redline-compare', 'host');
-    expect(root).toHaveAttribute('id', 'compare');
-    expect(root).toHaveAttribute('data-testid', 'redline');
     expect(root).toHaveAttribute('data-layout', 'inline');
-    expectHooksMatchSpec(container, 'REDLINE-COMPARE', { callerAttributes: ['data-testid'] });
   });
 });

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import {
   CloseGlyph,
   CopyGlyph,
@@ -138,23 +139,12 @@ describe('Button', () => {
   });
 
   it('UIC-BUTTON-11.4 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLButtonElement | null };
-    render(
-      <Button
-        icon={HelpGlyph}
-        label="Help"
-        className="caller"
-        id="help"
-        ref={ref}
-        data-probe="help"
-      />,
+    const root = expectRootProps(
+      (props) => <Button {...props} icon={HelpGlyph} label="Help" />,
+      'ui-button',
+      'BUTTON',
     );
-    const button = screen.getByRole('button', { name: 'Help' });
-    expect(button).toHaveClass('ui-button', 'caller');
-    expect(button).toHaveAttribute('id', 'help');
-    expect(button).toHaveAttribute('data-probe', 'help');
-    expect(ref.current).toBe(button);
-    expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Help' }));
   });
 
   it('UIC-BUTTON-11.5 shows a tooltip that describes the button and keeps its label', async () => {

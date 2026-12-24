@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -245,15 +246,12 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-5.1 carries its hooks, the caller class, id and data attributes', () => {
-    const { container } = render(
-      <CodeBlock code="x" className="caller" id="snippet" data-variant="other" data-probe="code" />,
+    const root = expectRootProps(
+      (props) => <CodeBlock {...props} code="x" data-variant="other" />,
+      'ui-code-block',
+      'CODE-BLOCK',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-code-block', 'caller');
-    expect(root).toHaveAttribute('id', 'snippet');
-    expect(root).toHaveAttribute('data-probe', 'code');
     expect(root).toHaveAttribute('data-variant', 'code');
-    expectHooksMatchSpec(container, 'CODE-BLOCK', { callerAttributes: ['data-probe'] });
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when the code block resizes', () => {

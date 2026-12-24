@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf } from '../../../test/elements.js';
@@ -8,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { IntersectionObserverStub, stubReportedSize } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { en } from '../../core/locales/index.js';
 // oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as messageFormat from '../../core/message-format.js';
@@ -528,30 +528,15 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(within(pane).getByText('line 2999 ours').closest('.ui-merge-view__line')).not.toBeNull();
   });
 
-  it('UIC-MERGE-VIEW-4.2 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<MergeView base={base} ours={ours} theirs={theirs} ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-merge-view'));
-  });
-
-  it('UIC-MERGE-VIEW-4.2 forwards the class name, id and caller data attributes', () => {
-    const { container } = render(
-      <MergeView
-        base={base}
-        ours={ours}
-        theirs={theirs}
-        className="recipe"
-        id="merge"
-        data-testid="merge-view"
-        aria-describedby="hint"
-      />,
+  it('UIC-MERGE-VIEW-4.2 forwards the class name, id, caller data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <MergeView {...props} base={base} ours={ours} theirs={theirs} aria-describedby="hint" />
+      ),
+      'ui-merge-view',
+      'MERGE-VIEW',
     );
-    const root = requireDefined(container.firstElementChild);
-    expect(root).toHaveClass('ui-merge-view', 'recipe');
-    expect(root).toHaveAttribute('id', 'merge');
-    expect(root).toHaveAttribute('data-testid', 'merge-view');
     expect(root).toHaveAttribute('aria-describedby', 'hint');
-    expectHooksMatchSpec(container, 'MERGE-VIEW', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-MERGE-VIEW-1.5 lets each line and clean block take the direction of its own text', () => {

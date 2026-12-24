@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button, Menu, MenuItem, Popover, Text } from '../../primitives/index.js';
 import { MenuTrigger } from '../menu/menu.js';
@@ -140,23 +141,14 @@ describe('Shortcut', () => {
     expect(document.querySelector('.ui-shortcut__text')).toHaveTextContent('G puis I');
   });
 
-  it('UIC-SHORTCUT-2.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Shortcut
-        chord="Ctrl+S"
-        platform="linux"
-        className="caller"
-        id="save-keys"
-        data-testid="probe"
-        data-platform="mac"
-      />,
+  it('UIC-SHORTCUT-2.3 appends the caller class and forwards id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <Shortcut {...props} chord="Ctrl+S" platform="linux" data-platform="mac" />,
+      'ui-shortcut',
+      'SHORTCUT',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-shortcut', 'caller');
-    expect(root).toHaveAttribute('id', 'save-keys');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-platform', 'linux');
-    expectHooksMatchSpec(container, 'SHORTCUT');
+    expect(root.tagName).toBe('KBD');
   });
 });
 
@@ -192,15 +184,13 @@ describe('KeyHints', () => {
   });
 
   it('UIC-SHORTCUT-3.2 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <KeyHints hints={hints} platform="mac" className="caller" id="legend" data-testid="probe" />,
+    const root = expectRootProps(
+      (props) => <KeyHints {...props} hints={hints} platform="mac" />,
+      'ui-key-hints',
+      'SHORTCUT',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-key-hints', 'ui-meta-line', 'caller');
-    expect(root).toHaveAttribute('id', 'legend');
-    expect(root).toHaveAttribute('data-testid', 'probe');
+    expect(root).toHaveClass('ui-meta-line');
     expect(root?.querySelectorAll('.ui-shortcut[data-platform="mac"]')).toHaveLength(3);
-    expectHooksMatchSpec(container, 'SHORTCUT');
   });
 
   it('UIC-SHORTCUT-3.3 names a legend as a group', () => {
@@ -261,15 +251,5 @@ describe('Shortcut appearance', () => {
     await user.click(screen.getByRole('button', { name: 'Actions' }));
     const item = within(await screen.findByRole('menu')).getByRole('menuitem');
     expect(item.querySelector('.ui-shortcut')).toHaveAttribute('data-appearance', 'text');
-  });
-});
-
-describe('Shortcut root ref', () => {
-  it('UIC-SHORTCUT-2.3 forwards ref to its root', () => {
-    const ref = { current: null as HTMLElement | null };
-    const { container } = render(<Shortcut ref={ref} chord="Ctrl+K" platform="windows" />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-shortcut'));
-    expect(ref.current?.tagName).toBe('KBD');
   });
 });

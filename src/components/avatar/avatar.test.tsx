@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import {
@@ -386,23 +387,12 @@ describe('Avatar', () => {
   });
 
   it('UIC-AVATAR-3.2 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Avatar
-        name="Maria Santos"
-        className="caller"
-        id="avatar-1"
-        data-testid="probe"
-        data-person="42"
-        data-size="xl"
-      />,
+    const root = expectRootProps(
+      (props) => <Avatar {...props} name="Maria Santos" data-size="xl" />,
+      'ui-avatar',
+      'AVATAR',
     );
-    const element = rootOf(container);
-    expect(element).toHaveClass('ui-avatar', 'caller');
-    expect(element).toHaveAttribute('id', 'avatar-1');
-    expect(element).toHaveAttribute('data-testid', 'probe');
-    expect(element).toHaveAttribute('data-person', '42');
-    expect(element).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'AVATAR', { callerAttributes: ['data-person'] });
+    expect(root).toHaveAttribute('data-size', 'md');
   });
   it('UIC-AVATAR-4.1 adds optional presence to the same avatar and leaves its surface separate', () => {
     const { rerender } = render(<Avatar name="Maria Santos" />);

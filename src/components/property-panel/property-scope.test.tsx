@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -292,17 +293,16 @@ describe('PropertyScope', () => {
   });
 
   it('UIC-PROPERTY-PANEL-4.5 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <PropertyScope query="" className="caller" id="scope-1" data-probe="scope">
-        <PropertyRow label="Color">red</PropertyRow>
-      </PropertyScope>,
+    const root = expectRootProps(
+      (props) => (
+        <PropertyScope {...props} query="">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertyScope>
+      ),
+      'ui-property-scope',
+      'PROPERTY-PANEL',
     );
-    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
-    expect(root).toHaveClass('ui-property-scope', 'caller');
-    expect(root).toHaveAttribute('id', 'scope-1');
-    expect(root).toHaveAttribute('data-probe', 'scope');
-    expectHooksMatchSpec(container, 'PROPERTY-PANEL', { callerAttributes: ['data-probe'] });
   });
 
   it('UIC-PROPERTY-PANEL-4.6 matches rows through the caller’s filter', () => {

@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type FormEvent, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Selection, SortDescriptor } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -317,11 +318,11 @@ describe('Table', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-1.4 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <Table aria-label="Fruit" rows={fruit} columns={columns} ref={ref} />,
+    expectRootProps(
+      (props) => <Table {...props} aria-label="Fruit" rows={fruit} columns={columns} />,
+      'ui-table',
+      'TABLE',
     );
-    expect(ref.current).toBe(container.querySelector('.ui-table'));
   });
 
   it('UIC-TABLE-1.4 UIC-TABLE-7.1 appends the class, forwards id and data attributes to the root', () => {

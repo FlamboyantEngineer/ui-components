@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, Profiler } from 'react';
+import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { advance, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -293,29 +294,20 @@ describe('TruncationTooltip', () => {
   });
 
   it('UIC-TOOLTIP-3.6 appends the caller class and forwards id, ref, native and data attributes', async () => {
-    const ref = createRef<HTMLSpanElement>();
-    render(
-      <TruncationTooltip
-        className="caller"
-        id="name"
-        ref={ref}
-        aria-live="polite"
-        dir="ltr"
-        data-test="probe"
-      >
-        {FULL_TEXT}
-      </TruncationTooltip>,
+    const root = expectRootProps(
+      (props) => (
+        <TruncationTooltip {...props} aria-live="polite" dir="ltr">
+          {FULL_TEXT}
+        </TruncationTooltip>
+      ),
+      'ui-truncation-tooltip',
+      'TOOLTIP',
     );
-    const text = screen.getByText(FULL_TEXT);
-    expect(ref.current).toBe(text);
-    expect(text).toHaveAttribute('data-test', 'probe');
-    expect(text).toHaveClass('ui-truncation-tooltip', 'caller');
-    expect(text).toHaveAttribute('id', 'name');
-    expect(text).toHaveAttribute('aria-live', 'polite');
-    expect(text).toHaveAttribute('dir', 'ltr');
-    expectHooksMatchSpec(document.body, 'TOOLTIP', { callerAttributes: ['data-test'] });
-    setBox(text, { cut: true });
-    await rest(text);
+    expect(root).toBe(screen.getByText(FULL_TEXT));
+    expect(root).toHaveAttribute('aria-live', 'polite');
+    expect(root).toHaveAttribute('dir', 'ltr');
+    setBox(htmlElement(root), { cut: true });
+    await rest(root);
     await advance(500);
     expect(tooltip()).toHaveTextContent(FULL_TEXT);
   });

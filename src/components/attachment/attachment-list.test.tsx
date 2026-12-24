@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { type AttachmentData, AttachmentList } from './attachment.js';
 
@@ -212,18 +213,11 @@ describe('AttachmentList', () => {
   });
 
   it('UIC-ATTACHMENT-2.5 appends the caller class and forwards the id and data attributes', () => {
-    const { container } = render(
-      <AttachmentList
-        attachments={attachments}
-        className="caller"
-        id="files"
-        data-testid="probe"
-      />,
+    const root = expectRootProps(
+      (props) => <AttachmentList {...props} attachments={attachments} />,
+      'ui-attachment-list',
+      'ATTACHMENT',
     );
-    const list = screen.getByRole('list');
-    expect(list).toHaveClass('ui-attachment-list', 'caller');
-    expect(list).toHaveAttribute('id', 'files');
-    expect(list).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'ATTACHMENT', { callerAttributes: ['data-testid'] });
+    expect(root).toBe(screen.getByRole('list'));
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
@@ -201,25 +202,23 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-1.5 forwards id, class names and caller attributes', () => {
-    const { container } = render(
-      <>
-        <h2 id="title">Trip</h2>
-        <Wizard
-          steps={tripSteps()}
-          id="trip"
-          className="host"
-          aria-labelledby="title"
-          data-orientation="caller"
-          data-test="wizard"
-        />
-      </>,
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <h2 id="title">Trip</h2>
+          <Wizard
+            {...props}
+            steps={tripSteps()}
+            aria-labelledby="title"
+            data-orientation="caller"
+          />
+        </>
+      ),
+      'ui-wizard',
+      'WIZARD',
     );
-    const root = screen.getByRole('group', { name: 'Trip' });
-    expect(root).toHaveAttribute('id', 'trip');
-    expect(root).toHaveClass('ui-wizard', 'host');
-    expect(root).toHaveAttribute('data-test', 'wizard');
+    expect(root).toBe(screen.getByRole('group', { name: 'Trip' }));
     expect(root).toHaveAttribute('data-orientation', 'horizontal');
-    expectHooksMatchSpec(container, 'WIZARD', { callerAttributes: ['data-test'] });
   });
 
   it('UIC-WIZARD-2.1 follows a controlled step and reports every move', async () => {

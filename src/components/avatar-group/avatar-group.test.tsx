@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Avatar } from '../avatar/avatar.js';
@@ -156,14 +157,12 @@ describe('AvatarGroup', () => {
     expect(await screen.findByRole('dialog', { name: '6 people' })).toBeInTheDocument();
   });
 
-  it('UIC-AVATAR-GROUP-2.3 forwards the class name, caller attributes and id', () => {
-    const { container } = render(
-      <AvatarGroup people={people.slice(0, 2)} className="assignees" id="team" data-row="4" />,
+  it('UIC-AVATAR-GROUP-2.3 forwards the class name, caller attributes, id and ref', () => {
+    expectRootProps(
+      (props) => <AvatarGroup {...props} people={people.slice(0, 2)} />,
+      'ui-avatar-group',
+      'AVATAR-GROUP',
     );
-    expect(rootOf(container)).toHaveClass('ui-avatar-group', 'assignees');
-    expect(rootOf(container)).toHaveAttribute('id', 'team');
-    expect(rootOf(container)).toHaveAttribute('data-row', '4');
-    expectHooksMatchSpec(container, 'AVATAR-GROUP', { callerAttributes: ['data-row'] });
   });
   it('UIC-AVATAR-GROUP-3.1 offers overlapping, spaced and decorative-dot layouts', () => {
     const { container, rerender } = render(<AvatarGroup people={people} maxVisible={2} />);
@@ -174,15 +173,6 @@ describe('AvatarGroup', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(container.querySelectorAll('.ui-avatar-group__dot')).toHaveLength(2);
     expect(container.querySelector('.ui-avatar-group')).toHaveAttribute('aria-hidden', 'true');
-  });
-});
-
-describe('AvatarGroup root ref', () => {
-  it('UIC-AVATAR-GROUP-2.3 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<AvatarGroup ref={ref} people={people.slice(0, 2)} />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-avatar-group'));
   });
 });
 
