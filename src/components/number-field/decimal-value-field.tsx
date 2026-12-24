@@ -35,7 +35,7 @@ import {
 import { DecimalValueStepper } from './decimal-value-stepper.js';
 import { useFilledText } from './filled-text.js';
 import type { NumberFieldCommitBehavior } from './number-field.js';
-import { numberFieldHooks } from './number-field-parts.js';
+import { numberFieldHooks, toArrowStep } from './number-field-parts.js';
 
 export interface NumberDecimalFieldProps
   extends
@@ -83,6 +83,9 @@ export interface NumberDecimalFieldProps
 }
 
 const hooks = numberFieldHooks;
+
+/** A decimal field takes neither `smallStep` nor `largeStep`, so Shift and Alt step nothing. */
+const noModifierSteps = { smallStep: undefined, largeStep: undefined };
 
 /** Only an unfinished edit has text of its own. A changed value or format replaces it. */
 interface DecimalDraft {
@@ -146,9 +149,10 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
       // The key keeps its default, so a form around the field submits the decimal just taken.
       finish(true);
     } else if (event.key === 'Tab') finish(false);
-    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    const arrow = toArrowStep(event, noModifierSteps);
+    if (arrow) {
       event.preventDefault();
-      step(event.key === 'ArrowUp' ? 1 : -1);
+      step(arrow.direction);
     }
   };
   const edit = (text: string) => setDraft({ text, value, formatted });

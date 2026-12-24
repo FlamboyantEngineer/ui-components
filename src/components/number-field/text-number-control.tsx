@@ -25,12 +25,12 @@ import type { NumberControlConfig } from './number-field.js';
 import {
   addStep,
   createModifiedPress,
-  modifierStep,
   NumberAdornment,
   numberFieldHooks as hooks,
   NumberScrubber,
   type NumberSteps,
   NumberValue,
+  toArrowStep,
 } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStep, toStepPressProps } from './step-values.js';
@@ -150,13 +150,10 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
       finish(true);
     }
     if (event.key === 'Tab') finish(false);
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      // A modified arrow without its step does nothing, as in a decimal field.
-      const isModified = event.shiftKey || event.altKey;
-      const modifier = isModified ? modifierStep(event, steps) : undefined;
-      if (isModified && modifier === undefined) return;
+    const arrow = toArrowStep(event, steps);
+    if (arrow) {
       event.preventDefault();
-      step(event.key === 'ArrowUp' ? 1 : -1, modifier);
+      step(arrow.direction, arrow.size);
     }
   };
   const edit = (text: string) => setDraft({ text, isEdited: text !== formatted });

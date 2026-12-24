@@ -54,7 +54,7 @@ export interface NumberSteps {
 const pixelsPerStep = 4;
 
 /** The direction each arrow key steps in. */
-export const arrowDirections = new Map<string, 1 | -1>([
+const arrowDirections = new Map<string, 1 | -1>([
   ['ArrowUp', 1],
   ['ArrowDown', -1],
 ]);
@@ -75,9 +75,46 @@ export function addStep(value: number | null, delta: number, steps: NumberSteps)
 }
 
 /** The step a modifier chooses: `largeStep` with Shift, `smallStep` with Alt, else none. */
-export function modifierStep(event: { shiftKey: boolean; altKey: boolean }, steps: NumberSteps) {
+function modifierStep(
+  event: { shiftKey: boolean; altKey: boolean },
+  steps: Pick<NumberSteps, 'smallStep' | 'largeStep'>,
+) {
   if (event.shiftKey) return steps.largeStep;
   return event.altKey ? steps.smallStep : undefined;
+}
+
+/** A step an arrow key takes: its direction, and the modifier's size (`undefined` for `step`). */
+interface ArrowStep {
+  direction: 1 | -1;
+  size: number | undefined;
+}
+
+/**
+ * The step an arrow key takes in every variant of the field, or `null` for a key that takes none:
+ * a modified arrow without its step, one with Ctrl or Meta, and one an input method composing in
+ * the input owns.
+ */
+export function toArrowStep(
+  event: KeyboardEvent,
+  steps: Pick<NumberSteps, 'smallStep' | 'largeStep'>,
+): ArrowStep | null {
+  const direction = arrowDirections.get(event.key);
+  if (!direction || event.ctrlKey || event.metaKey || isComposingKey(event.nativeEvent)) {
+    return null;
+  }
+  const size = modifierStep(event, steps);
+  return size === undefined && (event.shiftKey || event.altKey) ? null : { direction, size };
+}
+
+const textKeys = new Set(['Home', 'End', 'PageUp', 'PageDown']);
+
+/**
+ * Keeps Home, End, Page Up and Page Down from React Aria's number field, which would set the ends
+ * of the range and step: in an input they move the caret and the page, in every variant. Runs on
+ * the input's capture phase and leaves the key its default.
+ */
+export function keepTextKeys(event: KeyboardEvent) {
+  if (textKeys.has(event.key)) event.stopPropagation();
 }
 
 function isLocked(state: FieldState<number | null>): boolean {
@@ -91,13 +128,10 @@ function isLocked(state: FieldState<number | null>): boolean {
  */
 export function createModifierStepHandler(state: FieldState<number | null>, steps: NumberSteps) {
   return (event: KeyboardEvent<HTMLInputElement>, draft: number | null) => {
-    const direction = arrowDirections.get(event.key);
-    const size = modifierStep(event, steps);
-    if (!direction || size === undefined || isLocked(state)) return;
-    // An input method composing in the input owns its arrows.
-    if (isComposingKey(event.nativeEvent)) return;
+    const arrow = toArrowStep(event, steps);
+    if (arrow?.size === undefined || isLocked(state)) return;
     event.preventDefault();
-    state.setValue(addStep(draft, direction * size, steps));
+    state.setValue(addStep(draft, arrow.direction * arrow.size, steps));
     state.commit();
   };
 }
