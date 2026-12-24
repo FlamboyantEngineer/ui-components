@@ -32,6 +32,7 @@ test.describe('Cascader Field lab', () => {
     const readOnly = matrixCell(page, 'state=read-only layout=label-control').locator(
       '.ui-cascader-field__trigger',
     );
+    await expect(readOnly).toHaveCSS('cursor', 'default');
     await readOnly.click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(

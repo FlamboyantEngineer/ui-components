@@ -14,7 +14,14 @@ const subscriptions = new Map<() => void, Subscription>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let timerAt = Infinity;
 
-function schedule(next: number): void {
+/**
+ * The longest single wait. A timeout stands still while the device sleeps and ignores a clock moved
+ * forward, so the clock is read again at least once a minute.
+ */
+const longestWait = 60_000;
+
+function schedule(at: number): void {
+  const next = at === Infinity ? at : Math.min(at, Date.now() + longestWait);
   if (next === timerAt) return;
   clearTimeout(timer);
   timerAt = next;

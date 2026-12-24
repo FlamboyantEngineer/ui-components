@@ -384,6 +384,20 @@ describe('resolveTreeDrop of several rows', () => {
     expect(resolveTreeDrop(rows, { keys: [], targetKey: 'kiwi', position: 'after' })).toBeNull();
   });
 
+  it('UIC-TREE-REORDER-2.6 refuses rows dropped inside the parent they are all in, as for one row', () => {
+    const rows = pantryRows();
+    const inside = (keys: string[], targetKey: string) =>
+      resolveTreeMove(rows, { keys, targetKey, position: 'inside' });
+    expect(inside(['apple'], 'pantry')).toBeNull();
+    expect(inside(['apple', 'pear'], 'pantry')).toBeNull();
+    expect(inside(['kiwi', 'berries'], 'pantry')).toBeNull();
+    // One outermost row, with a row inside it.
+    expect(inside(['berries', 'currant'], 'pantry')).toBeNull();
+    const rules: TreeMoveRules<Shelf> = { canMoveInto: () => true };
+    const mixed: TreeMove = { keys: ['pear', 'currant'], targetKey: 'berries', position: 'inside' };
+    expect(resolveTreeMove(rows, mixed, rules)).toEqual(mixed);
+  });
+
   it('UIC-TREE-REORDER-2.6 moves rows to another parent when the owner lets each one go', () => {
     const rows = cellarRows();
     expect(

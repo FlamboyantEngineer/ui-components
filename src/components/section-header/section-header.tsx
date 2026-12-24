@@ -1,6 +1,7 @@
 'use client';
 
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import {
   type HeadingLevel,
   HeadingLevelContext,
@@ -140,12 +141,8 @@ function useSectionDisclosure({
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const noPanel = useRef<HTMLDivElement>(null);
-  const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
-  const expanded = !isCollapsible || (isExpanded ?? ownExpanded);
-  const setExpanded = (next: boolean) => {
-    if (isExpanded === undefined) setOwnExpanded(next);
-    onExpandedChange?.(next);
-  };
+  const [isOpen, setExpanded] = useControllableState(isExpanded, defaultExpanded, onExpandedChange);
+  const expanded = !isCollapsible || isOpen;
   const state: DisclosureState = {
     isExpanded: expanded,
     setExpanded,

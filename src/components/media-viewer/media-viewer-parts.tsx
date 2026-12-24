@@ -214,7 +214,7 @@ export function MediaThumbnails({
         <MediaThumbnail
           key={toKeyIdentity(item.id)}
           item={item}
-          isCurrent={item.id === current}
+          isCurrent={Object.is(item.id, current)}
           onSelect={onSelect}
         />
       ))}

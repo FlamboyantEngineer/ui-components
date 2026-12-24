@@ -10,7 +10,7 @@ import { presentationStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { nodeOf } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { carouselHooks as hooks } from './carousel-hooks.js';
 import {
   type CarouselPaging,
@@ -69,7 +69,7 @@ const defaultInterval = 5000;
  * bubbles here from outside the carousel.
  */
 function resolveSlideKey(event: KeyboardEvent, direction: 'ltr' | 'rtl'): -1 | 1 | 0 {
-  if (!event.currentTarget.contains(nodeOf(event.target))) return 0;
+  if (!isFromWithin(event)) return 0;
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return 0;
   if (isEditableTarget(event.target, '[role="slider"]')) return 0;
   const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';

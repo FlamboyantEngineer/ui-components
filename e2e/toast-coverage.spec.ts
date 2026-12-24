@@ -168,21 +168,30 @@ test.describe('Toast lab coverage', () => {
     const result = output(page, 'Timer result');
     const add = area.getByRole('button', { name: 'Add a 3 s toast' });
 
+    await page.clock.pauseAt(Date.now() + 1000);
+
     await add.click();
+    await page.clock.runFor(1000);
     await area.getByRole('button', { name: 'Update, keep the timer' }).click();
     await expect(area.locator('.ui-toast__description')).toHaveText('Half done.');
-    await expect(result).toHaveText(/^closed after (3|3\.5) s$/, { timeout: 6000 });
+    await page.clock.runFor(1999);
+    await expect(result).toHaveText('open');
+    await page.clock.runFor(1);
+    await expect(result).toHaveText('closed after 3 s');
 
     await add.click();
     await page.clock.runFor(1000);
     await area.getByRole('button', { name: 'Update, restart at 5 s' }).click();
-    await expect(result).toHaveText(/^closed after (6|6\.5) s$/, { timeout: 9000 });
+    await page.clock.runFor(4999);
+    await expect(result).toHaveText('open');
+    await page.clock.runFor(1);
+    await expect(result).toHaveText('closed after 6 s');
 
     await add.click();
     await area.getByRole('button', { name: 'Update, keep it open' }).click();
     await page.clock.runFor(4000);
     await expect(result).toHaveText('open');
     await area.getByRole('button', { name: /Dismiss|Close/ }).click();
-    await expect(result).toHaveText(/^closed after/);
+    await expect(result).toHaveText('closed after 4 s');
   });
 });

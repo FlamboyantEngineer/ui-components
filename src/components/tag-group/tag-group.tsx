@@ -23,6 +23,7 @@ import {
 import { FreeControls } from '../../utils/free-controls.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
+import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useScopedDisabled } from '../field/field.js';
 import { Icon } from '../icon/icon.js';
@@ -91,16 +92,17 @@ export const TagGroup = memo(function TagGroup<T extends object>({
 }: TagGroupProps<T>) {
   const hooks = useDataSlotHooks(tagGroupHooks);
   const remove = useStableRemove(onRemove);
+  const selection = useHeldSelection({
+    selectionMode: rest.selectionMode,
+    selectedKeys,
+    defaultSelectedKeys,
+    onSelectionChange,
+  });
   return (
     <AriaTagGroup
       {...rest}
       {...hooks.root({ className, props: rest, data: { size } })}
-      {...toCollectionSelectionProps({
-        selectedKeys,
-        defaultSelectedKeys,
-        disabledKeys,
-        onSelectionChange,
-      })}
+      {...toCollectionSelectionProps({ ...selection, disabledKeys })}
       onRemove={onRemove && ((keys) => onRemove(fromCollectionSelection(keys)))}
     >
       <TagRemoveContext value={remove}>

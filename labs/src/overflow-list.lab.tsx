@@ -120,6 +120,21 @@ function ResizableRow() {
   );
 }
 
+/** The row in a flex item, which is only as wide as what the row shows. */
+function FlexItemRow() {
+  return (
+    <div
+      data-lab-demo="flex-item"
+      style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}
+    >
+      <div style={{ minWidth: 0 }}>
+        <FruitRow collapseFrom="end" />
+      </div>
+      <span>End</span>
+    </div>
+  );
+}
+
 function ToolRow() {
   const [last, setLast] = useState('none');
   return (
@@ -200,6 +215,12 @@ mountLab(
       description="The row solves again as its frame narrows or widens, measuring hidden items from the last time they showed."
     >
       <ResizableRow />
+    </LabSection>
+    <LabSection
+      title="In a flex item"
+      description="The box around the row is only as wide as what the row shows. Narrow the window to fold items, then widen it: they come back."
+    >
+      <FlexItemRow />
     </LabSection>
     <LabSection
       title="Rendered as a toolbar"

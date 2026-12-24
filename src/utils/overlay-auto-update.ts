@@ -1,5 +1,7 @@
 import { isShadowRoot } from './is-element.js';
 import { isShallowEqual } from './is-shallow-equal.js';
+import { getRenderedParent } from './rendered-parent.js';
+
 // Re-solving an overlay a component positions itself when its anchor or the page moves under it.
 
 export interface OverlayAutoUpdateOptions {
@@ -31,13 +33,14 @@ function readSize(element: Element) {
 }
 
 /**
- * Where the scrolls of every scroller around `node` can be heard: its window, and each shadow root
- * between `node` and its document, since a scroll inside a shadow tree does not leave it.
+ * Where the scrolls of every scroller around `element` can be heard: its window, and each shadow
+ * root it is rendered in, its own or one that slots it, since a scroll inside a shadow tree does
+ * not leave it.
  */
-function scrollListenerTargets(node: Node, view: Window): EventTarget[] {
+function scrollListenerTargets(element: Element, view: Window): EventTarget[] {
   const targets: EventTarget[] = [view];
-  for (let root = node.getRootNode(); isShadowRoot(root); root = root.host.getRootNode()) {
-    targets.push(root);
+  for (let node: Element | null = element; node; node = getRenderedParent(node)) {
+    if (node.parentNode && isShadowRoot(node.parentNode)) targets.push(node.parentNode);
   }
   return targets;
 }

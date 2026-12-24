@@ -146,7 +146,7 @@ function MediaViewerDialog({
   const isImageReady = isImageItem(item) && request.status === 'loaded';
   const show = (key: Key) => {
     keepFocusInViewport(viewportRef.current);
-    if (key !== item.id) view.leave();
+    if (!Object.is(key, item.id)) view.leave();
     setKey(key);
   };
   const latestShow = useLatest(show);
@@ -231,12 +231,12 @@ export function MediaViewer({
       if (next !== undefined) onSelectionChange?.(next);
     },
   );
-  const isItem = (id: Key) => items.some((entry) => entry.id === id);
+  const isItem = (id: Key) => items.some((entry) => Object.is(entry.id, id));
   // With no selected item among the items, the item shown first stays shown while it is there.
   const shownKey = useRetainedKey(key, isItem, items[0]?.id);
   const index = Math.max(
     0,
-    items.findIndex((entry) => entry.id === shownKey),
+    items.findIndex((entry) => Object.is(entry.id, shownKey)),
   );
   const item = items[index];
   if (!item) return null;

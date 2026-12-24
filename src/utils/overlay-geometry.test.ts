@@ -85,6 +85,22 @@ describe('measuring', () => {
     expect(findOverlayScrollContainer(null)).toBe(null);
   });
 
+  it('UIC-OVERLAY-POSITION-3.2 finds the scroller of a shadow tree through its slot and its host', () => {
+    const host = attach(document.createElement('div'));
+    const scroller = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(scroller);
+    scroller.style.overflowY = 'auto';
+    defineValue(scroller, 'scrollHeight', 400);
+    defineValue(scroller, 'clientHeight', 100);
+    scroller.append(document.createElement('slot'));
+    const slotted = document.createElement('div');
+    host.append(slotted);
+    expect(findOverlayScrollContainer(slotted)).toBe(scroller);
+    const nested = document.createElement('i');
+    slotted.attachShadow({ mode: 'open' }).append(nested);
+    expect(findOverlayScrollContainer(nested)).toBe(scroller);
+  });
+
   it('UIC-OVERLAY-POSITION-3.3 keeps a wrapped width limit stable and releases it when the boundary grows', () => {
     vi.stubGlobal('innerWidth', 500);
     vi.stubGlobal('innerHeight', 400);

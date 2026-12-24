@@ -22,6 +22,7 @@ import {
   tolerance,
 } from './overflow-measure.js';
 import { useResizeObserver } from './use-resize-observer.js';
+import { useRoomGrowth } from './use-room-growth.js';
 
 export type { OverflowCollapseFrom, OverflowCountInput } from './overflow-measure.js';
 
@@ -185,30 +186,12 @@ function useLateChildren(
   }, [elements, measured, remeasure]);
 }
 
-/**
- * Whether the box around a container became wider since it was last seen. A container as wide as
- * what it shows never reports that room itself.
- */
-function useParentGrowth() {
-  const width = useRef<number | null>(null);
-  return useCallback((parent: Element): boolean => {
-    const next = parent.clientWidth;
-    const previous = width.current ?? next;
-    width.current = next;
-    return next > previous;
-  }, []);
-}
-
-/**
- * Asks for a new measurement when the container's box or a rendered element's size changes, or when
- * the box around it grows while items are hidden.
- */
+/** Asks for a new measurement when the container's box or a rendered element's size changes. */
 function useOverflowObserver(
   elements: Pick<OverflowElements, 'container' | 'itemContainer'>,
   measured: RefObject<MeasureCache>,
-  { hasHidden, remeasure }: { hasHidden: boolean; remeasure: () => void },
+  remeasure: () => void,
 ): void {
-  const hasParentGrown = useParentGrowth();
   useResizeObserver(
     () => {
       const element = elements.container.current;
@@ -218,15 +201,13 @@ function useOverflowObserver(
         element: child,
         box: 'border-box' as const,
       }));
-      return [element, element.parentElement, ...children];
+      return [element, ...children];
     },
     (entries) => {
       const container = elements.container.current;
       const scale = measureScale(container).x;
-      const parent = container?.parentElement;
       const changes = entries.map(({ target }) => {
         if (target === container) return !isSameRoom(container, measured.current.room);
-        if (target === parent) return hasParentGrown(target) && hasHidden;
         const known = measured.current.observed.get(target);
         const size = measureLayoutWidth(target, scale);
         return known === undefined || Math.abs(known - size) > tolerance;
@@ -312,7 +293,9 @@ export function useOverflowItems<T>({
     visibleCount: items.length,
   });
   const hasHidden = state.visibleCount < items.length;
-  useOverflowObserver(elements, cache, { hasHidden, remeasure });
+  useOverflowObserver(elements, cache, remeasure);
+  // A container as wide as what it shows never reports the room a box around it gained.
+  useRoomGrowth(() => elements.container.current, { isActive: hasHidden, onGrow: remeasure });
   useLateChildren(elements, cache, remeasure);
 
   const isStale = isStaleState(state, { items, getKey, collapseFrom, orderKey, generation });

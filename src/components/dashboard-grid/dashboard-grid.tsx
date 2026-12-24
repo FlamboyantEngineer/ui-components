@@ -17,6 +17,7 @@ import { findMaximum } from '../../utils/find-maximum.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
@@ -278,7 +279,7 @@ export function DashboardGrid({
     rowHeight,
     isEditing: editable,
   });
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useAnnouncement();
   const { shown, order } = useShownLayout(committed.layout, previewLayout, {
     columns,
     shownColumns,

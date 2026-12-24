@@ -8,21 +8,25 @@ import { Dialog } from '../components/dialog/dialog.js';
 import { DropdownMenu } from '../components/dropdown-menu/dropdown-menu.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
 
-type Outcome = 'disabled' | 'removed';
+type Outcome = 'disabled' | 'removed' | 'hidden';
 
-/** An opener between two buttons, which what the reader does in its overlay turns off or removes. */
+/** An opener between two buttons, which what the reader does in its overlay turns off, removes or hides. */
 function Page({
   outcome,
   children,
 }: {
   outcome: Outcome;
-  children: (isDone: boolean, finish: () => void) => ReactNode;
+  children: (isDisabled: boolean, finish: () => void) => ReactNode;
 }) {
   const [isDone, setDone] = useState(false);
   return (
     <StrictMode>
       <Button>Before</Button>
-      {isDone && outcome === 'removed' ? null : children(isDone, () => setDone(true))}
+      {isDone && outcome === 'removed' ? null : (
+        <div hidden={isDone && outcome === 'hidden'}>
+          {children(isDone && outcome === 'disabled', () => setDone(true))}
+        </div>
+      )}
       <Button>After</Button>
     </StrictMode>
   );
@@ -35,9 +39,11 @@ function DialogPage({ outcome }: { outcome: Outcome }) {
     <>
       <Button>Before</Button>
       {isDone && outcome === 'removed' ? null : (
-        <Button isDisabled={isDone} onPress={() => setOpen(true)}>
-          Opener
-        </Button>
+        <div hidden={isDone && outcome === 'hidden'}>
+          <Button isDisabled={isDone && outcome === 'disabled'} onPress={() => setOpen(true)}>
+            Opener
+          </Button>
+        </div>
       )}
       <Button>After</Button>
       <Dialog
@@ -73,9 +79,9 @@ const overlays = {
   dialog: (outcome: Outcome) => <DialogPage outcome={outcome} />,
   popover: (outcome: Outcome) => (
     <Page outcome={outcome}>
-      {(isDone, finish) => (
+      {(isDisabled, finish) => (
         <PopoverTrigger>
-          <Button isDisabled={isDone}>Opener</Button>
+          <Button isDisabled={isDisabled}>Opener</Button>
           <Popover title="Archive">
             {({ close }) => (
               <Button
@@ -94,10 +100,10 @@ const overlays = {
   ),
   menu: (outcome: Outcome) => (
     <Page outcome={outcome}>
-      {(isDone, finish) => (
+      {(isDisabled, finish) => (
         <DropdownMenu
           label="Opener"
-          isDisabled={isDone}
+          isDisabled={isDisabled}
           items={[{ id: 'do', label: 'Do it', onAction: finish }]}
         />
       )}
@@ -106,7 +112,7 @@ const overlays = {
 };
 
 const cases = (['dialog', 'popover', 'menu'] as const).flatMap((overlay) =>
-  (['disabled', 'removed'] as const).map((outcome) => [overlay, outcome] as const),
+  (['disabled', 'removed', 'hidden'] as const).map((outcome) => [overlay, outcome] as const),
 );
 
 describe('focus after an overlay whose opener cannot take it back', () => {

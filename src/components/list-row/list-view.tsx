@@ -217,10 +217,7 @@ function ListViewElement<T extends object>({
   onLoadMore,
   loadingState,
   emptyState,
-  selectedKeys,
-  defaultSelectedKeys,
   disabledKeys,
-  onSelectionChange,
   onAction,
   className,
   ref,
@@ -228,7 +225,7 @@ function ListViewElement<T extends object>({
 }: ListViewProps<T>) {
   const disabled = useKeySet(disabledKeys ?? noKeys);
   const drag = useListDragAndDrop(reorder, disabled);
-  const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
+  const selection = useHeldSelection(rest);
   const source = { items, getSectionItems, stickyHeaders, virtualized: virtualizedProp };
   const drawn = useListVirtualization(source);
   const virtualized = drawn.isVirtualized;

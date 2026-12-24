@@ -5,6 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import type { Key, Selection } from '../../core/props.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useModeSelection } from '../../utils/use-held-selection.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TableRow } from './table-rows.js';
@@ -32,16 +33,17 @@ function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undef
 export function useTableSelection<T extends TableRow>(
   options: Pick<
     CollectionSelectionProps,
-    'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange' | 'disabledKeys'
+    'selectionMode' | 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange' | 'disabledKeys'
   >,
   presented: readonly TableNode<T>[],
 ): TableSelection<T> {
   const controlled = useKeySelection(options.selectedKeys);
-  const [selection, setSelection] = useControllableState(
+  const [held, setSelection] = useControllableState(
     controlled,
     toSelection(options.defaultSelectedKeys) ?? new Set<Key>(),
     options.onSelectionChange,
   );
+  const selection = useModeSelection(held, options.selectionMode);
   const disabled = useKeySet(options.disabledKeys ?? []);
   const isRowDisabled = useMemo(() => (row: T) => disabled.has(row.id), [disabled]);
   const selectedRows = useMemo(() => {
@@ -55,7 +57,7 @@ export function useTableSelection<T extends TableRow>(
   }, [presented, selection, isRowDisabled]);
   // Event selections carry the primitive's Shift-selection anchor at the collection boundary.
   const collectionSelection =
-    options.selectedKeys instanceof Set ? options.selectedKeys : selection;
+    selection === held && options.selectedKeys instanceof Set ? options.selectedKeys : selection;
   return {
     selection: collectionSelection,
     setSelection,

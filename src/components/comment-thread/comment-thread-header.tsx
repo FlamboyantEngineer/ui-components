@@ -6,7 +6,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Focusable } from '../../primitives/index.js';
-import { nodeOf } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
@@ -64,7 +64,7 @@ interface CommentThreadHeaderProps {
 function toggleFromQuote(event: MouseEvent<HTMLElement>, toggle: () => void) {
   const { target, currentTarget } = event;
   // React also bubbles clicks from a mention's preview portal back to the quote.
-  if (!currentTarget.contains(nodeOf(target))) return;
+  if (!isFromWithin(event)) return;
   if (event.defaultPrevented || isInteractiveTarget(target, currentTarget)) return;
   const selection = currentTarget.ownerDocument.getSelection();
   if (selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode)) return;

@@ -9,6 +9,7 @@ import { useIsClient } from '../utils/use-is-client.js';
 import { toZoneDate } from '../utils/zone-time.js';
 import { useClockTick } from './clock-tick.js';
 import { useClock } from './provider.js';
+import { readTimeZone } from './provider-settings.js';
 
 /**
  * Whether the device's clock and zone may be read: false on the server and while hydrating, so both
@@ -32,13 +33,13 @@ export function useNow(getNow?: () => Date): Date | null {
 }
 
 /**
- * The time zone to read days in: the given one, else the provider's, else the device's once it may
- * be read and UTC before.
+ * The time zone to read days in: the given one if it exists, else the provider's, else the device's
+ * once it may be read and UTC before.
  */
 export function useTimeZone(timeZone?: string): string {
   const clock = useClock();
   const isReadable = useIsClockReadable();
-  const provided = timeZone ?? clock.timeZone;
+  const provided = readTimeZone(timeZone) ?? clock.timeZone;
   return provided ?? (isReadable ? getLocalTimeZone() : 'UTC');
 }
 

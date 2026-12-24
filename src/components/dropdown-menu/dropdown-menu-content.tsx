@@ -1,7 +1,8 @@
 'use client';
 
 import type { OverlayPositionProps } from '../../core/events.js';
-import { Menu, MenuPopover, type MenuProps, useMenuSelection } from '../menu/menu.js';
+import { useHeldSelection } from '../../utils/use-held-selection.js';
+import { Menu, MenuPopover, type MenuProps } from '../menu/menu.js';
 
 export interface DropdownMenuContentProps extends MenuProps, OverlayPositionProps {}
 
@@ -14,7 +15,7 @@ export function DropdownMenuContent({
   containerPadding,
   ...props
 }: DropdownMenuContentProps) {
-  const selection = useMenuSelection(props);
+  const selection = useHeldSelection(props);
   return (
     <MenuPopover
       placement={placement}

@@ -16,11 +16,10 @@ import { Dialog, OverlayTriggerStateContext } from '../../primitives/index.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { findControllingElement, resolveFocusTarget } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement } from '../../utils/is-element.js';
+import { isElement, isFromWithin } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
   closePreviewOnEscape,
-  isFromWithin,
   type NestedOverlays,
   NestedOverlaysContext,
   useNestedOverlays,

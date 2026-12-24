@@ -55,6 +55,13 @@ Both cells of a row shall indent from the row's `--ui-tree-level`, so each side 
 Implementation: `src/components/tree-compare/tree-compare-parts.tsx`, `labs/reference/tree-compare.css`
 Verification: `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-compare.spec.ts`
 
+### UIC-TREE-COMPARE-2.4 - Scrolling its rows
+
+The reference stylesheet shall hold a comparison to the height its container bounds, whether its rows are windowed or all drawn: the toolbar and the column labels stay in view above the tree, which scrolls the rows in its own box ([UIC-TREE-4.5](TREE.md#uic-tree-45---virtualization)). In a container that bounds no height the comparison grows to its rows.
+
+Implementation: `labs/reference/tree-compare.css`, `labs/reference/tree.css`
+Verification: `e2e/tree-compare.spec.ts`
+
 ## UIC-TREE-COMPARE-3 - Expansion and filtering
 
 ### UIC-TREE-COMPARE-3.1 - One expansion for both sides

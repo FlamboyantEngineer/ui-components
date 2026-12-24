@@ -17,7 +17,7 @@ import {
   getOwnerWindow,
   getTreeRoot,
 } from './owner-window.js';
-import { isTabbable, tabbableSelector } from './tabbable.js';
+import { isTabbable, isVisible, tabbableSelector } from './tabbable.js';
 
 /** Where an overlay was opened from, noted while the opener is still in the page. */
 interface Opening {
@@ -64,7 +64,12 @@ function readOpening(container: Element | null | undefined): Opening | null {
 
 /** Whether the opener cannot take focus back: it is gone, disabled or hidden. */
 function isUnusable(opener: HTMLElement): boolean {
-  return !opener.isConnected || opener.matches(':disabled') || opener.closest('[inert]') !== null;
+  return (
+    !opener.isConnected ||
+    opener.matches(':disabled') ||
+    opener.closest('[inert]') !== null ||
+    !isVisible(opener)
+  );
 }
 
 /** Puts focus that fell to the page back beside the opener, or on an opener React Aria missed. */

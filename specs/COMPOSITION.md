@@ -102,8 +102,8 @@ Verification: `src/utils/to-collection-key.test.ts`, `src/components/tabs/tab-ke
 
 A value a component lets the caller control (`value`/`defaultValue` with `onChange`, or `<thing>`/`default<Thing>` with `on<Thing>Change`) shall follow the caller's value while it is defined and otherwise keep the component's own copy, starting at the default. Setting it updates the own copy only when uncontrolled, and calls the change handler only when the new value differs from the current one (`Object.is`), as React Aria's controlled state does, so setting the current value again reports nothing. Two uncontrolled sets in one event compare the second with the first; a set while controlled compares with the controlled value, whatever the own copy did before the caller took control. A caller that stops controlling the value (it turns `undefined`) leaves the own copy at the last controlled value, not at the default it had on the first render, so the shown value stays where it was, as React Aria's controlled state keeps it; a `default…` given at that moment is ignored, and a development build warns once. A controlled `null` counts as a value. Releasing it leaves the control empty without calling the change handler.
 
-Implementation: `src/core/controllable-state.ts`
-Verification: `src/core/controllable-state.test.ts`
+Implementation: `src/core/controllable-state.ts`, `src/utils/use-held-selection.ts`, `src/utils/use-persisted-value.ts`
+Verification: `src/core/controllable-state.test.ts`, `test/controlled-release.test.tsx`
 
 ## UIC-COMPOSITION-6 - Host recipe labs
 

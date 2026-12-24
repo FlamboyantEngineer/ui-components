@@ -71,7 +71,7 @@ Verification: `src/utils/tree-reorder.test.ts`
 
 ### UIC-TREE-REORDER-2.6 - Moves of several rows
 
-`resolveTreeMove` and `resolveTreeDrop` with several `keys` shall return one move whose `keys` are the outermost of those rows in the order shown: the first lands where the move says and each other row just after the row before it, so the rows keep their order. Rows inside another moved row move with it and are left out of `keys`. It returns `null` when a row cannot move, when the target is a dragged row or inside one, when a row may not enter the target's parent (or the target, for `inside`) under `rules.canMoveInto`, when a drop lands just after a row whose children are listed, or when the rows already sit together in that order at that spot.
+`resolveTreeMove` and `resolveTreeDrop` shall hold several `keys` to the rules of one row and return one move whose `keys` are the outermost of those rows in the order shown: the first lands where the move says and each other row just after the row before it, so the rows keep their order. Rows inside another moved row move with it and are left out of `keys`. It returns `null` when a row cannot move, when the target is a dragged row or inside one, when a row may not enter the target's parent (or the target, for `inside`) under `rules.canMoveInto`, when a drop lands just after a row whose children are listed, or when the rows already sit together in that order at that spot: an `inside` move of rows that are all children of the target already changes nothing, wherever they stand among its children.
 
 Implementation: `src/utils/tree-reorder.ts`
 Verification: `src/utils/tree-reorder.test.ts`

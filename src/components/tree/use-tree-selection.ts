@@ -4,9 +4,11 @@
 // row follows its children, all selected or not.
 
 import { useCallback, useMemo, useState } from 'react';
+import { useControlledHandover } from '../../core/controllable-state.js';
 import type { Key, Selection } from '../../core/props.js';
 import { mapTree } from '../../utils/map-tree.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useModeSelection } from '../../utils/use-held-selection.js';
 import { useKeySelection } from '../../utils/use-key-set.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
@@ -173,8 +175,9 @@ export function useTreeSelection<T extends TreeItemData>(
     () => ({ getChildren, disabled: new Set<Key>(disabledKeys ?? []) }),
     [getChildren, disabledKeys],
   );
-  const controlled = useKeySelection(isPropagating ? selectedKeys : undefined);
-  const current = controlled ?? own;
+  const controlled = useKeySelection(selectedKeys);
+  useControlledHandover(controlled, setOwn);
+  const current = useModeSelection(controlled ?? own, selectionMode);
   const selected = useMemo(
     () =>
       isPropagating
@@ -194,11 +197,12 @@ export function useTreeSelection<T extends TreeItemData>(
     // Held here, not by React Aria, so the tree mounting afresh keeps an uncontrolled selection.
     return {
       props: {
-        selectedKeys: selectedKeys ?? own,
+        // React Aria's own set, handed back by the host, carries the anchor of a range selection.
+        selectedKeys: current === controlled ? selectedKeys : current,
         onSelectionChange(selection) {
           const next =
             selection === 'all' && shown
-              ? selectShown(selectedKeys ?? own, { shown, disabled: cascade.disabled })
+              ? selectShown(current, { shown, disabled: cascade.disabled })
               : selection;
           if (selectedKeys === undefined) setOwn(next);
           onSelectionChange?.(next);

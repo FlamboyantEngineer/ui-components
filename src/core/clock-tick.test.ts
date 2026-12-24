@@ -89,6 +89,30 @@ describe('relative time clock', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('UIC-RELATIVE-TIME-2.2 follows a clock that moved ahead while the device slept within a minute', () => {
+    const wake = vi.fn();
+    const start = Date.now();
+    const midnight = start + 13 * 3_600_000;
+    subscribeClock(midnight, wake);
+    vi.advanceTimersByTime(3_600_000);
+    expect(wake).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(1);
+    // The timers stood still while the clock went on.
+    vi.setSystemTime(midnight + 8 * 3_600_000);
+    vi.advanceTimersByTime(60_000);
+    expect(wake).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('UIC-RELATIVE-TIME-2.2 notices a clock set back hours before the moment within a minute', () => {
+    const wake = vi.fn();
+    const start = Date.now();
+    subscribeClock(start + 10 * 3_600_000, wake);
+    vi.setSystemTime(start - 5 * 3_600_000);
+    vi.advanceTimersByTime(60_000);
+    expect(wake).toHaveBeenCalledOnce();
+  });
+
   it('UIC-RELATIVE-TIME-2.2 cancels another due subscriber from a wake callback', () => {
     const wake = vi.fn();
     const at = Date.now() + 1000;

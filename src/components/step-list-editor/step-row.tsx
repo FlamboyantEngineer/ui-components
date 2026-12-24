@@ -9,7 +9,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, editingStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { nodeOf } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { isOneOf } from '../../utils/is-one-of.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
@@ -128,7 +128,7 @@ export const StepRow = memo(function StepRow(props: StepRowProps) {
     const delta = moveKeys.get(event.key);
     // Keys from an open menu reach the step through its portal; only the step's own keys move it,
     // and never while an input method in a field owns them.
-    const isOwn = event.currentTarget.contains(nodeOf(event.target));
+    const isOwn = isFromWithin(event);
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A step's text field keeps the chord for its caret (Option+Arrow moves by paragraph).
     if (isEditableTarget(event.target)) return;
