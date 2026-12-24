@@ -2,7 +2,6 @@
 
 import { type FocusEvent, useMemo, useRef, useState } from 'react';
 import { useToday } from '../../core/clock.js';
-import { useControllableState } from '../../core/controllable-state.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import {
@@ -20,6 +19,7 @@ import {
   toCalendarDate,
   toZoned,
 } from '../../primitives/index.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
@@ -134,20 +134,16 @@ function pickerProps({ control, settings }: DatePickerControlProps) {
 
 /**
  * The props the date pickers share: open state, the time settings and unavailable dates. The
- * calendar stays closed while the field is disabled or read-only, whatever `isOpen` asks, and one
- * open when the field locks closes; the caller's `isOpen` is not reported changed.
+ * calendar stays closed while the field is disabled or read-only, whatever `isOpen` asks.
  */
 function useDatePickerProps(props: DatePickerControlProps) {
-  const { isOpen, defaultOpen, onOpenChange, settings, mode, state } = props;
+  const { settings, mode, state } = props;
   const hasTime = toSingleMode(mode) === 'date-time';
-  const [open, setOpen] = useControllableState(isOpen, Boolean(defaultOpen), onOpenChange);
-  const isLocked = state.isReadOnly || state.isDisabled;
+  const { isOpen, changeOpen } = useLockedOpenState(props, state.isReadOnly || state.isDisabled);
   return {
     ...pickerProps(props),
-    isOpen: open && !isLocked,
-    onOpenChange: (next: boolean) => {
-      if (!isLocked) setOpen(next);
-    },
+    isOpen,
+    onOpenChange: changeOpen,
     granularity: hasTime ? (settings.granularity ?? 'minute') : ('day' as const),
     hideTimeZone: settings.hideTimeZone,
     isDateUnavailable: toUnavailableCheck(settings.isDateUnavailable),

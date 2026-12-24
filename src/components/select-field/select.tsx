@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import type {
   AriaLabellingProps,
   OpenStateProps,
@@ -27,7 +26,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionItemKey, toCollectionKey } from '../../utils/to-collection-key.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
   FieldFormValue,
   PickerOptionRow,
@@ -73,17 +72,18 @@ export function Select({
   isDisabled,
   isReadOnly: ownReadOnly,
   className,
-  isOpen,
+  isOpen: ownOpen,
   defaultOpen,
   onOpenChange,
   ...rest
 }: SelectProps) {
   const disabled = useScopedDisabled(isDisabled);
   const isReadOnly = useScopedReadOnly(ownReadOnly);
-  const isLocked = disabled || isReadOnly;
   const strings = useText(fieldStrings);
-  const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
-  useCloseWhenLocked(open, isLocked, () => setOpen(false));
+  const { isOpen, changeOpen } = useLockedOpenState(
+    { isOpen: ownOpen, defaultOpen, onOpenChange },
+    disabled || isReadOnly,
+  );
   return (
     <AriaSelect
       {...rest}
@@ -95,10 +95,8 @@ export function Select({
       isDisabled={disabled}
       // The browser cannot tell that the reader cannot correct a read-only select.
       validationBehavior={isReadOnly ? 'aria' : undefined}
-      isOpen={open && !isLocked}
-      onOpenChange={(next) => {
-        if (!isReadOnly) setOpen(next);
-      }}
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
       form={form}
       placeholder={placeholder ?? strings.selectPlaceholder}
       value={value === null ? null : toCollectionKey(value)}
