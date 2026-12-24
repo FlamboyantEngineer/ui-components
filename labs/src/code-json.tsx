@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import {
   CodeEditor,
   type CodeEditorFieldProps,
@@ -188,12 +187,22 @@ function LockableEditor() {
           </>
         }
       />
-      <Checkbox isSelected={isReadOnly} onChange={setReadOnly}>
+      <label>
+        <input
+          type="checkbox"
+          checked={isReadOnly}
+          onChange={(event) => setReadOnly(event.target.checked)}
+        />{' '}
         Lock
-      </Checkbox>{' '}
-      <Checkbox isSelected={isJson} onChange={setJson}>
+      </label>{' '}
+      <label>
+        <input
+          type="checkbox"
+          checked={isJson}
+          onChange={(event) => setJson(event.target.checked)}
+        />{' '}
         JSON
-      </Checkbox>
+      </label>
     </div>
   );
 }
