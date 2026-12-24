@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ActionRow } from '../components/action-row/action-row.js';
+import { Button } from '../components/button/button.js';
 import { PinInput } from '../components/pin-input/pin-input.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
@@ -178,3 +180,150 @@ function requireCell(cells: HTMLElement[], index: number): HTMLElement {
   if (!cell) throw new Error(`No cell ${index}`);
   return cell;
 }
+
+const twoActions = (press: () => void) => [
+  { id: 'first', label: 'First', onPress: press },
+  { id: 'last', label: 'Last', onPress: press },
+];
+
+/** Every row that is a toolbar, holding the buttons First and Last between two outside fields. */
+const rows = {
+  ToolbarRow: (press: () => void) => (
+    <ToolbarRow aria-label="Tools">
+      <Button onPress={press}>First</Button>
+      <Button onPress={press}>Last</Button>
+    </ToolbarRow>
+  ),
+  'scrolling ToolbarRow': (press: () => void) => (
+    <ToolbarRow aria-label="Tools" overflow="scroll">
+      <Button onPress={press}>First</Button>
+      <Button onPress={press}>Last</Button>
+    </ToolbarRow>
+  ),
+  ActionRow: (press: () => void) => (
+    <ActionRow role="toolbar" aria-label="Tools" actions={twoActions(press)} />
+  ),
+};
+
+describe('focus entering and leaving toolbars', () => {
+  it.each(Object.entries(rows))(
+    'UIC-TOOLBAR-ROW-1.1 UIC-ACTION-ROW-2.4 presses the control under the pointer and returns to the last one by Tab in a %s',
+    async (_name, draw) => {
+      const user = userEvent.setup();
+      const press = vi.fn();
+      render(
+        <>
+          <TextField label="Note" />
+          {draw(press)}
+        </>,
+      );
+      const note = screen.getByRole('textbox', { name: 'Note' });
+      const first = screen.getByRole('button', { name: 'First' });
+      const last = screen.getByRole('button', { name: 'Last' });
+      await user.click(first);
+      await user.type(note, 'Draft');
+      await user.click(last);
+      expect(last).toHaveFocus();
+      expect(press).toHaveBeenCalledTimes(2);
+      await user.click(first);
+      await user.tab({ shift: true });
+      expect(note).toHaveFocus();
+      await user.tab();
+      expect(first).toHaveFocus();
+      await user.keyboard('{ArrowRight}');
+      await user.tab({ shift: true });
+      expect(note).toHaveFocus();
+      await user.tab();
+      expect(last).toHaveFocus();
+    },
+  );
+
+  it('UIC-TOOLBAR-ROW-1.1 never leaves focus on a scrolling row that an arrow or a press reached', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TextField label="Note" />
+        {rows['scrolling ToolbarRow'](() => {})}
+      </>,
+    );
+    const row = screen.getByRole('toolbar', { name: 'Tools' });
+    const first = screen.getByRole('button', { name: 'First' });
+    const last = screen.getByRole('button', { name: 'Last' });
+    await user.click(first);
+    await user.keyboard('{ArrowLeft}');
+    expect(first).toHaveFocus();
+    await user.click(row);
+    expect(first).toHaveFocus();
+    // Entered between two controls, the row has none to give focus back to: Tab finds the nearest.
+    await user.click(screen.getByRole('textbox', { name: 'Note' }));
+    await user.click(row);
+    await user.tab();
+    expect(first).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(last).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
+    await user.tab();
+    expect(last).toHaveFocus();
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 UIC-TOOLBAR-ROW-1.2 keeps the arrow before the first control of a vertical row there', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolbarRow aria-label="Tools" orientation="vertical" overflow="scroll">
+        <Button>First</Button>
+        <Button>Last</Button>
+      </ToolbarRow>,
+    );
+    const first = screen.getByRole('button', { name: 'First' });
+    await user.click(first);
+    await user.keyboard('{ArrowUp}');
+    expect(first).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus();
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 moves from a row straight into a scrolling row inside it', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolbarRow aria-label="Tools">
+        <Button>Before</Button>
+        <ToolbarRow aria-label="Inner" overflow="scroll">
+          <Button>First</Button>
+          <Button>Last</Button>
+        </ToolbarRow>
+      </ToolbarRow>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Before' }));
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'First' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 forgets no control when a field in the row uses Tab itself', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <TextField label="Note" />
+        <ToolbarRow aria-label="Tools">
+          <TextField
+            label="Name"
+            onKeyDown={(event) => {
+              if (event.key === 'Tab') event.preventDefault();
+            }}
+          />
+          <Button>Last</Button>
+        </ToolbarRow>
+      </>,
+    );
+    const last = screen.getByRole('button', { name: 'Last' });
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'al');
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    await user.click(last);
+    await user.click(screen.getByRole('textbox', { name: 'Note' }));
+    await user.tab();
+    expect(last).toHaveFocus();
+  });
+});

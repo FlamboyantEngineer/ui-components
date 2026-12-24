@@ -327,3 +327,23 @@ test('UIC-ACTION-ROW-2.5 UIC-OVERFLOW-LIST-1.3 takes its actions back beside a s
   await expect(row.locator('.ui-action-row__action')).toHaveCount(shown);
   await expect(row.locator('.ui-action-row__overflow')).toHaveCount(0);
 });
+
+test('UIC-ACTION-ROW-2.4 runs the action under the pointer after a field had focus, and Tab returns to it', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('action-row');
+  const demo = page.locator('[data-lab-row="wide"]');
+  const row = demo.getByRole('toolbar', { name: 'File actions, wide' });
+  const note = demo.getByRole('textbox', { name: 'Notes, wide' });
+  const edit = row.getByRole('button', { name: 'Edit', exact: true });
+  await row.getByRole('button', { name: 'Duplicate', exact: true }).click();
+  await note.fill('Draft');
+  await edit.click();
+  await expect(edit).toBeFocused();
+  await expect(demo.locator('[data-lab-output="last"]')).toHaveText('edit');
+  await page.keyboard.press('Shift+Tab');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(edit).toBeFocused();
+});
