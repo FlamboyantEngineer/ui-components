@@ -7,8 +7,6 @@ import { capturePointer, releasePointer } from './pointer-drag.js';
 import { useLatest } from './use-latest.js';
 
 interface PointerDragOptions<E extends Element, T> {
-  /** Mouse button that starts a drag. Touch and pen keep the primary button. */
-  mouseButton?: 0 | 1 | undefined;
   /** Refuse new gestures and release an active gesture without reporting a drop. */
   isDisabled?: boolean | undefined;
   /** A mode change abandons the current gesture without disabling future presses. */
@@ -114,8 +112,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
   };
   return {
     onPointerDown: (event: PointerEvent<E>) => {
-      const button = event.pointerType === 'mouse' ? (options.mouseButton ?? 0) : 0;
-      if (isDisabled || event.button !== button || event.isPrimary === false) return;
+      if (isDisabled || event.button !== 0 || event.isPrimary === false) return;
       if (!containsComposed(event.currentTarget, nodeOf(event.target))) return;
       // A primary press while a gesture is active means its release went unseen: it is stale.
       const stale = cancel();

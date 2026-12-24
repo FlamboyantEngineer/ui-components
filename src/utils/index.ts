@@ -1,6 +1,5 @@
 export type { BandScale, BandScaleOptions } from './band-scale.js';
 export { createBandScale } from './band-scale.js';
-export type { CanvasPoint, CanvasRect, CanvasViewport } from './canvas-viewport.js';
 export type {
   ClipboardWriter,
   CopyOptions,
@@ -60,8 +59,8 @@ export { resolveOverflowCount } from './overflow-measure.js';
 export type { OverlayAutoUpdateOptions } from './overlay-auto-update.js';
 export { autoUpdateOverlay } from './overlay-auto-update.js';
 export { DEFAULT_OVERLAY_GAP, DEFAULT_OVERLAY_GUTTER } from './overlay-defaults.js';
-export type { FormatPathOptions, PathFolder } from './path.js';
-export { formatFolderPath, formatPath, PATH_SEPARATOR } from './path.js';
+export type { FormatPathOptions } from './path.js';
+export { formatPath, PATH_SEPARATOR } from './path.js';
 export type {
   PivotAggregateFunction,
   PivotAggregateName,
@@ -117,8 +116,6 @@ export {
 } from './tree-reorder.js';
 export type { VisibleTreeRowsOptions } from './tree-visible-rows.js';
 export { getVisibleTreeRows } from './tree-visible-rows.js';
-export type { CanvasViewportOptions, CanvasViewportState } from './use-canvas-viewport.js';
-export { useCanvasViewport } from './use-canvas-viewport.js';
 export type { ClipboardOptions, ClipboardState, CopyStatus } from './use-clipboard.js';
 export { useClipboard } from './use-clipboard.js';
 export type {
