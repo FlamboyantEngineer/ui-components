@@ -3,6 +3,9 @@ import { expect, formatLabUrl, matrixCell, test, themeSegment, waitForLab } from
 
 const customSheet = 'data:text/css,html%7Bbackground-color%3Argb(1%2C%202%2C%203)%7D';
 
+/** A small lab of one section, for what the lab page itself does whatever it shows. */
+const plainLab = 'marker';
+
 async function background(page: Page) {
   return page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 }
@@ -12,18 +15,18 @@ test.describe('lab harness', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider', { stylesheet: 'none' });
+    await lab.open('provider', { section: 'Glyphs', stylesheet: 'none' });
     await expect(page.locator('#ui-lab-stylesheet')).toHaveCount(0);
     await expect(matrixCell(page, 'glyph=close source=default').locator('svg')).toBeVisible();
     const unstyled = await background(page);
 
-    await lab.open('provider', { stylesheet: 'reference' });
+    await lab.open('provider', { section: 'Glyphs', stylesheet: 'reference' });
     await expect(page.locator('#ui-lab-stylesheet')).toHaveAttribute('href', 'build/reference.css');
     expect(await background(page)).toBe('rgb(255, 255, 255)');
     const glyph = matrixCell(page, 'glyph=close source=default').locator('.ui-glyph');
     expect((await glyph.boundingBox())?.width).toBeLessThan(40);
 
-    await lab.open('provider', { stylesheet: customSheet });
+    await lab.open('provider', { section: 'Glyphs', stylesheet: customSheet });
     expect(await background(page)).toBe('rgb(1, 2, 3)');
     expect(unstyled).not.toBe('rgb(1, 2, 3)');
   });
@@ -32,14 +35,14 @@ test.describe('lab harness', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider', { stylesheet: 'reference', theme: 'dark' });
+    await lab.open(plainLab, { stylesheet: 'reference', theme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await background(page)).toBe('rgb(13, 17, 23)');
     const chrome = page.locator('#lab-chrome');
     await expect(chrome.getByLabel('Stylesheet', { exact: true })).toHaveValue('reference');
     await expect(themeSegment(page, 'dark')).toBeChecked();
 
-    await lab.open('provider', { stylesheet: 'none', theme: 'night', themeAttribute: 'data-mode' });
+    await lab.open(plainLab, { stylesheet: 'none', theme: 'night', themeAttribute: 'data-mode' });
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'night');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
     await expect(chrome.getByLabel('Stylesheet', { exact: true })).toHaveValue('none');
@@ -52,7 +55,7 @@ test.describe('lab harness', () => {
     lab,
   }) => {
     const theme = 'document.documentElement.dataset.executed="yes"';
-    await lab.open('provider', { stylesheet: 'none', theme, themeAttribute: 'onpointerover' });
+    await lab.open(plainLab, { stylesheet: 'none', theme, themeAttribute: 'onpointerover' });
     await expect(page.locator('html')).not.toHaveAttribute('onpointerover');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.locator('html').dispatchEvent('pointerover');
@@ -67,7 +70,7 @@ test.describe('lab harness', () => {
     lab,
   }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await lab.open('provider');
+    await lab.open(plainLab);
     const chrome = page.locator('#lab-chrome');
     await expect(themeSegment(page, 'system')).toBeChecked();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -87,7 +90,7 @@ test.describe('lab harness', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider', { theme: 'light' });
+    await lab.open(plainLab, { theme: 'light' });
     await page.evaluate(() => {
       document.documentElement.style.colorScheme = 'dark';
     });
@@ -100,8 +103,8 @@ test.describe('lab harness', () => {
     page,
   }) => {
     // Without the lab's own script, only the head can have applied the settings.
-    await page.route('**/build/provider.js', (route) => route.abort());
-    await page.goto(formatLabUrl('provider', { stylesheet: 'reference', theme: 'dark' }));
+    await page.route(`**/build/${plainLab}.js`, (route) => route.abort());
+    await page.goto(formatLabUrl(plainLab, { stylesheet: 'reference', theme: 'dark' }));
     const link = page.locator('head > link#ui-lab-stylesheet');
     await expect(link).toHaveAttribute('href', 'build/reference.css');
     await expect(link).toHaveAttribute('blocking', 'render');
@@ -146,7 +149,7 @@ test.describe('lab harness', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider', { stylesheet: 'reference' });
+    await lab.open(plainLab, { stylesheet: 'reference' });
     const chrome = page.locator('#lab-chrome');
     await chrome.getByLabel('Stylesheet', { exact: true }).selectOption('custom');
     await chrome.getByLabel('Stylesheet URL').fill(customSheet);
@@ -158,7 +161,7 @@ test.describe('lab harness', () => {
     await themeSegment(page, 'dark').click();
     await expect(page).toHaveURL((url) => url.searchParams.get('theme') === 'dark');
 
-    await page.goto('provider.html');
+    await page.goto(`${plainLab}.html`);
     await waitForLab(page);
     expect(await background(page)).toBe('rgb(1, 2, 3)');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -169,7 +172,7 @@ test.describe('lab harness', () => {
     lab,
   }) => {
     await page.emulateMedia({ forcedColors: 'active' });
-    await lab.open('provider', { stylesheet: 'reference', theme: 'light' });
+    await lab.open(plainLab, { stylesheet: 'reference', theme: 'light' });
     const label = themeSegment(page, 'light').getByText('Light', { exact: true });
     // Chromium paints a plate of the page's color behind forced text, which no computed style tells.
     const png = (await label.screenshot()).toString('base64');
@@ -212,8 +215,8 @@ test.describe('lab harness', () => {
       has: page.getByRole('heading', { level: 2, name: 'Primitives' }),
     });
     await expect(primitives.getByRole('heading', { level: 3 }).first()).toHaveText('Display');
-    const link = page.getByRole('link', { name: 'Provider' });
-    await expect(link).toHaveAttribute('href', 'provider.html?stylesheet=none&theme=dark');
+    const link = page.getByRole('link', { name: 'Marker', exact: true });
+    await expect(link).toHaveAttribute('href', 'marker.html?stylesheet=none&theme=dark');
     await link.click();
     await waitForLab(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -231,7 +234,7 @@ test.describe('lab harness', () => {
       if (request.resourceType() === 'stylesheet')
         stylesheets.push(new URL(request.url()).pathname);
     });
-    await lab.open('provider');
+    await lab.open(plainLab);
     expect(stylesheets.sort()).toEqual(['/build/fonts.css', '/build/reference.css']);
   });
 
@@ -246,9 +249,9 @@ test.describe('lab harness', () => {
         const padding = getComputedStyle(root).paddingTop;
         return { background: style.backgroundColor, scheme: style.colorScheme, padding };
       });
-    await lab.open('provider', { stylesheet: 'none' });
+    await lab.open(plainLab, { stylesheet: 'none' });
     expect(await rootStyle()).toMatchObject({ background: 'rgba(0, 0, 0, 0)', padding: '16px' });
-    await lab.open('provider');
+    await lab.open(plainLab);
     expect(await rootStyle()).toEqual({
       background: 'rgb(255, 255, 255)',
       scheme: 'light',
@@ -282,7 +285,7 @@ test.describe('lab harness', () => {
   });
 
   test('UIC-LABS-2.1 recovers from an invalid stylesheet URL', async ({ page, lab }) => {
-    await page.goto(formatLabUrl('provider', { stylesheet: 'http://[' }));
+    await page.goto(formatLabUrl(plainLab, { stylesheet: 'http://[' }));
     await expect(page.locator('html')).toHaveAttribute('data-lab-ready', 'true');
     await expect(page.locator('html')).toHaveAttribute('data-lab-stylesheet-state', 'error');
     await page
@@ -311,7 +314,7 @@ test.describe('lab harness', () => {
       expect(query.get('stylesheet')).toBe('none');
       expect(query.get('theme')).toBe('dark');
     }
-    await page.getByRole('link', { name: 'Provider', exact: true }).click();
+    await page.getByRole('link', { name: 'Marker', exact: true }).click();
     await waitForLab(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-lab-stylesheet-state', 'none');
@@ -364,13 +367,13 @@ test.describe('lab harness', () => {
   });
 
   test('UIC-LABS-2.6 shows no outline for a lab with one section', async ({ page, lab }) => {
-    await lab.open('marker', { stylesheet: 'reference' });
+    await lab.open(plainLab, { stylesheet: 'reference' });
     await expect(page.locator('[data-lab-section]')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Lab sections' })).toHaveCount(0);
   });
 
   test('UIC-LABS-3.2 the state matrix addresses every cell', async ({ page, lab }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Glyphs' });
     const cells = page.locator('table[data-lab-matrix="glyph source"] td[data-lab-cell]');
     const rows = await page.locator('table[data-lab-matrix="glyph source"] tbody tr').count();
     expect(rows).toBeGreaterThanOrEqual(26);
@@ -386,7 +389,7 @@ test.describe('lab harness', () => {
   });
 
   test('UIC-LABS-3.3 reports a deliberate accessibility violation', async ({ page, lab }) => {
-    await lab.open('provider');
+    await lab.open(plainLab);
     await page.locator('#lab-root').evaluate((root) => {
       const image = document.createElement('img');
       image.width = 24;
@@ -399,7 +402,7 @@ test.describe('lab harness', () => {
   });
 
   test('UIC-LABS-3.3 reports an incomplete result no entry accepts', async ({ page, lab }) => {
-    await lab.open('provider');
+    await lab.open(plainLab);
     await page.locator('#lab-root').evaluate((root) => {
       const span = document.createElement('span');
       span.setAttribute('aria-label', 'Unexplained');
