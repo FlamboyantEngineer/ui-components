@@ -283,7 +283,9 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
       return;
     }
     if (isCommit) measured.corrections += 1;
-    setState(isOutdated ? { known, isStale: true } : { known: updated, isStale: false });
+    const solution = isOutdated ? { known, isStale: true } : { known: updated, isStale: false };
+    // A measurement afresh asked for since this render, by a font that loaded, outlives this one.
+    setState((last) => (last !== state && last.isStale ? last : solution));
   });
   const measureCommitted = useCallback(() => measure.current(true), [measure]);
   useLayoutEffect(measureCommitted, [measureCommitted, items, rendered, orderKey, state]);

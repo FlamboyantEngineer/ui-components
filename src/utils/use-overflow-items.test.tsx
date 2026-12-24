@@ -373,6 +373,26 @@ describe('useOverflowItems after a change of styles or fonts', () => {
     expect(rowText()).toEqual(letters);
   });
 
+  it('UIC-OVERFLOW-LIST-1.9 measures hidden items again when the fewest items resize as fonts load', () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'fonts');
+    });
+    const { layout, draw } = setUpRow(1);
+    // The one kept item and the "+5" fill the row before the fonts load and after.
+    layout.measureText = (text) => ({ Aa: 81, '+5': 20 })[text] ?? 70;
+    render(draw());
+    expect(rowText()).toEqual(['Aa', '+5']);
+    layout.measureText = (text) => ({ Aa: 80, '+5': 20 })[text] ?? 3;
+    // The fonts report first and the resized items after, before the row renders again.
+    act(() => {
+      fonts.dispatchEvent(new Event('loadingdone'));
+      report([...readRow().children]);
+    });
+    expect(rowText()).toEqual(letters);
+  });
+
   it('UIC-OVERFLOW-LIST-1.9 mounts no hidden item while the fewest items shrink and grow with the row', () => {
     const { layout, mounted, draw } = setUpRow(1);
     // A single kept item gives way to the "+5" beside it.
