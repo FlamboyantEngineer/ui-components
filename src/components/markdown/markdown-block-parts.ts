@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import type { MarkdownList, MarkdownTable } from './markdown-nodes.js';
 import {

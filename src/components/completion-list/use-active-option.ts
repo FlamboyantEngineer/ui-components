@@ -19,7 +19,7 @@ interface ActiveOptionOptions {
  * What a key asks of an open list: insert the active option, wait for the list to come on screen
  * with an option to insert, close it, or nothing more, once it moved the active option.
  */
-export type CompletionKeyAction = 'accept' | 'wait' | 'dismiss' | 'moved';
+type CompletionKeyAction = 'accept' | 'wait' | 'dismiss' | 'moved';
 
 /** Whether the key accepts an option: Enter or Tab, without Shift. */
 function isAcceptKey(event: KeyboardEvent, refusesModifiers: boolean): boolean {
