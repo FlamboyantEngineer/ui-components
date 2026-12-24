@@ -173,20 +173,15 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
       disconnect() {}
     }
     vi.stubGlobal('ResizeObserver', CountingObserver);
-    try {
-      const pinned = { top: ['c'], bottom: ['a'] };
-      const { rerender } = renderPinned({ pinnedRows: pinned });
-      const pinnedRows = () =>
-        watched.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
-      const before = pinnedRows();
-      expect(before).toBeGreaterThan(0);
-      rerender(
-        <Table aria-label="Items" rows={[...items]} columns={columns} pinnedRows={pinned} />,
-      );
-      expect(pinnedRows()).toBe(before);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const pinned = { top: ['c'], bottom: ['a'] };
+    const { rerender } = renderPinned({ pinnedRows: pinned });
+    const pinnedRows = () =>
+      watched.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
+    const before = pinnedRows();
+    expect(before).toBeGreaterThan(0);
+    rerender(<Table aria-label="Items" rows={[...items]} columns={columns} pinnedRows={pinned} />);
+    expect(pinnedRows()).toBe(before);
   });
 
   it('UIC-TABLE-18.4 measures all pinned rows together, not once for each of them', () => {

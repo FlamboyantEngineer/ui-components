@@ -24,7 +24,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   Element.prototype.scrollIntoView = original;
   scrollIntoView.mockClear();
   FakeObserver.latest = null;

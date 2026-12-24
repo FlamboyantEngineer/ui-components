@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEngine,
   holdDestinations,
@@ -16,10 +16,6 @@ const scroller = () => screen.getByRole('document');
 const pageField = () => screen.getByLabelText('Page');
 
 describe('PdfViewer navigation', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-4.3 goes to a requested page once and reports the page the reader is on', async () => {
     stubLayout();
     const onPageChange = vi.fn();

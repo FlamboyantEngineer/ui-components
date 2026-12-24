@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key, Selection } from '../../core/props.js';
 import { Tree } from './tree.js';
@@ -28,8 +28,6 @@ const leaves: Entry[] = [
 
 const text = (item: Entry) => item.name;
 const row = (name: string) => screen.getByRole('row', { name });
-
-afterEach(() => vi.unstubAllGlobals());
 
 function* selected() {
   yield 1;

@@ -53,7 +53,6 @@ function createScroller(Observer: typeof IntersectionObserver | undefined) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.querySelectorAll('iframe').forEach((frame) => frame.remove());
 });
 

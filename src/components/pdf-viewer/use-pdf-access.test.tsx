@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEngine,
   pageSize,
@@ -20,10 +20,6 @@ async function renderWithAccess(engine = createEngine()) {
 }
 
 describe('PdfViewer document access', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-11.1 reads the text of a page that never rendered without scrolling to it', async () => {
     const observer = stubIntersectionObserver();
     const engine = createEngine();

@@ -1,14 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { CopyButton } from './copy-button.js';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const announcement = () => screen.getByRole('status').textContent;
 

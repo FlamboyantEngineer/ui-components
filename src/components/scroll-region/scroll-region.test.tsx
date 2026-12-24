@@ -77,7 +77,6 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const key of geometryKeys) Reflect.deleteProperty(HTMLElement.prototype, key);
-  vi.unstubAllGlobals();
 });
 
 function flushFrames() {
@@ -925,134 +924,125 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.8 shows scroll-mode tracks while scrolling and for the hide delay', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      viewports.set('log', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
-      const { container } = render(
-        <ScrollRegion
-          id="log"
-          scrollbar="overlay"
-          scrollbarVisibility="scroll"
-          scrollbarHideDelay={400}
-        >
-          Lines
-        </ScrollRegion>,
-      );
-      flushFrames();
-      const root = requireDefined(container.firstElementChild);
-      expect(root).toHaveAttribute('data-scrollbar-visibility', 'scroll');
-      expect(root).toHaveAttribute('data-overflow-y', 'true');
-      expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
-      fireEvent.scroll(requireDefined(document.getElementById('log')));
-      expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
-      act(() => {
-        vi.advanceTimersByTime(399);
-      });
-      fireEvent.scroll(requireDefined(document.getElementById('log')));
-      act(() => {
-        vi.advanceTimersByTime(399);
-      });
-      expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+
+    viewports.set('log', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    const { container } = render(
+      <ScrollRegion
+        id="log"
+        scrollbar="overlay"
+        scrollbarVisibility="scroll"
+        scrollbarHideDelay={400}
+      >
+        Lines
+      </ScrollRegion>,
+    );
+    flushFrames();
+    const root = requireDefined(container.firstElementChild);
+    expect(root).toHaveAttribute('data-scrollbar-visibility', 'scroll');
+    expect(root).toHaveAttribute('data-overflow-y', 'true');
+    expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
+    fireEvent.scroll(requireDefined(document.getElementById('log')));
+    expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(399);
+    });
+    fireEvent.scroll(requireDefined(document.getElementById('log')));
+    act(() => {
+      vi.advanceTimersByTime(399);
+    });
+    expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
   });
 
   it('UIC-SCROLL-REGION-2.8 shows hover-mode tracks while hovered, lingering, or with a focused thumb', async () => {
     const user = fakeTimeouts();
-    try {
-      viewports.set('menu', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
-      const { container } = render(
-        <ScrollRegion id="menu" scrollbar="overlay" scrollbarVisibility="hover">
-          Dishes
-        </ScrollRegion>,
-      );
-      flushFrames();
-      const root = requireDefined(container.firstElementChild);
-      const track = () => container.querySelector('.ui-scroll-region__track');
-      expect(track()).toBeNull();
-      // A touch pointer enters as it goes down.
-      await user.pointer({ keys: '[TouchA>]', target: root });
-      expect(track()).toBeNull();
-      await user.pointer({ keys: '[/TouchA]' });
-      expect(track()).toBeNull();
-      await user.hover(root);
-      expect(root).toHaveAttribute('data-hovering', 'true');
-      expect(track()).not.toBeNull();
-      await user.unhover(root);
-      expect(root).not.toHaveAttribute('data-hovering');
-      act(() => {
-        vi.advanceTimersByTime(599);
-      });
-      expect(track()).not.toBeNull();
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(track()).toBeNull();
 
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
-      fireEvent.pointerEnter(root, { pointerType: 'pen' });
-      flushFrames();
-      act(() => requireDefined(thumb('menu')).focus());
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
-      fireEvent.pointerLeave(root, { pointerType: 'pen' });
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(track()).not.toBeNull();
-      act(() => requireDefined(thumb('menu')).blur());
-      expect(track()).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    viewports.set('menu', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    const { container } = render(
+      <ScrollRegion id="menu" scrollbar="overlay" scrollbarVisibility="hover">
+        Dishes
+      </ScrollRegion>,
+    );
+    flushFrames();
+    const root = requireDefined(container.firstElementChild);
+    const track = () => container.querySelector('.ui-scroll-region__track');
+    expect(track()).toBeNull();
+    // A touch pointer enters as it goes down.
+    await user.pointer({ keys: '[TouchA>]', target: root });
+    expect(track()).toBeNull();
+    await user.pointer({ keys: '[/TouchA]' });
+    expect(track()).toBeNull();
+    await user.hover(root);
+    expect(root).toHaveAttribute('data-hovering', 'true');
+    expect(track()).not.toBeNull();
+    await user.unhover(root);
+    expect(root).not.toHaveAttribute('data-hovering');
+    act(() => {
+      vi.advanceTimersByTime(599);
+    });
+    expect(track()).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(track()).toBeNull();
+
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
+    fireEvent.pointerEnter(root, { pointerType: 'pen' });
+    flushFrames();
+    act(() => requireDefined(thumb('menu')).focus());
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
+    fireEvent.pointerLeave(root, { pointerType: 'pen' });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(track()).not.toBeNull();
+    act(() => requireDefined(thumb('menu')).blur());
+    expect(track()).toBeNull();
   });
 
   it('UIC-SCROLL-REGION-2.7 UIC-SCROLL-REGION-2.8 lets tracks hide after a focused thumb left with its axis', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-      viewports.set('log', geometry);
-      const { container } = render(
-        <ScrollRegion id="log" scrollbar="overlay" scrollbarVisibility="scroll">
-          Lines
-        </ScrollRegion>,
-      );
-      flushFrames();
-      const viewport = requireDefined(document.getElementById('log'));
-      const track = () => container.querySelector('.ui-scroll-region__track');
-      fireEvent.scroll(viewport);
-      flushFrames();
-      act(() => requireDefined(thumb('log')).focus());
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(track()).not.toBeNull();
-      geometry.scrollHeight = 80;
-      resizeAll();
-      expect(thumb('log')).toBeNull();
-      expect(viewport).toHaveFocus();
-      geometry.scrollHeight = 300;
-      resizeAll();
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(track()).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
+    viewports.set('log', geometry);
+    const { container } = render(
+      <ScrollRegion id="log" scrollbar="overlay" scrollbarVisibility="scroll">
+        Lines
+      </ScrollRegion>,
+    );
+    flushFrames();
+    const viewport = requireDefined(document.getElementById('log'));
+    const track = () => container.querySelector('.ui-scroll-region__track');
+    fireEvent.scroll(viewport);
+    flushFrames();
+    act(() => requireDefined(thumb('log')).focus());
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(track()).not.toBeNull();
+    geometry.scrollHeight = 80;
+    resizeAll();
+    expect(thumb('log')).toBeNull();
+    expect(viewport).toHaveFocus();
+    geometry.scrollHeight = 300;
+    resizeAll();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(track()).toBeNull();
   });
 
   it('UIC-SCROLL-REGION-2.8 keeps a leaving track mounted through its exit animation', async () => {
@@ -1299,33 +1289,30 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-4.2 publishes scrolling and hovering', async () => {
     const user = fakeTimeouts();
-    try {
-      viewports.set('busy', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
-      const { container } = render(
-        <ScrollRegion id="busy" scrollbarHideDelay={200}>
-          Rows
-        </ScrollRegion>,
-      );
-      const root = requireDefined(container.firstElementChild);
-      fireEvent.scroll(requireDefined(document.getElementById('busy')));
-      expect(root).toHaveAttribute('data-scrolling', 'true');
-      act(() => {
-        vi.advanceTimersByTime(200);
-      });
-      expect(root).not.toHaveAttribute('data-scrolling');
-      await user.hover(root);
-      expect(root).toHaveAttribute('data-hovering', 'true');
-      expectHooksMatchSpec(container, 'SCROLL-REGION');
-      await user.unhover(root);
-      expect(root).not.toHaveAttribute('data-hovering');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    viewports.set('busy', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    const { container } = render(
+      <ScrollRegion id="busy" scrollbarHideDelay={200}>
+        Rows
+      </ScrollRegion>,
+    );
+    const root = requireDefined(container.firstElementChild);
+    fireEvent.scroll(requireDefined(document.getElementById('busy')));
+    expect(root).toHaveAttribute('data-scrolling', 'true');
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(root).not.toHaveAttribute('data-scrolling');
+    await user.hover(root);
+    expect(root).toHaveAttribute('data-hovering', 'true');
+    expectHooksMatchSpec(container, 'SCROLL-REGION');
+    await user.unhover(root);
+    expect(root).not.toHaveAttribute('data-hovering');
   });
 
   it('UIC-SCROLL-REGION-4.3 calls the edge callbacks when scrolling reaches the top or bottom', () => {

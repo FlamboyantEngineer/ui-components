@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
@@ -41,10 +41,6 @@ class VisibleObserver extends IntersectionObserverStub {
     this.callback([intersectionEntry(target)], this);
   }
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function trigger(name: RegExp | string) {
   return screen.getByRole('button', { name });

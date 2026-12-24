@@ -73,15 +73,12 @@ it('UIC-INPUT-GROUP-2.1 leaves bare Enter as a newline with a coarse pointer', a
   const user = userEvent.setup();
   const onSubmit = vi.fn();
   render(<Prompt onSubmit={onSubmit} />);
-  try {
-    await user.type(textarea(), 'First{Enter}Second');
-    expect(textarea()).toHaveValue('First\nSecond');
-    expect(onSubmit).not.toHaveBeenCalled();
-    await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSubmit).toHaveBeenCalledWith('First\nSecond');
-  } finally {
-    vi.unstubAllGlobals();
-  }
+
+  await user.type(textarea(), 'First{Enter}Second');
+  expect(textarea()).toHaveValue('First\nSecond');
+  expect(onSubmit).not.toHaveBeenCalled();
+  await user.keyboard('{Control>}{Enter}{/Control}');
+  expect(onSubmit).toHaveBeenCalledWith('First\nSecond');
 });
 
 it('UIC-INPUT-GROUP-2.2 sends once while a promise is pending and keeps later edits', async () => {

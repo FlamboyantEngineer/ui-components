@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFile, Panel, panelRoot as root } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { EditGlyph, FolderGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
@@ -13,10 +13,6 @@ import { DockPanel, DockPanelPane } from './dock-panel.js';
 
 beforeEach(() => {
   addFile.mockClear();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('DockPanel structure', () => {

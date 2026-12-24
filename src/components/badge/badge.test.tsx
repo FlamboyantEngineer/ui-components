@@ -29,12 +29,9 @@ void [countProps, stringCount, countChildren, cappedLabel, countVariant, dotChil
 describe('Badge', () => {
   it('UIC-BADGE-1.9 renders labels when the browser lacks Intl.Segmenter', () => {
     vi.stubGlobal('Intl', Object.create(Intl, { Segmenter: { value: undefined } }));
-    try {
-      render(<Badge>🌱 Seedling</Badge>);
-      expect(screen.getByText('🌱 Seedling')).toBeVisible();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    render(<Badge>🌱 Seedling</Badge>);
+    expect(screen.getByText('🌱 Seedling')).toBeVisible();
   });
 
   it('UIC-BADGE-1.1 renders a non-interactive span with its label and no states', () => {

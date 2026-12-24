@@ -1,14 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from './popover.js';
-
-afterEach(() => vi.unstubAllGlobals());
 
 function watchBorderBoxes() {
   const observed = new Map<Element, ResizeObserverStub>();

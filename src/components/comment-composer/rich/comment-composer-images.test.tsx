@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dataTransfer } from '../../../../test/data-transfer.js';
 import { deferred } from '../../../../test/deferred.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
@@ -51,10 +51,6 @@ function startUndoStep() {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + 1000);
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const chooser = (container: HTMLElement) => {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]');

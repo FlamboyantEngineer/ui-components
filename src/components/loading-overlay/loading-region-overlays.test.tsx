@@ -248,7 +248,6 @@ describe('Dialogs opened from loading content are their own loading boundary', (
     Element.prototype.scrollTo = () => {};
   });
   afterEach(() => {
-    vi.unstubAllGlobals();
     // @ts-expect-error -- jsdom has no scrollTo; the stub goes away with the suite.
     delete Element.prototype.scrollTo;
   });

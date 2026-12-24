@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { resizeEntry } from '../../../test/observers.js';
@@ -61,11 +61,6 @@ function loadImage(width: number, height: number) {
   fireEvent.load(image);
   return image;
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 const pick = (ids: string[]) =>
   ids.map((id) => requireDefined(items.find((item) => item.id === id)));

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Menu, MenuItem } from '../menu/menu.js';
 import { type ChatConversation, ChatList, type ChatListProps } from './chat-list.js';
@@ -31,8 +31,6 @@ function List({
     />
   );
 }
-
-afterEach(() => vi.useRealTimers());
 
 describe('ChatList context menus', () => {
   it('UIC-CHAT-17.1 renders only the open menu and defaults to all conversations', async () => {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
@@ -37,11 +37,6 @@ function Menu(props: Partial<NavigationMenuProps> & { showGuides?: boolean }) {
 }
 
 const trigger = (name: string) => screen.getByRole('button', { name });
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 describe('NavigationMenu', () => {
   it('UIC-NAVIGATION-MENU-1.1 UIC-NAVIGATION-MENU-1.2 renders a named landmark with items, triggers and panels', () => {

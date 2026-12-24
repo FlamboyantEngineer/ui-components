@@ -49,7 +49,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', srcDescriptor);
-  vi.restoreAllMocks();
 });
 
 function png(name = 'signature.png', size = 64) {

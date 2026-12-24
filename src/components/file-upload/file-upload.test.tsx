@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -1077,10 +1077,6 @@ describe('FileUpload', () => {
   });
 
   describe('previews', () => {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
       const createObjectURL = vi.fn(() => 'blob:photo');
       const revokeObjectURL = vi.fn<(url: string) => void>();
@@ -1325,26 +1321,23 @@ describe('FileUpload', () => {
     ) {
       assigned.set(this, value);
     });
-    try {
-      const a = file('a.txt', 'text/plain');
-      const b = file('b.txt', 'text/plain');
-      const listing = (progress: number, extra: FileUploadItem[] = []) => (
-        <FileUpload
-          label="Attach"
-          name="docs"
-          files={[{ id: 'a', name: 'a.txt', file: a, progress }, ...extra]}
-          onSelect={() => {}}
-        />
-      );
-      const { rerender } = render(listing(10));
-      expect(transfers).toHaveBeenCalledTimes(1);
-      rerender(listing(20));
-      rerender(listing(30));
-      expect(transfers).toHaveBeenCalledTimes(1);
-      rerender(listing(40, [{ id: 'b', name: 'b.txt', file: b }]));
-      expect(transfers).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const listing = (progress: number, extra: FileUploadItem[] = []) => (
+      <FileUpload
+        label="Attach"
+        name="docs"
+        files={[{ id: 'a', name: 'a.txt', file: a, progress }, ...extra]}
+        onSelect={() => {}}
+      />
+    );
+    const { rerender } = render(listing(10));
+    expect(transfers).toHaveBeenCalledTimes(1);
+    rerender(listing(20));
+    rerender(listing(30));
+    expect(transfers).toHaveBeenCalledTimes(1);
+    rerender(listing(40, [{ id: 'b', name: 'b.txt', file: b }]));
+    expect(transfers).toHaveBeenCalledTimes(2);
   });
 });

@@ -22,7 +22,6 @@ const anchors = (offsets: number[]): ScrollAnchor[] =>
 const readAnchors = () => anchors([0, 100, 200]);
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 

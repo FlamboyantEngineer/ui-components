@@ -17,7 +17,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 function Thread({ children, ...props }: ChatTranscriptProps) {

@@ -50,7 +50,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', srcDescriptor);
-  vi.restoreAllMocks();
 });
 
 /** Opens the field menu with a secondary click on `target`. */

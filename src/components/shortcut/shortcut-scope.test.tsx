@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
@@ -37,10 +37,6 @@ function press(init: KeyboardEventInit, target: EventTarget = document.body) {
   });
   return event;
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function showJobs(props: Pick<CollectionSelectionProps, 'selectionMode'> = {}) {
   const ran = vi.fn();

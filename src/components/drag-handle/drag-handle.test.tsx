@@ -181,26 +181,23 @@ describe('DragHandle', { timeout: 15_000 }, () => {
 
   it('UIC-DRAG-HANDLE-2.2 keeps a press in the handle cell from focusing it until the next frame', async () => {
     vi.useFakeTimers();
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const { unmount } = render(<HandleRows isHandleOnly={false} />);
-      const appleCell = cell('Apple');
-      await press(user, screen.getByText('Apple'), { x: 60 });
-      expect(appleCell).not.toHaveAttribute('tabindex');
-      await press(user, cell('Color'), { x: 200 });
-      expect(cell('Color')).toHaveAttribute('tabindex', '-1');
-      nextFrame();
-      expect(appleCell).toHaveAttribute('tabindex', '-1');
-      unmount();
-      render(<HandleRows />);
-      placeHandles();
-      await press(user, cell('Apple'), { x: 10 });
-      expect(cell('Apple')).not.toHaveAttribute('tabindex');
-      nextFrame();
-      expect(cell('Apple')).toHaveAttribute('tabindex', '-1');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { unmount } = render(<HandleRows isHandleOnly={false} />);
+    const appleCell = cell('Apple');
+    await press(user, screen.getByText('Apple'), { x: 60 });
+    expect(appleCell).not.toHaveAttribute('tabindex');
+    await press(user, cell('Color'), { x: 200 });
+    expect(cell('Color')).toHaveAttribute('tabindex', '-1');
+    nextFrame();
+    expect(appleCell).toHaveAttribute('tabindex', '-1');
+    unmount();
+    render(<HandleRows />);
+    placeHandles();
+    await press(user, cell('Apple'), { x: 10 });
+    expect(cell('Apple')).not.toHaveAttribute('tabindex');
+    nextFrame();
+    expect(cell('Apple')).toHaveAttribute('tabindex', '-1');
   });
 
   it('UIC-DRAG-HANDLE-2.3 takes draggable off the row while a text control in it is pressed', async () => {

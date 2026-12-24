@@ -43,11 +43,6 @@ function requireFrameBody(frame: HTMLIFrameElement): HTMLElement {
 }
 
 describe('ToastQueue', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-TOAST-1.1 adds toasts newest first and limits how many show', async () => {
     const queue = createToastQueue({ maxVisibleToasts: 2, defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
@@ -702,8 +697,6 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
 
 describe('Toast updates and motion', () => {
   afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
     delete (Element.prototype as Partial<Element>).getAnimations;
   });
 
@@ -1234,10 +1227,6 @@ describe('Toast updates and motion', () => {
 });
 
 describe('Toast lifetimes when shown again', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-TOAST-1.2 runs a displaced toast on with the time that remained', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue({ maxVisibleToasts: 1 });
@@ -1339,8 +1328,6 @@ function setUp(isMounted: boolean) {
 }
 
 describe('Toast close callbacks', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it.each([
     { state: 'hidden', isMounted: false },
     { state: 'mounted', isMounted: true },

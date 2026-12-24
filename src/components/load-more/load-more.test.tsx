@@ -49,7 +49,6 @@ function setInView(isIntersecting: boolean) {
 afterEach(() => {
   FakeIntersectionObserver.instances = [];
   controlInView = false;
-  vi.unstubAllGlobals();
 });
 
 describe('LoadMore', () => {

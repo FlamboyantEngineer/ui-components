@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Board } from '../src/components/board/board.js';
 import { useRecentCharacters } from '../src/components/character-grid/use-recent-characters.js';
 import { ChatList } from '../src/components/chat/chat-list.js';
@@ -173,7 +173,6 @@ describe('releasing a controlled value', () => {
   beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
-  afterEach(() => vi.restoreAllMocks());
 
   it.each(cases)(
     'UIC-COMPOSITION-5.1 keeps $name when the host stops controlling it',

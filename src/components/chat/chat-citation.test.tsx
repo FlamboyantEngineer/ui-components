@@ -44,8 +44,6 @@ describe('ChatCitation', () => {
 
   afterEach(async () => {
     await advance(5000);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CHAT-37.1 UIC-CHAT-37.4 shows a hidden [n] marker in a named link to the source', () => {

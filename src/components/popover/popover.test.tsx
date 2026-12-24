@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
@@ -118,10 +118,6 @@ function PanelPicker({ onExit }: { onExit?: 'remove' | 'disable' | 'dialog' }) {
 }
 
 describe('Popover', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-POPOVER-1.6 publishes its placement width and optionally sizes to it', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Page />);

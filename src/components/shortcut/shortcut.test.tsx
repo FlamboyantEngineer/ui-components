@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -10,8 +10,6 @@ import { Button, Menu, MenuItem, Popover, Text } from '../../primitives/index.js
 import { MenuTrigger } from '../menu/menu.js';
 import { KeyHints, Shortcut, ShortcutAppearanceContext } from './shortcut.js';
 import { getShortcutPlatform } from './shortcut-format.js';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Shortcut', () => {
   it('UIC-SHORTCUT-2.1 draws one keycap per modifier and key in the chosen notation', () => {

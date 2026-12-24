@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   push,
   renderController,
@@ -18,8 +18,6 @@ import {
   useChatController,
 } from './chat-controller.js';
 import { ChatToolCall } from './chat-tool-call.js';
-
-afterEach(() => vi.useRealTimers());
 
 const silent: ChatSendFunction = () => {
   // oxlint-disable-next-line quality/no-known-value-widening -- the sender throws a value that is not an Error on purpose

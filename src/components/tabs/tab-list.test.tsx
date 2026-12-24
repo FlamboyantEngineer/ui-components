@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -51,10 +51,6 @@ function stubBar(room: number) {
 function shownTabs(): string[] {
   return screen.getAllByRole('tab').map((tab) => tab.textContent ?? '');
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const wheel = (init: WheelEventInit) => {
   const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });

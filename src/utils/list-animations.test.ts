@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AnimationStub } from '../../test/animations.js';
 import { listAnimations } from './list-animations.js';
 
 describe('listAnimations', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('UIC-ENTER-EXIT-1.3 lists no animations without an element or the Web Animations API', () => {
     const element = document.createElement('div');
     Object.defineProperty(element, 'getAnimations', { value: undefined });

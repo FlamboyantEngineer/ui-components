@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
 import { ColorField } from './color-field.js';
 
@@ -18,10 +18,6 @@ async function openPicker(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('ColorField eye dropper', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-COLOR-FIELD-4.2 samples a screen color into the picker', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -26,10 +26,6 @@ function trigger(name: RegExp | string = /Fruit$/) {
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-select-field');
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('SelectField field', () => {
   it('UIC-SELECT-FIELD-1.2 keeps numeric and text selections distinct while submitting their original values', async () => {

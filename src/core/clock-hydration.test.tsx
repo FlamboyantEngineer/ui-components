@@ -2,7 +2,7 @@ import { act } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CalendarView } from '../components/calendar-view/calendar-view.js';
 import { RelativeDateField } from '../components/relative-date-field/relative-date-field.js';
 import { Timeline } from '../components/timeline/timeline.js';
@@ -39,11 +39,6 @@ async function hydrateAcrossMidnight(element: ReactElement) {
     },
   };
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
 
 describe('Hydration-stable clock', () => {
   it('UIC-PROVIDER-8.2 hydrates a relative date field, then reads it against the clock', async () => {

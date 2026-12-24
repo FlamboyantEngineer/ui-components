@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import {
   type StateMachineContextMenuEvent,
@@ -30,10 +30,6 @@ function Sequence(props: Partial<StateMachineSequenceProps>) {
     />
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('StateMachineSequence sequence activation and selection', () => {
   it('UIC-STATE-MACHINE-VIEW-5.1 activates on every press and Enter or Space, apart from selection', async () => {

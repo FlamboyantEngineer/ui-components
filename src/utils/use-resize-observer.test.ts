@@ -43,7 +43,6 @@ afterEach(async () => {
   await act(async () => {
     for (const root of roots.splice(0)) root.unmount();
   });
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 

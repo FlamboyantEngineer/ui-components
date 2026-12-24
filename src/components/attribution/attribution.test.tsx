@@ -23,7 +23,6 @@ describe('Attribution', () => {
         vi.advanceTimersByTime(5000);
       });
     }
-    vi.useRealTimers();
   });
 
   it('UIC-ATTRIBUTION-1.1 fills the default template with the time and the person', () => {

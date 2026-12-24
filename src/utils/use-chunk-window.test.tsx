@@ -86,22 +86,19 @@ function textNode(text: string): Node {
 describe('useChunkWindow', () => {
   it('UIC-CODE-BLOCK-1.8 UIC-TEXT-DIFF-1.8 draws the chunks reported near, the first and the pinned ones', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
-    try {
-      made.length = 0;
-      render(<Rows count={500} />);
-      // The first chunk and the pinned last row's chunk draw before the view is known.
-      expect(screen.getAllByRole('listitem')).toHaveLength(100);
-      expect(screen.getByText('stand-in 100-150')).toBeInTheDocument();
-      const observer = made.at(-1);
-      // The reader scrolls to the third chunk: it draws, and the first stands in again.
-      observer?.report((element) => element.textContent === 'stand-in 100-150');
-      expect(screen.getByText('row 120')).toBeInTheDocument();
-      expect(screen.queryByText('row 10')).not.toBeInTheDocument();
-      expect(screen.getByText('stand-in 0-50')).toBeInTheDocument();
-      expect(screen.getByText('row 499')).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    made.length = 0;
+    render(<Rows count={500} />);
+    // The first chunk and the pinned last row's chunk draw before the view is known.
+    expect(screen.getAllByRole('listitem')).toHaveLength(100);
+    expect(screen.getByText('stand-in 100-150')).toBeInTheDocument();
+    const observer = made.at(-1);
+    // The reader scrolls to the third chunk: it draws, and the first stands in again.
+    observer?.report((element) => element.textContent === 'stand-in 100-150');
+    expect(screen.getByText('row 120')).toBeInTheDocument();
+    expect(screen.queryByText('row 10')).not.toBeInTheDocument();
+    expect(screen.getByText('stand-in 0-50')).toBeInTheDocument();
+    expect(screen.getByText('row 499')).toBeInTheDocument();
   });
 
   it('UIC-CODE-BLOCK-1.8 draws every row of a run of up to 100 rows, and every chunk without an observer', () => {
@@ -153,61 +150,52 @@ describe('useChunkWindow', () => {
 
   it('UIC-CODE-BLOCK-1.8 keeps drawn the chunk that holds an end of the selection', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
-    try {
-      made.length = 0;
-      render(<Rows count={500} />);
-      const selection = requireDefined(document.getSelection());
-      selection.setBaseAndExtent(textNode('row 20'), 2, textNode('row 30'), 3);
-      const selected = selection.toString();
-      // The reader scrolls on: chunk 0 leaves the view but holds the selection, so it stays drawn
-      // and the selection keeps its rows.
-      made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
-      expect(screen.getByText('row 20')).toBeInTheDocument();
-      expect(selection.toString()).toBe(selected);
-      expect(selection.anchorNode?.textContent).toBe('row 20');
-      // Once the selection collapses, the next report lets it stand in.
-      selection.collapseToEnd();
-      made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
-      expect(screen.getByText('stand-in 0-50')).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    made.length = 0;
+    render(<Rows count={500} />);
+    const selection = requireDefined(document.getSelection());
+    selection.setBaseAndExtent(textNode('row 20'), 2, textNode('row 30'), 3);
+    const selected = selection.toString();
+    // The reader scrolls on: chunk 0 leaves the view but holds the selection, so it stays drawn
+    // and the selection keeps its rows.
+    made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
+    expect(screen.getByText('row 20')).toBeInTheDocument();
+    expect(selection.toString()).toBe(selected);
+    expect(selection.anchorNode?.textContent).toBe('row 20');
+    // Once the selection collapses, the next report lets it stand in.
+    selection.collapseToEnd();
+    made.at(-1)?.report((element) => element.textContent === 'stand-in 100-150');
+    expect(screen.getByText('stand-in 0-50')).toBeInTheDocument();
   });
 
   it('UIC-CODE-BLOCK-1.8 UIC-TEXT-DIFF-1.8 draws only the rows it had when a mounted run grows by thousands', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
-    try {
-      const { rerender } = render(<Rows count={1} />);
-      rerender(<Rows count={5000} />);
-      // The first chunk and the pinned last one.
-      expect(screen.getAllByText(/^row /)).toHaveLength(100);
-      rerender(<Rows count={90} />);
-      rerender(<Rows count={5000} />);
-      expect(screen.getByText('row 89')).toBeInTheDocument();
-      expect(screen.getAllByText(/^row /)).toHaveLength(150);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const { rerender } = render(<Rows count={1} />);
+    rerender(<Rows count={5000} />);
+    // The first chunk and the pinned last one.
+    expect(screen.getAllByText(/^row /)).toHaveLength(100);
+    rerender(<Rows count={90} />);
+    rerender(<Rows count={5000} />);
+    expect(screen.getByText('row 89')).toBeInTheDocument();
+    expect(screen.getAllByText(/^row /)).toHaveLength(150);
   });
 
   it('UIC-CODE-BLOCK-1.8 keeps every row drawn when a mounted run grows past 100 rows, until the first report', () => {
     vi.stubGlobal('IntersectionObserver', ReportingObserver);
-    try {
-      made.length = 0;
-      const { rerender } = render(<Rows count={100} />);
-      expect(screen.getAllByRole('listitem')).toHaveLength(100);
-      rerender(<Rows count={101} />);
-      // Before the observer reports, the rows drawn a moment ago stay drawn.
-      expect(screen.getAllByRole('listitem')).toHaveLength(101);
-      made
-        .at(-1)
-        ?.report(
-          (element) =>
-            element.textContent?.startsWith('row 1') === true && element.textContent.length <= 6,
-        );
-      expect(screen.getByText('stand-in 50-100')).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    made.length = 0;
+    const { rerender } = render(<Rows count={100} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(100);
+    rerender(<Rows count={101} />);
+    // Before the observer reports, the rows drawn a moment ago stay drawn.
+    expect(screen.getAllByRole('listitem')).toHaveLength(101);
+    made
+      .at(-1)
+      ?.report(
+        (element) =>
+          element.textContent?.startsWith('row 1') === true && element.textContent.length <= 6,
+      );
+    expect(screen.getByText('stand-in 50-100')).toBeInTheDocument();
   });
 });

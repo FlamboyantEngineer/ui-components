@@ -79,8 +79,6 @@ const optionTexts = () => screen.queryAllByRole('option').map((option) => option
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'execCommand');
-  vi.restoreAllMocks();
-  vi.useRealTimers();
 });
 
 const throwing: CompletionSource = ({ query }) => {

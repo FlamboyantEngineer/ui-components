@@ -26,7 +26,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   // @ts-expect-error -- jsdom has no scrollTo; React Aria's sheet calls it.
   delete Element.prototype.scrollTo;
 });

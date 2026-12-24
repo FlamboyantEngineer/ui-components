@@ -44,7 +44,6 @@ function spaceLikeAnotherRuntime() {
 
 afterEach(() => {
   restore();
-  vi.restoreAllMocks();
 });
 
 describe('CalendarView server rendering', () => {

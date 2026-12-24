@@ -98,18 +98,15 @@ describe('Field focus', () => {
     expect(field).toHaveAttribute('data-validation', 'invalid');
 
     vi.useFakeTimers();
-    try {
-      await act(async () => after.focus());
-      await act(async () => input.focus());
-      expect(field).toHaveAttribute('data-focused', 'true');
-      dispatchFocus('focusout', input, after);
-      act(() => {
-        vi.advanceTimersByTime(0);
-      });
-      expect(field).not.toHaveAttribute('data-focused');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    await act(async () => after.focus());
+    await act(async () => input.focus());
+    expect(field).toHaveAttribute('data-focused', 'true');
+    dispatchFocus('focusout', input, after);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(field).not.toHaveAttribute('data-focused');
   });
 
   it('UIC-FIELD-1.11 UIC-FIELD-4.1 keeps the restore button while Tab reaches it and commits on leaving', async () => {

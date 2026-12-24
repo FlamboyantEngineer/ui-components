@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { useInView } from './use-in-view.js';
 
@@ -39,10 +39,6 @@ function latestObserver(): FakeIntersectionObserver {
 beforeEach(() => {
   FakeIntersectionObserver.instances = [];
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('useInView', () => {

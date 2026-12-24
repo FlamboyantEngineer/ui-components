@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Badge } from './badge.js';
@@ -39,9 +39,6 @@ function Badges({ count }: { count: number }) {
 describe('Badge measuring', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', CountingResizeObserver);
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it('UIC-BADGE-1.10 watches labels that fit with one shared observer, without measuring or rendering again', () => {

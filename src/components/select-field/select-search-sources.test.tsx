@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
 
 type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
@@ -53,8 +53,6 @@ function renderField(loadItems: SelectFieldLoader | undefined) {
 async function open() {
   await userEvent.setup().click(screen.getByRole('button', { name: /Words$/ }));
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('SelectField searches of a new source', () => {
   it('UIC-SELECT-FIELD-5.4 searches a new search key from its first page, never with the old cursor', async () => {

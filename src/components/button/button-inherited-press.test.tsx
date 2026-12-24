@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MoreGlyph as ActionMoreGlyph } from '../../core/glyphs.js';
 import { ActionRow } from '../action-row/action-row.js';
 import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
@@ -37,8 +37,6 @@ async function tryEveryActivation(user: ReturnType<typeof userEvent.setup>) {
   // eslint-disable-next-line testing-library/prefer-user-event -- a virtual click, as assistive technology sends
   fireEvent.click(trigger(), { detail: 0 });
 }
-
-afterEach(() => vi.useRealTimers());
 
 describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-2.1 keeps a focusable disabled button from opening its menu', async () => {

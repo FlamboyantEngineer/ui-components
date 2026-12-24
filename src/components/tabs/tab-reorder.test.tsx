@@ -1,7 +1,7 @@
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key, Orientation } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -86,10 +86,6 @@ function drag(type: DragType, target: Element, options: { transfer: object; clie
 function place(element: Element, left: number) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 100, 30));
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 describe('resolveTabMove and stepTabMove', () => {
   it('UIC-TABS-3.3 refuses moves that leave a tab where it is', () => {

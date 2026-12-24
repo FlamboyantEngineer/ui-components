@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { Combobox, type ComboboxLoader, type ComboboxPage } from './combobox.js';
 
@@ -26,8 +26,6 @@ async function replaceText(user: UserEvent, text: string) {
   input().setSelectionRange(0, input().value.length);
   await user.paste(text);
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 const loadItems: ComboboxLoader = async (_query, _signal, cursor) =>
   cursor === undefined

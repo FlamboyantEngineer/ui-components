@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import {
   createEngine,
@@ -35,10 +35,6 @@ function pageElement(pageIndex: number): HTMLElement {
 }
 
 describe('PdfViewer page failures', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-2.6 shows a page that fails to draw with a retry, keeps the others and reports it', async () => {
     const onPageError = vi.fn();
     const engine = createEngine();

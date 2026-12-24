@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
@@ -50,7 +50,6 @@ const row = (label: string) => screen.getByRole('row', { name: label });
 
 describe('Tree loading children', () => {
   beforeEach(() => vi.stubGlobal('IntersectionObserver', VisibleObserver));
-  afterEach(() => vi.unstubAllGlobals());
 
   it('UIC-TREE-4.7 renders only the branch whose load starts or fails', async () => {
     const renderLabel = vi.fn((place: Place) => place.name);

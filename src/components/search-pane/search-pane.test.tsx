@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -31,10 +31,6 @@ function pane(props: Partial<SearchPaneProps> = {}) {
 const queryBox = () => screen.getByRole('searchbox', { name: 'Find in the recipe' });
 const status = () => screen.getByRole('status');
 const list = () => screen.getByRole('listbox', { name: 'Search results' });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 /** A host that removes each replaced result, as replacing the text does. */
 function ReplacingHost(props: Partial<SearchPaneProps>) {

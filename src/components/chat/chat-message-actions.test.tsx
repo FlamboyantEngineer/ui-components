@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -28,10 +28,6 @@ const loadEmoji = () => Promise.resolve(emojiList);
 const otter = { shortcode: 'otter', src: '/otter.png', label: 'Happy otter' };
 
 const reasons = ['Accurate', 'Too long', 'Off topic'];
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function buttonNames() {
   return within(screen.getByRole('toolbar'))

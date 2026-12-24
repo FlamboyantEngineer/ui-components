@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EditableDiagram,
   pipeEdges,
@@ -19,10 +19,6 @@ import {
   type DiagramViewport,
   routeDiagramEdge,
 } from './diagram-canvas.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function node(name: string) {
   return screen.getByRole('group', { name });

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -655,8 +655,6 @@ describe('DateTimeField calendar', () => {
   });
 
   describe('with the clock held', () => {
-    afterEach(() => vi.useRealTimers());
-
     it('UIC-DATE-TIME-FIELD-2.2 reads the clock when Now or Today is pressed, not when the popover opened', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(2026, 3, 13, 9, 0));

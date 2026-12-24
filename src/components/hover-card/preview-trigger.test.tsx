@@ -211,8 +211,6 @@ describe('PreviewTrigger opening', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     if (vi.isFakeTimers()) await advance(5000);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-HOVER-CARD-4.3 closes a hovered preview on Escape while focus remains on the page', async () => {

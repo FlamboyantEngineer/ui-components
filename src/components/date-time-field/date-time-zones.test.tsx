@@ -162,7 +162,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
   });
 
   describe('in the repeated hour at the end of daylight saving time', () => {
-    afterEach(() => vi.useRealTimers());
     const zone = 'America/New_York';
     const secondOccurrence = '2026-11-01T01:30:45.123-05:00[America/New_York]';
 

@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { resizeEntry } from '../../../test/observers.js';
 import { stubTextLayout } from '../../../test/overflow-fixtures.js';
@@ -73,10 +73,6 @@ function shownItems(): string[] {
 beforeEach(() => {
   FakeObserver.instances = [];
   stubTextLayout();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('resolveOverflowCount', () => {

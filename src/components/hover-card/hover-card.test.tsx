@@ -77,8 +77,6 @@ describe('HoverCard', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     await advance(5000);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it.each(['button hint', 'tooltip'])(

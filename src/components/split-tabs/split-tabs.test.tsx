@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { listSplitTabsGroups, SplitTabs, type SplitTabsNode } from './split-tabs.js';
@@ -115,10 +115,6 @@ const tab = (list: string, name: string) =>
 const bodies = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-split-tabs__body'),
 ];
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 // Tabs and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('SplitTabs', { timeout: 15_000 }, () => {

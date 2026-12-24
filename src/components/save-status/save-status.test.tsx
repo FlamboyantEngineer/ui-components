@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -14,10 +14,6 @@ function root(container: HTMLElement): HTMLElement {
 const label = (container: HTMLElement) => container.querySelector('.ui-save-status__label');
 
 describe('SaveStatus', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-SAVE-STATUS-1.1 words each phase and draws its glyph', () => {
     const { container, rerender } = render(<SaveStatus phase="idle" />);
     expect(root(container)).toHaveClass('ui-save-status');

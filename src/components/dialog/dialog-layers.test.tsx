@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
@@ -36,9 +36,6 @@ describe('overlays opened from an overlay on a higher layer', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it.each(overlays)(

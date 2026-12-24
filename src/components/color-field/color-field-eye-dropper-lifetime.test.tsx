@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ColorField } from './color-field.js';
 
 interface Sample {
@@ -38,10 +38,6 @@ function nth(samples: Sample[], index: number): Sample {
 }
 
 describe('ColorField eye dropper samples that outlive their picker', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-COLOR-FIELD-4.2 aborts and ignores a sample once the field unmounts', async () => {
     const user = userEvent.setup();
     const samples = stubDeferredEyeDropper();

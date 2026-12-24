@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResizeObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
 import { ComboboxField } from '../combobox/combobox.js';
@@ -44,9 +44,6 @@ const children: Array<[string, ReactNode, 'listbox' | 'menu' | 'dialog', string]
 describe('overlays opened from a non-modal dialog', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', ResizeObserverStub);
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 
   it.each(children)(

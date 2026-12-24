@@ -74,22 +74,19 @@ describe('Label', () => {
   it('UIC-LABEL-1.6 shows a cut label whole in a tooltip', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    try {
-      const text = 'A long label that the stylesheet cuts';
-      const { container } = render(<Label icon={InfoGlyph} label={text} truncate />);
-      const label = requireDefined(container.querySelector<HTMLElement>('.ui-label__label'));
-      expect(label).toHaveClass('ui-truncation-tooltip');
-      Object.defineProperty(label, 'clientWidth', { configurable: true, value: 80 });
-      Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 240 });
-      await user.hover(label);
-      await act(async () => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(document.querySelector('[role="tooltip"]')).toHaveTextContent(text);
-      expectHooksMatchSpec(container, 'LABEL', { slots: ['icon', 'label'] });
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const text = 'A long label that the stylesheet cuts';
+    const { container } = render(<Label icon={InfoGlyph} label={text} truncate />);
+    const label = requireDefined(container.querySelector<HTMLElement>('.ui-label__label'));
+    expect(label).toHaveClass('ui-truncation-tooltip');
+    Object.defineProperty(label, 'clientWidth', { configurable: true, value: 80 });
+    Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 240 });
+    await user.hover(label);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(document.querySelector('[role="tooltip"]')).toHaveTextContent(text);
+    expectHooksMatchSpec(container, 'LABEL', { slots: ['icon', 'label'] });
   });
 
   it('UIC-LABEL-1.6 keeps a plain label without truncate', () => {

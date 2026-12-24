@@ -242,13 +242,10 @@ describe('the owner window', () => {
       configurable: true,
       value: writer(theirs),
     });
-    try {
-      await expect(copyText('Crate 12', { owner: button })).resolves.toBe(true);
-      expect(theirs).toEqual(['Crate 12']);
-      expect(own).toEqual([]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    await expect(copyText('Crate 12', { owner: button })).resolves.toBe(true);
+    expect(theirs).toEqual(['Crate 12']);
+    expect(own).toEqual([]);
   });
 
   it('UIC-CLIPBOARD-1.5 runs the selection fallback in the owner document', async () => {

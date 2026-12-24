@@ -96,7 +96,6 @@ afterEach(async () => {
     if (value === undefined) Reflect.deleteProperty(window, key);
     else Object.assign(window, { [key]: value });
   }
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 

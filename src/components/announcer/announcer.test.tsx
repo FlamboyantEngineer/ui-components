@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useEffect } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { Button } from '../button/button.js';
@@ -34,10 +34,6 @@ function Remover() {
     </Button>
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const page = (text: string) => (
   <Announcer data-scope="page">

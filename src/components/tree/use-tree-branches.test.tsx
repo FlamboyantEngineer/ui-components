@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from './tree.js';
@@ -29,8 +29,6 @@ class VisibleObserver extends IntersectionObserverStub {
     this.callback([intersectionEntry(target)], this);
   }
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 it('UIC-TREE-2.5 refreshes loaded branches once per committed expansion, including controlled expansion', async () => {
   const load = request();

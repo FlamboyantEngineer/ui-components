@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
 
 type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
@@ -22,8 +22,6 @@ function search(text: string) {
   // eslint-disable-next-line testing-library/prefer-user-event -- user-event would dispatch a late change on blur, during the popover unmount
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } });
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('SelectField pages of replaced searches', () => {
   it('UIC-SELECT-FIELD-5.4 offers no next page after a replacing search fails', async () => {

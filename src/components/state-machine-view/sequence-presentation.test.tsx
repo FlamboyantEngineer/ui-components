@@ -329,39 +329,36 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
     }
   }
   vi.stubGlobal('ResizeObserver', Observer);
-  try {
-    const { container, unmount } = render(
-      <StateMachineSequence states={states} transitions={transitions} />,
-    );
-    const viewport = requireDefined(
-      container.querySelector<HTMLElement>('.ui-state-machine-view__viewport'),
-    );
-    Object.defineProperty(viewport, 'clientWidth', { value: 1216, configurable: true });
-    const label = screen.getByRole('button', { name: 'Advance' });
-    vi.spyOn(label, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      left: 0,
-      right: 500,
-      top: 0,
-      bottom: 70,
-      width: 500,
-      height: 70,
-      toJSON: () => ({}),
-    });
-    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
-    expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
-    const content = requireDefined(
-      container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
-    );
-    expect(content.style.getPropertyValue('--ui-sequence-lane-pitch')).toBe('74px');
-    unmount();
-    expect(observers.length).toBeGreaterThan(0);
-    expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
-    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
-  } finally {
-    vi.unstubAllGlobals();
-  }
+
+  const { container, unmount } = render(
+    <StateMachineSequence states={states} transitions={transitions} />,
+  );
+  const viewport = requireDefined(
+    container.querySelector<HTMLElement>('.ui-state-machine-view__viewport'),
+  );
+  Object.defineProperty(viewport, 'clientWidth', { value: 1216, configurable: true });
+  const label = screen.getByRole('button', { name: 'Advance' });
+  vi.spyOn(label, 'getBoundingClientRect').mockReturnValue({
+    x: 0,
+    y: 0,
+    left: 0,
+    right: 500,
+    top: 0,
+    bottom: 70,
+    width: 500,
+    height: 70,
+    toJSON: () => ({}),
+  });
+  act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
+  expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
+  const content = requireDefined(
+    container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
+  );
+  expect(content.style.getPropertyValue('--ui-sequence-lane-pitch')).toBe('74px');
+  unmount();
+  expect(observers.length).toBeGreaterThan(0);
+  expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
+  act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
 });
 
 it('UIC-STATE-MACHINE-VIEW-4.5 measures again when the content changes, not on every render', () => {

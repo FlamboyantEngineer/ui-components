@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { resizeEntry } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
@@ -72,10 +72,6 @@ function stubGridWidth(width: number) {
     },
   );
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('DashboardGrid', () => {
   it('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-3.1 discards an unfinished pointer move when reflow makes the grid read only', async () => {

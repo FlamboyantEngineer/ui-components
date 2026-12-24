@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   article,
   assistantPeople,
@@ -10,7 +10,6 @@ import {
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 installEditorDom();
-afterEach(() => vi.restoreAllMocks());
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 

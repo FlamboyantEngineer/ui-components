@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -558,10 +558,6 @@ const isSelected = (name: string) =>
 const toggle = (name: string) => within(screen.getByRole('row', { name })).getByRole('checkbox');
 
 describe('CardGrid', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-CARD-5.1 renders a labelled grid of card items', async () => {
     const { container } = render(
       <CardGrid aria-label="Cities" items={cities}>

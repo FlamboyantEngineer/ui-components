@@ -58,7 +58,6 @@ function installFonts(ready: Promise<void>) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   Reflect.deleteProperty(document, 'fonts');
 });
 

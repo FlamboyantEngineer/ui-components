@@ -14,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.restoreAllMocks();
 });
 
 const getNow = () => new Date('2026-04-20T10:30:00');

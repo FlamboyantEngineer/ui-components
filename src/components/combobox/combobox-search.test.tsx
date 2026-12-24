@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -49,8 +49,6 @@ function createDeferredLoader() {
   );
   return { calls, loadItems };
 }
-
-afterEach(() => vi.useRealTimers());
 
 /** Holds the picked cities as objects, so each render builds the list of ids afresh. */
 function CitiesHost() {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CopyGlyph } from '../../core/glyphs.js';
 import { ToolbarRow, type ToolbarRowOverflow } from './toolbar-row.js';
@@ -22,10 +22,6 @@ function stubWidths(width: () => number, itemWidth?: number) {
 }
 
 const pressNothing = () => undefined;
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const itemTexts = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('.ui-toolbar-row__item'), (item) => item.textContent);

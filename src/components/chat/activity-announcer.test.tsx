@@ -1,12 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ActivityAnnouncer } from './activity-announcer.js';
 
 describe('ActivityAnnouncer', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it('UIC-CHAT-10.2 waits no longer than its interval after the device clock is set back', () => {
     vi.useFakeTimers({ now: new Date('2026-03-10T12:00:00Z') });
     const { rerender } = render(<ActivityAnnouncer message="One" />);

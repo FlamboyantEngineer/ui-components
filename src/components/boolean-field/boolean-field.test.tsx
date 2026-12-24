@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -18,10 +18,6 @@ function optionNames() {
     .getAllByRole('option')
     .map((option) => option.textContent);
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const form = (variant: BooleanFieldVariant, value: boolean | null) => {
   const { container, unmount } = render(

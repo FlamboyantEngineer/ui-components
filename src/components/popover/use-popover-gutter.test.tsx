@@ -1,8 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { usePopoverGutter } from './use-popover-gutter.js';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Popover gutter correction', () => {
   it('UIC-POPOVER-6.1 measures reserved root space and updates after resize', () => {

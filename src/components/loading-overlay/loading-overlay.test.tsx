@@ -312,7 +312,6 @@ function Saving() {
 
 describe('LoadingOverlay presence', () => {
   afterEach(() => {
-    vi.useRealTimers();
     delete (Element.prototype as Partial<Element>).getAnimations;
   });
 

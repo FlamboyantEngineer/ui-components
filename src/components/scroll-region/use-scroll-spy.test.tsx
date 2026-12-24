@@ -82,7 +82,6 @@ function toc() {
 
 afterEach(() => {
   viewportBox = { top: 100, scrollTop: 0, scrollHeight: 1000, clientHeight: 200 };
-  vi.unstubAllGlobals();
 });
 
 describe('useScrollSpy', () => {

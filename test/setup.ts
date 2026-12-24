@@ -11,8 +11,10 @@ if (typeof Element !== 'undefined' && typeof Element.prototype.getAnimations !==
   Element.prototype.getAnimations = () => [];
 }
 
-// Vitest runs without globals, so Testing Library cannot register its own cleanup.
+// Vitest runs without globals, so Testing Library cannot register its own cleanup. Real timers come
+// back first, so nothing unmounts on a frozen clock; vitest.config.ts restores mocks and stubs.
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
 });
 

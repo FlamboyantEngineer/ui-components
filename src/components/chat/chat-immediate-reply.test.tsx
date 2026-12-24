@@ -1,12 +1,11 @@
 import { act, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatComposerHandle } from './chat.js';
 
 installEditorDom();
-afterEach(() => vi.restoreAllMocks());
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 
 describe('Immediate replies', () => {

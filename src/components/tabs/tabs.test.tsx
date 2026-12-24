@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -39,10 +39,6 @@ function Fruit(props: Omit<TabsProps, 'children'> & { listLabel?: string }) {
 function selected() {
   return screen.getAllByRole('tab').find((tab) => tab.getAttribute('aria-selected') === 'true');
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function Forced() {
   const [key, setKey] = useState<Key>('apple');

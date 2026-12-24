@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ResizeObserverStub } from '../../../test/observers.js';
@@ -16,10 +16,6 @@ const tokenize = (source: string): CodeToken[] =>
     text,
     type: text === 'const' ? 'keyword' : /^\d/.test(text) ? 'number' : null,
   }));
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const commentTokens = (source: string): CodeToken[] => [
   { text: source.slice(0, 17), type: 'comment' },

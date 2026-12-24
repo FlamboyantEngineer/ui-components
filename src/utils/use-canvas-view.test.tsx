@@ -1,13 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { stubViewportSize } from '../../test/diagram-fixtures.js';
 import { boxRect } from '../../test/rects.js';
 import { useCanvasView } from './use-canvas-view.js';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('useCanvasView', () => {
   it('UIC-DIAGRAM-CANVAS-3.4 reveals a target after a zoom in the same event', () => {

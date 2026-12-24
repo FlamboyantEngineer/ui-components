@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   type Annotation,
@@ -17,10 +17,6 @@ beforeEach(() => {
     if (!this.classList.contains('ui-annotation-layer__entry')) return 0;
     return this.querySelector('.ui-annotation-layer__card') ? 70 : 20;
   });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 const line = (top: number, left = 0) => [{ top, left, width: 40, height: 18 }];

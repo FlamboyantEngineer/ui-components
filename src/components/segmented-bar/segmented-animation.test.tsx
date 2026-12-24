@@ -1,5 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -50,8 +50,6 @@ beforeEach(() => {
   VisibilityObserver.instances = [];
   vi.stubGlobal('IntersectionObserver', VisibilityObserver);
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('SegmentedBar entry animation', () => {
   it('UIC-SEGMENTED-BAR-4.1 is static by default', () => {

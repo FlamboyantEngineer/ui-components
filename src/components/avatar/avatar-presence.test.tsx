@@ -208,7 +208,6 @@ describe('Avatar tooltips and hover cards', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     if (vi.isFakeTimers()) await advance(5000);
-    vi.useRealTimers();
   });
 
   it('UIC-AVATAR-11.7 makes a static avatar a focusable image with a name tooltip', async () => {

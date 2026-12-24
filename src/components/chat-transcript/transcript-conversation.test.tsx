@@ -13,7 +13,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 /** A short conversation that fits in view: a date separator, then its messages. */

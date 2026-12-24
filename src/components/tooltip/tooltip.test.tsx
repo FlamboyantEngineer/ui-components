@@ -51,8 +51,6 @@ describe('Tooltip', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     await advance(5000);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TOOLTIP-1.3 leaves Escape available to its owning surface', async () => {

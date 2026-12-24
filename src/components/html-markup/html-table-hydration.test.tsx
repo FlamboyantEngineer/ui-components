@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HtmlMarkup } from './html-markup.js';
 import { type HtmlNode, sanitizeHtml } from './sanitize-html.js';
 
@@ -37,10 +37,6 @@ async function hydrate(markup: string) {
   host.remove();
   return { errors, html };
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const shorthands = {
   'omitted colgroup': '<table><col span="2"><col span="3"><tr><td>A</td></tr></table>',
