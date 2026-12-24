@@ -11,8 +11,8 @@ import { CommentThread } from '../../src/components/comment-thread/comment-threa
 import { CommentThreadReply } from '../../src/components/comment-thread/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
+import { ChatBubbleCheckGlyph } from '../../src/core/view-glyphs.js';
 import {
   PressedControls,
   RetargetedNote,

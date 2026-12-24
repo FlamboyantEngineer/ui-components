@@ -1,6 +1,6 @@
 'use client';
 
-import { bookOpenPath } from '../../core/glyph-paths.js';
+import { bookOpenPath } from '../../core/glyphs.js';
 import {
   Animate,
   AnimatedGlyph,

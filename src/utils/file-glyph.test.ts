@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FileAudioGlyph, FileImageGlyph } from '../core/drawn-glyphs.js';
-import { DocumentGlyph, FilmGlyph } from '../core/glyphs.js';
+import { FileAudioGlyph, FileImageGlyph, FilmGlyph } from '../core/file-glyphs.js';
+import { DocumentGlyph } from '../core/glyphs.js';
 import { getFileGlyph } from './file-glyph.js';
 
 describe('getFileGlyph', () => {

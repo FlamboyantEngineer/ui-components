@@ -13,7 +13,7 @@ import {
   type MessageComposerTrigger,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
-import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
+import { FileDocumentGlyph } from '../../src/core/file-glyphs.js';
 import {
   AdjustmentsGlyph,
   DocumentGlyph,

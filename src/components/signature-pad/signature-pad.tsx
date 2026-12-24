@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { EditGlyph, ImageGlyph, ItalicGlyph } from '../../core/glyphs.js';
+import { EditGlyph, ImageGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings, tableStrings } from '../../core/strings/index.js';
+import { ItalicGlyph } from '../../core/text-glyphs.js';
 import { Input } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import {

@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { BackgroundColorGlyph, FontColorGlyph } from '../../core/drawn-glyphs.js';
+import { BackgroundColorGlyph, FontColorGlyph } from '../../core/text-glyphs.js';
 import { ColorSwatchButton } from './color-swatch.js';
 
 describe('ColorSwatchButton', () => {

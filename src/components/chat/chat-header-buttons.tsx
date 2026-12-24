@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useMemo } from 'react';
-import { ChatBubbleLeftPlusGlyph } from '../../core/drawn-glyphs.js';
+import { ChatBubbleLeftPlusGlyph } from '../../core/glyphs.js';
 import { HistoryGlyph, SettingsGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings } from '../../core/strings/index.js';
