@@ -1,25 +1,22 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { requireDefined } from '../../utils/require-defined.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { GridItem, type GridItemOffset, type GridItemSpan } from './grid-item.js';
 import { Grid } from './layout.js';
 
 describe('GridItem', () => {
   it('UIC-LAYOUT-1.1 UIC-LAYOUT-1.3 renders a div with its hooks, caller class and attributes', () => {
-    const { container } = render(
-      <Grid columns={12}>
-        <GridItem className="caller" id="cell" data-owner="orchard">
-          Apple
-        </GridItem>
-      </Grid>,
+    const root = expectRootProps(
+      (props) => (
+        <Grid columns={12}>
+          <GridItem {...props}>Apple</GridItem>
+        </Grid>
+      ),
+      'ui-grid-item',
+      'LAYOUT',
     );
-    const item = requireDefined(container.querySelector('.ui-grid-item'));
-    expect(item.tagName).toBe('DIV');
-    expect(item).toHaveClass('ui-grid-item', 'caller');
-    expect(item).toHaveAttribute('id', 'cell');
-    expect(item).toHaveAttribute('data-owner', 'orchard');
-    expectHooksMatchSpec(container, 'LAYOUT', { callerAttributes: ['data-owner'] });
+    expect(root.tagName).toBe('DIV');
   });
 
   it('UIC-LAYOUT-1.2 renders the element chosen with as', () => {

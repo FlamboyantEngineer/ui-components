@@ -1,9 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { ResizeObserverStub } from '../../../test/observers.js';
+import { recordResizes } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -16,10 +17,6 @@ const tokenize = (source: string): CodeToken[] =>
     text,
     type: text === 'const' ? 'keyword' : /^\d/.test(text) ? 'number' : null,
   }));
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const commentTokens = (source: string): CodeToken[] => [
   { text: source.slice(0, 17), type: 'comment' },
@@ -249,56 +246,31 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-5.1 carries its hooks, the caller class, id and data attributes', () => {
-    const { container } = render(
-      <CodeBlock code="x" className="caller" id="snippet" data-variant="other" data-probe="code" />,
+    const root = expectRootProps(
+      (props) => <CodeBlock {...props} code="x" data-variant="other" />,
+      'ui-code-block',
+      'CODE-BLOCK',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-code-block', 'caller');
-    expect(root).toHaveAttribute('id', 'snippet');
-    expect(root).toHaveAttribute('data-probe', 'code');
     expect(root).toHaveAttribute('data-variant', 'code');
-    expectHooksMatchSpec(container, 'CODE-BLOCK', { callerAttributes: ['data-probe'] });
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when the code block resizes', () => {
-    let resize!: ResizeObserverCallback;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     const { container } = render(<CodeBlock code="a long line" />);
     const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
-    act(() => resize([], new ResizeObserverStub(resize)));
+    act(() => resizes.report());
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
   it('UIC-CODE-BLOCK-1.3 leaves the first measurement to the resize observer', () => {
-    let resize!: ResizeObserverCallback;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
     const { container } = render(<CodeBlock code="a long line" />);
     const pre = htmlElement(container.querySelector('pre'));
     expect(scrollWidth).not.toHaveBeenCalled();
     expect(pre).not.toHaveAttribute('data-overflowing');
-    act(() => resize([], new ResizeObserverStub(resize)));
+    act(() => resizes.report());
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 

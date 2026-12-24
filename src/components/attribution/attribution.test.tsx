@@ -1,8 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Card } from '../card/card.js';
 import { Attribution } from './attribution.js';
@@ -12,10 +13,6 @@ const getNow = () => fixedNow;
 const fiveMinutesAgo = new Date(2026, 4, 23, 10, 25).toISOString();
 const maria = { name: 'Maria Santos', colorKey: 'user-1' };
 
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
-
 describe('Attribution', () => {
   afterEach(async () => {
     if (vi.isFakeTimers()) {
@@ -23,14 +20,13 @@ describe('Attribution', () => {
         vi.advanceTimersByTime(5000);
       });
     }
-    vi.useRealTimers();
   });
 
   it('UIC-ATTRIBUTION-1.1 fills the default template with the time and the person', () => {
     const { container } = render(
       <Attribution time={fiveMinutesAgo} person={maria} getNow={getNow} />,
     );
-    const element = root(container);
+    const element = rootOf(container);
     expect(element.tagName).toBe('SPAN');
     expect(element).toHaveClass('ui-attribution');
     expect(element).toHaveTextContent(/^5 minutes ago by Maria Santos$/);
@@ -54,9 +50,9 @@ describe('Attribution', () => {
         template="{person}, {time} {x}"
       />,
     );
-    expect(root(container)).toHaveTextContent(/^Maria Santos, yesterday \{x\}$/);
+    expect(rootOf(container)).toHaveTextContent(/^Maria Santos, yesterday \{x\}$/);
     rerender(<Attribution time="2026-05-22" getNow={getNow} />);
-    expect(root(container)).toHaveTextContent(/^Yesterday$/);
+    expect(rootOf(container)).toHaveTextContent(/^Yesterday$/);
     expect(container.querySelector('.ui-attribution__person')).toBeNull();
     rerender(
       <UiProvider messages={{ attribution: '{person} · {time}' }}>
@@ -72,15 +68,15 @@ describe('Attribution', () => {
     const { container, rerender } = render(
       <Attribution time="2026-05-22" getNow={getNow} person={maria} template="Edited {time}" />,
     );
-    expect(root(container)).toHaveTextContent(/^Edited yesterday$/);
+    expect(rootOf(container)).toHaveTextContent(/^Edited yesterday$/);
     rerender(
       <Attribution time="2026-05-19" getNow={getNow} person={maria} fallbackAfterDays={3} />,
     );
-    expect(root(container)).toHaveTextContent(/^May 19, 2026 by Maria Santos$/);
+    expect(rootOf(container)).toHaveTextContent(/^May 19, 2026 by Maria Santos$/);
     rerender(<Attribution time={null} person={maria} template="Edited {time} by {person}" />);
-    expect(root(container)).toHaveTextContent(/^Edited unknown time by Maria Santos$/);
+    expect(rootOf(container)).toHaveTextContent(/^Edited unknown time by Maria Santos$/);
     rerender(<Attribution time="later" person={maria} />);
-    expect(root(container)).toHaveTextContent(/^Unknown time by Maria Santos$/);
+    expect(rootOf(container)).toHaveTextContent(/^Unknown time by Maria Santos$/);
     expect(container.querySelector('.ui-attribution__time')).toHaveAttribute('data-empty', 'true');
   });
 
@@ -88,7 +84,7 @@ describe('Attribution', () => {
     const { container } = render(
       <Attribution time="2026-05-22" getNow={getNow} template="{time} was still {time}" />,
     );
-    expect(root(container)).toHaveTextContent(/^Yesterday was still yesterday$/);
+    expect(rootOf(container)).toHaveTextContent(/^Yesterday was still yesterday$/);
   });
 
   it('UIC-ATTRIBUTION-1.3 draws the avatar on request and reads blank names as unnamed', () => {
@@ -143,34 +139,21 @@ describe('Attribution', () => {
     expect(screen.getByRole('dialog', { name: 'Maria Santos' })).toBeInTheDocument();
   });
 
-  it('UIC-ATTRIBUTION-1.5 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <Attribution time="2026-05-22" getNow={getNow} className="extra" id="edited" data-row="2" />,
+  it('UIC-ATTRIBUTION-1.5 forwards the class, id, data attributes and ref', () => {
+    expectRootProps(
+      (props) => <Attribution {...props} time="2026-05-22" getNow={getNow} />,
+      'ui-attribution',
+      'ATTRIBUTION',
     );
-    expect(root(container)).toHaveClass('ui-attribution', 'extra');
-    expect(root(container)).toHaveAttribute('id', 'edited');
-    expect(root(container)).toHaveAttribute('data-row', '2');
-    expectHooksMatchSpec(container, 'ATTRIBUTION', { callerAttributes: ['data-row'] });
   });
 
   it('UIC-ATTRIBUTION-1.6 adds no role or name; the time tooltip is the only tab stop', () => {
     const { container } = render(
       <Attribution time={fiveMinutesAgo} person={maria} getNow={getNow} />,
     );
-    expect(root(container)).not.toHaveAttribute('role');
-    expect(root(container)).not.toHaveAttribute('aria-label');
+    expect(rootOf(container)).not.toHaveAttribute('role');
+    expect(rootOf(container)).not.toHaveAttribute('aria-label');
     expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     expect(container.querySelector('[tabindex="0"]')).toHaveClass('ui-attribution__time');
-  });
-});
-
-describe('Attribution root ref', () => {
-  it('UIC-ATTRIBUTION-1.5 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(
-      <Attribution ref={ref} time={fiveMinutesAgo} person={maria} getNow={getNow} />,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-attribution'));
   });
 });

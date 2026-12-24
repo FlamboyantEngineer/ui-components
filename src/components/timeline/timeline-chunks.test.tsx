@@ -53,26 +53,23 @@ describe('Timeline chunks', () => {
   it('UIC-TIMELINE-1.14 mounts the chunks near the view and keeps every name and label as text', async () => {
     // An observer that reports nothing: only the first chunk is near, as before the view is known.
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    try {
-      let container: HTMLElement | undefined;
-      const counts = await countCommits(() => {
-        ({ container } = renderChart(500));
-      });
-      expect(counts.mounted.TimelineItemButton).toBeLessThanOrEqual(50);
-      expect(screen.getAllByRole('group', { name: /^Row \d+$/ }).length).toBeLessThan(50);
-      expect(screen.queryByRole('group', { name: 'Row 300' })).not.toBeInTheDocument();
-      const windows = container?.querySelectorAll('.ui-timeline__window') ?? [];
-      // 511 visible rows make 11 chunks: ten stand in, in the row list and in the body.
-      expect(windows).toHaveLength(20);
-      expect(container?.querySelector('.ui-timeline__list')).toHaveTextContent('Row 499');
-      expect(container?.querySelector('.ui-timeline__body')).toHaveTextContent('Task 300');
-      expect(windows[0]).toHaveStyle({ height: `${50 * 36}px` });
-      expect(container?.querySelector('.ui-timeline__body')).toHaveStyle({
-        height: `${511 * 36}px`,
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    let container: HTMLElement | undefined;
+    const counts = await countCommits(() => {
+      ({ container } = renderChart(500));
+    });
+    expect(counts.mounted.TimelineItemButton).toBeLessThanOrEqual(50);
+    expect(screen.getAllByRole('group', { name: /^Row \d+$/ }).length).toBeLessThan(50);
+    expect(screen.queryByRole('group', { name: 'Row 300' })).not.toBeInTheDocument();
+    const windows = container?.querySelectorAll('.ui-timeline__window') ?? [];
+    // 511 visible rows make 11 chunks: ten stand in, in the row list and in the body.
+    expect(windows).toHaveLength(20);
+    expect(container?.querySelector('.ui-timeline__list')).toHaveTextContent('Row 499');
+    expect(container?.querySelector('.ui-timeline__body')).toHaveTextContent('Task 300');
+    expect(windows[0]).toHaveStyle({ height: `${50 * 36}px` });
+    expect(container?.querySelector('.ui-timeline__body')).toHaveStyle({
+      height: `${511 * 36}px`,
+    });
   });
 
   it('UIC-TIMELINE-1.14 draws every row of a short chart, or where IntersectionObserver is missing', () => {

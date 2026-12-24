@@ -1,15 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderInLocale } from '../../../test/date-field-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
-import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DateTimeField } from './date-time-field.js';
-
-function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
-}
 
 function column(name: string, group?: HTMLElement) {
   return (group ? within(group) : screen).getByRole('listbox', { name });

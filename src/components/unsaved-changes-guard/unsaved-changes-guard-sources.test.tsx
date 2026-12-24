@@ -3,39 +3,17 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
+import { actionNames, settled, Source } from '../../../test/unsaved-changes-fixtures.js';
 import {
   UnsavedChangesGuard,
   type UnsavedChangesGuardState,
   type UnsavedChangesOptions,
-  useUnsavedChanges,
   useUnsavedChangesGuard,
 } from './unsaved-changes-guard.js';
 
 // The sources of an open question change under it (UIC-UNSAVED-CHANGES-GUARD-2.7).
 
 type Sources = Record<string, UnsavedChangesOptions>;
-
-/**
- * An editor that its own Save or Discard, once finished, leaves clean; an action it is given later
- * stands for newer work, so the editor is dirty again until that action runs.
- */
-function Source(props: UnsavedChangesOptions) {
-  const [finished, setFinished] = useState<unknown>(null);
-  const track = (action: UnsavedChangesOptions['onSave']) =>
-    action &&
-    (async () => {
-      await action();
-      setFinished(() => action);
-    });
-  const isDone = finished !== null && (finished === props.onSave || finished === props.onDiscard);
-  useUnsavedChanges({
-    ...props,
-    isDirty: Boolean(props.isDirty) && !isDone,
-    onSave: track(props.onSave),
-    onDiscard: track(props.onDiscard),
-  });
-  return null;
-}
 
 /** Sources named by their keys, which the test adds, replaces and removes. */
 function LiveSources({
@@ -81,18 +59,6 @@ function setup(initial: Sources, { isNested = false } = {}) {
   };
   return { leave, update };
 }
-
-async function settled<T>(promise: Promise<T>): Promise<T | 'pending'> {
-  let value: T | 'pending' = 'pending';
-  void promise.then((result) => (value = result));
-  await act(async () => {
-    await Promise.resolve();
-  });
-  return value;
-}
-
-const actionNames = () =>
-  [...document.querySelectorAll('.ui-dialog__actions button')].map((button) => button.textContent);
 
 const listed = () => document.querySelector('.ui-unsaved-changes-guard__list')?.textContent;
 

@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import {
   installTranscriptLayout,
   uninstallTranscriptLayout,
@@ -48,13 +48,10 @@ describe('ChatMessage renders (UIC-CHAT-TRANSCRIPT-2.15)', () => {
     const { rerender } = render(transcript(texts));
     const first = screen.getByText('Message 0').closest('article');
     expect(first).toHaveAttribute('aria-setsize', '6');
-    const { drawn, mounted } = await countCommits(() =>
-      rerender(transcript([...texts, 'Message 6'])),
-    );
+    const counts = await countCommits(() => rerender(transcript([...texts, 'Message 6'])));
     expect(first).toHaveAttribute('aria-setsize', '7');
-    expect(mounted.ChatMessage).toBe(1);
-    expect(drawn.ChatMessage ?? 0).toBe(0);
-    expect(drawn.ChatMessageMain ?? 0).toBe(0);
+    expect(counts.mounted.ChatMessage).toBe(1);
+    expectNotDrawn(counts, 'ChatMessage', 'ChatMessageMain');
   });
 
   it('UIC-CHAT-TRANSCRIPT-2.15 marks a highlighted message without drawing its content again', async () => {
@@ -62,12 +59,12 @@ describe('ChatMessage renders (UIC-CHAT-TRANSCRIPT-2.15)', () => {
     render(<input aria-label="Find" />);
     act(() => screen.getByRole('textbox', { name: 'Find' }).focus());
     const { rerender } = render(transcript(texts));
-    const { drawn } = await countCommits(() => rerender(transcript(texts, 'm2')));
+    const counts = await countCommits(() => rerender(transcript(texts, 'm2')));
     expect(screen.getByText('Message 2').closest('article')).toHaveAttribute(
       'data-highlighted',
       'true',
     );
-    expect(drawn.ChatMessage ?? 0).toBe(0);
+    expectNotDrawn(counts, 'ChatMessage');
   });
 
   it('UIC-CHAT-TRANSCRIPT-2.15 keeps the caller ref beside the transcript’s', () => {

@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -35,32 +36,15 @@ function Fruit({
 
 /** Tabs are ten pixels per character; the bar around a list offers `room` pixels. */
 function stubBar(room: number) {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    const width = this.getAttribute('role') === 'tab' ? (this.textContent ?? '').length * 10 : 0;
-    return new DOMRect(0, 0, width, 30);
-  });
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('ui-tabs__bar') ? room : 0;
+  stubSizes({
+    '[role="tab"]': { width: (tab) => tab.textContent.length * 10, height: 30 },
+    '.ui-tabs__bar': { clientWidth: room },
   });
 }
 
 function shownTabs(): string[] {
   return screen.getAllByRole('tab').map((tab) => tab.textContent ?? '');
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const wheel = (init: WheelEventInit) => {
   const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
@@ -87,13 +71,6 @@ function Editable() {
       </TabsList>
     </Tabs>
   );
-}
-
-/** A width getter that gives the tab list `size` and every other element nothing. */
-function listWidth(size: number) {
-  return function (this: HTMLElement) {
-    return this.getAttribute('role') === 'tablist' ? size : 0;
-  };
 }
 
 describe('TabsList', () => {
@@ -172,8 +149,7 @@ describe('TabsList', () => {
     async (reactStrictMode) => {
       const user = userEvent.setup();
       const scrollTo = vi.fn();
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(listWidth(500));
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(listWidth(200));
+      stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
       Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
         configurable: true,
         value: scrollTo,
@@ -193,16 +169,7 @@ describe('TabsList', () => {
     const scrollTo = vi.fn(function (this: HTMLElement, { left }: ScrollToOptions) {
       this.scrollLeft = left ?? 0;
     });
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 500 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
-    });
+    stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
       configurable: true,
       value: scrollTo,
@@ -269,16 +236,7 @@ describe('TabsList', () => {
   });
 
   it('UIC-TABS-2.9 fades the edges that hide tabs only when enabled', async () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 500 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
-    });
+    stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     const { container, rerender } = render(<Fruit showEdgeFades />);
     await act(
       () =>
@@ -312,16 +270,7 @@ describe('TabsList', () => {
   });
 
   it('UIC-TABS-2.7 does not draw its tabs again while the list scrolls', async () => {
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 500 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
-    });
+    stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     const renders = vi.fn();
     const { container } = render(
       <Tabs>

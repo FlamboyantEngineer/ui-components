@@ -4,6 +4,7 @@ import { createElement, Fragment, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ClockGlyph } from '../../core/glyphs.js';
 import { MetaLine } from './meta-line.js';
 import { formatMetaLine, type MetaLineTextItem } from './meta-line-text.js';
@@ -129,17 +130,14 @@ describe('MetaLine', () => {
   });
 
   it('UIC-META-LINE-1.5 forwards caller hooks and renders text as text', () => {
-    const { container } = render(
-      <MetaLine items={['Safe <text>', 'Pear']} id="meta" className="caller" data-testid="probe" />,
+    const root = expectRootProps(
+      (props) => <MetaLine {...props} items={['Safe <text>', 'Pear']} />,
+      'ui-meta-line',
+      'META-LINE',
     );
-    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
-    expect(root).toHaveClass('ui-meta-line', 'caller');
-    expect(root).toHaveAttribute('id', 'meta');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root.querySelector('text')).toBeNull();
     expect(root).toHaveTextContent('Safe <text> · Pear');
-    expectHooksMatchSpec(container, 'META-LINE');
   });
 
   it('UIC-META-LINE-1.6 makes a named line a group and leaves an unnamed one without a role', () => {

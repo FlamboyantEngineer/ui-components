@@ -546,13 +546,8 @@ describe('ChatList', () => {
 
   it('UIC-CHAT-16.11 asks for more conversations from the Load more row', async () => {
     const user = userEvent.setup();
-    let finish!: () => void;
-    const onLoadMore = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const page = deferred();
+    const onLoadMore = vi.fn(() => page.promise);
     const { container, rerender } = render(
       <ChatList conversations={conversations} onLoadMore={onLoadMore} />,
     );
@@ -567,7 +562,7 @@ describe('ChatList', () => {
     expect(root).toHaveAttribute('data-loading-more', 'true');
     expect(button).toHaveAccessibleName('Loading');
     expect(container.querySelectorAll('.ui-chat-list__skeleton')).toHaveLength(2);
-    await act(async () => finish());
+    await act(async () => page.resolve());
     expect(button).not.toHaveAttribute('data-pending');
     expect(root).not.toHaveAttribute('data-loading-more');
     expect(button).toHaveAccessibleName('Load more');

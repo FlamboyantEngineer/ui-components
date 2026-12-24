@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boxRect } from '../../../test/rects.js';
 import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -39,8 +39,6 @@ function Harness({ activeKey, outer }: { activeKey: string; outer: boolean }) {
     </>
   );
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 const tree = (activeKey: string) => (
   <>

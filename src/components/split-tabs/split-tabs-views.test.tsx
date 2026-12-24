@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { twoViews } from '../../../test/split-tabs-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { SplitTabs, type SplitTabsNode, type SplitTabsProps } from './split-tabs.js';
 
@@ -12,16 +12,6 @@ const oneView: SplitTabsNode = {
   id: 'x',
   tabs: ['one', 'two'],
   selectedKey: 'one',
-};
-
-const twoViews: SplitTabsNode = {
-  type: 'split',
-  id: 'root',
-  orientation: 'horizontal',
-  children: [
-    { type: 'group', id: 'a', tabs: ['north', 'south'], selectedKey: 'south' },
-    { type: 'group', id: 'b', tabs: ['east'] },
-  ],
 };
 
 const renderNote = (key: Key) => <input aria-label={`note ${key}`} />;
@@ -50,12 +40,6 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string, it
   const menu = await screen.findByRole('menu');
   await user.click(within(menu).getByRole('menuitem', { name: item }));
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 // Tabs and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('SplitTabs views', { timeout: 15_000 }, () => {
@@ -116,15 +100,13 @@ describe('SplitTabs views', { timeout: 15_000 }, () => {
   it('UIC-SPLIT-TABS-1.5 draws its views on the server and works once hydrated', async () => {
     const user = userEvent.setup();
     const surface = <Surface initial={twoViews} />;
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(surface);
-    document.body.append(host);
-    expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
-    const root = await act(async () => hydrateRoot(host, surface));
+    await hydrateServerHtml(surface, {
+      onServer: () => {
+        expect(screen.getAllByRole('tabpanel')).toHaveLength(2);
+      },
+    });
     await user.click(tab('north'));
     expect(note('north')).toBeInTheDocument();
-    act(() => root.unmount());
-    host.remove();
   });
 
   it('UIC-SPLIT-TABS-2.4 moves focus to the neighbouring view when Delete closes the last tab', async () => {

@@ -3,30 +3,12 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { keysOf } from '../../../test/selection.js';
+import { FOOD, type Food } from '../../../test/tree-fixtures.js';
 import type { Selection } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Tree } from './tree.js';
 import type { TreeProps } from './tree-props.js';
 import { useTreeSelection } from './use-tree-selection.js';
-
-interface Food {
-  id: string;
-  name: string;
-  children?: Food[];
-}
-
-const FOOD: Food[] = [
-  {
-    id: 'fruit',
-    name: 'Fruit',
-    children: [
-      { id: 'apple', name: 'Apple' },
-      { id: 'pear', name: 'Pear' },
-    ],
-  },
-  { id: 'vegetables', name: 'Vegetables', children: [{ id: 'kale', name: 'Kale' }] },
-  { id: 'nuts', name: 'Nuts' },
-];
 
 function FoodTree(props: Partial<TreeProps<Food>>) {
   return (

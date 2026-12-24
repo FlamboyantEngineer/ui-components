@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
+import { stubReportedSize } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -59,27 +60,9 @@ const tileNames = () =>
   );
 const status = () => document.querySelector('.ui-dashboard-grid__status');
 
-function stubGridWidth(width: number) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class implements ResizeObserver {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element) {
-        this.callback([resizeEntry(target, { width })], this);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('DashboardGrid', () => {
   it('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-3.1 discards an unfinished pointer move when reflow makes the grid read only', async () => {
-    stubGridWidth(300);
+    stubReportedSize({ width: 300 });
     const user = userEvent.setup();
     const onLayoutChange = vi.fn();
     const { rerender } = render(<Board isEditing onLayoutChange={onLayoutChange} />);
@@ -512,7 +495,7 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-3.1 reflows onto fewer columns, read only, when narrow', () => {
-    stubGridWidth(300);
+    stubReportedSize({ width: 300 });
     render(<Board isEditing minColumnWidth={100} />);
     const grid = screen.getByRole('group', { name: 'Overview' });
     expect(grid).toHaveAttribute('data-reflowed', 'true');
@@ -525,7 +508,7 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-3.1 reads reflowed tiles in the order they are shown', async () => {
-    stubGridWidth(250);
+    stubReportedSize({ width: 250 });
     const user = userEvent.setup();
     const chain: DashboardGridItem[] = [
       { id: 'a', x: 2, y: 0, w: 2, h: 3 },
@@ -564,7 +547,7 @@ describe('DashboardGrid', () => {
     document.head.append(sheet);
     try {
       // Six 100 pixel columns need 660 pixels with five 12 pixel gaps: 600 holds five.
-      stubGridWidth(600);
+      stubReportedSize({ width: 600 });
       render(<Board minColumnWidth={100} />);
       expect(screen.getByRole('group', { name: 'Overview' }).style.gridTemplateColumns).toBe(
         'repeat(5, minmax(0, 1fr))',
@@ -575,35 +558,31 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-1.3 appends caller classes and forwards ids, refs and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
     const tileRef = { current: null as HTMLDivElement | null };
-    render(
-      <DashboardGrid
-        aria-label="Probe"
-        defaultLayout={[{ id: 'a', x: 0, y: 0, w: 1, h: 1 }]}
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-owner="probe"
-        data-editing="caller"
-        isEditing
-      >
-        {() => (
-          <DashboardTile label="A" className="tile" id="tile" ref={tileRef} data-owner="tile">
-            A
-          </DashboardTile>
-        )}
-      </DashboardGrid>,
+    const root = expectRootProps(
+      (props) => (
+        <DashboardGrid
+          {...props}
+          aria-label="Probe"
+          defaultLayout={[{ id: 'a', x: 0, y: 0, w: 1, h: 1 }]}
+          data-editing="caller"
+          isEditing
+        >
+          {() => (
+            <DashboardTile label="A" className="tile" id="tile" ref={tileRef} data-caller="tile">
+              A
+            </DashboardTile>
+          )}
+        </DashboardGrid>
+      ),
+      'ui-dashboard-grid',
+      'DASHBOARD-GRID',
     );
-    const grid = screen.getByRole('group', { name: 'Probe' });
-    expect(grid).toHaveClass('ui-dashboard-grid', 'caller');
-    expect(grid).toHaveAttribute('data-owner', 'probe');
-    expect(grid).toHaveAttribute('id', 'probe');
-    expect(grid).toHaveAttribute('data-editing', 'true');
-    expect(ref.current).toBe(grid);
+    expect(root).toBe(screen.getByRole('group', { name: 'Probe' }));
+    expect(root).toHaveAttribute('data-editing', 'true');
     const tile = screen.getByRole('group', { name: 'A' });
     expect(tile).toHaveClass('ui-dashboard-grid__tile', 'tile');
-    expect(tile).toHaveAttribute('data-owner', 'tile');
+    expect(tile).toHaveAttribute('data-caller', 'tile');
     expect(tile).toHaveAttribute('id', 'tile');
     expect(tileRef.current).toBe(tile);
   });

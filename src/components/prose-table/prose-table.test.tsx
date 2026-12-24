@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ProseTable } from './prose-table.js';
 
@@ -72,22 +73,12 @@ describe('ProseTable', () => {
   });
 
   it('UIC-PROSE-TABLE-1.4 appends the caller class and forwards id, name and data attributes', () => {
-    const { container } = render(
-      <ProseTable
-        header={header}
-        rows={rows}
-        className="caller"
-        id="fruit-table"
-        aria-label="Fruit colors"
-        data-testid="probe"
-      />,
+    const root = expectRootProps(
+      (props) => <ProseTable {...props} header={header} rows={rows} aria-label="Fruit colors" />,
+      'ui-prose-table',
+      'PROSE-TABLE',
     );
-    const table = container.querySelector('table');
-    expect(table).toHaveClass('ui-prose-table', 'caller');
-    expect(table).toHaveAttribute('id', 'fruit-table');
-    expect(table).toHaveAttribute('data-testid', 'probe');
-    expect(screen.getByRole('table', { name: 'Fruit colors' })).toBe(table);
-    expectHooksMatchSpec(container, 'PROSE-TABLE');
+    expect(screen.getByRole('table', { name: 'Fruit colors' })).toBe(root);
   });
 
   it('UIC-PROSE-TABLE-2.1 names the table with its caption', () => {

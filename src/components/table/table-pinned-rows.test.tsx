@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -124,69 +126,50 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-18.4 publishes each pinned row’s offset past the sticky header and earlier pins', () => {
-    const heights = vi
-      .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
-      .mockImplementation(function measure(this: HTMLElement) {
-        if (this.classList.contains('ui-table__header')) return 30;
-        if (this.classList.contains('ui-table__footer')) return 25;
-        return this.classList.contains('ui-table__row') ? 40 : 0;
-      });
-    try {
-      const sticky: TableColumn<Item>[] = [
-        ...columns,
-        { id: 'total', header: 'Total', renderFooter: (rows) => rows.length },
-      ];
-      const { rerender } = renderPinned({
-        stickyHeader: true,
-        columns: sticky,
-        pinnedRows: { top: ['c', 'd'], bottom: ['a', 'b'] },
-      });
-      const offset = (name: string) => row(name).style.getPropertyValue('--ui-table-row-offset');
-      expect(offset('Cherry')).toBe('30px');
-      expect(offset('Dill')).toBe('70px');
-      expect(offset('Basil')).toBe('25px');
-      expect(offset('Apple')).toBe('65px');
-      expect(row('Eggplant').style.getPropertyValue('--ui-table-row-offset')).toBe('');
-      rerender(
-        <Table
-          aria-label="Items"
-          rows={items}
-          columns={sticky}
-          pinnedRows={{ top: ['c', 'd'], bottom: ['a', 'b'] }}
-        />,
-      );
-      expect(offset('Cherry')).toBe('0px');
-      expect(offset('Dill')).toBe('40px');
-      expect(offset('Basil')).toBe('0px');
-    } finally {
-      heights.mockRestore();
-    }
+    stubSizes({
+      '.ui-table__header': { offsetHeight: 30 },
+      '.ui-table__footer': { offsetHeight: 25 },
+      '.ui-table__row': { offsetHeight: 40 },
+    });
+    const sticky: TableColumn<Item>[] = [
+      ...columns,
+      { id: 'total', header: 'Total', renderFooter: (rows) => rows.length },
+    ];
+    const { rerender } = renderPinned({
+      stickyHeader: true,
+      columns: sticky,
+      pinnedRows: { top: ['c', 'd'], bottom: ['a', 'b'] },
+    });
+    const offset = (name: string) => row(name).style.getPropertyValue('--ui-table-row-offset');
+    expect(offset('Cherry')).toBe('30px');
+    expect(offset('Dill')).toBe('70px');
+    expect(offset('Basil')).toBe('25px');
+    expect(offset('Apple')).toBe('65px');
+    expect(row('Eggplant').style.getPropertyValue('--ui-table-row-offset')).toBe('');
+    rerender(
+      <Table
+        aria-label="Items"
+        rows={items}
+        columns={sticky}
+        pinnedRows={{ top: ['c', 'd'], bottom: ['a', 'b'] }}
+      />,
+    );
+    expect(offset('Cherry')).toBe('0px');
+    expect(offset('Dill')).toBe('40px');
+    expect(offset('Basil')).toBe('0px');
   });
 
   it('UIC-TABLE-18.4 keeps watching the pinned rows across renders without watching them again', () => {
-    const watched: Element[] = [];
-    class CountingObserver {
-      observe(element: Element) {
-        watched.push(element);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', CountingObserver);
-    try {
-      const pinned = { top: ['c'], bottom: ['a'] };
-      const { rerender } = renderPinned({ pinnedRows: pinned });
-      const pinnedRows = () =>
-        watched.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
-      const before = pinnedRows();
-      expect(before).toBeGreaterThan(0);
-      rerender(
-        <Table aria-label="Items" rows={[...items]} columns={columns} pinnedRows={pinned} />,
-      );
-      expect(pinnedRows()).toBe(before);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const { observed } = recordResizes();
+
+    const pinned = { top: ['c'], bottom: ['a'] };
+    const { rerender } = renderPinned({ pinnedRows: pinned });
+    const pinnedRows = () =>
+      observed.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
+    const before = pinnedRows();
+    expect(before).toBeGreaterThan(0);
+    rerender(<Table aria-label="Items" rows={[...items]} columns={columns} pinnedRows={pinned} />);
+    expect(pinnedRows()).toBe(before);
   });
 
   it('UIC-TABLE-18.4 measures all pinned rows together, not once for each of them', () => {

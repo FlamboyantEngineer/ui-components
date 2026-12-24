@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import {
   distanceToBottom,
   getViewport,
@@ -181,25 +182,18 @@ describe('ChatTranscript', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.4 forwards attributes to the root and names the feed', () => {
-    const { container } = render(
-      <ChatTranscript
-        id="chat"
-        className="caller"
-        data-testid="probe"
-        aria-label="Support chat"
-        aria-describedby="hint"
-      >
-        <ChatMessage id="m1">Hello</ChatMessage>
-      </ChatTranscript>,
+    const root = expectRootProps(
+      (props) => (
+        <ChatTranscript {...props} aria-label="Support chat" aria-describedby="hint">
+          <ChatMessage id="m1">Hello</ChatMessage>
+        </ChatTranscript>
+      ),
+      'ui-chat-transcript',
+      'CHAT-TRANSCRIPT',
     );
-    const transcript = container.querySelector('.ui-chat-transcript');
-    expect(transcript).toHaveAttribute('id', 'chat');
-    expect(transcript).toHaveClass('caller');
-    expect(transcript).toHaveAttribute('data-testid', 'probe');
-    expect(transcript).not.toHaveAttribute('data-virtualized');
+    expect(root).not.toHaveAttribute('data-virtualized');
     const named = screen.getByRole('feed', { name: 'Support chat' });
     expect(named).toHaveAttribute('aria-describedby', 'hint');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.7 sits on its container by default and frames itself without changing its behaviour', async () => {
@@ -328,15 +322,10 @@ describe('ChatMessage', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-2.3 forwards attributes to the article', () => {
-    const { container } = render(
-      <ChatMessage id="m1" className="caller" data-testid="probe">
-        Hi
-      </ChatMessage>,
+    expectRootProps(
+      (props) => <ChatMessage {...props}>Hi</ChatMessage>,
+      'ui-chat-message',
+      'CHAT-TRANSCRIPT',
     );
-    const message = container.querySelector('.ui-chat-message');
-    expect(message).toHaveAttribute('id', 'm1');
-    expect(message).toHaveClass('caller');
-    expect(message).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 });

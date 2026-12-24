@@ -1,15 +1,11 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderInLocale } from '../../../test/date-field-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from './date-time-field.js';
-
-function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
-}
 
 // Day 0 is Sunday and day 6 Saturday; noon UTC keeps the date in every zone.
 const isWeekend = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() % 6 === 0;

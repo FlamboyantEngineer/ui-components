@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SearchField } from '../search-field/search-field.js';
 import {
@@ -228,30 +229,26 @@ describe('FilterBar', () => {
   });
 
   it('UIC-FILTER-BAR-2.5 UIC-FILTER-BAR-2.6 leads with the search and carries caller attributes', () => {
-    render(
-      <FilterBar
-        id="book-filters"
-        className="custom"
-        data-testid="bar"
-        aria-label="Book filters"
-        fields={fields}
-        search={<SearchField label="Search books" />}
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <FilterBar
+          {...props}
+          aria-label="Book filters"
+          fields={fields}
+          search={<SearchField label="Search books" />}
+        />
+      ),
+      'ui-filter-bar',
+      'FILTER-BAR',
+      ['search', 'add'],
     );
-    const bar = screen.getByRole('group', { name: 'Book filters' });
-    expect(bar).toHaveAttribute('id', 'book-filters');
-    expect(bar).toHaveClass('ui-filter-bar', 'custom');
-    expect(bar).toHaveAttribute('data-testid', 'bar');
-    expect(bar).toHaveAttribute('data-empty', 'true');
-    const search = bar.firstElementChild;
+    expect(root).toBe(screen.getByRole('group', { name: 'Book filters' }));
+    expect(root).toHaveAttribute('data-empty', 'true');
+    const search = root.firstElementChild;
     expect(search).toHaveClass('ui-filter-bar__search');
     expect(
       within(htmlElement(search)).getByRole('searchbox', { name: 'Search books' }),
     ).toBeInTheDocument();
-    expectHooksMatchSpec(document.body, 'FILTER-BAR', {
-      slots: ['search', 'add'],
-      callerAttributes: ['data-testid'],
-    });
   });
 
   it('UIC-FILTER-BAR-4.1 takes its name from labelling elements', () => {

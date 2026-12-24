@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PreviewContent } from '../../../test/preview-content-fixtures.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import { advance } from '../../../test/timers.js';
 import { EditGlyph } from '../../core/glyphs.js';
 import { Avatar } from '../avatar/avatar.js';
 import { Button } from '../button/button.js';
@@ -186,12 +187,6 @@ async function tabTo(element: HTMLElement) {
   expect(element).toHaveFocus();
 }
 
-async function advance(ms: number) {
-  await act(async () => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
 function renderHoverTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {
   return render(
     <>
@@ -211,8 +206,6 @@ describe('PreviewTrigger opening', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
     if (vi.isFakeTimers()) await advance(5000);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-HOVER-CARD-4.3 closes a hovered preview on Escape while focus remains on the page', async () => {

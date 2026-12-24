@@ -45,3 +45,12 @@ export const nameQuestion: ChatQuestionItem = {
   selectionMode: 'none',
   options: [],
 };
+
+export const beanQuestions = [
+  {
+    id: 'q1',
+    question: 'Which beans?',
+    selectionMode: 'single',
+    options: [{ id: 'black', label: 'Black beans' }],
+  },
+] as const;

@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   push,
   renderController,
@@ -18,8 +18,6 @@ import {
   useChatController,
 } from './chat-controller.js';
 import { ChatToolCall } from './chat-tool-call.js';
-
-afterEach(() => vi.useRealTimers());
 
 const silent: ChatSendFunction = () => {
   // oxlint-disable-next-line quality/no-known-value-widening -- the sender throws a value that is not an Error on purpose
@@ -112,10 +110,7 @@ describe('useChatController runs', () => {
   it.each(['resolves', 'throws'])(
     'UIC-CHAT-12.1 completes the reply at finish while the stream cleanup %s later',
     async (cleanupOutcome) => {
-      let endCleanup!: () => void;
-      const cleanup = new Promise<void>((resolve) => {
-        endCleanup = resolve;
-      });
+      const cleanup = deferred();
       const finished: string[] = [];
       // A stream whose cleanup (`return`, as a generator's finally runs it) takes time, then
       // settles or fails.
@@ -133,7 +128,7 @@ describe('useChatController runs', () => {
               );
             },
             return: async () => {
-              await cleanup;
+              await cleanup.promise;
               finished.push('cleaned up');
               if (cleanupOutcome === 'throws') throw new Error('Cleanup failed');
               return { value: undefined, done: true as const };
@@ -154,7 +149,7 @@ describe('useChatController runs', () => {
       // A message sent now starts a new reply at once.
       act(() => result.current.send({ text: 'And dessert?' }));
       expect(result.current.isPending).toBe(true);
-      endCleanup();
+      cleanup.resolve();
       await settle();
       // Both replies' cleanups ran; a failed one turned neither reply into an error.
       expect(finished).toEqual(['cleaned up', 'cleaned up']);
@@ -642,13 +637,10 @@ describe('useChatController props', () => {
   });
 
   it('UIC-CHAT-15.3 resets the conversation, dropping the old reply and its queue', async () => {
-    let finish!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const gate = deferred();
     const send = vi.fn<ChatSendFunction>(async function* () {
       // A host stream that ignores its signal and finishes late.
-      await gate;
+      await gate.promise;
       yield { type: 'text-delta', text: 'Late text.' };
       yield { type: 'finish' };
     });
@@ -662,7 +654,7 @@ describe('useChatController props', () => {
     expect(result.current.messages).toEqual(conversation);
     expect(result.current.isPending).toBe(false);
     expect(result.current.queue).toEqual([]);
-    finish();
+    gate.resolve();
     await settle();
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.messages).toEqual(conversation);

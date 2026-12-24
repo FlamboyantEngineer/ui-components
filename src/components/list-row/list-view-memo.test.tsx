@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { ListView, ListViewItem } from './list-view.js';
 
 const fruit = [
@@ -23,7 +23,7 @@ describe('ListView memoization (UIC-LIST-ROW-3.7)', () => {
     const same = await countCommits(() => {
       rerender(element(fruit));
     });
-    expect(same.drawn.ListRowContent).toBeUndefined();
+    expectNotDrawn(same, 'ListRowContent');
     const changed = await countCommits(() => {
       rerender(
         element(fruit.map((item) => (item.id === 'apple' ? { ...item, name: 'Apricot' } : item))),
@@ -64,6 +64,6 @@ describe('ListView memoization (UIC-LIST-ROW-3.7)', () => {
     await user.click(screen.getByRole('row', { name: 'Banana' }));
     const moved = await countCommits(() => user.keyboard('{ArrowUp} '));
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveAttribute('aria-selected', 'true');
-    expect(moved.drawn).not.toHaveProperty('ListRowContent');
+    expectNotDrawn(moved, 'ListRowContent');
   });
 });

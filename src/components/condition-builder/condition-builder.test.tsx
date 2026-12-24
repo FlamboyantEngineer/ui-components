@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ArrowDownGlyph, DeleteGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -443,27 +444,19 @@ describe('ConditionBuilder', () => {
   });
 
   it('UIC-CONDITION-BUILDER-1.7 carries caller attributes and labelling', () => {
-    render(
-      <>
-        <h2 id="advanced">Advanced search</h2>
-        <ConditionBuilder
-          id="query"
-          className="custom"
-          data-testid="builder"
-          aria-labelledby="advanced"
-          fields={fields}
-        />
-      </>,
+    const root = expectRootProps(
+      (props) => (
+        <>
+          <h2 id="advanced">Advanced search</h2>
+          <ConditionBuilder {...props} aria-labelledby="advanced" fields={fields} />
+        </>
+      ),
+      'ui-condition-builder',
+      'CONDITION-BUILDER',
+      ['group', 'empty'],
     );
-    const builder = screen.getByRole('group', { name: 'Advanced search' });
-    expect(builder).toHaveAttribute('id', 'query');
-    expect(builder).toHaveClass('ui-condition-builder', 'custom');
-    expect(builder).toHaveAttribute('data-testid', 'builder');
-    expect(builder).not.toHaveAttribute('aria-label');
-    expectHooksMatchSpec(document.body, 'CONDITION-BUILDER', {
-      slots: ['group', 'empty'],
-      callerAttributes: ['data-testid'],
-    });
+    expect(root).toBe(screen.getByRole('group', { name: 'Advanced search' }));
+    expect(root).not.toHaveAttribute('aria-label');
   });
 
   it('UIC-CONDITION-BUILDER-1.3 draws again only the rule being edited', async () => {

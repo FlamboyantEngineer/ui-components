@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -44,10 +44,6 @@ function Calendar({
 const button = (name: string) => screen.getByRole('button', { name });
 const eventButton = (title: string) =>
   screen.getByRole('button', { name: (name) => name.startsWith(`${title},`) });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const pointerAt = (x: number) => ({
   pointerId: 1,

@@ -2,8 +2,10 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import {
   CloseGlyph as ActionCloseGlyph,
@@ -23,6 +25,32 @@ import {
 import { ActionRow, type ActionRowAction } from './action-row.js';
 
 const noop = () => undefined;
+
+/** Gives every action 30 pixels and the actions together `room`. */
+const stubRoom = (room: number | (() => number)) =>
+  stubSizes({
+    '.ui-action-row__action': { width: 30, height: 30 },
+    '.ui-action-row__actions': { clientWidth: room },
+  });
+
+const addAction: ActionRowAction = {
+  id: 'add',
+  label: 'Add',
+  icon: ActionPlusGlyph,
+  onPress: noop,
+};
+const deleteAction: ActionRowAction = {
+  id: 'delete',
+  label: 'Delete',
+  icon: ActionDeleteGlyph,
+  onPress: noop,
+};
+const editAction: ActionRowAction = {
+  id: 'edit',
+  label: 'Edit',
+  icon: ActionEditGlyph,
+  onPress: noop,
+};
 
 function buttons(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLButtonElement>('.ui-action-row__action'));
@@ -200,17 +228,7 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 commits once per host render with inline actions under overflow="menu"', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
-    });
+    stubRoom(70);
     const onRender = vi.fn();
     // New action objects on every render, as a host that writes them inline passes.
     const row = () => (
@@ -225,78 +243,33 @@ describe('ActionRow', () => {
         />
       </Profiler>
     );
-    try {
-      const { rerender } = render(row());
-      onRender.mockClear();
-      for (let index = 0; index < 5; index += 1) rerender(row());
-      expect(onRender).toHaveBeenCalledTimes(5);
-    } finally {
-      vi.restoreAllMocks();
-    }
+
+    const { rerender } = render(row());
+    onRender.mockClear();
+    for (let index = 0; index < 5; index += 1) rerender(row());
+    expect(onRender).toHaveBeenCalledTimes(5);
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button when the focused action collapses into it', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
-    });
-    const actions: ActionRowAction[] = [
-      { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-      { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
-    ];
-    try {
-      const { rerender } = render(<ActionRow overflow="menu" actions={actions} />);
-      screen.getByRole('button', { name: 'Delete' }).focus();
-      // A third action leaves room for one action and the menu button.
-      rerender(
-        <ActionRow
-          overflow="menu"
-          actions={[
-            { id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: noop },
-            ...actions,
-          ]}
-        />,
-      );
-      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^\d+ more/ })).toHaveFocus();
-    } finally {
-      vi.restoreAllMocks();
-    }
+    stubRoom(70);
+    const actions = [addAction, deleteAction];
+
+    const { rerender } = render(<ActionRow overflow="menu" actions={actions} />);
+    screen.getByRole('button', { name: 'Delete' }).focus();
+    // A third action leaves room for one action and the menu button.
+    rerender(<ActionRow overflow="menu" actions={[editAction, ...actions]} />);
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^\d+ more/ })).toHaveFocus();
   });
 
   it('UIC-ACTION-ROW-1.7 moves focus to the overflow menu button inside a shadow root', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
-    });
-    const actions: ActionRowAction[] = [
-      { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-      { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
-    ];
-    try {
-      const { rerender } = render(tree(actions));
-      inShadow('page').getByRole('button', { name: 'Delete' }).focus();
-      rerender(
-        tree([{ id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: noop }, ...actions]),
-      );
-      expect(deepActive()).toBe(inShadow('page').getByRole('button', { name: /^\d+ more/ }));
-    } finally {
-      vi.restoreAllMocks();
-    }
+    stubRoom(70);
+    const actions = [addAction, deleteAction];
+
+    const { rerender } = render(tree(actions));
+    inShadow('page').getByRole('button', { name: 'Delete' }).focus();
+    rerender(tree([editAction, ...actions]));
+    expect(deepActive()).toBe(inShadow('page').getByRole('button', { name: /^\d+ more/ }));
   });
 
   it('UIC-ACTION-ROW-1.4 shows the tooltip on keyboard focus without changing the name', async () => {
@@ -397,17 +370,7 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-1.5 keeps an action that returns a promise pending in the row and in the overflow menu', async () => {
     const user = userEvent.setup();
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 40 : 0;
-    });
+    stubRoom(40);
     let settle: (() => void) | undefined;
     const onSave = vi.fn(
       () =>
@@ -420,47 +383,42 @@ describe('ActionRow', () => {
       { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: onRefresh },
       { id: 'save', label: 'Save', icon: ActionSaveGlyph, pendingLabel: 'Saving', onPress: onSave },
     ];
-    try {
-      const { rerender } = render(<ActionRow actions={actions} />);
-      const save = screen.getByRole('button', { name: /^Save/ });
-      await user.click(save);
-      await user.click(save);
-      save.focus();
-      await user.keyboard('{Enter}');
-      expect(onSave).toHaveBeenCalledTimes(1);
-      expect(save).toHaveAttribute('data-pending', 'true');
-      // A synchronous action runs on every press.
-      await user.click(screen.getByRole('button', { name: 'Refresh' }));
-      await user.click(screen.getByRole('button', { name: 'Refresh' }));
-      expect(onRefresh).toHaveBeenCalledTimes(2);
 
-      // The row narrows while the save is running: its overflow item stays pending.
-      rerender(<ActionRow overflow="menu" actions={actions} />);
-      const more = await screen.findByRole('button', { name: /^\d+ more/ });
-      await user.click(more);
-      const item = await screen.findByRole('menuitem', { name: /^Save/ });
-      expect(item).toHaveAttribute('aria-disabled', 'true');
-      await user.click(item);
-      await user.keyboard('{Enter}');
-      expect(onSave).toHaveBeenCalledTimes(1);
-      await user.keyboard('{Escape}');
+    const { rerender } = render(<ActionRow actions={actions} />);
+    const save = screen.getByRole('button', { name: /^Save/ });
+    await user.click(save);
+    await user.click(save);
+    save.focus();
+    await user.keyboard('{Enter}');
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(save).toHaveAttribute('data-pending', 'true');
+    // A synchronous action runs on every press.
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(onRefresh).toHaveBeenCalledTimes(2);
 
-      settle?.();
-      await user.click(more);
-      await waitFor(() =>
-        expect(screen.getByRole('menuitem', { name: /^Save/ })).not.toHaveAttribute(
-          'aria-disabled',
-        ),
-      );
-      await user.click(screen.getByRole('menuitem', { name: /^Save/ }));
-      expect(onSave).toHaveBeenCalledTimes(2);
-      // Pending again, the menu item refuses the next choice after a reopen.
-      await user.click(more);
-      await user.click(await screen.findByRole('menuitem', { name: /^Save/ }));
-      expect(onSave).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.restoreAllMocks();
-    }
+    // The row narrows while the save is running: its overflow item stays pending.
+    rerender(<ActionRow overflow="menu" actions={actions} />);
+    const more = await screen.findByRole('button', { name: /^\d+ more/ });
+    await user.click(more);
+    const item = await screen.findByRole('menuitem', { name: /^Save/ });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    await user.click(item);
+    await user.keyboard('{Enter}');
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await user.keyboard('{Escape}');
+
+    settle?.();
+    await user.click(more);
+    await waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: /^Save/ })).not.toHaveAttribute('aria-disabled'),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /^Save/ }));
+    expect(onSave).toHaveBeenCalledTimes(2);
+    // Pending again, the menu item refuses the next choice after a reopen.
+    await user.click(more);
+    await user.click(await screen.findByRole('menuitem', { name: /^Save/ }));
+    expect(onSave).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-ACTION-ROW-1.5 hands a rejected action to its onError and ends its pending state', async () => {
@@ -700,21 +658,18 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <ActionRow
-        actions={[{ id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop }]}
-        className="caller"
-        id="row"
-        data-testid="probe"
-        data-size="huge"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <ActionRow
+          {...props}
+          actions={[{ id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop }]}
+          data-size="huge"
+        />
+      ),
+      'ui-action-row',
+      'ACTION-ROW',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-action-row', 'caller');
-    expect(root).toHaveAttribute('id', 'row');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'ACTION-ROW');
   });
 
   it('UIC-ACTION-ROW-2.4 makes the actions one toolbar with arrow-key focus', async () => {
@@ -749,137 +704,101 @@ describe('ActionRow', () => {
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions that fit and lists the others in a menu', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
-    });
+    stubRoom(70);
     const onEdit = vi.fn();
     const onWrap = vi.fn();
     const onAction = vi.fn();
-    try {
-      const { container } = render(
-        <ActionRow
-          overflow="menu"
-          actions={[
-            { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-            { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
-            {
-              id: 'more',
-              label: 'More',
-              icon: ActionMoreGlyph,
-              onAction,
-              items: [{ id: 'rename', label: 'Rename' }],
-            },
-            { id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: onEdit },
-            {
-              id: 'delete',
-              label: 'Delete',
-              icon: ActionDeleteGlyph,
-              isDisabled: true,
-              onPress: noop,
-            },
-            {
-              id: 'wrap',
-              label: 'Wrap lines',
-              icon: ActionEditGlyph,
-              isSelected: true,
-              onPress: onWrap,
-            },
-          ]}
-        />,
-      );
-      const row = htmlElement(container.querySelector('.ui-action-row'));
-      expect(row).toHaveAttribute('data-overflow', 'menu');
-      // Two 30px actions fit in 70px; the rest go into the menu after them.
-      expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([
-        'Add',
-        'Refresh',
-      ]);
-      const more = screen.getByRole('button', { name: '4 more items' });
-      expect(more.closest('.ui-action-row__overflow')).not.toBeNull();
-      expectHooksMatchSpec(container, 'ACTION-ROW', { slots: ['actions', 'action', 'overflow'] });
 
-      await userEvent.click(more);
-      expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
-        'More',
-        'Edit',
-        'Delete',
-      ]);
-      expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      );
-      // A toggle action keeps its pressed state as a checked menu item.
-      expect(screen.getByRole('menuitemcheckbox', { name: 'Wrap lines' })).toBeChecked();
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
-      expect(onEdit).toHaveBeenCalledTimes(1);
-      await userEvent.click(more);
-      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Wrap lines' }));
-      expect(onWrap).toHaveBeenCalledTimes(1);
+    const { container } = render(
+      <ActionRow
+        overflow="menu"
+        actions={[
+          addAction,
+          { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
+          {
+            id: 'more',
+            label: 'More',
+            icon: ActionMoreGlyph,
+            onAction,
+            items: [{ id: 'rename', label: 'Rename' }],
+          },
+          { id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: onEdit },
+          {
+            id: 'delete',
+            label: 'Delete',
+            icon: ActionDeleteGlyph,
+            isDisabled: true,
+            onPress: noop,
+          },
+          {
+            id: 'wrap',
+            label: 'Wrap lines',
+            icon: ActionEditGlyph,
+            isSelected: true,
+            onPress: onWrap,
+          },
+        ]}
+      />,
+    );
+    const row = htmlElement(container.querySelector('.ui-action-row'));
+    expect(row).toHaveAttribute('data-overflow', 'menu');
+    // Two 30px actions fit in 70px; the rest go into the menu after them.
+    expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Add',
+      'Refresh',
+    ]);
+    const more = screen.getByRole('button', { name: '4 more items' });
+    expect(more.closest('.ui-action-row__overflow')).not.toBeNull();
+    expectHooksMatchSpec(container, 'ACTION-ROW', { slots: ['actions', 'action', 'overflow'] });
 
-      await userEvent.click(more);
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'More' }));
-      await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-      expect(onAction.mock.calls[0]?.[0]).toBe('rename');
-    } finally {
-      vi.restoreAllMocks();
-    }
+    await userEvent.click(more);
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'More',
+      'Edit',
+      'Delete',
+    ]);
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    // A toggle action keeps its pressed state as a checked menu item.
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Wrap lines' })).toBeChecked();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    await userEvent.click(more);
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Wrap lines' }));
+    expect(onWrap).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(more);
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'More' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    expect(onAction.mock.calls[0]?.[0]).toBe('rename');
   });
 
   it('UIC-ACTION-ROW-2.5 keeps the actions with a higher priority longest, in their order', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
-    });
-    try {
-      const { container } = render(
-        <ActionRow
-          overflow="menu"
-          actions={[
-            { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
-            { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
-            { id: 'edit', label: 'Edit', icon: ActionEditGlyph, priority: 1, onPress: noop },
-          ]}
-        />,
-      );
-      expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([
-        'Add',
-        'Edit',
-      ]);
-      expect(screen.getByRole('button', { name: '1 more item' })).toBeInTheDocument();
-    } finally {
-      vi.restoreAllMocks();
-    }
+    stubRoom(70);
+
+    const { container } = render(
+      <ActionRow
+        overflow="menu"
+        actions={[
+          addAction,
+          { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
+          { id: 'edit', label: 'Edit', icon: ActionEditGlyph, priority: 1, onPress: noop },
+        ]}
+      />,
+    );
+    expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Add',
+      'Edit',
+    ]);
+    expect(screen.getByRole('button', { name: '1 more item' })).toBeInTheDocument();
   });
 
   it('UIC-ACTION-ROW-2.5 binds each overflow submenu to its own action, whatever ids the menus share', async () => {
     const user = userEvent.setup();
     let rowWidth = 0;
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
-      return new DOMRect(0, 0, width, 30);
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.classList.contains('ui-action-row__actions') ? rowWidth : 0;
-    });
+    stubRoom(() => rowWidth);
     const onFirst = vi.fn();
     const onSecond = vi.fn();
     const onOwnItem = vi.fn();
@@ -907,36 +826,33 @@ describe('ActionRow', () => {
         ],
       },
     ];
-    try {
-      const { rerender } = render(<ActionRow overflow="menu" actions={actions} />);
-      await user.click(await screen.findByRole('button', { name: '2 more items' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Second' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Open second' }));
-      expect(onFirst).not.toHaveBeenCalled();
-      expect(onSecond.mock.calls).toEqual([['open']]);
-      expect(onOwnItem).toHaveBeenCalledTimes(1);
 
-      await user.click(screen.getByRole('button', { name: '2 more items' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'First' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Open first' }));
-      expect(onFirst.mock.calls).toEqual([['open']]);
+    const { rerender } = render(<ActionRow overflow="menu" actions={actions} />);
+    await user.click(await screen.findByRole('button', { name: '2 more items' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Second' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Open second' }));
+    expect(onFirst).not.toHaveBeenCalled();
+    expect(onSecond.mock.calls).toEqual([['open']]);
+    expect(onOwnItem).toHaveBeenCalledTimes(1);
 
-      await user.click(screen.getByRole('button', { name: '2 more items' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Second' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Nested' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Open deep' }));
-      expect(onSecond.mock.calls).toEqual([['open'], ['open']]);
-      expect(onFirst).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: '2 more items' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'First' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Open first' }));
+    expect(onFirst.mock.calls).toEqual([['open']]);
 
-      // The same actions, once the row is wide enough to show them, keep the same owners.
-      rowWidth = 100;
-      rerender(<ActionRow overflow="none" actions={actions} />);
-      await user.click(screen.getByRole('button', { name: 'Second' }));
-      await user.click(await screen.findByRole('menuitem', { name: 'Open second' }));
-      expect(onSecond.mock.calls).toEqual([['open'], ['open'], ['open']]);
-      expect(onFirst).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.restoreAllMocks();
-    }
+    await user.click(screen.getByRole('button', { name: '2 more items' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Second' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Nested' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Open deep' }));
+    expect(onSecond.mock.calls).toEqual([['open'], ['open']]);
+    expect(onFirst).toHaveBeenCalledTimes(1);
+
+    // The same actions, once the row is wide enough to show them, keep the same owners.
+    rowWidth = 100;
+    rerender(<ActionRow overflow="none" actions={actions} />);
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Open second' }));
+    expect(onSecond.mock.calls).toEqual([['open'], ['open'], ['open']]);
+    expect(onFirst).toHaveBeenCalledTimes(1);
   });
 });

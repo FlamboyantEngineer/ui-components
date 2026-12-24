@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createIdFactory } from './chat-controller-state.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('createIdFactory', () => {
   it('UIC-CHAT-12.1 numbers ids after a random UUID for the session', () => {

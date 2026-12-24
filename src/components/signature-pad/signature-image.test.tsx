@@ -3,18 +3,11 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { signatureImage } from '../../../test/signature-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
-import { type ImageSignature, SignaturePad } from './signature-pad.js';
+import { SignaturePad } from './signature-pad.js';
 import type { SignatureValue } from './signature-path.js';
-
-const image: ImageSignature = {
-  kind: 'image',
-  src: 'data:image/png;base64,iVBORw0KGgo=',
-  type: 'image/png',
-  width: 96,
-  height: 32,
-};
 
 /** Whether the stubbed image decoder loads the next image, and the size it reports. */
 let decodes = true;
@@ -49,7 +42,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', srcDescriptor);
-  vi.restoreAllMocks();
 });
 
 function png(name = 'signature.png', size = 64) {
@@ -165,7 +157,7 @@ describe('SignaturePad image mode', () => {
     const { container } = render(
       <SignaturePad
         label="Signature"
-        defaultValue={image}
+        defaultValue={signatureImage}
         maxImageSize={100}
         onChange={onChange}
       />,
@@ -187,7 +179,7 @@ describe('SignaturePad image mode', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(container.querySelector('.ui-signature-pad__image-preview')).toHaveAttribute(
       'src',
-      image.src,
+      signatureImage.src,
     );
   });
 
@@ -195,20 +187,31 @@ describe('SignaturePad image mode', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { container, rerender } = render(
-      <SignaturePad label="Signature" defaultValue={image} onCommit={onCommit} />,
+      <SignaturePad label="Signature" defaultValue={signatureImage} onCommit={onCommit} />,
     );
     expect(container.querySelector('.ui-field')).toHaveAttribute('data-mode', 'image');
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
     expect(container.querySelector('.ui-signature-pad__image-preview')).toBeNull();
     rerender(
-      <SignaturePad key="again" label="Signature" defaultValue={image} onCommit={onCommit} />,
+      <SignaturePad
+        key="again"
+        label="Signature"
+        defaultValue={signatureImage}
+        onCommit={onCommit}
+      />,
     );
     await user.click(screen.getByRole('radio', { name: 'Draw' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
     expect(container.querySelector('.ui-field')).toHaveAttribute('data-mode', 'draw');
     rerender(
-      <SignaturePad key="locked" label="Signature" value={image} isReadOnly onCommit={onCommit} />,
+      <SignaturePad
+        key="locked"
+        label="Signature"
+        value={signatureImage}
+        isReadOnly
+        onCommit={onCommit}
+      />,
     );
     for (const name of ['Upload image', 'Paste image', 'Clear']) {
       expect(screen.getByRole('button', { name })).toBeDisabled();
@@ -231,12 +234,12 @@ describe('SignaturePad image mode', () => {
           submitted.push(new FormData(event.currentTarget).get('signature'));
         }}
       >
-        <SignaturePad label="Signature" name="signature" isRequired defaultValue={image} />
+        <SignaturePad label="Signature" name="signature" isRequired defaultValue={signatureImage} />
         <button type="submit">Send</button>
       </Form>,
     );
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(submitted).toEqual([JSON.stringify(image)]);
+    expect(submitted).toEqual([JSON.stringify(signatureImage)]);
   });
 
   it('UIC-SIGNATURE-PAD-4.2 drops a paste whose clipboard read settles after the mode changed', async () => {
@@ -291,7 +294,7 @@ describe('SignaturePad image mode', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const reads = stubClipboard();
-    const stored = { ...image, src: 'data:image/png;base64,AAAA' };
+    const stored = { ...signatureImage, src: 'data:image/png;base64,AAAA' };
     const pad = () => (
       <SignaturePad label="Signature" modes={['image']} value={{ ...stored }} onChange={onChange} />
     );
@@ -321,7 +324,12 @@ describe('SignaturePad image mode', () => {
     reads[0]?.(png());
     await settle();
     rerender(
-      <SignaturePad label="Signature" modes={['image']} value={image} onCommit={onCommit} />,
+      <SignaturePad
+        label="Signature"
+        modes={['image']}
+        value={signatureImage}
+        onCommit={onCommit}
+      />,
     );
     decoding.resolve(undefined);
     await settle();
@@ -335,7 +343,7 @@ describe('SignaturePad image mode', () => {
       <SignaturePad
         label="Signature"
         modes={['image']}
-        value={image}
+        value={signatureImage}
         isDisabled
         onCommit={onCommit}
       />,

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Deferred, deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { LoadMore } from './load-more.js';
 import { isWithinReach } from './load-progress.js';
@@ -49,7 +50,6 @@ function setInView(isIntersecting: boolean) {
 afterEach(() => {
   FakeIntersectionObserver.instances = [];
   controlInView = false;
-  vi.unstubAllGlobals();
 });
 
 describe('LoadMore', () => {
@@ -149,13 +149,8 @@ describe('LoadMore', () => {
   });
 
   it('UIC-LOAD-MORE-1.4 stays pending while a returned request runs and reports failures', async () => {
-    let settle!: () => void;
-    const request = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const page = deferred();
+    const request = vi.fn(() => page.promise);
     const { rerender } = render(<LoadMore onLoadMore={request} pendingLabel="Fetching" />);
     const button = screen.getByRole('button');
     await userEvent.click(button);
@@ -163,7 +158,7 @@ describe('LoadMore', () => {
     expect(screen.getByRole('progressbar', { name: 'Fetching' })).toBeInTheDocument();
     await userEvent.click(button);
     expect(request).toHaveBeenCalledTimes(1);
-    settle();
+    page.resolve();
     await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
 
     const failure = new Error('offline');
@@ -185,17 +180,14 @@ describe('LoadMore', () => {
   });
 
   it('UIC-LOAD-MORE-1.6 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLButtonElement | null };
-    const { container } = render(
-      <LoadMore className="caller" id="more" ref={ref} data-probe="more" data-size="caller" />,
+    const root = expectRootProps(
+      (props) => <LoadMore {...props} data-size="caller" />,
+      'ui-load-more',
+      'LOAD-MORE',
     );
-    const button = screen.getByRole('button', { name: 'Load more' });
-    expect(button).toHaveAttribute('data-probe', 'more');
-    expect(button).toHaveClass('ui-button', 'ui-load-more', 'caller');
-    expect(button).toHaveAttribute('id', 'more');
-    expect(button).toHaveAttribute('data-size', 'sm');
-    expect(ref.current).toBe(button);
-    expectHooksMatchSpec(container, 'LOAD-MORE', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Load more' }));
+    expect(root).toHaveClass('ui-button');
+    expect(root).toHaveAttribute('data-size', 'sm');
   });
 
   it('UIC-LOAD-MORE-1.7 loads each time it comes into view, one request at a time', async () => {

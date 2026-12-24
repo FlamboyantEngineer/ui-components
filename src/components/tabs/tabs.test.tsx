@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -39,17 +40,6 @@ function Fruit(props: Omit<TabsProps, 'children'> & { listLabel?: string }) {
 function selected() {
   return screen.getAllByRole('tab').find((tab) => tab.getAttribute('aria-selected') === 'true');
 }
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations before moving the indicator.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 function Forced() {
   const [key, setKey] = useState<Key>('apple');
@@ -380,42 +370,40 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-1.5 appends caller classes and forwards ids, refs, data attributes and events', async () => {
-    const rootRef = { current: null as HTMLDivElement | null };
     const tabRef = { current: null as HTMLDivElement | null };
     const onContextMenu = vi.fn((event: React.MouseEvent) => event.preventDefault());
-    const { container } = render(
-      <Tabs className="caller-root" id="fruit" ref={rootRef} data-size="x">
-        <TabsList aria-label="Fruit" className="caller-list">
-          <TabsTrigger
-            id="apple"
-            className="caller-tab"
-            ref={tabRef}
-            data-section="a"
-            onContextMenu={onContextMenu}
-          >
-            Apple
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent id="apple" className="caller-panel">
-          Apples
-        </TabsContent>
-      </Tabs>,
+    const root = expectRootProps(
+      (props) => (
+        <Tabs {...props} data-size="x">
+          <TabsList aria-label="Fruit" className="caller-list">
+            <TabsTrigger
+              id="apple"
+              className="caller-tab"
+              ref={tabRef}
+              data-caller="a"
+              onContextMenu={onContextMenu}
+            >
+              Apple
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent id="apple" className="caller-panel">
+            Apples
+          </TabsContent>
+        </Tabs>
+      ),
+      'ui-tabs',
+      'TABS',
     );
     const list = screen.getByRole('tablist', { name: 'Fruit' });
-    const root = list.closest('.ui-tabs');
-    expect(root).toHaveClass('ui-tabs', 'caller-root');
-    expect(root).toHaveAttribute('id', 'fruit');
     expect(root).toHaveAttribute('data-size', 'md');
-    expect(rootRef.current).toBe(root);
     expect(list).toHaveClass('ui-tabs__list', 'caller-list');
     const tab = screen.getByRole('tab');
     expect(tab).toHaveClass('ui-tabs__tab', 'caller-tab');
-    expect(tab).toHaveAttribute('data-section', 'a');
+    expect(tab).toHaveAttribute('data-caller', 'a');
     expect(tabRef.current).toBe(tab);
     expect(screen.getByRole('tabpanel')).toHaveClass('ui-tabs__panel', 'caller-panel');
     await userEvent.pointer({ keys: '[MouseRight]', target: tab });
     expect(onContextMenu).toHaveBeenCalledTimes(1);
-    expectHooksMatchSpec(container, 'TABS', { callerAttributes: ['data-section'] });
   });
 
   it('UIC-TABS-2.1 roves focus with wrapping arrows, Home and End, selecting automatically', async () => {
@@ -525,16 +513,7 @@ describe('Tabs', () => {
 
   it('UIC-TABS-2.4 marks an overflowing list and scrolls the selected tab toward its middle', async () => {
     const scrollTo = vi.fn();
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 500 : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
-    });
+    stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -584,17 +563,11 @@ describe('Tabs', () => {
 
   it('UIC-TABS-2.4 follows tab content that changes outside a render and fonts that load', async () => {
     let textWidth = 10;
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist'
-        ? (this.textContent ?? '').length * textWidth
-        : 0;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.getAttribute('role') === 'tablist' ? 200 : 0;
+    stubSizes({
+      '[role="tablist"]': {
+        scrollWidth: (list) => list.textContent.length * textWidth,
+        clientWidth: 200,
+      },
     });
     const loadFonts = stubFonts();
     try {
@@ -613,7 +586,6 @@ describe('Tabs', () => {
       });
       await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
     } finally {
-      vi.restoreAllMocks();
       delete (document as { fonts?: unknown }).fonts;
     }
   });
@@ -720,20 +692,12 @@ describe('Tabs hydration', () => {
           <Fruit defaultSelectedKey="banana" />
         </UiProvider>
       );
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(page);
       const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, strict ? <StrictMode>{page}</StrictMode> : page);
-      });
+      await hydrateServerHtml(page, { client: strict ? <StrictMode>{page}</StrictMode> : page });
       expect(document.body).toHaveFocus();
       expect(focus).not.toHaveBeenCalled();
       expect(screen.getByRole('tab', { name: 'Banana' })).toHaveAttribute('aria-selected', 'true');
       focus.mockRestore();
-      act(() => app?.unmount());
-      host.remove();
     },
   );
 });
@@ -741,23 +705,16 @@ describe('Tabs hydration', () => {
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(element(createMemoryStorage()));
-    expect(host).toHaveTextContent('Bananas are soft.');
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element(client), {
-        onRecoverableError: (error) => recoverable.push(error),
-      });
+    const { onRecoverableError } = await hydrateServerHtml(element(createMemoryStorage()), {
+      client: element(client),
+      onServer: (host) => {
+        expect(host).toHaveTextContent('Bananas are soft.');
+      },
     });
-    expect(recoverable).toEqual([]);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(selected()).toHaveTextContent('Cherry');
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Cherries are small.');
     expect(client.getItem('fruit-tab')).toBe('"cherry"');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-TABS-3.7 keeps the hydrated tabs when the store holds nothing else to restore', async () => {
@@ -772,20 +729,19 @@ describe('Tabs remembered selection', () => {
           <Fruit persistKey="fruit" defaultSelectedKey="banana" {...selection} />
         </UiProvider>
       );
-      const host = document.createElement('div');
-      document.body.append(host);
-      host.innerHTML = renderToString(page(createMemoryStorage()));
-      const list = host.querySelector('[role="tablist"]');
-      const panel = host.querySelector('[role="tabpanel"]');
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, page(stored));
+      let list: Element | null = null;
+      let panel: Element | null = null;
+      const { host, unmount } = await hydrateServerHtml(page(createMemoryStorage()), {
+        client: page(stored),
+        onServer: (host) => {
+          list = host.querySelector('[role="tablist"]');
+          panel = host.querySelector('[role="tabpanel"]');
+        },
       });
       expect(host.querySelector('[role="tablist"]')).toBe(list);
       expect(host.querySelector('[role="tabpanel"]')).toBe(panel);
       expect(panel).toHaveTextContent('Bananas are soft.');
-      act(() => app?.unmount());
-      host.remove();
+      unmount();
     }
   });
 

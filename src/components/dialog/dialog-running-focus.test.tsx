@@ -1,15 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { Dialog } from './dialog.js';
 
 it('UIC-DIALOG-5.2 UIC-DIALOG-6.1 keeps the focus on a secondary action the running primary disables', async () => {
   const user = userEvent.setup();
-  let finish!: () => void;
-  const request = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
-  const save = vi.fn(() => request);
+  const request = deferred();
+  const save = vi.fn(() => request.promise);
   const discard = vi.fn();
   const close = vi.fn();
   render(
@@ -30,8 +28,8 @@ it('UIC-DIALOG-5.2 UIC-DIALOG-6.1 keeps the focus on a secondary action the runn
   expect(save).toHaveBeenCalledOnce();
   expect(discard).not.toHaveBeenCalled();
   await act(async () => {
-    finish();
-    await request;
+    request.resolve();
+    await request.promise;
   });
   expect(secondary).toHaveFocus();
   expect(secondary).not.toHaveAttribute('aria-disabled');

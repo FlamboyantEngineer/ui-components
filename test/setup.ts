@@ -5,15 +5,32 @@ import './render-counts.js';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-// jsdom has no Web Animations; React Aria's selection indicators read running animations. Test
-// files that run in Node have no `Element` at all.
-if (typeof Element !== 'undefined' && typeof Element.prototype.getAnimations !== 'function') {
-  Element.prototype.getAnimations = () => [];
+/** What jsdom lacks: Web Animations, which React Aria's selection indicators read, and scrolling. */
+const missingElementMethods = {
+  getAnimations: () => [],
+  scrollIntoView: () => {},
+  scrollTo(this: Element, x?: ScrollToOptions | number, y?: number) {
+    const { left, top } = typeof x === 'object' ? x : { left: x, top: y };
+    if (left !== undefined) this.scrollLeft = left;
+    if (top !== undefined) this.scrollTop = top;
+  },
+};
+// Test files that run in Node have no `Element` at all.
+if (typeof Element !== 'undefined') {
+  for (const [name, value] of Object.entries(missingElementMethods)) {
+    if (name in Element.prototype) continue;
+    Object.defineProperty(Element.prototype, name, { configurable: true, writable: true, value });
+  }
 }
 
-// Vitest runs without globals, so Testing Library cannot register its own cleanup.
+// Vitest runs without globals, so Testing Library cannot register its own cleanup. Real timers come
+// back first, so nothing unmounts on a frozen clock. vitest.config.ts restores mocks and stubs, but
+// only before the next test of a file: the environment, which every file of a worker shares, comes
+// back here, or the last test's stub would reach the files after it.
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
+  vi.unstubAllEnvs();
 });
 
 // Testing Library settles each call on a zero timeout and, when it finds fake timers, advances that

@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { openCalendar } from '../../../test/calendar-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ja } from '../../core/locales/index.js';
@@ -13,13 +14,6 @@ function renderField(props: Partial<DateTimeFieldProps<'date' | 'date-range'>>, 
       <DateTimeField<'date' | 'date-range'> label="Due" {...props} />
     </UiProvider>,
   );
-}
-
-async function openCalendar(user: ReturnType<typeof userEvent.setup>) {
-  const [button] = document.getElementsByClassName('ui-date-time-field__button');
-  if (!button) throw new Error('no calendar button');
-  await user.click(button);
-  return screen.getByRole('dialog');
 }
 
 const weekdays = (dialog: HTMLElement) =>

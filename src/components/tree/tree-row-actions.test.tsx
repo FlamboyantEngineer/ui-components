@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { Tree } from './tree.js';
 
 const fruit = { id: 1, name: 'Fruit', children: [{ id: 2, name: 'Apple' }] };
@@ -57,8 +57,6 @@ it('UIC-TREE-3.8 keeps a second click on a nested control out of the row action'
   await user.dblClick(inside.getByRole('textbox'));
   expect(onAction).not.toHaveBeenCalled();
 });
-
-afterEach(() => vi.useRealTimers());
 
 it('UIC-TREE-3.8 keeps native button and link presses out of primary activation', async () => {
   const user = userEvent.setup();

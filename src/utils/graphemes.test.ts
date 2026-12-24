@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { firstGrapheme, graphemes } from './graphemes.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('user-perceived characters', () => {
   it('UIC-AVATAR-1.2 keeps an accent and an emoji sequence whole', () => {

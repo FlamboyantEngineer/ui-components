@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { stubElementSize } from '../../test/element-size.js';
+import { stubElementSize, stubSizes } from '../../test/element-size.js';
 import { Combobox } from '../components/combobox/combobox.js';
 import { DateTimeField } from '../components/date-time-field/date-time-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
@@ -79,8 +79,7 @@ describe('testing pickers', () => {
     );
     // jsdom lays nothing out: a list of 160 pixels with rows of 32, which holds a few options.
     stubElementSize(200, 160);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
-    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    stubSizes({ '*': { scrollHeight: 32, scrollWidth: 200 } });
     const input = screen.getByRole('combobox', { name: 'Choice' });
     await expect(
       chooseOption(user, getHookElement(container, 'combobox'), 'Option 120'),

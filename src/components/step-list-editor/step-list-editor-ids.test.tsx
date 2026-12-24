@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { runStepAction } from '../../../test/step-list-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { isStepDirty, readStepValue } from './step-list.js';
 import { StepListEditor, type StepListEditorStep } from './step-list-editor.js';
@@ -12,11 +13,6 @@ const field = (number: number) =>
   });
 const stepItem = (number: number) =>
   requireDefined(screen.getByRole('group', { name: `Step ${number}` }).closest('li'));
-
-async function runAction(user: ReturnType<typeof userEvent.setup>, number: number, name: string) {
-  await user.click(screen.getByRole('button', { name: `Actions for step ${number}` }));
-  await user.click(await screen.findByRole('menuitem', { name }));
-}
 
 // Menus open and close through React Aria overlays, which is slow under a loaded runner.
 describe.each(['constructor', '__proto__', 'toString'])(
@@ -49,13 +45,13 @@ describe.each(['constructor', '__proto__', 'toString'])(
       expect(stepItem(1)).not.toHaveAttribute('data-dirty');
       await user.click(screen.getByRole('button', { name: 'Add step' }));
       expect(field(2)).toHaveValue('');
-      await runAction(user, 1, 'Insert step below');
+      await runStepAction(user, 1, 'Insert step below');
       expect(field(2)).toHaveValue('');
       await user.type(field(1), 'Go');
       expect(onValue.mock.lastCall?.[0][0]?.values).toEqual(own('Go'));
       expect(Object.hasOwn(requireDefined(onValue.mock.lastCall?.[0][0]).values, id)).toBe(true);
       expect(stepItem(1)).toHaveAttribute('data-dirty', 'true');
-      await runAction(user, 1, 'Duplicate');
+      await runStepAction(user, 1, 'Duplicate');
       expect(field(2)).toHaveValue('Go');
     });
 

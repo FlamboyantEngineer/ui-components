@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fireEvent, render, type RenderResult, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createDeferredCompletions,
   expectReplacedSourceDropsCompletions,
@@ -31,8 +31,6 @@ function stubCoarsePointer() {
     removeEventListener: () => undefined,
   }));
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 const people: Completion[] = [
   { label: 'Maria Santos', insertText: '@Maria ' },

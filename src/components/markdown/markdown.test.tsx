@@ -6,6 +6,7 @@ import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -274,14 +275,12 @@ describe('Markdown', () => {
   });
 
   it('UIC-MARKDOWN-2.10 carries its hooks, the caller class, id and data attributes', () => {
-    const { container } = render(
-      <Markdown source="Text" className="caller" id="notes" data-probe="notes" />,
+    const root = expectRootProps(
+      (props) => <Markdown {...props} source="Text" />,
+      'ui-markdown',
+      'MARKDOWN',
     );
-    const root = screen.getByText('Text').closest('.caller');
-    expect(root).toHaveClass('ui-markdown', 'caller');
-    expect(root).toHaveAttribute('id', 'notes');
-    expect(root).toHaveAttribute('data-probe', 'notes');
-    expectHooksMatchSpec(container, 'MARKDOWN', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByText('Text').closest('.caller'));
   });
 
   it('UIC-MARKDOWN-2.10 keeps its own streaming state over a caller data-streaming', () => {

@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { CharacterGrid, type CharacterGridCategory } from './character-grid.js';
@@ -501,8 +501,7 @@ describe('CharacterGrid', () => {
       rerender(<CharacterGrid categories={categories} onSelect={latest} className="again" />),
     );
     expect(hostRender.drawn.CharacterGrid).toBe(1);
-    expect(hostRender.drawn.CharacterSections).toBeUndefined();
-    expect(hostRender.drawn.GridListItem).toBeUndefined();
+    expectNotDrawn(hostRender, 'CharacterSections', 'GridListItem');
     await user.click(cell('Euro sign'));
     expect(first).not.toHaveBeenCalled();
     expect(latest).toHaveBeenCalledWith({ char: '€', name: 'Euro sign' });

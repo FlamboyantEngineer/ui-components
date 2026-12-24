@@ -4,6 +4,7 @@ import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { AssetPicker, type AssetPickerItem } from './asset-picker.js';
 
@@ -180,13 +181,8 @@ describe('AssetPicker', () => {
 
   it('UIC-ASSET-PICKER-1.4 searches again for a new search key', async () => {
     const user = userEvent.setup();
-    let resolveFirst!: (items: AssetPickerItem[]) => void;
-    const first = vi.fn(
-      () =>
-        new Promise<AssetPickerItem[]>((resolve) => {
-          resolveFirst = resolve;
-        }),
-    );
+    const firstItems = deferred<AssetPickerItem[]>();
+    const first = vi.fn(() => firstItems.promise);
     const onSelect = vi.fn();
     const { rerender } = render(
       <AssetPicker
@@ -208,7 +204,7 @@ describe('AssetPicker', () => {
         searchDelay={0}
       />,
     );
-    resolveFirst([]);
+    firstItems.resolve([]);
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
     expect(second).toHaveBeenCalledWith('', expect.any(AbortSignal));
     await user.type(screen.getByRole('searchbox', { name: 'Search images' }), 'rol');
@@ -227,14 +223,7 @@ describe('AssetPicker', () => {
   });
 
   it('UIC-ASSET-PICKER-1.1 says a failed next page and asks for it again on Retry', async () => {
-    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      function createObserver(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        observers.push(callback);
-        return { observe() {}, disconnect() {} };
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     let isOffline = true;
     const loadItems = vi.fn(async (_query: string, _signal: AbortSignal, cursor?: string) => {
@@ -244,7 +233,7 @@ describe('AssetPicker', () => {
     });
     const { container } = renderPicker({ loadItems });
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
     expect(within(grid()).getByRole('row', { name: 'Loaf' })).toBeVisible();
     expectHooksMatchSpec(container, 'ASSET-PICKER', {
@@ -255,7 +244,6 @@ describe('AssetPicker', () => {
     expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
     expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'next');
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-ASSET-PICKER-1.4 searches once with an inline loader that updates state above the picker', async () => {

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { Button } from '../button/button.js';
 import { parseEmojiData } from './emoji-catalog.js';
@@ -8,12 +8,6 @@ import { EmojiPickerTrigger } from './emoji-picker.js';
 
 const fixture = parseEmojiData(['smileys', '😀||grinning face|grinning|happy,smile'].join('\n'));
 const loadEmoji = () => Promise.resolve(fixture);
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function Trigger({ isDisabled, onSelect }: { isDisabled: boolean; onSelect: () => void }) {
   return (

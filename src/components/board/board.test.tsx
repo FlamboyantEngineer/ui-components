@@ -8,11 +8,13 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, Profiler, type ReactNode, useState } from 'react';
+import { Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { createDataTransfer } from '../../../test/data-transfer.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { SortNoneGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -178,9 +180,7 @@ describe('Board', () => {
   });
 
   it('UIC-BOARD-1.8 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<TaskBoard ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-board'));
+    expectRootProps((props) => <TaskBoard {...props} />, 'ui-board', 'BOARD');
   });
 
   it('UIC-BOARD-1.1 UIC-BOARD-1.8 UIC-BOARD-4.1 renders columns, cells and cards', async () => {
@@ -546,19 +546,16 @@ describe('Board', () => {
   it('UIC-BOARD-2.3 leaves focus where the reader moves it during a pending move repair', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     const user = userEvent.setup();
-    try {
-      render(<MovingBoard />);
-      act(() => screen.getByRole('row', { name: 'Make soup' }).focus());
-      await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
-      const other = screen.getByRole('row', { name: 'Bake bread' });
-      await user.click(other);
-      act(() => {
-        vi.advanceTimersByTime(16 * 5);
-      });
-      expect(other).toHaveFocus();
-    } finally {
-      vi.useRealTimers();
-    }
+
+    render(<MovingBoard />);
+    act(() => screen.getByRole('row', { name: 'Make soup' }).focus());
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    const other = screen.getByRole('row', { name: 'Bake bread' });
+    await user.click(other);
+    act(() => {
+      vi.advanceTimersByTime(16 * 5);
+    });
+    expect(other).toHaveFocus();
   });
 
   it('UIC-BOARD-3.1 UIC-DRAG-INTERACTIONS-2.3 offers column handles only while the board takes column moves', () => {
@@ -706,13 +703,7 @@ describe('Board', () => {
     expect(header).not.toHaveAttribute('data-dragging');
     await user.pointer({ keys: '[/MouseLeft]' });
     await user.pointer({ keys: '[MouseLeft>]', target: screen.getByText('To do') });
-    const dataTransfer = {
-      clearData: () => {},
-      setData: () => {},
-      setDragImage: () => {},
-      items: { add: () => {} },
-    };
-    const allowed = createEvent.dragStart(header, { dataTransfer });
+    const allowed = createEvent.dragStart(header, { dataTransfer: createDataTransfer() });
     fireEvent(header, allowed);
     expect(allowed.defaultPrevented).toBe(false);
     await user.pointer({ keys: '[/MouseLeft]' });

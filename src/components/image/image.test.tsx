@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { Image } from './image.js';
 
 const root = (container: HTMLElement) => container.querySelector<HTMLElement>('.ui-image');
@@ -107,25 +107,12 @@ describe('Image', () => {
   });
 
   it('UIC-IMAGE-1.6 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(
-      <Image
-        ref={ref}
-        id="hero"
-        className="caller"
-        data-probe="image"
-        data-status="caller"
-        src="/photo.jpg"
-        alt="Photo"
-      />,
+    const root = expectRootProps(
+      (props) => <Image {...props} data-status="caller" src="/photo.jpg" alt="Photo" />,
+      'ui-image',
+      'IMAGE',
     );
-    const element = root(container);
-    expect(element).toHaveClass('ui-image', 'caller');
-    expect(element).toHaveAttribute('id', 'hero');
-    expect(element).toHaveAttribute('data-probe', 'image');
-    expect(element).toHaveAttribute('data-status', 'loading');
-    expect(ref.current).toBe(element);
-    expectHooksMatchSpec(container, 'IMAGE', { callerAttributes: ['data-probe'] });
+    expect(root).toHaveAttribute('data-status', 'loading');
   });
 
   it('UIC-IMAGE-2.1 counts an image the browser already loaded or failed', () => {
@@ -150,21 +137,11 @@ describe('Image', () => {
 
   it('UIC-IMAGE-2.1 settles an image that loaded before hydration', async () => {
     const element = <Image src="/server.jpg" alt="Server" width={10} height={10} />;
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(element);
-    document.body.append(host);
     const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
     const width = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(10);
-    const errors = vi.fn();
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, element, { onRecoverableError: errors });
-      await Promise.resolve();
-    });
-    expect(errors).not.toHaveBeenCalled();
+    const { host, onRecoverableError } = await hydrateServerHtml(element);
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelector('.ui-image')).toHaveAttribute('data-status', 'loaded');
-    act(() => app?.unmount());
-    host.remove();
     complete.mockRestore();
     width.mockRestore();
   });

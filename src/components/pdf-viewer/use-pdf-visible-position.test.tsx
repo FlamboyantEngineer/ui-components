@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageSize, pointsToPixels, renderReady } from '../../../test/pdf-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
@@ -44,10 +44,6 @@ describe('PdfViewer visible position', () => {
   beforeEach(() => {
     stubPageBoxes();
     flushFrames = stubFrames();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('UIC-PDF-VIEWER-11.4 reports the page and offset at the top edge as the reader scrolls', async () => {

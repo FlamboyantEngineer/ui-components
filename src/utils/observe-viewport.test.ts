@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { observeViewport } from './observe-viewport.js';
 import { requireDefined } from './require-defined.js';
 
@@ -70,8 +70,6 @@ beforeEach(() => {
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
 });
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('observeViewport', () => {
   it('UIC-SCROLL-REGION-2.7 retains unchanged observations through content mutations', () => {

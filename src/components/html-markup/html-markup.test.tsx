@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
-import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -120,14 +120,12 @@ describe('HtmlMarkup', () => {
   });
 
   it('UIC-HTML-MARKUP-2.6 carries its hook, the caller class, id and data attributes', () => {
-    const { container } = render(
-      <HtmlMarkup markup="<p>Text</p>" className="caller" id="body" data-probe="markup" />,
+    const root = expectRootProps(
+      (props) => <HtmlMarkup {...props} markup="<p>Text</p>" />,
+      'ui-html-markup',
+      'HTML-MARKUP',
     );
-    const root = screen.getByText('Text').parentElement;
-    expect(root).toHaveClass('ui-html-markup', 'caller');
-    expect(root).toHaveAttribute('id', 'body');
-    expect(root).toHaveAttribute('data-probe', 'markup');
-    expectHooksMatchSpec(container, 'HTML-MARKUP', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByText('Text').parentElement);
   });
 
   it('UIC-HTML-MARKUP-2.8 draws a task item the rich text editor wrote as a read-only checkbox', () => {

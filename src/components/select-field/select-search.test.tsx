@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { EditGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { Form } from '../form/form.js';
@@ -229,21 +231,12 @@ describe('SelectField search', () => {
   });
 
   it('UIC-SELECT-FIELD-5.4 loads the next page when the end of the list scrolls into view', async () => {
-    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      function createObserver(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        observers.push(callback);
-        return { observe() {}, disconnect() {} };
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
-    let releasePage!: () => void;
+    const page = deferred();
     const loadItems = vi.fn<SelectFieldLoader>(async (query, _signal, cursor) => {
       if (cursor === undefined) return { items: catalogue.slice(0, 2), cursor: 'page-2' };
-      await new Promise<void>((resolve) => {
-        releasePage = resolve;
-      });
+      await page.promise;
       return { items: catalogue.slice(2) };
     });
     render(
@@ -258,19 +251,17 @@ describe('SelectField search', () => {
     await user.click(trigger());
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2']));
     expect(loadItems).toHaveBeenCalledWith('', expect.any(AbortSignal));
-    const observe = observers.at(-1);
-    act(() => observe?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() =>
       expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'page-2'),
     );
     const more = await screen.findByText('Loading');
     expect(more).toHaveClass('ui-select-field__load-more');
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['load-more'] });
-    act(() => releasePage());
+    act(() => page.resolve());
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2', 'b1']));
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(loadItems).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 });

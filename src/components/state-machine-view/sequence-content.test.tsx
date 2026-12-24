@@ -1,9 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import {
   StateMachineGraph,
   StateMachineSequence,
@@ -163,16 +162,14 @@ describe('StateMachineSequence sequence tooltips', () => {
     const machine = (
       <Sequence states={states} getStateTooltip={(state) => `About ${state.label}`} />
     );
-    const host = document.createElement('div');
-    host.innerHTML = renderToString(machine);
-    document.body.append(host);
-    const before = within(host)
-      .getByRole('button', { name: 'Draft' })
-      .getAttribute('aria-describedby');
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      root = hydrateRoot(host, machine);
+    let before: string | null = null;
+    const { host } = await hydrateServerHtml(machine, {
+      onServer: (host) => {
+        before = within(host)
+          .getByRole('button', { name: 'Draft' })
+          .getAttribute('aria-describedby');
+      },
     });
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
@@ -180,8 +177,6 @@ describe('StateMachineSequence sequence tooltips', () => {
       'aria-describedby',
       before,
     );
-    await act(async () => root?.unmount());
-    host.remove();
   });
 });
 

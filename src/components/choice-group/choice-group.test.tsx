@@ -2,9 +2,10 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type JSX, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -15,10 +16,6 @@ import {
   type ChoiceGroupProps,
   type ChoiceRenderState,
 } from './choice-group.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 function radio(name: string) {
   return screen.getByRole<HTMLInputElement>('radio', { name });
@@ -54,7 +51,7 @@ describe('ChoiceGroup', () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
     const { container } = render(<Sizes onChange={onChange} onCommit={onCommit} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-choice-group');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-choice-group');
     const group = screen.getByRole('radiogroup', { name: 'Size' });
     expect(group).toHaveClass('ui-choice-group__box');
     expect(within(group).getAllByRole('radio')).toHaveLength(4);
@@ -165,10 +162,10 @@ describe('ChoiceGroup', () => {
     const group = screen.getByRole('radiogroup');
     expect(group).toHaveAttribute('data-orientation', 'vertical');
     expect(group).toHaveAttribute('aria-orientation', 'vertical');
-    expect(root(container)).toHaveAttribute('data-size', 'md');
+    expect(fieldOf(container)).toHaveAttribute('data-size', 'md');
     rerender(<Sizes orientation="horizontal" size="sm" />);
     expect(group).toHaveAttribute('data-orientation', 'horizontal');
-    expect(root(container)).toHaveAttribute('data-size', 'sm');
+    expect(fieldOf(container)).toHaveAttribute('data-size', 'sm');
     await user.tab();
     await user.keyboard('{ArrowRight}');
     expect(radio('Medium')).toBeChecked();
@@ -198,12 +195,8 @@ describe('ChoiceGroup', () => {
   });
 
   it('UIC-CHOICE-GROUP-1.6 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(<Sizes id="size" className="wide" data-test="group" />);
-    expect(root(container)).toHaveClass('ui-choice-group', 'wide');
-    expect(root(container)).toHaveAttribute('id', 'size');
-    expect(root(container)).toHaveAttribute('data-test', 'group');
-    expect(screen.getByRole('radiogroup')).toHaveAttribute('id', 'size-control');
-    expectHooksMatchSpec(container, 'CHOICE-GROUP', { callerAttributes: ['data-test'] });
+    expectRootProps((props) => <Sizes {...props} />, 'ui-choice-group', 'CHOICE-GROUP');
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-CHOICE-GROUP-2.1 names, describes and reports a required group left empty', async () => {
@@ -221,7 +214,7 @@ describe('ChoiceGroup', () => {
     expect(button).toHaveAttribute('data-focus-visible', 'true');
     await user.keyboard(' ');
     expect(button).toHaveAttribute('data-selected', 'true');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     expect(group).not.toHaveAttribute('aria-invalid');
     expectHooksMatchSpec(container, 'CHOICE-GROUP');
   });
@@ -282,7 +275,7 @@ describe('ChoiceGroup', () => {
     rerender(<Sizes defaultValue="small" isDisabled />);
     expect(radio('Small')).toBeDisabled();
     expect(group).toHaveAttribute('data-disabled', 'true');
-    expect(root(container)).toHaveAttribute('data-disabled', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-disabled', 'true');
     rerender(
       <Fieldset legend="Order" isDisabled>
         <Sizes defaultValue="small" />
@@ -299,7 +292,7 @@ describe('ChoiceGroup', () => {
       </FieldMenus>,
     );
     await user.click(screen.getByText('Large'));
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Size' }));
     expect(radio('Small')).toBeChecked();
     expect(radio('Small')).toHaveFocus();
@@ -372,13 +365,13 @@ describe('ChoiceGroup', () => {
       ),
     );
     expect(radio('None')).toBeChecked();
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
-    expect(root(container)).toHaveAttribute('data-filled', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-filled', 'true');
     await user.click(screen.getByRole('button', { name: 'Order' }));
     expect(submitted).toEqual(['']);
     rerender(order(<Choice value="small">Small</Choice>));
-    await waitFor(() => expect(root(container)).toHaveAttribute('data-validation', 'invalid'));
-    expect(root(container)).not.toHaveAttribute('data-filled');
+    await waitFor(() => expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid'));
+    expect(fieldOf(container)).not.toHaveAttribute('data-filled');
     await user.click(screen.getByRole('button', { name: 'Order' }));
     expect(submitted).toEqual(['']);
   });
@@ -404,7 +397,7 @@ describe('ChoiceGroup', () => {
       </Form>,
     );
     expect(radio('Large')).toBeChecked();
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     await user.click(screen.getByRole('button', { name: 'Order' }));
     expect(submitted).toEqual(['large']);
     await user.click(screen.getByText('Small'));

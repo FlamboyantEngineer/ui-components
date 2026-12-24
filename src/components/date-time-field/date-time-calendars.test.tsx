@@ -2,7 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
-import { DateTimeField } from './date-time-field.js';
+import {
+  DateTimeField,
+  type DateTimeFieldMode,
+  type DateTimeFieldProps,
+} from './date-time-field.js';
 
 /** Every text the host was handed holds a four-digit year from 0001 to 9999. */
 function expectFourDigitYears(calls: readonly unknown[][]) {
@@ -19,21 +23,20 @@ function segment(name: RegExp, index = 0) {
   return found;
 }
 
+/** Draws a field in the Thai locale, whose years are Buddhist: 2570 is 2027. */
+function renderBuddhist<M extends DateTimeFieldMode = 'date'>(
+  props: Omit<DateTimeFieldProps<M>, 'label' | 'onChange' | 'onCommit'>,
+) {
+  const onChange = vi.fn();
+  const onCommit = vi.fn();
+  const field = <DateTimeField label="Due" {...props} onChange={onChange} onCommit={onCommit} />;
+  render(<UiProvider locale="th-TH">{field}</UiProvider>);
+  return { user: userEvent.setup(), onChange, onCommit };
+}
+
 describe('DateTimeField in calendars whose early years fall before 1 AD', () => {
   it('UIC-DATE-TIME-FIELD-1.3 keeps the day and month while a Buddhist year is typed', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const onCommit = vi.fn();
-    render(
-      <UiProvider locale="th-TH">
-        <DateTimeField
-          label="Due"
-          defaultValue="2026-04-13"
-          onChange={onChange}
-          onCommit={onCommit}
-        />
-      </UiProvider>,
-    );
+    const { user, onChange, onCommit } = renderBuddhist({ defaultValue: '2026-04-13' });
     act(() => segment(/^year|ปี/).focus());
     await user.keyboard('2570');
     expect(segment(/^day|วัน/)).toHaveTextContent('13');
@@ -44,14 +47,7 @@ describe('DateTimeField in calendars whose early years fall before 1 AD', () => 
   });
 
   it('UIC-DATE-TIME-FIELD-1.3 types a whole Buddhist date from empty', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const onCommit = vi.fn();
-    render(
-      <UiProvider locale="th-TH">
-        <DateTimeField label="Due" onChange={onChange} onCommit={onCommit} />
-      </UiProvider>,
-    );
+    const { user, onChange, onCommit } = renderBuddhist({});
     act(() => segment(/^day|วัน/).focus());
     await user.keyboard('13042570{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2027-04-13');
@@ -59,20 +55,10 @@ describe('DateTimeField in calendars whose early years fall before 1 AD', () => 
   });
 
   it('UIC-DATE-TIME-FIELD-1.3 types a Buddhist date and time', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const onCommit = vi.fn();
-    render(
-      <UiProvider locale="th-TH">
-        <DateTimeField
-          label="Due"
-          mode="date-time"
-          defaultValue="2026-04-13T09:30"
-          onChange={onChange}
-          onCommit={onCommit}
-        />
-      </UiProvider>,
-    );
+    const { user, onChange, onCommit } = renderBuddhist({
+      mode: 'date-time',
+      defaultValue: '2026-04-13T09:30',
+    });
     act(() => segment(/^year|ปี/).focus());
     await user.keyboard('2570{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2027-04-13T09:30');
@@ -80,20 +66,10 @@ describe('DateTimeField in calendars whose early years fall before 1 AD', () => 
   });
 
   it('UIC-DATE-TIME-FIELD-1.3 types a Buddhist year into a range end', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const onCommit = vi.fn();
-    render(
-      <UiProvider locale="th-TH">
-        <DateTimeField
-          label="Stay"
-          mode="date-range"
-          defaultValue={{ start: '2026-04-13', end: '2026-04-20' }}
-          onChange={onChange}
-          onCommit={onCommit}
-        />
-      </UiProvider>,
-    );
+    const { user, onChange, onCommit } = renderBuddhist({
+      mode: 'date-range',
+      defaultValue: { start: '2026-04-13', end: '2026-04-20' },
+    });
     act(() => segment(/year|ปี/, 1).focus());
     await user.keyboard('2570{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-04-13', end: '2027-04-20' });

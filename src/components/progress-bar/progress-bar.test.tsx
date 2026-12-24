@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ProgressBar, Spinner } from './progress-bar.js';
 
 const fill = (bar: HTMLElement) => bar.querySelector<HTMLElement>('.ui-progress-bar__fill');
@@ -116,24 +117,13 @@ describe('ProgressBar', () => {
   });
 
   it('UIC-PROGRESS-BAR-1.7 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <ProgressBar
-        aria-label="Probe"
-        className="caller"
-        id="probe"
-        ref={ref}
-        data-sample="probe"
-        data-size="caller"
-      />,
+    const root = expectRootProps(
+      (props) => <ProgressBar {...props} aria-label="Probe" data-size="caller" />,
+      'ui-progress-bar',
+      'PROGRESS-BAR',
     );
-    const bar = screen.getByRole('progressbar', { name: 'Probe' });
-    expect(bar).toHaveClass('ui-progress-bar', 'caller');
-    expect(bar).toHaveAttribute('id', 'probe');
-    expect(bar).toHaveAttribute('data-size', 'md');
-    expect(bar).toHaveAttribute('data-sample', 'probe');
-    expect(ref.current).toBe(bar);
-    expectHooksMatchSpec(document.body, 'PROGRESS-BAR', { callerAttributes: ['data-sample'] });
+    expect(root).toBe(screen.getByRole('progressbar', { name: 'Probe' }));
+    expect(root).toHaveAttribute('data-size', 'md');
   });
 });
 
@@ -241,9 +231,6 @@ describe('Spinner', () => {
 
 describe('Spinner root ref', () => {
   it('UIC-PROGRESS-BAR-2.1 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<Spinner ref={ref} />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-spinner'));
+    expectRootProps((props) => <Spinner {...props} />, 'ui-spinner', 'PROGRESS-BAR');
   });
 });

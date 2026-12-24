@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
+import { FOOD, type Food } from '../../../test/tree-fixtures.js';
 import { MinusGlyph, MoreGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -14,26 +16,6 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Tree } from './tree.js';
 import type { TreeItemState, TreeProps } from './tree-props.js';
-
-interface Food {
-  id: string;
-  name: string;
-  href?: string;
-  children?: Food[];
-}
-
-const FOOD: Food[] = [
-  {
-    id: 'fruit',
-    name: 'Fruit',
-    children: [
-      { id: 'apple', name: 'Apple' },
-      { id: 'pear', name: 'Pear' },
-    ],
-  },
-  { id: 'vegetables', name: 'Vegetables', children: [{ id: 'kale', name: 'Kale' }] },
-  { id: 'nuts', name: 'Nuts' },
-];
 
 const name = (item: Food) => item.name;
 
@@ -233,9 +215,7 @@ describe('Tree', () => {
   });
 
   it('UIC-TREE-2.2 offers expansion for children that are not loaded yet, with a loading row', async () => {
-    vi.stubGlobal('IntersectionObserver', function createObserver() {
-      return { observe() {}, disconnect() {} };
-    });
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
     const { container, rerender } = render(
@@ -259,7 +239,6 @@ describe('Tree', () => {
     expect(within(loader).getByRole('status')).toHaveClass('ui-empty-state');
     expect(loader.style.getPropertyValue('--ui-tree-level')).toBe('2');
     expectHooksMatchSpec(container, 'TREE', { slots: ['loader'] });
-    vi.unstubAllGlobals();
   });
 
   it('UIC-TREE-2.3 persists uncontrolled expansion through the provider storage', async () => {

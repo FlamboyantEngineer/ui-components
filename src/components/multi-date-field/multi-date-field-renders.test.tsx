@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { MultiDateField } from './multi-date-field.js';
 
 const onChange = () => {};
@@ -34,6 +34,6 @@ describe('MultiDateField render cost', () => {
       user.click(screen.getByRole('button', { name: 'Render again' })),
     );
     expect(counts.drawn).toMatchObject({ Host: 1 });
-    expect(counts.drawn.CalendarBody).toBeUndefined();
+    expectNotDrawn(counts, 'CalendarBody');
   });
 });

@@ -93,27 +93,24 @@ describe('describeZones keeps strings, not formats', () => {
 
   it('UIC-TIME-ZONE-FIELD-1.2 describes a long list a slice at a time, yielding between slices', async () => {
     vi.useFakeTimers();
-    try {
-      const { made, make } = countingMaker();
-      const many = listPlatformZones().slice(0, 120);
-      const at = new Date('2026-05-05T05:00:00Z');
-      const done = describeZonesInSlices(many, {
-        locale: 'fr',
-        at,
-        signal: new AbortController().signal,
-        make,
-      });
-      // The first slice runs at once; the rest wait for the page between slices.
-      expect(made.count).toBe(50 * 2);
-      await vi.runAllTimersAsync();
-      await done;
-      expect(made.count).toBe(120 * 2);
-      // The list built afterwards makes no format.
-      describeZones(many, { locale: 'fr', at, make });
-      expect(made.count).toBe(120 * 2);
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const { made, make } = countingMaker();
+    const many = listPlatformZones().slice(0, 120);
+    const at = new Date('2026-05-05T05:00:00Z');
+    const done = describeZonesInSlices(many, {
+      locale: 'fr',
+      at,
+      signal: new AbortController().signal,
+      make,
+    });
+    // The first slice runs at once; the rest wait for the page between slices.
+    expect(made.count).toBe(50 * 2);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(made.count).toBe(120 * 2);
+    // The list built afterwards makes no format.
+    describeZones(many, { locale: 'fr', at, make });
+    expect(made.count).toBe(120 * 2);
   });
 });
 

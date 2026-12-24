@@ -2,8 +2,10 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
 import { LoadingCard, LoadingOverlay, LoadingRegion } from './loading-overlay.js';
@@ -264,37 +266,36 @@ describe('LoadingRegion', () => {
 
 describe('Loading overlay hooks', () => {
   it('UIC-LOADING-OVERLAY-4.1 appends caller classes and forwards id and data attributes to each root', () => {
-    const { container } = render(
-      <>
-        <LoadingCard className="caller-card" id="card" data-probe="card" />
-        <LoadingOverlay className="caller-overlay" id="overlay" data-probe="overlay" />
-        <LoadingRegion
-          className="caller-region"
-          id="region"
-          data-probe="region"
-          data-loading="caller"
-          isLoading
-        >
-          Body
-        </LoadingRegion>
-      </>,
+    expectRootProps(
+      (props) => (
+        <>
+          <LoadingCard {...props} />
+          <LoadingOverlay className="caller-overlay" id="overlay" data-caller="overlay" />
+          <LoadingRegion
+            className="caller-region"
+            id="region"
+            data-caller="region"
+            data-loading="caller"
+            isLoading
+          >
+            Body
+          </LoadingRegion>
+        </>
+      ),
+      'ui-loading-card',
+      'LOADING-OVERLAY',
     );
-    const card = container.querySelector('.caller-card');
-    expect(card).toHaveClass('ui-loading-card', 'caller-card');
-    expect(card).toHaveAttribute('id', 'card');
-    expect(card).toHaveAttribute('data-probe', 'card');
-    const overlay = container.querySelector('.caller-overlay');
+    const overlay = document.querySelector('.caller-overlay');
     expect(overlay).toHaveClass('ui-loading-overlay', 'caller-overlay');
     expect(overlay).toHaveAttribute('id', 'overlay');
-    expect(overlay).toHaveAttribute('data-probe', 'overlay');
-    expect(overlay?.querySelector('[data-probe]')).toBeNull();
+    expect(overlay).toHaveAttribute('data-caller', 'overlay');
+    expect(overlay?.querySelector('[data-caller]')).toBeNull();
     const region = screen.getByText('Body').closest('.caller-region');
     expect(region).toHaveClass('ui-loading-region', 'caller-region');
     expect(region).toHaveAttribute('id', 'region');
     expect(region).toHaveAttribute('data-loading', 'true');
-    expect(region).toHaveAttribute('data-probe', 'region');
-    expect(region?.querySelector('[data-probe]')).toBeNull();
-    expectHooksMatchSpec(document.body, 'LOADING-OVERLAY', { callerAttributes: ['data-probe'] });
+    expect(region).toHaveAttribute('data-caller', 'region');
+    expect(region?.querySelector('[data-caller]')).toBeNull();
   });
 });
 
@@ -312,7 +313,6 @@ function Saving() {
 
 describe('LoadingOverlay presence', () => {
   afterEach(() => {
-    vi.useRealTimers();
     delete (Element.prototype as Partial<Element>).getAnimations;
   });
 
@@ -365,10 +365,7 @@ describe('LoadingOverlay presence', () => {
     expect(cover()).not.toHaveAttribute('data-entering');
     expectHooksMatchSpec(container, 'LOADING-OVERLAY');
 
-    let finish!: () => void;
-    const exit = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const exit = deferred();
     let animations: Array<{ finished: Promise<void> }> = [];
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
@@ -380,15 +377,15 @@ describe('LoadingOverlay presence', () => {
       </LoadingRegion>,
     );
     expect(cover()).not.toHaveAttribute('data-exiting');
-    animations = [{ finished: exit }];
+    animations = [{ finished: exit.promise }];
     rerender(<LoadingRegion label="Loading">Content</LoadingRegion>);
     const region = container.querySelector('.ui-loading-region');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('inert');
     expect(cover()).toHaveAttribute('data-exiting', 'true');
     await act(async () => {
-      finish();
-      await exit;
+      exit.resolve();
+      await exit.promise;
     });
     expect(cover()).toBeNull();
   });

@@ -18,7 +18,6 @@ const openPorts: MessagePort[] = [];
 
 afterEach(() => {
   for (const port of openPorts.splice(0)) port.close();
-  vi.useRealTimers();
 });
 
 function renderMiniApp(props: Partial<MiniAppProps> = {}) {

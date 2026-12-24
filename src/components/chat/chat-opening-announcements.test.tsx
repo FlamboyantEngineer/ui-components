@@ -1,12 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
 import type { ChatPart, ChatToolCallPart } from './chat-parts.js';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answer without controls', async () => {
   vi.useFakeTimers();

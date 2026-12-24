@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
-import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
+import { stubInView } from '../../../test/observers.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from './tree.js';
 
 interface Entry {
@@ -23,14 +23,6 @@ const context = (load: ReturnType<typeof request>, index: number) => {
   if (!call) throw new Error('Expected a branch request');
   return call[1];
 };
-
-class VisibleObserver extends IntersectionObserverStub {
-  override observe(target: Element) {
-    this.callback([intersectionEntry(target)], this);
-  }
-}
-
-afterEach(() => vi.unstubAllGlobals());
 
 it('UIC-TREE-2.5 refreshes loaded branches once per committed expansion, including controlled expansion', async () => {
   const load = request();
@@ -69,7 +61,7 @@ it('UIC-TREE-2.5 refreshes loaded branches once per committed expansion, includi
 });
 
 it('UIC-TREE-2.5 keeps a successfully loaded empty branch refreshable and aborts an obsolete load', async () => {
-  vi.stubGlobal('IntersectionObserver', VisibleObserver);
+  stubInView();
   const user = userEvent.setup();
   const load = request();
   const stale = deferred();
@@ -171,7 +163,7 @@ it('UIC-TREE-2.5 retains children through a refresh failure and retries with the
 });
 
 it('UIC-TREE-2.5 refreshes a preloaded empty branch again after removal with the same controlled key', async () => {
-  vi.stubGlobal('IntersectionObserver', VisibleObserver);
+  stubInView();
   const load = request();
   const stale = deferred();
   const live = deferred();

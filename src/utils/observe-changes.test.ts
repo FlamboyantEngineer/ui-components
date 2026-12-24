@@ -1,11 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFrameRealm } from '../../test/frame-realm.js';
 import { ResizeObserverStub } from '../../test/observers.js';
 import { observeMutations, observeSizes } from './observe-changes.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('observing changes from an effect', () => {
   it('UIC-MEASUREMENT-1.1 reports the mutations of each target until it is stopped', async () => {

@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import { toAnchorTop } from './anchor-geometry.js';
 import { AnnotationContext } from './annotation-context.js';
@@ -63,10 +63,6 @@ function MenuCards({
     </>
   );
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const rect = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
 

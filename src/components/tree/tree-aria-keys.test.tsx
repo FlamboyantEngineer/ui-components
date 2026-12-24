@@ -1,17 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
-import type { Key, Selection } from '../../core/props.js';
+import { describe, expect, it, vi } from 'vitest';
+import { expectControlledKeyRange } from '../../../test/key-range-cases.js';
+import { stubInView } from '../../../test/observers.js';
+import type { Key } from '../../core/props.js';
 import { Tree } from './tree.js';
-
-/** Reports every observed element as in view at once: jsdom has no layout. */
-class VisibleObserver extends IntersectionObserverStub {
-  override observe(target: Element) {
-    this.callback([intersectionEntry(target)], this);
-  }
-}
 
 interface Entry {
   id: Key;
@@ -29,8 +22,6 @@ const leaves: Entry[] = [
 const text = (item: Entry) => item.name;
 const row = (name: string) => screen.getByRole('row', { name });
 
-afterEach(() => vi.unstubAllGlobals());
-
 function* selected() {
   yield 1;
 }
@@ -41,31 +32,9 @@ function* disabled() {
 
 describe('Tree primitive keys', () => {
   it('UIC-TREE-3.2 preserves the range anchor across controlled typed-key selection changes', async () => {
-    const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
-    function Controlled() {
-      const [selected, setSelected] = useState<Selection>(new Set());
-      return (
-        <Tree
-          aria-label="Keys"
-          items={leaves}
-          getTextValue={text}
-          selectionMode="multiple"
-          selectionBehavior="replace"
-          selectedKeys={selected}
-          onSelectionChange={(keys) => {
-            setSelected(keys);
-            onSelectionChange(keys);
-          }}
-        />
-      );
-    }
-    render(<Controlled />);
-    await user.click(row('Numeric item'));
-    await user.keyboard('{Shift>}');
-    await user.click(row('Dash key'));
-    await user.keyboard('{/Shift}');
-    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set([1, '1', 'a b', 'a-b']));
+    await expectControlledKeyRange(({ rows, ...props }) => (
+      <Tree {...props} items={rows} getTextValue={(row) => row.name} />
+    ));
   });
   it('UIC-TREE-1.1 UIC-TREE-3.2 UIC-TREE-3.3 keeps numeric, textual and whitespace-normalized keys distinct', async () => {
     const user = userEvent.setup();
@@ -137,7 +106,7 @@ describe('Tree primitive keys', () => {
   });
 
   it('UIC-TREE-2.4 loads each typed branch with its original item', async () => {
-    vi.stubGlobal('IntersectionObserver', VisibleObserver);
+    stubInView();
     const user = userEvent.setup();
     const onLoadChildren = vi.fn();
     const items: Entry[] = [

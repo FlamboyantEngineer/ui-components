@@ -1,11 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createContext, type ReactNode, useContext, useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { Dialog, Modal, ModalOverlay } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -220,25 +220,13 @@ describe('Portal', () => {
   });
 
   it('UIC-PORTAL-1.4 renders nothing on the server and mounts after hydration', async () => {
-    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
-    const markup = renderToString(<ToastApp />);
-    expect(markup).not.toContain('ui-portal');
-    expect(renderToString(<Portal>Alone</Portal>)).toBe('');
-
-    const root = appendToBody(document.createElement('div'));
-    root.innerHTML = markup;
     const errors = vi.spyOn(console, 'error');
-    const hydrateErrors: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(root, <ToastApp />, {
-        onRecoverableError: (error) => hydrateErrors.push(error),
-      });
-    });
-    expect(hydrateErrors).toEqual([]);
+    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<ToastApp />);
+    expect(serverHtml).not.toContain('ui-portal');
+    expect(renderToString(<Portal>Alone</Portal>)).toBe('');
+    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(wrappers()[0]).toHaveTextContent('Oslo');
-    act(() => app?.unmount());
   });
 
   it('UIC-PORTAL-2.1 publishes its layer, dropdown by default, in the layer order', () => {

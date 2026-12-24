@@ -2,15 +2,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf } from '../../../test/elements.js';
+import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { TextField, type TextFieldProps } from './text-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 /** A field whose committed value is the caller's, as when a form saves it. */
 function SavedField(props: Omit<TextFieldProps, 'label'>) {
@@ -40,7 +37,7 @@ describe('TextField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<TextField label="Fruit" onChange={onChange} />);
-    expect(root(container)).toHaveClass('ui-field', 'ui-text-field');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-text-field');
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     expect(input).toHaveValue('');
     await user.type(input, 'Fig');
@@ -65,7 +62,7 @@ describe('TextField', () => {
     expect(area.tagName).toBe('TEXTAREA');
     expect(area).toHaveClass('ui-text-field__input');
     expect(area).toHaveAttribute('placeholder', 'Write a note');
-    expect(root(container)).toHaveAttribute('data-multiline', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-multiline', 'true');
     await user.click(area);
     expect(events).toEqual(['focus']);
     expectHooksMatchSpec(container, 'TEXT-FIELD', { slots: ['box', 'input'] });
@@ -91,7 +88,7 @@ describe('TextField', () => {
     expect(input).toHaveAttribute('inputmode', 'email');
     expect(input).toHaveAttribute('spellcheck', 'false');
     expect(input).toHaveFocus();
-    expect(root(single)).not.toHaveAttribute('data-multiline');
+    expect(fieldOf(single)).not.toHaveAttribute('data-multiline');
     await user.keyboard('a');
     expect(events).toContain('key:a');
   });
@@ -113,14 +110,13 @@ describe('TextField', () => {
   });
 
   it('UIC-TEXT-FIELD-1.4 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <TextField id="fruit" label="Fruit" className="wide" data-test="fruit" />,
+    const root = expectRootProps(
+      (props) => <TextField {...props} label="Fruit" />,
+      'ui-text-field',
+      'TEXT-FIELD',
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-text-field', 'wide');
-    expect(root(container)).toHaveAttribute('data-test', 'fruit');
-    expect(root(container)).toHaveAttribute('id', 'fruit');
-    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'fruit-control');
-    expectHooksMatchSpec(container, 'TEXT-FIELD', { callerAttributes: ['data-test'] });
+    expect(root).toHaveClass('ui-field');
+    expect(screen.getByRole('textbox')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-TEXT-FIELD-2.1 commits on blur and Enter, once per value', async () => {
@@ -237,10 +233,10 @@ describe('TextField', () => {
         }
       />,
     );
-    expect(root(container)).toHaveAttribute('data-validation', 'warning');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'warning');
     expect(screen.getByText('Limes are sour.')).toBeInTheDocument();
     rerender(<TextField label="Fruit" defaultValue="Lime" isPending />);
-    expect(root(container)).toHaveAttribute('data-validation', 'pending');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'pending');
     expect(screen.getByText('Validating')).toBeInTheDocument();
   });
 
@@ -252,10 +248,10 @@ describe('TextField', () => {
     await user.tab();
     await user.tab();
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('Apples');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     await user.click(input);
     await user.type(input, '!');
-    expect(root(container)).toHaveAttribute('data-dirty', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-dirty', 'true');
     await user.click(screen.getByRole('button', { name: 'Restore Fruit' }));
     expect(input).toHaveValue('Apples');
     expect(input).toHaveFocus();
@@ -407,7 +403,7 @@ describe('TextField', () => {
     );
     const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
     expect(area).toHaveAttribute('rows', '2');
-    expect(root(container)).toHaveAttribute('data-autosize', 'true');
+    expect(fieldOf(container)).toHaveAttribute('data-autosize', 'true');
     area.style.lineHeight = '20px';
     area.style.padding = '0px';
     Object.defineProperty(area, 'scrollHeight', {
@@ -422,7 +418,7 @@ describe('TextField', () => {
     expect(area.style.height).toBe('4lh');
     expectHooksMatchSpec(container, 'TEXT-FIELD');
     rerender(<TextField label="Notes" multiline />);
-    expect(root(container)).not.toHaveAttribute('data-autosize');
+    expect(fieldOf(container)).not.toHaveAttribute('data-autosize');
     expect(area.style.height).toBe('');
     await user.type(area, '{Enter}Seven');
     expect(area.style.height).toBe('');
@@ -458,7 +454,7 @@ describe('TextField', () => {
     );
     const count = container.querySelector('.ui-text-field__count');
     expect(count).toHaveTextContent('3/4');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
   });
 
   it('UIC-TEXT-FIELD-3.4 counts the text in the description, as the length rules count it', async () => {
@@ -485,7 +481,7 @@ describe('TextField', () => {
       />,
     );
     expect(container.querySelector('.ui-text-field__count')).toHaveTextContent('1/1');
-    expect(root(container)).toHaveAttribute('data-validation', 'valid');
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     rerender(<TextField label="Status" value="Away" showCount />);
     expect(container.querySelector('.ui-text-field__count')).toHaveTextContent('4');
   });

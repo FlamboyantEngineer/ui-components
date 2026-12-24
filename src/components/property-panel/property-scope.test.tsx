@@ -1,11 +1,12 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -144,6 +145,10 @@ const shadowPanel = (query: string) => (
     </PropertyRow>
   </PropertyPanel>
 );
+
+const sectionElement = () => document.querySelector('.ui-property-section');
+const groupElement = () => document.querySelector('.ui-property-group');
+const scopeStatus = () => document.querySelector('.ui-property-scope__status');
 
 describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.1 hides rows whose path, label and keywords miss a term, keeping them mounted', async () => {
@@ -292,17 +297,16 @@ describe('PropertyScope', () => {
   });
 
   it('UIC-PROPERTY-PANEL-4.5 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <PropertyScope query="" className="caller" id="scope-1" data-probe="scope">
-        <PropertyRow label="Color">red</PropertyRow>
-      </PropertyScope>,
+    const root = expectRootProps(
+      (props) => (
+        <PropertyScope {...props} query="">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertyScope>
+      ),
+      'ui-property-scope',
+      'PROPERTY-PANEL',
     );
-    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
-    expect(root).toHaveClass('ui-property-scope', 'caller');
-    expect(root).toHaveAttribute('id', 'scope-1');
-    expect(root).toHaveAttribute('data-probe', 'scope');
-    expectHooksMatchSpec(container, 'PROPERTY-PANEL', { callerAttributes: ['data-probe'] });
   });
 
   it('UIC-PROPERTY-PANEL-4.6 matches rows through the caller’s filter', () => {
@@ -356,38 +360,26 @@ describe('PropertyScope', () => {
 
   it('UIC-PROPERTY-PANEL-4.2 UIC-PROPERTY-PANEL-4.4 server-renders a preset query without hiding matches, then hydrates', async () => {
     const user = userEvent.setup();
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(<Inspector query="Width" />);
-    const section = () => host.querySelector('.ui-property-section');
-    const group = () => host.querySelector('.ui-property-group');
-    const status = () => host.querySelector('.ui-property-scope__status');
-    expect(section()).not.toHaveAttribute('hidden');
-    expect(group()).not.toHaveAttribute('hidden');
-    expect(host.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
-    expect(status()).toBeEmptyDOMElement();
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(host, <Inspector query="Width" />, {
-        onRecoverableError: (error) => recoverable.push(error),
-      });
-    });
-    expect(recoverable).toEqual([]);
-    expect(section()).not.toHaveAttribute('hidden');
-    expect(group()).not.toHaveAttribute('hidden');
-    expect(host.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
-    expect(status()).toBeEmptyDOMElement();
+    const expectMatchesShown = () => {
+      expect(sectionElement()).not.toHaveAttribute('hidden');
+      expect(groupElement()).not.toHaveAttribute('hidden');
+      expect(document.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
+      expect(scopeStatus()).toBeEmptyDOMElement();
+    };
+    const { host, rerender, onRecoverableError } = await hydrateServerHtml(
+      <Inspector query="Width" />,
+      { onServer: expectMatchesShown },
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expectMatchesShown();
     const input = within(host).getByRole('textbox', { name: 'Width value' });
     await user.type(input, 'draft');
-    await act(async () => app?.render(<Inspector query="Nothing" />));
-    expect(section()).toHaveAttribute('hidden');
-    expect(status()).toHaveTextContent('No properties match');
-    await act(async () => app?.render(<Inspector query="Width" />));
+    rerender(<Inspector query="Nothing" />);
+    expect(sectionElement()).toHaveAttribute('hidden');
+    expect(scopeStatus()).toHaveTextContent('No properties match');
+    rerender(<Inspector query="Width" />);
     expect(within(host).getByRole('textbox', { name: 'Width value' })).toBe(input);
     expect(input).toHaveValue('draft');
-    act(() => app?.unmount());
-    host.remove();
   });
 
   it('UIC-PROPERTY-PANEL-4.4 server-renders a query nothing matches without announcing it yet', () => {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import {
   CalendarGlyph,
   FolderGlyph,
@@ -752,32 +753,29 @@ describe('NavigationRail', () => {
   });
 
   it('UIC-NAVIGATION-RAIL-3.2 forwards classes, ids and data attributes', () => {
-    const { container } = render(
-      <NavigationRail aria-label="Main navigation" className="extra" id="rail" data-app="notes">
-        <NavigationRailSection className="pinned" data-section="pinned">
-          <NavigationRailItem label="Plan" href="/plan" className="plan" data-item="plan" />
-          <NavigationRailGroup label="Fields" className="fields" data-group="fields" />
-        </NavigationRailSection>
-      </NavigationRail>,
+    expectRootProps(
+      (props) => (
+        <NavigationRail {...props} aria-label="Main navigation">
+          <NavigationRailSection className="pinned" data-caller="pinned">
+            <NavigationRailItem label="Plan" href="/plan" className="plan" data-caller="plan" />
+            <NavigationRailGroup label="Fields" className="fields" data-caller="fields" />
+          </NavigationRailSection>
+        </NavigationRail>
+      ),
+      'ui-navigation-rail',
+      'NAVIGATION-RAIL',
     );
-    const rail = nav();
-    expect(rail).toHaveClass('ui-navigation-rail', 'extra');
-    expect(rail).toHaveAttribute('id', 'rail');
-    expect(rail).toHaveAttribute('data-app', 'notes');
-    expect(container.querySelector('[data-section="pinned"]')).toHaveClass(
+    expect(document.querySelector('[data-caller="pinned"]')).toHaveClass(
       'ui-navigation-rail__section',
       'pinned',
     );
-    expect(container.querySelector('[data-item="plan"]')).toHaveClass(
+    expect(document.querySelector('[data-caller="plan"]')).toHaveClass(
       'ui-navigation-rail__item',
       'plan',
     );
-    expect(container.querySelector('[data-group="fields"]')).toHaveClass(
+    expect(document.querySelector('[data-caller="fields"]')).toHaveClass(
       'ui-navigation-rail__item',
       'fields',
     );
-    expectHooksMatchSpec(container, 'NAVIGATION-RAIL', {
-      callerAttributes: ['data-app', 'data-section', 'data-item', 'data-group'],
-    });
   });
 });

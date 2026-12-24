@@ -1,14 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { CopyButton } from './copy-button.js';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 const announcement = () => screen.getByRole('status').textContent;
 
@@ -146,21 +143,23 @@ describe('CopyButton', () => {
     expect(screen.getByRole('button', { name: 'Copy the city' })).toBeInTheDocument();
   });
 
-  it('UIC-COPY-BUTTON-1.4 passes variant, size and disabled to the button and forwards attributes', async () => {
+  it('UIC-COPY-BUTTON-1.4 passes variant, size and disabled to the button and forwards attributes and ref', async () => {
     const user = userEvent.setup();
     const onCopy = vi.fn();
-    const { container } = render(
-      <CopyButton
-        value="Oslo"
-        variant="secondary"
-        size="sm"
-        isDisabled
-        onCopy={onCopy}
-        className="caller"
-        id="copy-city"
-        data-testid="probe"
-        data-copied="caller"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <CopyButton
+          {...props}
+          value="Oslo"
+          variant="secondary"
+          size="sm"
+          isDisabled
+          onCopy={onCopy}
+          data-copied="caller"
+        />
+      ),
+      'ui-copy-button',
+      'COPY-BUTTON',
     );
     const button = screen.getByRole('button');
     expect(button).toHaveAttribute('data-variant', 'secondary');
@@ -168,12 +167,7 @@ describe('CopyButton', () => {
     expect(button).toBeDisabled();
     await user.click(button);
     expect(onCopy).not.toHaveBeenCalled();
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-copy-button', 'caller');
-    expect(root).toHaveAttribute('id', 'copy-city');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).not.toHaveAttribute('data-copied');
-    expectHooksMatchSpec(container, 'COPY-BUTTON', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-COPY-BUTTON-1.4 publishes the resolved options on its root over caller attributes', () => {
@@ -197,14 +191,5 @@ describe('CopyButton', () => {
     rerender(<CopyButton value="Oslo" size="xs" variant="primary" />);
     expect(root).not.toHaveAttribute('data-disabled');
     expect(button).not.toHaveAttribute('data-disabled');
-  });
-});
-
-describe('CopyButton root ref', () => {
-  it('UIC-COPY-BUTTON-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<CopyButton ref={ref} value="City" />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-copy-button'));
   });
 });

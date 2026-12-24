@@ -1,28 +1,12 @@
-import {
-  act,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { drag, startDrag } from '../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { twoViews } from '../../../test/split-tabs-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { listSplitTabsGroups, SplitTabs, type SplitTabsNode } from './split-tabs.js';
-
-const twoViews: SplitTabsNode = {
-  type: 'split',
-  id: 'root',
-  orientation: 'horizontal',
-  children: [
-    { type: 'group', id: 'a', tabs: ['north', 'south'], selectedKey: 'south' },
-    { type: 'group', id: 'b', tabs: ['east'] },
-  ],
-};
 
 const title = (key: Key) => String(key)[0]?.toUpperCase() + String(key).slice(1);
 
@@ -56,36 +40,6 @@ function Surface({
 const tabsOf = (layout: SplitTabsNode | undefined) =>
   layout ? listSplitTabsGroups(layout).map((group) => group.tabs.join(' ')) : [];
 
-/** A data transfer that keeps what a drag writes, as jsdom has none. */
-function createDataTransfer() {
-  const data = new Map<string, string>();
-  return {
-    items: {
-      add: (value: string, type: string) => data.set(type, value),
-      *[Symbol.iterator]() {
-        for (const type of data.keys()) yield { kind: 'string', type };
-      },
-    },
-    get types() {
-      return [...data.keys()];
-    },
-    getData: (type: string) => data.get(type) ?? '',
-    clearData: () => data.clear(),
-    effectAllowed: 'all',
-    dropEffect: 'none',
-  };
-}
-
-type DragType = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd';
-
-function drag(type: DragType, target: Element, at: { transfer: object; x?: number; y?: number }) {
-  const event = createEvent[type](target);
-  Object.defineProperty(event, 'dataTransfer', { value: at.transfer });
-  Object.defineProperty(event, 'clientX', { value: at.x ?? 0 });
-  Object.defineProperty(event, 'clientY', { value: at.y ?? 10 });
-  fireEvent(target, event);
-}
-
 /** Lays the element out at `left`, `top`, `width` by `height` pixels. */
 function place(
   element: Element,
@@ -96,35 +50,12 @@ function place(
   );
 }
 
-/** Starts dragging `source` and lets the drag begin. */
-async function startDrag(source: Element) {
-  const transfer = createDataTransfer();
-  drag('dragStart', source, { transfer });
-  await act(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      }),
-  );
-  return transfer;
-}
-
 const tab = (list: string, name: string) =>
   within(screen.getByRole('tablist', { name: list })).getByRole('tab', { name });
 
 const bodies = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-split-tabs__body'),
 ];
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 // Tabs and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('SplitTabs', { timeout: 15_000 }, () => {

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -49,8 +49,6 @@ function renderMenu(props: { defaultValue?: RichTextDocument; isReadOnly?: boole
 }
 
 describe('InsertMenu', () => {
-  afterEach(() => vi.useRealTimers());
-
   it('UIC-RICH-TEXT-EDITOR-8.1 UIC-RICH-TEXT-EDITOR-11.2 opens on a slash at the caret and filters by label and keyword', async () => {
     const { user, container } = renderMenu();
     expect(list()).toBeNull();

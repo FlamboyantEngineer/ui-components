@@ -1,23 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { recordResizes } from '../../../test/observers.js';
 import { usePopoverGutter } from './use-popover-gutter.js';
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('Popover gutter correction', () => {
   it('UIC-POPOVER-6.1 measures reserved root space and updates after resize', () => {
-    let resize!: () => void;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class implements ResizeObserver {
-        constructor(callback: ResizeObserverCallback) {
-          resize = () => callback([], this);
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     const root = document.documentElement;
     vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(1440);
     const rect = vi
@@ -27,10 +15,10 @@ describe('Popover gutter correction', () => {
     const { result } = renderHook(() => usePopoverGutter(panel));
     expect(result.current).toBe(15);
     rect.mockReturnValue(new DOMRect(15, 0, 1410, 1000));
-    act(() => resize());
+    act(() => resizes.report());
     expect(result.current).toBe(15);
     rect.mockReturnValue(new DOMRect(0, 0, 1440, 1000));
-    act(() => resize());
+    act(() => resizes.report());
     expect(result.current).toBe(0);
   });
 

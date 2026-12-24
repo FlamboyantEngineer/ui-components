@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { DescriptionList, DescriptionRow, type DescriptionRowSpan } from './description-list.js';
 import { type DescriptionValue, formatDescriptionValue } from './format-description-value.js';
@@ -308,33 +308,23 @@ describe('DescriptionList', () => {
     expect(container.querySelector('dl')).toHaveAttribute('aria-label', 'Summary');
   });
 
-  it('UIC-DESCRIPTION-LIST-2.3 forwards ref to its root', () => {
-    const ref = createRef<HTMLDListElement>();
-    const { container } = render(
-      <DescriptionList ref={ref}>
-        <DescriptionRow label="Name">Ada</DescriptionRow>
-      </DescriptionList>,
+  it('UIC-DESCRIPTION-LIST-2.3 appends caller classes and forwards ids, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <DescriptionList {...props} data-layout="grid">
+          <DescriptionRow label="Name" id="name-row" className="row-caller" data-testid="row">
+            Ada
+          </DescriptionRow>
+        </DescriptionList>
+      ),
+      'ui-description-list',
+      'DESCRIPTION-LIST',
+      ['row', 'label', 'value'],
     );
-    expect(ref.current).toBe(container.querySelector('.ui-description-list'));
-  });
-
-  it('UIC-DESCRIPTION-LIST-2.3 appends caller classes and forwards ids and data attributes', () => {
-    const { container } = render(
-      <DescriptionList id="facts" className="caller" data-testid="list" data-layout="grid">
-        <DescriptionRow label="Name" id="name-row" className="row-caller" data-testid="row">
-          Ada
-        </DescriptionRow>
-      </DescriptionList>,
-    );
-    const list = container.querySelector('dl');
-    expect(list).toHaveClass('ui-description-list', 'caller');
-    expect(list).toHaveAttribute('id', 'facts');
-    expect(list).toHaveAttribute('data-testid', 'list');
-    expect(list).toHaveAttribute('data-layout', 'inline');
-    const row = container.querySelector('#name-row');
+    expect(root).toHaveAttribute('data-layout', 'inline');
+    const row = document.querySelector('#name-row');
     expect(row).toHaveClass('ui-description-list__row', 'row-caller');
     expect(row).toHaveAttribute('data-testid', 'row');
     expect(row?.className).not.toContain('ui-description-list ');
-    expectHooksMatchSpec(container, 'DESCRIPTION-LIST', { slots: ['row', 'label', 'value'] });
   });
 });

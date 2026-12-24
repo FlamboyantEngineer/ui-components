@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   detectShortcutPlatform,
   formatAriaKeyShortcuts,
@@ -9,10 +9,6 @@ import {
   formatShortcutTooltip,
   type ShortcutChord,
 } from './shortcut-format.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('shortcut formatting', () => {
   it('UIC-SHORTCUT-1.1 UIC-SHORTCUT-1.2 draws canonical and structured chords in each notation', () => {

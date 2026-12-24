@@ -1,12 +1,10 @@
 import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { entriesOf } from '../../../test/records.js';
 import { SparklesGlyph, sparklesPath } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { ChatParts } from './chat-parts.js';
 import { ChatToolCall, type ChatToolCallKind } from './chat-tool-call.js';
-
-afterEach(() => vi.unstubAllGlobals());
 
 const statusGlyph = (container: HTMLElement) =>
   container.querySelector('.ui-chat-tool-call__status-glyph');

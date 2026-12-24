@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', 'labs/src/**/*.test.{ts,tsx}'],
+    globalSetup: ['test/global-setup.ts'],
     setupFiles: ['test/setup.ts'],
     // Each file runs in its own VM context: a fresh jsdom window and a fresh module graph, React Aria
     // included, so native observers, queued overlay callbacks and module state cannot reach another

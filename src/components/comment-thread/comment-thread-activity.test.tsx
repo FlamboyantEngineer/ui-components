@@ -119,30 +119,22 @@ describe('CommentThread activity', () => {
 
   it('UIC-COMMENT-THREAD-1.13 UIC-COMMENT-THREAD-1.19 waits to scroll until the highlighted reply is visible', async () => {
     const user = userEvent.setup();
-    const scrolled: Element[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function scrollIntoView() {
-      scrolled.push(this);
-    };
-    try {
-      const { container } = render(
-        <CommentThread
-          isCollapsible
-          defaultExpanded={false}
-          visibleReplies={1}
-          highlightedId="comment-2"
-        >
-          {thread(4)}
-        </CommentThread>,
-      );
-      expect(scrolled).toHaveLength(0);
-      const toggle = screen.getByRole('button', { name: 'Expand' });
-      await user.click(toggle);
-      expect(scrolled).toEqual([container.querySelector('[data-highlighted]')]);
-      expect(toggle).toHaveFocus();
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    const { mock: scrollIntoView } = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { container } = render(
+      <CommentThread
+        isCollapsible
+        defaultExpanded={false}
+        visibleReplies={1}
+        highlightedId="comment-2"
+      >
+        {thread(4)}
+      </CommentThread>,
+    );
+    expect(scrollIntoView.contexts).toHaveLength(0);
+    const toggle = screen.getByRole('button', { name: 'Expand' });
+    await user.click(toggle);
+    expect(scrollIntoView.contexts).toEqual([container.querySelector('[data-highlighted]')]);
+    expect(toggle).toHaveFocus();
   });
 
   it('UIC-COMMENT-THREAD-1.13 leaves focus where it is when it reveals a highlighted reply', async () => {
@@ -167,53 +159,37 @@ describe('CommentThread activity', () => {
   });
 
   it('UIC-COMMENT-THREAD-1.13 scrolls to a highlighted comment that loads after its id', () => {
-    const scrolled: Element[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function scrollIntoView() {
-      scrolled.push(this);
-    };
-    try {
-      const { container, rerender } = render(
-        <CommentThread highlightedId="comment-3">{thread(2)}</CommentThread>,
-      );
-      expect(scrolled).toHaveLength(0);
-      rerender(<CommentThread highlightedId="comment-3">{thread(3)}</CommentThread>);
-      expect(scrolled).toEqual([container.querySelector('[data-highlighted]')]);
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    const { mock: scrollIntoView } = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { container, rerender } = render(
+      <CommentThread highlightedId="comment-3">{thread(2)}</CommentThread>,
+    );
+    expect(scrollIntoView.contexts).toHaveLength(0);
+    rerender(<CommentThread highlightedId="comment-3">{thread(3)}</CommentThread>);
+    expect(scrollIntoView.contexts).toEqual([container.querySelector('[data-highlighted]')]);
   });
 
   it('UIC-COMMENT-THREAD-1.13 highlights the comment with the given id and reveals it', () => {
-    const scrolled: Element[] = [];
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function scrollIntoView() {
-      scrolled.push(this);
-    };
-    try {
-      const { container, rerender } = render(
-        <CommentThread visibleReplies={1} highlightedId="comment-2">
-          {thread(4)}
-        </CommentThread>,
-      );
-      const highlighted = container.querySelectorAll('[data-highlighted]');
-      expect(highlighted).toHaveLength(1);
-      expect(highlighted[0]).toHaveClass('ui-comment-thread__item');
-      expect(highlighted[0]).toHaveTextContent('Comment 2');
-      expect(screen.getAllByRole('article')).toHaveLength(4);
-      expect(scrolled).toEqual([highlighted[0]]);
-      rerender(
-        <CommentThread visibleReplies={1} highlightedId="comment-1">
-          {thread(4)}
-        </CommentThread>,
-      );
-      expect(container.querySelector('[data-highlighted]')).toHaveTextContent('Comment 1');
-      expect(scrolled).toHaveLength(2);
-      rerender(<CommentThread visibleReplies={1}>{thread(4)}</CommentThread>);
-      expect(container.querySelector('[data-highlighted]')).toBeNull();
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+    const { mock: scrollIntoView } = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { container, rerender } = render(
+      <CommentThread visibleReplies={1} highlightedId="comment-2">
+        {thread(4)}
+      </CommentThread>,
+    );
+    const highlighted = container.querySelectorAll('[data-highlighted]');
+    expect(highlighted).toHaveLength(1);
+    expect(highlighted[0]).toHaveClass('ui-comment-thread__item');
+    expect(highlighted[0]).toHaveTextContent('Comment 2');
+    expect(screen.getAllByRole('article')).toHaveLength(4);
+    expect(scrollIntoView.contexts).toEqual([highlighted[0]]);
+    rerender(
+      <CommentThread visibleReplies={1} highlightedId="comment-1">
+        {thread(4)}
+      </CommentThread>,
+    );
+    expect(container.querySelector('[data-highlighted]')).toHaveTextContent('Comment 1');
+    expect(scrollIntoView.contexts).toHaveLength(2);
+    rerender(<CommentThread visibleReplies={1}>{thread(4)}</CommentThread>);
+    expect(container.querySelector('[data-highlighted]')).toBeNull();
   });
 });
 

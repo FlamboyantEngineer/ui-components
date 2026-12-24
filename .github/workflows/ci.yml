@@ -77,7 +77,8 @@ jobs:
         run: npm run lint -- --concurrency=2
 
   unit:
-    # The unit tests, the longest check, split across runners so the required check finishes sooner.
+    # The unit tests, the longest check, split across runners by their recorded time
+    # (scripts/unit-shards.mjs) so the required check finishes sooner.
     # `npm test` leaves out the tests that read the built package; the gates job, which builds it,
     # runs those as `test:package`.
     needs: reuse
@@ -93,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - name: Unit tests (${{ matrix.shard }} of 3)
-        run: npm test -- --shard=${{ matrix.shard }}/3
+        run: node scripts/unit-shards.mjs run --shards 3 --shard ${{ matrix.shard }}
 
   check:
     # The status the dev branch rules require: it passes only when the gates, lint and every unit

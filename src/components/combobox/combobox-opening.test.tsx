@@ -1,8 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Combobox } from './combobox.js';
-
-afterEach(() => vi.useRealTimers());
 
 describe('Combobox opening', () => {
   it.each(['isDisabled', 'isReadOnly'] as const)(

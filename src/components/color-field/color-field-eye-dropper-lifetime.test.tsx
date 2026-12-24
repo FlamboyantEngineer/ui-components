@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ColorField } from './color-field.js';
 
 interface Sample {
@@ -37,19 +37,21 @@ function nth(samples: Sample[], index: number): Sample {
   return sample;
 }
 
-describe('ColorField eye dropper samples that outlive their picker', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+/** Renders the field Accent and starts its first sample. */
+async function renderAccent() {
+  const user = userEvent.setup();
+  const samples = stubDeferredEyeDropper();
+  const onChange = vi.fn();
+  const { unmount } = render(
+    <ColorField label="Accent" defaultValue="#336699" allowsEyeDropper onChange={onChange} />,
+  );
+  await sampleFromPicker(user);
+  return { user, samples, onChange, unmount };
+}
 
+describe('ColorField eye dropper samples that outlive their picker', () => {
   it('UIC-COLOR-FIELD-4.2 aborts and ignores a sample once the field unmounts', async () => {
-    const user = userEvent.setup();
-    const samples = stubDeferredEyeDropper();
-    const onChange = vi.fn();
-    const { unmount } = render(
-      <ColorField label="Accent" defaultValue="#336699" allowsEyeDropper onChange={onChange} />,
-    );
-    await sampleFromPicker(user);
+    const { samples, onChange, unmount } = await renderAccent();
     unmount();
     expect(nth(samples, 0).signal?.aborted).toBe(true);
     await act(async () => nth(samples, 0).resolve('#ff8800'));
@@ -57,13 +59,7 @@ describe('ColorField eye dropper samples that outlive their picker', () => {
   });
 
   it('UIC-COLOR-FIELD-4.2 ignores a sample once its picker closes, also after it reopens', async () => {
-    const user = userEvent.setup();
-    const samples = stubDeferredEyeDropper();
-    const onChange = vi.fn();
-    render(
-      <ColorField label="Accent" defaultValue="#336699" allowsEyeDropper onChange={onChange} />,
-    );
-    await sampleFromPicker(user);
+    const { user, samples, onChange } = await renderAccent();
     await user.keyboard('{Escape}');
     expect(nth(samples, 0).signal?.aborted).toBe(true);
     await sampleFromPicker(user);
@@ -76,13 +72,7 @@ describe('ColorField eye dropper samples that outlive their picker', () => {
   });
 
   it('UIC-COLOR-FIELD-4.2 lets a newer sample in the same picker replace an older one', async () => {
-    const user = userEvent.setup();
-    const samples = stubDeferredEyeDropper();
-    const onChange = vi.fn();
-    render(
-      <ColorField label="Accent" defaultValue="#336699" allowsEyeDropper onChange={onChange} />,
-    );
-    await sampleFromPicker(user);
+    const { user, samples, onChange } = await renderAccent();
     await user.click(screen.getByRole('button', { name: 'Pick a color from the screen' }));
     expect(nth(samples, 0).signal?.aborted).toBe(true);
     await act(async () => nth(samples, 1).resolve('#008844'));

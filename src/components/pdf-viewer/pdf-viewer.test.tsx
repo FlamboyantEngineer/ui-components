@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -21,10 +21,6 @@ import { ProjectionOutlet, ProjectionProvider } from '../projection/projection.j
 import { PdfViewer } from './pdf-viewer.js';
 
 describe('PdfViewer', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-PDF-VIEWER-1.1 opens the source through the injected engine and draws its pages', async () => {
     const { container, engine } = await renderReady();
     expect(engine.loadEngine).toHaveBeenCalledTimes(1);

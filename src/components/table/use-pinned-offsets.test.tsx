@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -88,35 +89,24 @@ describe('Table pinned columns', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-8.6 keeps watching the header cells across renders without watching them again', () => {
-    const watched: Element[] = [];
-    class CountingObserver {
-      observe(element: Element) {
-        watched.push(element);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', CountingObserver);
-    try {
-      const { rerender } = renderCities();
-      const headerCells = () => watched.filter((element) => element.matches('th')).length;
-      const before = headerCells();
-      expect(before).toBeGreaterThan(0);
-      rerender(
-        <Table
-          aria-label="Cities"
-          rows={[...cities]}
-          columns={columns}
-          selectionMode="multiple"
-          renderRowActions={() => null}
-          actionsColumnWidth={50}
-        />,
-      );
-      expect(headerCells()).toBe(before);
-      expect(offset(header('Code'))).toBe('164px');
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    const { observed } = recordResizes();
+
+    const { rerender } = renderCities();
+    const headerCells = () => observed.filter((element) => element.matches('th')).length;
+    const before = headerCells();
+    expect(before).toBeGreaterThan(0);
+    rerender(
+      <Table
+        aria-label="Cities"
+        rows={[...cities]}
+        columns={columns}
+        selectionMode="multiple"
+        renderRowActions={() => null}
+        actionsColumnWidth={50}
+      />,
+    );
+    expect(headerCells()).toBe(before);
+    expect(offset(header('Code'))).toBe('164px');
   });
 
   it('UIC-TABLE-8.6 pins, sizes and filters columns with prototype-named ids', () => {

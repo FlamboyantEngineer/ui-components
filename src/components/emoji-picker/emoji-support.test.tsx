@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { parseEmojiData } from './emoji-catalog.js';
 import { EmojiPicker } from './emoji-picker.js';
@@ -61,10 +61,6 @@ const fixture = parseEmojiData(
   ].join('\n'),
 );
 const loadFixture = () => Promise.resolve(fixture);
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('emoji support', { timeout: 15_000 }, () => {
   // The grids are virtualized by default: a tall picker draws every emoji of the small sets.

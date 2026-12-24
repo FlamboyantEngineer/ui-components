@@ -29,10 +29,6 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 /** Records the text each selection-fallback copy supplies. */
 function installFallback() {
   const copied: string[] = [];

@@ -1,21 +1,10 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
+import { collectArguments } from '../../../test/message-arguments.js';
 import { entriesOf } from '../../../test/records.js';
 import { formatMessage } from '../message-format.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as locales from './index.js';
-
-type Element = ReturnType<IntlMessageFormat['getAst']>[number];
-
-function collectArguments(elements: readonly Element[], names = new Set<string>()): Set<string> {
-  for (const element of elements) {
-    if ('value' in element && element.type !== 0) names.add(element.value);
-    if ('options' in element) {
-      for (const option of Object.values(element.options)) collectArguments(option.value, names);
-    }
-  }
-  return names;
-}
 
 describe('numbers in shipped messages', () => {
   it.each(Object.entries(locales))(

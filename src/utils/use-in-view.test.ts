@@ -1,48 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { recordIntersections, recordResizes } from '../../test/observers.js';
 import { useInView } from './use-in-view.js';
 
-class FakeIntersectionObserver extends IntersectionObserverStub {
-  static instances: FakeIntersectionObserver[] = [];
-  readonly elements = new Set<Element>();
-  disconnected = false;
-  constructor(
-    callback: IntersectionObserverCallback,
-    readonly init?: IntersectionObserverInit,
-  ) {
-    super(callback);
-    FakeIntersectionObserver.instances.push(this);
-  }
-  override observe(element: Element): void {
-    this.elements.add(element);
-  }
-  override unobserve(element: Element): void {
-    this.elements.delete(element);
-  }
-  override disconnect(): void {
-    this.disconnected = true;
-    this.elements.clear();
-  }
-  report(target: Element, isIntersecting: boolean): void {
-    this.callback([intersectionEntry(target, isIntersecting)], this);
-  }
-}
-
-function latestObserver(): FakeIntersectionObserver {
-  const observer = FakeIntersectionObserver.instances.at(-1);
-  if (!observer) throw new Error('no observer');
-  return observer;
-}
+let intersections: ReturnType<typeof recordIntersections>;
 
 beforeEach(() => {
-  FakeIntersectionObserver.instances = [];
-  vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+  intersections = recordIntersections();
 });
 
 describe('useInView', () => {
@@ -52,8 +17,8 @@ describe('useInView', () => {
     const other = document.createElement('div');
     const { result, unmount } = renderHook(() => useInView(element));
     expect(result.current).toBe(false);
-    const observer = latestObserver();
-    expect([...observer.elements]).toEqual([element]);
+    const observer = intersections.latest();
+    expect([...observer.targets]).toEqual([element]);
     act(() => observer.report(element, true));
     expect(result.current).toBe(true);
     act(() => observer.report(other, false));
@@ -61,7 +26,7 @@ describe('useInView', () => {
     act(() => observer.report(element, false));
     expect(result.current).toBe(false);
     unmount();
-    expect(observer.disconnected).toBe(true);
+    expect(observer.disconnects).toBeGreaterThan(0);
     element.remove();
   });
 
@@ -72,36 +37,36 @@ describe('useInView', () => {
     const { result, rerender } = renderHook(({ enabled }) => useInView(ref, { enabled }), {
       initialProps: { enabled: true },
     });
-    const first = latestObserver();
+    const first = intersections.latest();
     act(() => first.report(element, true));
     expect(result.current).toBe(true);
     rerender({ enabled: false });
     expect(result.current).toBe(false);
-    expect(first.disconnected).toBe(true);
+    expect(first.disconnects).toBeGreaterThan(0);
     rerender({ enabled: true });
     expect(result.current).toBe(false);
-    expect(latestObserver()).not.toBe(first);
+    expect(intersections.latest()).not.toBe(first);
     element.remove();
   });
 
   it('UIC-MEASUREMENT-4.2 follows a stable ref to an element that replaces the last', () => {
     const ref = createRef<Element>();
     const { result, rerender } = renderHook(() => useInView(ref));
-    expect(FakeIntersectionObserver.instances).toHaveLength(0);
+    expect(intersections.observers).toHaveLength(0);
     const first = document.createElement('div');
     document.body.append(first);
     ref.current = first;
     rerender();
-    act(() => latestObserver().report(first, true));
+    act(() => intersections.latest().report(first, true));
     expect(result.current).toBe(true);
-    const old = latestObserver();
+    const old = intersections.latest();
     const second = document.createElement('div');
     document.body.append(second);
     ref.current = second;
     rerender();
-    expect(old.disconnected).toBe(true);
+    expect(old.disconnects).toBeGreaterThan(0);
     expect(result.current).toBe(false);
-    act(() => latestObserver().report(second, true));
+    act(() => intersections.latest().report(second, true));
     expect(result.current).toBe(true);
     first.remove();
     second.remove();
@@ -114,11 +79,11 @@ describe('useInView', () => {
       ({ target, enabled }) => useInView(target, { enabled }),
       { initialProps: { target: first, enabled: true } },
     );
-    const old = latestObserver();
+    const old = intersections.latest();
     act(() => old.report(first, true));
     expect(result.current).toBe(true);
     rerender({ target: second, enabled: true });
-    const current = latestObserver();
+    const current = intersections.latest();
     act(() => old.report(first, true));
     expect(result.current).toBe(false);
     act(() => current.report(second, true));
@@ -129,7 +94,7 @@ describe('useInView', () => {
     rerender({ target: second, enabled: true });
     act(() => current.report(second, true));
     expect(result.current).toBe(false);
-    act(() => latestObserver().report(second, true));
+    act(() => intersections.latest().report(second, true));
     expect(result.current).toBe(true);
   });
 
@@ -140,7 +105,7 @@ describe('useInView', () => {
     const element = document.createElement('div');
     const { result: unsupported } = renderHook(() => useInView(element));
     expect(unsupported.current).toBe(false);
-    expect(FakeIntersectionObserver.instances).toHaveLength(0);
+    expect(intersections.observers).toHaveLength(0);
   });
 
   it('UIC-MEASUREMENT-4.3 extends the scrolling container view by the scroll offset', () => {
@@ -156,10 +121,10 @@ describe('useInView', () => {
       ({ scrollOffset }: { scrollOffset?: number }) => useInView(element, { scrollOffset }),
       { initialProps: {} },
     );
-    expect(latestObserver().init).toBeUndefined();
+    expect(intersections.latest().init).toBeUndefined();
 
     rerender({ scrollOffset: 1.5 });
-    const observer = latestObserver();
+    const observer = intersections.latest();
     expect(observer.init).toEqual({ root: scroller, rootMargin: '0px 300px 150px 300px' });
     act(() => observer.report(element, true));
     expect(result.current).toBe(true);
@@ -167,7 +132,7 @@ describe('useInView', () => {
     scroller.remove();
     document.body.append(element);
     rerender({ scrollOffset: -1 });
-    expect(latestObserver().init).toEqual({ root: null, rootMargin: '0px 0px 0px 0px' });
+    expect(intersections.latest().init).toEqual({ root: null, rootMargin: '0px 0px 0px 0px' });
     element.remove();
   });
 
@@ -177,34 +142,26 @@ describe('useInView', () => {
     vi.stubGlobal('innerWidth', 800);
     vi.stubGlobal('innerHeight', 400);
     const { unmount } = renderHook(() => useInView(element, { scrollOffset: 0.5 }));
-    const old = latestObserver();
+    const old = intersections.latest();
     expect(old.init).toEqual({ root: null, rootMargin: '0px 400px 200px 400px' });
     vi.stubGlobal('innerHeight', 600);
     act(() => {
       window.dispatchEvent(new Event('resize'));
     });
-    expect(latestObserver().init).toEqual({ root: null, rootMargin: '0px 400px 300px 400px' });
-    expect(old.disconnected).toBe(true);
+    expect(intersections.latest().init).toEqual({
+      root: null,
+      rootMargin: '0px 400px 300px 400px',
+    });
+    expect(old.disconnects).toBeGreaterThan(0);
     unmount();
-    const count = FakeIntersectionObserver.instances.length;
+    const count = intersections.observers.length;
     window.dispatchEvent(new Event('resize'));
-    expect(FakeIntersectionObserver.instances).toHaveLength(count);
+    expect(intersections.observers).toHaveLength(count);
     element.remove();
   });
 
   it('UIC-MEASUREMENT-4.3 follows resized containers and ignores their released observations', () => {
-    let resize!: ResizeObserverCallback;
-    const disconnect = vi.fn();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        disconnect = disconnect;
-      },
-    );
+    const resizes = recordResizes();
     const scroller = document.createElement('div');
     document.body.append(scroller);
     scroller.style.overflowY = 'auto';
@@ -216,41 +173,22 @@ describe('useInView', () => {
     const element = document.createElement('div');
     scroller.append(element);
     const { result, unmount } = renderHook(() => useInView(element, { scrollOffset: 1 }));
-    const old = latestObserver();
+    const old = intersections.latest();
     expect(old.init?.rootMargin).toBe('0px 400px 200px 400px');
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 300 });
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hook ignores the observer argument of a resize callback
-    act(() => resize([], {} as ResizeObserver));
-    expect(latestObserver().init?.rootMargin).toBe('0px 400px 300px 400px');
+    act(() => resizes.report());
+    expect(intersections.latest().init?.rootMargin).toBe('0px 400px 300px 400px');
     act(() => old.report(element, true));
     expect(result.current).toBe(false);
-    act(() => latestObserver().report(element, true));
+    act(() => intersections.latest().report(element, true));
     expect(result.current).toBe(true);
     unmount();
-    expect(disconnect).toHaveBeenCalled();
+    expect(resizes.observers.at(-1)?.disconnects).toBeGreaterThan(0);
     scroller.remove();
   });
 
   it('UIC-MEASUREMENT-4.3 follows resizes after the scrolling container changes', () => {
-    let resized: (() => void) | undefined;
-    const watched = new Set<Element>();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resized = callback;
-        }
-        observe(element: Element) {
-          watched.add(element);
-        }
-        unobserve(element: Element) {
-          watched.delete(element);
-        }
-        disconnect() {
-          watched.clear();
-        }
-      },
-    );
+    const resizes = recordResizes();
     const scroller = document.createElement('div');
     document.body.append(scroller);
     const element = document.createElement('div');
@@ -262,19 +200,19 @@ describe('useInView', () => {
     });
     try {
       renderHook(() => useInView(element, { scrollOffset: 1 }));
-      expect(watched).toEqual(new Set([document.documentElement]));
+      expect(resizes.watched()).toEqual([document.documentElement]);
       scroller.style.overflowY = 'auto';
       act(() => {
         window.dispatchEvent(new Event('resize'));
       });
-      expect(latestObserver().init).toEqual({
+      expect(intersections.latest().init).toEqual({
         root: scroller,
         rootMargin: '0px 200px 100px 200px',
       });
-      expect(watched).toEqual(new Set([scroller]));
+      expect(resizes.watched()).toEqual([scroller]);
       Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 150 });
-      act(() => resized?.());
-      expect(latestObserver().init?.rootMargin).toBe('0px 200px 150px 200px');
+      act(() => resizes.report());
+      expect(intersections.latest().init?.rootMargin).toBe('0px 200px 150px 200px');
     } finally {
       scroller.remove();
     }

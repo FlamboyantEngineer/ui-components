@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Chart } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -112,25 +113,21 @@ describe('Chart', () => {
   });
 
   it('UIC-CHART-1.4 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    render(
-      <Chart
-        aria-label="Harvest"
-        summary="Two fruits"
-        table={table}
-        className="caller"
-        id="harvest"
-        ref={ref}
-        data-owner="harvest"
-        data-view="caller"
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <Chart
+          {...props}
+          aria-label="Harvest"
+          summary="Two fruits"
+          table={table}
+          data-view="caller"
+        />
+      ),
+      'ui-chart',
+      'CHART',
     );
-    const figure = screen.getByRole('figure', { name: 'Harvest' });
-    expect(figure).toHaveClass('ui-chart', 'caller');
-    expect(figure).toHaveAttribute('data-owner', 'harvest');
-    expect(figure).toHaveAttribute('id', 'harvest');
-    expect(figure).toHaveAttribute('data-view', 'chart');
-    expect(ref.current).toBe(figure);
+    expect(root).toBe(screen.getByRole('figure', { name: 'Harvest' }));
+    expect(root).toHaveAttribute('data-view', 'chart');
   });
 
   it('UIC-CHART-1.4 publishes data-empty from isEmpty over a caller attribute of that name', () => {

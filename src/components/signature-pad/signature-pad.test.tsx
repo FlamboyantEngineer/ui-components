@@ -3,16 +3,11 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
+import { drawing } from '../../../test/signature-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { type DrawnSignature, SignaturePad, type SignatureValue } from './signature-pad.js';
-
-const drawing: DrawnSignature = {
-  kind: 'drawn',
-  width: 600,
-  height: 200,
-  paths: ['M10 10 L50 40', 'M60 20 L90 20'],
-};
 
 function root(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLElement>('.ui-field'));
@@ -539,14 +534,12 @@ describe('SignaturePad', () => {
   });
 
   it('UIC-SIGNATURE-PAD-1.5 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <SignaturePad label="Signature" className="caller" id="sign" data-testid="probe" />,
+    expectRootProps(
+      (props) => <SignaturePad {...props} label="Signature" />,
+      'ui-signature-pad',
+      'SIGNATURE-PAD',
     );
-    expect(root(container)).toHaveClass('ui-signature-pad', 'caller');
-    expect(root(container)).toHaveAttribute('id', 'sign');
-    expect(root(container)).toHaveAttribute('data-testid', 'probe');
-    expect(surface()).toHaveAttribute('id', 'sign-control');
-    expectHooksMatchSpec(container, 'SIGNATURE-PAD', { callerAttributes: ['data-testid'] });
+    expect(surface()).toHaveAttribute('id', 'caller-id-control');
   });
 
   it.each([

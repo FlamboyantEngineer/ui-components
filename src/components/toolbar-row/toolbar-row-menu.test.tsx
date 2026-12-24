@@ -1,31 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CopyGlyph } from '../../core/glyphs.js';
 import { ToolbarRow, type ToolbarRowOverflow } from './toolbar-row.js';
 
 /** Gives each tool a width of ten pixels per character, and the strip `width`. */
 function stubWidths(width: () => number, itemWidth?: number) {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    const isItem = this.classList.contains('ui-toolbar-row__item');
-    const size = itemWidth ?? (this.textContent ?? '').length * 10;
-    return new DOMRect(0, 0, isItem ? size : 0, 24);
-  });
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('ui-toolbar-row__strip') ? width() : 0;
+  stubSizes({
+    '.ui-toolbar-row__item': {
+      width: (item) => itemWidth ?? item.textContent.length * 10,
+      height: 24,
+    },
+    '.ui-toolbar-row__strip': { clientWidth: width },
   });
 }
 
 const pressNothing = () => undefined;
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const itemTexts = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('.ui-toolbar-row__item'), (item) => item.textContent);

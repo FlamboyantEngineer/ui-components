@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
@@ -9,10 +9,6 @@ import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { DiagramCanvas } from './diagram-canvas.js';
 import type { DiagramNode } from './diagram-model.js';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 function node(name: string) {
   return screen.getByRole('group', { name });

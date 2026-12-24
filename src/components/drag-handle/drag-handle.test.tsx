@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { GridList, GridListItem, useDragAndDrop } from '../../primitives/index.js';
 import {
   armHandleDrag,
@@ -133,14 +134,12 @@ describe('DragHandle', { timeout: 15_000 }, () => {
   });
 
   it('UIC-DRAG-HANDLE-1.4 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <DragHandle aria-label="Drag" className="caller" id="handle" data-row="apple" />,
+    const root = expectRootProps(
+      (props) => <DragHandle {...props} aria-label="Drag" />,
+      'ui-drag-handle',
+      'DRAG-HANDLE',
     );
-    const handle = screen.getByRole('button', { name: 'Drag' });
-    expect(handle).toHaveClass('ui-drag-handle', 'caller');
-    expect(handle).toHaveAttribute('id', 'handle');
-    expect(handle).toHaveAttribute('data-row', 'apple');
-    expectHooksMatchSpec(container, 'DRAG-HANDLE', { callerAttributes: ['data-row'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Drag' }));
   });
 
   it('UIC-DRAG-HANDLE-2.1 makes a row draggable only while its own enabled handle is pressed', async () => {
@@ -181,26 +180,23 @@ describe('DragHandle', { timeout: 15_000 }, () => {
 
   it('UIC-DRAG-HANDLE-2.2 keeps a press in the handle cell from focusing it until the next frame', async () => {
     vi.useFakeTimers();
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const { unmount } = render(<HandleRows isHandleOnly={false} />);
-      const appleCell = cell('Apple');
-      await press(user, screen.getByText('Apple'), { x: 60 });
-      expect(appleCell).not.toHaveAttribute('tabindex');
-      await press(user, cell('Color'), { x: 200 });
-      expect(cell('Color')).toHaveAttribute('tabindex', '-1');
-      nextFrame();
-      expect(appleCell).toHaveAttribute('tabindex', '-1');
-      unmount();
-      render(<HandleRows />);
-      placeHandles();
-      await press(user, cell('Apple'), { x: 10 });
-      expect(cell('Apple')).not.toHaveAttribute('tabindex');
-      nextFrame();
-      expect(cell('Apple')).toHaveAttribute('tabindex', '-1');
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { unmount } = render(<HandleRows isHandleOnly={false} />);
+    const appleCell = cell('Apple');
+    await press(user, screen.getByText('Apple'), { x: 60 });
+    expect(appleCell).not.toHaveAttribute('tabindex');
+    await press(user, cell('Color'), { x: 200 });
+    expect(cell('Color')).toHaveAttribute('tabindex', '-1');
+    nextFrame();
+    expect(appleCell).toHaveAttribute('tabindex', '-1');
+    unmount();
+    render(<HandleRows />);
+    placeHandles();
+    await press(user, cell('Apple'), { x: 10 });
+    expect(cell('Apple')).not.toHaveAttribute('tabindex');
+    nextFrame();
+    expect(cell('Apple')).toHaveAttribute('tabindex', '-1');
   });
 
   it('UIC-DRAG-HANDLE-2.3 takes draggable off the row while a text control in it is pressed', async () => {

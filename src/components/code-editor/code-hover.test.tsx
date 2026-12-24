@@ -95,8 +95,6 @@ describe('CodeEditor problems and hover tips', () => {
   });
   afterEach(() => {
     delete (Range.prototype as Partial<Range>).getBoundingClientRect;
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-CODE-EDITOR-3.4 underlines the source each diagnostic points at', () => {

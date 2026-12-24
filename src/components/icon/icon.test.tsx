@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { SVGProps } from 'react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import {
   CheckGlyph,
   CloseGlyph,
@@ -113,30 +114,12 @@ describe('Icon', () => {
     expect(toImageProps('')).toEqual({ 'aria-hidden': true });
   });
 
-  it('UIC-ICON-1.4 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Icon
-        icon={HelpGlyph}
-        className="caller"
-        id="help-icon"
-        data-testid="probe"
-        data-size="xl"
-      />,
+  it('UIC-ICON-1.4 appends the caller class and forwards id, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => <Icon {...props} icon={HelpGlyph} data-size="xl" />,
+      'ui-icon',
+      'ICON',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-icon', 'caller');
-    expect(root).toHaveAttribute('id', 'help-icon');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-size', 'md');
-    expectHooksMatchSpec(container, 'ICON');
-  });
-});
-
-describe('Icon root ref', () => {
-  it('UIC-ICON-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<Icon ref={ref} icon={CloseGlyph} />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-icon'));
   });
 });

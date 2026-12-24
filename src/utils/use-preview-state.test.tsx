@@ -25,7 +25,6 @@ describe('usePreviewState', () => {
   afterEach(() => {
     for (const unmount of unmounts.splice(0)) unmount();
     advance(60_000);
-    vi.useRealTimers();
   });
 
   it('UIC-HOVER-CARD-1.2 restores the opening delay after the open trigger unmounts', () => {

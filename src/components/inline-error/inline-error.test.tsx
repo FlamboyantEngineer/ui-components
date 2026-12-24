@@ -1,8 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { HistoryGlyph, RefreshGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -102,20 +104,15 @@ describe('InlineError', () => {
     await userEvent.click(retry);
     expect(onRetry).not.toHaveBeenCalled();
 
-    let settle!: () => void;
-    const slow = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          settle = resolve;
-        }),
-    );
+    const attempt = deferred();
+    const slow = vi.fn(() => attempt.promise);
     rerender(<InlineError onRetry={slow}>Unavailable</InlineError>);
     expect(screen.getByRole('button')).toBe(retry);
     await userEvent.click(retry);
     expect(retry).toHaveAttribute('data-pending', 'true');
     await userEvent.click(retry);
     expect(slow).toHaveBeenCalledTimes(1);
-    settle();
+    attempt.resolve();
     await waitFor(() => expect(retry).not.toHaveAttribute('data-pending'));
 
     const onRetryError = vi.fn();
@@ -241,9 +238,10 @@ describe('InlineError', () => {
 
 describe('InlineError root ref', () => {
   it('UIC-INLINE-ERROR-1.5 forwards ref to its root', () => {
-    const ref = { current: null as HTMLDivElement | null };
-    const { container } = render(<InlineError ref={ref}>Unavailable</InlineError>);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-inline-error'));
+    expectRootProps(
+      (props) => <InlineError {...props}>Unavailable</InlineError>,
+      'ui-inline-error',
+      'INLINE-ERROR',
+    );
   });
 });

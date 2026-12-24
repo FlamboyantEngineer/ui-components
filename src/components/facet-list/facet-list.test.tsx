@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FacetList, type FacetListOption } from './facet-list.js';
@@ -169,21 +170,12 @@ describe('FacetList', () => {
   });
 
   it('UIC-FACET-LIST-1.6 carries caller attributes', () => {
-    const { container } = render(
-      <FacetList
-        id="city"
-        className="custom"
-        data-testid="facet"
-        label="City"
-        options={cities.slice(0, 2)}
-      />,
+    expectRootProps(
+      (props) => <FacetList {...props} label="City" options={cities.slice(0, 2)} />,
+      'ui-facet-list',
+      'FACET-LIST',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveAttribute('id', 'city');
-    expect(root).toHaveClass('ui-facet-list', 'custom');
-    expect(root).toHaveAttribute('data-testid', 'facet');
     act(() => requireDefined(screen.getAllByRole('checkbox')[0]).focus());
-    expectHooksMatchSpec(container, 'FACET-LIST', { callerAttributes: ['data-testid'] });
   });
 
   it('UIC-FACET-LIST-1.3 keeps Enter in the search field from submitting the form around the list', async () => {

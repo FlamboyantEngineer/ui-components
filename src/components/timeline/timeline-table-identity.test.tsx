@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { countCommits } from '../../../test/render-counts.js';
+import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { Timeline, type TimelineItem, type TimelineRow } from './timeline.js';
 
 const rows: TimelineRow[] = [
@@ -53,8 +53,7 @@ describe('Timeline table identity', () => {
     const selected = await countCommits(() => {
       rerender(tree(['walls']));
     });
-    expect(selected.drawn).not.toHaveProperty('TableDataRow');
-    expect(selected.drawn).not.toHaveProperty('TableDataCell');
+    expectNotDrawn(selected, 'TableDataRow', 'TableDataCell');
     expect(screen.getByRole('row', { name: /Raise walls/ })).toHaveAttribute(
       'aria-selected',
       'true',

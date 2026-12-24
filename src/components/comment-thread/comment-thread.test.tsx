@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { CommentThread } from './comment-thread.js';
@@ -36,9 +37,7 @@ const flags = () => screen.getAllByRole('listitem').map((item) => item.getAttrib
 
 describe('CommentThread', () => {
   it('UIC-COMMENT-THREAD-1.1 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<CommentThread ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-comment-thread'));
+    expectRootProps((props) => <CommentThread {...props} />, 'ui-comment-thread', 'COMMENT-THREAD');
   });
 
   it('UIC-COMMENT-THREAD-1.1 lists the comments under the quoted anchor', () => {

@@ -1,12 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useFrameFlag } from './use-frame-flag.js';
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
 
 describe('useFrameFlag', () => {
   it('UIC-COMPLETION-LIST-1.2 opens when a caret anchor attaches after activation', () => {

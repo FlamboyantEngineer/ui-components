@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ChatReadReceipts } from './chat-read-receipts.js';
 
 const readers = [
@@ -45,13 +46,10 @@ describe('ChatReadReceipts', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-5.6 forwards attributes to the receipts', () => {
-    const { container } = render(
-      <ChatReadReceipts id="r1" className="caller" data-testid="probe" readers={readers} />,
+    expectRootProps(
+      (props) => <ChatReadReceipts {...props} readers={readers} />,
+      'ui-chat-read-receipts',
+      'CHAT-TRANSCRIPT',
     );
-    const receipts = container.querySelector('.ui-chat-read-receipts');
-    expect(receipts).toHaveAttribute('id', 'r1');
-    expect(receipts).toHaveClass('caller');
-    expect(receipts).toHaveAttribute('data-testid', 'probe');
-    expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { callerAttributes: ['data-testid'] });
   });
 });

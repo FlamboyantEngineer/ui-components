@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Avatar } from '../avatar/avatar.js';
@@ -15,10 +16,6 @@ import {
 
 const names = ['Maria Santos', 'Jon Berg', 'Lena Ortiz', 'Sam Okafor', 'Priya Nair', 'Tom Li'];
 const people: AvatarGroupPerson[] = names.map((name, index) => ({ id: `p${index}`, name }));
-
-function root(container: HTMLElement): HTMLElement {
-  return htmlElement(container.firstElementChild);
-}
 
 function avatarNames(container: HTMLElement): Array<string | null> {
   return Array.from(container.querySelectorAll('.ui-avatar-group__avatar')).map((element) =>
@@ -61,7 +58,7 @@ describe('AvatarGroup', () => {
     expect(avatars[0]?.querySelector('img')).toHaveAttribute('src', '/jon.png');
     expect(avatars[1]).toHaveAttribute('data-color', '2');
     expect(avatars[1]?.querySelector('.ui-avatar__initials')).toHaveTextContent('MA');
-    expect(root(container)).toHaveAttribute('data-size', 'sm');
+    expect(rootOf(container)).toHaveAttribute('data-size', 'sm');
     expectHooksMatchSpec(container, 'AVATAR-GROUP', { slots: ['avatar'] });
   });
 
@@ -104,7 +101,7 @@ describe('AvatarGroup', () => {
     expect(group).toHaveAccessibleName(
       'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Unnamed',
     );
-    expect(root(container)).not.toHaveAttribute('data-shows-list');
+    expect(rootOf(container)).not.toHaveAttribute('data-shows-list');
     expect(
       within(group).getByRole('img', { name: '2 more people: Priya Nair, Unnamed' }),
     ).toHaveTextContent('+2');
@@ -131,7 +128,7 @@ describe('AvatarGroup', () => {
         showsList
       />,
     );
-    expect(root(container)).toHaveAttribute('data-shows-list', 'true');
+    expect(rootOf(container)).toHaveAttribute('data-shows-list', 'true');
     expect(screen.getByRole('group')).toHaveAccessibleName(
       'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
     );
@@ -160,14 +157,12 @@ describe('AvatarGroup', () => {
     expect(await screen.findByRole('dialog', { name: '6 people' })).toBeInTheDocument();
   });
 
-  it('UIC-AVATAR-GROUP-2.3 forwards the class name, caller attributes and id', () => {
-    const { container } = render(
-      <AvatarGroup people={people.slice(0, 2)} className="assignees" id="team" data-row="4" />,
+  it('UIC-AVATAR-GROUP-2.3 forwards the class name, caller attributes, id and ref', () => {
+    expectRootProps(
+      (props) => <AvatarGroup {...props} people={people.slice(0, 2)} />,
+      'ui-avatar-group',
+      'AVATAR-GROUP',
     );
-    expect(root(container)).toHaveClass('ui-avatar-group', 'assignees');
-    expect(root(container)).toHaveAttribute('id', 'team');
-    expect(root(container)).toHaveAttribute('data-row', '4');
-    expectHooksMatchSpec(container, 'AVATAR-GROUP', { callerAttributes: ['data-row'] });
   });
   it('UIC-AVATAR-GROUP-3.1 offers overlapping, spaced and decorative-dot layouts', () => {
     const { container, rerender } = render(<AvatarGroup people={people} maxVisible={2} />);
@@ -178,15 +173,6 @@ describe('AvatarGroup', () => {
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(container.querySelectorAll('.ui-avatar-group__dot')).toHaveLength(2);
     expect(container.querySelector('.ui-avatar-group')).toHaveAttribute('aria-hidden', 'true');
-  });
-});
-
-describe('AvatarGroup root ref', () => {
-  it('UIC-AVATAR-GROUP-2.3 forwards ref to its root', () => {
-    const ref = { current: null as HTMLSpanElement | null };
-    const { container } = render(<AvatarGroup ref={ref} people={people.slice(0, 2)} />);
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-avatar-group'));
   });
 });
 

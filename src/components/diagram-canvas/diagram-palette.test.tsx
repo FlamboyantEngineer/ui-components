@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import type { DiagramPalette } from './diagram-palette.js';
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
@@ -17,16 +18,6 @@ vi.mock('../../primitives/index.js', async (original) => ({
 }));
 
 const { usePaletteDrop } = await import('./diagram-palette.js');
-
-function deferredText() {
-  let resolve!: (text: string) => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<string>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 function makePalette(request: DiagramPalette['request'], isEnabled = true): DiagramPalette {
   return {
@@ -57,12 +48,12 @@ describe('usePaletteDrop', () => {
   it('UIC-DIAGRAM-CANVAS-5.3 adds once a drop’s text settles, at the point under the drop', async () => {
     const request = vi.fn();
     mount(makePalette(request));
-    const text = deferredText();
+    const text = deferred<string>();
     drop(text.promise);
     await act(async () => text.resolve('valve'));
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith('valve', { x: 1010, y: 1020 });
-    const failing = deferredText();
+    const failing = deferred<string>();
     drop(failing.promise);
     await act(async () => failing.reject(new Error('unreadable')));
     expect(request).toHaveBeenCalledTimes(1);
@@ -71,14 +62,14 @@ describe('usePaletteDrop', () => {
   it('UIC-DIAGRAM-CANVAS-5.3 drops a pending drop when adding stops, the canvas goes, and asks the current callback otherwise', async () => {
     const first = vi.fn();
     const { rerender, unmount } = mount(makePalette(first));
-    const stopped = deferredText();
+    const stopped = deferred<string>();
     drop(stopped.promise);
     rerender({ current: makePalette(first, false) });
     rerender({ current: makePalette(first) });
     await act(async () => stopped.resolve('valve'));
     expect(first).not.toHaveBeenCalled();
 
-    const replaced = deferredText();
+    const replaced = deferred<string>();
     drop(replaced.promise);
     const second = vi.fn();
     rerender({ current: makePalette(second) });
@@ -86,7 +77,7 @@ describe('usePaletteDrop', () => {
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith('tank', { x: 1010, y: 1020 });
 
-    const gone = deferredText();
+    const gone = deferred<string>();
     drop(gone.promise);
     unmount();
     await act(async () => gone.resolve('pump'));

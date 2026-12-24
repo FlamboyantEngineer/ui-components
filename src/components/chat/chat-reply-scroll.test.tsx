@@ -19,7 +19,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.unstubAllGlobals();
 });
 
 /** Earlier turns between the reader and the assistant. */

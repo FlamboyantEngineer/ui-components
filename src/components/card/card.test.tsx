@@ -1,9 +1,11 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
@@ -275,19 +277,19 @@ describe('Card', () => {
     expectHooksMatchSpec(container, 'CARD');
   });
 
-  it('UIC-CARD-2.5 appends the caller class and forwards id, visibility and data attributes', () => {
-    const { container } = render(
-      <Card className="caller" id="card-1" hidden data-testid="probe" data-variant="caller">
-        Body
-      </Card>,
+  it('UIC-CARD-2.5 appends the caller class and forwards id, visibility, data attributes and ref', () => {
+    const root = expectRootProps(
+      (props) => (
+        <Card {...props} hidden data-variant="caller">
+          Body
+        </Card>
+      ),
+      'ui-card',
+      'CARD',
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-card', 'caller');
-    expect(root).toHaveAttribute('id', 'card-1');
-    expect(root).toHaveAttribute('data-testid', 'probe');
     expect(root).toHaveAttribute('data-variant', 'default');
-    expect(root.hidden).toBe(true);
-    expectHooksMatchSpec(container, 'CARD');
+    expect(htmlElement(root).hidden).toBe(true);
+    expect(root.tagName).toBe('SECTION');
   });
 
   it('UIC-CARD-2.5 forwards no prop the card takes itself to its root', () => {
@@ -558,10 +560,6 @@ const isSelected = (name: string) =>
 const toggle = (name: string) => within(screen.getByRole('row', { name })).getByRole('checkbox');
 
 describe('CardGrid', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('UIC-CARD-5.1 renders a labelled grid of card items', async () => {
     const { container } = render(
       <CardGrid aria-label="Cities" items={cities}>
@@ -594,13 +592,7 @@ describe('CardGrid', () => {
 
   it('UIC-CARD-5.2 draws the empty state and a loading item while more cards load', () => {
     const onLoadMore = vi.fn();
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, rerender } = render(
       <CardGrid aria-label="Cities" items={[]} emptyState={'No cities'} />,
     );
@@ -619,13 +611,7 @@ describe('CardGrid', () => {
   });
 
   it('UIC-CARD-5.2 UIC-COLLECTIONS-1.2 draws the loading item alone while an empty grid loads more', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container } = render(
       <CardGrid
         aria-label="Cities"
@@ -701,17 +687,7 @@ describe('CardGrid', () => {
   });
 
   it('UIC-CARD-5.2 asks for more cards only while none are loading', () => {
-    // An observer that reports the loader in view as soon as it watches it.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
-        observe() {
-          this.report([{ isIntersecting: true }]);
-        }
-        disconnect() {}
-      },
-    );
+    stubInView();
     const onLoadMore = vi.fn();
     const grid = (isLoading: boolean, count: number) => (
       <CardGrid
@@ -972,20 +948,6 @@ describe('CardGrid', () => {
     expect(onAction).toHaveBeenCalledWith('lisbon');
     await userEvent.click(screen.getByRole('group', { name: 'Oslo' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('Card root ref', () => {
-  it('UIC-CARD-2.5 forwards ref to its root', () => {
-    const ref = { current: null as HTMLElement | null };
-    const { container } = render(
-      <Card ref={ref} title="Harbour">
-        Ferries
-      </Card>,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-card'));
-    expect(ref.current?.tagName).toBe('SECTION');
   });
 });
 

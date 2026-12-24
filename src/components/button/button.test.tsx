@@ -4,7 +4,9 @@ import { type Ref, useContext } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import {
@@ -160,78 +162,72 @@ describe('Button', () => {
 
   it('UIC-BUTTON-1.6 shows a tooltip on hover and keyboard focus without a wrapper', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const { container } = render(
-        <Button tooltip="Save every change" isPending>
-          Save
-        </Button>,
-      );
-      const button = screen.getByRole('button', { name: /Save/ });
-      expect(button.parentElement).toBe(container);
-      await user.hover(button);
-      await act(async () => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Save every change');
-      expect(button).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
-      expectHooksMatchSpec(document.body, 'TOOLTIP', { slots: ['content'] });
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { container } = render(
+      <Button tooltip="Save every change" isPending>
+        Save
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: /Save/ });
+    expect(button.parentElement).toBe(container);
+    await user.hover(button);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Save every change');
+    expect(button).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+    expectHooksMatchSpec(document.body, 'TOOLTIP', { slots: ['content'] });
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
   });
 
   it('UIC-BUTTON-1.6 leaves a hinted button to the caller tooltip or hover card around it', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const { rerender } = render(
-        <Tooltip content="Saved to the shared folder">
-          <Button tooltip="Save every change" shortcut="Mod+S">
-            Save
-          </Button>
-        </Tooltip>,
-      );
-      const button = screen.getByRole('button', { name: /Save/ });
-      await user.pointer({ target: document.body });
-      await user.hover(button);
-      await act(async () => {
-        vi.advanceTimersByTime(500);
-      });
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Saved to the shared folder');
-      await user.unhover(button);
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
 
-      rerender(
-        <HoverCardTrigger>
-          <Button tooltip="Open the profile">Ana Lima</Button>
-          <HoverCard aria-label="About Ana Lima">
-            <p>Works on the north site.</p>
-          </HoverCard>
-        </HoverCardTrigger>,
-      );
-      const person = screen.getByRole('button', { name: 'Ana Lima' });
-      expect(person).toHaveAttribute('aria-haspopup', 'dialog');
-      await user.pointer([
-        { target: document.body, coords: { clientX: 1, clientY: 1 } },
-        { target: person },
-      ]);
-      await act(async () => {
-        vi.advanceTimersByTime(1000);
-      });
-      expect(screen.getByRole('dialog', { name: 'About Ana Lima' })).toBeInTheDocument();
-      expect(person).toHaveAttribute('aria-expanded', 'true');
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { rerender } = render(
+      <Tooltip content="Saved to the shared folder">
+        <Button tooltip="Save every change" shortcut="Mod+S">
+          Save
+        </Button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: /Save/ });
+    await user.pointer({ target: document.body });
+    await user.hover(button);
+    await act(async () => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Saved to the shared folder');
+    await user.unhover(button);
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    rerender(
+      <HoverCardTrigger>
+        <Button tooltip="Open the profile">Ana Lima</Button>
+        <HoverCard aria-label="About Ana Lima">
+          <p>Works on the north site.</p>
+        </HoverCard>
+      </HoverCardTrigger>,
+    );
+    const person = screen.getByRole('button', { name: 'Ana Lima' });
+    expect(person).toHaveAttribute('aria-haspopup', 'dialog');
+    await user.pointer([
+      { target: document.body, coords: { clientX: 1, clientY: 1 } },
+      { target: person },
+    ]);
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('dialog', { name: 'About Ana Lima' })).toBeInTheDocument();
+    expect(person).toHaveAttribute('aria-expanded', 'true');
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
   });
 
   it('UIC-BUTTON-1.6 explains a focusable disabled button but not a natively disabled one', async () => {
@@ -339,7 +335,6 @@ describe('Button', () => {
     act(() => app?.unmount());
     host.remove();
     errors.mockRestore();
-    vi.unstubAllGlobals();
   });
 
   it('UIC-BUTTON-1.7 keeps a role and its states beside the shortcut', () => {
@@ -477,19 +472,17 @@ describe('Button', () => {
   });
 
   it('UIC-BUTTON-2.5 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = { current: null as HTMLButtonElement | null };
-    render(
-      <Button className="caller" id="save" ref={ref} data-owner="probe" data-variant="caller">
-        Save
-      </Button>,
+    const root = expectRootProps(
+      (props) => (
+        <Button {...props} data-variant="caller">
+          Save
+        </Button>
+      ),
+      'ui-button',
+      'BUTTON',
     );
-    const button = screen.getByRole('button', { name: 'Save' });
-    expect(button).toHaveClass('ui-button', 'caller');
-    expect(button).toHaveAttribute('id', 'save');
-    expect(button).toHaveAttribute('data-variant', 'secondary');
-    expect(button).toHaveAttribute('data-owner', 'probe');
-    expect(ref.current).toBe(button);
-    expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-owner'] });
+    expect(root).toBe(screen.getByRole('button', { name: 'Save' }));
+    expect(root).toHaveAttribute('data-variant', 'secondary');
   });
 
   it('UIC-BUTTON-1.8 renders through the caller element with its hooks, states and ref', async () => {
@@ -883,11 +876,8 @@ describe('Button', () => {
   it('UIC-BUTTON-3.1 keeps synchronous commands synchronous and awaits icon commands', async () => {
     const user = userEvent.setup();
     const sync = vi.fn();
-    let finish!: () => void;
-    const promise = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    const run = vi.fn(() => promise);
+    const saving = deferred();
+    const run = vi.fn(() => saving.promise);
     render(
       <>
         <Button onPress={sync}>Apply</Button>
@@ -906,8 +896,8 @@ describe('Button', () => {
     expect(save).toHaveAttribute('data-content', 'icon');
     expect(save).toHaveAttribute('data-pending', 'true');
     await act(async () => {
-      finish();
-      await promise;
+      saving.resolve();
+      await saving.promise;
     });
     expect(save).not.toHaveAttribute('data-pending');
   });

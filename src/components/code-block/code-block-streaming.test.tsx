@@ -47,21 +47,18 @@ describe('CodeBlock at size', () => {
   it('UIC-CODE-BLOCK-1.8 mounts the lines of the chunks near the view, the rest as their text', async () => {
     // An observer that reports nothing: only the first chunk is near, as before the view is known.
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    try {
-      const code = Array.from({ length: 5000 }, (_, index) => `const row${index} = "pear";`).join(
-        '\n',
-      );
-      const tokenize = createCodeTokenizer([{ type: 'string', pattern: /"[^"]*"/ }]);
-      let container: HTMLElement | undefined;
-      const counts = await countCommits(() => {
-        ({ container } = render(<CodeBlock code={code} tokenize={tokenize} />));
-      });
-      expect(counts.mounted.CodeLine).toBe(50);
-      expect(container?.querySelectorAll('.ui-code-block__window')).toHaveLength(99);
-      // The text stays whole, for find in page, a selection and Copy.
-      expect(container?.querySelector('.ui-code-block__code')?.textContent).toBe(code);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+
+    const code = Array.from({ length: 5000 }, (_, index) => `const row${index} = "pear";`).join(
+      '\n',
+    );
+    const tokenize = createCodeTokenizer([{ type: 'string', pattern: /"[^"]*"/ }]);
+    let container: HTMLElement | undefined;
+    const counts = await countCommits(() => {
+      ({ container } = render(<CodeBlock code={code} tokenize={tokenize} />));
+    });
+    expect(counts.mounted.CodeLine).toBe(50);
+    expect(container?.querySelectorAll('.ui-code-block__window')).toHaveLength(99);
+    // The text stays whole, for find in page, a selection and Copy.
+    expect(container?.querySelector('.ui-code-block__code')?.textContent).toBe(code);
   });
 });

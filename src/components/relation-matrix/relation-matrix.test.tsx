@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import {
   RelationMatrix,
@@ -125,9 +126,7 @@ describe('RelationMatrix', () => {
   });
 
   it('UIC-RELATION-MATRIX-1.5 forwards ref to its root', () => {
-    const ref = createRef<HTMLDivElement>();
-    const { container } = render(<Matrix ref={ref} />);
-    expect(ref.current).toBe(container.querySelector('.ui-relation-matrix'));
+    expectRootProps((props) => <Matrix {...props} />, 'ui-relation-matrix', 'RELATION-MATRIX');
   });
 
   it('UIC-RELATION-MATRIX-1.1 leaves out the body of a matrix without rows', async () => {

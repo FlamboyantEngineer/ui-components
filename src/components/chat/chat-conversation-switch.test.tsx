@@ -16,7 +16,6 @@ beforeEach(() => {
 
 afterEach(() => {
   uninstallTranscriptLayout();
-  vi.useRealTimers();
 });
 
 describe('Chat conversation switch', () => {

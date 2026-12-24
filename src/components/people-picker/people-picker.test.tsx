@@ -4,6 +4,8 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   PeoplePicker,
@@ -105,20 +107,23 @@ const picker = (people: PeoplePickerPerson[]) => (
 
 describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-1.1 UIC-PEOPLE-PICKER-3.4 renders a combobox field with the caller hooks', () => {
-    const { container } = render(
-      <PeoplePicker
-        label="Owner"
-        description="Who answers for it"
-        errorMessage="Choose an owner"
-        placeholder="Search people"
-        isRequired
-        size="lg"
-        className="caller"
-        loadItems={async () => []}
-      />,
+    const root = expectRootProps(
+      (props) => (
+        <PeoplePicker
+          {...props}
+          label="Owner"
+          description="Who answers for it"
+          errorMessage="Choose an owner"
+          placeholder="Search people"
+          isRequired
+          size="lg"
+          loadItems={async () => []}
+        />
+      ),
+      'ui-people-picker',
+      'PEOPLE-PICKER',
     );
-    const root = container.querySelector('.ui-people-picker');
-    expect(root).toHaveClass('ui-field', 'ui-combobox-field', 'ui-people-picker', 'caller');
+    expect(root).toHaveClass('ui-field', 'ui-combobox-field');
     expect(root?.querySelector('.ui-combobox')).toHaveAttribute('data-size', 'lg');
     expect(input()).toHaveAccessibleName(expect.stringContaining('Owner'));
     expect(input()).toHaveAttribute('placeholder', 'Search people');
@@ -126,7 +131,6 @@ describe('PeoplePicker', () => {
     expect(input()).toHaveAttribute('aria-invalid', 'true');
     expect(input()).toHaveAccessibleDescription(expect.stringContaining('Who answers for it'));
     expect(input()).toHaveAccessibleDescription(expect.stringContaining('Choose an owner'));
-    expectHooksMatchSpec(container, 'PEOPLE-PICKER');
   });
 
   it('UIC-PEOPLE-PICKER-1.1 hands disabled and read-only states to the combobox', () => {
@@ -333,13 +337,9 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.1 keeps a searched person known after later results leave them out', async () => {
     const user = userEvent.setup();
-    let release!: (people: PeoplePickerPerson[]) => void;
+    const found = deferred<PeoplePickerPerson[]>();
     const loadItems = vi.fn<PeoplePickerLoader>((query) =>
-      query === 'ad'
-        ? Promise.resolve(findPeople(query))
-        : new Promise((resolve) => {
-            release = resolve;
-          }),
+      query === 'ad' ? Promise.resolve(findPeople(query)) : found.promise,
     );
     render(
       <PeoplePicker
@@ -354,7 +354,7 @@ describe('PeoplePicker', () => {
     await user.click(await screen.findByRole('option', { name: /Ada Moreno/ }));
     await setText(user, 'zz');
     await waitFor(() => expect(loadItems).toHaveBeenCalledTimes(2));
-    act(() => release([]));
+    act(() => found.resolve([]));
     expect(await screen.findByText('No results')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     const chips = screen.getByRole('grid', { name: 'Reviewers selected values' });
@@ -546,14 +546,7 @@ describe('PeoplePicker', () => {
     });
 
     it('UIC-PEOPLE-PICKER-3.1 knows people from later pages of a search', async () => {
-      const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-      vi.stubGlobal(
-        'IntersectionObserver',
-        function createObserver(callback: (typeof observers)[0]) {
-          observers.push(callback);
-          return { observe() {}, disconnect() {} };
-        },
-      );
+      const intersections = recordIntersections();
       const user = userEvent.setup();
       const loadItems = vi.fn(pages);
       const picker = (value: string | null) => (
@@ -563,7 +556,7 @@ describe('PeoplePicker', () => {
       await user.click(input());
       await setText(user, 'o');
       await screen.findByRole('option', { name: /Blair Ito/ });
-      act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+      act(() => intersections.reachEnd());
       await screen.findByRole('option', { name: /Casey Noor/ });
       expect(loadItems).toHaveBeenCalledWith('o', expect.any(AbortSignal), 'next');
       await setText(user, 'zz');
@@ -572,7 +565,6 @@ describe('PeoplePicker', () => {
       await user.tab();
       rerender(picker('c'));
       await waitFor(() => expect(input()).toHaveValue('Casey Noor'));
-      vi.unstubAllGlobals();
     });
   });
 

@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useContentWidths } from './use-content-widths.js';
 
 function Measurement({ value }: { value: string }) {
@@ -36,8 +36,6 @@ function stubRects(scale: number) {
     return new DOMRect(0, 0, layout * scale, 24 * scale);
   });
 }
-
-afterEach(() => vi.restoreAllMocks());
 
 function WideMeasurement({ focused }: { focused: boolean }) {
   const { ref, widths } = useContentWidths([

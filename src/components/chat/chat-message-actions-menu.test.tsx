@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { emojiList } from '../../../test/chat-message-fixtures.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
@@ -9,21 +10,8 @@ import { StarGlyph } from '../../core/glyphs.js';
 import {
   ChatMessageActionsMenu,
   type ChatMessageActionsMenuProps,
-  type ChatMessageCommandProps,
 } from './chat-message-actions.js';
 
-type EmojiList = Awaited<ReturnType<NonNullable<ChatMessageCommandProps['loadEmoji']>>>;
-
-const emojiList: EmojiList = [
-  {
-    unicode: '🎉',
-    hexcode: '1F389',
-    label: 'party popper',
-    category: 'smileys',
-    shortcodes: ['tada'],
-    keywords: [],
-  },
-];
 const loadEmoji = () => Promise.resolve(emojiList);
 
 interface MessageProps extends HTMLAttributes<HTMLElement> {

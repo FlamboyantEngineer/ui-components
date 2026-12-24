@@ -1,10 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { boxRect, rectList } from '../../../test/rects.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -21,31 +24,9 @@ let boxes: Map<string, { top: number; left: number; width?: number; height?: num
 let targetRects: Map<string, Array<{ top: number; left: number; width: number; height: number }>>;
 let cardHeight: number;
 
-class FakeResizeObserver {
-  static observers: FakeResizeObserver[] = [];
-  readonly elements = new Set<Element>();
-  constructor(readonly callback: ResizeObserverCallback) {
-    FakeResizeObserver.observers.push(this);
-  }
-  observe(element: Element) {
-    this.elements.add(element);
-  }
-  unobserve(element: Element) {
-    this.elements.delete(element);
-  }
-  disconnect() {
-    this.elements.clear();
-  }
-}
+let resizes: ReturnType<typeof recordResizes>;
 
-function resize(target?: Element) {
-  act(() => {
-    for (const observer of FakeResizeObserver.observers) {
-      if (target && !observer.elements.has(target)) continue;
-      observer.callback([], observer);
-    }
-  });
-}
+const resize = (target?: Element) => act(() => resizes.report(target));
 
 beforeEach(() => {
   boxes = new Map([
@@ -62,7 +43,7 @@ beforeEach(() => {
     ],
   ]);
   cardHeight = 40;
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  resizes = recordResizes();
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const box = boxes.get(this.getAttribute('data-box') ?? '') ?? { top: 0, left: 0 };
     return boxRect({ ...box, width: box.width ?? 0, height: box.height ?? 0 });
@@ -70,17 +51,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
     return rectList((targetRects.get(this.id) ?? []).map(boxRect));
   });
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.classList.contains('ui-annotation-layer__card') ? cardHeight : 0;
-  });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  FakeResizeObserver.observers = [];
+  stubSizes({ '.ui-annotation-layer__card': { offsetHeight: () => cardHeight } });
 });
 
 const annotations: Annotation[] = [
@@ -509,38 +480,32 @@ describe('AnnotationMargin', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-3.1 UIC-ANNOTATION-LAYER-3.2 keeps marks decorative and forwards caller attributes', () => {
-    const { container } = render(
-      <AnnotationLayer annotations={annotations} className="notes" id="notes" data-owner="layer">
-        <span id="phrase">slice</span>
-        <AnnotationMargin
-          className="side"
-          id="side"
-          data-owner="margin"
-          aria-label="Review notes"
-          renderCard={() => 'Note'}
-        />
-      </AnnotationLayer>,
+    expectRootProps(
+      (props) => (
+        <AnnotationLayer {...props} annotations={annotations}>
+          <span id="phrase">slice</span>
+          <AnnotationMargin
+            className="side"
+            id="side"
+            data-caller="margin"
+            aria-label="Review notes"
+            renderCard={() => 'Note'}
+          />
+        </AnnotationLayer>
+      ),
+      'ui-annotation-layer',
+      'ANNOTATION-LAYER',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-annotation-layer', 'notes');
-    expect(root).toHaveAttribute('id', 'notes');
-    expect(root).toHaveAttribute('data-owner', 'layer');
     const margin = screen.getByRole('list', { name: 'Review notes' });
     expect(margin).toHaveClass('ui-annotation-layer__margin', 'side');
     expect(margin).toHaveAttribute('id', 'side');
-    expect(margin).toHaveAttribute('data-owner', 'margin');
-    expect(container.querySelector('.ui-annotation-layer__marks')).toHaveAttribute(
+    expect(margin).toHaveAttribute('data-caller', 'margin');
+    expect(document.querySelector('.ui-annotation-layer__marks')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
-    expectHooksMatchSpec(container, 'ANNOTATION-LAYER', { callerAttributes: ['data-owner'] });
   });
 });
-
-const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
-  if (element.getAttribute('data-box') === 'layer') return layerSize;
-  return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
-};
 
 describe('AnnotationLayer under a scale', () => {
   // The layer is 400 by 200 CSS pixels, drawn 1.5 times wider and twice taller.
@@ -548,15 +513,9 @@ describe('AnnotationLayer under a scale', () => {
     boxes.set('layer', { top: 100, left: 50, width: 600, height: 400 });
     boxes.set('margin', { top: 120, left: 650 });
     targetRects.set('phrase', [{ top: 180, left: 95, width: 300, height: 40 }]);
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return ownSize(this, 400, 0);
-    });
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return ownSize(this, 200, cardHeight);
+    stubSizes({
+      '[data-box="layer"]': { offsetWidth: 400, offsetHeight: 200 },
+      '.ui-annotation-layer__card': { offsetHeight: () => cardHeight },
     });
   });
 
@@ -622,15 +581,11 @@ describe('AnnotationLayer inside clipping elements', () => {
     boxes.set('scroller', { top: 120, left: 50, width: 200, height: 80 });
     const clientSize = (element: HTMLElement, axis: 'width' | 'height') =>
       boxes.get(element.getAttribute('data-box') ?? '')?.[axis] ?? 0;
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return clientSize(this, 'width');
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return clientSize(this, 'height');
+    stubSizes({
+      '[data-box]': {
+        clientWidth: (element) => clientSize(element, 'width'),
+        clientHeight: (element) => clientSize(element, 'height'),
+      },
     });
   });
 

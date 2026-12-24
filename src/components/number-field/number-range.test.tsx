@@ -1,14 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { fieldOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Form } from '../form/form.js';
 import { NumberField } from './number-field.js';
-
-function root(container: HTMLElement) {
-  return container.querySelector<HTMLElement>('.ui-field');
-}
 
 describe('NumberField range inputs', () => {
   it('UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-8.5 keeps ends finer than their display when a reader tabs through', async () => {
@@ -60,7 +57,7 @@ describe('NumberField range inputs', () => {
     const end = screen.getByRole('textbox', { name: 'Maximum Amount' });
     expect(start).toHaveValue('0.05');
     expect(end).toHaveValue('0.85');
-    expect(root(container)).not.toHaveAttribute('data-dirty');
+    expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
     expect(onChange).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
     await user.clear(end);
@@ -88,9 +85,9 @@ describe('NumberField range inputs', () => {
         onCommit={onCommit}
       />,
     );
-    expect(root(container)).toHaveClass('ui-field', 'ui-number-field');
-    expect(root(container)).toHaveAttribute('data-range');
-    expect(root(container)).not.toHaveAttribute('data-display');
+    expect(fieldOf(container)).toHaveClass('ui-field', 'ui-number-field');
+    expect(fieldOf(container)).toHaveAttribute('data-range');
+    expect(fieldOf(container)).not.toHaveAttribute('data-display');
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
     const start = screen.getByRole('textbox', { name: 'Minimum Price' });
     const end = screen.getByRole('textbox', { name: 'Maximum Price' });
@@ -166,7 +163,7 @@ describe('NumberField range inputs', () => {
         onCommit={onCommit}
       />,
     );
-    expect(root(container)).toHaveAttribute('data-value-label', 'input');
+    expect(fieldOf(container)).toHaveAttribute('data-value-label', 'input');
     const typed = screen.getByRole('textbox', { name: 'Volume' });
     expect(typed).not.toHaveAttribute('name');
     expect(container.querySelector('output')).toBeNull();

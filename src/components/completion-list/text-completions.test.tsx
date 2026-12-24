@@ -79,8 +79,6 @@ const optionTexts = () => screen.queryAllByRole('option').map((option) => option
 
 afterEach(() => {
   Reflect.deleteProperty(document, 'execCommand');
-  vi.restoreAllMocks();
-  vi.useRealTimers();
 });
 
 const throwing: CompletionSource = ({ query }) => {
@@ -91,6 +89,16 @@ const throwing: CompletionSource = ({ query }) => {
 const active = () => screen.getByRole('option', { selected: true }).textContent;
 
 const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
+
+/** A source whose lookups wait in `answers`, oldest first, until the test answers them. */
+function pendingSource() {
+  const answers: Array<(options: Completion[]) => void> = [];
+  const source = () =>
+    new Promise<Completion[]>((resolve) => {
+      answers.push(resolve);
+    });
+  return { source, answers };
+}
 
 describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.1 ranks prefixes first, then word starts, leaving out an exact label', () => {
@@ -178,11 +186,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 shows only the latest answer and nothing for a locked control', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     const { unmount } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -199,11 +203,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 keeps an open list, narrowed to the typed text, while a source answers a later edit', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -219,16 +219,14 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 keeps a list a source matched itself as given while it answers a later edit', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
+    const pending = pendingSource();
+    const { answers } = pending;
     // Replaces from the start, so the typed text never matches the labels: as a trigger's `@`.
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      }).then((options) => ({
-        options,
-        from: 0,
-        filter: false,
-      }));
+    const source: CompletionSource = async () => ({
+      options: await pending.source(),
+      from: 0,
+      filter: false,
+    });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('@');
@@ -244,11 +242,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 UIC-COMPLETION-LIST-2.3 keeps the option the reader moved to when the pending answer comes', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -345,11 +339,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 discards a pending answer when locked and requires a new lookup after unlocking', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     const { rerender } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -365,11 +355,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.8 lets Tab leave once a lock or a removed source drops a pending lookup', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     const { rerender } = render(<Notes completions={source} />);
     for (const drop of [{ completions: source, isLocked: true }, { completions: undefined }]) {
       await user.click(input());
@@ -387,11 +373,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 discards pending answers when completions are removed', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     const { rerender } = render(<Notes completions={source} />);
     await user.type(input(), 'ap');
     rerender(<Notes completions={undefined} />);
@@ -627,11 +609,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.8 holds Tab for a pending answer, and Escape drops it', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a{Tab}');

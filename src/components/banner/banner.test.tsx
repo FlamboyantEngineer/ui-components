@@ -2,9 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { namesOf } from '../../../test/records.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { RestoreGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -215,14 +217,11 @@ describe('Banner', () => {
     expect(container.firstElementChild).toHaveAttribute('data-entering', 'true');
     expectHooksMatchSpec(container, 'BANNER');
 
-    let finishFade!: () => void;
-    const fade = new Promise<void>((resolve) => {
-      finishFade = resolve;
-    });
+    const fade = deferred();
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
       value(this: Element) {
-        return this.hasAttribute('data-exiting') ? [{ finished: fade }] : [];
+        return this.hasAttribute('data-exiting') ? [{ finished: fade.promise }] : [];
       },
     });
     try {
@@ -232,7 +231,7 @@ describe('Banner', () => {
       rerender(<Notice isOpen={false} />);
       expect(screen.getByRole('status').closest('.ui-banner')).toBe(root);
       expect(root).toHaveAttribute('data-exiting', 'true');
-      await act(async () => finishFade());
+      await act(async () => fade.resolve());
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     } finally {
       delete (Element.prototype as Partial<Element>).getAnimations;
@@ -240,21 +239,12 @@ describe('Banner', () => {
   });
 
   it('UIC-BANNER-3.3 appends the caller class and forwards id and data attributes', () => {
-    const { container } = render(
-      <Banner
-        description="Note"
-        className="caller"
-        id="notice"
-        data-owner="probe"
-        data-tone="caller"
-      />,
+    const root = expectRootProps(
+      (props) => <Banner {...props} description="Note" data-tone="caller" />,
+      'ui-banner',
+      'BANNER',
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-banner', 'caller');
-    expect(root).toHaveAttribute('id', 'notice');
     expect(root).toHaveAttribute('data-tone', 'neutral');
-    expect(root).toHaveAttribute('data-owner', 'probe');
-    expectHooksMatchSpec(container, 'BANNER', { callerAttributes: ['data-owner'] });
   });
 
   it('UIC-BANNER-1.5 moves focus to the banner once when it first renders with autoFocus', () => {

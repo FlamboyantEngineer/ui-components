@@ -1,9 +1,11 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { Combobox, type ComboboxLoader, type ComboboxOption } from './combobox.js';
 
@@ -49,8 +51,6 @@ function createDeferredLoader() {
   );
   return { calls, loadItems };
 }
-
-afterEach(() => vi.useRealTimers());
 
 /** Holds the picked cities as objects, so each render builds the list of ids afresh. */
 function CitiesHost() {
@@ -295,38 +295,28 @@ describe('Combobox remote search', () => {
   });
 
   it('UIC-COMBOBOX-5.3 loads the next page when the end of the list scrolls into view', async () => {
-    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      function createObserver(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        observers.push(callback);
-        return { observe() {}, disconnect() {} };
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
-    let releasePage!: () => void;
+    const page = deferred();
     const loadItems = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
       if (cursor === undefined) return { items: cities.slice(0, 2), cursor: 'page-2' };
-      await new Promise<void>((resolve) => {
-        releasePage = resolve;
-      });
+      await page.promise;
       return { items: cities.slice(2, 3) };
     });
     render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await setText(user, 'a');
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() =>
       expect(loadItems).toHaveBeenLastCalledWith('a', expect.any(AbortSignal), 'page-2'),
     );
     expect(await screen.findByText('Loading')).toHaveClass('ui-combobox__load-more');
-    act(() => releasePage());
+    act(() => page.resolve());
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima', 'Oslo']));
     expect(screen.queryByText('Loading')).not.toBeInTheDocument();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(loadItems).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 
   it('UIC-COMBOBOX-5.4 draws the caller empty state in place of No results', async () => {

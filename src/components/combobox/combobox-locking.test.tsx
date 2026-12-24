@@ -1,13 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { appleAndPear } from '../../../test/option-fixtures.js';
 import { Fieldset } from '../field/field.js';
 import { Combobox, type ComboboxProps } from './combobox.js';
-
-const items = [
-  { id: 'apple', label: 'Apple' },
-  { id: 'pear', label: 'Pear' },
-];
 const locks = [
   ['isDisabled', { isDisabled: true }],
   ['isReadOnly', { isReadOnly: true }],
@@ -16,7 +12,7 @@ const locks = [
 type Lock = { isDisabled?: true; isReadOnly?: true };
 
 function Fruit(props: ComboboxProps<'single' | 'multiple'> & Lock) {
-  return <Combobox aria-label="Fruit" defaultItems={items} {...props} />;
+  return <Combobox aria-label="Fruit" defaultItems={appleAndPear} {...props} />;
 }
 
 describe('Combobox locking', () => {
@@ -79,10 +75,10 @@ describe('Combobox locking', () => {
 
   it('UIC-COMBOBOX-5.6 drops a pending search when the list closes on locking', async () => {
     const user = userEvent.setup();
-    let settle!: (found: typeof items) => void;
+    let settle!: (found: typeof appleAndPear) => void;
     const loadItems = vi.fn(
       () =>
-        new Promise<typeof items>((resolve) => {
+        new Promise<typeof appleAndPear>((resolve) => {
           settle = resolve;
         }),
     );
@@ -90,7 +86,7 @@ describe('Combobox locking', () => {
     await user.type(screen.getByRole('combobox'), 'ap');
     await waitFor(() => expect(loadItems).toHaveBeenCalled());
     rerender(<Fruit loadItems={loadItems} searchDelay={0} isDisabled />);
-    settle(items);
+    settle(appleAndPear);
     rerender(<Fruit loadItems={loadItems} searchDelay={0} />);
     await Promise.resolve();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import type { CallbackResult } from '../../core/props.js';
 import { alert, confirm, Dialog, prompt } from './dialog.js';
 import {
@@ -129,10 +130,7 @@ describe('DialogHost closing a controller modal', () => {
       const user = userEvent.setup();
       const controller = createDialogController();
       render(<DialogHost controller={controller} />);
-      let finish!: () => void;
-      const exit = new Promise<void>((resolve) => {
-        finish = resolve;
-      });
+      const exit = deferred();
       let animations: Array<{ finished: Promise<void>; playState: string }> = [];
       Object.defineProperty(Element.prototype, 'getAnimations', {
         configurable: true,
@@ -144,7 +142,7 @@ describe('DialogHost closing a controller modal', () => {
           answer = open(controller);
         });
         await screen.findByRole(role);
-        animations = [{ finished: exit, playState: 'running' }];
+        animations = [{ finished: exit.promise, playState: 'running' }];
         await user.keyboard('{Escape}');
         await answer;
         expect(controller.getSnapshot()).toEqual([]);
@@ -153,8 +151,8 @@ describe('DialogHost closing a controller modal', () => {
         );
         animations = [];
         await act(async () => {
-          finish();
-          await exit;
+          exit.resolve();
+          await exit.promise;
         });
         await waitFor(() => expect(document.querySelector('.ui-dialog')).toBeNull());
       } finally {

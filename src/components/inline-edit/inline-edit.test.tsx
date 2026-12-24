@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { type Deferred, deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -10,16 +11,6 @@ import type { CallbackResult } from '../../core/props.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { NumberField } from '../number-field/number-field.js';
 import { InlineEdit, type InlineEditProps } from './inline-edit.js';
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (cause: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /** An inline edit whose saved value follows its saves. */
 function Saved(props: Omit<InlineEditProps, 'value' | 'onSave'> & { initial?: string }) {
@@ -71,6 +62,17 @@ function ChoiceEditor({
 }
 
 const draft = () => screen.getByRole('status', { name: 'Draft' });
+
+/** A host that saves when told: `onSave` waits for the promise it adds to `saves`. */
+function queuedSaves() {
+  const saves: Deferred[] = [];
+  const onSave = vi.fn((_next: string | null) => {
+    const save = deferred();
+    saves.push(save);
+    return save.promise;
+  });
+  return { saves, onSave };
+}
 
 describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.9 shows the value in a read view button', () => {
@@ -557,11 +559,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps edits made while a save runs and saves them when asked', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
-    const onSave = vi.fn((_next: string) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     function Owner() {
       const [value, setValue] = useState('Rye loaf');
       return (
@@ -598,11 +596,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps an edit made after a queued commit when the queue runs', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
-    const onSave = vi.fn((_next: string | null) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     render(<ChoiceEditor onSave={onSave} />);
     await user.click(screen.getByRole('button', { name: 'Commit first' }));
     await user.click(screen.getByRole('button', { name: 'Commit second' }));
@@ -621,11 +615,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.6 saves an explicit null, at once or queued', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
-    const onSave = vi.fn((_next: string | null) => {
-      saves.push(deferred());
-      return saves.at(-1)?.promise;
-    });
+    const { saves, onSave } = queuedSaves();
     const { unmount } = render(<ChoiceEditor onSave={onSave} />);
     await user.click(screen.getByRole('button', { name: 'Commit first' }));
     await user.click(screen.getByRole('button', { name: 'Commit none' }));
@@ -644,15 +634,14 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps later edits when a queued commit fails, under an owner that follows saves', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
+    const { saves, onSave } = queuedSaves();
     function Owner() {
       const [value, setValue] = useState<string | null>('start');
       return (
         <ChoiceEditor
           value={value}
           onSave={async (next) => {
-            saves.push(deferred());
-            await saves.at(-1)?.promise;
+            await onSave(next);
             setValue(next);
           }}
         />

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { runStepAction } from '../../../test/step-list-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   StepListEditor,
@@ -53,11 +54,6 @@ const step = (number: number) => screen.getByRole('group', { name: `Step ${numbe
 const stepItem = (number: number) => requireDefined(step(number).closest('li'));
 const field = (number: number, name: string) => within(step(number)).getByRole('textbox', { name });
 const idsOf = (list: readonly StepListEditorStep[] | undefined) => list?.map(({ id }) => id);
-
-async function runAction(user: ReturnType<typeof userEvent.setup>, number: number, name: string) {
-  await user.click(screen.getByRole('button', { name: `Actions for step ${number}` }));
-  await user.click(await screen.findByRole('menuitem', { name }));
-}
 
 // Menus open and close through React Aria overlays, which is slow under a loaded runner.
 describe('StepListEditor', { timeout: 15_000 }, () => {
@@ -135,12 +131,12 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     expect(next[3]?.values).toEqual({});
     expect(field(4, 'Action')).toHaveFocus();
 
-    await runAction(user, 1, 'Insert step above');
+    await runStepAction(user, 1, 'Insert step above');
     next = lastSteps(onValue);
     expect(idsOf(next)?.slice(1)).toEqual(['open', 'type', 'save', requireDefined(next[4]).id]);
     expect(field(1, 'Action')).toHaveFocus();
 
-    await runAction(user, 2, 'Insert step below');
+    await runStepAction(user, 2, 'Insert step below');
     next = lastSteps(onValue);
     expect(next[1]?.id).toBe('open');
     expect(next[2]?.values).toEqual({});
@@ -165,7 +161,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     const added = lastSteps(onChange);
     expect(new Set(idsOf(added)).size).toBe(6);
     view.rerender(<StepListEditor columns={columns} value={added} onChange={onChange} />);
-    await runAction(user, 4, 'Duplicate');
+    await runStepAction(user, 4, 'Duplicate');
     const duplicated = lastSteps(onChange);
     expect(new Set(idsOf(duplicated)).size).toBe(7);
     view.rerender(<StepListEditor columns={columns} value={added} onChange={onChange} />);
@@ -185,13 +181,13 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
-    await runAction(user, 1, 'Duplicate');
+    await runStepAction(user, 1, 'Duplicate');
     let next = lastSteps(onValue);
     expect(next[1]?.values).toEqual(requireDefined(steps[0]).values);
     expect(new Set(idsOf(next)).size).toBe(next.length);
     expect(field(2, 'Action')).toHaveFocus();
 
-    await runAction(user, 2, 'Delete');
+    await runStepAction(user, 2, 'Delete');
     next = lastSteps(onValue);
     expect(idsOf(next)).toEqual(['open', 'type', 'save']);
     expect(field(2, 'Action')).toHaveFocus();
@@ -199,9 +195,9 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
   it('UIC-STEP-LIST-EDITOR-2.1 moves focus back along the list and then to the add button', async () => {
     const user = userEvent.setup();
     render(<Controlled defaultValue={steps.slice(0, 2)} />);
-    await runAction(user, 2, 'Delete');
+    await runStepAction(user, 2, 'Delete');
     expect(field(1, 'Action')).toHaveFocus();
-    await runAction(user, 1, 'Delete');
+    await runStepAction(user, 1, 'Delete');
     expect(screen.getByRole('button', { name: 'Add step' })).toHaveFocus();
   });
 

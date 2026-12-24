@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { type FieldIssues, type FieldStateOptions, useFieldState } from './field-state.js';
 
@@ -25,7 +25,6 @@ function createCheck() {
 
 describe('asynchronous validation', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
 
   it('UIC-FIELD-3.8 waits for the value to settle, is pending meanwhile and reports the result', async () => {
     const validateAsync = createCheck();

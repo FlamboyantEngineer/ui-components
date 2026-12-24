@@ -4,6 +4,7 @@ import { createRef, Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import { type UiLinkRenderer, UiProvider } from '../../core/provider.js';
@@ -389,19 +390,17 @@ describe('List', () => {
   });
 
   it('UIC-LIST-ROW-1.7 appends the caller class and forwards id, ref and data attributes', () => {
-    const ref = createRef<HTMLUListElement>();
-    const { container } = render(
-      <List aria-labelledby="heading" className="caller" id="files" ref={ref} data-probe="list">
-        <ListRow title="Report.pdf" />
-      </List>,
+    const root = expectRootProps(
+      (props) => (
+        <List {...props} aria-labelledby="heading">
+          <ListRow title="Report.pdf" />
+        </List>
+      ),
+      'ui-list',
+      'LIST-ROW',
     );
-    const list = screen.getByRole('list');
-    expect(list).toHaveAttribute('data-probe', 'list');
-    expect(list).toHaveClass('ui-list', 'caller');
-    expect(list).toHaveAttribute('id', 'files');
-    expect(list).toHaveAttribute('aria-labelledby', 'heading');
-    expect(ref.current).toBe(list);
-    expectHooksMatchSpec(container, 'LIST-ROW', { callerAttributes: ['data-probe'] });
+    expect(root).toBe(screen.getByRole('list'));
+    expect(root).toHaveAttribute('aria-labelledby', 'heading');
   });
 
   it('UIC-LIST-ROW-1.7 runs caller key handlers first and leaves claimed keys to them', async () => {
@@ -689,24 +688,16 @@ describe('ListRow', () => {
   });
 
   it('UIC-LIST-ROW-2.8 appends the caller class and forwards id and data attributes to the row', () => {
-    const { container } = render(
-      <Harness>
-        <ListRow
-          title="Report.pdf"
-          className="caller"
-          id="row-1"
-          data-row="report"
-          data-kind="x"
-          aria-setsize={1}
-        />
-      </Harness>,
+    const root = expectRootProps(
+      (props) => (
+        <Harness>
+          <ListRow {...props} title="Report.pdf" data-kind="x" aria-setsize={1} />
+        </Harness>
+      ),
+      'ui-list-row',
+      'LIST-ROW',
     );
-    const row = htmlElement(container.querySelector('li'));
-    expect(row).toHaveClass('ui-list-row', 'caller');
-    expect(row).toHaveAttribute('id', 'row-1');
-    expect(row).toHaveAttribute('aria-setsize', '1');
-    expect(row).toHaveAttribute('data-row', 'report');
-    expect(row).toHaveAttribute('data-kind', 'static');
-    expectHooksMatchSpec(container, 'LIST-ROW', { callerAttributes: ['data-row'] });
+    expect(root).toHaveAttribute('aria-setsize', '1');
+    expect(root).toHaveAttribute('data-kind', 'static');
   });
 });

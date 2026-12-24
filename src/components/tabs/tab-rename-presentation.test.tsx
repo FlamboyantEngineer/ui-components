@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Orientation } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
 
@@ -34,12 +34,6 @@ function list(onRename: TabsListProps['onRename'], { orientation, ...props }: Pr
     </Tabs>
   );
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 describe('Tab renaming across presentation changes', { timeout: 15_000 }, () => {
   it.each<[string, Presentation, Presentation]>([
