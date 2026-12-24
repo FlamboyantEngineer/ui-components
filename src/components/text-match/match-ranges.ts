@@ -84,7 +84,9 @@ export function foldMatchCase(text: string): string {
 export function composeCluster(cluster: string, ignoreAccents: boolean): string {
   if (cluster.length === 1 && cluster <= '\u007F') return cluster;
   if (!ignoreAccents) return cluster.normalize('NFC');
-  const base = cluster.normalize('NFD').replaceAll(combiningMarks, '').normalize('NFC');
+  const bare = cluster.normalize('NFD').replaceAll(combiningMarks, '');
+  // A lone character has nothing to compose with; the jamo of a decomposed syllable do.
+  const base = bare.length === 1 ? bare : bare.normalize('NFC');
   return base === 'ı' ? 'i' : base;
 }
 
