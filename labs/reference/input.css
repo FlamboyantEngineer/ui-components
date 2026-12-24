@@ -13,18 +13,3 @@
 .ui-input::placeholder {
   color: var(--ref-muted);
 }
-
-.ui-input[data-focus-visible] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-input[data-invalid] {
-  border-color: var(--ref-danger);
-}
-
-.ui-input[data-disabled] {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-  cursor: not-allowed;
-}

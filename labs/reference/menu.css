@@ -269,11 +269,6 @@
   outline: none;
 }
 
-.ui-menu__search-input:focus {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-menu__search-input::placeholder {
   color: var(--ref-muted);
 }

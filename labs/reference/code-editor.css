@@ -19,15 +19,6 @@
   font-size: var(--ref-font-size-md);
 }
 
-.ui-code-editor[data-variant='surface']:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-code-editor[data-variant='surface'][data-invalid] {
-  border-color: var(--ref-danger);
-}
-
 .ui-code-editor[data-variant='surface'][data-disabled] {
   background: var(--ref-field-fill-inactive);
 }
@@ -156,11 +147,6 @@
 .ui-code-editor[data-single-line] :is(.ui-code-editor__highlight, .ui-code-editor__input) {
   overflow: hidden;
   scrollbar-gutter: auto;
-}
-
-.ui-code-editor[data-variant='surface'][data-readonly] {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
 }
 
 .ui-code-editor__gutter {

@@ -22,15 +22,6 @@
   cursor: pointer;
 }
 
-.ui-cascader-field__trigger[data-hovered] {
-  border-color: var(--ref-border-strong);
-}
-
-.ui-cascader-field__trigger[data-focus-visible] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-cascader-field[data-disabled] .ui-cascader-field__trigger {
   background: var(--ref-field-fill-inactive);
   color: var(--ref-muted);
@@ -41,18 +32,6 @@
   border-style: dashed;
   background: var(--ref-field-fill-inactive);
   cursor: default;
-}
-
-.ui-cascader-field[data-dirty] .ui-cascader-field__trigger {
-  border-color: var(--ref-dirty);
-}
-
-.ui-cascader-field[data-validation='invalid'] .ui-cascader-field__trigger {
-  border-color: var(--ref-danger);
-}
-
-.ui-cascader-field[data-validation='warning'] .ui-cascader-field__trigger {
-  border-color: var(--ref-warning);
 }
 
 /* A long path ends in an ellipsis rather than growing the field. */

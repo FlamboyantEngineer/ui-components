@@ -40,25 +40,6 @@
   border-radius: var(--ref-radius-full);
 }
 
-.ui-search-field__group[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-search-field__group[data-invalid] {
-  border-color: var(--ref-danger);
-}
-
-.ui-search-field[data-readonly] .ui-search-field__group {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-search-field[data-disabled] .ui-search-field__group {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 .ui-search-field__glyph {
   flex: none;
   width: 16px;

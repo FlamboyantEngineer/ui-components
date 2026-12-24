@@ -46,33 +46,6 @@
   padding-inline-end: 1px;
 }
 
-.ui-date-time-field__group:is([data-focus-within], :focus-within) {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-date-time-field[data-dirty] .ui-date-time-field__group {
-  border-color: var(--ref-dirty);
-}
-
-.ui-date-time-field__picker[data-invalid] .ui-date-time-field__group {
-  border-color: var(--ref-danger);
-}
-
-.ui-date-time-field[data-validation='warning'] .ui-date-time-field__group {
-  border-color: var(--ref-warning);
-}
-
-.ui-date-time-field[data-readonly] .ui-date-time-field__group {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-date-time-field[data-disabled] .ui-date-time-field__group {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 .ui-date-time-field__previous {
   flex: 1 1 0;
   max-width: 50%;

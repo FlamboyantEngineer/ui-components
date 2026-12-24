@@ -17,35 +17,6 @@
   cursor: text;
 }
 
-.ui-tags-input__group[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-tags-input[data-dirty] .ui-tags-input__group {
-  border-color: var(--ref-dirty);
-}
-
-.ui-tags-input__group[data-invalid] {
-  border-color: var(--ref-danger);
-}
-
-.ui-tags-input[data-validation='warning'] .ui-tags-input__group {
-  border-color: var(--ref-warning);
-}
-
-.ui-tags-input__group[data-readonly] {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-  cursor: default;
-}
-
-.ui-tags-input__group[data-disabled] {
-  cursor: not-allowed;
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 /* The tags fit inside the box at every size: one line keeps the field's height. */
 .ui-tags-input .ui-tag-group__tag {
   height: calc(var(--ref-control-height) - 6px);
@@ -96,8 +67,4 @@
   color: inherit;
   font: inherit;
   outline: none;
-}
-
-.ui-tags-input__editor[aria-invalid='true'] {
-  border-color: var(--ref-danger);
 }

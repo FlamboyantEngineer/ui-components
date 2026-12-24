@@ -149,28 +149,6 @@
   outline: var(--ref-focus-ring-thin);
 }
 
-.ui-field[data-dirty] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-dirty);
-}
-
-.ui-field[data-validation='invalid'] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-danger);
-}
-
-.ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea) {
-  border-color: var(--ref-warning);
-}
-
-.ui-field[data-readonly] .ui-field__control > :is(input, textarea) {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-field[data-disabled] .ui-field__control > :is(input, textarea) {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 .ui-field__help,
 .ui-field__retry,
 .ui-field-restore-button {

@@ -48,25 +48,6 @@
   font-size: var(--ref-font-size);
 }
 
-.ui-combobox__field[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-combobox__field[data-invalid] {
-  border-color: var(--ref-danger);
-}
-
-.ui-combobox[data-readonly] .ui-combobox__field {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
-.ui-combobox[data-disabled] .ui-combobox__field {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
 /* The chips, search glyph and input; they wrap within it, never past the trailing controls. */
 .ui-combobox__entry {
   display: flex;
@@ -331,10 +312,6 @@
 /* In a field, the combobox fills the field's control column; a dirty field marks its frame. */
 .ui-combobox-field .ui-combobox {
   width: 100%;
-}
-
-.ui-combobox-field[data-dirty] .ui-combobox__field {
-  border-color: var(--ref-dirty);
 }
 
 /* After a failed next page, the status and its retry sit below the options it kept. */

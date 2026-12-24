@@ -68,11 +68,6 @@
   font: inherit;
 }
 
-.ui-find-bar__replacement[data-focused] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-find-bar__previous,
 .ui-find-bar__next,
 .ui-find-bar__options,

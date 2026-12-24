@@ -619,3 +619,190 @@
 :is(.ui-popover, .ui-hover-card, .ui-card) {
   overflow-wrap: break-word;
 }
+
+/*
+ * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
+ * A frame joins each list with its own selector; order is the order the states win in.
+ */
+.ui-cascader-field__trigger[data-hovered],
+.ui-color-field__trigger[data-hovered],
+.ui-period-field__trigger[data-hovered],
+.ui-relative-date-field__trigger[data-hovered],
+.ui-select-field__trigger[data-hovered],
+.ui-select-field__chip-frame:hover,
+.ui-select-field__native:hover:enabled {
+  border-color: var(--ref-border-strong);
+}
+
+.ui-cascader-field__trigger[data-focus-visible],
+.ui-code-editor[data-variant='surface']:focus-within,
+.ui-color-field__trigger[data-focus-visible],
+.ui-color-field__input[data-focused],
+.ui-color-field__group:focus-within,
+.ui-combobox__field[data-focus-within],
+.ui-date-time-field__group:is([data-focus-within], :focus-within),
+.ui-emoji-picker__search:focus-within,
+.ui-find-bar__replacement[data-focused],
+.ui-inline-edit__read[data-focus-visible],
+.ui-inline-text-field:focus-visible,
+.ui-input-group:has(> .ui-input-group__control:focus),
+.ui-input[data-focus-visible],
+.ui-menu__search-input:focus,
+.ui-message-composer:has(.ui-message-composer__input:focus),
+.ui-number-field__group[data-focus-within],
+.ui-number-field__endpoint:focus-within,
+.ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),
+.ui-pin-input__cell[data-focused],
+.ui-property-strip-cell > input:focus-visible,
+.ui-relative-date-field__trigger[data-focus-visible],
+.ui-relative-date-field__select[data-open] .ui-relative-date-field__trigger,
+.ui-rich-text-editor__frame:focus-within,
+.ui-search-field__group[data-focus-within],
+.ui-select-field__search-input[data-focused],
+.ui-select-field__chip-frame:has(
+  .ui-select-field__trigger[data-focus-visible],
+  .ui-select-field__select[data-open]
+),
+.ui-select-field__native:focus-visible,
+.ui-signature-pad__surface:focus-visible,
+.ui-signature-pad__image-surface:focus-visible,
+.ui-signature-pad__input[data-focused],
+.ui-table__filter:focus-within,
+.ui-tags-input__group[data-focus-within],
+.ui-text-field__input[data-focus-visible],
+.ui-text-field__input[data-focused],
+.ui-text-field__group[data-framed][data-focus-within] {
+  border-color: var(--ref-focus);
+  outline: var(--ref-focus-ring-thin);
+}
+
+.ui-cascader-field[data-dirty] .ui-cascader-field__trigger,
+.ui-color-field[data-dirty] .ui-color-field__trigger,
+.ui-color-field[data-dirty] .ui-color-field__group,
+.ui-combobox-field[data-dirty] .ui-combobox__field,
+.ui-date-time-field[data-dirty] .ui-date-time-field__group,
+.ui-field[data-dirty] .ui-field__control > :is(input, textarea),
+.ui-inline-text-field[data-dirty],
+.ui-number-field[data-dirty] .ui-number-field__group,
+.ui-number-field[data-dirty] .ui-number-field__endpoint,
+.ui-period-field[data-dirty] .ui-period-field__trigger,
+.ui-pin-input[data-dirty] .ui-pin-input__cell,
+.ui-relative-date-field[data-dirty] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-dirty] .ui-rich-text-editor__frame,
+.ui-select-field[data-dirty] .ui-select-field__chip-frame,
+.ui-select-field[data-dirty] .ui-select-field__native,
+.ui-signature-pad[data-dirty]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input[data-dirty] .ui-tags-input__group,
+.ui-text-field[data-dirty] .ui-text-field__input,
+.ui-text-field[data-dirty] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-dirty);
+}
+
+.ui-cascader-field[data-validation='invalid'] .ui-cascader-field__trigger,
+.ui-code-editor[data-variant='surface'][data-invalid],
+.ui-color-field[data-validation='invalid'] .ui-color-field__trigger,
+.ui-color-field__input[data-invalid],
+.ui-color-field[data-validation='invalid'] .ui-color-field__group,
+.ui-combobox__field[data-invalid],
+.ui-date-time-field__picker[data-invalid] .ui-date-time-field__group,
+.ui-field[data-validation='invalid'] .ui-field__control > :is(input, textarea),
+.ui-inline-edit[data-invalid] .ui-inline-edit__control .ui-text-field__box,
+.ui-input-group[data-invalid],
+.ui-input-group:has(> .ui-input-group__control[data-invalid]),
+.ui-input[data-invalid],
+.ui-number-field[data-validation='invalid'] .ui-number-field__group,
+.ui-number-field[data-validation='invalid'] .ui-number-field__thumb,
+.ui-number-field[data-validation='invalid'] .ui-number-field__endpoint,
+.ui-period-field[data-validation='invalid'] .ui-period-field__trigger,
+.ui-pin-input__cell[data-invalid],
+.ui-relative-date-field__select[data-invalid] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-validation='invalid'] .ui-rich-text-editor__frame,
+.ui-search-field__group[data-invalid],
+.ui-select-field__chip-frame:has(.ui-select-field__select[data-invalid]),
+.ui-select-field[data-mode='tree'][data-validation='invalid'] .ui-select-field__trigger,
+.ui-select-field__native[aria-invalid='true'],
+.ui-signature-pad[data-validation='invalid']
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-invalid],
+.ui-tags-input__editor[aria-invalid='true'],
+.ui-text-field[data-validation='invalid'] .ui-text-field__input,
+.ui-text-field[data-validation='invalid'] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-danger);
+}
+
+.ui-cascader-field[data-validation='warning'] .ui-cascader-field__trigger,
+.ui-color-field[data-validation='warning'] .ui-color-field__trigger,
+.ui-color-field[data-validation='warning'] .ui-color-field__group,
+.ui-date-time-field[data-validation='warning'] .ui-date-time-field__group,
+.ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea),
+.ui-number-field[data-validation='warning'] .ui-number-field__group,
+.ui-number-field[data-validation='warning'] .ui-number-field__endpoint,
+.ui-period-field[data-validation='warning'] .ui-period-field__trigger,
+.ui-relative-date-field[data-validation='warning'] .ui-relative-date-field__trigger,
+.ui-select-field[data-validation='warning'] .ui-select-field__chip-frame,
+.ui-select-field[data-validation='warning'] .ui-select-field__native,
+.ui-signature-pad[data-validation='warning']
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input[data-validation='warning'] .ui-tags-input__group,
+.ui-text-field[data-validation='warning'] .ui-text-field__input,
+.ui-text-field[data-validation='warning'] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-warning);
+}
+
+.ui-code-editor[data-variant='surface'][data-readonly],
+.ui-color-field[data-readonly] .ui-color-field__trigger,
+.ui-color-field[data-readonly] .ui-color-field__group,
+.ui-combobox[data-readonly] .ui-combobox__field,
+.ui-date-time-field[data-readonly] .ui-date-time-field__group,
+.ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-number-field[data-readonly] .ui-number-field__group,
+.ui-number-field[data-readonly] .ui-number-field__endpoint,
+.ui-pin-input__group[data-readonly] .ui-pin-input__cell,
+.ui-rich-text-editor[data-readonly] .ui-rich-text-editor__frame,
+.ui-search-field[data-readonly] .ui-search-field__group,
+.ui-select-field[data-readonly] .ui-select-field__chip-frame,
+.ui-text-field[data-readonly] .ui-text-field__input,
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+  border-style: dashed;
+  background: var(--ref-field-fill-inactive);
+}
+
+.ui-relative-date-field[data-readonly] .ui-relative-date-field__trigger,
+.ui-select-field[data-readonly] .ui-select-field__trigger,
+.ui-select-field__native[aria-readonly='true'],
+.ui-signature-pad[data-readonly]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-readonly] {
+  border-style: dashed;
+  background: var(--ref-field-fill-inactive);
+  cursor: default;
+}
+
+.ui-color-field[data-disabled] :is(.ui-color-field__trigger, .ui-color-field__group),
+.ui-combobox[data-disabled] .ui-combobox__field,
+.ui-date-time-field[data-disabled] .ui-date-time-field__group,
+.ui-field[data-disabled] .ui-field__control > :is(input, textarea),
+.ui-message-composer[data-disabled],
+.ui-number-field[data-disabled] .ui-number-field__group,
+.ui-number-field[data-disabled] .ui-number-field__endpoint,
+.ui-relative-date-field[data-disabled] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-disabled] .ui-rich-text-editor__frame,
+.ui-search-field[data-disabled] .ui-search-field__group,
+.ui-select-field[data-disabled] .ui-select-field__trigger,
+.ui-select-field[data-mode='tree'][data-disabled] .ui-select-field__trigger,
+.ui-text-field[data-disabled] :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
+  background: var(--ref-field-fill-inactive);
+  color: var(--ref-muted);
+}
+
+.ui-input[data-disabled],
+.ui-period-field__trigger[data-disabled],
+.ui-select-field__native:disabled,
+.ui-signature-pad[data-disabled]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-disabled] {
+  background: var(--ref-field-fill-inactive);
+  color: var(--ref-muted);
+  cursor: not-allowed;
+}

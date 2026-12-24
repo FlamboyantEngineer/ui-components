@@ -58,12 +58,6 @@
   font-size: var(--ref-font-size-sm);
 }
 
-.ui-signature-pad__surface:focus-visible,
-.ui-signature-pad__image-surface:focus-visible {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-signature-pad__canvas {
   display: block;
 }
@@ -97,38 +91,4 @@
 .ui-signature-pad__input::placeholder {
   color: var(--ref-muted);
   font-size: var(--ref-font-size);
-}
-
-.ui-signature-pad__input[data-focused] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-signature-pad[data-dirty]
-  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input) {
-  border-color: var(--ref-dirty);
-}
-
-.ui-signature-pad[data-validation='invalid']
-  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input) {
-  border-color: var(--ref-danger);
-}
-
-.ui-signature-pad[data-validation='warning']
-  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input) {
-  border-color: var(--ref-warning);
-}
-
-.ui-signature-pad[data-readonly]
-  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input) {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-  cursor: default;
-}
-
-.ui-signature-pad[data-disabled]
-  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input) {
-  cursor: not-allowed;
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
 }

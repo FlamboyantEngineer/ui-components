@@ -47,10 +47,6 @@
 .ui-table__filter-icon {
   flex: none;
 }
-.ui-table__filter:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
 .ui-table__filter-input {
   flex: 1 1 auto;
   min-width: 0;

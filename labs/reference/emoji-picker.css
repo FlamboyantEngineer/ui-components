@@ -37,11 +37,6 @@
   background: var(--ref-field-fill);
 }
 
-.ui-emoji-picker__search:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-emoji-picker__search-input {
   flex: 1;
   min-width: 0;

@@ -400,11 +400,6 @@
   font-size: var(--ref-font-size-xs);
 }
 
-.ui-property-strip-cell > input:focus-visible {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 .ui-property-strip-cell > input {
   box-sizing: border-box;
   width: 48px;
