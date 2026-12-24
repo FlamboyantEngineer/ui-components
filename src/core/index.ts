@@ -1,4 +1,5 @@
 export { useNow, useTimeZone, useToday } from './clock.js';
+export * from './drawn-glyphs.js';
 export type {
   AriaLabellingProps,
   CollectionHandle,
@@ -19,21 +20,6 @@ export type {
   SelectionBehavior,
   SelectionProps,
 } from './events.js';
-export {
-  File3dModelGlyph,
-  FileAudioGlyph,
-  FileCircuitBoardGlyph,
-  FileDataGlyph,
-  FileDocumentGlyph,
-  FileFootprintLibraryGlyph,
-  FileGerberGlyph,
-  FileImageGlyph,
-  FileMarkdownGlyph,
-  FileSchematicGlyph,
-  FileSpreadsheetGlyph,
-  FileSymbolLibraryGlyph,
-} from './file-glyphs.js';
-export { ArchiveBoxGlyph, FilePdfGlyph, FilmGlyph } from './file-glyphs.js';
 export type { GlyphComponent, GlyphComponentProps, GlyphMap, GlyphName } from './glyphs.js';
 export { ChatBubbleLeftPlusGlyph } from './glyphs.js';
 export {
@@ -216,89 +202,4 @@ export type { UiStorage } from './storage.js';
 export { createMemoryStorage, createSafeStorage } from './storage.js';
 export type { UiMessages, UiStrings, UiTranslation } from './strings.js';
 export { defineTranslation } from './strings.js';
-export {
-  AlignBottomCenterGlyph,
-  AlignBottomLeftGlyph,
-  AlignBottomRightGlyph,
-  AlignMiddleCenterGlyph,
-  AlignMiddleLeftGlyph,
-  AlignMiddleRightGlyph,
-  AlignTopCenterGlyph,
-  AlignTopLeftGlyph,
-  AlignTopRightGlyph,
-  CellAlignmentGlyph,
-  CurrencyGlyph,
-  DecreaseDecimalsGlyph,
-  FractionGlyph,
-  IncreaseDecimalsGlyph,
-  MergeCellsGlyph,
-  PercentGlyph,
-  ScientificNotationGlyph,
-  TableBorderAllGlyph,
-  TableBorderBottomGlyph,
-  TableBorderLeftGlyph,
-  TableBorderNoneGlyph,
-  TableBorderOutsideGlyph,
-  TableBorderRightGlyph,
-  TableBorderTopGlyph,
-  UnitGlyph,
-  UnmergeCellsGlyph,
-  WrapTextGlyph,
-} from './table-glyphs.js';
-export {
-  AbbreviationGlyph,
-  BackgroundColorGlyph,
-  Bars3CenterMiddleGlyph,
-  CrossReferenceGlyph,
-  DecreaseFontSizeGlyph,
-  FontColorGlyph,
-  FontFamilyGlyph,
-  FontSizeGlyph,
-  FootnoteGlyph,
-  IncreaseFontSizeGlyph,
-  PageBreakGlyph,
-  SpecialCharacterGlyph,
-  SubscriptGlyph,
-  SuperscriptGlyph,
-  TableOfContentsGlyph,
-  TextAlignCenterGlyph,
-  TextAlignJustifyGlyph,
-  TextAlignLeftGlyph,
-  TextAlignRightGlyph,
-} from './text-glyphs.js';
-export {
-  BoldGlyph,
-  CodeBlockGlyph,
-  CodeGlyph,
-  Heading1Glyph,
-  Heading2Glyph,
-  Heading3Glyph,
-  ItalicGlyph,
-  ListBulletGlyph,
-  ListNumberedGlyph,
-  ParagraphGlyph,
-  StrikethroughGlyph,
-  UnderlineGlyph,
-  UnlinkGlyph,
-} from './text-glyphs.js';
 export { useStrings } from './use-strings.js';
-export {
-  Bars3BarGlyph,
-  ChatBubbleCheckGlyph,
-  ChatBubbleGlyph,
-  ChatBubblePlusGlyph,
-  ChatBubbleXMarkGlyph,
-  FitHeightGlyph,
-  LayoutAddBelowGlyph,
-  LayoutHalvesGlyph,
-  LayoutSingleGlyph,
-  LayoutThirdsGlyph,
-  LayoutThirdTwoThirdsGlyph,
-  LayoutTwoThirdsThirdGlyph,
-  LibraryGlyph,
-  OrbitGlyph,
-  PageLandscapeGlyph,
-  PagePortraitGlyph,
-  PanGlyph,
-  ZoomGlyph,
-} from './view-glyphs.js';
