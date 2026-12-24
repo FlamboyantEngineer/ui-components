@@ -214,7 +214,7 @@ describe('useOverflowItems without measuring hidden items again', () => {
       rerender: (items: readonly string[], first?: string) => view.rerender(draw(items, first)),
       resize: (width: number) => {
         room = width;
-        act(() => resizes.report());
+        act(() => resizes.report(screen.getByRole('group', { name: 'Row' })));
       },
     };
   }
