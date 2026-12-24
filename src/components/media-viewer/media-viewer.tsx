@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useCallback, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -10,6 +10,7 @@ import { containsComposed } from '../../utils/composed-focus.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import { isElement, isNode, nodeOf } from '../../utils/is-element.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -145,9 +146,11 @@ function MediaViewerDialog({
   const isImageReady = isImageItem(item) && request.status === 'loaded';
   const show = (key: Key) => {
     keepFocusInViewport(viewportRef.current);
-    if (key !== item.id) view.leave();
+    if (!Object.is(key, item.id)) view.leave();
     setKey(key);
   };
+  const latestShow = useLatest(show);
+  const onSelect = useCallback((key: Key) => latestShow.current(key), [latestShow]);
   const move = (offset: 1 | -1) => {
     const target = items[index + offset];
     if (target) show(target.id);
@@ -182,7 +185,7 @@ function MediaViewerDialog({
         />
       }
       footerContent={
-        items.length > 1 && <MediaThumbnails items={items} current={item.id} onSelect={show} />
+        items.length > 1 && <MediaThumbnails items={items} current={item.id} onSelect={onSelect} />
       }
     >
       <MediaStage
@@ -228,12 +231,12 @@ export function MediaViewer({
       if (next !== undefined) onSelectionChange?.(next);
     },
   );
-  const isItem = (id: Key) => items.some((entry) => entry.id === id);
+  const isItem = (id: Key) => items.some((entry) => Object.is(entry.id, id));
   // With no selected item among the items, the item shown first stays shown while it is there.
   const shownKey = useRetainedKey(key, isItem, items[0]?.id);
   const index = Math.max(
     0,
-    items.findIndex((entry) => entry.id === shownKey),
+    items.findIndex((entry) => Object.is(entry.id, shownKey)),
   );
   const item = items[index];
   if (!item) return null;

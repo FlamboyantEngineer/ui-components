@@ -26,8 +26,10 @@ import {
   type QuestionDraft,
   toAnswer,
 } from './chat-question-model.js';
-import type { QuestionRequestKind } from './chat-question-request.js';
 import { QuestionTabs } from './chat-question-tabs.js';
+
+/** The requests a card sends its host: the reader's answers, or their dismissal. */
+export type QuestionRequestKind = 'submit' | 'dismiss';
 
 type Drafts = Readonly<Record<string, QuestionDraft>>;
 

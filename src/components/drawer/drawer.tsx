@@ -1,11 +1,11 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
 import type { OpenStateProps, OverlayDismissProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';
 import { createHooks } from '../../core/hooks.js';
-import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
+import { AvailableLoadingBoundary } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
@@ -22,9 +22,7 @@ import {
 } from '../../primitives/index.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { DialogEnteringContext } from '../../utils/dialog-entering.js';
-import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { FormBoundary } from '../../utils/form-boundary.js';
-import { isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
   closePreviewOnEscape,
@@ -33,8 +31,8 @@ import {
   useNestedOverlays,
 } from '../../utils/nested-overlays.js';
 import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
-import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useOpener } from '../../utils/use-opener.js';
 import { Button } from '../button/button.js';
 import { DialogHostEntryContext } from '../dialog/dialog.js';
 import type { OverlayLayer } from '../portal/layers.js';
@@ -46,6 +44,7 @@ import {
 } from '../portal/portal.js';
 import { useSheetDeparture } from './sheet-departure.js';
 import { useSheetEntrance } from './sheet-entrance.js';
+import { useSheetScrollEnd } from './sheet-scroll-end.js';
 
 /** A pressable trigger and the `Drawer` it opens. */
 export interface DrawerTriggerProps extends OpenStateProps {
@@ -156,8 +155,8 @@ export function DrawerTrigger({ children, ...openState }: DrawerTriggerProps) {
 /**
  * What a drawer gives its content while it shows: the sheet's entrance as React Aria defers it for
  * the dialog (until the panel has slid in), so a field with `autoFocus` waits for it too, and an
- * available loading boundary. It closes the drawer once the panel has left the viewport. Closing while the content it was opened from loads, focus waits on
- * that content's boundary to return to the opener.
+ * available loading boundary. It closes the drawer once the panel has left the
+ * viewport, and focus then returns to the opener as `useOpener` says.
  */
 function DrawerOpening({
   overlayRef,
@@ -173,15 +172,11 @@ function DrawerOpening({
   children: ReactNode;
 }) {
   const { isEntering, isExiting, state } = sheet;
+  useSheetScrollEnd(overlayRef);
   useSheetDeparture({ overlayRef, isEntering, isExiting, close: state.close });
   const dialog = useSlottedContext(DialogContext);
-  const container = usePortalContainer();
-  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
+  const opener = useOpener({ dialogRef: overlayRef, container: usePortalContainer() });
   useSheetEntrance({ overlayRef, opener, isEntering, refusesEscape, close: state.close });
-  useHoldFocusOnLeave(
-    () => overlayRef.current,
-    () => (isHTMLElement(opener) ? opener : null),
-  );
   return (
     <DialogEnteringContext value={dialog?.isEntering ?? false}>
       <NestedOverlaysContext value={nested}>

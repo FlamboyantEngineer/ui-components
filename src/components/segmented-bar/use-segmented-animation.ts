@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState } from 'react';
 import { useInView } from '../../utils/use-in-view.js';
+import { waitForAnimations } from '../../utils/wait-for-animations.js';
 
 export type SegmentedAnimationState = 'waiting' | 'running' | 'complete';
 
@@ -26,17 +27,7 @@ export function useSegmentedAnimation(element: Element | null, animated: boolean
     }
     if (current !== 'running') return undefined;
     const animations = element.getAnimations?.({ subtree: true }) ?? [];
-    if (animations.length === 0) {
-      setPhase('complete');
-      return undefined;
-    }
-    let active = true;
-    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
-      if (active) setPhase('complete');
-    });
-    return () => {
-      active = false;
-    };
+    return waitForAnimations(animations, () => setPhase('complete'));
   }, [element, animated, current]);
 
   return animated ? current : 'complete';

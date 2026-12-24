@@ -3,11 +3,11 @@ import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.
 import {
   countUndone,
   groupChatParts,
-  isAwaitingApproval,
   isStepActive,
   summarizeSteps,
   toPartKey,
 } from './chat-parts-grouping.js';
+import { isAwaitingReader } from './chat-reply.js';
 
 const reasoning = (id: string): ChatReasoningPart => ({
   type: 'reasoning',
@@ -117,15 +117,15 @@ describe('isStepActive', () => {
   });
 });
 
-describe('isAwaitingApproval', () => {
+describe('isAwaitingReader', () => {
   it('UIC-CHAT-29.3 finds calls whose approval waits for a decision', () => {
-    expect(isAwaitingApproval(call('c1', { status: 'approval-requested' }))).toBe(true);
+    expect(isAwaitingReader(call('c1', { status: 'approval-requested' }))).toBe(true);
     expect(
-      isAwaitingApproval(
+      isAwaitingReader(
         call('c1', { status: 'approval-requested', approval: { decision: 'approved' } }),
       ),
     ).toBe(false);
-    expect(isAwaitingApproval(call('c1', { status: 'running' }))).toBe(false);
-    expect(isAwaitingApproval(reasoning('r1'))).toBe(false);
+    expect(isAwaitingReader(call('c1', { status: 'running' }))).toBe(false);
+    expect(isAwaitingReader(reasoning('r1'))).toBe(false);
   });
 });

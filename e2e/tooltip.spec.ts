@@ -392,4 +392,20 @@ test.describe('Anchored tooltip lab', () => {
     await expect(hint).toBeVisible();
     await expect(page.getByRole('button', { name: 'Drafts', exact: true })).toBeVisible();
   });
+
+  test('UIC-TOOLTIP-1.1 leaves no hint behind when focus leaves a toolbar', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('action-row');
+    const row = page.getByRole('toolbar', { name: 'File actions, wide' });
+    await row.getByRole('button').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(row.getByRole('button', { name: 'Add note' })).toBeFocused();
+    const hints = page.getByRole('tooltip', { includeHidden: true });
+    await expect(hints).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(row.getByRole('button', { name: 'Add note' })).not.toBeFocused();
+    await expect(hints.filter({ hasText: 'Add note' })).toHaveCount(0);
+  });
 });

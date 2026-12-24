@@ -37,6 +37,11 @@ const pages = [
   createPageText({ items: [{ str: 'A late harvest', hasEOL: true }] }),
 ];
 
+const findTexts = (text: string, query: string, options = {}) =>
+  findTextMatches([createPageText({ items: [{ str: text, hasEOL: false }] })], query, options).map(
+    ({ start, end }) => text.slice(start, end),
+  );
+
 describe('PDF search', () => {
   it('UIC-PDF-VIEWER-5.1 joins a page’s runs with line breaks and finds matches ignoring case', () => {
     expect(pages[0]?.text).toBe('The apple harvest began\nand the pear Harvest followed.\n');
@@ -145,7 +150,7 @@ describe('PDF search', () => {
     expect(found('pear', { matchCase: true })).toEqual(['pear', 'pear', 'pear']);
     expect(found('pear', { wholeWords: true })).toEqual(['Pear', 'pear']);
     expect(found('pear', { matchCase: true, wholeWords: true })).toEqual(['pear']);
-    expect(found('cafe')).toEqual(['cafe']);
+    expect(found('cafe')).toEqual([]);
     expect(found('cafe', { ignoreAccents: true })).toEqual(['Café', 'cafe\u0301']);
     expect(found('CAFÉ', { ignoreAccents: true, matchCase: true })).toEqual([]);
     expect(found('café', { ignoreAccents: true, wholeWords: true })).toEqual([
@@ -170,6 +175,25 @@ describe('PDF search', () => {
         mixed,
       ]);
     }
+  });
+
+  it('UIC-PDF-VIEWER-5.1 finds letters whatever their composition and never splits one from its mark', () => {
+    expect(findTexts('Un cafe\u0301 noir', 'café')).toEqual(['cafe\u0301']);
+    expect(findTexts('Un café noir', 'cafe\u0301  NOIR')).toEqual(['café noir']);
+    expect(findTexts('Un cafe\u0301 noir', 'cafe')).toEqual([]);
+    expect(findTexts('한글', '한글'.normalize('NFD'))).toEqual(['한글']);
+    expect(findTexts('Ein \u{1D49C}-Test', '\u{1D49C}-t')).toEqual(['\u{1D49C}-T']);
+    expect(findTexts('sea_side sea-side', 'sea-side')).toEqual(['sea-side']);
+    expect(findTexts('ΟΔΟΣ', 'οδος')).toEqual(['ΟΔΟΣ']);
+    expect(findTexts('Cafe\u0301', 'CAFÉ', { matchCase: true })).toEqual([]);
+    expect(findTexts('Cafe\u0301', 'Café', { matchCase: true })).toEqual(['Cafe\u0301']);
+  });
+
+  it('UIC-PDF-VIEWER-5.7 finds the Turkish letters of capitals when ignoring accents', () => {
+    const page = createPageText({ items: [{ str: 'DİYARBAKIR', hasEOL: false }] });
+    expect(findTextMatches([page], 'diyarbakır', { ignoreAccents: true })).toEqual([
+      { pageIndex: 0, start: 0, end: 10 },
+    ]);
   });
 
   it('UIC-PDF-VIEWER-5.7 highlights only the current match without highlight all', () => {

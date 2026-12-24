@@ -5,6 +5,7 @@ import {
   type ChatEngineContext,
   type ChatRun,
   createDeferred,
+  findMessage,
   patchState,
   readAlwaysAllowed,
   replaceMessage,
@@ -82,7 +83,7 @@ function hasAwaitedTargets(run: ChatRun, reply: ChatMessageData | undefined) {
 export function checkAwaitedTargets(engine: ChatEngineContext) {
   const { run } = engine;
   if (!run?.awaited.size) return;
-  const reply = engine.store.get().messages.findLast((message) => message.id === run.replyId);
+  const reply = findMessage(engine, run.replyId);
   if (!hasAwaitedTargets(run, reply)) {
     endRun(engine, run, { status: 'error', error: engine.getConfig().failureText });
   }
@@ -171,8 +172,7 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
   ) {
     run.starts.set(event.id, now);
   }
-  const reply =
-    run.pending ?? engine.store.get().messages.findLast((message) => message.id === run.replyId);
+  const reply = run.pending ?? findMessage(engine, run.replyId);
   const isRequest = event.type === 'approval-request' || event.type === 'question';
   if (isRequest && !registerRequest(engine.requests, reply, event))
     throw new Error(engine.getConfig().failureText);

@@ -180,6 +180,14 @@ interface NativeSelectProps extends Omit<SelectNativeFieldProps, 'mode' | 'label
 }
 
 /**
+ * Whether the `<select>` carries `required`. It has no read-only state, so while the reader cannot
+ * change it, the constraint would block the form for good.
+ */
+function isNativelyRequired(state: NativeSelectProps['state']): boolean {
+  return state.isRequired && !state.isReadOnly && state.validationBehavior === 'native';
+}
+
+/**
  * The native `<select>` of a select field, after the previous value while it is dirty. The browser
  * draws the picker, disables the select inside a disabled fieldset and submits the chosen id.
  */
@@ -198,7 +206,7 @@ function NativeSelect({
   const flat = flattenPickerItems(options);
   const chosen = findOption(flat, state.value);
   const previous = state.isDirty ? findOption(flat, state.committedValue) : null;
-  const isRequired = state.isRequired && state.validationBehavior === 'native';
+  const isRequired = isNativelyRequired(state);
   const showsPlaceholder = emptyLabel !== undefined || !chosen;
   // A required select treats its first direct option as the placeholder when its value is empty.
   const hasPlaceholder = showsPlaceholder || (isRequired && flat[0]?.id === '');

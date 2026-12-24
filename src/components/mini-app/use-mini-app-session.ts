@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { startTimer } from '../../utils/start-timer.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { MiniAppState } from './mini-app-document.js';
 import { isMiniAppState } from './mini-app-state.js';
@@ -233,10 +234,10 @@ function useBridgePort({ frameRef, portRef, onConnect, onPortMessage }: BridgePo
  */
 function useReadyTimeout(readyTimeout: number, start: number, onTimeout: () => void) {
   const latest = useLatest(onTimeout);
-  useLayoutEffect(() => {
-    const timer = setTimeout(() => latest.current(), readyTimeout);
-    return () => clearTimeout(timer);
-  }, [readyTimeout, start, latest]);
+  useLayoutEffect(
+    () => startTimer(readyTimeout, () => latest.current()),
+    [readyTimeout, start, latest],
+  );
 }
 
 /**

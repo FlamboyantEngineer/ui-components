@@ -38,6 +38,31 @@ describe('Combobox render cost', () => {
     expect(closing.drawn.OptionRow).toBeUndefined();
   });
 
+  it('UIC-COMBOBOX-4.1 draws no option row again because another row mounts', async () => {
+    stubListSize();
+    const user = userEvent.setup();
+    render(<Combobox aria-label="Item" defaultItems={many} />);
+    await user.click(screen.getByRole('combobox', { name: 'Item' }));
+    const opening = await countCommits(async () => {
+      await user.keyboard('{ArrowDown}');
+      await screen.findByRole('listbox');
+    });
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
+    // Each mounted row had set state in the tree the collection is read from, and so drew again.
+    expect(opening.drawn.PickerOptionRow).toBeUndefined();
+  });
+
+  it('UIC-COMBOBOX-4.1 draws no option again when the host of a closed combobox renders', async () => {
+    const { rerender } = render(<Combobox aria-label="Item" defaultItems={many} />);
+    const hostRender = await countCommits(() =>
+      rerender(<Combobox aria-label="Item" defaultItems={many} size="sm" />),
+    );
+    expect(hostRender.drawn.Combobox).toBe(1);
+    expect(hostRender.drawn.OptionRow).toBeUndefined();
+    // Nor does it build the collection of the 300 options again.
+    expect(hostRender.drawn.Collection).toBeUndefined();
+  });
+
   it('UIC-COMBOBOX-4.1 opens a people picker of many known people without drawing them', async () => {
     stubListSize();
     const user = userEvent.setup();

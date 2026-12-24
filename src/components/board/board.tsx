@@ -13,6 +13,7 @@ import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { IconSource } from '../icon/icon.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import type { BoardCardKeyDown, BoardCardReveal } from './board-cell.js';
@@ -294,7 +295,8 @@ function BoardElement<T extends { id: Key }>({
     onCollapsedLanesChange,
   });
   const { drag, onCardKeyDown } = useCardMoves(model, { reorder, getTextValue, focus });
-  const options = {
+  // The cells are memoized on this object, so a change elsewhere on the board leaves them alone.
+  const options = useShallowStable({
     onCardKeyDown,
     renderCard,
     getTextValue,
@@ -306,7 +308,7 @@ function BoardElement<T extends { id: Key }>({
     drag,
     isHandleDrag: reorder?.dragTrigger === 'handle',
     reveals,
-  };
+  });
   return (
     <div
       ref={setRoot}

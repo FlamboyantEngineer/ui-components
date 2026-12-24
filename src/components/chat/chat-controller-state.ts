@@ -215,6 +215,11 @@ export function replaceMessage(
   return next === message ? messages : messages.with(index, next);
 }
 
+/** The message `id` of the conversation as it stands. */
+export function findMessage(engine: ChatEngineContext, id: string | undefined) {
+  return id === undefined ? undefined : engine.store.get().messages.findLast((m) => m.id === id);
+}
+
 export function updateMessage(
   engine: ChatEngineContext,
   id: string,

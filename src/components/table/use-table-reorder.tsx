@@ -11,7 +11,7 @@ import {
 import type { CollectionMove, Key, ReorderOptions } from '../../core/props.js';
 import { DropIndicator } from '../../primitives/index.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { readKeyText } from '../../utils/from-collection-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -163,11 +163,6 @@ function renderDropIndicator(target: CollectionDropTarget) {
   return <DropIndicator target={target} className={tableHooks.slotClass('drop-indicator')} />;
 }
 
-/** The text a dragged row carries to other drop targets: its own `id`, not its collection key. */
-function getKeyText(key: Key): string {
-  return String(fromCollectionKey(key));
-}
-
 /** The drag preview: the caller's content for the dragged rows, in the table's preview slot. */
 function createDragPreview<T extends TableRow>(snapshot: ReorderSnapshot<T>) {
   const render = snapshot.reorder?.renderDragPreview;
@@ -200,7 +195,8 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
   const dragAndDrop = useReorderDragAndDrop<CollectionMove>({
     resolveMove: (target, keys) => resolveDrop(indexed, target, keys),
     onMove: (move) => reorder?.onMove(move),
-    getTextValue: getKeyText,
+    // The text a dragged row carries to other drop targets: its own `id`, not its collection key.
+    getTextValue: readKeyText,
     renderDropIndicator,
     renderDragPreview: createDragPreview(snapshot),
   });

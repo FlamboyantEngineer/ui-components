@@ -54,7 +54,7 @@ Verification: `src/components/cascader-field/cascader-field.test.tsx`, `e2e/casc
 
 ### UIC-CASCADER-FIELD-2.3 - Long levels
 
-A level that opens with more than 100 options shall render only the options in view of its listbox, through React Aria's `Virtualizer` with the list layout of [Select Field](SELECT-FIELD.md#uic-select-field-73---virtualized-list)'s long lists, and publish `data-virtualized` on the listbox, which the reference sheet then scrolls itself. The keyboard reaches every option, each option keeps its hooks, `aria-setsize` and `aria-posinset`, and opening at a chosen leaf far down a level shows and focuses it. A level of 100 options or fewer renders each one.
+A level that opens with more than 100 options shall render only the options in view of its listbox, through React Aria's `Virtualizer` with the list layout of [Select Field](SELECT-FIELD.md#uic-select-field-73---virtualized-list)'s long lists, and publish `data-virtualized` on the listbox, which the reference sheet then scrolls itself. The keyboard reaches every option, each option keeps its hooks, `aria-setsize` and `aria-posinset`, opening at a chosen leaf far down a level shows and focuses it, with each long level before it scrolled to its branch of the path, and going back to a long level focuses the branch the reader came from, drawn or not. Each branch's options are long or short by their own count, whichever branch the level showed before. A level of 100 options or fewer renders each one.
 
 Implementation: `src/components/cascader-field/cascader-panels.tsx`, `src/components/field/field-picker-virtualized.ts`, `labs/reference/cascader-field.css`
 Verification: `src/components/cascader-field/cascader-field.test.tsx`, `e2e/cascader-field.spec.ts`

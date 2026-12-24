@@ -23,6 +23,7 @@ import {
   parseColor,
   useLocale,
 } from '../../primitives/index.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { useScopedDisabled, useScopedReadOnly } from '../field/field.js';
 import { ColorSwatch, isSwatchColor } from './color-swatch.js';
 
@@ -154,7 +155,7 @@ export function ColorSwatchPicker({
       disallowEmptySelection
       selectedKeys={selectedKeys.map(([key]) => key)}
       onSelectionChange={(keys) => {
-        const [key] = keys === 'all' ? [] : [...keys];
+        const key = readSingleKey(keys);
         const color = key === undefined ? undefined : colors.get(String(key));
         if (color !== undefined && !isReadOnly) setPicked(color);
       }}

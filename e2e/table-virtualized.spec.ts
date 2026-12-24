@@ -210,6 +210,23 @@ test.describe('Virtualized measured rows', () => {
     expectStacked(await rowBoxes(root));
   });
 
+  test('UIC-TABLE-7.5 measures a row again when content grows inside one of its cells', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const root = section(page, 'virtualized-measured');
+    const row = notesRow(root, 'Note 1');
+    await expect(row).toBeVisible();
+    await row.getByRole('rowheader').evaluate((cell) => {
+      const added = document.createElement('div');
+      added.style.cssText = 'flex: none; width: 4px; height: 90px';
+      cell.append(added);
+    });
+    await expect.poll(async () => (await box(row)).height).toBeGreaterThanOrEqual(90);
+    await expect(async () => expectStacked(await rowBoxes(root))).toPass();
+  });
+
   test('UIC-TABLE-7.5 keeps measured heights when the reader scrolls back', async ({
     page,
     lab,

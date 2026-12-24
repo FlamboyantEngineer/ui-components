@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
-import { getNumberFormat } from '../../utils/intl-format.js';
+import { readLocaleSigns } from './locale-signs.js';
 
 /**
  * The decimal sign a typed dot stands for in one numbering system of a locale: its own decimal sign
@@ -9,9 +9,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
  * Russian), else `null`, as the dot already reads as itself or groups thousands there.
  */
 function toDotDecimalSign(locale: string, numberingSystem?: string): string | null {
-  const parts = getNumberFormat(locale, { numberingSystem }).formatToParts(11_111.5);
-  const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
-  const group = parts.find((part) => part.type === 'group')?.value;
+  const { decimal, group } = readLocaleSigns(locale, numberingSystem);
   return decimal === '.' || group === '.' ? null : decimal;
 }
 
@@ -26,9 +24,7 @@ const ownDigit = /[^\P{Nd}0-9]/u;
  * digits stays a dot.
  */
 function toDotDecimalSigns(locale: string) {
-  const own = toDotDecimalSign(locale);
-  const ownSystem = getNumberFormat(locale, {}).resolvedOptions().numberingSystem;
-  return { own, latin: ownSystem === 'latn' ? own : toDotDecimalSign(locale, 'latn') };
+  return { own: toDotDecimalSign(locale), latin: toDotDecimalSign(locale, 'latn') };
 }
 
 /** The text an input event inserts: typed (`data`) or pasted and dropped (`dataTransfer`). */

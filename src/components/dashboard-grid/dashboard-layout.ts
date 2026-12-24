@@ -54,7 +54,8 @@ function overlaps(a: GridBox, b: GridBox): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
+/** Orders tiles from the top row down, each row from its start. */
+export function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
   return a.y - b.y || a.x - b.x;
 }
 

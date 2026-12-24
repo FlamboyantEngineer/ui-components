@@ -7,6 +7,7 @@
 import { type RefCallback, useLayoutEffect, useState } from 'react';
 import { containsFocus, getComposedActiveElement, isFocused } from '../../utils/composed-focus.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { moveInto, readScrollPositions } from '../../utils/move-element.js';
 import { splitTabsHooks as hooks } from './split-tabs-hooks.js';
 
 /** A view's own element, and the slot of the tree that holds it. */
@@ -26,25 +27,12 @@ const rootSelector = `.${hooks.className}`;
 
 /** What a move may take from a view, and puts back: its scroll positions and its focus. */
 function readReaderState(element: HTMLElement): () => void {
-  const scrolled = [...element.querySelectorAll('*')].flatMap((node) => {
-    const { scrollTop, scrollLeft } = node;
-    return scrollTop === 0 && scrollLeft === 0 ? [] : [{ node, scrollTop, scrollLeft }];
-  });
+  const restoreScroll = readScrollPositions(element);
   const active = containsFocus(element) ? getComposedActiveElement(element) : null;
   return () => {
-    for (const { node, scrollTop, scrollLeft } of scrolled) {
-      node.scrollTop = scrollTop;
-      node.scrollLeft = scrollLeft;
-    }
+    restoreScroll();
     if (isHTMLElement(active) && !isFocused(active)) active.focus({ preventScroll: true });
   };
-}
-
-/** Moves `element` to the end of `holder`: with `moveBefore`, which keeps frames and media going. */
-function moveInto(holder: Element, element: HTMLElement) {
-  const isConnected = element.isConnected && holder.isConnected;
-  if (isConnected && typeof holder.moveBefore === 'function') holder.moveBefore(element, null);
-  else holder.append(element);
 }
 
 function createPlace(): ViewPlace {

@@ -9,8 +9,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
+import { useControllableState, useControlledHandover } from '../../core/controllable-state.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { wrapIndex } from '../../utils/wrap-index.js';
 import {
   createPageRanges,
   findMatchFrom,
@@ -72,7 +73,9 @@ export interface PdfSearchControls {
   findPrevious: () => void;
 }
 
-export interface PdfSearchState extends PdfSearchControls {
+export interface PdfSearchState {
+  /** What find controls read and do, the caller's or the viewer's own. */
+  controls: PdfSearchControls;
   /** A page's match ranges, the same array while they have not changed. */
   getPageRanges: (pageIndex: number) => readonly PdfMatchRange[];
   /** Changes whenever the current match should be brought into view. */
@@ -98,11 +101,6 @@ function resolveSearchOptions(options: PdfSearchOptions): Required<PdfSearchOpti
     ignoreAccents: options.ignoreAccents ?? false,
     wholeWords: options.wholeWords ?? false,
   };
-}
-
-function wrapIndex(index: number, total: number): number {
-  if (total === 0 || !Number.isFinite(index)) return 0;
-  return ((Math.trunc(index) % total) + total) % total;
 }
 
 /** Both signs of zero name the same counter, as do repeated unreadable values. */
@@ -131,6 +129,9 @@ function useCurrentMatch(options: UsePdfSearchOptions, matches: readonly PdfMatc
     setOwn({ matches, index: findMatchFrom(matches, pages.currentPage), moves: own.moves + 1 });
   }
   const total = matches.length;
+  useControlledHandover(matchIndex, (update) =>
+    setOwn((last) => ({ ...last, index: wrapIndex(update(last.index), total) })),
+  );
   const isControlled = matchIndex !== undefined;
   const current = isControlled ? wrapIndex(matchIndex, total) : own.index;
   const revealKey = useRevealKey(
@@ -232,7 +233,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     (pageIndex: number) => pageRanges(pageIndex, current),
     [pageRanges, current],
   );
-  return {
+  const controls: PdfSearchControls = {
     ...search,
     query,
     setQuery,
@@ -244,7 +245,6 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     current,
     findNext: () => selectResult(current + 1),
     findPrevious: () => selectResult(current - 1),
-    getPageRanges,
-    revealKey,
   };
+  return { controls, getPageRanges, revealKey };
 }

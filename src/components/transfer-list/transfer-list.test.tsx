@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
@@ -555,5 +555,19 @@ describe('TransferList', () => {
     expect(rows('Chosen')).toEqual(['Oslo', 'Lima']);
     await user.dblClick(within(side('Available')).getByRole('row', { name: 'Quito' }));
     expect(onChange).toHaveBeenLastCalledWith(['oslo', 'lima', 'quito']);
+  });
+
+  it('UIC-TRANSFER-LIST-1.4 keeps Enter in a filter box from submitting the form around it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Trip" onSubmit={onSubmit}>
+        <TransferList aria-label="Cities" items={cities} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Filter Available' }), 'li{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(rows('Available')).toEqual(['Lisbon', 'Lima']);
   });
 });

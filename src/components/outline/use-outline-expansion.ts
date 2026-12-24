@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { ExpansionProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import type { OutlineEntry } from './outline-tree.js';
 
 interface OutlineExpansionOptions extends ExpansionProps {
@@ -25,10 +27,10 @@ export function useOutlineExpansion(
   }: OutlineExpansionOptions,
 ) {
   const [toggled, setToggled] = useState<ReadonlyMap<Key, boolean>>(() => new Map());
-  const [defaults] = useState(() =>
-    defaultExpandedKeys === undefined ? undefined : new Set<Key>(defaultExpandedKeys),
+  const [defaults] = useState(
+    () => defaultExpandedKeys && new Set<Key>(materializeIterator(defaultExpandedKeys)),
   );
-  const controlled = expandedKeys === undefined ? undefined : new Set<Key>(expandedKeys);
+  const controlled = useKeySet(expandedKeys);
   // A toggle belongs to its heading: one whose heading left the outline is forgotten, so a later
   // heading with the same id starts from the defaults.
   const [prunedFor, setPrunedFor] = useState(parents);

@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
@@ -8,7 +9,7 @@ import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 import type { ValueFormat } from './value-format.js';
 
 interface ValueSummaryOptions {
-  /** The drawn values; those that are not finite numbers are left out. */
+  /** The drawn values, kept between renders; those that are not finite numbers are left out. */
   values: readonly number[];
   /** How many series are drawn. */
   series: number;
@@ -22,7 +23,7 @@ export function useValueSummary(options: ValueSummaryOptions): string {
   const { values, series, format, references = [] } = options;
   const strings = useText(contentStrings, dashboardStrings);
   const { locale } = useLocale();
-  const summary = summarizeNumbers(values);
+  const summary = useMemo(() => summarizeNumbers(values), [values]);
   if (summary.count === 0) return strings.noData;
   const text = strings.chartSummary({
     series,

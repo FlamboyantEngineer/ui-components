@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { readCommandKey } from '../shortcut/shortcut.js';
+import { getShortcutPlatform, readCommandKey } from '../shortcut/shortcut.js';
 import {
   breakLine,
   type CodeEdit,
@@ -10,6 +10,7 @@ import {
   deletePair,
   indentSelection,
   insertPair,
+  isPairKey,
   outdentSelection,
   skipCloser,
 } from './code-editing.js';
@@ -42,10 +43,6 @@ interface KeyTarget {
   selection: CodeSelection;
 }
 
-const brackets = new Set(['(', '[', '{', '"', "'", '`']);
-
-const pairClosers = new Set([')', ']', '}', '"', "'", '`']);
-
 /** Keys pressed on their own before a chord, which keep Escape's "Tab leaves" until the chord. */
 const modifierKeys = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 
@@ -55,11 +52,14 @@ function hasModifier(event: KeyboardEvent): boolean {
 
 /**
  * Whether modifiers make the press a shortcut rather than typing. Many layouts type brackets and
- * quotes with Alt (Option on a Mac, AltGr as Control+Alt on Windows), so those still pair.
+ * quotes with Option on a Mac or AltGr (Control+Alt on Windows), so those still pair; Alt alone
+ * types nothing elsewhere.
  */
 function isChord(event: KeyboardEvent): boolean {
-  const isPairKey = brackets.has(event.key) || pairClosers.has(event.key);
-  return isPairKey && event.altKey && !event.metaKey ? false : hasModifier(event);
+  const canType = event.altKey && !event.metaKey;
+  if (isPairKey(event.key) && canType && (event.ctrlKey || getShortcutPlatform() === 'mac'))
+    return false;
+  return hasModifier(event);
 }
 
 /**
@@ -92,12 +92,12 @@ export function useCodeKeys(options: CodeKeysOptions) {
     // A closer the caret has gone past is no longer one to step over: forget it.
     const closers = insertedClosers.current;
     while ((closers.at(-1) ?? -1) > distance) closers.pop();
-    if (pairClosers.has(key) && insertedClosers.current.at(-1) === distance) {
+    if (insertedClosers.current.at(-1) === distance) {
       const skip = skipCloser(value, selection, key);
       if (skip) insertedClosers.current.pop();
       if (skip) return skip;
     }
-    const pair = brackets.has(key) ? insertPair(value, selection, key) : null;
+    const pair = insertPair(value, selection, key);
     if (pair && selection.start === selection.end) insertedClosers.current.push(distance + 1);
     return pair;
   };

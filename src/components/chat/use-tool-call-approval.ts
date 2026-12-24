@@ -6,6 +6,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useRetainedState, useRetainedStateReset } from '../../utils/use-retained-state.js';
+import { useCardRequest } from './chat-card-request.js';
 
 interface ToolCallApprovalOptions {
   /** The call's identity: a new one starts with no denial draft. */
@@ -23,7 +24,7 @@ type Decision = 'approve' | 'deny' | 'always';
 /** A pending approval's state: the deny reason form and the keys that drive it. */
 export interface ToolCallApprovalState {
   /** The decision the host is still storing; the card takes no other until it settles. */
-  deciding: Decision | undefined;
+  deciding: Decision | null;
   /** Approve, unless a decision is being stored. */
   approve: () => CallbackResult;
   /** Always allow, unless a decision is being stored. */
@@ -70,31 +71,6 @@ function leaveToPage(result: CallbackResult) {
 }
 
 /**
- * Holds one decision per call: from a callback that returns a promise until it settles, `decide`
- * runs no other.
- */
-function useOneDecision(callId: string) {
-  const [held, setHeld] = useState<{ callId: string; decision: Decision }>();
-  // A second key press can come before React renders the first decision.
-  const heldRef = useRef(held);
-  const decide = (decision: Decision, run: () => CallbackResult): CallbackResult => {
-    if (heldRef.current?.callId === callId) return undefined;
-    const result = run();
-    if (!isThenable(result)) return result;
-    const holding = { callId, decision };
-    heldRef.current = holding;
-    setHeld(holding);
-    const settle = () => {
-      if (heldRef.current === holding) heldRef.current = undefined;
-      setHeld((current) => (current === holding ? undefined : current));
-    };
-    result.then(settle, settle);
-    return result;
-  };
-  return { deciding: held?.callId === callId ? held.decision : undefined, decide };
-}
-
-/**
  * The approval's state and keys. While the call waits for a decision and focus is in the card,
  * Ctrl+Enter or Cmd+Enter approves (or sends the denial while its form is open) and Escape
  * focuses Deny (or cancels the open form). The keys are caught before the focused control sees
@@ -113,8 +89,12 @@ export function useToolCallApproval({
     () => startDraft(callId),
   );
   const [focusesReason, setFocusesReason] = useState(false);
-  const { deciding, decide } = useOneDecision(callId);
-  useRetainedStateReset([`tool-denial:${callId}`], !isPending);
+  const decisionKey = `tool-decision:${callId}`;
+  const { running, run: decide } = useCardRequest<Decision>(
+    decisionKey,
+    isPending ? callId : undefined,
+  );
+  useRetainedStateReset([`tool-denial:${callId}`, decisionKey], !isPending);
   const denyRef = useRef<HTMLButtonElement>(null);
   const requestFocus = useFocusRequest();
   let draft = stored;
@@ -157,7 +137,7 @@ export function useToolCallApproval({
     event.stopPropagation();
   };
   return {
-    deciding,
+    deciding: running,
     approve,
     alwaysAllow: () => decide('always', () => onAlwaysAllow?.()),
     isDenying,

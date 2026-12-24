@@ -11,6 +11,7 @@ import {
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
 import type { FieldIssue, FieldState } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { hasMalformedGrouping } from './number-grouping.js';
 
 /** Text the field refused and the value it kept, so a value set from elsewhere retires the text. */
@@ -18,6 +19,9 @@ interface Refusal {
   text: string;
   value: number | null;
 }
+
+/** The value the input shows, and where its refusal is reported. */
+export type RefusalOwner = Pick<FieldState<number | null>, 'value' | 'setDraftIssue'>;
 
 /** The part of React Aria's number field state that writes the input's text. */
 interface InputTextState {
@@ -36,22 +40,20 @@ interface InputTextState {
  */
 export function useRefusedGrouping(
   input: RefObject<HTMLInputElement | null>,
-  state: FieldState<number | null>,
+  { value, setDraftIssue }: RefusalOwner,
   locale: string,
 ) {
   const strings = useText(fieldStrings);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const current = refusal && Object.is(refusal.value, state.value) ? refusal : null;
+  const current = refusal && Object.is(refusal.value, value) ? refusal : null;
   // Text read as typing ends, before React Aria parses it.
   const ending = useRef<string | null>(null);
   const issue: FieldIssue | null = current
-    ? { severity: 'error', message: strings.numberUnreadable, validity: 'badInput' }
+    ? errorIssue(strings.numberUnreadable, 'badInput')
     : null;
-  const { setDraftIssue } = state;
   useLayoutEffect(() => setDraftIssue(issue));
-  const read = (target: EventTarget) => {
-    if (target !== input.current) return;
-    const text = input.current?.value ?? '';
+  /** Refuses the text, when it must be, as its typing ends. */
+  const read = (text: string) => {
     const isRefused = hasMalformedGrouping(text, locale);
     if (!isRefused) return;
     ending.current = text;
@@ -60,14 +62,17 @@ export function useRefusedGrouping(
     setTimeout(() => {
       ending.current = null;
     });
-    setRefusal({ text, value: state.value });
+    setRefusal({ text, value });
+  };
+  const readInput = (target: EventTarget) => {
+    if (target === input.current) read(input.current.value);
   };
   /** Forgets the refusal, as the reader edits the text or takes it back. */
   const clear = () => setRefusal(null);
   const inputProps = {
-    onBlurCapture: (event: FocusEvent) => read(event.target),
+    onBlurCapture: (event: FocusEvent) => readInput(event.target),
     onKeyDownCapture: (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === 'Tab') read(event.target);
+      if (event.key === 'Enter' || event.key === 'Tab') readInput(event.target);
     },
     onInput: clear,
   };
@@ -77,7 +82,7 @@ export function useRefusedGrouping(
     (value: number): void => {
       if (ending.current !== input.current?.value) commit(value);
     };
-  return { guard, clear, inputProps, refusedText: current?.text };
+  return { guard, clear, read, inputProps, refusedText: current?.text };
 }
 
 /**

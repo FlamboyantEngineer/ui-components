@@ -24,13 +24,13 @@ import {
   describeToolGroup,
   findRunningKind,
   groupChatParts,
-  isAwaitingApproval,
   isStepActive,
   summarizeSteps,
   toPartKey,
 } from './chat-parts-grouping.js';
 import { chatPartsHooks as hooks } from './chat-parts-hooks.js';
 import type { ChatQuestionAnswer, ChatQuestionAnsweredMark } from './chat-question.js';
+import { isAwaitingReader } from './chat-reply.js';
 import { usePartsRenderNode } from './chat-text-part.js';
 import type { ChatToolCallKind } from './chat-tool-call.js';
 import { usePartsExpansion } from './use-parts-expansion.js';
@@ -183,7 +183,7 @@ interface StepsViewProps {
  */
 function StepsView({ item, isRunning, context }: StepsViewProps) {
   const { expansion } = context;
-  const isCallingReader = item.steps.some(isAwaitingApproval);
+  const isCallingReader = item.steps.some(isAwaitingReader);
   const group = describeToolGroup(item.steps, isRunning);
   const labels = context.toolGroupLabels?.(group);
   const [onlyKind, otherKind] = group.kinds;

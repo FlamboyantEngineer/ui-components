@@ -20,18 +20,20 @@ import {
   handleDraftUndo,
   toAriaControlProps,
 } from '../field/field.js';
+import { useFilledText } from './filled-text.js';
 import type { NumberControlConfig } from './number-field.js';
 import {
   addStep,
+  createModifiedPress,
   modifierStep,
   NumberAdornment,
   numberFieldHooks as hooks,
   NumberScrubber,
   type NumberSteps,
   NumberValue,
-  toModifiedPressProps,
 } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
+import { findStep, toStepPressProps } from './step-values.js';
 
 /** How a text number control reads and writes its text. */
 export interface NumberTextCodec {
@@ -118,22 +120,24 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
     settle();
     if (commit) state.commit();
   };
+  /** The number steps start from: the one the input shows, or the value while its text spells none. */
+  const readShown = () => {
+    const shown = read();
+    return isUnreadable(shown) ? state.value : shown;
+  };
+  /** The number a plain step moves to, as in a decimal field, or `null` when none lies that way. */
+  const nextStep = (direction: 1 | -1) => findStep(readShown(), direction, steps);
   /**
-   * Steps the number the input shows: by `step` onto the step grid, as React Aria's plain arrows
-   * and steppers do in a decimal field, or by a modifier's step (`modifier`) without snapping.
+   * Steps the number the input shows: by `step` onto the step grid, or by a modifier's step
+   * (`modifier`) without snapping.
    */
-  const step = (direction: number, modifier?: number) => {
+  const step = (direction: 1 | -1, modifier?: number) => {
     if (state.isDisabled || state.isReadOnly) return;
-    const parsed = read();
-    const value = isUnreadable(parsed) ? state.value : parsed;
     const next =
       modifier === undefined
-        ? snapNumberValue(addStep(value, direction * steps.step, steps), {
-            minValue: steps.minValue,
-            maxValue: steps.maxValue,
-            step: steps.step,
-          })
-        : addStep(value, direction * modifier, steps);
+        ? nextStep(direction)
+        : addStep(readShown(), direction * modifier, steps);
+    if (next === null) return;
     state.setValue(next);
     settle();
     state.commit();
@@ -142,7 +146,7 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
     if (handleDraftUndo(event, { isEdited: draft.text !== formatted, takeBack: settle })) return;
     if (event.key === 'Enter') {
-      event.preventDefault();
+      // The key keeps its default, so a form around the field submits the number just taken.
       finish(true);
     }
     if (event.key === 'Tab') finish(false);
@@ -155,8 +159,8 @@ function useTextEntry({ state, codec, config, steps }: TextNumberControlProps) {
       step(event.key === 'ArrowUp' ? 1 : -1, modifier);
     }
   };
-  const edit = (text: string) => setDraft({ text, isEdited: true });
-  return { draft: draft.text, edit, finish, step, onKeyDown };
+  const edit = (text: string) => setDraft({ text, isEdited: text !== formatted });
+  return { draft: draft.text, edit, finish, nextStep, step, onKeyDown };
 }
 
 /**
@@ -170,6 +174,7 @@ function TextNumberStepper({
   controlId,
   labelledBy,
   icon,
+  isPastEnd,
   onStep,
 }: {
   direction: 1 | -1;
@@ -178,24 +183,21 @@ function TextNumberStepper({
   steps: NumberSteps;
   controlId: string;
   labelledBy?: string | undefined;
+  /** Whether the value cannot move further. */
+  isPastEnd: boolean;
   onStep: (size?: number) => void;
 }) {
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const slot = direction === 1 ? 'increment' : 'decrement';
-  const bound = direction === 1 ? steps.maxValue : steps.minValue;
-  const atBound =
-    state.value !== null &&
-    bound !== undefined &&
-    (direction === 1 ? state.value >= bound : state.value <= bound);
   return (
     <AriaButton
       {...hooks.slot(slot)}
       aria-label={direction === 1 ? strings.numberIncrease : strings.numberDecrease}
       aria-labelledby={`${controlId}-${slot} ${labelledBy ?? controlId}`}
       id={`${controlId}-${slot}`}
-      isDisabled={state.isDisabled || state.isReadOnly || atBound}
+      isDisabled={state.isDisabled || state.isReadOnly || isPastEnd}
       excludeFromTabOrder
-      {...toModifiedPressProps(state, steps, onStep)}
+      {...toStepPressProps({ onModified: createModifiedPress(state, steps, onStep) })}
       onPress={() => onStep()}
     >
       <Glyph icon={icon ?? (direction === 1 ? PlusGlyph : MinusGlyph)} />
@@ -226,6 +228,7 @@ export function TextNumberControl(props: TextNumberControlProps) {
   } = config;
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
   const entry = useTextEntry(props);
+  useFilledText(input, () => entry.finish(true));
   const stepper = (direction: 1 | -1) => (
     <TextNumberStepper
       direction={direction}
@@ -234,6 +237,7 @@ export function TextNumberControl(props: TextNumberControlProps) {
       controlId={control.id}
       labelledBy={control['aria-labelledby']}
       icon={direction === 1 ? incrementIcon : decrementIcon}
+      isPastEnd={entry.nextStep(direction) === null}
       onStep={(size) => {
         entry.step(direction, size);
         input.current?.focus();

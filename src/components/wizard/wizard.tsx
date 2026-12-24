@@ -7,6 +7,7 @@ import type { BaseProps, CallbackResult, Key, Orientation, RefProps } from '../.
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { Form } from '../form/form.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -126,6 +127,7 @@ function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps)
  * a check still running for the old record is aborted.
  */
 export function Wizard({
+  ref,
   steps,
   currentKey,
   defaultCurrentKey,
@@ -145,7 +147,9 @@ export function Wizard({
     onCurrentKeyChange,
     onFinish,
   });
-  const { index, statuses, isPending, isFinished, goTo, submit, headingRef, failure } = navigation;
+  const { index, statuses, isPending, isFinished, goTo, submit, failure } = navigation;
+  const { rootRef, headingRef } = navigation;
+  const rootRefs = useMergedRefs(rootRef, ref);
   const headingId = useId();
   const Heading = `h${useHeadingLevel(headingLevel)}` as const;
   const step = steps[index];
@@ -158,7 +162,7 @@ export function Wizard({
   }));
   const data = { orientation, pending: isPending, finished: isFinished };
   return (
-    <div role="group" {...rest} {...hooks.root({ className, props: rest, data })}>
+    <div role="group" {...rest} ref={rootRefs} {...hooks.root({ className, props: rest, data })}>
       <Steps
         items={items}
         currentKey={isFinished ? null : step?.id}

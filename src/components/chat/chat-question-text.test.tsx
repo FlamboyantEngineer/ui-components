@@ -120,6 +120,12 @@ describe('ChatQuestion rich text', () => {
     expect(container.querySelector('.ui-chat-question__body')).toBeNull();
   });
 
+  it('UIC-CHAT-31.9 names a card that opens with a table by the words of its cells', () => {
+    const question = '| Plan | Cost |\n| --- | --- |\n| **Train** | 40 |';
+    renderCard({ ...syncQuestion, question }, 'pending');
+    expect(screen.getByRole('group', { name: 'Question: Plan Cost Train 40' })).toBeVisible();
+  });
+
   it('UIC-CHAT-31.9 keeps the title in the answered summary and the dismissed card', () => {
     const { container, rerender } = renderCard(syncQuestion, 'answered');
     const term = container.querySelector('.ui-chat-question__summary-question');

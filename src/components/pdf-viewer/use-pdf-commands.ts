@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { toError } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { downloadPdf, printPdf, toPdfFileName } from './pdf-commands.js';
 import type { PdfDocument, PdfSource, PdfTextContent, PdfViewport } from './pdf-engine.js';
@@ -19,10 +20,6 @@ interface UsePdfCommandsOptions<V extends PdfViewport, C extends PdfTextContent>
   /** An element of the viewer, whose document prints. */
   scrollerRef: RefObject<HTMLElement | null>;
   onCommandError?: ((command: PdfCommandName, error: Error) => void) | undefined;
-}
-
-function toError(cause: unknown): Error {
-  return cause instanceof Error ? cause : new Error(String(cause));
 }
 
 /**

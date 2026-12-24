@@ -7,7 +7,6 @@ export {
   useFocusable,
   useFocusManager,
   useFocusRing,
-  useFocusVisible,
   useFocusWithin,
 } from 'react-aria';
 export { Focusable } from 'react-aria-components';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, diagramStrings } from '../../core/strings/index.js';
@@ -16,6 +16,7 @@ import type {
   StateMachineModelProps,
   StateMachineSequenceOptions,
   StateMachineState,
+  StateMachineTransition,
 } from './state-machine-model.js';
 import { hooks } from './state-machine-view-hooks.js';
 
@@ -34,6 +35,15 @@ const layerGap = 112;
 // typed identity: a transition `a` never collides with a state `a`, nor a state `1` with `'1'`.
 const stateNodeId = (key: Key) => `state:${toKeyIdentity(key)}`;
 const transitionEdgeId = (key: Key) => `transition:${toKeyIdentity(key)}`;
+
+function toTransitionEdge({ id, from, to, label }: StateMachineTransition): DiagramEdge {
+  return {
+    id: transitionEdgeId(id),
+    source: stateNodeId(from),
+    target: stateNodeId(to),
+    label,
+  };
+}
 
 /** The states as diagram nodes, placed by the layered layout unless they carry a position. */
 function useStateNodes(
@@ -61,36 +71,41 @@ function useStateNodes(
     });
     return new Map(layout.map((position) => [position.id, position]));
   }, [states, transitions, orientation, initial]);
-  return states.map((state) => {
-    const id = stateNodeId(state.id);
-    const placed = positions.get(id);
-    return {
-      id,
-      x: state.x ?? placed?.x ?? 0,
-      y: state.y ?? placed?.y ?? 0,
-      width: stateWidth,
-      height: stateHeight,
-      label: state.label,
-      description: describeState(state, { initial, current, withCount: false }, strings),
-      ports: isEditing
-        ? [
-            {
-              id: 'next',
-              side: orientation === 'vertical' ? 'bottom' : 'right',
-              label: strings.stateMachineAddTransition,
-            },
-          ]
-        : undefined,
-      data: state,
-    };
-  });
+  return useMemo(
+    () =>
+      states.map((state) => {
+        const id = stateNodeId(state.id);
+        const placed = positions.get(id);
+        return {
+          id,
+          x: state.x ?? placed?.x ?? 0,
+          y: state.y ?? placed?.y ?? 0,
+          width: stateWidth,
+          height: stateHeight,
+          label: state.label,
+          description: describeState(state, { initial, current, withCount: false }, strings),
+          ports: isEditing
+            ? [
+                {
+                  id: 'next',
+                  side: orientation === 'vertical' ? 'bottom' : 'right',
+                  label: strings.stateMachineAddTransition,
+                },
+              ]
+            : undefined,
+          data: state,
+        };
+      }),
+    [states, positions, initial, current, isEditing, orientation, strings],
+  );
 }
 
 /**
  * A state machine drawn as a diagram: states laid out in layers from the initial state, joined by
  * labelled transitions, with initial and final markers and the current state highlighted. It is
  * read only unless `isEditing`, which lets the reader move and remove states and add and remove
- * transitions, each change reaching the caller as plain data.
+ * transitions, each change reaching the caller as plain data. A render that passes the same
+ * `states` and `transitions` arrays draws none of them again.
  */
 export function StateMachineGraph({
   states,
@@ -117,12 +132,26 @@ export function StateMachineGraph({
     initial,
     current: currentKey,
   });
-  const edges: DiagramEdge[] = transitions.map(({ id, from, to, label }) => ({
-    id: transitionEdgeId(id),
-    source: stateNodeId(from),
-    target: stateNodeId(to),
-    label,
-  }));
+  const edges = useMemo(() => transitions.map(toTransitionEdge), [transitions]);
+  const renderNode = useCallback(
+    (node: DiagramNode<StateMachineState>) => (
+      <div
+        {...hooks.slot('state', {
+          current: node.data?.id === currentKey,
+          initial: node.data?.id === initial,
+          final: node.data?.isFinal ?? false,
+          status: node.data?.status,
+          tone: node.data?.tone,
+        })}
+      >
+        {node.data?.id === initial ? (
+          <span {...hooks.slot('initial-marker')} aria-hidden="true" />
+        ) : null}
+        <span {...hooks.slot('state-label')}>{node.label}</span>
+      </div>
+    ),
+    [currentKey, initial],
+  );
   const stateOf = (nodeId: Key) => states.find((state) => stateNodeId(state.id) === nodeId);
   return (
     <DiagramCanvas<StateMachineState>
@@ -134,22 +163,7 @@ export function StateMachineGraph({
       isEditing={isEditing}
       showMinimap={false}
       defaultView={defaultView}
-      renderNode={(node) => (
-        <div
-          {...hooks.slot('state', {
-            current: node.data?.id === currentKey,
-            initial: node.data?.id === initial,
-            final: node.data?.isFinal ?? false,
-            status: node.data?.status,
-            tone: node.data?.tone,
-          })}
-        >
-          {node.data?.id === initial ? (
-            <span {...hooks.slot('initial-marker')} aria-hidden="true" />
-          ) : null}
-          <span {...hooks.slot('state-label')}>{node.label}</span>
-        </div>
-      )}
+      renderNode={renderNode}
       onNodesChange={(next) =>
         onStatesChange?.(
           next.flatMap((node) => (node.data ? [{ ...node.data, x: node.x, y: node.y }] : [])),

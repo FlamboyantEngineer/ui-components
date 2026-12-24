@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
+import { UiProvider } from '../../core/provider.js';
 import { SettingsView, type SettingsViewProps } from './settings-view.js';
 
 function View(props: Partial<SettingsViewProps<TestValues>>) {
@@ -159,6 +160,19 @@ describe('SettingsView', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(viewRoot()).toHaveAttribute('data-pane', 'nav');
     await waitFor(() => expect(treeRow('About')).toHaveFocus());
+  });
+
+  it.each([
+    ['en-US', 'chevron-left'],
+    ['he-IL', 'chevron-right'],
+  ])('UIC-SETTINGS-DIALOG-5.1 points Back the way the text reads in %s', (locale, glyph) => {
+    render(
+      <UiProvider locale={locale}>
+        <View />
+      </UiProvider>,
+    );
+    const back = htmlElement(document.querySelector('.ui-settings-view__back'));
+    expect(back.querySelector(`[data-glyph="${glyph}"]`)).toBeInTheDocument();
   });
 
   it('UIC-SETTINGS-DIALOG-5.1 moves focus to the page heading when opening a page hides the tree', async () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createJsonCodec } from '../../utils/json-codec.js';
+import { placeBeside } from '../../utils/list-moves.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   pickColumnWidths,
@@ -97,9 +98,8 @@ export function applyColumnMove(
   const moving = ordered.find((column) => column.id === move.id);
   const target = ordered.find((column) => column.id === move.targetId);
   if (!moving || !target || moving === target || pinRank(moving) !== pinRank(target)) return null;
-  const rest = ordered.filter((column) => column !== moving).map((column) => column.id);
-  const at = rest.indexOf(target.id) + (move.position === 'after' ? 1 : 0);
-  return [...rest.slice(0, at), moving.id, ...rest.slice(at)];
+  const landing = { keys: [move.id], targetKey: move.targetId, position: move.position };
+  return placeBeside(ordered, landing, (column) => column.id).map((column) => column.id);
 }
 
 /**

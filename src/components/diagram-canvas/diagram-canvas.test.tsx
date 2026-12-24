@@ -16,6 +16,7 @@ import {
   DiagramCanvas,
   type DiagramEdge,
   DiagramPaletteItem,
+  type DiagramViewport,
   routeDiagramEdge,
 } from './diagram-canvas.js';
 
@@ -264,6 +265,31 @@ describe('DiagramCanvas', () => {
     fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
     expect(onViewportChange).toHaveBeenLastCalledWith({ x: 25, y: -5, zoom: 100 });
     expect(contentOf(container).style.transform).toBe('translate(25px, -5px) scale(1)');
+  });
+
+  it('UIC-DIAGRAM-CANVAS-3.1 keeps a zoom made while the background is dragged', async () => {
+    const user = userEvent.setup();
+    const onViewportChange = vi.fn<(view: DiagramViewport) => void>();
+    const { container } = render(
+      <DiagramCanvas
+        nodes={pipeNodes}
+        edges={pipeEdges}
+        defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+        onViewportChange={onViewportChange}
+      />,
+    );
+    const viewport = viewportOf(container);
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 10, clientY: 10 } },
+      { coords: { clientX: 40, clientY: 10 } },
+    ]);
+    expect(onViewportChange).toHaveBeenLastCalledWith({ x: 30, y: 0, zoom: 100 });
+    // user-event cannot produce wheel input.
+    fireEvent.wheel(viewport, { clientX: 40, clientY: 10, deltaY: -100, ctrlKey: true });
+    const zoomed = requireDefined(onViewportChange.mock.lastCall)[0];
+    expect(zoomed.zoom).toBeGreaterThan(100);
+    await user.pointer([{ coords: { clientX: 41, clientY: 10 } }, { keys: '[/MouseLeft]' }]);
+    expect(onViewportChange).toHaveBeenLastCalledWith({ ...zoomed, x: zoomed.x + 1 });
   });
 
   it('UIC-DIAGRAM-CANVAS-3.1 UIC-DIAGRAM-CANVAS-3.2 leaves wheels and keys that controls inside take, and counts wheel lines and pages', async () => {

@@ -1,12 +1,21 @@
 'use client';
 
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -31,6 +40,8 @@ export interface WizardNavigation {
   failure: { message: string | null } | null;
   /** The last step passed and `onFinish` succeeded: every step is settled and none is current. */
   isFinished: boolean;
+  /** The wizard's root, whose focus is kept when the shown step goes. */
+  rootRef: RefObject<HTMLDivElement | null>;
   /** The heading focus moves to after each move. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** Runs the shown step's check, then moves to the next step or finishes. */
@@ -100,51 +111,24 @@ function useAttempts(shownId: Key | undefined, stepIds: readonly Key[]) {
   return { isPending, setPending, runningRef, attemptRef, workflow };
 }
 
-/** A failed check and the step and workflow it checked. */
-interface OwnedFailure {
-  failure: NonNullable<WizardNavigation['failure']>;
-  stepId: Key | undefined;
-  workflow: readonly Key[];
-}
-
-/**
- * The shown step's failure. A failure belongs to the step and workflow whose check produced it:
- * once the wizard shows another step, however it got there, or its steps change, the failure is
- * dropped, so it never shows on another step or on a return to its own.
- */
-function useStepFailure(stepId: Key | undefined, workflow: readonly Key[]) {
-  const [owned, setOwned] = useState<OwnedFailure | null>(null);
-  const isOwned = owned !== null && owned.stepId === stepId && owned.workflow === workflow;
-  if (owned !== null && !isOwned) setOwned(null);
-  const setFailure = (failure: WizardNavigation['failure']) =>
-    setOwned(failure === null ? null : { failure, stepId, workflow });
-  return [isOwned ? owned.failure : null, setFailure] as const;
-}
-
-/**
- * Whether the workflow finished: the last step passed and `onFinish` succeeded. Like a failure it
- * belongs to the step and workflow it finished, so showing another step (Back, a step in the list,
- * a controlled move) or replacing the steps makes the workflow unfinished again.
- */
-function useFinished(stepId: Key | undefined, workflow: readonly Key[]) {
-  const [owned, setOwned] = useState<{ stepId: Key | undefined; workflow: readonly Key[] } | null>(
-    null,
-  );
-  const isOwned = owned !== null && owned.stepId === stepId && owned.workflow === workflow;
-  if (owned !== null && !isOwned) setOwned(null);
-  const markFinished = () => setOwned({ stepId, workflow });
-  return [isOwned, markFinished] as const;
-}
-
 interface StepFocusRequest {
   id: Key;
   origin: Element | null;
   workflow: readonly Key[];
 }
 
-/** Focus follows the requested step once it shows, unless a newer control holds focus. */
+/**
+ * Focus follows the requested step once it shows, unless a newer control holds focus. A step the
+ * host replaces with focus in it hands focus to the heading of the step shown instead.
+ */
 function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousId = useRef(shownId);
+  useFocusRecovery(rootRef, () => (previousId.current === shownId ? null : headingRef.current));
+  useLayoutEffect(() => {
+    previousId.current = shownId;
+  }, [shownId]);
   const request = useRef<StepFocusRequest | null>(null);
   useEffect(() => {
     const asked = request.current;
@@ -162,7 +146,7 @@ function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
   const requestFocus = (id: Key, origin: Element | null) => {
     request.current = id === shownId ? null : { id, origin, workflow };
   };
-  return { headingRef, readFocusOrigin, requestFocus };
+  return { rootRef, headingRef, readFocusOrigin, requestFocus };
 }
 
 /**
@@ -192,9 +176,14 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     steps.map((step) => step.id),
   );
   const [skipped, setSkipped] = useStateFor(workflow, noSkippedSteps);
-  const [failure, setFailure] = useStepFailure(steps[index]?.id, workflow);
-  const [isFinished, markFinished] = useFinished(steps[index]?.id, workflow);
-  const { headingRef, readFocusOrigin, requestFocus } = useStepFocus(shownId, workflow);
+  // A failure and the finish belong to the step and workflow whose check brought them: once the
+  // wizard shows another step, however it got there, or its steps change, both are dropped, so
+  // neither shows on another step or on a return to its own.
+  const stepId = steps[index]?.id;
+  const stay = useMemo(() => ({ stepId, workflow }), [stepId, workflow]);
+  const [failure, setFailure] = useStateFor<WizardNavigation['failure']>(stay, null);
+  const [isFinished, setFinished] = useStateFor(stay, false);
+  const { rootRef, headingRef, readFocusOrigin, requestFocus } = useStepFocus(shownId, workflow);
 
   const goTo = (id: Key, origin = readFocusOrigin()) => {
     setFailure(null);
@@ -212,7 +201,7 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     const next = steps[index + 1];
     if (next) return goTo(next.id, origin);
     await onFinish?.();
-    if (!signal.aborted) markFinished();
+    if (!signal.aborted) setFinished(true);
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -245,5 +234,6 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     goTo(next.id);
   };
   const statuses = toStatuses(steps, { index, skipped, hasFailed: failure !== null, isFinished });
-  return { index, statuses, isPending, failure, isFinished, headingRef, submit, goTo, skip };
+  const refs = { rootRef, headingRef };
+  return { index, statuses, isPending, failure, isFinished, ...refs, submit, goTo, skip };
 }

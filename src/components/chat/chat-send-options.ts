@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
-import { useStorage, useText } from '../../core/provider.js';
+import { useMemo } from 'react';
+import { useText } from '../../core/provider.js';
 import { chatWidgetStrings } from '../../core/strings/index.js';
-import { useStoredState } from '../../core/use-stored-state.js';
 import { booleanCodec } from '../../utils/json-codec.js';
-import { useLatest } from '../../utils/use-latest.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import type {
   MessageComposerMenuSection,
   MessageComposerShortcuts,
@@ -46,39 +45,8 @@ interface ChatSendOptionsInput extends ChatSendOptionsProps {
   onQueueChange?: unknown;
 }
 
-interface OptionInput {
-  /** Where the reader's choice is stored. */
-  key: string;
-  value: boolean | undefined;
-  defaultValue: boolean | undefined;
-  onChange: ((value: boolean) => void) | undefined;
-}
-
-/**
- * The reader's choice of one option: the host's when controlled, else the one stored, which every
- * chat on the page follows since they share its key.
- */
-function useOption({
-  key,
-  value,
-  defaultValue,
-  onChange,
-}: OptionInput): [boolean, (value: boolean) => void] {
-  const [own, setOwn] = useStoredState(key, defaultValue ?? false, {
-    adapter: useStorage(),
-    codec: booleanCodec,
-    isShared: true,
-  });
-  const latest = useLatest({ value, onChange });
-  const set = useCallback(
-    (next: boolean) => {
-      if (latest.current.value === undefined) setOwn(next);
-      latest.current.onChange?.(next);
-    },
-    [latest, setOwn],
-  );
-  return [value ?? own, set];
-}
+/** Every chat on the page follows the reader's choice, since they share its key. */
+const sharedChoice = { codec: booleanCodec, isShared: true };
 
 /** The chord that sends while the reader sends with a modifier, during a reply too. */
 const modifierSend = 'Ctrl+Enter';
@@ -112,17 +80,19 @@ function toCommandSection(
 export function useChatSendOptions(input: ChatSendOptionsInput) {
   const strings = useText(chatWidgetStrings);
   const canSteer = Boolean(input.onSendNow && input.onQueueChange);
-  const [steers, setSteers] = useOption({
-    key: 'chat-steers-while-pending',
+  const [steers, setSteers] = usePersistedValue({
     value: input.steersWhilePending,
-    defaultValue: input.defaultSteersWhilePending,
+    defaultValue: input.defaultSteersWhilePending ?? false,
     onChange: input.onSteersWhilePendingChange,
+    persistKey: 'chat-steers-while-pending',
+    ...sharedChoice,
   });
-  const [withModifier, setWithModifier] = useOption({
-    key: 'chat-sends-with-modifier',
+  const [withModifier, setWithModifier] = usePersistedValue({
     value: input.sendsWithModifier,
-    defaultValue: input.defaultSendsWithModifier,
+    defaultValue: input.defaultSendsWithModifier ?? false,
     onChange: input.onSendsWithModifierChange,
+    persistKey: 'chat-sends-with-modifier',
+    ...sharedChoice,
   });
   const { shortcuts, showSendOptions, showCommandMenu, commands } = input;
   const composerShortcuts = useMemo(

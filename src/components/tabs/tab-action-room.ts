@@ -2,23 +2,20 @@
 
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { measureContentBox, tolerance } from '../../utils/overflow-measure.js';
+import { measureScale } from '../../utils/element-scale.js';
+import {
+  getStyle,
+  measureContentBox,
+  measureInlineChrome,
+  measureOuterWidth,
+  readPixels,
+  tolerance,
+} from '../../utils/overflow-measure.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import type { TabListPartsModel } from './tab-list-parts.js';
 import { useElementMutations } from './use-element-mutations.js';
 
 const roomMutations: MutationObserverInit = { childList: true, subtree: true, characterData: true };
-
-const pixels = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
-
-function style(element: Element) {
-  return element.ownerDocument.defaultView?.getComputedStyle(element);
-}
-
-function outerWidth(element: Element) {
-  const css = style(element);
-  return element.getBoundingClientRect().width + pixels(css?.marginLeft) + pixels(css?.marginRight);
-}
 
 interface ActionRoom {
   model: TabListPartsModel;
@@ -26,15 +23,17 @@ interface ActionRoom {
   selectedKey: Key | null;
   widths: Map<string, number>;
   indicator: number;
+  /** Viewport pixels per layout pixel of the bar, under any ancestor scale. */
+  scale: number;
 }
 
 /** Cache intrinsic part widths before the overflow renderer removes any children. */
-function rememberWidths({ model, list, widths }: ActionRoom) {
+function rememberWidths({ model, list, widths, scale }: ActionRoom) {
   for (const id of widths.keys()) if (!model.byId.has(id)) widths.delete(id);
   if (list.children.length === model.parts.length) {
     model.parts.forEach((part, index) => {
       const element = list.children[index];
-      if (element) widths.set(part.id, outerWidth(element));
+      if (element) widths.set(part.id, measureOuterWidth(element, scale));
     });
     return;
   }
@@ -43,38 +42,28 @@ function rememberWidths({ model, list, widths }: ActionRoom) {
   if (rendered.length === actions.length) {
     actions.forEach((part, index) => {
       const element = rendered[index];
-      if (element) widths.set(part.id, outerWidth(element));
+      if (element) widths.set(part.id, measureOuterWidth(element, scale));
     });
   }
 }
 
 /** A menu needs room for every action, its selected tab and the indicator. Otherwise scroll. */
 function needsScroll(room: ActionRoom) {
-  const { model, list, selectedKey, widths, indicator } = room;
+  const { model, list, selectedKey, widths, indicator, scale } = room;
   rememberWidths(room);
   if (model.parts.some((part) => !widths.has(part.id))) return false;
   const bar = list.parentElement;
   if (!bar) return false;
-  const barGap = pixels(style(bar)?.columnGap);
-  const listCss = style(list);
-  const gap = pixels(listCss?.columnGap);
+  const barGap = readPixels(getStyle(bar)?.columnGap);
+  const listStyle = getStyle(list);
+  const gap = readPixels(listStyle?.columnGap);
   const fixed = [...bar.children].filter(
     (element) => element !== list && !element.matches('.ui-tabs__overflow'),
   );
-  const chrome = (
-    [
-      'marginLeft',
-      'marginRight',
-      'borderLeftWidth',
-      'borderRightWidth',
-      'paddingLeft',
-      'paddingRight',
-    ] as const
-  ).reduce((sum, name) => sum + pixels(listCss?.[name]), 0);
   const available =
     measureContentBox(bar).width -
-    chrome -
-    fixed.reduce((sum, element) => sum + outerWidth(element) + barGap, 0);
+    measureInlineChrome(listStyle) -
+    fixed.reduce((sum, element) => sum + measureOuterWidth(element, scale) + barGap, 0);
   const widthOf = (parts: typeof model.parts) =>
     parts.reduce((sum, part) => sum + (widths.get(part.id) ?? 0), 0) +
     Math.max(0, parts.length - 1) * gap;
@@ -99,14 +88,16 @@ export function useTabActionScroll(
   const measure = useCallback(() => {
     const list = listRef.current;
     if (!enabled || !model || !list?.parentElement) return;
+    const scale = measureScale(list.parentElement).x;
     const more = list.parentElement.querySelector(':scope > .ui-tabs__overflow');
-    if (more) indicator.current = outerWidth(more);
+    if (more) indicator.current = measureOuterWidth(more, scale);
     const next = needsScroll({
       model,
       list,
       selectedKey,
       widths: widths.current,
       indicator: indicator.current,
+      scale,
     });
     if (currentScroll.current !== next) {
       currentScroll.current = next;

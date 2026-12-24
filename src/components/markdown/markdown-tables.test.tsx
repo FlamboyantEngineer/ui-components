@@ -11,6 +11,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Markdown wide code blocks', () => {
+  it('UIC-MARKDOWN-2.4 puts a code block in the tab order only while it overflows', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(<Markdown source="    short" />);
+    const block = htmlElement(container.querySelector('.ui-markdown__code-block'));
+    expect(block).not.toHaveAttribute('tabindex');
+    const width = vi.spyOn(block, 'scrollWidth', 'get').mockReturnValue(640);
+    vi.spyOn(block, 'clientWidth', 'get').mockReturnValue(320);
+    rerender(<Markdown source="    a much longer sample" />);
+    await user.tab();
+    expect(block).toHaveFocus();
+    width.mockReturnValue(320);
+    rerender(<Markdown source="    short" />);
+    expect(block).not.toHaveAttribute('tabindex');
+  });
+});
+
 describe('Markdown wide tables', () => {
   for (const input of ['text', 'document']) {
     it(`UIC-MARKDOWN-1.13 UIC-MARKDOWN-2.5 renders a wide ${input} table on server and client`, () => {

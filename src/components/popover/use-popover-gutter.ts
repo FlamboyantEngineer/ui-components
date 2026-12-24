@@ -14,6 +14,14 @@ function measurePopoverGutter(panel: HTMLElement | null): number {
   return Math.max(0, documentElement.clientWidth - right);
 }
 
+/** The shift that puts an overlay React Aria placed on the left back beside its anchor. */
+export function gutterTranslate(
+  placement: string | null | undefined,
+  gutter: number,
+): string | undefined {
+  return placement === 'left' && gutter > 0 ? `${gutter}px 0` : undefined;
+}
+
 /** Correct right-based coordinates against the actual containing block, including reserved gutters. */
 export function usePopoverGutter(panel: HTMLElement | null): number {
   const [gutter, setGutter] = useState(0);

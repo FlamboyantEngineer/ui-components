@@ -3,6 +3,7 @@
 // The uploads outlive the composer that started them, so a draft drawn again, such as a reply box
 // that scrolled away and back, picks its uploads up where they are.
 
+import { toError } from '../../utils/to-error-message.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
   type CommentImageData,
@@ -102,7 +103,7 @@ function run(id: string, job: UploadJob) {
       },
     });
   } catch (error) {
-    answer = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    answer = Promise.reject(toError(error));
   }
   answer.then(readUploadAnswer).then(
     (result) => settle(id, job, { status: 'stored', result }),

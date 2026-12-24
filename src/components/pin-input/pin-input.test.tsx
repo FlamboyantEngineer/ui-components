@@ -925,22 +925,31 @@ describe('PinInput', () => {
   });
 
   it.each([
-    ['a transition', (apply: () => void) => startTransition(apply)],
-    ['a microtask', (apply: () => void) => queueMicrotask(() => act(apply))],
+    ['a transition', false, (apply: () => void) => startTransition(apply)],
+    ['a microtask', false, (apply: () => void) => queueMicrotask(() => act(apply))],
+    [
+      'a microtask after another render',
+      true,
+      (apply: () => void) => queueMicrotask(() => act(apply)),
+    ],
   ])(
     'UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-2.5 moves on and completes when the caller applies changes in %s',
-    async (_name, later) => {
+    async (_name, rendersFirst, later) => {
       const user = userEvent.setup();
       const onComplete = vi.fn();
       const onCommit = vi.fn();
       function LateCode() {
         const [value, setValue] = useState('');
+        const [, setEdits] = useState(0);
         return (
           <PinInput
             label="Code"
             length={4}
             value={value}
-            onChange={(next) => later(() => setValue(next))}
+            onChange={(next) => {
+              later(() => setValue(next));
+              if (rendersFirst) setEdits((count) => count + 1);
+            }}
             onComplete={onComplete}
             onCommit={onCommit}
           />

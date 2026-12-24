@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -49,6 +49,8 @@ function renderMenu(props: { defaultValue?: RichTextDocument; isReadOnly?: boole
 }
 
 describe('InsertMenu', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('UIC-RICH-TEXT-EDITOR-8.1 UIC-RICH-TEXT-EDITOR-11.2 opens on a slash at the caret and filters by label and keyword', async () => {
     const { user, container } = renderMenu();
     expect(list()).toBeNull();
@@ -146,6 +148,23 @@ describe('InsertMenu', () => {
     expect(value()?.content).toEqual([{ type: 'heading', attrs: { level: 3 } }]);
     await user.keyboard('Plums /sig{Tab}');
     expect(value()?.content?.[0]?.content).toEqual([{ type: 'text', text: 'Plums With thanks' }]);
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-8.2 inserts by key only an entry on screen', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { value } = renderMenu();
+    await user.click(getContent());
+    // Typed in one go, Enter and Tab come before the menu has shown: they wait.
+    await user.keyboard('/{Enter}{Tab}');
+    expect(getContent()).toHaveFocus();
+    expect(value()?.content).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: '/' }] },
+    ]);
+    await act(async () => vi.advanceTimersByTimeAsync(32));
+    expect(await screen.findByRole('option', { name: 'Heading 1' })).toBeVisible();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(value()?.content).toEqual([{ type: 'heading', attrs: { level: 1 } }]);
   });
 
   it('UIC-RICH-TEXT-EDITOR-8.2 closes on Escape until another slash and inserts a pressed entry', async () => {

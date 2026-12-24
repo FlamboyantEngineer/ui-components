@@ -44,7 +44,7 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
     Pick<FieldTextInputProps, 'placeholder'> {
   /**
    * The choices, in display order, and groups of them shown as headed sections; a multiple value
-   * follows this order. Group ids must differ from option ids.
+   * follows this order.
    */
   options: readonly SelectFieldItem[];
   /** Flat choices and headed groups. Defaults to `list`. */

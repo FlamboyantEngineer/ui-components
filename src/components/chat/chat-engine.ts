@@ -9,6 +9,7 @@ import {
   type ChatQueueOperation,
   type ChatSendOptions,
   createIdFactory,
+  findMessage,
   patchState,
   updateMessage,
 } from './chat-controller-state.js';
@@ -19,14 +20,7 @@ import { findChangedApproval, forgetRemovedRequests, rememberRequests } from './
 import { createResponses } from './chat-responses.js';
 import { abandonRun, checkAwaitedTargets, endRun, flushRun, respond } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
-import {
-  continueReply,
-  findMessage,
-  restartReply,
-  sendNextQueued,
-  settle,
-  startTurn,
-} from './chat-turns.js';
+import { continueReply, restartReply, sendNextQueued, settle, startTurn } from './chat-turns.js';
 import {
   abortUploads,
   attachFiles,

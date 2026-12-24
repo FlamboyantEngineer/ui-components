@@ -30,6 +30,27 @@ describe('MenuPopover and SubmenuTrigger', () => {
     },
   );
 
+  it('UIC-MENU-4.3 follows the pointer over its trigger only during a press', async () => {
+    const user = userEvent.setup();
+    const listen = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    render(<MenuButton items={fruitEntries} aria-label="Fruit" />);
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    // The signals of the move listeners the trigger took: an aborted one listens no more.
+    const followers = () =>
+      listen.mock.calls.flatMap(([type, , options], index) =>
+        type === 'pointermove' && listen.mock.contexts[index] === trigger ? [options] : [],
+      );
+    const active = () =>
+      followers().filter((options) => typeof options !== 'object' || !options.signal?.aborted);
+    expect(active()).toHaveLength(0);
+    await user.pointer({ keys: '[MouseLeft>]', target: trigger });
+    expect(active()).toHaveLength(1);
+    await user.pointer({ keys: '[/MouseLeft]', target: trigger });
+    expect(followers()).toHaveLength(1);
+    expect(active()).toHaveLength(0);
+    listen.mockRestore();
+  });
+
   it('UIC-MENU-4.3 places the popover against its trigger and closes on an outside press', async () => {
     const user = userEvent.setup();
     render(<MenuButton items={fruitEntries} aria-label="Fruit" />);

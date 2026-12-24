@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -601,5 +601,42 @@ describe('Table', { timeout: 15_000 }, () => {
         Reflect.deleteProperty(HTMLElement.prototype, name);
       }
     }
+  });
+
+  it('UIC-TABLE-2.5 keeps the query when Escape cancels a composition in the search box', async () => {
+    const user = userEvent.setup();
+    render(
+      <Table
+        aria-label="Cities"
+        rows={[{ id: 'kyoto', name: 'Kyoto' }]}
+        columns={[{ id: 'name', header: 'Name' }]}
+        isFilterable
+      />,
+    );
+    const box = screen.getByRole('searchbox');
+    await user.type(box, 'kyoto ');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
+    const isUnhandled = fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+    expect(isUnhandled).toBe(false);
+    expect(box).toHaveValue('kyoto ');
+  });
+
+  it('UIC-TABLE-2.5 keeps Enter in the search box from submitting the form around the table', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Order" onSubmit={onSubmit}>
+        <Table
+          aria-label="Cities"
+          rows={[{ id: 'kyoto', name: 'Kyoto' }]}
+          columns={[{ id: 'name', header: 'Name' }]}
+          isFilterable
+        />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox'), 'ky{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('searchbox')).toHaveValue('ky');
   });
 });

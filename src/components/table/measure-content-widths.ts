@@ -1,3 +1,5 @@
+import { createRecord } from '../../utils/create-record.js';
+
 /** Copies a cell without the live track width or virtual position. */
 function copyCell(source: HTMLElement, tag: 'th' | 'td'): HTMLTableCellElement {
   const cell = source.ownerDocument.createElement(tag);
@@ -133,8 +135,7 @@ export function measureContentWidths(
   const table = prepareMeasurement(grid, wanted);
   parent.append(table);
   try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
-    const widths = Object.create(null) as Record<string, number>;
+    const widths = createRecord<number>();
     for (const cell of table.querySelectorAll<HTMLElement>(
       ':scope > thead > tr > [data-column], :scope > tbody > tr > [data-column]',
     )) {

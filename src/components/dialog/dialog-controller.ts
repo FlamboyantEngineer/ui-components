@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createValueStore } from '../../utils/value-store.js';
 import type { DialogProps } from './dialog.js';
 
 /**
@@ -91,12 +92,8 @@ export interface DialogController {
  * does, in opening order.
  */
 export function createDialogController(): DialogController {
-  let entries: readonly DialogEntry[] = [];
+  const entries = createValueStore<readonly DialogEntry[]>([]);
   let nextId = 0;
-  const listeners = new Set<() => void>();
-  const publish = () => {
-    for (const listener of Array.from(listeners)) listener();
-  };
 
   function open<T>(initial: DialogOpenOptions<T>): DialogHandle<T> {
     nextId += 1;
@@ -116,23 +113,26 @@ export function createDialogController(): DialogController {
       close(value) {
         if (!isOpen) return;
         isOpen = false;
-        entries = entries.filter((entry) => entry.id !== id);
-        publish();
+        entries.set(entries.get().filter((entry) => entry.id !== id));
         settle(value);
       },
       update(options) {
         if (!isOpen) return;
-        entries = entries.map((entry) =>
-          entry.id === id
-            ? { ...entry, options: { ...entry.options, ...options } as DialogOpenOptions<never> }
-            : entry,
+        entries.set(
+          entries.get().map((entry) =>
+            entry.id === id
+              ? {
+                  ...entry,
+                  options: { ...entry.options, ...options } as DialogOpenOptions<never>,
+                }
+              : entry,
+          ),
         );
-        publish();
       },
     };
 
-    entries = [
-      ...entries,
+    entries.set([
+      ...entries.get(),
       {
         id,
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores options for any result; the host reads them back as unknown
@@ -140,22 +140,16 @@ export function createDialogController(): DialogController {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores a handle for any result; the host settles it with the dialog's own result
         handle: handle as DialogHandle<never>,
       },
-    ];
-    publish();
+    ]);
     return handle;
   }
 
   return {
     open,
     closeAll() {
-      for (const entry of [...entries].reverse()) entry.handle.close();
+      for (const entry of [...entries.get()].reverse()) entry.handle.close();
     },
-    getSnapshot: () => entries,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getSnapshot: entries.get,
+    subscribe: entries.subscribe,
   };
 }

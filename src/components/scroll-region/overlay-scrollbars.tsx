@@ -13,18 +13,11 @@ import {
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { clamp } from '../../utils/clamp.js';
-import { measureScale } from '../../utils/element-scale.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
-import { usePointerDrag } from '../../utils/use-pointer-drag.js';
-import { MIN_THUMB_SIZE } from './scroll-region-defaults.js';
 import { scrollRegionHooks as hooks } from './styling-hooks.js';
-import {
-  readScrollPosition,
-  scrollViewportTo,
-  type ThumbScroll,
-  useThumbKeys,
-} from './thumb-keys.js';
+import { resolvePagePosition, resolveThumb, useThumbDrag } from './thumb-drag.js';
+import { scrollViewportTo, type ThumbScroll, useThumbKeys } from './thumb-keys.js';
 import type { OverlayMeasurement } from './use-overlay-metrics.js';
 import { useThumbWheel } from './use-thumb-wheel.js';
 
@@ -68,13 +61,6 @@ interface TrackProps extends ThumbProps, FocusProps {
   isVisible: boolean;
 }
 
-interface ThumbDrag {
-  start: number;
-  value: number;
-  /** Viewport pixels per track pixel along the thumb's axis. */
-  scale: number;
-}
-
 /**
  * A focused thumb that disappears hands focus back to the viewport it scrolls and reports that it
  * lost focus, since a removed element fires no blur.
@@ -99,29 +85,6 @@ function useFocusHandback(
   return thumb;
 }
 
-/** Pointer dragging with capture: the viewport scrolls in proportion to the thumb's travel. */
-function useThumbDrag(thumb: ThumbProps, travel: number) {
-  const vertical = thumb.orientation === 'vertical';
-  const coordinate = (event: PointerEvent) => (vertical ? event.clientY : event.clientX);
-  return usePointerDrag<HTMLDivElement, ThumbDrag>({
-    onStart: (event) => {
-      event.preventDefault();
-      event.currentTarget.focus({ preventScroll: true });
-      const track = measureScale(event.currentTarget.parentElement ?? event.currentTarget);
-      return {
-        start: coordinate(event),
-        value: clamp(readScrollPosition(thumb), 0, thumb.max),
-        scale: vertical ? track.y : track.x,
-      };
-    },
-    onMove: (event, active) => {
-      if (travel <= 0) return;
-      const delta = (coordinate(event) - active.start) / active.scale;
-      scrollViewportTo(thumb, clamp(active.value + (delta / travel) * thumb.max, 0, thumb.max));
-    },
-  });
-}
-
 function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
   const { orientation, viewport, viewportId, track, page, max, value, rtl } = props;
   const strings = useText(commonStrings, contentStrings);
@@ -129,12 +92,9 @@ function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
   useThumbWheel(thumb, { viewport, page, rtl });
   useThumbKeys(thumb, props);
   const vertical = orientation === 'vertical';
-  const size =
-    max > 0 ? Math.min(track, Math.max(MIN_THUMB_SIZE, (track * page) / (max + page))) : track;
-  const travel = track - size;
   const position = clamp(value, 0, max);
-  const offset = max > 0 ? (position / max) * travel : 0;
-  const dragHandlers = useThumbDrag(props, travel);
+  const { size, travel, offset } = resolveThumb({ track, page, max, value });
+  const dragHandlers = useThumbDrag(props, travel, { takesFocus: true });
 
   return (
     <div
@@ -169,8 +129,7 @@ function pageTowardPointer(event: PointerEvent<HTMLDivElement>, thumb: ThumbProp
   const rect = element.getBoundingClientRect();
   const before =
     thumb.orientation === 'vertical' ? event.clientY < rect.top : event.clientX < rect.left;
-  const current = clamp(readScrollPosition(thumb), 0, thumb.max);
-  scrollViewportTo(thumb, clamp(current + (before ? -thumb.page : thumb.page), 0, thumb.max));
+  scrollViewportTo(thumb, resolvePagePosition(thumb, before));
 }
 
 function OverlayTrack({ trackRef, isVisible, onFocusChange, marks, ...thumb }: TrackProps) {

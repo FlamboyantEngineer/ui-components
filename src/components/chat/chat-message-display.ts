@@ -9,6 +9,7 @@ import type {
   ChatMessageWidth,
 } from '../chat-transcript/chat-transcript.js';
 import type { ChatMessageData } from './chat-parts.js';
+import { splitOptions } from './split-options.js';
 
 /** How a chat draws its messages: with or without avatars, author names, times and backgrounds. */
 export interface ChatMessageDisplayOptions {
@@ -61,35 +62,26 @@ export interface ChatMessageDisplayOptions {
   deliveryPresentation?: 'label' | 'fade' | undefined;
 }
 
+const displayKeys = {
+  showAvatars: true,
+  showAuthorNames: true,
+  timePlacement: true,
+  showsEveryTime: true,
+  activityTimePlacement: true,
+  collapseFooterTime: true,
+  streamingCaret: true,
+  sentVariant: true,
+  receivedVariant: true,
+  sentWidth: true,
+  receivedWidth: true,
+  deliveryPresentation: true,
+} as const;
+
 /** The display options, kept while they stay the same, so unchanged messages do not render again. */
-export function useMessageDisplay({
-  showAvatars,
-  showAuthorNames,
-  timePlacement,
-  showsEveryTime,
-  activityTimePlacement,
-  collapseFooterTime,
-  streamingCaret,
-  sentVariant,
-  receivedVariant,
-  sentWidth,
-  receivedWidth,
-  deliveryPresentation,
-}: ChatMessageDisplayOptions): ChatMessageDisplayOptions {
-  return useShallowStable({
-    showAvatars,
-    showAuthorNames,
-    timePlacement,
-    showsEveryTime,
-    activityTimePlacement,
-    collapseFooterTime,
-    streamingCaret,
-    sentVariant,
-    receivedVariant,
-    sentWidth,
-    receivedWidth,
-    deliveryPresentation,
-  });
+export function useMessageDisplay<Props extends ChatMessageDisplayOptions>(
+  props: Props,
+): ChatMessageDisplayOptions {
+  return useShallowStable(splitOptions<ChatMessageDisplayOptions, Props>(props, displayKeys)[0]);
 }
 
 /** Whether `message` shows written text: a text part with words, or the deleted marker. */

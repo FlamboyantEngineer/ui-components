@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { ComponentHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, SelectableState } from '../../core/props.js';
@@ -121,13 +121,15 @@ export function PickerOptionRow({
   ref,
   ...rest
 }: PickerOptionRowProps) {
-  // The row, which an option's hint is positioned against.
-  const [row, setRow] = useState<HTMLDivElement | null>(null);
-  const rowRef = useMergedRefs(ref, setRow);
+  // The row, which an option's hint is positioned against. A ref, not state: this component renders
+  // in the hidden tree React Aria reads its collection from, so setting state here as a row mounts
+  // would build the collection of every option again.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const itemRef = useMergedRefs(ref, rowRef);
   return (
     <ListBoxItem
       {...rest}
-      ref={rowRef}
+      ref={itemRef}
       id={id}
       textValue={option.label}
       isDisabled={isDisabled ?? option.isDisabled}
@@ -158,7 +160,7 @@ export function PickerOptionRow({
               <Glyph icon={CheckGlyph} className={hooks.slotClass('option-indicator')} />
             ) : null}
             {isEmptyNode(option.tooltip) ? null : (
-              <PickerOptionTooltip anchor={row} content={option.tooltip} state={state} />
+              <PickerOptionTooltip rowRef={rowRef} content={option.tooltip} state={state} />
             )}
           </>
         );

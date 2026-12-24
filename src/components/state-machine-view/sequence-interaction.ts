@@ -88,7 +88,7 @@ export function getContextMenuRequestHandlers(
       const pending = keyRequests.get(event.target) ?? keyRequests.get(target);
       keyRequests.delete(event.target);
       keyRequests.delete(target);
-      if (pending && Date.now() < pending.until) {
+      if (pending && performance.now() < pending.until) {
         if (pending.isTaken) event.preventDefault();
         return;
       }
@@ -103,7 +103,7 @@ export function getContextMenuRequestHandlers(
       const request = createMenuEvent(target, target, 'keyboard');
       dispatch(request);
       keyRequests.set(target, {
-        until: Date.now() + keyRequestWindow,
+        until: performance.now() + keyRequestWindow,
         isTaken: request.defaultPrevented,
       });
       if (request.defaultPrevented) event.preventDefault();

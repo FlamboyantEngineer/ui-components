@@ -128,28 +128,6 @@ export function insertPillsAtCaret(view: EditorView, pills: readonly PillAttribu
   view.dispatch(tr.scrollIntoView());
 }
 
-/**
- * Reads the browser's selection into the editor when the editor has not heard of its change yet:
- * the browser reports a selection change a moment after the key that moved it, so a key pressed
- * right after (by a quick hand or a script) would act on the old selection. Only a text selection
- * the document can map is read.
- */
-export function syncSelectionFromDom(view: EditorView): void {
-  const { selection } = view.state;
-  const dom = view.dom.ownerDocument.getSelection();
-  const { anchorNode, focusNode } = dom ?? {};
-  if (!(selection instanceof TextSelection) || !dom || !anchorNode || !focusNode) return;
-  if (!view.dom.contains(anchorNode) || !view.dom.contains(focusNode)) return;
-  try {
-    const anchor = view.posAtDOM(anchorNode, dom.anchorOffset);
-    const head = view.posAtDOM(focusNode, dom.focusOffset);
-    if (anchor === selection.anchor && head === selection.head) return;
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, anchor, head)));
-  } catch {
-    // A browser selection the document cannot map stays as the editor has it.
-  }
-}
-
 /** Leaves the last code block for a new line below it when the caret is at its end. */
 const leaveCodeBlockAtEnd: Command = (state, dispatch) => {
   const { $head } = state.selection;

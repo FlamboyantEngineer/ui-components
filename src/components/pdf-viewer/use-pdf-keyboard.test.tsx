@@ -194,3 +194,14 @@ it('UIC-PDF-VIEWER-3.7 keyboard and wheel obey the caller ladder', async () => {
   fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: 100 });
   expect(onZoomChange).toHaveBeenLastCalledWith(200, 200);
 });
+
+it('UIC-PDF-VIEWER-3.4 UIC-PDF-VIEWER-3.7 adds up a pinch while the host renders a new ladder', async () => {
+  const onZoomChange = vi.fn();
+  const viewer = () => ({ defaultZoom: 100, zoomLevels: [50, 100, 200], onZoomChange });
+  const { update } = await renderReady(viewer());
+  for (let move = 0; move < 12; move += 1) {
+    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: -10 });
+    update(viewer());
+  }
+  expect(onZoomChange).toHaveBeenLastCalledWith(200, 200);
+});

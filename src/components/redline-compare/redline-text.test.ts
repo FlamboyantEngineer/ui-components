@@ -47,6 +47,24 @@ describe('cutAtMarks', () => {
     expect(cutAtMarks('', { block, start: 0 })).toEqual([]);
   });
 
+  it('UIC-REDLINE-COMPARE-2.3 reads the marks of a word, not every mark of a long block per cut', () => {
+    let reads = 0;
+    const marks = Array.from({ length: 1000 }, (_, index) => ({
+      type: 'bold' as const,
+      get start() {
+        reads += 1;
+        return index * 2;
+      },
+      end: index * 2 + 1,
+    }));
+    const block: DocumentBlock = { type: 'paragraph', text: 'ab'.repeat(1000), marks };
+    const runs = cutAtMarks('ab'.repeat(20), { block, start: 1000 });
+    expect(runs).toHaveLength(40);
+    expect(runs[0]).toEqual({ text: 'a', marks: [marks[500]] });
+    // Two reads a mark to find those of the word, then each of its 40 cuts against its 20 marks.
+    expect(reads).toBeLessThan(4000);
+  });
+
   it('UIC-REDLINE-COMPARE-2.3 keeps one link per run: the latest start, then the shortest, then the last', () => {
     expect(linksOf([link(0, 4, '/a'), link(2, 6, '/b')])).toEqual([
       ['ab', ['/a']],

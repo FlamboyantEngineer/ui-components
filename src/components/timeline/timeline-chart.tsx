@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useId } from 'react';
+import { memo, useId, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
@@ -29,6 +29,7 @@ import {
   TimelineRowValues,
 } from './timeline-row-columns.js';
 import type { VisibleRow } from './timeline-rows.js';
+import { useItemFocus } from './use-item-focus.js';
 import type { TimelineChartModel } from './use-timeline-chart.js';
 
 /** How the chart selects items, edits them and expands groups. */
@@ -267,8 +268,10 @@ export function TimelineChart({
   const labelId = (index: number) => `${baseId}-row-${index}`;
   // Over 100 rows, only the chunks near the view draw (UIC-TIMELINE-1.14).
   const { window, focusWithinProps, onRowFocus } = useTimelineWindow(rows);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const register = useItemFocus(viewportRef, { rows, rowItems: layout.rowItems });
   return (
-    <div {...hooks.slot('viewport')} {...focusWithinProps}>
+    <div ref={viewportRef} {...hooks.slot('viewport')} {...focusWithinProps}>
       <div {...hooks.slot('canvas')} style={{ gridTemplateColumns: `auto ${axis.width}px` }}>
         <div
           {...hooks.slot('corner', { columns: rowColumns.length > 0 })}
@@ -310,6 +313,7 @@ export function TimelineChart({
             labelId={labelId}
             onRowFocus={onRowFocus}
             window={window}
+            register={register}
           />
         </div>
       </div>

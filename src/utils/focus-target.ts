@@ -79,10 +79,13 @@ export function resolveFocusTarget(target: FocusTarget | undefined): HTMLElement
  */
 export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusReturnOptions) {
   const optionsRef = useRef({ finalFocus, fallback });
+  // The return waiting for its commit; Strict Mode's rehearsed unmount of an open one is dropped.
+  const returning = useRef<object | null>(null);
   useLayoutEffect(() => {
     optionsRef.current = { finalFocus, fallback };
   });
   useLayoutEffect(() => {
+    returning.current = null;
     const container = containerRef.current;
     const owner = container?.ownerDocument ?? document;
     // The tree the container lives in, read before the container leaves it.
@@ -100,8 +103,15 @@ export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusRetu
       if (!target) return;
       // A container that stays mounted (a retained dialog) is still in the document while React
       // commits, and React puts focus back on the element it had; move it once the commit is done.
-      if (container?.isConnected) queueMicrotask(() => target.focus());
-      else target.focus();
+      if (!container?.isConnected) {
+        target.focus();
+        return;
+      }
+      const token = {};
+      returning.current = token;
+      queueMicrotask(() => {
+        if (returning.current === token) target.focus();
+      });
     };
   }, [containerRef]);
 }

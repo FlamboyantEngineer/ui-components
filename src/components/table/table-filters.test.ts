@@ -168,4 +168,32 @@ describe('table filter helpers', () => {
       '120',
     ]);
   });
+
+  it('UIC-TABLE-2.9 reads the day of a text as the filter bar does', () => {
+    const texts = {
+      written: '2026-03-05',
+      spaced: ' 2026-03-05 ',
+      wall: '2026-03-05T23:30:00',
+      instant: '2026-03-05T23:30:00Z',
+      missing: '2026-02-30',
+    };
+    const rows = Object.entries(texts).map(([id, picked]) => ({
+      id,
+      name: id,
+      color: 'Red',
+      weight: 1,
+      picked,
+    }));
+    const on = (day: string) =>
+      ids(
+        filterTableRows(rows, {
+          columns,
+          filter: { columns: { picked: { start: day, end: day } } },
+          timeZone: 'Asia/Tokyo',
+        }),
+      );
+    expect(on('2026-03-05')).toEqual(['written', 'spaced', 'wall']);
+    expect(on('2026-03-06')).toEqual(['instant']);
+    expect(on('2026-02-30')).toEqual([]);
+  });
 });

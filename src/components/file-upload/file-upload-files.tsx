@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { CloseGlyph, DragHandleGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -12,6 +12,7 @@ import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useLatest } from '../../utils/use-latest.js';
 import type { RemovalFocus } from '../../utils/use-removal-focus.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
@@ -152,12 +153,12 @@ function FilePreview({
   );
 }
 
-function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadRowOptions }) {
+/** One listed file, memoized: a file's progress report draws its own row alone. */
+const FileRow = memo(function FileRow(props: FileUploadRowOptions & { item: FileUploadItem }) {
   const strings = useText(commonStrings, fieldStrings);
-  const { locale, onRemove, renderFileActions } = options;
+  const { item, locale, onRemove, removalFocus, reorder, isDisabled, renderFileActions } = props;
   const status = getFileUploadStatus(item);
   const actions = renderFileActions?.(item);
-  const { reorder } = options;
   const name = fileNameText(item.name);
   const drag = useFileRowDrag({ id: item.id, name, reorder });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = drag;
@@ -170,11 +171,11 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
           icon={DragHandleGlyph}
           label={strings.moveFile(name)}
           size="sm"
-          isDisabled={options.isDisabled}
+          isDisabled={isDisabled}
           {...handleProps}
         />
       ) : null}
-      <FilePreview item={item} renderFilePreview={options.renderFilePreview} />
+      <FilePreview item={item} renderFilePreview={props.renderFilePreview} />
       <bdi {...hooks.slot('file-name')}>{name}</bdi>
       {item.size === undefined ? null : (
         <span {...hooks.slot('file-size')}>{formatBytes(item.size, locale)}</span>
@@ -197,17 +198,17 @@ function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadR
           icon={CloseGlyph}
           label={strings.removeItem(name)}
           size="sm"
-          isDisabled={options.isDisabled}
-          ref={(button) => options.removalFocus.register(item.id, button)}
+          isDisabled={isDisabled}
+          ref={(button) => removalFocus.register(item.id, button)}
           onPress={() => {
-            options.removalFocus.willRemove(item.id);
+            removalFocus.willRemove(item.id);
             onRemove(item.id);
           }}
         />
       ) : null}
     </li>
   );
-}
+});
 
 /** The listed files, each with its drag handle, preview, size, upload progress or error, actions and remove button. */
 export function FileUploadFiles({
@@ -215,8 +216,11 @@ export function FileUploadFiles({
   labelledBy,
   id,
   files,
+  onRemove,
   ...options
 }: FileUploadFilesProps) {
+  const latestRemove = useLatest(onRemove);
+  const remove = useCallback((key: Key) => latestRemove.current?.(key), [latestRemove]);
   return (
     <ul
       {...hooks.slot('files')}
@@ -225,7 +229,12 @@ export function FileUploadFiles({
       aria-labelledby={labelledBy}
     >
       {files.map((item) => (
-        <FileRow key={toKeyIdentity(item.id)} item={item} options={options} />
+        <FileRow
+          key={toKeyIdentity(item.id)}
+          item={item}
+          {...options}
+          onRemove={onRemove && remove}
+        />
       ))}
     </ul>
   );

@@ -13,9 +13,9 @@ describe('listFacetOptions', () => {
 
   it('UIC-FACET-LIST-1.4 folds past the limit until a page is revealed', () => {
     expect(labels(listFacetOptions(base))).toEqual(['Lisbon', 'Oslo', 'Lima']);
-    expect(listFacetOptions(base)).toMatchObject({ hiddenCount: 3, nextCount: 3 });
+    expect(listFacetOptions(base)).toMatchObject({ matchCount: 6, nextCount: 3 });
     expect(labels(listFacetOptions({ ...base, pages: 1 }))).toHaveLength(6);
-    expect(listFacetOptions({ ...base, limit: 10 }).hiddenCount).toBe(0);
+    expect(listFacetOptions({ ...base, limit: 10 }).nextCount).toBe(0);
   });
 
   it('UIC-FACET-LIST-1.4 folds a long list without reading or sorting its unselected values', () => {
@@ -29,7 +29,7 @@ describe('listFacetOptions', () => {
     }));
     const result = listFacetOptions({ ...base, options, firstValues: [] });
     expect(labels(result)).toEqual(['0', '1', '2']);
-    expect(result.hiddenCount).toBe(997);
+    expect(result.matchCount).toBe(1000);
     expect(valueReads).toBe(0);
   });
 
@@ -40,12 +40,12 @@ describe('listFacetOptions', () => {
     }));
     const revealed = listFacetOptions({ ...base, options, pages: 2 });
     expect(revealed.shown).toHaveLength(3 + 2 * facetPageSize);
-    expect(revealed).toMatchObject({ hiddenCount: 247, nextCount: facetPageSize });
+    expect(revealed).toMatchObject({ matchCount: 450, nextCount: facetPageSize });
     const last = listFacetOptions({ ...base, options, pages: 5 });
-    expect(last).toMatchObject({ hiddenCount: 0, nextCount: 0 });
+    expect(last).toMatchObject({ matchCount: 450, nextCount: 0 });
     const searched = listFacetOptions({ ...base, options, query: 'value' });
     expect(searched.shown).toHaveLength(facetPageSize);
-    expect(searched).toMatchObject({ matchCount: 450, hiddenCount: 350 });
+    expect(searched).toMatchObject({ matchCount: 450, nextCount: facetPageSize });
   });
 
   it('UIC-FACET-LIST-1.3 shows every match of a query, ignoring case', () => {

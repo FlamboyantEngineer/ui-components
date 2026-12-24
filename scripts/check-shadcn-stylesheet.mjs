@@ -8,6 +8,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { referenceDir, SHADCN_PARTS, shadcnDir } from './lib/labs.mjs';
 
@@ -64,25 +65,34 @@ const withoutComments = (css) =>
   css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) => comment.replaceAll(/[^\n]/g, ' '));
 const lineOf = (css, index) => css.slice(0, index).split('\n').length;
 
-/** Each selector of the style rules in `css`, outside at-rule preludes, with its offset. */
+const hooksOf = (text) => text.match(/\.ui-[\w-]+/g) ?? [];
+
+/**
+ * Each selector of the style rules in `css`, nested ones too, with its offset and its hooks. A
+ * nested selector that names no hook (`&:hover`) selects those of the rule around it.
+ */
 function* selectorsOf(css) {
-  for (const match of css.matchAll(/(^|[{};])(\s*)([^{};@]+)\{/g)) {
-    const start = match.index + match[1].length + match[2].length;
-    let depth = 0;
+  const rules = [];
+  postcss.parse(css).walkRules((rule) => {
+    const { parent } = rule;
+    const isKeyframe = parent && 'name' in parent && /keyframes$/i.test(String(parent.name));
+    if (!isKeyframe) rules.push(rule);
+  });
+  for (const rule of rules) {
+    const outer = [];
+    for (let parent = rule.parent; parent; parent = parent.parent) {
+      if (parent.type === 'rule') outer.push(...hooksOf(parent.selector));
+    }
     let from = 0;
-    const prelude = match[3];
-    for (let i = 0; i <= prelude.length; i += 1) {
-      const char = prelude[i];
-      if (char === '(') depth += 1;
-      else if (char === ')') depth -= 1;
-      else if (i === prelude.length || (char === ',' && depth === 0)) {
-        const selector = prelude.slice(from, i);
-        const lead = selector.length - selector.trimStart().length;
-        if (selector.trim()) {
-          yield { selector: selector.trim().replaceAll(/\s+/g, ' '), index: start + from + lead };
-        }
-        from = i + 1;
-      }
+    for (const part of rule.selectors) {
+      from = rule.selector.indexOf(part, from);
+      const own = hooksOf(part);
+      yield {
+        selector: part.replaceAll(/\s+/g, ' '),
+        index: rule.source.start.offset + from,
+        hooks: own.length > 0 ? own : outer,
+      };
+      from += part.length;
     }
   }
 }
@@ -130,8 +140,8 @@ function shadcnPartProblems(dir, reference) {
     }
     if (component && namesake !== undefined) {
       const drawn = new Set(namesake.match(/\.ui-[\w-]+/g));
-      for (const { selector, index } of selectorsOf(css)) {
-        if (!(selector.match(/\.ui-[\w-]+/g) ?? []).some((hook) => drawn.has(hook))) {
+      for (const { selector, index, hooks: selected } of selectorsOf(css)) {
+        if (!selected.some((hook) => drawn.has(hook))) {
           problems.push(`${at(index)}: ${selector} selects no hook reference/${file} draws`);
         }
       }

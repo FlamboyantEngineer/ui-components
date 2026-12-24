@@ -162,6 +162,12 @@ describe('accent-insensitive matching', () => {
       { start: 0, end: 5, term: 0 },
       { start: 6, end: 10, term: 1 },
     ]);
+    // A tone mark belongs to its syllable, also to one written as conjoining jamo.
+    for (const syllable of ['한'.normalize('NFD'), '\uac00\u11a8']) {
+      expect(findTermRanges(`${syllable}\u302e`, [syllable], { ignoreAccents: true })).toEqual([
+        { start: 0, end: syllable.length + 1, term: 0 },
+      ]);
+    }
   });
 });
 

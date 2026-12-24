@@ -9,24 +9,30 @@ test.describe('Tooltip lab timing', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('tooltip');
     const area = demo(page, 'close-delay');
     const save = area.getByRole('button', { name: 'Save' });
     await save.hover();
     await expect(page.getByRole('tooltip', { name: 'Saved to the orchard log' })).toBeVisible();
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.mouse.move(0, 0);
+    await page.clock.runFor(1499);
     await expect(output(page, 'Close delay open')).toHaveText('true');
-    await expect(output(page, 'Close delay open')).toHaveText('false', { timeout: 4000 });
-    await expect(output(page, 'Stayed after leaving')).toHaveText(/^1[25]\d0 ms$|^1500 ms$/);
+    await page.clock.runFor(1);
+    await expect(output(page, 'Close delay open')).toHaveText('false');
+    await expect(output(page, 'Stayed after leaving')).toHaveText('1500 ms');
 
     const field = area.getByRole('textbox', { name: 'Close delay (ms)' });
     await field.fill('0');
     await field.press('Enter');
     await save.hover();
+    await page.clock.runFor(2000);
     await expect(output(page, 'Close delay open')).toHaveText('true');
     await page.mouse.move(0, 0);
+    await page.clock.runFor(1);
     await expect(output(page, 'Close delay open')).toHaveText('false');
-    await expect(output(page, 'Stayed after leaving')).toHaveText(/^(0|250) ms$/);
+    await expect(output(page, 'Stayed after leaving')).toHaveText('0 ms');
   });
 
   test('UIC-TOOLTIP-1.3 closes on a press only when shouldCloseOnPress allows it', async ({

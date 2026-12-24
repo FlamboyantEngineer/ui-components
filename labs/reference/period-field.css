@@ -47,8 +47,9 @@
 }
 
 .ui-period-field__trigger[data-disabled] {
+  background: var(--ref-field-fill-inactive);
+  color: var(--ref-muted);
   cursor: not-allowed;
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-period-field__value {

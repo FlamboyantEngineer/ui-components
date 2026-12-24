@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { usePersistentState } from '../../core/provider.js';
 import { createListCodec } from '../../utils/json-codec.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import type { CharacterGridCategory, CharacterGridCharacter } from './character-filter.js';
 
 /** The characters chosen last, most recent first, and how to choose one, which records it. */
@@ -56,8 +56,12 @@ export function useRecentCharacters(
   { recent: owned, onRecentChange, persistKey, onSelect }: RecentCharacterOptions,
   categories: readonly CharacterGridCategory[],
 ): RecentCharacters {
-  const [kept, setKept] = usePersistentState(persistKey, () => [], { codec: charListCodec });
-  const stored = owned ?? kept;
+  const [stored, setStored] = usePersistedValue<readonly string[]>({
+    value: owned,
+    defaultValue: () => [],
+    persistKey,
+    codec: charListCodec,
+  });
   const known = useMemo(() => {
     const byChar = new Map<string, CharacterGridCharacter>();
     for (const character of categories.flatMap((category) => category.characters)) {
@@ -77,7 +81,7 @@ export function useRecentCharacters(
         if (known.has(char)) recent.add(char);
       }
       const next = [...recent];
-      if (owned === undefined) setKept(next);
+      setStored(next);
       onRecentChange?.(next);
       onSelect(character);
     },

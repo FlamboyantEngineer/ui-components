@@ -15,7 +15,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps } from '../../core/props.js';
 import { UiLink } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
-import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isElement, isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { clickOwnerSelector } from '../../utils/is-interactive-target.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
 
@@ -111,7 +111,7 @@ export function useCardAction(options: CardActionOptions): CardAction {
     pressOwner.current = null;
     if (!isActionable || !element || event.defaultPrevented) return;
     // React bubbles clicks out of portals; content portalled out of the card is not the card.
-    if (!isElement(event.target) || !event.currentTarget.contains(event.target)) return;
+    if (!isFromWithin(event)) return;
     // The innermost actionable card owns a click; the cards around it leave it alone.
     if (claimedClicks.has(event.nativeEvent)) return;
     claimedClicks.add(event.nativeEvent);

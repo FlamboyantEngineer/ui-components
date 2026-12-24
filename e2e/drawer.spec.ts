@@ -315,6 +315,55 @@ test.describe('Drawer lab', () => {
     await expect(page.locator('[data-lab-drawer="autofocus"][data-entering]')).toHaveCount(0);
   });
 
+  test('UIC-DRAWER-1.5 UIC-DRAWER-3.1 finishes opening and closing without the scrollend event', async ({
+    page,
+    lab,
+  }) => {
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, 'onscrollend');
+      window.addEventListener(
+        'scrollend',
+        (event) => {
+          if (event.isTrusted) event.stopImmediatePropagation();
+        },
+        true,
+      );
+    });
+    await lab.open('drawer');
+    for (const cell of ['side=start size=sm', 'side=end size=md', 'side=top size=md']) {
+      const { trigger } = await openCell(page, cell);
+      const overlay = page.locator('.ui-drawer');
+      await expect(overlay).not.toHaveAttribute('data-entering');
+      expect(
+        await page
+          .locator('#lab-root')
+          .evaluate((node) => node.closest('[aria-hidden="true"], [inert]') !== null),
+      ).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(overlay).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    }
+  });
+
+  test('UIC-DRAWER-3.1 moves focus on from an opener its action disabled or removed', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('drawer');
+    const demo = page.locator('[data-lab-demo="opener-gone"]');
+    for (const [opener, name, next] of [
+      ['Archive the trip', 'Archive', 'Delete the draft'],
+      ['Delete the draft', 'Delete', 'Next trip'],
+    ] as const) {
+      await demo.getByRole('button', { name: opener }).click();
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog).toBeFocused();
+      await dialog.getByRole('button', { name }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(demo.getByRole('button', { name: next })).toBeFocused();
+    }
+  });
+
   test('UIC-DRAWER-2.1 stays open on an Escape its content handled', async ({ page, lab }) => {
     await lab.open('drawer');
     await page.getByRole('button', { name: 'Search drawer' }).click();

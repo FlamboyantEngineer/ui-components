@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -386,4 +386,40 @@ it('UIC-CHOICE-GROUP-3.3 UIC-CHOICE-GROUP-4.3 keeps removed choices in the value
   expect(submitted).toEqual([['pear', 'plum'], ['fig']]);
   rerender(order(['pear', 'plum', 'fig']));
   expect(screen.getByRole('checkbox', { name: 'pear' })).toBeChecked();
+});
+
+it('UIC-CHOICE-GROUP-4.1 UIC-FIELD-3.10 leaves its boxes no native constraint of their own', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+  render(
+    <form onSubmit={onSubmit}>
+      <ChoiceGroup label="Days" selectionMode="multiple" isRequired>
+        <Choice value="mon">Monday</Choice>
+      </ChoiceGroup>
+      <button type="submit">Send</button>
+    </form>,
+  );
+  // eslint-disable-next-line jest-dom/prefer-required -- the native attribute, apart from aria-required
+  expect(screen.getByRole('checkbox', { name: 'Monday' })).not.toHaveAttribute('required');
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+it('UIC-FORM-1.2 UIC-FIELD-1.7 submits a form whose required group is read-only and empty', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+  const form = (isReadOnly: boolean) => (
+    <Form onSubmit={onSubmit}>
+      <ChoiceGroup label="Days" selectionMode="multiple" isRequired isReadOnly={isReadOnly}>
+        <Choice value="mon">Monday</Choice>
+      </ChoiceGroup>
+      <button type="submit">Send</button>
+    </Form>
+  );
+  const { rerender } = render(form(false));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  rerender(form(true));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });

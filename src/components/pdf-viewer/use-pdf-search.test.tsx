@@ -92,6 +92,14 @@ describe('PdfViewer find owned by the caller', () => {
     expect(currentMatchPage(view.container)).toBe(2);
   });
 
+  it('UIC-COMPOSITION-5.1 UIC-PDF-VIEWER-5.5 keeps the current match once the caller lets go of it', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const view = await renderReady({ searchQuery: 'harvest', matchIndex: 2 });
+    await waitFor(() => expect(status()).toHaveTextContent('3 of 4'));
+    view.update({ searchQuery: 'harvest' });
+    expect(status()).toHaveTextContent('3 of 4');
+  });
+
   it('UIC-PDF-VIEWER-5.6 draws the caller find controls in place of its own', async () => {
     const onSearchQueryChange = vi.fn();
     const view = await renderReady({ renderSearch, onSearchQueryChange });

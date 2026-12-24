@@ -7,7 +7,7 @@ import { Button } from '../button/button.js';
 import { ChatQuote, type ChatQuoteData } from '../chat-transcript/chat-transcript.js';
 import type { ChatComposerProps } from './chat-composer.js';
 import { chatHooks as hooks } from './chat-hooks.js';
-import { readMessageText, toExcerpt } from './chat-model.js';
+import { readMessageExcerpt } from './chat-message-words.js';
 import type { ChatMessageData } from './chat-parts.js';
 
 /** What the banner above the composer's input says, and how it ends. */
@@ -19,11 +19,11 @@ interface BannerContent {
 
 /** The banner above the input: the message being replied to, or what is being edited. */
 export function useBanner(
-  props: Pick<ChatComposerProps, 'state' | 'participants'>,
+  props: Pick<ChatComposerProps, 'state' | 'participants' | 'textFormat'>,
   replied: ChatMessageData | undefined,
 ): BannerContent | undefined {
   const strings = useText(chatWidgetStrings, contentStrings, richTextStrings);
-  const { state, participants } = props;
+  const { state, participants, textFormat } = props;
   if (state.editing) {
     const isQueued = state.editing.kind === 'queued';
     return { label: isQueued ? strings.chatEditingQueued : strings.chatEditingMessage };
@@ -32,7 +32,7 @@ export function useBanner(
   const author = participants.get(replied.authorId ?? '');
   return {
     label: strings.chatReplyingTo,
-    quote: { authorName: author?.name ?? '', excerpt: toExcerpt(readMessageText(replied)) },
+    quote: { authorName: author?.name ?? '', excerpt: readMessageExcerpt(replied, textFormat) },
     onCancel: state.cancelReply,
   };
 }

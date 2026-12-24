@@ -119,6 +119,39 @@ describe('code lines', () => {
     });
   });
 
+  it('UIC-CODE-EDITOR-3.4 reads each range once per line it touches, however many lines have one', () => {
+    const lines = linesOf(Array.from({ length: 1000 }, () => 'eeeeeeee').join('\n'));
+    let reads = 0;
+    const matches = lines.flatMap((_, line) =>
+      Array.from({ length: 8 }, (_, column) => ({
+        get start() {
+          reads += 1;
+          return line * 9 + column;
+        },
+        end: line * 9 + column + 1,
+        isCurrent: false,
+      })),
+    );
+    const decorations = decorateCodeLines(
+      lines,
+      { marks: [], matches, brackets: [], caret: null },
+      new Map(),
+    );
+    expect(decorations.size).toBe(1000);
+    expect(decorations.get(999)?.matches).toHaveLength(8);
+    expect(decorations.get(999)?.matches[7]).toEqual({ start: 7, end: 8, isCurrent: false });
+    expect(reads).toBeLessThanOrEqual(matches.length * 8);
+  });
+
+  it('UIC-CODE-EDITOR-3.4 touches a line whose break alone is marked without a part on it', () => {
+    const decorations = decorateCodeLines(
+      linesOf('ab\ncd'),
+      { marks: [{ start: 2, end: 3, severity: 'error' }], matches: [], brackets: [], caret: null },
+      new Map(),
+    );
+    expect([...decorations]).toEqual([[0, noLineDecorations]]);
+  });
+
   it('UIC-CODE-EDITOR-6.5 keeps the decorations of the lines whose marks stay', () => {
     const lines = linesOf('(a)\n[b]');
     const empty = { marks: [], matches: [], caret: null };

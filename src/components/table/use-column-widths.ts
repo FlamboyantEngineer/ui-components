@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStorage } from '../../core/provider.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   pickColumnWidths,
@@ -46,7 +46,7 @@ interface ColumnWidths {
 }
 
 function restoreColumnKeys(widths: Map<Key, unknown>): Map<Key, unknown> {
-  return new Map([...widths].map(([key, value]) => [fromCollectionKey(key), value]));
+  return new Map([...widths].map(([key, value]) => [fromColumnKey(key), value]));
 }
 
 /**

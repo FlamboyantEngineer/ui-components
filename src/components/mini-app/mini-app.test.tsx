@@ -311,6 +311,18 @@ describe('MiniApp', () => {
     });
   });
 
+  it.each([Infinity, 30 * 86_400_000])(
+    'UIC-MINI-APP-3.2 keeps waiting with a timeout of %s milliseconds',
+    async (readyTimeout) => {
+      vi.useFakeTimers();
+      renderMiniApp({ readyTimeout });
+      const frame = frameOf();
+      connect(frame);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(rootOf(frame)).toHaveAttribute('data-status', 'loading');
+    },
+  );
+
   it('UIC-MINI-APP-3.2 waits 10 seconds by default and ignores an invalid timeout', async () => {
     vi.useFakeTimers();
     renderMiniApp({ readyTimeout: -1 });

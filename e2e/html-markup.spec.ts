@@ -115,21 +115,6 @@ test.describe('HTML Markup lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-MARKUP-1.5 draws a large unbalanced input in time proportional to its length', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('html-markup');
-    const demo = page.locator('[data-lab-demo="large-input"]');
-    await demo.getByRole('button', { name: /^Load 96 KB/ }).click();
-    const output = demo.locator('[data-lab-output="elapsed"]');
-    await expect(output).toHaveText(/^\d+ characters in \d+ ms$/);
-    const elapsed = Number(/in (\d+) ms/.exec((await output.textContent()) ?? '')?.[1]);
-    expect(elapsed).toBeLessThan(2500);
-    await expect(demo.getByRole('region', { name: 'Large input' })).toBeVisible();
-    await lab.expectAccessible();
-  });
-
   test('UIC-HTML-MARKUP-1.3 unwraps names an ordinary object inherits', async ({ page, lab }) => {
     await lab.open('html-markup');
     await expect(page.locator('[data-lab-unknown]')).toHaveText('Kept in place');

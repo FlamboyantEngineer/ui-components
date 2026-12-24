@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { canAcceptDrag, type FilePartition, type FileRules, partitionFiles } from './file-rules.js';
+import {
+  canAcceptDrag,
+  type DraggedItem,
+  type FilePartition,
+  type FileRules,
+  partitionFiles,
+} from './file-rules.js';
 
 function file(name: string, type: string, size = 10): File {
   return new File(['x'.repeat(size)], name, { type });
 }
 
+/** Partitions files offered to an upload that stays open and already lists `held` files. */
+function offer(files: File[], rules: FileRules, held = 0) {
+  const readRemaining = () => (rules.maxFiles ?? Infinity) - held;
+  return partitionFiles(files, rules, { isCurrent: () => true, readRemaining, report: () => {} });
+}
+
 /** Partitions files with rules that answer at once. */
 function sort(files: File[], rules: FileRules, held = 0): FilePartition {
-  const result = partitionFiles(files, rules, held);
+  const result = offer(files, rules, held);
   if (result instanceof Promise) throw new Error('answered later');
   return result;
 }
@@ -98,7 +110,7 @@ describe('partitionFiles', () => {
   it('UIC-FILE-UPLOAD-2.7 waits for a caller check that answers later', async () => {
     const a = file('a.png', 'image/png');
     const b = file('b.png', 'image/png');
-    const result = partitionFiles([a, b], {
+    const result = offer([a, b], {
       validateFile: async (candidate) => (candidate.name === 'b.png' ? 'Too narrow.' : null),
     });
     expect(result).toBeInstanceOf(Promise);
@@ -121,7 +133,7 @@ describe('partitionFiles', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const c = file('c.txt', 'text/plain');
-    const result = partitionFiles([a, b, c], { validateFile: checkInTurn, maxFiles: 2 });
+    const result = offer([a, b, c], { validateFile: checkInTurn, maxFiles: 2 });
     expect(result).toBeInstanceOf(Promise);
     await expect(result).resolves.toEqual({
       accepted: [a, c],
@@ -130,20 +142,19 @@ describe('partitionFiles', () => {
   });
 });
 
+const accepts = (items: DraggedItem[], rules: FileRules, held = 0) =>
+  canAcceptDrag(items, rules, { held, behavior: 'all' });
+
 describe('canAcceptDrag', () => {
   const png = { kind: 'file', type: 'image/png' };
   const text = { kind: 'file', type: 'text/plain' };
   it('UIC-FILE-UPLOAD-2.8 judges a drag by its count and MIME types', () => {
-    expect(canAcceptDrag([png, text], {})).toBe(true);
-    expect(canAcceptDrag([png], { acceptedFileTypes: ['image/*'] })).toBe(true);
-    expect(canAcceptDrag([png, text], { acceptedFileTypes: ['image/*'] })).toBe(false);
-    expect(canAcceptDrag([text], { acceptedFileTypes: ['image/*', '.txt'] })).toBe(true);
-    expect(canAcceptDrag([{ kind: 'file', type: '' }], { acceptedFileTypes: ['image/*'] })).toBe(
-      true,
-    );
-    expect(canAcceptDrag([png, png], { maxFiles: 2 }, { held: 1 })).toBe(false);
-    expect(canAcceptDrag([png, { kind: 'string', type: 'text/plain' }], { maxFiles: 1 })).toBe(
-      true,
-    );
+    expect(accepts([png, text], {})).toBe(true);
+    expect(accepts([png], { acceptedFileTypes: ['image/*'] })).toBe(true);
+    expect(accepts([png, text], { acceptedFileTypes: ['image/*'] })).toBe(false);
+    expect(accepts([text], { acceptedFileTypes: ['image/*', '.txt'] })).toBe(true);
+    expect(accepts([{ kind: 'file', type: '' }], { acceptedFileTypes: ['image/*'] })).toBe(true);
+    expect(accepts([png, png], { maxFiles: 2 }, 1)).toBe(false);
+    expect(accepts([png, { kind: 'string', type: 'text/plain' }], { maxFiles: 1 })).toBe(true);
   });
 });

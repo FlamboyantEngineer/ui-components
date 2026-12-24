@@ -10,12 +10,11 @@ import {
   useState,
 } from 'react';
 import type { PressEvent } from '../../core/events.js';
-import { isThenable } from '../../utils/is-thenable.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import type { ButtonProps, ButtonRenderState } from './button.js';
 import type { ButtonStateProps } from './button-state.js';
-import { type PendingAction, runPendingAction } from './pending-action.js';
+import { type PendingAction, startPendingAction } from './pending-action.js';
 
 /** The pending lifecycle shared by buttons and controls that run work. */
 export interface ButtonActionProps {
@@ -42,22 +41,12 @@ export function usePendingAction({
     (action: PendingAction) => {
       if (running.current) return;
       if (isDisabled || pending) return;
-      let result;
-      try {
-        result = action?.();
-      } catch (error) {
-        if (!onError) throw error;
-        onError(error);
-        return;
-      }
-      if (!isThenable(result)) return;
-      void runPendingAction({
-        blocked: false,
+      startPendingAction({
+        action,
         setPending: (next) => {
           running.current = next;
           setInternalPending(next);
         },
-        action: () => result,
         onError,
       });
     },

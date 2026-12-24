@@ -115,15 +115,11 @@ function settleFiles(decisions: readonly FileDecision[], remaining: number): Fil
 export function partitionFiles(
   files: readonly File[],
   rules: FileRules,
-  capacity: number | FileIntakeCapacity = 0,
+  capacity: FileIntakeCapacity,
 ): FilePartition | Promise<FilePartition> {
   const approved: File[] = [];
   const decisions: FileDecision[] = [];
-  const remaining =
-    typeof capacity === 'number'
-      ? () => (rules.maxFiles ?? Infinity) - capacity
-      : capacity.readRemaining;
-  const getAccepted = () => approved.slice(0, Math.max(0, Math.ceil(remaining())));
+  const getAccepted = () => approved.slice(0, Math.max(0, Math.ceil(capacity.readRemaining())));
   const admit = (file: File, message: string | null | undefined) => {
     if (message) decisions.push({ file, reason: 'invalid', message });
     else {
@@ -133,8 +129,7 @@ export function partitionFiles(
   };
   const sortFrom = (index: number): FilePartition | Promise<FilePartition> => {
     for (let at = index; at < files.length; at += 1) {
-      if (typeof capacity !== 'number' && !capacity.isCurrent())
-        return { accepted: [], rejections: [] };
+      if (!capacity.isCurrent()) return { accepted: [], rejections: [] };
       const file = requireDefined(files[at]);
       const reason = checkFileRules(file, rules);
       if (reason) {
@@ -156,8 +151,8 @@ export function partitionFiles(
         );
       } else admit(file, verdict);
     }
-    const result = settleFiles(decisions, remaining());
-    if (typeof capacity !== 'number') capacity.report(result);
+    const result = settleFiles(decisions, capacity.readRemaining());
+    capacity.report(result);
     return result;
   };
   return sortFrom(0);
@@ -171,7 +166,7 @@ export function partitionFiles(
 export function canAcceptDrag(
   items: readonly DraggedItem[],
   rules: FileRules,
-  { held = 0, behavior = 'all' }: { held?: number; behavior?: 'all' | 'first' | 'reject' } = {},
+  { held, behavior }: { held: number; behavior: 'all' | 'first' | 'reject' },
 ): boolean {
   const dragged = items.filter(({ kind }) => kind === 'file');
   if (behavior === 'reject' && dragged.length > 1) return false;

@@ -1,6 +1,7 @@
 'use client';
 
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTimer } from '../../utils/start-timer.js';
 
 /**
  * When overlay scrollbars show: `auto` while an axis overflows, `always` on every scrolling axis
@@ -23,12 +24,12 @@ interface ScrollActivity {
 
 /** A timer that runs its latest callback once after `delay`, restarting on each start. */
 function useRestartingTimer() {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cancel = useCallback(() => clearTimeout(timer.current), []);
+  const timer = useRef<(() => void) | undefined>(undefined);
+  const cancel = useCallback(() => timer.current?.(), []);
   const start = useCallback(
     (delay: number, callback: () => void) => {
       cancel();
-      timer.current = setTimeout(callback, delay);
+      timer.current = startTimer(delay, callback);
     },
     [cancel],
   );

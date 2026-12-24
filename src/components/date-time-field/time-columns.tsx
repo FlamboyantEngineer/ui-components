@@ -5,6 +5,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 import type { DateTimeFieldGranularity } from './date-values.js';
@@ -107,7 +108,7 @@ function TimeColumnList({ column, label, text, onPick }: TimeColumnListProps) {
       selectedKeys={column.selected === null ? [] : [column.selected]}
       disabledKeys={column.options.filter((entry) => !entry.time).map((entry) => entry.id)}
       onSelectionChange={(keys) => {
-        const [key] = keys === 'all' ? [] : [...keys];
+        const key = readSingleKey(keys);
         if (typeof key === 'number') onPick(key);
       }}
     >

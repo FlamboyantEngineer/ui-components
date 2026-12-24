@@ -181,6 +181,7 @@ test.describe('Toast lab', () => {
     await page.clock.install();
     await lab.open('toast');
     const demo = page.locator('[data-lab-demo="shown-again"]');
+    await page.clock.pauseAt(Date.now() + 1000);
     const timed = demo.getByRole('alertdialog', { name: 'Export ready' });
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
@@ -190,8 +191,11 @@ test.describe('Toast lab', () => {
     await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="uncover"]').click();
     await expect(timed).toBeVisible();
-    // About two seconds remained; starting over would keep it for four.
-    await expect(timed).toHaveCount(0, { timeout: 3200 });
+    // Two seconds remained; starting over would keep it for four.
+    await page.clock.runFor(1999);
+    await expect(timed).toBeVisible();
+    await page.clock.runFor(1);
+    await expect(timed).toHaveCount(0);
 
     await demo.locator('[data-lab-push="timed"]').click();
     await expect(timed).toBeVisible();
@@ -201,7 +205,10 @@ test.describe('Toast lab', () => {
     await page.clock.runFor(3000);
     await demo.locator('[data-lab-action="toggle-list"]').click();
     await expect(timed).toBeVisible();
-    await expect(timed).toHaveCount(0, { timeout: 3200 });
+    await page.clock.runFor(1999);
+    await expect(timed).toBeVisible();
+    await page.clock.runFor(1);
+    await expect(timed).toHaveCount(0);
   });
 
   test('UIC-TOAST-4.1 closes a toast whose action leaves the page that shows it', async ({

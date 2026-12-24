@@ -14,7 +14,6 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, diffStrings, historyStrings } from '../../core/strings/index.js';
-import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import type { ScrollAnchor } from '../../utils/scroll-offset-map.js';
@@ -24,9 +23,9 @@ import { useGeneration } from '../../utils/use-generation.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
-import { readCommandKey } from '../shortcut/shortcut.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { ChangeNavigation } from './change-navigation.js';
+import { readChangeStep, readChangeSteps } from './change-steps.js';
 import {
   countChanges,
   createDiffBlocks,
@@ -47,6 +46,7 @@ import {
 } from './text-diff-table.js';
 
 export { ChangeNavigation } from './change-navigation.js';
+export { readChangeStep, readChangeSteps } from './change-steps.js';
 export type { TextDiffChange, TextDiffLine } from './diff-rows.js';
 
 /** `unified` draws both texts in one column; `split` draws the old text beside the new one. */
@@ -211,8 +211,7 @@ export function TextDiff({
   const isSplit = layout === 'split';
   const counts = countChanges(blocks);
   const changeBlocks = blocks.filter((block) => block.kind === 'change');
-  const previous = current === null ? -1 : current - 1;
-  const next = current === null ? 0 : current + 1;
+  const { previous, next } = readChangeSteps(current);
 
   /** Focuses the row with `id`; whether it is drawn. */
   const focusRow = (id: string) => {
@@ -241,14 +240,9 @@ export function TextDiff({
     [setExpanded, expanded, baseId, isSplit],
   );
   const onKeyDown = (event: KeyboardEvent) => {
-    const widget = `.${hooks.slotClass('widget')}`;
-    if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target, widget)) {
-      return;
-    }
-    const key = readCommandKey(event);
-    if (key === 'n') moveTo(next);
-    else if (key === 'p') moveTo(previous);
-    else return;
+    const step = readChangeStep(event, `.${hooks.slotClass('widget')}`);
+    if (step === null) return;
+    moveTo(step === 1 ? next : previous);
     event.preventDefault();
   };
 

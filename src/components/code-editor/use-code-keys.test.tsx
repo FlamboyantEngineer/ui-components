@@ -50,11 +50,14 @@ describe('CodeEditor editing keys', () => {
     await user.keyboard('{Tab}');
     expect(marked()).toBe('one\n    |');
   });
-  it('UIC-CODE-EDITOR-6.4 pairs brackets typed with Option or AltGr, and leaves shortcuts alone', async () => {
+  it('UIC-CODE-EDITOR-6.4 pairs brackets typed with AltGr, and leaves shortcuts alone', async () => {
     const user = userEvent.setup();
     render(<Editor autoCloseBrackets />);
     await user.click(input());
+    // Alt with a bracket is an application's shortcut here: the editor neither types nor takes it.
     await user.keyboard('{Alt>}[[{/Alt}');
+    expect(input()).toHaveValue('');
+    await user.keyboard('[[');
     expect(marked()).toBe('[|]');
     await user.keyboard('{Control>}{Alt>}{{{/Alt}{/Control}');
     expect(marked()).toBe('[{|}]');

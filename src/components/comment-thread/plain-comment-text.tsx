@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { splitCommentImages } from '../comment-composer/comment-images.js';
 import {
   type CommentTextSegment,
   parseMentions,
@@ -10,14 +11,21 @@ import {
 import { PreviewTrigger } from '../hover-card/hover-card.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
-import { CommentGalleryScope, CommentImage, renderCommentParts } from './comment-text-images.js';
-import { tokenizeComment } from './comment-text-tokens.js';
+import {
+  CommentGalleryScope,
+  CommentImage,
+  isImageAtom,
+  renderCommentParts,
+} from './comment-text-images.js';
+import { readPlainParts } from './comment-text-tokens.js';
+
+type MentionSegment = Extract<CommentTextSegment, { kind: 'mention' }>;
 
 export function MentionChip({
   segment,
   renderCard,
 }: Pick<CommentTextProps, 'renderCard'> & {
-  segment: Extract<CommentTextSegment, { kind: 'mention' }>;
+  segment: MentionSegment;
 }) {
   const kind = segment.mentionKind ?? 'person';
   const card = renderCard?.({ id: segment.id, name: segment.name, kind });
@@ -39,50 +47,40 @@ export function PlainCommentText({
   className,
   ...rest
 }: Omit<CommentTextProps, 'format'>) {
-  const tokens = useMemo(
-    () => (images ? tokenizeComment(text, parse, { readsImages: true }) : null),
-    [images, parse, text],
-  );
-  const segments = useMemo(() => (tokens ? [] : parse(text)), [tokens, parse, text]);
-  const content = useMemo(() => {
-    if (tokens && images) {
-      const { resolve } = images;
-      return renderCommentParts(tokens.read(tokens.source), {
-        text: (part, key) => <Fragment key={key}>{tokens.restore(part)}</Fragment>,
-        // Plain text reads no math, so every atom here is a mention.
-        mention: (segment, key) =>
-          segment.kind === 'math' ? (
-            segment.raw
-          ) : (
-            <MentionChip key={key} segment={segment} renderCard={renderCard} />
-          ),
-        image: (image, placement) => (
-          <CommentImage
-            key={`image-${image.index}`}
-            image={image}
-            index={image.index}
-            placement={placement}
-            resolve={resolve}
-          />
+  const parts = useMemo(() => {
+    const segments = parse(text);
+    return readPlainParts(text, images ? splitCommentImages(segments) : segments);
+  }, [images, parse, text]);
+  const resolve = images?.resolve;
+  const content = useMemo(
+    () =>
+      renderCommentParts<MentionSegment>(parts, {
+        text: (part, key) => <Fragment key={key}>{part}</Fragment>,
+        mention: (segment, key) => (
+          <MentionChip key={key} segment={segment} renderCard={renderCard} />
         ),
-      });
-    }
-    return segments.map((segment, index) =>
-      segment.kind === 'mention' ? (
-        <MentionChip key={index} segment={segment} renderCard={renderCard} />
-      ) : (
-        <Fragment key={index}>{segment.text}</Fragment>
-      ),
-    );
-  }, [tokens, images, segments, renderCard]);
+        image: (image, placement) =>
+          resolve && (
+            <CommentImage
+              key={`image-${image.index}`}
+              image={image}
+              index={image.index}
+              placement={placement}
+              resolve={resolve}
+            />
+          ),
+      }),
+    [parts, resolve, renderCard],
+  );
   const root = (
     <span {...rest} {...hooks.root({ className, data: { format: 'plain' } })}>
       {content}
     </span>
   );
-  if (!tokens || tokens.images.length === 0) return root;
+  const atoms = parts.filter(isImageAtom);
+  if (atoms.length === 0) return root;
   return (
-    <CommentGalleryScope images={tokens.images} resolve={images?.resolve}>
+    <CommentGalleryScope images={atoms} resolve={resolve}>
       {root}
     </CommentGalleryScope>
   );

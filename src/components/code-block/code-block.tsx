@@ -1,27 +1,33 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useId, useMemo, useRef } from 'react';
-import { measuredProperty } from '../../core/hooks.js';
+import { type ReactNode, useId, useMemo } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { codeStrings } from '../../core/strings/index.js';
-import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Button } from '../button/button.js';
 import type { CodeEditorWrap, CodeTokenizer } from '../code-editor/code-editor.js';
-import { CopyButton } from '../copy-button/copy-button.js';
 import {
   codeBlockHooks as hooks,
   CodeTokens,
+  countLines,
   countNumberedLines,
   type NumberedLines,
   readCodeBlockValue,
+  readFirstLineNumber,
   splitTerminalLines,
   type TerminalLine,
   TerminalLines,
 } from './code-block-content.js';
 import { findLanguageTokenizer } from './code-block-languages.js';
-import { CodeBlockFrame, type CodeBlockFrameProps } from './code-block-parts.js';
+import {
+  CodeBlockActions,
+  CodeBlockCopyButton,
+  CodeBlockFrame,
+  type CodeBlockFrameProps,
+  CodeBlockHeader,
+  CodePane,
+} from './code-block-parts.js';
 
 export type {
   CodeBlockActionsProps,
@@ -104,19 +110,11 @@ function readCopyLabel(
   return count > 0 ? strings.codeBlockCopyCommands(count) : strings.codeBlockCopyOutput;
 }
 
-/** The digit count of the highest line number, from which the stylesheet sizes the gutter. */
-function readGutterStyle(numbered: NumberedLines | null): CSSProperties | undefined {
-  if (numbered === null) return undefined;
-  const highest = numbered.first + numbered.count - 1;
-  return measuredProperty('code-block-line-number-digits', String(String(highest).length));
-}
-
 /** The lines numbered with `lineNumbers`, from the first line's number (a whole number from 1). */
 function readNumberedLines(code: string, firstLineNumber: number | undefined): NumberedLines {
-  const first = firstLineNumber;
   return {
-    count: countNumberedLines(code.split('\n').length, code),
-    first: first !== undefined && Number.isInteger(first) && first > 0 ? first : 1,
+    count: countNumberedLines(countLines(code), code),
+    first: readFirstLineNumber(firstLineNumber),
   };
 }
 
@@ -142,11 +140,11 @@ function DataCodeBlockHeader(props: {
   const { onApply, value } = props;
   const strings = useText(codeStrings);
   return (
-    <div {...hooks.slot('header')}>
+    <CodeBlockHeader>
       <span {...hooks.slot('title')} id={props.titleId}>
         {props.title}
       </span>
-      <span {...hooks.slot('actions')}>
+      <CodeBlockActions>
         {onApply ? (
           <Button
             className={hooks.slotClass('apply')}
@@ -157,9 +155,9 @@ function DataCodeBlockHeader(props: {
             {props.applyLabel ?? strings.codeBlockApply}
           </Button>
         ) : null}
-        <CopyButton {...hooks.slot('copy')} value={value} label={props.copyLabel} size="sm" />
-      </span>
-    </div>
+        <CodeBlockCopyButton value={value} label={props.copyLabel} />
+      </CodeBlockActions>
+    </CodeBlockHeader>
   );
 }
 
@@ -183,8 +181,6 @@ function DataCodeBlock({
 }: CodeBlockDataProps) {
   const strings = useText(codeStrings);
   const titleId = useId();
-  const codeRef = useRef<HTMLPreElement>(null);
-  const isOverflowing = useScrollOverflow(codeRef);
   const lines = useMemo(
     () => (variant === 'terminal' ? splitTerminalLines(code, prompt) : null),
     [code, prompt, variant],
@@ -208,25 +204,17 @@ function DataCodeBlock({
         value={value}
         copyLabel={readCopyLabel(strings, variant, commands)}
       />
-      <pre
-        {...hooks.slot('code', { overflowing: isOverflowing, wrap, lineNumbers })}
-        dir="ltr"
-        ref={codeRef}
-        style={readGutterStyle(numbered)}
-        tabIndex={isOverflowing ? 0 : undefined}
-      >
-        <code>
-          {lines ? (
-            <TerminalLines lines={lines} prompt={prompt} numbered={numbered} />
-          ) : (
-            <CodeTokens
-              code={code}
-              tokenize={tokenize ?? findLanguageTokenizer(language)}
-              numbered={numbered}
-            />
-          )}
-        </code>
-      </pre>
+      <CodePane wrap={wrap} numbered={numbered}>
+        {lines ? (
+          <TerminalLines lines={lines} prompt={prompt} numbered={numbered} />
+        ) : (
+          <CodeTokens
+            code={code}
+            tokenize={tokenize ?? findLanguageTokenizer(language)}
+            numbered={numbered}
+          />
+        )}
+      </CodePane>
     </div>
   );
 }

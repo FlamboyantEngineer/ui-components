@@ -128,6 +128,8 @@ function toUploadItem(item: FileFieldItem, added: ReadonlySet<Key> | undefined):
   return { id, name, size, type, previewUrl, change: added?.has(id) ? 'added' : undefined };
 }
 
+type HeldFileRenderers = Pick<FileFieldProps, 'renderFileActions' | 'renderFilePreview'>;
+
 const noUploads: readonly FileUploadItem[] = [];
 
 /**
@@ -143,11 +145,32 @@ function useUploadList(
     [value, committedValue, isDirty],
   );
   const listIdentity = useShallowStable({ value, uploads });
-  const files = useMemo(
-    () => [...value.map((item) => toUploadItem(item, changes?.added)), ...uploads],
-    [value, changes, uploads],
+  // Kept apart from the uploads, so a progress report leaves the held files' rows as they are.
+  const held = useMemo(
+    () => value.map((item) => toUploadItem(item, changes?.added)),
+    [value, changes],
   );
+  const files = useMemo(() => [...held, ...uploads], [held, uploads]);
   return { changes, files, listIdentity };
+}
+
+/** The held files by id, and the caller's renderers for their rows, kept while neither changes. */
+function useHeldFiles(
+  value: readonly FileFieldItem[],
+  { renderFileActions, renderFilePreview }: HeldFileRenderers,
+) {
+  return useMemo(() => {
+    const held = new Map(value.map((item) => [item.id, item]));
+    const withHeld = (render: (item: FileFieldItem) => ReactNode) => (file: FileUploadItem) => {
+      const item = held.get(file.id);
+      return item ? render(item) : null;
+    };
+    return {
+      held,
+      renderFileActions: withHeld((item) => renderFileFieldActions(item, renderFileActions)),
+      renderFilePreview: withHeld((item) => renderFilePreview?.(item)),
+    };
+  }, [value, renderFileActions, renderFilePreview]);
 }
 
 /**
@@ -181,7 +204,7 @@ export function FileField(all: FileFieldProps) {
   );
   const { value, committedValue } = state;
   const { changes, files, listIdentity } = useUploadList(state, uploads);
-  const held = new Map(value.map((item) => [item.id, item]));
+  const { held, ...renderers } = useHeldFiles(value, { renderFileActions, renderFilePreview });
   const apply = (next: FileFieldItem[]) => {
     state.setValue(next);
     state.commit();
@@ -191,10 +214,6 @@ export function FileField(all: FileFieldProps) {
   };
   const remove = (id: Key) =>
     held.has(id) ? apply(value.filter((item) => item.id !== id)) : onUploadRemove?.(id);
-  const withHeld = (render: (item: FileFieldItem) => ReactNode) => (file: FileUploadItem) => {
-    const item = held.get(file.id);
-    return item ? render(item) : null;
-  };
   return (
     <Field {...field} {...hooks.root({ className: field.className })} state={state}>
       {(control) => (
@@ -213,8 +232,7 @@ export function FileField(all: FileFieldProps) {
             reorder={allowsReordering ? { onMove: move } : undefined}
             {...toUploadControlProps(control)}
             commandRef={control.ref}
-            renderFileActions={withHeld((item) => renderFileFieldActions(item, renderFileActions))}
-            renderFilePreview={withHeld((item) => renderFilePreview?.(item))}
+            {...renderers}
             renderAfter={({ isFull, readIsFull }) => (
               <RemovedFiles
                 removed={changes?.removed ?? []}

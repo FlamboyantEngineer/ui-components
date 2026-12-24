@@ -8,7 +8,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Avatar, type AvatarIdentity, getDisplayName } from '../avatar/avatar.js';
 import { PreviewTrigger, type PreviewTriggerType } from '../hover-card/hover-card.js';
 import { RelativeTime, type RelativeTimeProps } from '../relative-time/relative-time.js';
-import { isTimeFirst, parseAttributionTemplate } from './attribution-template.js';
+import { findOpeningTime, parseAttributionTemplate } from './attribution-template.js';
 
 export interface AttributionProps
   extends
@@ -78,7 +78,7 @@ export function Attribution({
 }: AttributionProps) {
   const strings = useText(commonStrings, contentStrings);
   const segments = parseAttributionTemplate(template ?? (person ? strings.attribution : '{time}'));
-  const capitalize = isTimeFirst(segments);
+  const openingTime = findOpeningTime(segments);
   return (
     <span {...rest} {...hooks.root({ className })}>
       {segments.map((segment) => {
@@ -103,7 +103,7 @@ export function Attribution({
             getNow={getNow}
             timeZone={timeZone}
             showTooltip={showTooltip}
-            capitalize={capitalize}
+            capitalize={segment.offset === openingTime}
             placeholder={strings.unknownTime}
             className={hooks.slotClass('time')}
           />

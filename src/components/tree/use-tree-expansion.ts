@@ -2,10 +2,10 @@
 
 import { useCallback } from 'react';
 import type { Key } from '../../core/props.js';
-import { usePersistentState } from '../../core/provider.js';
 import { keyListCodec } from '../../utils/json-codec.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 
 type TreeExpansionOptions = Pick<
@@ -33,19 +33,19 @@ export function useTreeExpansion({
   onExpandedChange,
   persistKey,
 }: TreeExpansionOptions): TreeExpansion {
-  const isControlled = expandedKeys !== undefined;
-  const [storedKeys, setStoredKeys] = usePersistentState<Key[]>(
+  const [keys, setKeys] = usePersistedValue<Key[]>({
+    value: expandedKeys && Array.from(materializeIterator(expandedKeys)),
+    defaultValue: () => Array.from(materializeIterator(defaultExpandedKeys ?? [])),
     persistKey,
-    () => Array.from(materializeIterator(defaultExpandedKeys ?? [])),
-    { codec: keyListCodec },
-  );
-  const expanded = useKeySet(expandedKeys ?? storedKeys);
+    codec: keyListCodec,
+  });
+  const expanded = useKeySet(keys);
   const setExpandedKeys = useCallback(
-    (keys: Set<Key>) => {
-      if (!isControlled) setStoredKeys([...keys]);
-      onExpandedChange?.(keys);
+    (next: Set<Key>) => {
+      setKeys([...next]);
+      onExpandedChange?.(next);
     },
-    [isControlled, setStoredKeys, onExpandedChange],
+    [setKeys, onExpandedChange],
   );
   const expand = useCallback(
     (key: Key) => {

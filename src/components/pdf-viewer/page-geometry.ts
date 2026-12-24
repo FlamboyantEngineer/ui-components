@@ -1,4 +1,6 @@
-import type { PdfPage, PdfViewport } from './pdf-engine.js';
+import { isNode } from '../../utils/is-element.js';
+import type { PdfPage, PdfTextContent, PdfViewport } from './pdf-engine.js';
+import type { LoadedPdf } from './use-pdf-document.js';
 
 /** A position on a page as displayed, in points (1/72 inch) from the page's top-left corner. */
 export interface PdfPoint {
@@ -99,6 +101,37 @@ export function locateRange(
   if (!page) return null;
   const first = range.getClientRects()[0] ?? range.getBoundingClientRect();
   return { pageIndex, rect: toPageRect(first, measurePageFrame(page, scale)) };
+}
+
+/** The selected text and its range, when the selection holds text and lies inside `scroller`. */
+export function readSelectedRange(scroller: HTMLElement): { text: string; range: Range } | null {
+  const selection = scroller.ownerDocument.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+  const text = selection.toString();
+  const range = selection.getRangeAt(0);
+  if (!text.trim() || !scroller.contains(range.commonAncestorContainer)) return null;
+  return { text, range };
+}
+
+interface DrawnPages<V extends PdfViewport, C extends PdfTextContent> {
+  view: LoadedPdf<V, C> | null;
+  elements: ReadonlyMap<number, HTMLElement>;
+  /** CSS pixels per point. */
+  scale: number;
+}
+
+/** The page a pointer event is on and its spot there; `null` off every page. */
+export function locateEvent<V extends PdfViewport, C extends PdfTextContent>(
+  event: Pick<MouseEvent, 'target' | 'clientX' | 'clientY'>,
+  { view, elements, scale }: DrawnPages<V, C>,
+): { page: HTMLElement; point: PdfPagePoint<V> } | null {
+  const pageIndex = findPageIndex(isNode(event.target) ? event.target : null, elements);
+  const page = elements.get(pageIndex);
+  const viewport = view?.getViewport(pageIndex, scale);
+  if (!page || !viewport) return null;
+  const client = { left: event.clientX, top: event.clientY };
+  const point = toPagePoint(client, measurePageFrame(page, scale));
+  return { page, point: { pageIndex, point, viewport } };
 }
 
 /** The last of `boxes` that contains `point`, edges included: later boxes are drawn over earlier ones. */

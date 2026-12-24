@@ -1,6 +1,7 @@
 // What a linked chart reads from a channel once, however often its other channels, its view or its
 // axes change (specs/CHART.md).
 
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import {
   findChannelExtent,
@@ -25,22 +26,25 @@ export interface OrderedChannel {
   band: LinkedChartSample[];
   /** The channel's home y domain: its readable `yRange`, else its data extent. */
   domain: ScaleInterval;
-  /** How many samples each list had when it was read, so a list a host appends to is read again. */
-  counts: string;
+  /** Each list's length and end samples when it was read: one that grew or rolled is read again. */
+  extents: ListExtent[];
   captures: Map<ChartAxisScale, ChannelCapture>;
 }
 
 const channels = new WeakMap<LinkedChartChannel, OrderedChannel>();
 
-function countSamples({ samples, reference, band }: LinkedChartChannel): string {
-  return [samples, reference, band].map((list) => list?.length ?? '').join();
+/** A list's length, then its first and last sample. */
+type ListExtent = readonly [length: number | undefined, first?: object, last?: object];
+
+function readExtents({ samples, reference, band }: LinkedChartChannel): ListExtent[] {
+  return [samples, reference, band].map((list) => [list?.length, list?.[0], list?.at(-1)]);
 }
 
 /** A channel's samples in x order and its home domain, read once per channel object. */
 export function orderChannel(channel: LinkedChartChannel): OrderedChannel {
-  const counts = countSamples(channel);
+  const extents = readExtents(channel);
   const known = channels.get(channel);
-  if (known?.counts === counts) return known;
+  if (known?.extents.every((extent, list) => isShallowEqual(extent, extents[list]))) return known;
   const kind = channel.yScale ?? 'linear';
   const samples = orderSamples(channel.samples);
   const ordered = {
@@ -53,7 +57,7 @@ export function orderChannel(channel: LinkedChartChannel): OrderedChannel {
       channel.yRange && isAxisRange(channel.yRange, kind)
         ? channel.yRange
         : findChannelExtent(channel),
-    counts,
+    extents,
     captures: new Map<ChartAxisScale, ChannelCapture>(),
   };
   channels.set(channel, ordered);

@@ -2,6 +2,7 @@
 // the chosen keys by a drop or by one step.
 
 import type { Key } from '../../core/props.js';
+import { placeBeside } from '../../utils/list-moves.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
 /** A drop that places `keys` before or after `targetKey`. */
@@ -22,14 +23,7 @@ export function addChosenKeys(
 
 /** `chosen` with the dropped keys moved, together and in their order, beside the target. */
 export function dropChosenKeys(chosen: readonly Key[], drop: TransferDrop): Key[] {
-  const moved = new Set(drop.keys);
-  if (moved.has(drop.targetKey)) return [...chosen];
-  const kept = chosen.filter((key) => !moved.has(key));
-  const target = kept.indexOf(drop.targetKey);
-  if (target < 0) return [...chosen];
-  const at = drop.position === 'before' ? target : target + 1;
-  const block = chosen.filter((key) => moved.has(key));
-  return [...kept.slice(0, at), ...block, ...kept.slice(at)];
+  return [...placeBeside(chosen, drop, (key) => key)];
 }
 
 /**

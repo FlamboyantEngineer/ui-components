@@ -6,6 +6,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, type Selection, useLocale } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { readSingleKey } from '../../utils/read-single-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -55,8 +56,7 @@ interface ResultPageAnchor {
 const defaultPageSize = 200;
 
 function readSelectedKey(keys: Selection): Key | null {
-  if (keys === 'all') return null;
-  const [key] = keys;
+  const key = readSingleKey(keys);
   return key === undefined ? null : fromCollectionKey(key);
 }
 

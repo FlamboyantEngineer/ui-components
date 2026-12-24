@@ -248,6 +248,36 @@ test.describe('Tree Compare lab', () => {
     await expect(last).toBeInViewport();
   });
 
+  test('UIC-TREE-COMPARE-2.4 scrolls a comparison drawn in full in the height its container bounds', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree-compare');
+    const cell = page.locator(cellSelector('trees=different filter=all rows'));
+    const compare = cell.locator('.ui-tree-compare');
+    const tree = cell.getByRole('treegrid');
+    await expect(tree).not.toHaveAttribute('data-virtualized');
+    const grown = await tree.evaluate((element) => element.clientHeight);
+    // The panel a host puts the comparison in: a fixed height that clips what does not fit.
+    await compare.evaluate((element) => {
+      const panel = document.createElement('div');
+      panel.style.cssText = 'height: 200px; overflow: hidden';
+      element.replaceWith(panel);
+      panel.append(element);
+    });
+    const spill = () =>
+      compare.evaluate((element) => {
+        const { bottom } = element.getBoundingClientRect();
+        return bottom - (element.parentElement?.getBoundingClientRect().bottom ?? 0);
+      });
+    expect(await spill()).toBeLessThanOrEqual(0);
+    expect(await tree.evaluate((element) => element.clientHeight)).toBeLessThan(grown);
+    await tree.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(tree.getByRole('row').last()).toBeInViewport({ ratio: 0.9 });
+  });
+
   test('UIC-TREE-COMPARE-4.2 follows a moved row to its other position', async ({ page, lab }) => {
     await lab.open('tree-compare');
     const parts = page.locator('[data-lab-demo="parts"]');

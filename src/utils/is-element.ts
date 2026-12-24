@@ -53,3 +53,10 @@ export function nodeOf(target: EventTarget | null): Node | null {
   // oxlint-disable-next-line quality/no-known-value-widening -- isNode is the boundary check and takes any value.
   return isNode(target) ? target : null;
 }
+
+/** Whether an event React hands an element came from inside it, not from a portal it renders. */
+export function isFromWithin<E extends { currentTarget: Element; target: EventTarget }>(
+  event: E,
+): event is E & { target: Element } {
+  return isElement(event.target) && event.currentTarget.contains(event.target);
+}

@@ -15,7 +15,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement, isNode } from '../../utils/is-element.js';
+import { isElement, isFromWithin } from '../../utils/is-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -230,7 +230,7 @@ function useFocusLeavesDisabledButtons(root: RefObject<HTMLDivElement | null>) {
  */
 function closeOnEscape(event: KeyboardEvent<HTMLDivElement>, onClose: (() => void) | undefined) {
   if (event.key !== 'Escape' || !onClose || isComposingKey(event.nativeEvent)) return;
-  if (!isNode(event.target) || !event.currentTarget.contains(event.target)) return;
+  if (!isFromWithin(event)) return;
   event.preventDefault();
   event.stopPropagation();
   onClose();

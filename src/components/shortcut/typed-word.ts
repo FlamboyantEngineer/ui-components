@@ -60,6 +60,8 @@ export function createTypedWord(owner: Document): TypedWord {
       const isInWord =
         previous?.collection === collection &&
         (previous.isInWord || previous.event.defaultPrevented);
+      // A space continues a word but starts none: it selects the focused item.
+      if (event.key === ' ' && !isInWord) return;
       last = { event, collection, isInWord };
       timer = owner.defaultView?.setTimeout(end, wordTimeout);
     },

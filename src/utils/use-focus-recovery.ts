@@ -19,6 +19,14 @@ export function isHiddenOrGone(element: Element): boolean {
   return !element.isConnected || element.closest(hiddenSubtree) !== null;
 }
 
+/**
+ * Whether `element` left the page. For a component whose own edits focus an item while a closing
+ * menu or dialog still hides the page behind it: that item keeps the focus it was given.
+ */
+export function isGone(element: Element): boolean {
+  return !element.isConnected;
+}
+
 /** The nearest hidden subtree around `element`. */
 export function closestHiddenSubtree(element: Element): Element | null {
   return element.closest(hiddenSubtree);

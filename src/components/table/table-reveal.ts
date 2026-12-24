@@ -45,8 +45,7 @@ function locateTableRow<T extends TableRow>(
   if (hasNode(grid.view.presentedNodes, key)) {
     return hasNode(grid.view.nodes, key) ? 'collapsed' : 'paged';
   }
-  const children = (row: T) => getChildRows?.(row) ?? undefined;
-  for (const row of walkTree(rows, children)) if (row.id === key) return 'filtered';
+  for (const row of walkTree(rows, getChildRows)) if (row.id === key) return 'filtered';
   return 'missing';
 }
 

@@ -3,10 +3,10 @@
 import { useMemo } from 'react';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { toSectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
-import { useIsClient } from '../../utils/use-is-client.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { useServerLimit } from '../../utils/use-server-limit.js';
 import { useTreeItemRenderer } from './tree-item.js';
 import type {
   TreeItemData,
@@ -155,9 +155,6 @@ function splitTreeProps<T extends TreeItemData>(props: TreeProps<T>) {
   return { row, expansion, state, features, rename: { onRename, canRename }, root, aria };
 }
 
-/** The rows a tree that virtualizes draws on the server by default. */
-const SERVER_ROW_COUNT = 20;
-
 /**
  * The props with `virtualized` resolved, and the owner's loads: both read one index of the items.
  * A tree that virtualizes by itself measures its rows, so they keep the heights the stylesheet gives.
@@ -167,11 +164,9 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
   const { loads, itemCount, branchState, branches } = useOwnerLoads(props);
   // The server knows no viewport, so a virtualizer would draw no row there: a tree that virtualizes
   // draws its first rows in flow on the server and while hydrating (UIC-TREE-4.5).
-  const isClient = useIsClient();
   const { isVirtualized: virtualizes, onFocusCapture } = useTreeVirtualized(props, itemCount);
-  const virtualized = virtualizes && isClient;
-  const serverRowCount =
-    virtualizes && !isClient ? (props.serverRowCount ?? SERVER_ROW_COUNT) : undefined;
+  const serverRowCount = useServerLimit(virtualizes, props.serverRowCount);
+  const virtualized = virtualizes && serverRowCount === undefined;
   const measuredRows = virtualized && measuresTreeRows(props);
   const { serverRowCount: _given, ...rest } = props;
   return {
@@ -206,8 +201,7 @@ function groupSections<T extends TreeItemData>(
       loose.push(item);
       continue;
     }
-    // Item keys are URI-encoded, which never holds a colon.
-    const id = `section:${toCollectionKey(section.id)}`;
+    const id = toSectionKey(section.id);
     const group = sections.get(id) ?? { section, items: [] };
     group.items.push(item);
     sections.set(id, group);

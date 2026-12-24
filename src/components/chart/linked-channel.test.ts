@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createLinearScale } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import type { LinkedChartChannel } from './linked-channel.js';
+import { drawBand, type LinkedChartChannel } from './linked-channel.js';
 import {
   drawChannel,
   getCaptureDomain,
@@ -237,4 +238,16 @@ it('UIC-CHART-15.1 cuts a trace that runs far past a deeply zoomed plot', () => 
   const [bottom, top] = lane.y.range;
   const middle = fromY + ((100 - fromX) / (toX - fromX)) * (toY - fromY);
   expect(middle).toBeCloseTo((bottom + top) / 2, 0);
+});
+
+it('UIC-CHART-15.1 draws no band for samples without bounds, and places none of them', () => {
+  const y = createLinearScale({ domain: [0, 10], range: [100, 0] });
+  const scale = createLinearScale({ domain: [0, 3], range: [0, 300] });
+  const map = vi.fn(scale.map);
+  const x = { ...scale, map };
+  const bare = [0, 1, 2, 3].map((at) => ({ x: at, y: at }));
+  expect(drawBand(bare, x, y)).toBe('');
+  expect(map).not.toHaveBeenCalled();
+  const bounded = [1, 2].map((at) => ({ x: at, y: 5, lower: 4, upper: 6 }));
+  expect(drawBand([...bare, ...bounded], x, y)).toBe('M100,40 L200,40 L200,60 L100,60 Z');
 });

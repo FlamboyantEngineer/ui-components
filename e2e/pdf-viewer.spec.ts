@@ -66,6 +66,10 @@ async function selectRun(page: Page, run: Locator) {
   return bounds;
 }
 
+/** How much of a scroller's content is out of view. */
+const hiddenHeight = (locator: Locator) =>
+  locator.evaluate((element) => element.scrollHeight - element.clientHeight);
+
 test.describe('PDF Viewer lab', () => {
   test('UIC-PDF-VIEWER-1.1 UIC-PDF-VIEWER-2.1 UIC-PDF-VIEWER-2.2 draws the sample from its URL and its bytes', async ({
     page,
@@ -465,8 +469,8 @@ test.describe('PDF Viewer lab', () => {
     const toggle = (name: string) =>
       accents.getByRole('button', { name, exact: true }).press('Enter');
     await expect(field).toHaveValue('café');
-    await expect(matches).toHaveText('1 of 3');
-    await expect(marks).toHaveCount(3);
+    await expect(matches).toHaveText('1 of 4');
+    await expect(marks).toHaveCount(4);
     await toggle('Any accent');
     await expect(matches).toHaveText('1 of 7');
     await toggle('Whole words');
@@ -478,7 +482,7 @@ test.describe('PDF Viewer lab', () => {
     await toggle('Whole words');
     await field.fill('Café');
     await toggle('Same case');
-    await expect(matches).toHaveText('1 of 2');
+    await expect(matches).toHaveText('1 of 3');
     await toggle('Any accent');
     await expect(matches).toHaveText('1 of 3');
     await expect(marks).toHaveCount(3);
@@ -751,6 +755,22 @@ test.describe('PDF Viewer lab', () => {
       (await separator.getAttribute('aria-valuemax')) ?? '',
     );
     await lab.expectAccessible('[data-lab-case="bytes"]');
+  });
+
+  test('UIC-PDF-VIEWER-10.3 UIC-TREE-4.5 scrolls a long outline with one scroll bar', async ({
+    page,
+    lab,
+  }) => {
+    const reader = await openCase(page, lab, 'bytes');
+    const tree = reader.getByRole('treegrid', { name: 'Outline' });
+    await expect(tree.getByRole('row')).toHaveCount(5);
+    await reader.locator('.ui-pdf-viewer').evaluate((element: HTMLElement) => {
+      element.style.height = '180px';
+    });
+    await expect.poll(() => hiddenHeight(tree)).toBeGreaterThan(0);
+    expect(
+      await hiddenHeight(reader.locator('.ui-pdf-viewer__sidebar').getByRole('tabpanel')),
+    ).toBe(0);
   });
 
   test('UIC-PDF-VIEWER-4.4 UIC-PDF-VIEWER-4.5 UIC-PDF-VIEWER-10.1 UIC-PDF-VIEWER-10.2 UIC-PDF-VIEWER-10.3 opens on the outline and goes to destinations', async ({

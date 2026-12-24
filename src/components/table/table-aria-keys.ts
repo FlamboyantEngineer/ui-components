@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import {
-  fromCollectionSelection,
-  toCollectionSelection,
+  toCollectionExpansionProps,
+  toCollectionSelectionProps,
 } from '../../utils/collection-selection.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
-import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TableRow } from './table-rows.js';
 import type { TableChildRows } from './table-tree.js';
@@ -30,12 +28,7 @@ export function useTableKeyIndex<T extends TableRow>(
   return useMemo(
     () =>
       isEnabled
-        ? createKeyIndex(
-            Array.from(
-              walkTree(rows, (row) => getChildRows?.(row) ?? undefined),
-              (row) => row.id,
-            ),
-          )
+        ? createKeyIndex(Array.from(walkTree(rows, getChildRows), (row) => row.id))
         : new Map(),
     [rows, getChildRows, isEnabled],
   );
@@ -78,17 +71,15 @@ function narrowAllSelection<T extends TableRow>(
 /** Keeps public row keys typed while the collection receives whitespace-safe identities. */
 export function createTableAriaKeys<T extends TableRow>(options: TableAriaKeysOptions<T>) {
   const { selection, expansion, disabledKeys } = options;
-  const selected = selection.selection;
   return {
-    selectedKeys: toCollectionSelection(selected),
-    onSelectionChange: (keys: Selection) =>
-      selection.setSelection(
-        narrowAllSelection(fromCollectionSelection(keys), { ...options, previous: selected }),
-      ),
-    disabledKeys:
-      disabledKeys === undefined ? undefined : Array.from(disabledKeys, toCollectionKey),
-    expandedKeys: new Set([...expansion.expandedKeys].map(toCollectionKey)),
-    onExpandedChange: (keys: Set<Key>) =>
-      expansion.onExpandedChange(new Set([...keys].map(fromCollectionKey))),
+    ...toCollectionSelectionProps({
+      selectedKeys: selection.selection,
+      disabledKeys,
+      onSelectionChange: (keys) =>
+        selection.setSelection(
+          narrowAllSelection(keys, { ...options, previous: selection.selection }),
+        ),
+    }),
+    ...toCollectionExpansionProps(expansion),
   };
 }

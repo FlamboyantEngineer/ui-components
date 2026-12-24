@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, timelineStrings } from '../../core/strings/index.js';
+import { countDays } from '../../utils/planning-dates.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { readTimelineItem, type TimelineItem } from './timeline-geometry.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
@@ -33,8 +34,6 @@ export interface TimelineRowColumn {
 
 /** A built-in row property by name, or a host one. */
 export type TimelineRowColumnEntry = TimelineRowColumnKind | TimelineRowColumn;
-
-const dayLength = 86_400_000;
 
 /** A column's identity for the stylesheet: the built-in's name or the host id as text. */
 function readColumnId(column: TimelineRowColumnEntry): string {
@@ -68,9 +67,7 @@ function useBuiltInValue(predecessors: ReadonlyMap<Key, ItemPredecessors>) {
     const read = readTimelineItem(only);
     if (!read) return null;
     if (read.kind === 'milestone') return strings.timelineDuration(0);
-    return strings.timelineDuration(
-      (Date.parse(read.end) - Date.parse(read.start)) / dayLength + 1,
-    );
+    return strings.timelineDuration(countDays(read.start, read.end) + 1);
   };
 }
 

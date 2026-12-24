@@ -2,18 +2,12 @@
 
 import { type ReactNode, type Ref, useId, useMemo } from 'react';
 import {
-  BookOpenGlyph,
   ClockGlyph,
-  EditGlyph,
   ErrorGlyph,
-  GlobeGlyph,
   type GlyphComponent,
   HandRaisedGlyph,
   NoSymbolGlyph,
-  SearchGlyph,
   SuccessGlyph,
-  TerminalGlyph,
-  WrenchGlyph,
   XCircleGlyph,
 } from '../../core/glyphs.js';
 import { Glyph, useText } from '../../core/provider.js';
@@ -85,16 +79,6 @@ const statusGlyphs: Readonly<Record<Exclude<ChatToolCallStatus, 'running'>, Glyp
   cancelled: XCircleGlyph,
 };
 
-/** The glyph of each kind of call, shown once the call succeeded and by groups of steps. */
-export const toolCallKindGlyphs: Readonly<Record<ChatToolCallKind, GlyphComponent>> = {
-  read: BookOpenGlyph,
-  edit: EditGlyph,
-  command: TerminalGlyph,
-  search: SearchGlyph,
-  fetch: GlobeGlyph,
-  other: WrenchGlyph,
-};
-
 /** The trace line's progress for each status; a call that ended without failing is done. */
 const traceStatuses: Readonly<Record<ChatToolCallStatus, TraceLineStatus | undefined>> = {
   pending: 'pending',
@@ -124,7 +108,6 @@ function ToolCallRunningGlyph({ identity }: Pick<ToolCallTitleProps, 'identity'>
   return (
     <RunningKindGlyph
       kind={identity.kind}
-      kindGlyph={toolCallKindGlyphs[identity.kind]}
       animates={identity.animatesGlyph !== false && !identity.glyph}
       className={hooks.slotClass('status-glyph')}
     />
@@ -142,9 +125,7 @@ function ToolCallIdentityGlyph({ identity }: { identity: ToolCallIdentity }) {
   if (glyph) return <Glyph icon={glyph} className={className} />;
   const letter = kind === 'other' ? getLeadingLetter(source ?? name) : undefined;
   if (letter === undefined) {
-    return (
-      <StillKindGlyph kind={kind} kindGlyph={toolCallKindGlyphs[kind]} className={className} />
-    );
+    return <StillKindGlyph kind={kind} className={className} />;
   }
   return <ToolCallLetterGlyph letter={letter} className={className} />;
 }

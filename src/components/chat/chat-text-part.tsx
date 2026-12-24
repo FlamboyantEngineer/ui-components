@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import { MathText } from '../../utils/math-text.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isSameArray, useStableArray } from '../../utils/use-stable-array.js';
@@ -14,7 +15,6 @@ import {
   type MessageReferenceResolver,
 } from '../message-composer/message-composer.js';
 import { TextMatch } from '../text-match/text-match.js';
-import { ChatMath } from './chat-math.js';
 import type {
   ChatCodePart,
   ChatPart,
@@ -136,7 +136,7 @@ function createTokenOverride({
   const pill = (token: ChatTextToken, key: number, isInteractivePlace: boolean) => {
     const atom = readMathToken(token);
     return atom ? (
-      <ChatMath key={key} atom={atom} renderer={renderMath} />
+      <MathText key={key} atom={atom} renderer={renderMath} hooks={hooks} />
     ) : (
       <TokenPill
         key={key}

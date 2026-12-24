@@ -111,13 +111,14 @@ function describedFor(key: string): Map<string, ZoneTexts | null> {
 }
 
 /**
- * The minutes of a `GMT±hh:mm` offset text, `GMT` alone being zero; `null` when the text writes
+ * The minutes of a `GMT±hh:mm` offset text, or of a `GMT±hh:mm:ss` one as zones had before 1972,
+ * `GMT` alone being zero; `null` when the text writes
  * its digits in another numbering system, which this does not read.
  */
 export function readOffset(text: string): number | null {
-  const match = /([+\-−])(\d{1,2})(?::?(\d{2}))?/u.exec(text);
+  const match = /([+\-−])(\d{1,2})(?::?(\d{2}))?(?::?(\d{2}))?/u.exec(text);
   if (!match) return /(?![0-9])\p{Nd}/u.test(text) ? null : 0;
-  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0) + Number(match[4] ?? 0) / 60;
   return match[1] === '+' ? minutes : -minutes;
 }
 

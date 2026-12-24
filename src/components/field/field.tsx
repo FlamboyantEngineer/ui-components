@@ -249,7 +249,11 @@ export function Field<T>({
     hasHelp: !showHelpButton && !isEmptyNode(help),
   });
   const labelElement = hasLabel ? (
-    <FieldLabel ids={ids} label={label} layout={labelLayout} isRequired={state.isRequired} />
+    <FieldLabel
+      {...{ ids, label, focusControl: behaviour.focusControl }}
+      layout={labelLayout}
+      isRequired={state.isRequired}
+    />
   ) : null;
   const layout = { labelLayout, size, density, changeLayout, messageDisplay };
   const data = toFieldData({ ...layout, showRestoreButton }, state, behaviour.isFocused);
@@ -276,7 +280,7 @@ export function Field<T>({
   return renderTarget({ state, label, onHelp, focusControl, children: root });
 }
 
-export { toAriaControlProps } from './aria-control-props.js';
+export { toAriaControlProps, toEditorControlProps } from './aria-control-props.js';
 export { commitOnLeave } from './field-commit.js';
 export type {
   FieldControl,
@@ -302,6 +306,7 @@ export { FieldMessage, toInnerControlSize } from './field-parts.js';
 export { PickerOptionRow, usePickerEmptyContent, usePickerPopoverStyle } from './field-picker.js';
 export type { PickerItem, PickerOption, PickerSection } from './field-picker-items.js';
 export { flattenPickerItems, isPickerSection, pickerListLayout } from './field-picker-items.js';
+export { PickerItems, PickerListBox } from './field-picker-list.js';
 export { usePickerVirtualized } from './field-picker-virtualized.js';
 export type { FieldPreviousValueProps } from './field-previous-value.js';
 export { FieldPreviousValue } from './field-previous-value.js';

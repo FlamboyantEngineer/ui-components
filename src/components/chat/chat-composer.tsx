@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
+import { type KeyboardEvent, memo, type ReactNode, useId, useMemo } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -22,17 +22,13 @@ import {
   useChatComposerHandle,
 } from './chat-composer-handle.js';
 import { type ChatComposerHint, useChatComposerHint } from './chat-composer-hint.js';
+import { useLiveTargets } from './chat-composer-targets.js';
 import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
 import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
-import {
-  type ChatParticipantIndex,
-  findLastOwnText,
-  isOwnText,
-  toComposerTokens,
-  toMessageText,
-} from './chat-model.js';
+import type { ChatParticipantIndex } from './chat-model.js';
 import { ChatModelPicker, type ChatModelPickerProps } from './chat-model-picker.js';
+import type { ChatTextFormat } from './chat-part.js';
 import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
@@ -142,69 +138,17 @@ export interface ChatComposerOptions
 export interface ChatComposerProps {
   options: ChatComposerOptions;
   state: ChatState;
-  messages: readonly ChatMessageData[];
-  byId: Pick<ReadonlyMap<string, ChatMessageData>, 'get'>;
+  /** The reader's message being edited, while the conversation holds it. */
+  edited: ChatMessageData | undefined;
+  /** The message being replied to, while the conversation holds it. */
+  replied: ChatMessageData | undefined;
+  /** The reader's last message, for Up to edit, between people with `onEdit`. */
+  lastOwnTextId: string | undefined;
   participants: ChatParticipantIndex;
   currentUserId: string;
   isAssistantChat: boolean;
-}
-
-function findEditTarget({
-  state,
-  options,
-  byId,
-  currentUserId,
-  isAssistantChat,
-}: ChatComposerProps) {
-  const { editing } = state;
-  if (!options.onSend || !editing) return undefined;
-  if (editing.kind === 'queued') return options.queue?.find((entry) => entry.id === editing.id);
-  const message = byId.get(editing.id);
-  return !isAssistantChat && message && isOwnText(message, currentUserId) ? message : undefined;
-}
-
-/** A session starts from the target once. Polling may invalidate it, but cannot overwrite edits. */
-function useEditValue(props: ChatComposerProps) {
-  const target = findEditTarget(props);
-  const { session } = props.state;
-  const [held, setHeld] = useState<{
-    session: number;
-    value: NonNullable<RichMessageComposerProps['editValue']>;
-  } | null>(null);
-  if (!target) {
-    if (held) setHeld(null);
-    return undefined;
-  }
-  if (held?.session === session) return held.value;
-  const value =
-    'parts' in target
-      ? toMessageText(target)
-      : { text: target.text, tokens: toComposerTokens(target.tokens ?? []) };
-  setHeld({ session, value });
-  return value;
-}
-
-/** Drop stale targets before dispatch and forget them even if they return on the next poll. */
-function useLiveTargets(props: ChatComposerProps) {
-  const editValue = useEditValue(props);
-  const { state, byId, options } = props;
-  const isEditGone = state.editing !== null && editValue === undefined;
-  const reply = state.replyingId === null ? undefined : byId.get(state.replyingId);
-  const isReplyGone = state.replyingId !== null && (!options.onSend || !reply || reply.isDeleted);
-  const { cancelEdit, cancelReply } = state;
-  useEffect(() => {
-    if (isEditGone) cancelEdit();
-  }, [isEditGone, cancelEdit]);
-  useEffect(() => {
-    if (isReplyGone) cancelReply();
-  }, [isReplyGone, cancelReply]);
-  if (!isEditGone && !isReplyGone) return { editValue, props, reply };
-  const live = {
-    ...state,
-    editing: isEditGone ? null : state.editing,
-    replyingId: isReplyGone ? null : state.replyingId,
-  };
-  return { editValue, props: { ...props, state: live }, reply: undefined };
+  /** How the conversation's text parts are written, for the words of the quoted message. */
+  textFormat: ChatTextFormat | undefined;
 }
 
 /** The people `@` mentions: every participant but the reader. */
@@ -233,16 +177,14 @@ function useMentions({ participants, currentUserId }: ChatComposerProps) {
  * last message, between people with `onEdit`.
  */
 function toEditLast(
-  { options, state, messages, currentUserId, isAssistantChat }: ChatComposerProps,
+  { options, state, lastOwnTextId: id }: ChatComposerProps,
   actions: ReturnType<typeof useChatQueueActions>,
 ) {
   const queued = options.onQueueChange
     ? actions.available.findLast((entry) => !actions.busy.has(entry.id))
     : undefined;
   if (queued) return () => state.startEdit({ kind: 'queued', id: queued.id });
-  if (isAssistantChat || !options.onEdit) return undefined;
-  const last = findLastOwnText(messages, currentUserId);
-  return last ? () => state.startEdit({ kind: 'message', id: last.id }) : undefined;
+  return id === undefined ? undefined : () => state.startEdit({ kind: 'message', id });
 }
 
 /** The end controls: the model picker, when given, then the host's own. */
@@ -299,8 +241,11 @@ function useComposerActions(props: ChatComposerProps) {
   return { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft };
 }
 
-/** The queue, acceptance progress and rich editor for this conversation. */
-export function ChatComposer(given: ChatComposerProps) {
+/**
+ * The queue, acceptance progress and rich editor for this conversation. A streamed token changes
+ * none of its props, so it does not draw again.
+ */
+export const ChatComposer = memo(function ChatComposer(given: ChatComposerProps) {
   const { editValue, props, reply } = useLiveTargets(given);
   const { options, state, isAssistantChat } = props;
   const { setComposer, cancelEdit } = state;
@@ -375,4 +320,4 @@ export function ChatComposer(given: ChatComposerProps) {
       )}
     </div>
   );
-}
+});

@@ -3,7 +3,7 @@
 import type { Key } from '../../core/props.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
-import { withAxisFormat } from './chart-format.js';
+import { isFiniteNumber, withAxisFormat } from './chart-format.js';
 import { toValueIdentity } from './chart-identity.js';
 import {
   type ChartBox,
@@ -71,11 +71,7 @@ export interface ScatterGeometry {
   plot: ChartBox;
 }
 
-const xTickSpacing = 80;
-const yTickSpacing = 40;
-
-const isFiniteNumber = (value: number | null): value is number =>
-  value !== null && Number.isFinite(value);
+const tickSpacing = { x: 80, y: 40 };
 
 /** Whether an observation draws: both its values are finite numbers. */
 export function isDrawnPoint(point: ScatterChartPoint): point is ScatterChartPoint & {
@@ -99,45 +95,32 @@ function drawnPoints(input: Pick<ScatterGeometryInput, 'series'>) {
   return input.series.flatMap((entry) => entry.points.filter(isDrawnPoint));
 }
 
-/** The y axis, also used to measure tick labels before laying out the points. */
-export function createScatterYScale(input: ScatterGeometryInput, plot: ChartBox): LinearScale {
+/** One axis; the y axis is also made to measure its tick labels before laying out the points. */
+export function createScatterScale(
+  input: ScatterGeometryInput,
+  plot: ChartBox,
+  axis: 'x' | 'y',
+): LinearScale {
+  const isX = axis === 'x';
+  const [low, high] = isX ? [input.minX, input.maxX] : [input.minY, input.maxY];
+  const range = isX ? ([plot.left, plot.right] as const) : ([plot.bottom, plot.top] as const);
   const write = input.formatAxisValue;
   const scale = createBoundedScale(
     {
       domain: findDomain(
-        drawnPoints(input).map((point) => point.y),
-        input.minY,
-        input.maxY,
+        drawnPoints(input).map((point) => point[axis]),
+        low,
+        high,
       ),
-      range: [plot.bottom, plot.top],
+      range,
       clamp: true,
-      tickCount: countTicks(plot.bottom - plot.top, yTickSpacing),
+      tickCount: countTicks(Math.abs(range[1] - range[0]), tickSpacing[axis]),
       locale: input.locale,
       formatOptions: input.formatOptions,
     },
-    { low: input.minY, high: input.maxY },
+    { low, high },
   );
-  return withAxisFormat(scale, write && ((value) => write(value, 'y')));
-}
-
-function createScatterXScale(input: ScatterGeometryInput, plot: ChartBox): LinearScale {
-  const write = input.formatAxisValue;
-  const scale = createBoundedScale(
-    {
-      domain: findDomain(
-        drawnPoints(input).map((point) => point.x),
-        input.minX,
-        input.maxX,
-      ),
-      range: [plot.left, plot.right],
-      clamp: true,
-      tickCount: countTicks(plot.right - plot.left, xTickSpacing),
-      locale: input.locale,
-      formatOptions: input.formatOptions,
-    },
-    { low: input.minX, high: input.maxX },
-  );
-  return withAxisFormat(scale, write && ((value) => write(value, 'x')));
+  return withAxisFormat(scale, write && ((value) => write(value, axis)));
 }
 
 /**
@@ -152,8 +135,8 @@ export function resolveScatterGeometry(
   yScale?: LinearScale,
 ): ScatterGeometry {
   const plot = resolvePlotBox(input.width, input.height, input.margin);
-  const xScale = createScatterXScale(input, plot);
-  const ys = yScale ?? createScatterYScale(input, plot);
+  const xScale = createScatterScale(input, plot, 'x');
+  const ys = yScale ?? createScatterScale(input, plot, 'y');
   const marks = input.series.flatMap((entry) => {
     const seen = new Set<string>();
     const drawn = entry.points

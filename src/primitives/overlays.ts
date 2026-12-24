@@ -16,6 +16,9 @@ import {
   useUNSAFE_PortalContext,
 } from 'react-aria';
 import {
+  Modal as AriaModal,
+  ModalOverlay as AriaModalOverlay,
+  type ModalOverlayProps,
   OverlayArrow as AriaOverlayArrow,
   type OverlayArrowProps,
   Popover as AriaPopover,
@@ -29,6 +32,7 @@ import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { useOpenerGuard, useOpenerRecovery } from '../utils/opener-recovery.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
+import { settleCancelledAnimations } from '../utils/settle-animations.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 import { keepZoomedPlacement } from '../utils/zoomed-placement.js';
 
@@ -50,8 +54,6 @@ export {
   Dialog,
   DialogContext,
   DialogTrigger,
-  Modal,
-  ModalOverlay,
   OverlayTriggerStateContext,
   PopoverContext,
   Sheet,
@@ -95,8 +97,9 @@ function useOutsideDismissal(props: PopoverProps): (element: Element) => boolean
 }
 
 /**
- * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4 and 3.5): it stays inside a custom
- * boundary on a scrolled page, keeps its place under CSS `zoom`, and takes no press once closed.
+ * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4, 3.5 and 3.10): it stays inside a custom
+ * boundary on a scrolled page, keeps its place under CSS `zoom`, takes no press once closed, and
+ * leaves the page when its exit is cancelled.
  */
 export function Popover({
   ref,
@@ -110,7 +113,7 @@ export function Popover({
   );
   return createElement(AriaPopover, {
     ...props,
-    ref: useMergedRefs(keepZoomedPlacement, ref),
+    ref: useMergedRefs(keepZoomedPlacement, settleCancelledAnimations, ref),
     boundaryElement: boundary,
     shouldCloseOnInteractOutside: useOutsideDismissal(props),
     // While it fades out, a closed panel takes no presses or focus (browsers also leave inert
@@ -127,12 +130,40 @@ export function Popover({
   });
 }
 
-/** React Aria's `Tooltip`, which keeps its place under CSS `zoom` (UIC-PRIMITIVES-3.5). */
+/** React Aria's `ModalOverlay`, which leaves the page when its exit is cancelled (UIC-PRIMITIVES-3.10). */
+export function ModalOverlay({
+  ref,
+  ...props
+}: ModalOverlayProps & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaModalOverlay, {
+    ...props,
+    ref: useMergedRefs(settleCancelledAnimations, ref),
+  });
+}
+
+/** React Aria's `Modal`, whose cancelled exit ends as its overlay's does (UIC-PRIMITIVES-3.10). */
+export function Modal({
+  ref,
+  ...props
+}: ModalOverlayProps & RefAttributes<HTMLDivElement>): ReactElement {
+  return createElement(AriaModal, {
+    ...props,
+    ref: useMergedRefs(settleCancelledAnimations, ref),
+  });
+}
+
+/**
+ * React Aria's `Tooltip`, which keeps its place under CSS `zoom` and leaves the page when its exit
+ * is cancelled (UIC-PRIMITIVES-3.5 and 3.10).
+ */
 export function Tooltip({
   ref,
   ...props
 }: TooltipProps & RefAttributes<HTMLDivElement>): ReactElement {
-  return createElement(AriaTooltip, { ...props, ref: useMergedRefs(keepZoomedPlacement, ref) });
+  return createElement(AriaTooltip, {
+    ...props,
+    ref: useMergedRefs(keepZoomedPlacement, settleCancelledAnimations, ref),
+  });
 }
 
 /** React Aria's `OverlayArrow`, which keeps its place under CSS `zoom` (UIC-PRIMITIVES-3.5). */

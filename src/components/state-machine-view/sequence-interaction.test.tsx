@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import {
   type StateMachineContextMenuEvent,
@@ -30,6 +30,10 @@ function Sequence(props: Partial<StateMachineSequenceProps>) {
     />
   );
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('StateMachineSequence sequence activation and selection', () => {
   it('UIC-STATE-MACHINE-VIEW-5.1 activates on every press and Enter or Space, apart from selection', async () => {
@@ -316,6 +320,20 @@ describe('StateMachineSequence sequence context menus', () => {
       expect.objectContaining({ target: submit }),
     );
     expect(onBackgroundContextMenu).not.toHaveBeenCalled();
+  });
+
+  it('UIC-STATE-MACHINE-VIEW-5.4 sends a right click after the system clock is set back', () => {
+    vi.useFakeTimers();
+    const onStateContextMenu = vi.fn();
+    render(<Sequence onStateContextMenu={onStateContextMenu} />);
+    const draft = screen.getByRole('button', { name: 'Draft' });
+    // eslint-disable-next-line testing-library/prefer-user-event -- the key's own event alone, without the contextmenu event user-event adds after it
+    fireEvent.keyDown(draft, { key: 'ContextMenu' });
+    expect(onStateContextMenu).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    vi.setSystemTime(Date.now() - 3_600_000);
+    fireEvent.contextMenu(draft);
+    expect(onStateContextMenu).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-STATE-MACHINE-VIEW-5.4 sends background requests only from the background', () => {

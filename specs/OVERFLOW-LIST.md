@@ -20,9 +20,9 @@ Verification: `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overfl
 
 ### UIC-OVERFLOW-LIST-1.3 - Measuring again
 
-The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when the element around it becomes wider, so a row that is only as wide as what it shows takes its items back. A new item list (another length, or another entry at some position) renders every item once and measures it before the browser paints. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
+The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when any box around it becomes wider while the row does not, so a row that is only as wide as what it shows, or sits in a box that is, such as a flex item, takes its items back. A new item list (another length, or another entry at some position) renders every item once and measures it before the browser paints. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
 
-Implementation: `src/utils/use-overflow-items.ts`
+Implementation: `src/utils/use-overflow-items.ts`, `src/utils/use-room-growth.ts`
 Verification: `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overflow-list.spec.ts`, `e2e/action-row.spec.ts`
 
 ### UIC-OVERFLOW-LIST-1.4 - Sizes and the shared rule

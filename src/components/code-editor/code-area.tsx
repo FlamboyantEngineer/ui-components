@@ -191,7 +191,6 @@ function useInputProps(
     onScroll: () => {
       alignLayers(layers);
       model.window.measure();
-      if (completion.isOpen) completion.reposition();
     },
     onPointerMove: (event) => hover.onPointerMove(event),
     onPointerLeave: () => hover.onPointerLeave(),

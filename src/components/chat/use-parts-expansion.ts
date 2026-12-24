@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { readOwn } from '../../utils/read-own.js';
 import type { ChatPartsExpansion, ChatPartsProps } from './chat-parts.js';
-import { type ChatPartsItem, isAwaitingApproval } from './chat-parts-grouping.js';
+import type { ChatPartsItem } from './chat-parts-grouping.js';
+import { isAwaitingReader } from './chat-reply.js';
 
 const noChoices: ChatPartsExpansion = { parts: {}, groups: {} };
 
@@ -29,7 +30,7 @@ function useApprovalReveal(
     for (const item of items) {
       if (item.kind !== 'steps') continue;
       for (const step of item.steps) {
-        if (!isAwaitingApproval(step)) continue;
+        if (!isAwaitingReader(step)) continue;
         current.set(step.id, item.id);
         if (seen.current.get(step.id) !== item.id && readOwn(expanded.groups, item.id) === false) {
           closed.add(item.id);

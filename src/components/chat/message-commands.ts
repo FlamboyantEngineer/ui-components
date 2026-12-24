@@ -6,6 +6,7 @@ import type { CallbackResult } from '../../core/props.js';
 import { type CopyStatus, useClipboard } from '../../utils/use-clipboard.js';
 import { useLatestSettledCount } from '../../utils/use-latest-settled-count.js';
 import type { EmojiPickerProps } from '../emoji-picker/emoji-picker.js';
+import { splitOptions } from './split-options.js';
 
 /** A reply rated good (`up`) or bad (`down`). */
 export type ChatFeedbackRating = 'up' | 'down';
@@ -101,40 +102,25 @@ export function hasCommands(commands: ChatMessageCommandProps): boolean {
   );
 }
 
+const commandKeys = {
+  copyText: true,
+  onCopy: true,
+  feedback: true,
+  onFeedback: true,
+  feedbackReasons: true,
+  onReply: true,
+  onReact: true,
+  onEdit: true,
+  onDelete: true,
+  customEmoji: true,
+  recentEmoji: true,
+  onRecentEmojiChange: true,
+  loadEmoji: true,
+} as const;
+
 /** Splits the command props from the rest of a component's props. */
 export function splitCommands<T extends ChatMessageCommandProps>(props: T) {
-  const {
-    copyText,
-    onCopy,
-    feedback,
-    onFeedback,
-    feedbackReasons,
-    onReply,
-    onReact,
-    onEdit,
-    onDelete,
-    customEmoji,
-    recentEmoji,
-    onRecentEmojiChange,
-    loadEmoji,
-    ...rest
-  } = props;
-  const commands: ChatMessageCommandProps = {
-    copyText,
-    onCopy,
-    feedback,
-    onFeedback,
-    feedbackReasons,
-    onReply,
-    onReact,
-    onEdit,
-    onDelete,
-    customEmoji,
-    recentEmoji,
-    onRecentEmojiChange,
-    loadEmoji,
-  };
-  return [commands, rest] as const;
+  return splitOptions<ChatMessageCommandProps, T>(props, commandKeys);
 }
 
 /** Copies `copyText`, counts the latest copy's outcomes and reports a copy that reached the clipboard. */

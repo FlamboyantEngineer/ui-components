@@ -1,7 +1,12 @@
 // Builds the element tree of an HTML fragment from markup tokens, closing elements the way an HTML
 // parser implies (specs/HTML-MARKUP.md). Policy filtering happens afterwards in sanitize-html.ts.
 
-import { type MarkupOpenToken, skipDroppedElements, tokenizeMarkup } from '../../utils/markup.js';
+import {
+  type MarkupOpenToken,
+  skipDroppedElements,
+  tokenizeMarkup,
+  voidElements,
+} from '../../utils/markup.js';
 import {
   closeOpen,
   createOpenElements,
@@ -60,23 +65,6 @@ const blockedElements: ReadonlySet<string> = new Set([
   'textarea',
   'title',
   'xmp',
-]);
-
-const voidElements = new Set([
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
 ]);
 
 /**

@@ -16,6 +16,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { SplitView } from '../split-view/split-view.js';
@@ -122,22 +123,23 @@ interface FocusRequest {
   onlyLost: boolean;
 }
 
+/** The tab `key` among the surface's views, or the body of a view without tabs when there is none. */
+function findFocusTarget(root: HTMLElement | null, key: Key | undefined) {
+  if (key === undefined) return root?.querySelector<HTMLElement>(`.${hooks.slotClass('body')}`);
+  const tabs = root?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [];
+  return [...tabs].find((tab) => tab.getAttribute('data-key') === toCollectionKey(key));
+}
+
 /** Focuses the requested tab or body once a move or a removal draws it, as both leave focus behind. */
 function useFocusRequest(root: RefObject<HTMLElement | null>, layout: SplitTabsNode) {
   const [pending, setPending] = useState<FocusRequest | null>(null);
   useLayoutEffect(() => {
     if (pending === null) return undefined;
-    const { key } = pending;
-    const find = () =>
-      key === undefined
-        ? root.current?.querySelector<HTMLElement>(`.${hooks.slotClass('body')}`)
-        : [...(root.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])].find(
-            (tab) => tab.getAttribute('data-key') === toCollectionKey(key),
-          );
     const view = getOwnerWindow(root.current);
     // A closing menu hands focus back after this commit; take it on the next frame.
     const frame = view.requestAnimationFrame(() => {
-      if (root.current && (!pending.onlyLost || isFocusLost(root.current))) find()?.focus();
+      if (root.current && (!pending.onlyLost || isFocusLost(root.current)))
+        findFocusTarget(root.current, pending.key)?.focus();
       setPending(null);
     });
     return () => view.cancelAnimationFrame(frame);
@@ -164,6 +166,32 @@ function findFocusAfterRemoval(
 }
 
 /**
+ * When the host closes the view holding focus, focus moves to the selected tab of the view that took
+ * its tabs, else of the view beside it.
+ */
+function useViewFocusRecovery(root: RefObject<HTMLElement | null>, layout: SplitTabsNode) {
+  const previous = useRef(layout);
+  useFocusRecovery(root, (lost) => {
+    const tab = lost.closest(`.${hooks.slotClass('group')}`)?.querySelector('[role="tab"]');
+    const key = tab?.getAttribute('data-key');
+    const closed = listSplitTabsGroups(previous.current).find((group) =>
+      group.tabs.some((entry) => toCollectionKey(entry) === key),
+    );
+    const groups = listSplitTabsGroups(layout);
+    // A view that stays keeps focus itself, in its tab list.
+    if (!closed || groups.some((group) => group.id === closed.id)) return null;
+    const heir = groups.find((group) => group.tabs.some((entry) => closed.tabs.includes(entry)));
+    const target = heir
+      ? resolveSplitTabsSelection(heir)
+      : findFocusAfterRemoval(previous.current, layout, closed.tabs)?.key;
+    return findFocusTarget(root.current, target);
+  });
+  useLayoutEffect(() => {
+    previous.current = layout;
+  }, [layout]);
+}
+
+/**
  * Tabs in views that sit side by side or stacked. Tabs drag between views, onto a view's edge to
  * split it, and reorder within a view; each tab's menu splits and moves it from the keyboard.
  */
@@ -187,6 +215,7 @@ export function SplitTabs({
   const draggingKey = useRef<Key | null>(null);
   const scope = useMemo<TabDragScope>(() => ({ draggingKey }), []);
   const requestFocus = useFocusRequest(rootRef, layout);
+  useViewFocusRecovery(rootRef, layout);
   const groups = listSplitTabsGroups(layout);
   const places = useSplitTabsViewPlaces(groups.map((group) => group.id));
   const isClient = useIsClient();

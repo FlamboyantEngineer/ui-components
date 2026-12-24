@@ -1,7 +1,7 @@
 import type { ChatControllerProps } from './chat-controller.js';
 import { type ChatEngineContext, patchState, readAlwaysAllowed } from './chat-controller-state.js';
 import type { ChatRequestTarget } from './chat-parts.js';
-import { type ChatReaderResponse, isAwaitingReader } from './chat-reply.js';
+import { type ChatReaderResponse, findAwaitingMessage, isAwaitingReader } from './chat-reply.js';
 import { flushRun, respond } from './chat-run.js';
 
 type Responses = Pick<
@@ -9,13 +9,10 @@ type Responses = Pick<
   'onApprove' | 'onDeny' | 'onAlwaysAllow' | 'onAnswerQuestion' | 'onDismissQuestion'
 >;
 
-function readWaitingTool(engine: ChatEngineContext, { messageId, partId }: ChatRequestTarget) {
-  const message = engine.store.get().messages.find((entry) => entry.id === messageId);
-  if (!message || message.isDeleted || message.status === 'cancelled' || message.status === 'error')
-    return undefined;
-  const call = message.parts.find(
-    (part) => part.type === 'tool-call' && part.id === partId && isAwaitingReader(part),
-  );
+function readWaitingTool(engine: ChatEngineContext, target: ChatRequestTarget) {
+  const approval = { type: 'approval', decision: 'approved' } as const;
+  const message = findAwaitingMessage(engine.store.get().messages, target, approval);
+  const call = message?.parts.find((part) => part.id === target.partId && isAwaitingReader(part));
   return call?.type === 'tool-call' ? call.name : undefined;
 }
 

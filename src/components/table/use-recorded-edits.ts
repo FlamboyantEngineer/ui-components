@@ -84,7 +84,7 @@ function useHistoryApplier<T extends TableRow>(
   const rowsById = useMemo(() => {
     if (!isConnected) return null;
     const index = new Map<Key, T>();
-    for (const row of walkTree(rows, (item) => getChildRows?.(item) ?? undefined)) {
+    for (const row of walkTree(rows, getChildRows)) {
       index.set(row.id, row);
     }
     return index;

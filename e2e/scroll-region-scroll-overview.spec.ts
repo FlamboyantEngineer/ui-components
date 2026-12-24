@@ -103,4 +103,23 @@ test.describe('Scroll Overview lab', () => {
     await expect(demo.locator('[data-lab-jumped]')).toHaveText('none');
     await lab.expectAccessible('[data-lab-section="Element markers"]');
   });
+
+  test('UIC-SCROLL-REGION-5.4 scrolls the container, not the page, with the wheel over the track', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('scroll-region');
+    const strip = matrix(page, 'scroll-overview').locator(
+      '[data-lab-demo="layers"] .ui-scroll-overview',
+    );
+    const region = page.getByRole('region', { name: 'Layered steps' });
+    await expect(strip).toHaveAttribute('data-scrollable', 'true');
+    await strip.scrollIntoViewIfNeeded();
+    const track = await box(strip);
+    const pageTop = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(track.x + track.width / 2, track.y + track.height - 4);
+    await page.mouse.wheel(0, 60);
+    await expect.poll(() => region.evaluate((node) => node.scrollTop)).toBe(60);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
+  });
 });

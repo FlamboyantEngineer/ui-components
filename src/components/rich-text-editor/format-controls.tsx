@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, memo, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { LinkGlyph, UnlinkGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -11,6 +11,7 @@ import {
   tableStrings,
 } from '../../core/strings/index.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectField } from '../select-field/select-field.js';
@@ -34,38 +35,94 @@ function isToggle({ command }: FormatItem): boolean {
   return command.type === 'toggle-mark' || command.type === 'toggle-wrap';
 }
 
+interface FormatButtonProps {
+  item: FormatItem;
+  /** Whether a toggle's effect holds; `undefined` for a command that only runs. */
+  isSelected: boolean | undefined;
+  isDisabled: boolean;
+  run: RichTextController['run'];
+}
+
+/** One command's button, drawn again only when its own state changes, not on every key. */
+const FormatButton = memo(function FormatButton({
+  item,
+  isSelected,
+  isDisabled,
+  run,
+}: FormatButtonProps) {
+  const onRun = () => run(item.command);
+  return (
+    <Button
+      {...(isSelected === undefined ? { onPress: onRun } : { isSelected, onChange: onRun })}
+      icon={item.icon}
+      label={item.label}
+      tooltip={item.label}
+      shortcut={item.shortcut}
+      size="sm"
+      isDisabled={isDisabled}
+      preventFocusOnPress
+    />
+  );
+});
+
 /**
  * Buttons for the commands the schema supports; marks, lists and the quote are toggle buttons,
- * pressed while their effect holds. A pointer press keeps focus, and the selection, in the document.
+ * pressed while their effect holds. A pointer press keeps focus, and the selection, in the
+ * document. The caller keeps `items` between renders.
  */
-export function FormatButtons({ controller, items }: FormatControlProps & { items: FormatItem[] }) {
+export function FormatButtons({
+  controller,
+  items,
+}: FormatControlProps & { items: readonly FormatItem[] }) {
   return items
     .filter((item) => controller.supports(item.command))
-    .map((item) => {
-      const run = () => controller.run(item.command);
-      const toggle = isToggle(item)
-        ? { isSelected: controller.isActive(item.command), onChange: run }
-        : { onPress: run };
-      return (
-        <Button
-          key={item.id}
-          {...toggle}
-          icon={item.icon}
-          label={item.label}
-          tooltip={item.label}
-          shortcut={item.shortcut}
-          size="sm"
-          isDisabled={!controller.can(item.command)}
-          preventFocusOnPress
-        />
-      );
-    });
+    .map((item) => (
+      <FormatButton
+        key={item.id}
+        item={item}
+        isSelected={isToggle(item) ? controller.isActive(item.command) : undefined}
+        isDisabled={!controller.can(item.command)}
+        run={controller.run}
+      />
+    ));
 }
 
 interface BlockTypeSelectProps extends OverlayControlProps {
   /** Draws an option as a preview of its block type instead of a glyph and its name. */
   renderPreview?: ((item: { id: string; label: string }) => ReactNode) | undefined;
 }
+
+interface BlockTypeFieldProps extends Pick<BlockTypeSelectProps, 'className' | 'renderPreview'> {
+  items: readonly FormatItem[];
+  value: string | null;
+  isDisabled: boolean;
+  onChange: (key: Key | null) => void;
+}
+
+/** The select itself, drawn again only when the block type at the selection changes. */
+const BlockTypeField = memo(function BlockTypeField({
+  items,
+  renderPreview,
+  ...field
+}: BlockTypeFieldProps) {
+  const strings = useText(richTextStrings);
+  return (
+    <SelectField
+      {...field}
+      size="sm"
+      label={strings.blockType}
+      labelLayout="control-only"
+      placeholder={strings.blockType}
+      options={items.map(({ id, label, icon }) => ({ id, label, icon }))}
+      renderOption={
+        renderPreview
+          ? (option) => renderPreview({ id: String(option.id), label: option.label })
+          : undefined
+      }
+      tracksChanges={false}
+    />
+  );
+});
 
 /**
  * The select of text block types; choosing one turns the selected blocks into it. The trigger
@@ -77,30 +134,25 @@ export function BlockTypeSelect({
   onCommand,
   renderPreview,
 }: BlockTypeSelectProps) {
-  const strings = useText(contentStrings, fieldStrings, richTextStrings, tableStrings);
-  const items = getBlockItems(strings).filter((item) => controller.supports(item.command));
-  const value = items.find((item) => controller.isActive(item.command))?.id ?? null;
-  const choose = (key: Key | null) => {
-    const item = items.find((candidate) => candidate.id === key);
-    if (item && controller.run(item.command)) onCommand();
-  };
+  const strings = useText(richTextStrings);
+  const all = useMemo(() => getBlockItems(strings), [strings]);
+  const items = useStableArray(all.filter((item) => controller.supports(item.command)));
+  const { run } = controller;
+  const choose = useCallback(
+    (key: Key | null) => {
+      const item = items.find((candidate) => candidate.id === key);
+      if (item && run(item.command)) onCommand();
+    },
+    [items, run, onCommand],
+  );
   return (
-    <SelectField
-      size="sm"
+    <BlockTypeField
       className={className}
-      label={strings.blockType}
-      labelLayout="control-only"
-      placeholder={strings.blockType}
-      options={items.map(({ id, label, icon }) => ({ id, label, icon }))}
-      renderOption={
-        renderPreview
-          ? (option) => renderPreview({ id: String(option.id), label: option.label })
-          : undefined
-      }
-      value={value}
-      tracksChanges={false}
-      onChange={choose}
+      renderPreview={renderPreview}
+      items={items}
+      value={items.find((item) => controller.isActive(item.command))?.id ?? null}
       isDisabled={!controller.isEditable}
+      onChange={choose}
     />
   );
 }

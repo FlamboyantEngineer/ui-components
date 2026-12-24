@@ -32,7 +32,7 @@ export function resolveMeterTone(
   const lowBoundary = clamp(low ?? minValue, minValue, maxValue);
   const highBoundary = clamp(high ?? maxValue, lowBoundary, maxValue);
   const best = findRegion(
-    clamp(optimum ?? (minValue + maxValue) / 2, minValue, maxValue),
+    clamp(optimum ?? minValue / 2 + maxValue / 2, minValue, maxValue),
     lowBoundary,
     highBoundary,
   );

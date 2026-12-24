@@ -1,6 +1,7 @@
 // The moves a file upload's reader makes to its listed files, as plain data.
 
 import type { Key } from '../../core/props.js';
+import { placeBeside } from '../../utils/list-moves.js';
 
 /** A move of one listed file beside another, by the files' ids. */
 export interface FileUploadMove {
@@ -20,9 +21,5 @@ export function moveFileUploadItem<T extends { id: Key }>(
   files: readonly T[],
   { key, targetKey, position }: FileUploadMove,
 ): T[] {
-  const item = files.find((file) => file.id === key);
-  const rest = files.filter((file) => file.id !== key);
-  const target = rest.findIndex((file) => file.id === targetKey);
-  if (!item || key === targetKey || target === -1) return [...files];
-  return rest.toSpliced(position === 'before' ? target : target + 1, 0, item);
+  return [...placeBeside(files, { keys: [key], targetKey, position }, (file) => file.id)];
 }

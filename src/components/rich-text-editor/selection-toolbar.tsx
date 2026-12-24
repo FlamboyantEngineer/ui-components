@@ -7,7 +7,7 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type FocusEvent, type ReactNode, useRef, useState } from 'react';
+import { type FocusEvent, type ReactNode, useMemo, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -101,6 +101,7 @@ function useSelectionBox(canShow: (box: SelectionBox) => boolean): SelectionBox 
  */
 export function SelectionToolbar({ ref, className, children, ...rest }: SelectionToolbarProps) {
   const strings = useText(contentStrings, richTextStrings);
+  const marks = useMemo(() => getMarkItems(strings), [strings]);
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const { surfaceRef } = useRichTextEditorContext('SelectionToolbar');
@@ -147,7 +148,7 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
       onFocus={() => setOwnFocus(true)}
       onBlur={onBlur}
     >
-      <FormatButtons controller={controller} items={getMarkItems(strings)} />
+      <FormatButtons controller={controller} items={marks} />
       {controller.supports({ type: 'set-link', href: null }) ? (
         <LinkButton
           controller={controller}

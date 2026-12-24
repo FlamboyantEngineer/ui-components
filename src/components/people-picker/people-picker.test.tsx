@@ -36,6 +36,20 @@ function input() {
   return screen.getByRole('combobox');
 }
 
+/** A picker of several people whose host writes its list of ids afresh on each render. */
+function Reviewers() {
+  return (
+    <PeoplePicker
+      label="Reviewers"
+      selectionMode="multiple"
+      knownPeople={directory}
+      loadItems={async () => []}
+      value={['ada']}
+      searchDelay={0}
+    />
+  );
+}
+
 function optionNames() {
   return screen
     .queryAllByRole('option')
@@ -560,6 +574,14 @@ describe('PeoplePicker', () => {
       await waitFor(() => expect(input()).toHaveValue('Casey Noor'));
       vi.unstubAllGlobals();
     });
+  });
+
+  it('UIC-PEOPLE-PICKER-3.1 keeps the typed search while its host rebuilds the list of ids', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Reviewers />);
+    await user.type(input(), 'ben');
+    rerender(<Reviewers />);
+    expect(input()).toHaveValue('ben');
   });
 
   it('UIC-PEOPLE-PICKER-1.2 shows a person repeated in the value once', () => {

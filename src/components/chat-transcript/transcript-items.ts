@@ -51,6 +51,7 @@ function collectInto(children: ReactNode, items: TranscriptItem[], used: Set<str
     let key = readKey(child, items.length);
     // A repeated key keeps the first child's identity; later ones are told apart by position.
     if (used.has(key)) key = `${key}#${items.length}`;
+    while (used.has(key)) key = `#${key}`;
     used.add(key);
     items.push({ key, node: child, isPart: isValidElement(child) && partTypes.has(child.type) });
   });

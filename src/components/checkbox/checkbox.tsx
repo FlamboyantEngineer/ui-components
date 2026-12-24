@@ -81,6 +81,8 @@ export function Checkbox({ children, size = 'md', className, ...rest }: Checkbox
       inputRef={input.setRef}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
+      // The browser has no read-only checkbox: `required` would block the form for good.
+      validationBehavior={isReadOnly ? 'aria' : rest.validationBehavior}
       {...hooks.root({ className, props: rest, data: { size } })}
     >
       {({ isSelected, isIndeterminate }) => (

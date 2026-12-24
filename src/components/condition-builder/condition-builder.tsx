@@ -28,11 +28,13 @@ import {
   type ConditionRule,
   copyConditionNode,
   findConditionNode,
+  findParentGroup,
   listConditionIds,
   moveConditionNode,
   removeConditionNode,
   replaceConditionNode,
 } from './condition-tree.js';
+import { useNodeFocusRecovery } from './use-node-focus-recovery.js';
 
 export interface ConditionBuilderProps
   extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
@@ -85,16 +87,6 @@ function useNodeFocusRequest(rootRef: RefObject<HTMLElement | null>) {
     (target: FocusRequest) => request(() => findFocusTarget(rootRef.current, target)),
     [request, rootRef],
   );
-}
-
-/** The group that holds the node `id`, searched from `group` down. */
-function findParentGroup(id: string, group: ConditionGroup): ConditionGroup | undefined {
-  return group.rules.some((node) => node.id === id)
-    ? group
-    : group.rules
-        .filter((node): node is ConditionGroup => node.type === 'group')
-        .map((node) => findParentGroup(id, node))
-        .find(Boolean);
 }
 
 function useBuilderActions(options: {
@@ -211,6 +203,12 @@ export function ConditionBuilder({
   );
   const isDisabled = useScopedDisabled(false);
   const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
+  useNodeFocusRecovery({
+    rootRef,
+    tree,
+    elementId,
+    findTarget: (id) => findFocusTarget(rootRef.current, { elementId: id, selector: 'button' }),
+  });
   const context = useMemo(
     () => ({
       fields,

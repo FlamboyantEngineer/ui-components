@@ -2,13 +2,13 @@
 
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { isFocused } from '../../utils/focus-target.js';
-import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   type Completion,
   type CompletionRange,
   type Completions,
   type CompletionsModel,
+  isSameSource,
   useCompletions,
 } from '../completion-list/completion-list.js';
 import { type CodeEdit, indentationAt, normalizeCodeSource } from './code-editing.js';
@@ -50,15 +50,6 @@ function hasSameInput(input: HTMLTextAreaElement, edit: PendingInput) {
   );
 }
 
-function isSameInputSource(left: Completions | undefined, right: Completions | undefined) {
-  if (left === right) return true;
-  if (!left || !right || typeof left === 'function' || typeof right === 'function') return false;
-  return (
-    left.length === right.length &&
-    left.every((option, index) => isShallowEqual(option, right[index]))
-  );
-}
-
 /** Retargets an input session at the controlled commit, before the engine checks for replacements. */
 function useInputCompletionCommit(options: CodeCompletionOptions) {
   const pending = useRef<PendingInput | null>(null);
@@ -72,7 +63,7 @@ function useInputCompletionCommit(options: CodeCompletionOptions) {
       input !== edit.input ||
       !isFocused(input) ||
       options.isLocked ||
-      !isSameInputSource(edit.source, options.completions)
+      !isSameSource(edit.source, options.completions)
     ) {
       pending.current = null;
       return;
@@ -110,7 +101,7 @@ function useInputCompletionCommit(options: CodeCompletionOptions) {
       if (
         previous &&
         hasSameInput(input, previous) &&
-        isSameInputSource(previous.source, options.completions)
+        isSameSource(previous.source, options.completions)
       )
         return;
       const { value, selectionStart, selectionEnd } = input;

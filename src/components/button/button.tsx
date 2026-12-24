@@ -370,5 +370,5 @@ export function Button({
 export { usePendingAction } from './button-action.js';
 export type { ButtonRenderState } from './button-state.js';
 export { useInheritedDisabled } from './button-state.js';
-export { runPendingAction } from './pending-action.js';
+export { runPendingAction, startPendingAction } from './pending-action.js';
 export { ScrollStripButton } from './scroll-strip-button.js';

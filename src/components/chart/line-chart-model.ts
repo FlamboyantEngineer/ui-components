@@ -2,93 +2,25 @@
 
 // What a line chart draws and says: its geometry, references, table axis and summary.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { toDatumFormatter } from './chart-format.js';
-import { resolvePlotBox } from './chart-layout.js';
 import { toReferenceGroup, toValueReferenceAxis, useChartReferences } from './chart-references.js';
 import { useValueSummary } from './chart-summary.js';
 import type { LineChartProps, LineChartSeries } from './line-chart.js';
-import {
-  createLineValueScale,
-  type LineGeometry,
-  type LineGeometryInput,
-  resolveLineGeometry,
-} from './line-geometry.js';
+import { createLineValueScale, resolveLineGeometry } from './line-geometry.js';
 import { toLineTable } from './line-table.js';
 import { createLineXAxis, createLineXReader, type LineXReader } from './line-x-axis.js';
-import { useLabelMargin } from './use-chart-box.js';
+import { readTickLabels, useMeasuredGeometry } from './use-chart-box.js';
 import type { ValueFormat } from './value-format.js';
 
-const lineMargin = { top: 8, right: 24, bottom: 24 };
-
-/**
- * The lines laid out with room on the left for the widest value label. The value scale and the
- * layout are kept while their inputs are unchanged, so a render for anything else reuses them.
- */
-function useLineGeometry(
-  element: Element | null,
-  input: Omit<LineGeometryInput, 'margin' | 'locale'>,
-): LineGeometry {
-  const { locale } = useLocale();
-  const { series, width, height, minValue, maxValue, timeZone, readX } = input;
-  const { formatOptions, formatAxisValue, connectsMissing, downsample } = input;
-  const values = useMemo(() => {
-    const margin = { ...lineMargin, left: 0 };
-    const unmeasured = {
-      series,
-      width,
-      height,
-      margin,
-      minValue,
-      maxValue,
-      timeZone,
-      locale,
-      readX,
-    };
-    return createLineValueScale(
-      { ...unmeasured, formatOptions, formatAxisValue },
-      resolvePlotBox(width, height, margin),
-    );
-  }, [
-    series,
-    width,
-    height,
-    minValue,
-    maxValue,
-    timeZone,
-    locale,
-    readX,
-    formatOptions,
-    formatAxisValue,
-  ]);
-  const labels = useMemo(() => values.ticks().map((tick) => tick.label), [values]);
-  const left = useLabelMargin(element, labels);
-  return useMemo(() => {
-    const margin = { ...lineMargin, left };
-    const measured = { series, width, height, margin, minValue, maxValue, timeZone, locale, readX };
-    return resolveLineGeometry(
-      { ...measured, formatOptions, formatAxisValue, connectsMissing, downsample },
-      values,
-    );
-  }, [
-    values,
-    left,
-    series,
-    width,
-    height,
-    minValue,
-    maxValue,
-    timeZone,
-    locale,
-    readX,
-    formatOptions,
-    formatAxisValue,
-    connectsMissing,
-    downsample,
-  ]);
-}
+const lineSteps = {
+  margin: { top: 8, right: 24, bottom: 24 },
+  createValues: createLineValueScale,
+  readLabels: readTickLabels,
+  resolve: resolveLineGeometry,
+};
 
 /**
  * The table's x axis. The table lists every series, hidden ones included, so it reads coordinates
@@ -174,7 +106,7 @@ export const readLineValues = (series: readonly LineChartSeries[]) =>
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */
 export function useLineChartModel(input: LineChartModelInput) {
-  const { element, series, hidden, box, timeZone, format, options } = input;
+  const { element, series, hidden, box, timeZone, format, options, categoryLabel } = input;
   const writeValue = useMemo(
     () => toDatumFormatter(options.formatValue, format),
     [options.formatValue, format],
@@ -189,19 +121,25 @@ export function useLineChartModel(input: LineChartModelInput) {
         .filter((entry) => !hidden.has(entry.id)),
     [series, hidden],
   );
-  const geometry = useLineGeometry(element, {
-    series: drawn,
-    ...box,
-    minValue: options.minValue,
-    maxValue: options.maxValue,
-    timeZone,
-    readX,
-    formatOptions: options.formatOptions,
-    formatAxisValue: options.formatAxisValue,
-    connectsMissing: options.connectsMissing,
-    downsample: options.downsample,
-  });
-  const values = geometry.lines.flatMap((line) => line.values);
+  const { minValue, maxValue, formatOptions, formatAxisValue } = options;
+  const { connectsMissing, downsample } = options;
+  const geometry = useMeasuredGeometry(
+    element,
+    {
+      series: drawn,
+      ...box,
+      timeZone,
+      readX,
+      minValue,
+      maxValue,
+      formatOptions,
+      formatAxisValue,
+      connectsMissing,
+      downsample,
+    },
+    lineSteps,
+  );
+  const values = useMemo(() => geometry.lines.flatMap((line) => line.values), [geometry]);
   const { references, xReferences } = options;
   const groups = useMemo(
     () => [
@@ -217,12 +155,15 @@ export function useLineChartModel(input: LineChartModelInput) {
     format,
     references: marks.described,
   });
-  // Built only when the table view shows.
-  const table = () =>
-    toLineTable(series, {
-      xAxis: createTableAxis(series, { readX, timeZone, locale }),
-      writeValue,
-      categoryLabel: input.categoryLabel,
-    });
+  // Built only when the table view shows, and again only for new data or writing.
+  const table = useCallback(
+    () =>
+      toLineTable(series, {
+        xAxis: createTableAxis(series, { readX, timeZone, locale }),
+        writeValue,
+        categoryLabel,
+      }),
+    [series, readX, timeZone, locale, writeValue, categoryLabel],
+  );
   return { geometry, values, table, marks, generated, writeValue };
 }

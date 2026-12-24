@@ -1,3 +1,5 @@
+// The formatting commands the toolbars, the insert menu and the block menu offer.
+
 import {
   BoldGlyph,
   CodeBlockGlyph,
@@ -19,7 +21,7 @@ import {
 } from '../../core/glyphs.js';
 import type { TextOfModules } from '../../core/strings.js';
 import type { richTextStrings } from '../../core/strings/index.js';
-// The formatting commands the toolbars, the insert menu and the block menu offer.
+import { type FormatCommandId, formatCommands } from './format-commands.js';
 import type { RichTextCommand } from './rich-text-command.js';
 
 /** A command with its label, glyph and shortcut. */
@@ -32,74 +34,46 @@ export interface FormatItem {
   shortcut?: string | undefined;
 }
 
-export function getMarkItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
-  const marks: Array<[mark: string, label: string, icon: GlyphComponent, shortcut: string]> = [
-    ['bold', strings.bold, BoldGlyph, 'Ctrl+B'],
-    ['italic', strings.italic, ItalicGlyph, 'Ctrl+I'],
-    ['underline', strings.underline, UnderlineGlyph, 'Ctrl+U'],
-    ['strike', strings.strikethrough, StrikethroughGlyph, 'Ctrl+Shift+S'],
-    ['code', strings.inlineCode, CodeGlyph, 'Ctrl+E'],
+type RichTextStrings = TextOfModules<[typeof richTextStrings]>;
+
+function toItem(id: FormatCommandId, label: string, icon: GlyphComponent): FormatItem {
+  const { command, keys } = formatCommands[id];
+  return { id, label, icon, command, shortcut: keys };
+}
+
+export function getMarkItems(strings: RichTextStrings): FormatItem[] {
+  return [
+    toItem('bold', strings.bold, BoldGlyph),
+    toItem('italic', strings.italic, ItalicGlyph),
+    toItem('underline', strings.underline, UnderlineGlyph),
+    toItem('strike', strings.strikethrough, StrikethroughGlyph),
+    toItem('code', strings.inlineCode, CodeGlyph),
   ];
-  return marks.map(([mark, label, icon, shortcut]) => ({
-    id: mark,
-    label,
-    icon,
-    shortcut,
-    command: { type: 'toggle-mark', mark },
-  }));
 }
 
 /** The text block types: paragraph, headings and code block. */
-export function getBlockItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
-  const heading = (level: 1 | 2 | 3): FormatItem => ({
-    id: `heading-${level}`,
-    label: strings.heading(level),
-    icon: { 1: Heading1Glyph, 2: Heading2Glyph, 3: Heading3Glyph }[level],
-    shortcut: `Ctrl+Alt+${level}`,
-    command: { type: 'set-block', node: 'heading', attrs: { level } },
-  });
+export function getBlockItems(strings: RichTextStrings): FormatItem[] {
   return [
-    {
-      id: 'paragraph',
-      label: strings.paragraph,
-      icon: ParagraphGlyph,
-      shortcut: 'Ctrl+Alt+0',
-      command: { type: 'set-block', node: 'paragraph' },
-    },
-    heading(1),
-    heading(2),
-    heading(3),
-    {
-      id: 'code-block',
-      label: strings.codeBlock,
-      icon: CodeBlockGlyph,
-      shortcut: 'Ctrl+Alt+C',
-      command: { type: 'set-block', node: 'codeBlock' },
-    },
+    toItem('paragraph', strings.paragraph, ParagraphGlyph),
+    toItem('heading-1', strings.heading(1), Heading1Glyph),
+    toItem('heading-2', strings.heading(2), Heading2Glyph),
+    toItem('heading-3', strings.heading(3), Heading3Glyph),
+    toItem('code-block', strings.codeBlock, CodeBlockGlyph),
   ];
 }
 
 /** The lists and the quote that wrap blocks. */
-export function getWrapItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
-  const wrappers: Array<
-    [id: string, node: string, label: string, icon: GlyphComponent, keys: string]
-  > = [
-    ['bullet-list', 'bulletList', strings.bulletList, ListBulletGlyph, 'Ctrl+Shift+8'],
-    ['numbered-list', 'orderedList', strings.numberedList, ListNumberedGlyph, 'Ctrl+Shift+7'],
-    ['task-list', 'taskList', strings.taskList, ListTaskGlyph, 'Ctrl+Shift+9'],
-    ['quote', 'blockquote', strings.quote, QuoteGlyph, 'Ctrl+Shift+B'],
+export function getWrapItems(strings: RichTextStrings): FormatItem[] {
+  return [
+    toItem('bullet-list', strings.bulletList, ListBulletGlyph),
+    toItem('numbered-list', strings.numberedList, ListNumberedGlyph),
+    toItem('task-list', strings.taskList, ListTaskGlyph),
+    toItem('quote', strings.quote, QuoteGlyph),
   ];
-  return wrappers.map(([id, node, label, icon, shortcut]) => ({
-    id,
-    label,
-    icon,
-    shortcut,
-    command: { type: 'toggle-wrap', node },
-  }));
 }
 
 /** The commands that undo and redo. */
-export function getHistoryItems(strings: TextOfModules<[typeof richTextStrings]>): FormatItem[] {
+export function getHistoryItems(strings: RichTextStrings): FormatItem[] {
   return [
     {
       id: 'undo',

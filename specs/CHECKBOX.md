@@ -13,7 +13,7 @@ Verification: `src/components/checkbox/checkbox.test.tsx`, `e2e/checkbox.spec.ts
 
 ### UIC-CHECKBOX-1.2 - Pressing
 
-Pressing the box or the label text, or pressing Space on the focused input, shall toggle the box and report the new state through `onChange`. A read-only box keeps its state and reports nothing; a disabled one is natively disabled and leaves the focus order.
+Pressing the box or the label text, or pressing Space on the focused input, shall toggle the box and report the new state through `onChange`. A read-only box keeps its state and reports nothing, and while required it reports `aria-required` without blocking its form, since the reader cannot tick it; a disabled one is natively disabled and leaves the focus order.
 
 Implementation: `src/components/checkbox/checkbox.tsx`
 Verification: `src/components/checkbox/checkbox.test.tsx`, `e2e/checkbox.spec.ts`

@@ -4,7 +4,6 @@
 // for it (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-1).
 
 import { useMemo, useState } from 'react';
-import { useControlledHandover } from '../../core/controllable-state.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useDraftStorage } from '../../utils/use-draft-storage.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
@@ -39,7 +38,6 @@ function useKeptDraft({
     codec: draftCodec,
     isEmpty: (draft) => draft === '',
   });
-  useControlledHandover(value, persistKey === undefined ? setOwn : undefined);
   // The storage setter belongs to one key and adapter. A controlled draft bypasses storage.
   const draftOwner = value === undefined ? setOwn : persistKey;
   const [sent, setSent] = useState(0);
@@ -102,6 +100,8 @@ export function useComposerActions(
     if (hasFailed) setFailed(false);
     if (settled.text !== draft) submission.setDraft(settled.text);
     submission.send(settled.text, true);
+    // Undo no longer reaches an image deleted from what was sent; the images it names are stored.
+    releaseUploads();
     kept.startVisit();
     onSent?.();
   };

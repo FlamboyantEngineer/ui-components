@@ -224,6 +224,20 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     );
   });
 
+  it('UIC-STEP-LIST-EDITOR-2.3 announces a second step moved to the place the first one took', async () => {
+    const user = userEvent.setup();
+    render(<Controlled onValue={vi.fn<StepsHandler>()} />);
+    const status = screen.getByRole('status');
+    act(() => screen.getByRole('button', { name: 'Move step 1' }).focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(status).toHaveTextContent(/^Step moved to position 2 of 3$/);
+    act(() => screen.getByRole('button', { name: 'Move step 1' }).focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    // The same words, read again because an invisible mark changes the region's text.
+    expect(status).toHaveTextContent('Step moved to position 2 of 3');
+    expect(status).not.toHaveTextContent(/of 3$/);
+  });
+
   it('UIC-STEP-LIST-EDITOR-2.3 UIC-STEP-LIST-EDITOR-4.1 moves the step with Alt+Arrow keys, keeping focus and announcing it', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn<StepsHandler>();
@@ -362,5 +376,23 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     act(() => field(1, 'Action').focus());
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+const heldEditor = (value: readonly StepListEditorStep[]) => (
+  <StepListEditor columns={columns} value={value} onChange={() => {}} />
+);
+
+describe('StepListEditor focus after a change by the host', () => {
+  it('UIC-STEP-LIST-EDITOR-4.3 focuses the step that took the place of one the host removed', () => {
+    const { rerender } = render(heldEditor(steps));
+    act(() => field(2, 'Action').focus());
+    rerender(heldEditor(steps.filter(({ id }) => id !== 'type')));
+    expect(field(2, 'Action')).toHaveValue('Press Save');
+    expect(field(2, 'Action')).toHaveFocus();
+    rerender(heldEditor(steps.slice(0, 1)));
+    expect(field(1, 'Action')).toHaveFocus();
+    rerender(heldEditor([]));
+    expect(screen.getByRole('button', { name: 'Add step' })).toHaveFocus();
   });
 });

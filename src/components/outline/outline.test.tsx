@@ -762,4 +762,14 @@ describe('Outline tracking start', () => {
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('scope', { reason: 'scroll' });
     page.remove();
   });
+
+  it('UIC-OUTLINE-4.2 UIC-COMPOSITION-4.1 keeps expanded keys given as a one-shot iterator', () => {
+    const expandedKeys = new Set(['intro']).values();
+    const outline = () => <Outline headings={headings} expandedKeys={expandedKeys} />;
+    const { rerender } = render(outline());
+    expect(screen.getByRole('link', { name: /Scope$/ })).toBeInTheDocument();
+    rerender(outline());
+    expect(toggle('Introduction')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: /Scope$/ })).toBeInTheDocument();
+  });
 });

@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  type HTMLAttributes,
-  type KeyboardEvent,
-  type RefObject,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type HTMLAttributes, type KeyboardEvent, type RefObject, useMemo, useRef } from 'react';
 import type { PressEvent } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -16,9 +9,10 @@ import { fileNameText } from '../../utils/file-name-text.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
+import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { armElementDrag } from '../../utils/pointer-drag.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import { useDragType } from '../../utils/use-drag-type.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
@@ -86,7 +80,7 @@ export function useFileReorder(source: FileReorderSource) {
   const dragType = useDragType('file');
   const dragging = useRef<Key | null>(null);
   const requestFocus = useFocusRequest();
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, announce] = useAnnouncement();
   const { isDisabled } = source;
   const reorder = useMemo<FileReorder>(() => {
     const move = (fileMove: FileUploadMove) => {
@@ -95,7 +89,7 @@ export function useFileReorder(source: FileReorderSource) {
       if (latest.current.isDisabled || !file) return;
       const position = moveFileUploadItem(files, fileMove).indexOf(file) + 1;
       onMove(fileMove);
-      setAnnouncement(text.fileMoved(fileNameText(file.name), position, files.length));
+      announce(text.fileMoved(fileNameText(file.name), position, files.length));
     };
     return {
       dragType,
@@ -115,7 +109,7 @@ export function useFileReorder(source: FileReorderSource) {
         requestFocus(() => (isHTMLElement(active) && active.isConnected ? active : null));
       },
     };
-  }, [dragType, isDisabled, latest, requestFocus]);
+  }, [dragType, isDisabled, latest, requestFocus, announce]);
   return { reorder, announcement };
 }
 
@@ -172,7 +166,7 @@ export function useFileRowDrag({
   const { draggable: _draggable, ...rowDragProps } = dragProps;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
     const delta = moveKeys.get(event.key);
-    const isOwn = event.currentTarget.contains(nodeOf(event.target));
+    const isOwn = isFromWithin(event);
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A text control in the row's actions keeps the chord for its caret.
     if (isEditableTarget(event.target) || isDisabled) return;

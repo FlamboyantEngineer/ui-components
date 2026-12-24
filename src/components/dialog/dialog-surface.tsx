@@ -11,31 +11,25 @@ import {
   useState,
 } from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
-import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
+import { AvailableLoadingBoundary } from '../../core/loading-boundary.js';
 import { Dialog, OverlayTriggerStateContext } from '../../primitives/index.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
-import {
-  findControllingElement,
-  getDeepActiveElement,
-  resolveFocusTarget,
-} from '../../utils/focus-target.js';
+import { findControllingElement, resolveFocusTarget } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isElement, isFromWithin } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
   closePreviewOnEscape,
-  isFromWithin,
   type NestedOverlays,
   NestedOverlaysContext,
   useNestedOverlays,
 } from '../../utils/nested-overlays.js';
-import { useOpenerRecovery } from '../../utils/opener-recovery.js';
-import { getOwnerDocument } from '../../utils/owner-window.js';
 import {
   preventPrimaryActionButtonDefault,
   PrimaryActionKeysContext,
 } from '../../utils/primary-action-keys.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useOpener } from '../../utils/use-opener.js';
 import { usePortalContainer } from '../portal/portal.js';
 import type { DialogProps, DialogRenderProps } from './dialog.js';
 import { InitialFocus, useFocusReturn } from './dialog-focus.js';
@@ -151,27 +145,22 @@ function DialogOpening({
   returnsToOpener,
   dialogRef,
 }: DialogOpeningProps) {
-  // The dialog has no element yet: the opener is focused in its portal container's document.
-  const container = usePortalContainer();
-  const [focusedAtOpening] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
+  const focusedAtOpening = useOpener({
+    dialogRef,
+    container: usePortalContainer(),
+    getTarget: () => resolveFocusTarget(finalFocus),
+  });
   // React Aria's own restoration cannot see an opener inside a shadow root.
   const isShadowed =
     focusedAtOpening !== null && focusedAtOpening.getRootNode() !== focusedAtOpening.ownerDocument;
   const opener = returnsToOpener || isShadowed ? focusedAtOpening : null;
   // An opener inside a menu leaves with the menu: focus then goes to the control that opened it.
   const [successor] = useState(() => (opener ? findControllingElement(opener) : null));
-  // Closing while the content it was opened from loads, focus waits on that content's boundary.
-  useHoldFocusOnLeave(
-    () => dialogRef.current,
-    () =>
-      resolveFocusTarget(finalFocus) ?? (isHTMLElement(focusedAtOpening) ? focusedAtOpening : null),
-  );
   useFocusReturn({
     containerRef: dialogRef,
     finalFocus,
     fallback: () => (opener?.isConnected ? opener : successor),
   });
-  useOpenerRecovery(container);
   useExitComplete(onExitComplete);
   return null;
 }

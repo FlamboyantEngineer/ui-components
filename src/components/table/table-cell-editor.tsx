@@ -12,29 +12,17 @@ import { Input, TableStateContext } from '../../primitives/index.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isDate } from '../../utils/is-date.js';
 import { formatCellText, readCellText } from './table-cell-writes.js';
 import { getColumnText } from './table-columns.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import {
   getCellValue,
-  isTextValue,
   type TableCellEditor,
   type TableCellValue,
   type TableColumn,
   type TableRow,
 } from './table-rows.js';
 import type { CellEditing } from './use-cell-editing.js';
-
-/**
- * The text a cell's editor starts with: the cell's text or number, `true` or `false`, or a date's
- * ISO form. An untouched editor closes without parsing the text or reporting a change.
- */
-function formatEditorText(value: TableCellValue): string {
-  if (isTextValue(value) || typeof value === 'boolean') return String(value);
-  if (isDate(value)) return formatCellText(value);
-  return '';
-}
 
 interface TableCellEditorViewProps<T> {
   row: T;
@@ -183,7 +171,8 @@ export function TableCellEditorView<T extends TableRow>({
       </span>
     );
   }
-  const initialText = formatEditorText(value);
+  // An untouched editor closes without parsing this text or reporting a change.
+  const initialText = formatCellText(value);
   const submit = (text: string, restoreFocus: boolean) => {
     if (!isOpen()) return null;
     if (text === initialText) {

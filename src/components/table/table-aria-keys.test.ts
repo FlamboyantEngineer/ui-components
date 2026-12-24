@@ -36,7 +36,7 @@ describe('table collection keys', () => {
       disabledKeys: [1],
     });
     expect(props.disabledKeys).toEqual([toCollectionKey(1)]);
-    props.onSelectionChange(new Set([toCollectionKey('1'), toCollectionKey('outside')]));
+    props.onSelectionChange?.(new Set([toCollectionKey('1'), toCollectionKey('outside')]));
     expect(setSelection).toHaveBeenCalledWith(new Set(['1', 'outside']));
     props.onExpandedChange(new Set([toCollectionKey('1'), toCollectionKey(group)]));
     expect(onExpandedChange).toHaveBeenCalledWith(new Set(['1', group]));

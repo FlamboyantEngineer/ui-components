@@ -1,16 +1,14 @@
 'use client';
 
 import { type MouseEvent, type RefObject, useCallback, useEffect, useRef } from 'react';
-import { isNode } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
-  findPageIndex,
+  locateEvent,
   locateRange,
-  measurePageFrame,
   type PdfPagePoint,
   type PdfSelection,
-  toPagePoint,
+  readSelectedRange,
 } from './page-geometry.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { LoadedPdf } from './use-pdf-document.js';
@@ -24,16 +22,6 @@ interface UsePdfGesturesOptions<V extends PdfViewport, C extends PdfTextContent>
   elements: RefObject<ReadonlyMap<number, HTMLElement>>;
   onPageClick?: ((target: PdfPagePoint<V>) => void) | undefined;
   onSelectionChange?: ((selection: PdfSelection<V> | null) => void) | undefined;
-}
-
-/** The selection, when it holds text and lies inside `scroller`. */
-function readSelectedRange(scroller: HTMLElement): { text: string; range: Range } | null {
-  const selection = scroller.ownerDocument.getSelection();
-  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
-  const text = selection.toString();
-  const range = selection.getRangeAt(0);
-  if (!text.trim() || !scroller.contains(range.commonAncestorContainer)) return null;
-  return { text, range };
 }
 
 function toSelectionKey(selection: PdfSelection | null): string {
@@ -108,16 +96,8 @@ export function usePdfGestures<V extends PdfViewport, C extends PdfTextContent>(
       const scroller = scrollerRef.current;
       if (!onPageClick || !scroller || event.button !== 0 || event.defaultPrevented) return;
       if (readSelectedRange(scroller)) return;
-      const pageIndex = findPageIndex(isNode(event.target) ? event.target : null, elements.current);
-      const page = elements.current.get(pageIndex);
-      const viewport = view?.getViewport(pageIndex, scale);
-      if (!page || !viewport || isInteractiveTarget(event.target, page)) return;
-      const client = { left: event.clientX, top: event.clientY };
-      onPageClick({
-        pageIndex,
-        point: toPagePoint(client, measurePageFrame(page, scale)),
-        viewport,
-      });
+      const located = locateEvent(event, { view, elements: elements.current, scale });
+      if (located && !isInteractiveTarget(event.target, located.page)) onPageClick(located.point);
     },
     [latest],
   );

@@ -1,6 +1,14 @@
 'use client';
 
-import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  memo,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -10,6 +18,7 @@ import { GridList, GridListHeader, GridListItem, GridListSection } from '../../p
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -161,8 +170,11 @@ interface CharacterSectionsProps extends Pick<
   onActiveChange: (character: CharacterGridCharacter) => void;
 }
 
-/** The grid list: one section per category, headed by its label, one cell per character. */
-function CharacterSections({
+/**
+ * The grid list: one section per category, headed by its label, one cell per character. Every cell is
+ * drawn, so the list is skipped while its props stay the same.
+ */
+const CharacterSections = memo(function CharacterSections({
   sections,
   columns,
   gridRef,
@@ -207,7 +219,7 @@ function CharacterSections({
       ))}
     </GridList>
   );
-}
+});
 
 /** The first `limit` characters of the categories, in order; categories left empty are dropped. */
 function limitMatches(
@@ -249,6 +261,15 @@ function useSections(
   }, [categories, query, recent, recentCharacters]);
 }
 
+/** Chooses the character of a cell's key, through one function for the memoized list. */
+function useKeyChoice(
+  byKey: ReadonlyMap<Key, CharacterGridCharacter>,
+  choose: (character: CharacterGridCharacter | undefined) => void,
+) {
+  const latest = useLatest((key: Key) => choose(byKey.get(key)));
+  return useCallback((key: Key) => latest.current(key), [latest]);
+}
+
 /**
  * A searchable grid of characters, such as symbols to insert, grouped in the caller's categories:
  * one React Aria grid list whose sections are headed by category, moved through with the arrow keys
@@ -272,7 +293,6 @@ export function CharacterGrid({
   id,
   ...rest
 }: CharacterGridProps) {
-  const font = toFontProperties({ fontFamily, fontWeight, fontStyle, color });
   const strings = useText(commonStrings, pickerStrings);
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
@@ -282,13 +302,14 @@ export function CharacterGrid({
   );
   const { sections, byKey } = useSections(categories, query, recent);
   const { gridRef, moveToGrid } = useMoveToGrid();
+  const chooseKey = useKeyChoice(byKey, choose);
   const labelledBy = rest['aria-labelledby'];
   const label = labelledBy ? undefined : (rest['aria-label'] ?? strings.characterGrid);
   return (
     <div
       ref={ref}
       {...hooks.root({ className, props: rest, data: { searching: query.trim() !== '' } })}
-      style={font}
+      style={toFontProperties({ fontFamily, fontWeight, fontStyle, color })}
       id={id}
       role="group"
       aria-label={label}
@@ -328,7 +349,7 @@ export function CharacterGrid({
           sections={sections}
           columns={columns}
           gridRef={gridRef}
-          onAction={(key) => choose(byKey.get(key))}
+          onAction={chooseKey}
           onActiveChange={active.set}
         />
       )}

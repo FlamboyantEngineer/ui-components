@@ -1,3 +1,4 @@
+import { centreOf } from './diagram-model.js';
 import type {
   DiagramEdgeEnd,
   DiagramPoint,
@@ -36,10 +37,6 @@ export function normalize(vector: DiagramPoint): DiagramPoint {
   return size === 0 ? { x: 1, y: 0 } : { x: vector.x / size, y: vector.y / size };
 }
 
-export function center(rect: DiagramRect): DiagramPoint {
-  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-}
-
 /** The right-hand perpendicular of the direction from `from` to `to` (y grows downward). */
 export function findRightHand(from: DiagramPoint, to: DiagramPoint): DiagramPoint {
   const direction = normalize(subtract(to, from));
@@ -73,7 +70,7 @@ export function resolvePortPoint(
 
 /** The side of `from` that faces `to`: on the axis with the wider gap between the boxes. */
 function findFacingSide(from: DiagramRect, to: DiagramRect): DiagramPortSide {
-  const delta = subtract(center(to), center(from));
+  const delta = subtract(centreOf(to), centreOf(from));
   const horizontal = Math.abs(delta.x) - (from.width + to.width) / 2;
   const vertical = Math.abs(delta.y) - (from.height + to.height) / 2;
   if (horizontal >= vertical) return delta.x >= 0 ? 'right' : 'left';
@@ -104,14 +101,14 @@ export function resolveStraightAnchors(options: DiagramRouteOptions): [Anchor, A
   const { source, target, offset = 0 } = options;
   const sourcePort = resolvePortAnchor(source);
   const targetPort = resolvePortAnchor(target);
-  const from = sourcePort?.point ?? center(source.rect);
-  const to = targetPort?.point ?? center(target.rect);
+  const from = sourcePort?.point ?? centreOf(source.rect);
+  const to = targetPort?.point ?? centreOf(target.rect);
   const shift = findRightHand(from, to);
   const direction = normalize(subtract(to, from));
   const shifted = (end: DiagramEdgeEnd, outward: DiagramPoint): Anchor => {
     const { width, height } = end.rect;
     const half = (Math.abs(shift.x) * width + Math.abs(shift.y) * height) / 2;
-    const origin = add(center(end.rect), shift, fitOffset(offset, half));
+    const origin = add(centreOf(end.rect), shift, fitOffset(offset, half));
     return { point: findExitPoint(end.rect, origin, outward), normal: null };
   };
   return [

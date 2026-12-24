@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { usePersistentState } from '../../core/provider.js';
 import { keyListCodec } from '../../utils/json-codec.js';
+import { usePersistedValue } from '../../utils/use-persisted-value.js';
 
 interface CollapsedKeysOptions {
   /** The collapsed keys, controlled. */
@@ -32,19 +32,20 @@ export function useCollapsedKeys({
   onChange,
   storageKey,
 }: CollapsedKeysOptions): CollapsedKeys {
-  const [own, setOwn] = usePersistentState<Key[]>(
-    value === undefined ? storageKey : undefined,
-    () => [...(defaultValue ?? [])],
-    { codec: keyListCodec },
-  );
-  const keys = useMemo(() => new Set(value ?? own), [value, own]);
+  const [list, setList] = usePersistedValue<Key[]>({
+    value: useMemo(() => value && [...value], [value]),
+    defaultValue: () => [...(defaultValue ?? [])],
+    persistKey: storageKey,
+    codec: keyListCodec,
+  });
+  const keys = useMemo(() => new Set(list), [list]);
   return {
     keys,
     setCollapsed(key, isCollapsed) {
       const next = new Set(keys);
       if (isCollapsed) next.add(key);
       else next.delete(key);
-      if (value === undefined) setOwn([...next]);
+      setList([...next]);
       onChange?.(next);
     },
   };

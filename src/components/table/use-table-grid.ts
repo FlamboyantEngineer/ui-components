@@ -1,10 +1,11 @@
 'use client';
 
-import { type FocusEventHandler, type ReactNode, useMemo } from 'react';
-import type { Key, Selection } from '../../core/props.js';
+import { type FocusEventHandler, type ReactNode, useMemo, useState } from 'react';
+import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import type { CollectionDragAndDropOptions } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TableProps } from './table.js';
 import { createTableAriaKeys, createTableRowAction, useTableKeyIndex } from './table-aria-keys.js';
@@ -36,12 +37,7 @@ export type TableGridOptions<T extends TableRow> = Omit<
 /** What the table renders from. */
 export interface TableGrid<T> {
   /** React Aria's table props, with the selected and expanded keys the table holds. */
-  ariaProps: TableAriaProps & {
-    selectedKeys: Selection;
-    onSelectionChange: (keys: Selection) => void;
-    expandedKeys: Set<Key>;
-    onExpandedChange: (keys: Set<Key>) => void;
-  };
+  ariaProps: TableAriaProps & ReturnType<typeof createTableAriaKeys>;
   view: TableRowsView<T>;
   /** Data rows on the current page, with pins and expanded descendants. */
   visibleRows: readonly T[];
@@ -55,6 +51,8 @@ export interface TableGrid<T> {
   pinOffsets: TablePinOffsets;
   /** Takes the pinned offsets the header measures. */
   onPinOffsets: (offsets: TablePinOffsets) => void;
+  /** Takes the offsets the header measures for pinned rows, or null while none sticks. */
+  onRowOffsets: ((offsets: TablePinOffsets) => void) | null;
   onRowAction: ((key: Key) => void) | undefined;
   body: TableBodyProps<T>;
   /** Tells the table where focus is, so that crossing the threshold waits (UIC-TABLE-7.3). */
@@ -82,6 +80,7 @@ function useStatusMessage(props: StatusProps, status: TableStatus | null): React
   const strings = useText(commonStrings, contentStrings, planningStrings);
   if (status === 'error') return props.errorMessage;
   if (status === 'loading') return props.loadingMessage ?? strings.loading;
+  if (status === null) return null;
   return props.emptyState ?? strings.noResults;
 }
 
@@ -187,17 +186,27 @@ function mergeRootProps<T extends TableRow>(
   );
 }
 
-/** The current body and the caller's loading and retry controls. */
-function createBody<T extends TableRow>(
+/**
+ * The current body and the caller's loading and retry controls. The controls keep one identity each
+ * and call the caller's latest, and content that is not drawn is left out, so what a caller writes
+ * inline draws no row again (UIC-TABLE-7.6).
+ */
+function useBody<T extends TableRow>(
   options: TableGridOptions<T>,
   parts: Pick<TableBodyProps<T>, 'nodes' | 'model' | 'status' | 'message'>,
 ): TableBodyProps<T> {
+  const latest = useLatest(options);
+  const [controls] = useState(() => ({
+    onRetry: () => latest.current.onRetry?.(),
+    onLoadMore: () => latest.current.onLoadMore?.(),
+  }));
+  const isLoadingMore = options.loadingState === 'loadingMore';
   return {
     ...parts,
-    onRetry: options.onRetry,
-    onLoadMore: options.onLoadMore,
-    isLoadingMore: options.loadingState === 'loadingMore',
-    loadingMessage: options.loadingMessage,
+    onRetry: options.onRetry && controls.onRetry,
+    onLoadMore: options.onLoadMore && controls.onLoadMore,
+    isLoadingMore,
+    loadingMessage: isLoadingMore ? options.loadingMessage : undefined,
   };
 }
 
@@ -276,11 +285,7 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     isReorderable: activeReordering !== null,
     hideFixedHandles: reorderView.groupKeys !== undefined,
     pinOffsets: pinned.offsets,
-    rowPins: {
-      offsets: rowPins.offsets,
-      hasStickyEdges: options.stickyHeader === true,
-      report: rowPins.report,
-    },
+    rowOffsets: rowPins.offsets,
     editing,
   });
   return {
@@ -303,9 +308,10 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
     columnReorder,
     pinOffsets: pinned.offsets,
     onPinOffsets: pinned.report,
+    onRowOffsets: hasPinnedRows ? rowPins.report : null,
     onRowAction: createTableRowAction(keyIndex, onRowAction),
     onFocusCapture: drawn.onFocusCapture,
-    body: createBody(options, { nodes: drawn.nodes, model, status, message }),
+    body: useBody(options, { nodes: drawn.nodes, model, status, message }),
     rootProps: mergeRootProps(columns, {
       reordering: activeReordering,
       sort: view.sort,

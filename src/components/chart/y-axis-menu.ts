@@ -3,7 +3,7 @@
 import type { TextOfModules } from '../../core/strings.js';
 import type { dashboardStrings } from '../../core/strings/index.js';
 import type { MenuEntry } from '../menu/menu.js';
-import type { LinkedChartAxis } from './linked-model.js';
+import { channelTitle, type LinkedChartAxis } from './linked-model.js';
 import { type LinkedChartYAxes, showsZero } from './use-y-zoom.js';
 
 type Strings = TextOfModules<[typeof dashboardStrings]>;
@@ -17,7 +17,7 @@ function axisTitle(axis: LinkedChartAxis) {
   const [first] = axis.members;
   if (!first) return '';
   if (axis.members.length > 1) return first.unit ?? first.label;
-  return first.unit ? `${first.label} (${first.unit})` : first.label;
+  return channelTitle(first);
 }
 
 /** Center zero, then Align zero with each other axis whose zero is in view. */

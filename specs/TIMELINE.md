@@ -154,6 +154,13 @@ Withdrawn as a built-in library form. Hosts compose Dialog, TextField, DateTimeF
 Implementation: `src/components/timeline/timeline.tsx`, `labs/src/composition-editors.tsx`
 Verification: `labs/src/composition-editors.test.tsx`
 
+### UIC-TIMELINE-2.7 - Focus when the host changes the items
+
+When the host's data gives the focused item another row, focus shall stay on the item in its new row. When the focused item goes, focus shall move to the item after it, reading the rows from the top, else to the one before it. Focus elsewhere stays there.
+
+Implementation: `src/components/timeline/use-item-focus.ts`, `src/utils/use-focus-recovery.ts`
+Verification: `src/components/timeline/timeline.test.tsx`
+
 ## UIC-TIMELINE-3 - Table view
 
 ### UIC-TIMELINE-3.1 - Items as a table

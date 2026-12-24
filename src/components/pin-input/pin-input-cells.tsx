@@ -3,6 +3,7 @@
 import {
   type ChangeEvent,
   type ClipboardEvent,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -110,6 +111,7 @@ function useCellWriter(
 ) {
   const { slots, cells, onComplete } = options;
   const pendingFocus = useRef<{ index: number; from: string; isWhole: boolean } | null>(null);
+  const fullCode = useRef<{ value: string; isFinished: boolean } | null>(null);
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
     if (!pending) return;
@@ -121,8 +123,18 @@ function useCellWriter(
     pendingFocus.current = null;
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
     if (!isPinCodeComplete(state.value, cells)) return;
+    const isFinished = pending.isWhole || !isPinCodeComplete(pending.from, cells);
+    fullCode.current = { value: state.value, isFinished };
+  });
+  // The field takes the rendered value in its own layout effect, which runs after this component's:
+  // a commit from there would report the value of the render before.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the layout effect of any commit may leave a full code.
+  useEffect(() => {
+    const full = fullCode.current;
+    if (!full) return;
+    fullCode.current = null;
     state.commit();
-    if (pending.isWhole || !isPinCodeComplete(pending.from, cells)) onComplete?.(state.value);
+    if (full.isFinished) onComplete?.(full.value);
   });
   return (next: string, focusIndex: number, isWhole = false) => {
     if (next === state.value) {

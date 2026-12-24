@@ -104,6 +104,26 @@ test.describe('Context Menu lab', () => {
     await expect(popovers(page)).toHaveAttribute('data-placement', 'left');
   });
 
+  test('UIC-MENU-4.3 opens beside the pointer on the left of a page with reserved scrollbar space', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 500 });
+    await lab.open('context-menu');
+    await page.addStyleTag({ content: 'html { scrollbar-gutter: stable; }' });
+    const target = matrixCell(page, 'target=text size=lg').locator('[data-lab-target]');
+    await target.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const { box } = await centre(target);
+    const x = box.x + box.width - 4;
+    await page.mouse.click(x, box.y + box.height / 2, { button: 'right' });
+    await expect(popovers(page)).toHaveAttribute('data-placement', 'left');
+    await expect(async () => {
+      const menu = await popovers(page).boundingBox();
+      if (!menu) throw new Error('menu not rendered');
+      expect(Math.abs(x - menu.x - menu.width)).toBeLessThanOrEqual(3);
+    }).toPass();
+  });
+
   test('UIC-CONTEXT-MENU-1.2 opens below the focused target from the keyboard', async ({
     page,
     lab,

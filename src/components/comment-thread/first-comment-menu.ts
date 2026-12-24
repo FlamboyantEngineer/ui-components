@@ -14,6 +14,7 @@ import type { Key, Selection } from '../../core/props.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { ThreadExpansion } from './comment-thread-expansion.js';
 
@@ -25,11 +26,7 @@ export interface FirstCommentMenu {
 }
 
 /** Where the opening comment publishes its menu, and the thread's header reads it. */
-export interface FirstCommentMenuStore {
-  get: () => FirstCommentMenu | null;
-  set: (menu: FirstCommentMenu | null) => void;
-  subscribe: (listener: () => void) => () => void;
-}
+export type FirstCommentMenuStore = ValueStore<FirstCommentMenu | null>;
 
 export const editKey = 'edit';
 export const FirstCommentMenuContext = createContext<FirstCommentMenuStore | null>(null);
@@ -83,24 +80,10 @@ export function createCommentMenu(
 }
 
 export function useFirstCommentMenuStore(enabled = false) {
-  return useMemo(() => (enabled ? createFirstCommentMenuStore() : null), [enabled]);
-}
-
-function createFirstCommentMenuStore(): FirstCommentMenuStore {
-  let menu: FirstCommentMenu | null = null;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => menu,
-    set: (next) => {
-      if (menu === next) return;
-      menu = next;
-      for (const listener of listeners) listener();
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
+  return useMemo(
+    () => (enabled ? createValueStore<FirstCommentMenu | null>(null) : null),
+    [enabled],
+  );
 }
 
 /**

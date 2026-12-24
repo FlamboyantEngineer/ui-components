@@ -2,6 +2,7 @@
 
 import { type RefObject, startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '../../core/clock.js';
+import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -88,10 +89,12 @@ function toClosedZones({ value, defaultValue, committedValue }: TimeZoneFieldPro
  * offered zones are described once for the list, and a change of the chosen zone describes that
  * zone alone.
  */
-function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFieldOption[] {
+function useZoneOptions(
+  props: TimeZoneFieldProps,
+  { isOpened, chosen }: { isOpened: boolean; chosen: string | null },
+): SelectFieldOption[] {
   const { locale } = useLocale();
   const instant = useReferenceInstant(props);
-  const chosen = props.value ?? props.defaultValue ?? null;
   const closed = toClosedZones(props).join('\u0000');
   const { zones } = props;
   const offered = useMemo(() => {
@@ -165,7 +168,14 @@ const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name:
  * platform does not read as a zone shows as itself and is invalid.
  */
 export function TimeZoneField(props: TimeZoneFieldProps) {
-  const { zones: _zones, referenceDate: _reference, className, onOpenChange, ...rest } = props;
+  const {
+    zones: _zones,
+    referenceDate: _reference,
+    className,
+    onOpenChange,
+    onChange,
+    ...rest
+  } = props;
   const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const mergedTriggerRef = useMergedRefs(triggerRef, props.triggerRef);
@@ -180,7 +190,15 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
       signal,
     }),
   );
-  const options = useZoneOptions(props, isOpened || props.isOpen === true);
+  // The zone the field shows, which the list always offers: the field reports each change it makes,
+  // a restore, an undo and a form's reset included.
+  const { committedValue, defaultValue = null } = props;
+  const initial = committedValue === undefined ? defaultValue : committedValue;
+  const [chosen, setChosen] = useControllableState<string | null>(props.value, initial);
+  const options = useZoneOptions(props, {
+    isOpened: isOpened || props.isOpen === true,
+    chosen,
+  });
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
@@ -194,6 +212,11 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
       className={mergeClassNames(timeZoneFieldHooks.className, className)}
       triggerRef={mergedTriggerRef}
       options={options}
+      onChange={(value) => {
+        const zone = value === null ? null : String(value);
+        setChosen(zone);
+        onChange?.(zone);
+      }}
       validate={(value) =>
         value !== null && !isTimeZone(String(value))
           ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }

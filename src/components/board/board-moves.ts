@@ -3,6 +3,8 @@
 
 import type { Key } from '../../core/props.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { isSameList } from '../../utils/is-same-list.js';
+import { placeBeside, stepBeside } from '../../utils/list-moves.js';
 import type { CollectionDropTarget } from '../../utils/use-reorder-drag-and-drop.js';
 
 /** Which side of its target a moved card or column lands on. */
@@ -106,11 +108,6 @@ export function isAnyCellVirtualized(
   return [...layout.cells.values()].some((lanes) =>
     [...lanes.values()].some((keys) => shouldVirtualize(keys.length, undefined)),
   );
-}
-
-/** Whether two lists hold the same items, by identity, in the same order. */
-function isSameList<T>(left: readonly T[], right: readonly T[]): boolean {
-  return left.length === right.length && left.every((item, index) => item === right[index]);
 }
 
 /**
@@ -254,10 +251,7 @@ export function stepColumnMove(
   key: Key,
   step: -1 | 1,
 ): BoardColumnMove | null {
-  const index = columns.indexOf(key);
-  const targetKey = index < 0 ? undefined : columns[index + step];
-  if (targetKey === undefined) return null;
-  return { key, targetKey, position: step < 0 ? 'before' : 'after' };
+  return stepBeside(columns, key, step);
 }
 
 /** `items` with the item `key` moved to the slot before or after `targetKey`, or to the end. */
@@ -268,10 +262,9 @@ function placeItem<T extends { id: Key }>(
 ): T[] {
   const moved = items.find((item) => item.id === key);
   if (!moved) return [...items];
-  const rest = items.filter((item) => item.id !== key);
-  const at = targetKey === null ? -1 : rest.findIndex((item) => item.id === targetKey);
-  const index = at < 0 ? rest.length : at + (position === 'after' ? 1 : 0);
-  return [...rest.slice(0, index), place(moved), ...rest.slice(index)];
+  const placed = [...items.filter((item) => item.id !== key), place(moved)];
+  if (targetKey === null) return placed;
+  return [...placeBeside(placed, { keys: [key], targetKey, position }, (item) => item.id)];
 }
 
 /**

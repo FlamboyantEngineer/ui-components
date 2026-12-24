@@ -13,6 +13,7 @@ import { timelineHooks as hooks } from './timeline-hooks.js';
 import { TimelineItemButton } from './timeline-item.js';
 import type { TimelineLayout } from './timeline-layout.js';
 import type { VisibleRow } from './timeline-rows.js';
+import type { RegisterTimelineItem } from './use-item-focus.js';
 
 interface TimelineRowBodiesProps {
   rows: readonly VisibleRow[];
@@ -25,6 +26,7 @@ interface TimelineRowBodiesProps {
   labelId: (index: number) => string;
   onRowFocus: (id: string, row: HTMLDivElement) => void;
   window: ChunkWindow;
+  register: RegisterTimelineItem;
 }
 
 /** The labels of a row's items, which the row stands in as while its chunk is not drawn. */
@@ -51,6 +53,7 @@ export function TimelineRowBodies({
   labelId,
   onRowFocus,
   window,
+  register,
 }: TimelineRowBodiesProps) {
   const strings = useText(commonStrings);
   return renderTimelineChunks({
@@ -87,6 +90,7 @@ export function TimelineRowBodies({
               onDraft={actions.onDraft}
               onCommit={actions.onCommit}
               bounds={bounds}
+              register={register}
             />
           ))}
         </div>

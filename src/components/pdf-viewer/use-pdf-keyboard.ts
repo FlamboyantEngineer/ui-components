@@ -3,11 +3,11 @@
 import { type KeyboardEvent, type RefObject, useCallback } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isNode } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 import { findNextZoomLevel } from '../zoom-control/zoom-control.js';
-import { type PdfZoom, resolveZoomLevels } from './pdf-zoom.js';
+import type { PdfZoom } from './pdf-zoom.js';
 import type { PdfPagesController } from './use-pdf-pages.js';
 import type { PdfZoomState } from './use-pdf-zoom.js';
 
@@ -42,7 +42,7 @@ function isOwnedInside(event: KeyboardEvent<HTMLElement>) {
 
 interface UsePdfKeyboardOptions {
   isReady: boolean;
-  zoom: Pick<PdfZoomState, 'zoom' | 'percent' | 'setZoom'> & Partial<Pick<PdfZoomState, 'levels'>>;
+  zoom: Pick<PdfZoomState, 'zoom' | 'percent' | 'levels' | 'setZoom'>;
   /** The zoom Ctrl + 0 returns to. */
   defaultZoom: PdfZoom;
   pages: Pick<PdfPagesController, 'currentPage' | 'scrollToPage'>;
@@ -120,11 +120,7 @@ export function usePdfKeyboard(options: UsePdfKeyboardOptions): PdfKeyboard {
       if (!isReady || shortcut === null || shortcut === 'find') return;
       event.preventDefault();
       if (shortcut === 'zoom-reset') return zoom.setZoom(defaultZoom);
-      const level = findNextZoomLevel(
-        resolveZoomLevels(zoom.levels),
-        zoom.percent,
-        shortcut === 'zoom-in' ? 1 : -1,
-      );
+      const level = findNextZoomLevel(zoom.levels, zoom.percent, shortcut === 'zoom-in' ? 1 : -1);
       if (level !== undefined) zoom.setZoom(level);
     },
     [latest],
@@ -133,7 +129,7 @@ export function usePdfKeyboard(options: UsePdfKeyboardOptions): PdfKeyboard {
   const onScrollerKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       const { isReady, pages, pageCount, zoom } = latest.current;
-      const isOwn = isNode(event.target) && event.currentTarget.contains(event.target);
+      const isOwn = isFromWithin(event);
       if (!isReady || !isOwn || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isOwnedInside(event)) return;
       const pageIndex = readPageKey(event.key, {

@@ -185,6 +185,21 @@ describe('ChatList', () => {
     expect(row(/^Travel helper/)).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('UIC-CHAT-16.4 keeps the shown selection when the host stops controlling it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatList conversations={conversations} selectedKey="helper" />);
+    await user.click(row(/^Ana Lima/));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<ChatList conversations={conversations} />);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('controlled to uncontrolled'),
+    );
+    warn.mockRestore();
+    expect(row(/^Travel helper/)).toHaveAttribute('aria-selected', 'true');
+    await user.click(row(/^Ana Lima/));
+    expect(row(/^Ana Lima/)).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('UIC-CHAT-16.5 UIC-CHAT-16.3 is one tab stop with arrow keys and typeahead', async () => {
     const user = userEvent.setup();
     render(
@@ -228,6 +243,21 @@ describe('ChatList', () => {
     expect(container.querySelector('.ui-chat-list__empty')).not.toBeNull();
     await user.clear(search);
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('UIC-CHAT-16.6 keeps the conversations that hold every word of the search, in any order', async () => {
+    const user = userEvent.setup();
+    const items = [
+      { id: 'a', title: 'Ana Lopez', lastMessage: 'The long loop' },
+      { id: 'b', title: 'Ana Reed', lastMessage: 'See you' },
+    ];
+    render(<ChatList conversations={items} showSearch />);
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'loop ana');
+    expect(within(grid()).getAllByRole('row')).toHaveLength(1);
+    expect(row(/^Ana Lopez/)).toBeVisible();
+    await user.type(search, ' reed');
+    expect(within(grid()).getByRole('row')).toHaveTextContent('No matching conversations');
   });
 
   it('UIC-CHAT-16.2 UIC-CHAT-16.6 refreshes the search when a host replaces entries in place', async () => {

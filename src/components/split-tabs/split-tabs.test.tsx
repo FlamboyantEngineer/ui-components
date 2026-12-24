@@ -312,3 +312,33 @@ describe('SplitTabs', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'SPLIT-TABS', { slots: ['empty'] });
   });
 });
+
+const heldSurface = (layout: SplitTabsNode) => (
+  <SplitTabs
+    aria-label="Places"
+    layout={layout}
+    onLayoutChange={() => {}}
+    renderTab={title}
+    renderPanel={(key) => <p>About {title(key)}</p>}
+  />
+);
+
+const tabNamed = (name: string) => screen.getByRole('tab', { name });
+
+describe('SplitTabs focus after a change by the host', () => {
+  it('UIC-SPLIT-TABS-2.4 moves focus to the selected tab beside a view the host closes', () => {
+    const { rerender } = render(heldSurface(twoViews));
+    act(() => tabNamed('East').focus());
+    rerender(
+      heldSurface({ type: 'group', id: 'a', tabs: ['north', 'south'], selectedKey: 'south' }),
+    );
+    expect(tabNamed('South')).toHaveFocus();
+  });
+
+  it('UIC-SPLIT-TABS-2.4 moves focus to the selected tab of the view that took a closed view’s tabs', () => {
+    const { rerender } = render(heldSurface(twoViews));
+    act(() => tabNamed('South').focus());
+    rerender(heldSurface({ type: 'group', id: 'b', tabs: ['east', 'south'], selectedKey: 'east' }));
+    expect(tabNamed('East')).toHaveFocus();
+  });
+});

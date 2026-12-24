@@ -10,14 +10,22 @@ import {
 } from '../components/math-preview/math-markup.js';
 import { mathPreviewHooks as hooks } from '../components/math-preview/math-preview-hooks.js';
 import { useProviderRenderer } from '../components/math-preview/math-render.js';
+import type { HookProps } from '../core/hooks.js';
 import type { MathRenderer } from '../core/math-renderer.js';
 import { useText } from '../core/provider.js';
 import { codeStrings } from '../core/strings/index.js';
 import { useLatest } from './use-latest.js';
 import { useScrollOverflow } from './use-scroll-overflow.js';
 
+/** The hooks of the text a math span is in. */
+interface MathTextHooks {
+  slot: (slot: 'math' | 'math-source', data?: { display: string; status?: string }) => HookProps;
+}
+
 /** Math found in a text: its LaTeX source, and whether it is display math. */
 interface MathSpan {
+  /** The math as written, with its dollars. */
+  raw: string;
   source: string;
   display: boolean;
 }
@@ -66,7 +74,7 @@ function readyMath(math: ReactNode): MathTextState {
  * or renderer, or one after unmounting, is dropped. Source longer than the Math Preview typesets is
  * refused.
  */
-export function useMathText({ source, display }: MathSpan, renderer: MathRenderer): MathTextState {
+function useMathText({ source, display }: MathSpan, renderer: MathRenderer): MathTextState {
   const key = `${display ? 'display' : 'inline'}\n${source}`;
   const strings = useText(codeStrings);
   const isTooLong = source.length > DEFAULT_MATH_MAX_LENGTH;
@@ -109,7 +117,7 @@ export function useMathText({ source, display }: MathSpan, renderer: MathRendere
 }
 
 /** Typeset math. Math wider than its text scrolls inside it, and then takes keyboard focus. */
-export function MathTextBox({ display, children }: { display: string; children: ReactNode }) {
+function MathTextBox({ display, children }: { display: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const isOverflowing = useScrollOverflow(ref);
   return (
@@ -121,6 +129,49 @@ export function MathTextBox({ display, children }: { display: string; children: 
       >
         {children}
       </span>
+    </span>
+  );
+}
+
+function TypesetMath({ atom, renderer, hooks: owner }: MathTextProps & { renderer: MathRenderer }) {
+  const display = atom.display ? 'display' : 'inline';
+  const { status, math, message } = useMathText(atom, renderer);
+  return (
+    <span {...owner.slot('math', { display, status })} title={message ?? undefined}>
+      {status === 'ready' ? (
+        <MathTextBox display={display}>{math}</MathTextBox>
+      ) : (
+        <MathSource atom={atom} hooks={owner} />
+      )}
+    </span>
+  );
+}
+
+/** The math's source as written, with its dollars. */
+function MathSource({ atom, hooks: owner }: Pick<MathTextProps, 'atom' | 'hooks'>) {
+  return (
+    <span {...owner.slot('math-source')} dir="ltr">
+      {atom.raw}
+    </span>
+  );
+}
+
+interface MathTextProps {
+  atom: MathSpan;
+  renderer: MathRenderer | undefined;
+  hooks: MathTextHooks;
+}
+
+/**
+ * Math in a message or a comment (UIC-CHAT-26.6, UIC-COMMENT-THREAD-3.7). Until it typesets, when it
+ * does not, and without a renderer, the reader sees the source as written, so a text never shows an
+ * error box.
+ */
+export function MathText({ atom, renderer, hooks: owner }: MathTextProps) {
+  if (renderer) return <TypesetMath atom={atom} renderer={renderer} hooks={owner} />;
+  return (
+    <span {...owner.slot('math', { display: atom.display ? 'display' : 'inline' })}>
+      <MathSource atom={atom} hooks={owner} />
     </span>
   );
 }

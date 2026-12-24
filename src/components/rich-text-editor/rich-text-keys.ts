@@ -15,6 +15,7 @@ import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-li
 import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { findWrapping } from 'prosemirror-transform';
 import { toEngineCommand } from './engine-commands.js';
+import { formatCommands } from './format-commands.js';
 import { historyKeys } from './history-keys.js';
 import { placeAfterLeaf } from './insert-commands.js';
 import { makeItemTask } from './list-conversion.js';
@@ -23,22 +24,18 @@ import type { RichTextCommand } from './rich-text-command.js';
 /** Where an input rule's match starts and where the caret is. */
 type RuleRange = [start: number, end: number];
 
-/** Shortcuts that run a library command, by ProseMirror key name (`Mod` is Ctrl, or Cmd on Apple). */
+/** A chord as ProseMirror names keys: `Ctrl+Shift+S` as `Mod-Shift-s` (`Mod` is Cmd on Apple). */
+function toKeyName(chord: string): string {
+  const parts = chord.replace('Ctrl', 'Mod').split('+');
+  return parts.map((part) => (part.length === 1 ? part.toLowerCase() : part)).join('-');
+}
+
+/** Shortcuts that run a library command, by ProseMirror key name. */
 const commandKeys: ReadonlyArray<[string, RichTextCommand]> = [
-  ['Mod-b', { type: 'toggle-mark', mark: 'bold' }],
-  ['Mod-i', { type: 'toggle-mark', mark: 'italic' }],
-  ['Mod-u', { type: 'toggle-mark', mark: 'underline' }],
-  ['Mod-Shift-s', { type: 'toggle-mark', mark: 'strike' }],
-  ['Mod-e', { type: 'toggle-mark', mark: 'code' }],
-  ['Mod-Alt-0', { type: 'set-block', node: 'paragraph' }],
-  ['Mod-Alt-1', { type: 'set-block', node: 'heading', attrs: { level: 1 } }],
-  ['Mod-Alt-2', { type: 'set-block', node: 'heading', attrs: { level: 2 } }],
-  ['Mod-Alt-3', { type: 'set-block', node: 'heading', attrs: { level: 3 } }],
-  ['Mod-Alt-c', { type: 'set-block', node: 'codeBlock' }],
-  ['Mod-Shift-7', { type: 'toggle-wrap', node: 'orderedList' }],
-  ['Mod-Shift-8', { type: 'toggle-wrap', node: 'bulletList' }],
-  ['Mod-Shift-9', { type: 'toggle-wrap', node: 'taskList' }],
-  ['Mod-Shift-b', { type: 'toggle-wrap', node: 'blockquote' }],
+  ...Object.values(formatCommands).map(({ command, keys }): [string, RichTextCommand] => [
+    toKeyName(keys),
+    command,
+  ]),
   ['Alt-Shift-ArrowUp', { type: 'move-block', direction: 'up' }],
   ['Alt-Shift-ArrowDown', { type: 'move-block', direction: 'down' }],
 ];

@@ -1,8 +1,9 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type PointerEvent, type ReactNode, useMemo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps } from '../../core/props.js';
+import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { FieldScopeContext, useFieldScope } from './field-scope.js';
 
@@ -17,6 +18,14 @@ export interface FieldsetProps extends Omit<NativeProps<'fieldset'>, 'disabled'>
 const hooks = createHooks('fieldset', ['legend'], { root: 'field-set', legend: 'field-legend' });
 
 /**
+ * Whether a press lands on a button its fieldset disables. Chromium still sends `pointerdown` to
+ * one, and React Aria, which knows only the button's own `isDisabled`, would open its menu.
+ */
+function isPressOnDisabledButton(target: EventTarget): boolean {
+  return isElement(target) && target.closest('button')?.matches(':disabled') === true;
+}
+
+/**
  * Groups fields under a legend on a native `<fieldset>`. Disabling it disables every field inside:
  * their state refuses changes as well as their native controls.
  */
@@ -25,6 +34,7 @@ export function Fieldset({
   isDisabled = false,
   className,
   children,
+  onPointerDownCapture,
   ...rest
 }: FieldsetProps) {
   const parent = useFieldScope();
@@ -38,6 +48,10 @@ export function Fieldset({
       {...rest}
       {...hooks.root({ className, props: rest, data: { disabled: isGroupDisabled } })}
       disabled={isDisabled || undefined}
+      onPointerDownCapture={(event: PointerEvent<HTMLFieldSetElement>) => {
+        onPointerDownCapture?.(event);
+        if (isPressOnDisabledButton(event.target)) event.stopPropagation();
+      }}
     >
       {isEmptyNode(legend) ? null : <legend {...hooks.slot('legend')}>{legend}</legend>}
       <FieldScopeContext value={scope}>{children}</FieldScopeContext>

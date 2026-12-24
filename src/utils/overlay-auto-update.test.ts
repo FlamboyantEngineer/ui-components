@@ -136,6 +136,33 @@ describe('autoUpdateOverlay', () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-OVERLAY-POSITION-3.5 follows scrolling in the shadow tree whose slot holds the anchor', () => {
+    const host = document.createElement('div');
+    const scroller = document.createElement('div');
+    scroller.append(document.createElement('slot'));
+    host.attachShadow({ mode: 'open' }).append(scroller);
+    const slotted = document.createElement('div');
+    const innerScroller = document.createElement('div');
+    const anchor = document.createElement('button');
+    innerScroller.append(anchor);
+    slotted.attachShadow({ mode: 'open' }).append(innerScroller);
+    host.append(slotted);
+    document.body.append(host);
+    const update = vi.fn();
+    const stop = autoUpdateOverlay({ anchor, update });
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+    innerScroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(3);
+    stop();
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(3);
+    host.remove();
+  });
+
   it('UIC-OVERLAY-POSITION-3.5 follows an anchor that moves on its own with everyFrame', () => {
     const { anchor, overlay, update } = setup();
     let top = 10;

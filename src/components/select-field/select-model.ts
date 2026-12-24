@@ -4,7 +4,7 @@ import { type KeyboardEvent, type Ref, useId, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { nodeOf } from '../../utils/is-element.js';
+import { isFromWithin } from '../../utils/is-element.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { type FieldState, flattenPickerItems } from '../field/field.js';
@@ -52,13 +52,14 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
   if (event.key.length !== 1 || event.key === ' ') return false;
   if (event.ctrlKey || event.metaKey || event.altKey || isComposingKey(event.nativeEvent))
     return false;
-  return event.currentTarget.contains(nodeOf(event.target));
+  return isFromWithin(event);
 }
 
 // One empty set for every list that blocks nothing, so the rows that depend on it stay cached.
 const noBlockedKeys: ReadonlySet<Key> = new Set();
 
 const noKeys: readonly Key[] = [];
+const noOptions: readonly SelectFieldItem[] = [];
 const noDiff = {
   added: new Set(),
   removed: [],
@@ -109,7 +110,9 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const committedKeys = useStableArray(
     state.isDirty ? toChosenKeys(state.committedValue, known) : noKeys,
   );
-  const chosen = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  const resolved = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  // Kept while the options are the same ones, as a searched select's host often writes `options={[]}`.
+  const chosen = useStableArray(resolved);
   const diff = useMemo(
     () => (committedKeys === noKeys ? noDiff : diffSelectKeys(keys, committedKeys)),
     [keys, committedKeys],
@@ -120,11 +123,21 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
       emptyLabel && !isMultiple ? { id: emptyKey, label: emptyLabel, isMissing: false } : null,
     [emptyLabel, isMultiple, emptyKey],
   );
-  const remoteListed = remote ? mergeSelectOptions(chosen, remote.results) : null;
-  // Without a remote search the listed items keep their identity, so the list is not rebuilt.
-  const localListed = useMemo(() => (empty ? [empty, ...options] : options), [empty, options]);
+  const results = remote?.results;
+  // A remote search lists its results alone, whatever `options` its host writes.
+  const local = results ? noOptions : options;
+  // The listed items and blocked keys keep their identity while what they are made of does, so a
+  // render that changes neither builds no row and no collection again.
+  const listed = useMemo(() => {
+    const items = results ? mergeSelectOptions(chosen, results) : local;
+    return empty ? [empty, ...items] : items;
+  }, [chosen, results, local, empty]);
   const removed = useMemo(() => resolveSelectOptions(diff.removed, byKey), [diff, byKey]);
-  const blockedKeys = isMultiple ? findBlockedKeys(keys, known, config.maxValues) : noBlockedKeys;
+  const { maxValues } = config;
+  const blockedKeys = useMemo(
+    () => (isMultiple ? findBlockedKeys(keys, known, maxValues) : noBlockedKeys),
+    [isMultiple, keys, known, maxValues],
+  );
   return {
     search: remote,
     /** The `options` with their groups flattened. */
@@ -137,8 +150,8 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
     removed,
     blockedKeys,
     /** A multiple select holds `maxValues` keys or more, whatever options are known. */
-    isFull: isMultiple && isAtSelectionLimit(keys.length, config.maxValues),
-    listed: remoteListed ? (empty ? [empty, ...remoteListed] : remoteListed) : localListed,
+    isFull: isMultiple && isAtSelectionLimit(keys.length, maxValues),
+    listed,
     /** A single select's chosen option, the empty option standing for no value. */
     single: isMultiple ? null : (chosen[0] ?? empty),
     /** The committed option a single select's edit replaced. */

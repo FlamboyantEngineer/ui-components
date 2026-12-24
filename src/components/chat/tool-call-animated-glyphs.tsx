@@ -2,7 +2,15 @@
 
 import type { ReactNode } from 'react';
 import { wrenchPath } from '../../core/glyph-paths.js';
-import type { GlyphName } from '../../core/glyph-types.js';
+import type { GlyphComponent, GlyphName } from '../../core/glyph-types.js';
+import {
+  BookOpenGlyph,
+  EditGlyph,
+  GlobeGlyph,
+  SearchGlyph,
+  TerminalGlyph,
+  WrenchGlyph,
+} from '../../core/glyphs.js';
 import { AnimatedBookGlyph } from './tool-call-animated-book.js';
 import { AnimatedGlobeGlyph } from './tool-call-animated-globe.js';
 import {
@@ -226,17 +234,20 @@ function AnimatedWrenchGlyph({ className, isStill }: AnimatedGlyphProps) {
 }
 
 /**
- * The animated glyph of each kind, with the name of the kind's still glyph: a host that replaces
+ * The animated glyph of each kind, with the kind's still glyph and its name: a host that replaces
  * that glyph through the provider keeps its own, still, glyph. An edit writes a document, so it
  * shows the document being generated, as a read does.
  */
 export const animatedKindGlyphs: Readonly<
-  Record<ChatToolCallKind, { name: GlyphName; Glyph: (props: AnimatedGlyphProps) => ReactNode }>
+  Record<
+    ChatToolCallKind,
+    { name: GlyphName; still: GlyphComponent; Glyph: (props: AnimatedGlyphProps) => ReactNode }
+  >
 > = {
-  read: { name: 'book-open', Glyph: AnimatedBookGlyph },
-  edit: { name: 'edit', Glyph: AnimatedFileDocumentGlyph },
-  command: { name: 'terminal', Glyph: AnimatedTerminalGlyph },
-  search: { name: 'search', Glyph: AnimatedSearchGlyph },
-  fetch: { name: 'globe', Glyph: AnimatedGlobeGlyph },
-  other: { name: 'wrench', Glyph: AnimatedWrenchGlyph },
+  read: { name: 'book-open', still: BookOpenGlyph, Glyph: AnimatedBookGlyph },
+  edit: { name: 'edit', still: EditGlyph, Glyph: AnimatedFileDocumentGlyph },
+  command: { name: 'terminal', still: TerminalGlyph, Glyph: AnimatedTerminalGlyph },
+  search: { name: 'search', still: SearchGlyph, Glyph: AnimatedSearchGlyph },
+  fetch: { name: 'globe', still: GlobeGlyph, Glyph: AnimatedGlobeGlyph },
+  other: { name: 'wrench', still: WrenchGlyph, Glyph: AnimatedWrenchGlyph },
 };
