@@ -182,12 +182,13 @@ function StoredZoom() {
     </button>
   );
 }
+const zoom = (storage: UiStorage) => (
+  <UiProvider locale="en-US" storage={storage}>
+    <StoredZoom />
+  </UiProvider>
+);
+
 async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
-  const zoom = (storage: UiStorage) => (
-    <UiProvider locale="en-US" storage={storage}>
-      <StoredZoom />
-    </UiProvider>
-  );
   let serverText: string | null = null;
   const { onRecoverableError } = await hydrateServerHtml(zoom(serverStorage), {
     client: zoom(clientStorage),

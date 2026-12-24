@@ -839,6 +839,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 });
 
+const message = () => screen.getByRole('textbox', { name: 'Message' });
+
 describe('EmojiPicker shown inline', () => {
   it('UIC-EMOJI-PICKER-3.2 leaves focus where it was when it mounts and hydrates', async () => {
     const page = (
@@ -847,7 +849,6 @@ describe('EmojiPicker shown inline', () => {
         <EmojiPicker aria-label="Emoji" loadEmoji={loadFixture} />
       </UiProvider>
     );
-    const message = () => screen.getByRole('textbox', { name: 'Message' });
     const { unmount } = await hydrateServerHtml(page, { onServer: () => message().focus() });
     expect(message()).toHaveFocus();
     unmount();

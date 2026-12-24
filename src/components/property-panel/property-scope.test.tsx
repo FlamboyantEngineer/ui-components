@@ -146,6 +146,10 @@ const shadowPanel = (query: string) => (
   </PropertyPanel>
 );
 
+const sectionElement = () => document.querySelector('.ui-property-section');
+const groupElement = () => document.querySelector('.ui-property-group');
+const scopeStatus = () => document.querySelector('.ui-property-scope__status');
+
 describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.1 hides rows whose path, label and keywords miss a term, keeping them mounted', async () => {
     const user = userEvent.setup();
@@ -356,14 +360,11 @@ describe('PropertyScope', () => {
 
   it('UIC-PROPERTY-PANEL-4.2 UIC-PROPERTY-PANEL-4.4 server-renders a preset query without hiding matches, then hydrates', async () => {
     const user = userEvent.setup();
-    const section = () => document.querySelector('.ui-property-section');
-    const group = () => document.querySelector('.ui-property-group');
-    const status = () => document.querySelector('.ui-property-scope__status');
     const expectMatchesShown = () => {
-      expect(section()).not.toHaveAttribute('hidden');
-      expect(group()).not.toHaveAttribute('hidden');
+      expect(sectionElement()).not.toHaveAttribute('hidden');
+      expect(groupElement()).not.toHaveAttribute('hidden');
       expect(document.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
-      expect(status()).toBeEmptyDOMElement();
+      expect(scopeStatus()).toBeEmptyDOMElement();
     };
     const { host, rerender, onRecoverableError } = await hydrateServerHtml(
       <Inspector query="Width" />,
@@ -374,8 +375,8 @@ describe('PropertyScope', () => {
     const input = within(host).getByRole('textbox', { name: 'Width value' });
     await user.type(input, 'draft');
     rerender(<Inspector query="Nothing" />);
-    expect(section()).toHaveAttribute('hidden');
-    expect(status()).toHaveTextContent('No properties match');
+    expect(sectionElement()).toHaveAttribute('hidden');
+    expect(scopeStatus()).toHaveTextContent('No properties match');
     rerender(<Inspector query="Width" />);
     expect(within(host).getByRole('textbox', { name: 'Width value' })).toBe(input);
     expect(input).toHaveValue('draft');

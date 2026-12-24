@@ -29,6 +29,8 @@ export async function hydrateServerHtml(
   const onRecoverableError = vi.fn();
   const view = render(client, { container: host, hydrate: true, onRecoverableError });
   // What the first effects started settles too.
-  await act(async () => Promise.resolve());
+  await act(async () => {
+    await Promise.resolve();
+  });
   return { ...view, host, serverHtml, onRecoverableError };
 }

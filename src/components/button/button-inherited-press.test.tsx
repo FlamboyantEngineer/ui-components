@@ -47,6 +47,12 @@ async function tryEveryActivation(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.click(trigger(), { detail: 0 });
 }
 
+const pendingButton = (isPending: boolean) => (
+  <Button isPending={isPending} pendingDelay={5000} tooltip="Loads the commands">
+    Actions
+  </Button>
+);
+
 describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-2.1 keeps a focusable disabled button from opening its menu', async () => {
     const lifecycle = vi.fn<Press>();
@@ -184,17 +190,12 @@ describe('Button refusing a trigger it sits in', () => {
   });
 
   it('UIC-BUTTON-21.7 opens its menu once the caller ends pending before the delay, and keeps its tooltip while pending', async () => {
-    const button = (isPending: boolean) => (
-      <Button isPending={isPending} pendingDelay={5000} tooltip="Loads the commands">
-        Actions
-      </Button>
-    );
-    const { user, onOpenChange, show } = renderInMenu(button(true));
+    const { user, onOpenChange, show } = renderInMenu(pendingButton(true));
     await user.tab();
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Loads the commands');
     await tryEveryActivation(user);
     expect(onOpenChange).not.toHaveBeenCalled();
-    show(button(false));
+    show(pendingButton(false));
     await user.click(trigger());
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
   });

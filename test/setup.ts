@@ -5,20 +5,22 @@ import './render-counts.js';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-// jsdom has no Web Animations, which React Aria's selection indicators read, and no scrolling. Test
-// files that run in Node have no `Element` at all.
-if (typeof Element !== 'undefined') {
-  Element.prototype.getAnimations ??= () => [];
-  Element.prototype.scrollIntoView ??= () => {};
-  Element.prototype.scrollTo ??= function scrollTo(
-    this: Element,
-    x?: ScrollToOptions | number,
-    y?: number,
-  ) {
+/** What jsdom lacks: Web Animations, which React Aria's selection indicators read, and scrolling. */
+const missingElementMethods = {
+  getAnimations: () => [],
+  scrollIntoView: () => {},
+  scrollTo(this: Element, x?: ScrollToOptions | number, y?: number) {
     const { left, top } = typeof x === 'object' ? x : { left: x, top: y };
     if (left !== undefined) this.scrollLeft = left;
     if (top !== undefined) this.scrollTop = top;
-  };
+  },
+};
+// Test files that run in Node have no `Element` at all.
+if (typeof Element !== 'undefined') {
+  for (const [name, value] of Object.entries(missingElementMethods)) {
+    if (name in Element.prototype) continue;
+    Object.defineProperty(Element.prototype, name, { configurable: true, writable: true, value });
+  }
 }
 
 // Vitest runs without globals, so Testing Library cannot register its own cleanup. Real timers come
