@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import { memo, type ReactNode, type Ref } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { FocusEventProps, KeyboardEventProps } from '../../core/events.js';
 import { useText } from '../../core/provider.js';
@@ -192,14 +192,17 @@ function usePasswordReveal(
   return { isShown: isPassword && shown, button };
 }
 
+function TextFieldContent(props: TextFieldProps) {
+  return <SubmittingTextField {...props} />;
+}
+
 /**
  * A field for a plain string, on one line or several. It validates its length and format, commits
  * when focus leaves the field and on Enter, and reverts an edit on Escape. Adornments and a reveal button sit inside the
  * input's frame; a counter joins the description.
  */
-export function TextField(props: TextFieldProps) {
-  return <SubmittingTextField {...props} />;
-}
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const TextField = memo(TextFieldContent) as typeof TextFieldContent;
 
 interface SubmittingTextFieldProps extends TextFieldProps {
   /**

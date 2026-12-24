@@ -52,7 +52,7 @@ describe('SelectField render cost', () => {
   it('UIC-SELECT-FIELD-7.3 draws no option again when the host of a full closed field renders', async () => {
     const { rerender } = render(<FullBasket size="md" />);
     const hostRender = await countCommits(() => rerender(<FullBasket size="sm" />));
-    expect(hostRender.drawn.SelectField).toBeGreaterThan(0);
+    expect(hostRender.drawn.SelectListField).toBeGreaterThan(0);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
     expect(hostRender.drawn.PickerItemRows).toBeUndefined();
   });
@@ -64,7 +64,7 @@ describe('SelectField render cost', () => {
     await user.keyboard('a');
     expect(await screen.findAllByRole('option')).toHaveLength(5);
     const hostRender = await countCommits(() => rerender(<RemoteFruit size="sm" />));
-    expect(hostRender.drawn.SelectField).toBeGreaterThan(0);
+    expect(hostRender.drawn.SelectListField).toBeGreaterThan(0);
     expect(hostRender.drawn.OptionRow).toBeUndefined();
     expect(hostRender.drawn.PickerItemRows).toBeUndefined();
   });

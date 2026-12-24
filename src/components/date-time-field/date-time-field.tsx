@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
@@ -253,13 +253,7 @@ function getOtherCalendar(locale: string): string | undefined {
   return calendar === 'gregory' ? undefined : calendar;
 }
 
-/**
- * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
- * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
- * validation, dirty state, restore, undo and menu. A value outside `minValue` and `maxValue`, or on
- * an unavailable date, stays on screen, invalid and uncommitted, until it is corrected.
- */
-export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateTimeFieldProps<M>) {
+function DateTimeFieldContent<M extends DateTimeFieldMode = 'date'>(props: DateTimeFieldProps<M>) {
   const { locale } = useLocale();
   const strings = useText(commonStrings, fieldStrings, tableStrings);
   const all = props as AnyDateTimeFieldProps;
@@ -341,6 +335,15 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
     </Field>
   );
 }
+
+/**
+ * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
+ * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
+ * validation, dirty state, restore, undo and menu. A value outside `minValue` and `maxValue`, or on
+ * an unavailable date, stays on screen, invalid and uncommitted, until it is corrected.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const DateTimeField = memo(DateTimeFieldContent) as typeof DateTimeFieldContent;
 
 export type {
   CalendarOptions,

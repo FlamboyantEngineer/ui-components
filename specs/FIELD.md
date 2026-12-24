@@ -95,6 +95,13 @@ Verification: `src/components/field/field.test.tsx`, `e2e/field.spec.ts`
 Implementation: `src/components/field/field.tsx`, `src/components/field/field-parts.tsx`, `src/components/field/field-control.ts`, `labs/reference/field.css`, `labs/reference/select-field.css`
 Verification: `src/components/field/field.test.tsx`, `src/components/select-field/select-field.test.tsx`, `e2e/select-field.spec.ts`
 
+### UIC-FIELD-1.14 - Renders
+
+A `TextField`, `MaskedTextField`, `NumberField`, `BooleanField`, `SelectField` or `DateTimeField` whose props, context and state are unchanged shall not render again with its parent, so a keystroke in a form that holds its values in one state renders the edited field alone. A prop that is new on each render of the parent (an inline `onChange` or `validate`, a list or an element written in the parent's markup) renders its field again, and an object or list changed in place does not.
+
+Implementation: `src/components/text-field/text-field.tsx`, `src/components/masked-text-field/masked-text-field.tsx`, `src/components/number-field/number-field.tsx`, `src/components/boolean-field/boolean-field.tsx`, `src/components/select-field/select-field.tsx`, `src/components/date-time-field/date-time-field.tsx`
+Verification: `src/components/field/field-renders.test.tsx`
+
 ## UIC-FIELD-2 - Value and commit
 
 ### UIC-FIELD-2.1 - Value

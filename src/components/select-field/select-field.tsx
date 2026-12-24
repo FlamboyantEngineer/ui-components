@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, useMemo } from 'react';
+import { memo, type Ref, useMemo } from 'react';
 import type { OpenStateProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -169,11 +169,7 @@ export type SelectFieldProps<
   | ({ selectionMode?: M | undefined } & SelectFieldChoices<T, M>)
   | ('single' extends M ? SelectNativeFieldProps & { selectionMode?: undefined } : never);
 
-/**
- * A field choosing one or several values from a list, icon choices or a searchable tree, or one
- * value from the platform's own select.
- */
-export function SelectField<
+function SelectFieldContent<
   M extends SelectFieldSelectionMode = 'single',
   T extends TreeItemData = TreeItemData,
 >(props: SelectFieldProps<M, T>) {
@@ -181,6 +177,13 @@ export function SelectField<
   if (props.mode === 'native') return <SelectNativeField {...props} />;
   return <SelectListField<M> {...props} />;
 }
+
+/**
+ * A field choosing one or several values from a list, icon choices or a searchable tree, or one
+ * value from the platform's own select.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const SelectField = /* @__PURE__ */ memo(SelectFieldContent) as typeof SelectFieldContent;
 
 export type { SelectKeysValue } from './select-control.js';
 export { SelectControl } from './select-control.js';

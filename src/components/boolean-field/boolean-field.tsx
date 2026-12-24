@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useText } from '../../core/provider.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { Field, type FieldInputProps, useFieldControl } from '../field/field.js';
@@ -39,14 +40,7 @@ function serialize(value: boolean | null): string {
   return value === null ? 'unset' : String(value);
 }
 
-/**
- * A field for a true-or-false value, drawn as a checkbox, a switch, two named segments, a select or
- * a toggle button. A checkbox, switch or toggle button starts false and, required, asks for true
- * (consent). The segmented and dropdown variants, and any variant with `allowsUnset`, start unset
- * (`null`) and, required, ask for a value, false included; with `allowsUnset`, pressing returns to
- * unset.
- */
-export function BooleanField({
+function BooleanFieldContent({
   variant = 'checkbox',
   trueLabel,
   falseLabel,
@@ -86,5 +80,15 @@ export function BooleanField({
     </Field>
   );
 }
+
+/**
+ * A field for a true-or-false value, drawn as a checkbox, a switch, two named segments, a select or
+ * a toggle button. A checkbox, switch or toggle button starts false and, required, asks for true
+ * (consent). The segmented and dropdown variants, and any variant with `allowsUnset`, start unset
+ * (`null`) and, required, ask for a value, false included; with `allowsUnset`, pressing returns to
+ * unset.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const BooleanField = memo(BooleanFieldContent) as typeof BooleanFieldContent;
 
 export type { BooleanFieldVariant } from './boolean-controls.js';
