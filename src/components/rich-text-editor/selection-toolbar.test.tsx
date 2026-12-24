@@ -69,7 +69,7 @@ describe('SelectionToolbar', () => {
     expect(floating()).toBeNull();
   });
 
-  it('UIC-RICH-TEXT-EDITOR-7.1 shows nothing in a read-only editor and takes a name', () => {
+  it('UIC-RICH-TEXT-EDITOR-7.1 shows nothing in a read-only editor', () => {
     renderEditor({
       defaultValue: note,
       isReadOnly: true,
@@ -80,7 +80,10 @@ describe('SelectionToolbar', () => {
         </>
       ),
     });
+    // A read-only editor takes focus too, so only its being read only keeps the toolbar away.
+    act(() => getContent().focus());
     selectRange(1, 5);
+    expect(getContent()).toHaveFocus();
     expect(screen.queryByRole('toolbar', { name: 'Quick marks' })).not.toBeInTheDocument();
   });
 
@@ -97,10 +100,12 @@ describe('SelectionToolbar', () => {
         </>
       ),
     });
+    act(() => getContent().focus());
     // A caret is never followed: a range the toolbar cannot show for costs no more frames.
     selectRange(2);
     const caretFrames = frame.mock.calls.length;
     selectRange(1, 5);
+    expect(getContent()).toHaveFocus();
     const readOnlyFrames = frame.mock.calls.length - caretFrames;
     frame.mockClear();
     unmount();

@@ -192,15 +192,15 @@ describe('MessageComposer frame', () => {
     expect(screen.queryByRole('button', { name: 'Attach files' })).not.toBeInTheDocument();
   });
 
-  it('UIC-MESSAGE-COMPOSER-1.4 ignores dropped and pasted files while disabled', async () => {
-    const user = userEvent.setup();
+  it('UIC-MESSAGE-COMPOSER-1.4 ignores dropped and pasted files while disabled', () => {
     const onAttach = vi.fn();
     const { container } = render(<MessageComposer isDisabled onAttach={onAttach} />);
     const transfer = dataTransfer({ files: [file('Notes.txt')] });
     fireEvent.dragEnter(root(container), { dataTransfer: transfer });
     expect(root(container)).not.toHaveAttribute('data-drop-target');
     fireEvent.drop(root(container), { dataTransfer: transfer });
-    await user.paste(transfer);
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event pastes into the focused element, and a disabled composer takes no focus
+    fireEvent.paste(input(), { clipboardData: transfer });
     expect(onAttach).not.toHaveBeenCalled();
   });
 
