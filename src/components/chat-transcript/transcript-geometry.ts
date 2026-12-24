@@ -1,3 +1,4 @@
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 
@@ -72,28 +73,16 @@ export function resolveReveal(
  * document order, or -1. Their edges only grow down the list, so the search halves it each step.
  */
 export function findFirstVisible(elements: readonly Element[], viewport: HTMLElement): number {
-  let low = 0;
-  let high = elements.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    const element = requireDefined(elements[middle]);
-    const box = readOffsetBox(element, viewport);
-    const bottom = box.top + box.height;
-    if (bottom > 0) high = middle;
-    else low = middle + 1;
-  }
-  return low < elements.length ? low : -1;
+  const index = findFirstIndex(elements.length, (at) => {
+    const box = readOffsetBox(requireDefined(elements[at]), viewport);
+    return box.top + box.height > 0;
+  });
+  return index < elements.length ? index : -1;
 }
 
 /** The index of the last element whose top edge is above the viewport's bottom, or -1. */
 export function findLastVisible(elements: readonly Element[], viewport: HTMLElement): number {
-  let low = 0;
-  let high = elements.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (readOffset(requireDefined(elements[middle]), viewport) < viewport.clientHeight)
-      low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
+  const isBelow = (at: number) =>
+    readOffset(requireDefined(elements[at]), viewport) >= viewport.clientHeight;
+  return findFirstIndex(elements.length, isBelow) - 1;
 }

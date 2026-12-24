@@ -200,17 +200,11 @@ export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number)
   }
   let read: { line: CodeLine; tokenStarts: number[] } | undefined;
   return (at) => {
-    let low = 0;
-    let high = starts.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if ((starts[middle] ?? 0) <= at) low = middle;
-      else high = middle - 1;
-    }
-    const line = lines[low];
+    const index = lastAtOrBefore(starts, at);
+    const line = lines[index];
     if (!line) return true;
     if (read?.line !== line) read = { line, tokenStarts: startsOfTokens(line) };
-    const from = at - (starts[low] ?? 0);
+    const from = at - (starts[index] ?? 0);
     // Past the line's text is its line break, which is code.
     if (from >= line.text.length) return true;
     const type = line.tokens[lastAtOrBefore(read.tokenStarts, from)]?.type;

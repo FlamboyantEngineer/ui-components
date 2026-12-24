@@ -6,6 +6,7 @@ import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { FieldIssue } from '../field/field.js';
 import type { CodeDiagnostic } from './code-editor.js';
+import { lastAtOrBefore } from './code-scan.js';
 import { findLineStarts } from './find-line-starts.js';
 import { type JsonSchema, validateJsonSchema } from './json-schema.js';
 import { findJsonError } from './json-text.js';
@@ -29,14 +30,8 @@ interface JsonCheckOptions {
 
 /** The line, counted from `firstLine`, and the column, counted from 1, of an offset. */
 function placeOf(starts: readonly number[], offset: number, firstLine: number) {
-  let low = 0;
-  let high = starts.length;
-  while (low + 1 < high) {
-    const middle = Math.floor((low + high) / 2);
-    if (requireDefined(starts[middle]) <= offset) low = middle;
-    else high = middle;
-  }
-  return { line: low + firstLine, column: offset - requireDefined(starts[low]) + 1 };
+  const index = lastAtOrBefore(starts, offset);
+  return { line: index + firstLine, column: offset - requireDefined(starts[index]) + 1 };
 }
 
 function checkParse(

@@ -5,6 +5,7 @@
 // reads the same text and so comes out the same. A scan may also stop part way, at a limit, and
 // go on later from where it stopped.
 
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import { measureCommonEnds } from '../../utils/measure-common-ends.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
@@ -46,14 +47,7 @@ export function scanAll(step: CodeScanStep, source: string, limit = source.lengt
 
 /** The index of the last of `starts` at or before `offset`, or 0. */
 export function lastAtOrBefore(starts: readonly number[], offset: number): number {
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if ((starts[middle] ?? 0) <= offset) low = middle;
-    else high = middle - 1;
-  }
-  return low;
+  return Math.max(0, findFirstIndex(starts.length, (at) => (starts[at] ?? 0) > offset) - 1);
 }
 
 /** The start of the line before the one that holds `offset`, so a step's look back stays read. */

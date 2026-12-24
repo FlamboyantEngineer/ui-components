@@ -1,4 +1,5 @@
 import type { Key } from '../../core/props.js';
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { roundCoordinate } from './chart-layout.js';
 import type { ChartHiddenKeysProps } from './chart-legend.js';
@@ -90,14 +91,7 @@ export function findChannelExtent(channel: LinkedChartChannel): ScaleInterval {
 }
 
 export function findStart(samples: readonly LinkedChartSample[], x: number) {
-  let lo = 0;
-  let hi = samples.length;
-  while (lo < hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if ((samples[mid]?.x ?? Infinity) < x) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
+  return findFirstIndex(samples.length, (at) => !((samples[at]?.x ?? Infinity) < x));
 }
 
 /** Keep a neighbor on either edge so a segment crossing the viewport clips continuously. */

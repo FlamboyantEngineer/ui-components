@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { findFirstIndex } from './find-first-index.js';
 import type { RevealLayout } from './use-collection-handle.js';
 
 interface ScrollOffset {
@@ -38,14 +39,10 @@ const isAt = (element: HTMLElement, offset: ScrollOffset) =>
 
 /** The index of the first row whose bottom lies below `top`, of rows in document order. */
 function findFirstBelow(rows: ArrayLike<Element>, top: number): number {
-  let low = 0;
-  let high = rows.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if ((rows[middle]?.getBoundingClientRect().bottom ?? top) > top + 1) high = middle;
-    else low = middle + 1;
-  }
-  return low;
+  return findFirstIndex(
+    rows.length,
+    (at) => (rows[at]?.getBoundingClientRect().bottom ?? top) > top + 1,
+  );
 }
 
 /** The scroller's own rows, not those of a collection drawn inside a row, from the first in view. */
