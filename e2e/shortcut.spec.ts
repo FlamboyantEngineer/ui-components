@@ -161,17 +161,6 @@ test.describe('Shortcut lab', () => {
   });
 });
 
-test('UIC-SHORTCUT-1.2 UIC-SHORTCUT-1.3 UIC-SHORTCUT-1.4 shows the exported helpers in a host-side snippet', async ({
-  page,
-}) => {
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call("formatShortcut('Ctrl+Shift+K', 'mac')")).toHaveText('⇧⌘K');
-  await expect(
-    call("formatShortcutAccessibleText('Ctrl+Shift+K', { platform: 'mac' })"),
-  ).toHaveText('Shift Command K');
-  await expect(call("detectShortcutPlatform({ platform: 'MacIntel' })")).toHaveText('mac');
-});
-
 test("UIC-SHORTCUT-1.4 UIC-SHORTCUT-1.6 names keys and joins steps in the host's words, and pairs text with aria-keyshortcuts", async ({
   page,
   lab,

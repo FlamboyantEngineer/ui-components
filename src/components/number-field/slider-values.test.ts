@@ -87,6 +87,10 @@ describe('slider values', () => {
     expect(snapToStep(0.1 + 0.2, { minValue: 0, maxValue: 1, step: 0.1 })).toBe(0.3);
     expect(snapToStep(0.19999999999999998, { minValue: 0, maxValue: 1, step: 0.1 })).toBe(0.2);
     expect(snapToStep(2e-7, { minValue: 0, maxValue: 1, step: 1e-7 })).toBe(2e-7);
+    // So large that the numbers between two steps run out of digits.
+    const large = { minValue: 0, maxValue: 2 ** 52, step: 2 };
+    expect(snapToStep(2 ** 51 + 0.5, large)).toBe(2 ** 51);
+    expect(snapToStep(2 ** 52 - 0.5, { ...large, maxValue: 2 ** 52 - 0.5 })).toBe(2 ** 52 - 2);
   });
 
   it('UIC-NUMBER-FIELD-5.2 maps NaN to the minimum and an infinity to its end', () => {

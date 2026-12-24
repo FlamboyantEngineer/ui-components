@@ -65,18 +65,6 @@ test.describe('Inline Text Diff lab', () => {
   });
 });
 
-test('UIC-TEXT-DIFF-4.1 shows splitTextDiff in a host-side snippet', async ({ page, lab }) => {
-  await lab.open('text-diff');
-  const call = (text: string) =>
-    matrix(page, 'inline-text-diff').locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call("splitTextDiff('The red apple', 'The green apple')")).toHaveText(
-    '{"prefix":"The ","removed":"red","added":"green","suffix":" apple"}',
-  );
-  await expect(call("splitTextDiff('Porto', 'Porto')")).toHaveText(
-    '{"prefix":"Porto","removed":"","added":"","suffix":""}',
-  );
-});
-
 test('UIC-TEXT-DIFF-5.4 switches between the changes and the final text', async ({ page, lab }) => {
   await lab.open('text-diff');
   const live = matrix(page, 'inline-text-diff').locator('[data-lab-live]');

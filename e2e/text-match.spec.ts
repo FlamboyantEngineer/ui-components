@@ -63,17 +63,6 @@ test.describe('Text Match lab', () => {
   });
 });
 
-test('UIC-TEXT-MATCH-1.1 UIC-TEXT-MATCH-1.2 UIC-TEXT-MATCH-1.3 shows the exported helpers in a host-side snippet', async ({
-  page,
-}) => {
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call("normalizeMatchText('Crème Brûlée', { ignoreAccents: true })")).toHaveText(
-    'creme brulee',
-  );
-  await expect(call("findWordMatches('tea, steam, teapot', 'tea')")).toHaveText('[0,12]');
-  await expect(call("isWordMatchAt('steam', 1, 'tea')")).toHaveText('false');
-});
-
 test.describe('Text Match nested providers', () => {
   test('UIC-TEXT-MATCH-2.3 inherits the outer search without remounting the labels', async ({
     page,

@@ -164,6 +164,16 @@ describe('DescriptionList', () => {
     ).toBe('May 14 – 21, 2026');
     expect(formatDescriptionValue('Pending', { locale: 'en-US', timeZone: 'UTC' })).toBe('Pending');
     expect(
+      formatDescriptionValue(['Oak', 'Ash', 'Elm'], { locale: 'en-US', timeZone: 'UTC' }),
+    ).toBe('Oak, Ash, and Elm');
+    // An instant reads in the zone the host passes: the next day in Kiritimati.
+    expect(
+      formatDescriptionValue('2026-10-30T13:30:00Z', {
+        locale: 'en-US',
+        timeZone: 'Pacific/Kiritimati',
+      }),
+    ).toBe('Oct 31, 2026');
+    expect(
       formatDescriptionValue(
         { start: 'Spring', end: '2026-05-21' },
         { locale: 'en-US', timeZone: 'UTC' },
