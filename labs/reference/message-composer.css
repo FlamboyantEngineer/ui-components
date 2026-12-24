@@ -5,11 +5,7 @@
   /* The column never grows past the composer, so the row of controls can tell when it overflows. */
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  box-sizing: border-box;
   padding: 6px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: var(--ref-text);
   font: var(--ref-font-size)/1.4 var(--ref-font);
 }

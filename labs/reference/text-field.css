@@ -9,12 +9,8 @@
 .ui-text-field__input {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
 }
@@ -46,12 +42,8 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 2px 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-text-field .ui-text-field__group[data-framed] .ui-text-field__input {

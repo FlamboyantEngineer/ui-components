@@ -94,9 +94,6 @@
   flex: 1 1 100%;
   flex-direction: column;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-file-upload__file {
@@ -149,9 +146,6 @@
 
 .ui-file-upload__file-name {
   grid-column: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-file-upload__file-size {

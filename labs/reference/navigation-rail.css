@@ -87,20 +87,13 @@
 
 .ui-navigation-rail__section-title {
   padding: 4px 8px;
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .ui-navigation-rail__list {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-navigation-rail__group-panel .ui-navigation-rail__list {
@@ -174,9 +167,6 @@
 .ui-navigation-rail__label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-navigation-rail__count {

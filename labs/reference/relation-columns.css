@@ -47,12 +47,6 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
-.ui-relation-columns__column-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-relation-columns__column-count,
 .ui-relation-columns__item-count {
   flex: none;

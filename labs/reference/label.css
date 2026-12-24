@@ -21,12 +21,6 @@
   flex: 1 1 auto;
 }
 
-.ui-label[data-truncate] .ui-label__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-label__icon {
   flex: none;
 }

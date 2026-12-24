@@ -42,14 +42,9 @@
 
 .ui-command-palette__panel {
   display: flex;
-  box-sizing: border-box;
   width: min(560px, 100%);
   max-height: min(480px, 76vh);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);
   overflow: auto;
 }
@@ -85,12 +80,9 @@
 
 .ui-command-palette__page-title {
   min-width: 0;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
   font-weight: var(--ref-font-weight-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-command-palette__search {
@@ -118,10 +110,6 @@
   min-width: 0;
   height: 2.75rem;
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-size: var(--ref-font-size-lg);
   outline: none;
 }

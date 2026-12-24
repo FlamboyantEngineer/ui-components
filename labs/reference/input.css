@@ -1,11 +1,7 @@
 .ui-input {
-  box-sizing: border-box;
   min-width: 0;
   min-height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
 }

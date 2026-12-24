@@ -32,9 +32,6 @@
 .ui-step-list-editor__steps {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-step-list-editor__step {

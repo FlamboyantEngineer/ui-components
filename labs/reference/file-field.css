@@ -73,11 +73,8 @@
 
 .ui-file-field__removed-name .ui-field-previous-value__value {
   grid-column: 2;
-  overflow: hidden;
   padding: 0;
   border: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-file-field__removed-size {

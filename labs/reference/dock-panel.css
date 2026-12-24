@@ -416,11 +416,7 @@
   flex: 0 8 auto;
   min-width: 0;
   margin-inline-start: auto;
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
   white-space: normal;
 }

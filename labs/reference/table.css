@@ -36,12 +36,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
   max-width: 280px;
   padding: 0 6px 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: var(--ref-muted);
 }
 .ui-table__filter-icon {
@@ -139,10 +135,7 @@
   height: 40px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ref-border);
-  overflow: hidden;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   outline: none;
 }
 .ui-table[data-size='sm'] :is(.ui-table__column, .ui-table__cell, .ui-table__footer-cell) {

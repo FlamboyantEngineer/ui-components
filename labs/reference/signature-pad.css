@@ -13,13 +13,9 @@
 
 .ui-signature-pad__surface,
 .ui-signature-pad__image-surface {
-  box-sizing: border-box;
   width: 300px;
   max-width: 100%;
   aspect-ratio: 3 / 1;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   cursor: crosshair;
 }
 
@@ -76,14 +72,10 @@
 }
 
 .ui-signature-pad__input {
-  box-sizing: border-box;
   width: 300px;
   max-width: 100%;
   height: calc(var(--ref-control-height-lg) + 0.5rem);
   padding: 0 10px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: italic var(--ref-font-size-xl)/1 var(--ref-script);
 }

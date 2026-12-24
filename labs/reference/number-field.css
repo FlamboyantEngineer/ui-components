@@ -24,12 +24,8 @@
   flex: 1 1 auto;
   align-items: stretch;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   overflow: hidden;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-number-field__input {
@@ -37,10 +33,6 @@
   width: 6em;
   min-width: 0;
   padding: 0 8px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
@@ -434,11 +426,7 @@
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-number-field__endpoints:has(+ .ui-number-field__slider) .ui-number-field__endpoint {

@@ -27,9 +27,6 @@
 
 .ui-save-status__label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-save-status__retry {

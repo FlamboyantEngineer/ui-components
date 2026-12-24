@@ -111,10 +111,7 @@
 }
 
 .ui-character-grid__preview-name {
-  overflow: hidden;
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-character-grid__preview-code {

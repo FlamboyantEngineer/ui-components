@@ -3,9 +3,6 @@
 .ui-list {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-list[data-loading] {
@@ -190,13 +187,6 @@
   flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-}
-
-.ui-list-row-content__title,
-.ui-list-row-content__meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-list-row-content__title {

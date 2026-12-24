@@ -23,9 +23,6 @@
 .ui-toast-list {
   display: grid;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-toast-region .ui-toast-list {

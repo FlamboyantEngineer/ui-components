@@ -1,15 +1,10 @@
 /* Hover Card. The card's position and z-index come from React Aria and the component. */
 
 .ui-hover-card {
-  box-sizing: border-box;
   width: max-content;
   max-width: min(300px, calc(100vw - 24px));
   padding: 12px;
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);
   outline: none;
 }
@@ -78,11 +73,7 @@
   align-items: center;
   max-width: 100%;
   padding: 0;
-  border: 0;
   border-radius: var(--ref-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
   vertical-align: middle;
   cursor: pointer;

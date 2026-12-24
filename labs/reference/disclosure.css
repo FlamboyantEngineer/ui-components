@@ -37,11 +37,7 @@
   width: 100%;
   min-width: 0;
   padding: 8px 6px;
-  border: 0;
   border-radius: var(--ref-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
   cursor: pointer;
 }

@@ -187,9 +187,6 @@
 .ui-chat__queue-list {
   display: grid;
   gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-chat__queue-item {
@@ -207,9 +204,6 @@
 .ui-chat__queue-text {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* A queued message's files sit small beside its text, without their download buttons. */
@@ -312,19 +306,13 @@
 
 .ui-chat-header__title {
   margin: 0;
-  overflow: hidden;
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-header__status {
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-header__actions {
@@ -434,9 +422,6 @@
 .ui-chat-plan__list {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-chat-plan__step {
@@ -444,13 +429,6 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.ui-chat-plan__glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
 }
 
 .ui-chat-plan__spinner {
@@ -504,9 +482,6 @@
 
 .ui-chat-status-line__text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Work in progress reads as a brighter band of color sweeping across muted text: the status line,
@@ -702,9 +677,6 @@
 
 .ui-chat-list__title {
   grid-area: title;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-list__conversation[data-unread] .ui-chat-list__title {
@@ -728,11 +700,8 @@
 
 .ui-chat-list__preview {
   grid-area: preview;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-list__conversation[data-unread]:not([data-muted]) .ui-chat-list__preview {
@@ -1911,11 +1880,7 @@
 }
 
 .ui-chat-tool-call__status-glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
   margin-block: calc((1lh - 16px) / 2);
-  color: var(--ref-muted);
 }
 
 /* The label, the status, the duration and the badge flow as one paragraph beside the glyph. */
@@ -2267,10 +2232,6 @@
   min-width: 0;
   height: var(--ref-control-height-lg);
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-size: var(--ref-font-size-sm);
   outline: none;
 }
@@ -2315,9 +2276,6 @@
 .ui-chat__history-title {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat__history-time {

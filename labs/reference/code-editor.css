@@ -8,14 +8,10 @@
 
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
   width: 420px;
   max-width: 100%;
   /* Clips the gutter, toolbar and status backgrounds to the rounded frame, so its corners show. */
   overflow: clip;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   font-size: var(--ref-font-size-md);
 }
 
@@ -346,14 +342,9 @@
 }
 
 .ui-code-editor__tooltip {
-  box-sizing: border-box;
   max-width: min(360px, calc(100vw - 16px));
   padding: 6px 8px;
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  box-shadow: var(--ref-shadow);
-  color: var(--ref-text);
   font-size: var(--ref-font-size-sm);
 }
 

@@ -9,12 +9,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -47,13 +43,8 @@
 
 .ui-color-field__popover {
   --ref-color-field-alpha-direction: to right;
-  box-sizing: border-box;
   padding: 12px;
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  box-shadow: var(--ref-shadow);
-  color: var(--ref-text);
   font-size: var(--ref-font-size-md);
 }
 
@@ -186,12 +177,8 @@
 .ui-color-field__input {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: var(--ref-font-size-sm) var(--ref-mono);
 }
@@ -208,11 +195,7 @@
 .ui-color-field__group {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
   height: var(--ref-control-height);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 /* The extra class outweighs the trigger's state borders, which the frame draws instead. */

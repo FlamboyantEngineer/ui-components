@@ -554,10 +554,7 @@
 }
 
 .ui-chat-quote__excerpt {
-  overflow: hidden;
   color: var(--ref-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-date-separator,
@@ -623,12 +620,6 @@
 
 .ui-chat-typing-indicator__dot:nth-child(3) {
   animation-delay: calc(var(--ref-duration-loop) / 3);
-}
-
-.ui-chat-typing-indicator__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @keyframes ref-chat-transcript-typing {

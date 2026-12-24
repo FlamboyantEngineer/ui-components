@@ -42,10 +42,6 @@
   min-width: 0;
   height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   font-size: var(--ref-font-size-md);
   outline: none;
 }
@@ -215,9 +211,6 @@
 
 .ui-emoji-picker__preview-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-emoji-picker__skin-tones {

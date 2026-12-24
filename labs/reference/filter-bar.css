@@ -14,9 +14,6 @@
 
 .ui-filter-bar__list {
   display: contents;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-filter-bar__chip {
@@ -39,12 +36,9 @@
 .ui-filter-bar__chip-button {
   min-width: 0;
   max-width: 320px;
-  overflow: hidden;
   border: 0;
   border-radius: var(--ref-radius-full) 0 0 var(--ref-radius-full);
   background: transparent;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-filter-bar__chip-field {

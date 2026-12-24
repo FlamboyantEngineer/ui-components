@@ -354,6 +354,215 @@
   display: none;
 }
 
+/* Shared constructs: a selector joins the list instead of writing the declarations again. */
+.ui-action-row__lead,
+.ui-asset-picker__name,
+.ui-attachment__name,
+.ui-attachment__title,
+.ui-attachment__description,
+.ui-board__column-title,
+.ui-board__lane-title,
+.ui-breadcrumb__link > .ui-breadcrumb__label,
+.ui-calendar-view__weekday,
+.ui-card:is([data-presentation='compact'], [data-presentation='minimal'])
+  .ui-card__title
+  > .ui-truncation-tooltip,
+.ui-cascader-field__value,
+.ui-character-grid__preview-name,
+.ui-linked-line-chart__delta-value,
+.ui-linked-line-chart__delta-value small,
+.ui-chat-quote__excerpt,
+.ui-chat-typing-indicator__text,
+.ui-chat__queue-text,
+.ui-chat-header__title,
+.ui-chat-header__status,
+.ui-chat-status-line__text,
+.ui-chat-list__title,
+.ui-chat-list__preview,
+.ui-chat__history-title,
+.ui-code-block__title,
+.ui-command-palette__page-title,
+.ui-completion-list__description,
+.ui-diagram-canvas__node-label,
+.ui-emoji-picker__preview-label,
+.ui-facet-list__option-label,
+.ui-field-previous-value__value,
+.ui-file-field__removed-name .ui-field-previous-value__value,
+.ui-file-upload__file-name,
+.ui-filter-bar__chip-button,
+.ui-form-layout-designer__title,
+.ui-label[data-truncate] .ui-label__label,
+.ui-list-row-content__title,
+.ui-list-row-content__meta,
+.ui-navigation-rail__label,
+.ui-outline__label,
+.ui-period-field__value,
+.ui-property-section__title,
+.ui-relation-columns__column-title,
+.ui-relation-matrix__column-label,
+.ui-relation-matrix__row-label,
+.ui-relative-date-field__value,
+.ui-save-status__label,
+.ui-search-pane__result-label,
+.ui-segmented-choice__label,
+.ui-select-field__value-label,
+.ui-select-field__chip-label,
+.ui-select-field[data-mode='tree'] .ui-select-field__value,
+.ui-state-machine-view__state-label,
+.ui-table__column,
+.ui-table__cell,
+.ui-table__footer-cell,
+.ui-tag-group__label,
+.ui-timeline__row-heading,
+.ui-timeline__row-value,
+.ui-truncation-tooltip,
+.ui-tree-compare__cell,
+.ui-tree__label,
+.ui-tree__meta,
+.ui-user-identity__name,
+.ui-user-identity__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-cascader-field__trigger,
+.ui-code-editor[data-variant='surface'],
+.ui-color-field__trigger,
+.ui-color-field__input,
+.ui-color-field__group,
+.ui-combobox__field,
+.ui-comment-composer textarea.ui-comment-composer__field,
+.ui-date-time-field__group,
+.ui-field__control > :is(input, textarea),
+.ui-input-group,
+.ui-input,
+.ui-menu__search-input,
+.ui-message-composer,
+.ui-number-field__group,
+.ui-number-field__endpoint,
+.ui-period-field__trigger,
+.ui-pin-input__cell,
+.ui-questionnaire__input,
+.ui-relative-date-field__trigger,
+.ui-search-field__group,
+.ui-select-field__trigger,
+.ui-select-field__search-input,
+.ui-select-field__chip-frame,
+.ui-signature-pad__surface,
+.ui-signature-pad__image-surface,
+.ui-signature-pad__input,
+.ui-table__filter,
+.ui-tags-input__group,
+.ui-text-field__input,
+.ui-text-field__group[data-framed],
+.ui-textarea {
+  border: 1px solid var(--ref-field-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-field-fill);
+  box-sizing: border-box;
+}
+
+.ui-cascader-field__popover,
+.ui-code-editor__tooltip,
+.ui-color-field__popover,
+.ui-combobox__popover,
+.ui-command-palette__panel,
+.ui-completion-list,
+.ui-date-time-field__popover,
+.ui-date-time-field__calendar-select-popover,
+.ui-dialog__panel,
+.ui-hover-card,
+.ui-period-field__popover,
+.ui-popover,
+.ui-relative-date-field__popover,
+.ui-select-field__popover,
+.ui-select-field__popover[data-mode='tree'],
+.ui-tour {
+  background: var(--ref-raised);
+  border: 1px solid var(--ref-border);
+  box-shadow: var(--ref-shadow);
+  box-sizing: border-box;
+  color: var(--ref-text);
+}
+
+.ui-attachment-list,
+.ui-avatar-group__list,
+.ui-breadcrumb__list,
+.ui-calendar-heatmap__legend,
+.ui-chat__queue-list,
+.ui-chat-plan__list,
+.ui-comment-thread__comments,
+.ui-comment-thread__activity,
+.ui-condition-builder__rules,
+.ui-diagram-canvas__outline,
+.ui-diagram-canvas__outline-links ul,
+.ui-field__message :is(ul, ol),
+.ui-field__message-tooltip :is(ul, ol),
+.ui-file-upload__files,
+.ui-filter-bar__list,
+.ui-stack__divider,
+.ui-cluster__divider,
+.ui-list,
+.ui-navigation-menu__list,
+.ui-navigation-rail__list,
+.ui-outline__list,
+.ui-pagination__list,
+.ui-redline-compare__rows,
+.ui-step-list-editor__steps,
+.ui-steps,
+.ui-toast-list,
+.ui-tree-compare__summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-avatar-group__trigger,
+.ui-card__action,
+.ui-chat__history-search-input,
+.ui-combobox__input,
+.ui-command-palette__search-input,
+.ui-disclosure__trigger,
+.ui-emoji-picker__search-input,
+.ui-preview-trigger:where(:not(.ui-avatar)),
+.ui-menubar__trigger,
+.ui-number-field__input,
+.ui-property-section__trigger,
+.ui-property-card__trigger,
+.ui-search-field__input,
+.ui-steps__step,
+.ui-tags-input__input {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.ui-dock-panel-user-menu__description,
+.ui-navigation-rail__section-title,
+.ui-property-group__heading,
+.ui-redline-compare__columns,
+.ui-select-field__section-header,
+.ui-tree-compare__header {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-strong);
+  text-transform: uppercase;
+}
+
+.ui-cascader-field__branch-icon,
+.ui-chat-plan__glyph,
+.ui-chat-tool-call__status-glyph,
+.ui-relative-date-field__chevron,
+.ui-search-field__glyph,
+.ui-select-field__chevron {
+  color: var(--ref-muted);
+  flex: none;
+  height: 16px;
+  width: 16px;
+}
+
 /*
  * Reduced motion: under the reader's preference every hook element and its pseudo-elements settle
  * at once. Durations drop to zero rather than removing animations, so enter and exit animations

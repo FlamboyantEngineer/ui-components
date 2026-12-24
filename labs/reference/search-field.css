@@ -28,23 +28,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 4px 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-search-field:is([data-size='xs'], [data-size='sm']) .ui-search-field__group {
   border-radius: var(--ref-radius-full);
-}
-
-.ui-search-field__glyph {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
 }
 
 .ui-search-field:is([data-size='xs'], [data-size='sm']) .ui-search-field__glyph {
@@ -57,10 +46,6 @@
   min-width: 0;
   height: 100%;
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   outline: none;
 }
 

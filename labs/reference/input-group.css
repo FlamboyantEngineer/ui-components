@@ -3,11 +3,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  box-sizing: border-box;
   min-width: 0;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-input-group[data-disabled],

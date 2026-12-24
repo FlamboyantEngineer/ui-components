@@ -105,11 +105,8 @@
 }
 
 .ui-search-pane__result-label {
-  overflow: hidden;
   min-width: 0;
   font-weight: var(--ref-font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-search-pane__result-description {

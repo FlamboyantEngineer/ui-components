@@ -26,11 +26,7 @@
   box-sizing: border-box;
   height: var(--ref-control-height-md);
   padding: 0 10px;
-  border: 0;
   border-radius: var(--ref-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
   white-space: nowrap;
   cursor: default;
   outline: none;

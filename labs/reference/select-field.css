@@ -37,12 +37,8 @@
   );
   min-width: 0;
   max-width: 100%;
-  box-sizing: border-box;
   height: var(--ref-control-height);
   padding: 0 8px 0 var(--ref-select-field-trigger-start);
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -89,12 +85,6 @@
   min-width: 0;
 }
 
-.ui-select-field__value-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-select-field__value[data-placeholder] {
   color: var(--ref-muted);
 }
@@ -111,23 +101,11 @@
   border-radius: 50%;
 }
 
-.ui-select-field__chevron {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
-}
-
 .ui-select-field__popover {
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
   min-width: var(--ui-trigger-width);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
 }
 
@@ -140,12 +118,8 @@
 .ui-select-field__search-input {
   flex: 1 1 auto;
   min-width: 0;
-  box-sizing: border-box;
   height: var(--ref-control-height-md);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   outline: none;
@@ -186,11 +160,7 @@
 
 .ui-select-field__section-header {
   padding: 2px 8px;
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-xs);
-  font-weight: var(--ref-font-weight-strong);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .ui-select-field__option {
@@ -303,15 +273,11 @@
   flex: 1 1 auto;
   align-items: flex-start;
   gap: 4px;
-  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
   min-height: var(--ref-control-height);
   padding: 2px;
   padding-inline-start: 4px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
 }
 
 .ui-select-field__chip-frame .ui-select-field__chips {
@@ -384,12 +350,6 @@
   height: 12px;
 }
 
-.ui-select-field__chip-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-select-field__chip-remove.ui-button[data-content='icon'] {
   width: 16px;
   height: 16px;
@@ -421,24 +381,13 @@
 
 /* The tree's trigger marks errors from the field, as it has no select element to carry them. */
 
-.ui-select-field[data-mode='tree'] .ui-select-field__value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-select-field[data-mode='tree'] .ui-select-field__chips {
   flex-basis: 100%;
 }
 
 .ui-select-field__popover[data-mode='tree'] {
-  box-sizing: border-box;
   min-width: max(var(--ui-trigger-width), 240px);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
 }
 
 .ui-select-field__popover[data-mode='tree'][data-entering] {
