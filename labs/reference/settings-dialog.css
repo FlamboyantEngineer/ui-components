@@ -113,6 +113,11 @@
   font-size: var(--ref-font-size-sm);
 }
 
+/* A refused Save's message, between the page's header and its rows. */
+.ui-settings-view__page-error {
+  margin-bottom: 8px;
+}
+
 .ui-settings-view__empty {
   padding-top: 24px;
 }

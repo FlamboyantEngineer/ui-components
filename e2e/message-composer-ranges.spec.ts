@@ -132,4 +132,24 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     await expect(page.locator('.ui-completion-list__empty')).toHaveCount(0);
     await lab.expectAccessible('[data-lab-triggers]');
   });
+
+  test('UIC-MESSAGE-COMPOSER-4.16 inserts a trigger entry as a reference that keeps its trigger text', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('message-composer');
+    const box = triggerArea(page).getByRole('textbox');
+    await box.click();
+    await page.keyboard.type('Blocked by &oven');
+    await page.getByRole('listbox', { name: 'Tasks' }).getByRole('option').first().click();
+    const chip = box.locator('.ui-message-composer__pill[data-kind="reference"]');
+    await expect(chip).toHaveText('&TASK-12');
+    await page.keyboard.press('Enter');
+    await expect(triggerArea(page).locator('[data-lab-output="sent"]')).toContainText(
+      'Blocked by &TASK-12',
+    );
+    await expect(triggerArea(page).locator('[data-lab-output="sent"]')).toContainText(
+      'reference task-12 11–19',
+    );
+  });
 });

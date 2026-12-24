@@ -63,7 +63,8 @@ function isSameTriggerShape(
         trigger.id === other.id &&
         trigger.character === other.character &&
         trigger.allowsSpaces === other.allowsSpaces &&
-        trigger.label === other.label
+        trigger.label === other.label &&
+        trigger.insertsReferences === other.insertsReferences
       );
     })
   );

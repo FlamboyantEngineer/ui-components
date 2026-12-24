@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, viewStrings } from '../../core/strings/index.js';
 import { AlertDialog, Dialog, type DialogSize } from '../dialog/dialog.js';
 import { settingsDialogHooks as hooks } from './settings-hooks.js';
+import { SettingsRefusalContext, useSettingsRefusal } from './settings-refusal.js';
 import { SettingsView, type SettingsViewProps } from './settings-view.js';
 import { useSettingsDraft } from './use-settings-draft.js';
 
@@ -28,7 +29,11 @@ export interface SettingsDialogProps<V extends object>
   size?: DialogSize | undefined;
   /** Defaults to `immediate`. */
   applyMode?: SettingsApplyMode | undefined;
-  /** Receives the draft on Save in `save` mode; a returned promise keeps Save pending. */
+  /**
+   * Receives the draft on Save in `save` mode; a returned promise keeps Save pending. Rejecting
+   * with a `createSettingsError` error keeps the dialog open on the section it names, with its
+   * message there.
+   */
   onSave?: ((values: V) => CallbackResult) | undefined;
 }
 
@@ -87,6 +92,7 @@ export function SettingsDialog<V extends object>({
   const draft = useSettingsDraft(values, open);
   const isSave = applyMode === 'save';
   const isDirty = isSave && draft.isDirty;
+  const refusal = useSettingsRefusal(open);
   const finish = () => {
     draft.reset();
     setOpen(false);
@@ -116,19 +122,25 @@ export function SettingsDialog<V extends object>({
             ? {
                 label: common.save,
                 isDisabled: !isDirty,
-                onPress: async () => {
-                  // What the reader changed meanwhile, or in a later opening, is not saved yet.
-                  if (await draft.save(onSave)) finish();
-                },
+                // What the reader changed meanwhile, or in a later opening, is not saved yet; a
+                // refusal shows on its section's page, not in the footer.
+                onPress: () =>
+                  refusal.save(async () => {
+                    if (await draft.save(onSave)) finish();
+                  }),
               }
             : undefined
         }
       >
-        <SettingsView
-          {...viewProps}
-          values={isSave ? draft.shown : values}
-          onValuesChange={isSave ? draft.change : onValuesChange}
-        />
+        <SettingsRefusalContext value={refusal.refusal}>
+          <SettingsView
+            {...viewProps}
+            values={isSave ? draft.shown : values}
+            onValuesChange={
+              isSave ? (next: V) => (refusal.clear(), draft.change(next)) : onValuesChange
+            }
+          />
+        </SettingsRefusalContext>
       </Dialog>
       <DiscardConfirmation
         isOpen={draft.isAsking}

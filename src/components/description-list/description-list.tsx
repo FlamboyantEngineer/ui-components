@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { TruncationTooltip } from '../tooltip/tooltip.js';
 import {
   type DescriptionFormatOptions,
   type DescriptionValue,
@@ -58,6 +59,11 @@ export interface DescriptionRowProps extends RefProps<HTMLDivElement>, BaseProps
   secondary?: ReactNode;
   /** How many of the list's columns the row covers. Defaults to 1. */
   span?: DescriptionRowSpan | undefined;
+  /**
+   * Keeps the value on one line, cut with an ellipsis to the row, and shows the whole value in a
+   * tooltip while it is cut, as a truncated `Label` does. Off by default: a long value wraps.
+   */
+  truncate?: boolean | undefined;
 }
 
 const hooks = createHooks('description-list', ['row', 'label', 'value', 'secondary']);
@@ -85,6 +91,7 @@ export function DescriptionRow({
   formatOptions,
   secondary,
   span = 1,
+  truncate,
   className,
   ...rest
 }: DescriptionRowProps) {
@@ -101,9 +108,11 @@ export function DescriptionRow({
         })
       : children;
   return (
-    <div {...rest} {...hooks.slot('row', { span }, className)}>
+    <div {...rest} {...hooks.slot('row', { span, truncate }, className)}>
       <dt {...hooks.slot('label')}>{label}</dt>
-      <dd {...hooks.slot('value')}>{shown}</dd>
+      <dd {...hooks.slot('value')}>
+        {truncate && !isEmptyNode(shown) ? <TruncationTooltip>{shown}</TruncationTooltip> : shown}
+      </dd>
       {isEmptyNode(secondary) ? null : <dd {...hooks.slot('secondary')}>{secondary}</dd>}
     </div>
   );

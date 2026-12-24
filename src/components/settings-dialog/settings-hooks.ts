@@ -10,6 +10,7 @@ export const settingsViewHooks = createHooks('settings-view', [
   'back',
   'page-title',
   'page-description',
+  'page-error',
   'page-body',
   'results',
   'empty',

@@ -39,6 +39,13 @@ A row without children shall show its `value` formatted for the provider's local
 Implementation: `src/components/description-list/description-list.tsx`, `src/components/description-list/format-description-value.ts`, `src/utils/read-time-instant.ts`, `src/core/clock.ts`
 Verification: `src/components/description-list/description-list.test.tsx`, `e2e/description-list.spec.ts`, `src/components/description-list/description-list-server.test.tsx`
 
+### UIC-DESCRIPTION-LIST-1.6 - Truncated values
+
+A row with `truncate` shall publish `data-truncate` and render its value inside a [Truncation Tooltip](TOOLTIP.md) in the value `<dd>`, so a long value, such as an address, keeps one line cut with an ellipsis to the row's width, and resting the pointer on it shows the whole value; a value that fits shows nothing, and the whole text stays in the page. Without `truncate` a long value wraps (UIC-DESCRIPTION-LIST-1.3). An empty value is shown as it is.
+
+Implementation: `src/components/description-list/description-list.tsx`, `labs/reference/description-list.css`
+Verification: `src/components/description-list/description-list.test.tsx`, `e2e/description-list.spec.ts`
+
 ## UIC-DESCRIPTION-LIST-2 - States and accessibility
 
 ### UIC-DESCRIPTION-LIST-2.1 - Visibility and focus
@@ -74,3 +81,4 @@ Verification: `src/components/description-list/description-list.test.tsx`
 | `data-layout`                    | attribute | `inline`, `stacked`        | Label and value arrangement.                |
 | `data-columns`                   | attribute | `1`, `2`, `3`, `4`         | Columns of rows the stylesheet may lay out. |
 | `data-span`                      | attribute | `1`, `2`, `3`, `4`, `full` | On a row: the list columns it covers.       |
+| `data-truncate`                  | state     | `true`                     | On a row: its value keeps one line.         |

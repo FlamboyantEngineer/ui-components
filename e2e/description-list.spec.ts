@@ -29,6 +29,23 @@ test.describe('Description List lab', () => {
     await expect(page.locator('dl').first()).toHaveCSS('font-size', '12px');
   });
 
+  test('UIC-DESCRIPTION-LIST-1.6 cuts a truncated value to one line and shows it whole on hover', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('description-list');
+    const cell = matrixCell(page, 'layout=inline columns=2');
+    const address = cell.locator('[data-lab-row="Address"] .ui-truncation-tooltip');
+    await expect(address).toHaveCSS('text-overflow', 'ellipsis');
+    expect(await address.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    const city = await cell.getByText('Lisbon', { exact: true }).boundingBox();
+    expect((await address.boundingBox())?.height).toBe(city?.height);
+    await address.hover();
+    await expect(page.getByRole('tooltip')).toHaveText(
+      'Rua Augusta 24, third floor, 1100-053 Lisbon, Portugal',
+    );
+  });
+
   test('UIC-DESCRIPTION-LIST-1.3 lays two columns out side by side and one on a narrow viewport', async ({
     page,
     lab,
