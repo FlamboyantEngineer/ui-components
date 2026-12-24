@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import local from '../eslint-rules/index.js';
 import { findMissingRootRefs } from '../scripts/lib/root-refs.mjs';
 import { runNpm } from '../tooling/lib/npm.mjs';
