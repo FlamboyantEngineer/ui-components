@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type Ref, useState } from 'react';
+import { type FormEvent, type Ref, useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -109,4 +109,28 @@ it('UIC-SELECT-FIELD-15.1 composes a labelled single select with original keys a
   expect(onValue).toHaveBeenLastCalledWith('1');
   await user.click(screen.getByRole('button', { name: 'Book' }));
   expect(onSubmit).toHaveReturnedWith('1');
+});
+
+it('UIC-SELECT-FIELD-15.1 blocks no form while it is read-only', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+  const form = (isReadOnly: boolean) => (
+    <form onSubmit={onSubmit}>
+      <Select aria-label="Size" value={null} onChange={vi.fn()} isRequired isReadOnly={isReadOnly}>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem id="s" label="Small" />
+        </SelectContent>
+      </Select>
+      <button type="submit">Send</button>
+    </form>
+  );
+  const { rerender } = render(form(false));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  rerender(form(true));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });

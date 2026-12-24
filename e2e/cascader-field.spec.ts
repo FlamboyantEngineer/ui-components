@@ -152,4 +152,18 @@ test.describe('Cascader Field lab', () => {
     await page.keyboard.press('Enter');
     await expect(trigger).toHaveAccessibleName('Part Store / Part 3000');
   });
+
+  test('UIC-CASCADER-FIELD-2.2 UIC-CASCADER-FIELD-2.3 shows the chosen branch of a long level and goes back to it', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('cascader-field');
+    await field(page, 'long-first').locator('.ui-cascader-field__trigger').click();
+    await expect(page.getByRole('option', { name: 'Bin 250' })).toBeFocused();
+    const rack = panel(page, 'Bin').getByRole('option', { name: 'Rack 250' });
+    await expect(rack).toBeInViewport({ ratio: 0.95 });
+    await page.keyboard.press('ArrowLeft');
+    await expect(rack).toBeFocused();
+    await expect(rack).toBeInViewport({ ratio: 0.95 });
+  });
 });

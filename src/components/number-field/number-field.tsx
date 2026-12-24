@@ -15,7 +15,9 @@ import {
   type FieldTextInputProps,
   useFieldControl,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { BaseTenControl } from './base-ten-control.js';
+import { toRangeIssue } from './decimal-rules.js';
 import { DecimalValueField, type NumberDecimalFieldProps } from './decimal-value-field.js';
 import { createQuantityCodec, createRadixCodec } from './number-codecs.js';
 import { numberFieldHooks as hooks, type NumberSteps } from './number-field-parts.js';
@@ -156,27 +158,17 @@ function checkNumber(value: number | null, rules: NumberRules): FieldIssue | nul
   const { minValue, maxValue, step, format, strings } = rules;
   if (!isReadableNumber(value)) return null;
   if (rules.radix !== 10 && !Number.isSafeInteger(value))
-    return {
-      severity: 'error',
-      message: strings.stepMismatch(format(1)),
-      validity: 'stepMismatch',
-    };
+    return errorIssue(strings.stepMismatch(format(1)), 'stepMismatch');
   if (minValue !== undefined && value < minValue) {
-    const message = strings.rangeUnderflow(format(minValue));
-    return { severity: 'error', message, validity: 'rangeUnderflow' };
+    return toRangeIssue('under', format(minValue), strings);
   }
   if (maxValue !== undefined && value > maxValue) {
-    const message = strings.rangeOverflow(format(maxValue));
-    return { severity: 'error', message, validity: 'rangeOverflow' };
+    return toRangeIssue('over', format(maxValue), strings);
   }
   // On the step when snapping leaves it alone: counting steps by division loses the grid to binary
   // rounding as the value grows (113620.68 / 0.01).
   if (step !== undefined && step > 0 && snapNumberValue(value, { minValue, step }) !== value) {
-    return {
-      severity: 'error',
-      message: strings.stepMismatch(format(step)),
-      validity: 'stepMismatch',
-    };
+    return errorIssue(strings.stepMismatch(format(step)), 'stepMismatch');
   }
   return null;
 }

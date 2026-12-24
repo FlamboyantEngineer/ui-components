@@ -1,14 +1,13 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { Key, SelectableState } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
-import { Collection, Header, ListBoxSection, Text } from '../../primitives/index.js';
-import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { Text } from '../../primitives/index.js';
 import { toCollectionKey, toSectionKey } from '../../utils/to-collection-key.js';
-import { isPickerSection, PickerOptionRow } from '../field/field.js';
+import { PickerItems, PickerOptionRow } from '../field/field.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
 import type { SelectFieldItem, SelectFieldOption } from './select-options.js';
 
@@ -75,56 +74,26 @@ function OptionRow({
   );
 }
 
-interface SelectListItemsProps {
-  items: readonly SelectFieldItem[];
-  display: SelectOptionsDisplay;
-}
-
-/** Whether two renders of the list draw the same rows: the same items and the same display. */
-function isSameList(before: SelectListItemsProps, after: SelectListItemsProps): boolean {
-  return (
-    before.items === after.items &&
-    toDisplayDependencies(before.display).every((value, at) =>
-      Object.is(value, toDisplayDependencies(after.display)[at]),
-    )
-  );
-}
-
-/** What the rows depend on beyond their own item, so a cached row is drawn again when it changes. */
-function toDisplayDependencies(display: SelectOptionsDisplay): unknown[] {
-  return [display.isMultiple, display.blockedKeys, display.renderOption];
-}
-
 /**
- * Draws the list's items in a React Aria `Collection`, which keeps each item's row while the item
- * and the display stay the same, so filtering a long list does not draw every row again: an option
- * row, or a group as a section (React Aria `ListBoxSection`) led by its heading, when it has one,
- * and holding its options. Rows carry their collection key as `id`, which also keys them. The
- * whole list is skipped while its items and display stay the same, so a long closed list costs
- * nothing when the field renders again.
+ * The rows of a select's list. Each row carries its collection key as `id`, which also keys it, and
+ * the whole list is skipped while its items and display stay the same.
  */
-export const SelectListItems = memo(function SelectListItems({
+export function SelectListItems({
   items,
   display,
-}: SelectListItemsProps) {
+}: {
+  items: readonly SelectFieldItem[];
+  display: SelectOptionsDisplay;
+}) {
   return (
-    <Collection items={items} dependencies={toDisplayDependencies(display)}>
-      {(item) =>
-        isPickerSection(item) ? (
-          <ListBoxSection id={toSectionKey(item.id)} {...hooks.slot('section')}>
-            {isEmptyNode(item.label) ? null : (
-              <Header {...hooks.slot('section-header')}>{item.label}</Header>
-            )}
-            <Collection items={item.options} dependencies={toDisplayDependencies(display)}>
-              {(option) => (
-                <OptionRow id={toCollectionKey(option.id)} option={option} display={display} />
-              )}
-            </Collection>
-          </ListBoxSection>
-        ) : (
-          <OptionRow id={toCollectionKey(item.id)} option={item} display={display} />
-        )
-      }
-    </Collection>
+    <PickerItems
+      items={items}
+      hooks={hooks}
+      toSectionKey={toSectionKey}
+      renderRow={(option: SelectFieldOption) => (
+        <OptionRow id={toCollectionKey(option.id)} option={option} display={display} />
+      )}
+      dependencies={[display.isMultiple, display.blockedKeys, display.renderOption]}
+    />
   );
-}, isSameList);
+}

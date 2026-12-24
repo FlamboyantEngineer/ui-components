@@ -9,6 +9,7 @@ import {
   useCallback,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -135,6 +136,8 @@ function useEntryKeys(entry: TagsInputEntry, slots: TagsInputSlots) {
 function useTextEdits(entry: TagsInputEntry, slots: TagsInputSlots) {
   const { text } = entry;
   const waitingTail = useRef<string | null>(null);
+  // An edit may leave the text as it was (a delimiter that ends no tag), so each asks for a render.
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   useLayoutEffect(() => {
     const tail = waitingTail.current;
     waitingTail.current = null;
@@ -142,10 +145,14 @@ function useTextEdits(entry: TagsInputEntry, slots: TagsInputSlots) {
     const caret = text.endsWith(tail) ? text.length - tail.length : text.length;
     const input = slots.read('input');
     if (isHTMLElement(input, 'input')) input.setSelectionRange(caret, caret);
-  }, [text, slots]);
+  });
+  const keepCaretBefore = (tail: string) => {
+    waitingTail.current = tail;
+    rerender();
+  };
   /** Takes the input's text as typed. */
   const type = ({ value, selectionEnd }: HTMLInputElement) => {
-    waitingTail.current = entry.splits(value) ? value.slice(selectionEnd ?? value.length) : null;
+    if (entry.splits(value)) keepCaretBefore(value.slice(selectionEnd ?? value.length));
     entry.type(value);
   };
   /** Pastes text with a delimiter or line break as tags, in place of the input's selection. */
@@ -156,7 +163,7 @@ function useTextEdits(entry: TagsInputEntry, slots: TagsInputSlots) {
     const { value, selectionStart, selectionEnd } = event.currentTarget;
     const start = selectionStart ?? value.length;
     const tail = value.slice(selectionEnd ?? start);
-    waitingTail.current = tail;
+    keepCaretBefore(tail);
     entry.enter(value.slice(0, start) + pasted + tail);
   };
   return { type, paste };

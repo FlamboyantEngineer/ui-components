@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-  useId,
-  useRef,
-} from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useRef } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph, ScrubGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import { Glyph } from '../../core/provider.js';
@@ -21,6 +13,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import type { FieldState } from '../field/field.js';
+import type { StepPressProps } from './step-values.js';
 
 export const numberFieldHooks = createHooks('number-field', [
   'box',
@@ -60,7 +53,8 @@ export interface NumberSteps {
 /** How far a scrub travels, in pixels, for each step. */
 const pixelsPerStep = 4;
 
-const arrowDirections = new Map<string, number>([
+/** The direction each arrow key steps in. */
+export const arrowDirections = new Map<string, 1 | -1>([
   ['ArrowUp', 1],
   ['ArrowDown', -1],
 ]);
@@ -108,56 +102,19 @@ export function createModifierStepHandler(state: FieldState<number | null>, step
   };
 }
 
-/** The modifier keys of an event, and the calls that take it from React Aria's press handling. */
-interface ModifiedEvent {
-  shiftKey: boolean;
-  altKey: boolean;
-  preventDefault(): void;
-  stopPropagation(): void;
-}
-
-const blockModifiedPress = (event: ModifiedEvent) => {
-  if (!event.shiftKey && !event.altKey) return;
-  event.preventDefault();
-  event.stopPropagation();
-};
-
 /**
- * Capture handlers that take a step button's press with Shift or Alt held from React Aria, which
- * would step by `step`, and step by `largeStep` or `smallStep` instead, once per press, through
- * `onStep(size)`. They follow the arrows' rules: Shift wins over Alt, and without the matching
- * prop, or while read-only or disabled, a modified press does nothing. Plain presses pass through.
+ * What a step button's press with Shift or Alt held does: `onStep` with `largeStep` or `smallStep`,
+ * by the arrows' rules. Shift wins over Alt, and without the matching prop, or while read-only or
+ * disabled, a modified press does nothing.
  */
-export function toModifiedPressProps(
+export function createModifiedPress(
   state: FieldState<number | null>,
   steps: NumberSteps,
   onStep: (size: number) => void,
 ) {
-  const take = (event: ModifiedEvent) => {
-    if (!event.shiftKey && !event.altKey) return;
-    event.preventDefault();
-    event.stopPropagation();
+  return (event: { shiftKey: boolean; altKey: boolean }) => {
     const size = modifierStep(event, steps);
     if (size !== undefined && !isLocked(state)) onStep(size);
-  };
-  return {
-    onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
-      if (event.button === 0) take(event);
-    },
-    // Keeps focus where it was, as React Aria's steppers do.
-    onMouseDownCapture: (event: MouseEvent<HTMLButtonElement>) => {
-      if (event.button === 0 && (event.shiftKey || event.altKey)) event.preventDefault();
-    },
-    onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
-      if (event.detail === 0) take(event);
-      else blockModifiedPress(event);
-    },
-    onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') take(event);
-    },
-    onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') blockModifiedPress(event);
-    },
   };
 }
 
@@ -203,9 +160,6 @@ export function NumberValue({
   );
 }
 
-/** The capture handlers a step button takes its presses with. */
-export type StepperPressProps = ReturnType<typeof toModifiedPressProps>;
-
 /** A step button, named by its action and the field label (`Decrease Weight`). */
 export function Stepper({
   slot,
@@ -216,8 +170,8 @@ export function Stepper({
 }: {
   slot: 'decrement' | 'increment';
   labelledBy?: string | undefined;
-  /** The capture handlers of its presses, such as those with Shift or Alt held (`toModifiedPressProps`). */
-  press: StepperPressProps;
+  /** The capture handlers of its presses, such as those with Shift or Alt held (`toStepPressProps`). */
+  press: StepPressProps;
   /** The glyph; minus or plus by default. */
   icon?: GlyphComponent | undefined;
   /** Refuses presses; otherwise the field decides, by its range and state. */

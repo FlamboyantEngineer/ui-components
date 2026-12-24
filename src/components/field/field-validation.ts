@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import type { TextOfModules } from '../../core/strings.js';
 import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
+import { errorIssue } from './field-issue.js';
 import type { FieldValidationErrors, FieldValidationMode } from './field-scope.js';
 import { isFieldValueEqual } from './field-value.js';
 
@@ -79,7 +80,7 @@ export function checkFieldValue<T>(
   strings: TextOfModules<[typeof contentStrings, typeof fieldStrings]>,
 ): FieldIssue[] {
   if (rules.isRequired && (rules.isEmpty ?? isEmptyValue)(value)) {
-    return [{ severity: 'error', message: strings.valueRequired, validity: 'valueMissing' }];
+    return [errorIssue(strings.valueRequired, 'valueMissing')];
   }
   return toIssueList(rules.validate?.(value));
 }
@@ -154,7 +155,7 @@ export function useFieldReveal(mode: FieldValidationMode): FieldReveal {
 
 function toErrorList(entry: string | readonly string[] | undefined): FieldIssue[] {
   const messages = typeof entry === 'string' ? [entry] : [...(entry ?? [])];
-  return messages.map((message) => ({ severity: 'error', message, validity: 'customError' }));
+  return messages.map((message) => errorIssue(message, 'customError'));
 }
 
 /**

@@ -93,6 +93,8 @@ export function Select({
         data: { readonly: isReadOnly },
       })}
       isDisabled={disabled}
+      // The browser cannot tell that the reader cannot correct a read-only select.
+      validationBehavior={isReadOnly ? 'aria' : undefined}
       isOpen={open && !isLocked}
       onOpenChange={(next) => {
         if (!isReadOnly) setOpen(next);

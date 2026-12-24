@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -199,5 +199,24 @@ describe('Switch root ref', () => {
     expect(ref.current).toBe(container.querySelector('.ui-switch'));
     expect(ref.current?.tagName).toBe('LABEL');
     expect(input.current).toBe(screen.getByRole('switch', { name: 'Wi-Fi' }));
+  });
+
+  it('UIC-SWITCH-1.3 blocks no form while it is read-only', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    const form = (isReadOnly: boolean) => (
+      <form onSubmit={onSubmit}>
+        <Switch isRequired isReadOnly={isReadOnly}>
+          Accept
+        </Switch>
+        <button type="submit">Send</button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(form(true));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

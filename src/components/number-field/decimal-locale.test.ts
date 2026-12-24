@@ -13,6 +13,10 @@ describe('decimal locale text', () => {
     expect(formatLocaleDecimal('1234.5', 'en-US', { useGrouping: false })).toBe('1234.5');
     expect(formatLocaleDecimal('12.5', 'en-US', { minimumFractionDigits: 2 })).toBe('12.50');
     expect(formatLocaleDecimal('12.5', 'ar-EG')).toBe('١٢٫٥');
+    // Past the largest number the platform formats as one.
+    expect(formatLocaleDecimal(`-${'9'.repeat(310)}.5`, 'en-US', { useGrouping: false })).toBe(
+      `-${'9'.repeat(310)}.5`,
+    );
   });
 
   it('UIC-NUMBER-FIELD-9.3 reads separators, digits and minus signs of the locale', () => {

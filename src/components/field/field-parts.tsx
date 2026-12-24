@@ -137,15 +137,25 @@ export function FieldLabel({
   label,
   layout,
   isRequired,
+  focusControl,
 }: {
   ids: FieldIds;
   label: string;
   layout: FieldLabelLayout;
   isRequired: boolean;
+  focusControl: () => void;
 }) {
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   return (
-    <label {...fieldHooks.slot('label')} id={ids.label} htmlFor={ids.control}>
+    <label
+      {...fieldHooks.slot('label')}
+      id={ids.label}
+      htmlFor={ids.control}
+      // The browser focuses a native control itself, but not a group, such as a date's segments.
+      onClick={(event) => {
+        if (event.currentTarget.control === null) focusControl();
+      }}
+    >
       <TextMatch>{label}</TextMatch>
       {isRequired ? (
         <span {...fieldHooks.slot('required')} aria-hidden="true">

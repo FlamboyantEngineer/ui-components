@@ -102,6 +102,8 @@ export function Choice({ ref, children, description, className, value, ...others
             {...props}
             {...hooks.slot('button')}
             size={settings.size}
+            // The field blocks its form itself, as it does for every other control.
+            validationBehavior="aria"
             aria-describedby={describedBy}
           >
             {isEmptyNode(children) ? null : <span {...hooks.slot('label')}>{children}</span>}

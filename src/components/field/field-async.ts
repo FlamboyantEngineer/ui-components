@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLatest } from '../../utils/use-latest.js';
+import { errorIssue } from './field-issue.js';
 import { type FieldIssue, type FieldIssues, toIssueList } from './field-validation.js';
 
 /** A check that may wait (for a server): it receives the value and a signal that aborts it. */
@@ -96,7 +97,7 @@ export function useAsyncCheck<T>(value: T, options: AsyncCheckOptions<T>): Async
 
   if (current.issues === 'unavailable') {
     return {
-      issues: [{ severity: 'error', message: options.unavailableMessage, validity: 'customError' }],
+      issues: [errorIssue(options.unavailableMessage, 'customError')],
       isRunning: false,
       retry: () =>
         setAttempt((previous) =>

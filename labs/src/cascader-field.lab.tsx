@@ -29,6 +29,12 @@ const parts: CascaderOption[] = [
   },
 ];
 
+const racks: CascaderOption[] = Array.from({ length: 300 }, (_, index) => ({
+  id: `rack-${index + 1}`,
+  label: `Rack ${index + 1}`,
+  children: [{ id: `bin-${index + 1}`, label: `Bin ${index + 1}` }],
+}));
+
 const places: CascaderOption[] = [
   {
     id: 'north',
@@ -255,13 +261,19 @@ mountLab(
     </LabSection>
     <LabSection
       title="Long level"
-      description="3,000 parts in one level, some with a second line: only those in view render, and it opens at the chosen one."
+      description="3,000 parts in one level, some with a second line: only those in view render, and it opens at the chosen one. A long first level of racks also shows the chosen rack beside its bins."
     >
       <CascaderField
         label="Part"
         options={parts}
         defaultValue={['store', 'part-2000']}
         data-lab-field="long"
+      />
+      <CascaderField
+        label="Bin"
+        options={racks}
+        defaultValue={['rack-250', 'bin-250']}
+        data-lab-field="long-first"
       />
     </LabSection>
     <LabSection title="Form value" description="A named field submits its leaf's id.">

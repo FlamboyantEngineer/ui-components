@@ -562,6 +562,19 @@ describe('TagsInput', () => {
     expect(input.selectionStart).toBe(6);
   });
 
+  it('UIC-TAGS-INPUT-2.1 keeps the caret where a delimiter that ends no tag was typed', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" />);
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Fruit' });
+    await user.type(input, 'foo');
+    await user.type(input, ',', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    expect(input).toHaveValue('foo');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+    await user.keyboard('X');
+    expect(input).toHaveValue('Xfoo');
+    expect(input.selectionStart).toBe(1);
+  });
+
   it('UIC-TAGS-INPUT-2.5 leaves undo and redo to the browser while the input holds text', async () => {
     const user = userEvent.setup();
     render(<TagsInput label="Fruit" defaultValue={['Flour']} />);

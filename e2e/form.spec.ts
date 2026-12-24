@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, matrixCell, test } from './fixtures.js';
 import { labelOf } from './label-of.js';
 
@@ -178,6 +179,13 @@ test.describe('Form lab', () => {
     await expect(address.getByRole('textbox', { name: 'Street' })).toBeDisabled();
     await expect(address.locator('.ui-switch')).toHaveAttribute('data-disabled', 'true');
     await expect(address.locator('.ui-segmented-choice')).toHaveAttribute('data-disabled', 'true');
+    // Pressed by position: a browser still sends pointerdown to a button its fieldset disables.
+    const menu = address.getByRole('button', { name: 'Address actions' });
+    await expect(menu).toBeDisabled();
+    await menu.scrollIntoViewIfNeeded();
+    const box = requireDefined(await menu.boundingBox());
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(output(page, 'Delivery')).toHaveText('nothing');
     await lab.expectAccessible();

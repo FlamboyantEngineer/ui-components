@@ -1,6 +1,8 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
 import { bidiMarks } from '../../utils/bidi-marks.js';
+import { getNumberFormat } from '../../utils/intl-format.js';
+import { readLocaleSigns } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */
@@ -65,22 +67,19 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
   const cacheKey = `${locale}|${JSON.stringify(options)}`;
   const known = notationCache.get(cacheKey);
   if (known) return known;
-  const formatter = new Intl.NumberFormat(locale, options);
+  const formatter = getNumberFormat(locale, options);
   // A small number's negative exponent shows the exponent's minus sign too.
   const parts = [...formatter.formatToParts(-12_345.6), ...formatter.formatToParts(-0.000123)];
   const find = (type: string, fallback: string) =>
     parts.find((part) => part.type === type)?.value ?? fallback;
   const { numberingSystem } = formatter.resolvedOptions();
-  const digitFormat = new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false });
-  const decimal =
-    digitFormat.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.';
+  const signs = readLocaleSigns(locale, numberingSystem);
   const literals = parts.flatMap((part) => (part.type === 'literal' ? [part.value] : [])).join('');
-  const digits =
-    numberingSystem === 'latn' ? [] : Array.from('0123456789').map((d) => digitFormat.format(+d));
+  const digits = numberingSystem === 'latn' ? [] : signs.digits;
   const exponent = find('exponentSeparator', '').replaceAll(spaces, '');
   const notation: NumberNotation = {
     group: find('group', ''),
-    decimal: find('decimal', decimal),
+    decimal: find('decimal', signs.decimal),
     minus: find('minusSign', '-'),
     digits,
     exponents: exponent ? [...new Set([exponent, toAsciiDigits(exponent, digits)])] : [],

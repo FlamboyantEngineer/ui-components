@@ -51,6 +51,18 @@ describe('describeZones', () => {
   });
 });
 
+describe('historical offsets', () => {
+  it('UIC-TIME-ZONE-FIELD-1.2 orders zones whose offsets differ by seconds', () => {
+    const entries = describeZones(['Africa/Blantyre', 'Africa/Khartoum'], {
+      locale: 'en-US',
+      at: new Date('1900-01-01T00:00:00Z'),
+    });
+    expect(sortZones(entries).map(({ id }) => id)).toEqual(['Africa/Khartoum', 'Africa/Blantyre']);
+    expect(entries[0]?.offset).toBeCloseTo(130 + 18 / 60);
+    expect(entries[1]?.offset).toBeCloseTo(130 + 8 / 60);
+  });
+});
+
 /** Counts the date formats a describing makes, which are the platform's own. */
 function countingMaker() {
   const made = { count: 0 };
@@ -186,6 +198,64 @@ describe('TimeZoneField', () => {
       <TimeZoneField label="Zone" zones={['UTC']} value="Mars/Base" validationMode="immediate" />,
     );
     expect(screen.getByText('Not a known time zone')).toBeInTheDocument();
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 keeps the zone the reader picked once the host narrows the zones', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const show = (ids: string[]) => (
+      <TimeZoneField
+        label="Zone"
+        zones={ids}
+        defaultValue="UTC"
+        referenceDate={july}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(show(['UTC', 'America/New_York']));
+    await user.click(trigger());
+    await user.click(screen.getByRole('option', { name: /New York/ }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('America/New_York');
+    rerender(show(['UTC']));
+    await user.click(trigger());
+    expect(screen.getByRole('option', { name: /New York/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 offers the committed zone an uncontrolled field starts from', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeZoneField
+        label="Zone"
+        zones={['UTC']}
+        defaultValue="UTC"
+        committedValue="America/New_York"
+        referenceDate={july}
+      />,
+    );
+    expect(trigger()).toHaveTextContent('America/New York');
+    await user.click(trigger());
+    expect(screen.getByRole('option', { name: /New York/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 leaves the default out of the list of a controlled empty field', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeZoneField
+        label="Zone"
+        zones={['UTC']}
+        defaultValue="US/Eastern"
+        value={null}
+        referenceDate={july}
+      />,
+    );
+    await user.click(trigger());
+    expect(optionLabels()).toEqual(['UTC']);
   });
 
   it('UIC-TIME-ZONE-FIELD-1.2 describes the listed zones once while the chosen zone changes', async () => {

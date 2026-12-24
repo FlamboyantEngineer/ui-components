@@ -482,6 +482,24 @@ describe('PropertyPanel', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
   });
 
+  it('UIC-FIELD-10.2 keeps the search of a panel inside a read-only panel usable', async () => {
+    const user = userEvent.setup();
+    render(
+      <PropertyPanel aria-label="Page" isReadOnly>
+        <PropertyPanel aria-label="Shape" isSearchable>
+          <PropertyRow label="Width">4</PropertyRow>
+          <PropertyRow label="Height">3</PropertyRow>
+        </PropertyPanel>
+      </PropertyPanel>,
+    );
+    const search = screen.getByRole('searchbox');
+    await user.type(search, 'wid');
+    expect(search).toHaveValue('wid');
+    // The match is marked inside the kept row's label.
+    expect(screen.getByText('Wid')).toBeVisible();
+    expect(screen.getByText('Height')).not.toBeVisible();
+  });
+
   it('UIC-PROPERTY-PANEL-1.5 UIC-FIELD-10.2 keeps the value of every plain control of a read-only panel', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -3,15 +3,12 @@
 import {
   type InputHTMLAttributes,
   type KeyboardEvent,
-  type Ref,
   type RefAttributes,
-  type RefObject,
   useMemo,
   useRef,
 } from 'react';
-import { Group, Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
+import { Group, Input, NumberField as AriaNumberField } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
   FieldFormValue,
@@ -20,8 +17,7 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
-import { useDotDecimal } from './dot-decimal.js';
-import { findFineStep, FineStepWheel, isFineStep } from './fine-steps.js';
+import { FineStepWheel, isFineStep } from './fine-steps.js';
 import type {
   NumberControlConfig,
   NumberEntryFieldProps,
@@ -29,6 +25,8 @@ import type {
 } from './number-field.js';
 import {
   addStep,
+  arrowDirections,
+  createModifiedPress,
   createModifierStepHandler,
   NumberAdornment,
   numberFieldHooks as hooks,
@@ -36,13 +34,11 @@ import {
   type NumberSteps,
   NumberValue,
   Stepper,
-  toModifiedPressProps,
 } from './number-field-parts.js';
-import { usePercentText } from './percent-text.js';
-import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
-import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
+import { findStep, findStepValue, toSortedStepValues, toStepPressProps } from './step-values.js';
 import { useTextReading } from './text-reading.js';
+import { TypedTextSync, useTypedText } from './typed-text.js';
 
 interface BaseTenControlProps {
   state: FieldState<number | null>;
@@ -53,7 +49,7 @@ interface BaseTenControlProps {
 /** What the input reads from React Aria's number field state: the parsed number and its commit. */
 interface NumberInputState {
   numberValue: number;
-  commit(): void;
+  commit(text?: string): void;
   setInputValue(text: string): void;
 }
 
@@ -70,11 +66,6 @@ interface NumberEntryOptions {
 
 /** The number one plain step from the one the input shows, or `null` when none lies that way. */
 type FindNextNumber = (value: number | null, direction: 1 | -1) => number | null;
-
-const plainArrows = new Map<string, 1 | -1>([
-  ['ArrowUp', 1],
-  ['ArrowDown', -1],
-]);
 
 function hasModifierKey(event: KeyboardEvent): boolean {
   return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
@@ -125,7 +116,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter' || event.key === 'Tab') reading.start();
       else reading.stop();
-      const direction = plainArrows.get(event.key);
+      const direction = arrowDirections.get(event.key);
       if (!findNext || !direction || hasModifierKey(event)) return;
       if (isComposingKey(event.nativeEvent)) return;
       event.preventDefault();
@@ -148,7 +139,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
         onTakeBack();
       };
       if (handleDraftUndo(event, { isEdited: written !== null, takeBack })) return;
-      modifiedStep(event, Number.isNaN(input.numberValue) ? null : input.numberValue);
+      modifiedStep(event, toDraft(input));
       if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
         finishUnchanged(input.numberValue);
       }
@@ -164,15 +155,14 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
    * A step button's Shift or Alt press steps the number the input shows and commits it; where the
    * field steps itself (`findNext`), so does a plain press.
    */
-  const toStepperPress = (input: NumberInputState, direction: 1 | -1) => {
-    const modified = toModifiedPressProps(state, steps, (size) => {
-      state.setValue(addStep(toDraft(input), direction * size, steps));
-      state.commit();
+  const toStepperPress = (input: NumberInputState, direction: 1 | -1) =>
+    toStepPressProps({
+      onPlain: findNext ? () => stepToNext(input, direction) : undefined,
+      onModified: createModifiedPress(state, steps, (size) => {
+        state.setValue(addStep(toDraft(input), direction * size, steps));
+        state.commit();
+      }),
     });
-    return findNext
-      ? toStepValuePressProps(() => stepToNext(input, direction), modified)
-      : modified;
-  };
   /** Whether a step button has no number left to move to. */
   const isPastEnd = (input: NumberInputState, direction: 1 | -1) =>
     findNext !== undefined && findNext(toDraft(input), direction) === null;
@@ -207,28 +197,7 @@ function usePlainStep(
   const presets = useSortedPresets(stepValues, minValue, maxValue);
   if (presets) return (value, direction) => findStepValue(value, direction, presets);
   if (!isFineStep(steps.step)) return undefined;
-  return (value, direction) => findFineStep(value, direction, steps);
-}
-
-/** The locale's own reading of the typed text, before React Aria parses it, and the input's ref. */
-function useTypedText(
-  state: FieldState<number | null>,
-  {
-    inputRef,
-    controlRef,
-    config,
-  }: {
-    inputRef: RefObject<HTMLInputElement | null>;
-    controlRef: Ref<HTMLInputElement>;
-    config: NumberControlConfig;
-  },
-) {
-  const { locale } = useLocale();
-  const percent = usePercentText(config.formatOptions, locale);
-  const ref = useMergedRefs(inputRef, controlRef, percent.ref);
-  useDotDecimal(inputRef, locale);
-  const refusal = useRefusedGrouping(inputRef, state, locale);
-  return { ref, paste: percent.paste, refusal };
+  return (value, direction) => findStep(value, direction, steps);
 }
 
 /** The input, in the wrapper that sizes it to its text when the end affix sits right after it. */
@@ -267,7 +236,8 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const bounds = { minValue: config.minValue, maxValue: config.maxValue, step: config.step };
   const findNext = usePlainStep(config, steps);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, findNext });
-  const text = useTypedText(state, { inputRef, controlRef: control.ref, config });
+  const source = { inputRef, controlRef: control.ref, formatOptions: config.formatOptions };
+  const text = useTypedText(state, source);
   const { refusal } = text;
   const formOwner = useFieldFormOwner();
   const stepper = (inputState: NumberInputState, direction: 1 | -1) => (
@@ -294,7 +264,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       {({ state: inputState }) => (
         <>
           <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
-            <RefusedText inputState={inputState} text={refusal.refusedText} />
+            <TypedTextSync inputRef={inputRef} inputState={inputState} refusal={refusal} />
             {findNext && !stepValues?.length ? (
               <FineStepWheel
                 input={inputRef}

@@ -65,6 +65,8 @@ export function Switch({
   // React Aria's switch reports through ARIA unless told otherwise; like the checkbox, it follows
   // the form around it and is otherwise a native constraint.
   const formBehavior = useSlottedContext(FormContext)?.validationBehavior;
+  // The browser has no read-only checkbox: `required` would block the form for good.
+  const behavior = isReadOnly ? 'aria' : (validationBehavior ?? formBehavior ?? 'native');
   const input = useInputRef(rest.inputRef);
   const held = useResetHeldValue({
     value: rest.isSelected,
@@ -75,7 +77,7 @@ export function Switch({
   return (
     <AriaSwitch
       // React Aria's switch reads `validationBehavior` though its props type leaves it out.
-      {...{ ...rest, validationBehavior: validationBehavior ?? formBehavior ?? 'native' }}
+      {...{ ...rest, validationBehavior: behavior }}
       isSelected={held.value}
       defaultSelected={undefined}
       onChange={held.onChange}

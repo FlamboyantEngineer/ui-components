@@ -6,6 +6,7 @@ import type { fieldStrings } from '../../core/strings/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import type { FieldIssue } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import {
   addDecimals,
   clampDecimal,
@@ -80,15 +81,24 @@ interface CheckContext {
   format: (value: string) => string;
 }
 
+/** The error of a value below (`under`) or above (`over`) a bound, given as the message writes it. */
+export function toRangeIssue(
+  side: 'under' | 'over',
+  bound: string,
+  strings: TextOfModules<[typeof fieldStrings]>,
+): FieldIssue {
+  return side === 'under'
+    ? errorIssue(strings.rangeUnderflow(bound), 'rangeUnderflow')
+    : errorIssue(strings.rangeOverflow(bound), 'rangeOverflow');
+}
+
 /** The range error of a decimal, if any. */
 function checkBounds(value: string, rules: DecimalRules, { strings, format }: CheckContext) {
   if (rules.minValue !== undefined && compareDecimals(value, rules.minValue) < 0) {
-    const message = strings.rangeUnderflow(format(rules.minValue));
-    return { severity: 'error' as const, message, validity: 'rangeUnderflow' as const };
+    return toRangeIssue('under', format(rules.minValue), strings);
   }
   if (rules.maxValue !== undefined && compareDecimals(value, rules.maxValue) > 0) {
-    const message = strings.rangeOverflow(format(rules.maxValue));
-    return { severity: 'error' as const, message, validity: 'rangeOverflow' as const };
+    return toRangeIssue('over', format(rules.maxValue), strings);
   }
   return null;
 }
@@ -105,8 +115,7 @@ function checkStep(value: string, rules: DecimalRules, { strings, format }: Chec
         ? grid.step
         : null;
   if (step === null) return null;
-  const message = strings.stepMismatch(format(step));
-  return { severity: 'error' as const, message, validity: 'stepMismatch' as const };
+  return errorIssue(strings.stepMismatch(format(step)), 'stepMismatch');
 }
 
 /** The issue of a value: no decimal, below or above the range, or off the step or the scale. */
@@ -116,12 +125,12 @@ export function checkDecimal(
   context: CheckContext,
 ): FieldIssue | null {
   if (!rules.reachable) {
-    return { severity: 'error', message: context.strings.decimalNoValues, validity: 'customError' };
+    return errorIssue(context.strings.decimalNoValues, 'customError');
   }
   if (value === null || value === '') return null;
   const decimal = toCanonicalDecimal(value);
   if (decimal === null) {
-    return { severity: 'error', message: context.strings.decimalUnreadable, validity: 'badInput' };
+    return errorIssue(context.strings.decimalUnreadable, 'badInput');
   }
   return checkBounds(decimal, rules, context) ?? checkStep(decimal, rules, context);
 }

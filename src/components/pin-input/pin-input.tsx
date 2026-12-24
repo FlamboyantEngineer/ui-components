@@ -11,6 +11,7 @@ import {
   type FieldTextInputProps,
   useFieldControl,
 } from '../field/field.js';
+import { errorIssue } from '../field/field-issue.js';
 import { PinInputCells, pinInputHooks as hooks } from './pin-input-cells.js';
 import { filterPinCharacters, isPinCodeComplete, type PinInputType } from './pin-value.js';
 
@@ -58,13 +59,13 @@ function checkPinCode(
   const { length, type } = cells;
   if (value === '') return null;
   if (filterPinCharacters(value, type) !== value) {
-    return { severity: 'error', message: strings.patternMismatch, validity: 'patternMismatch' };
+    return errorIssue(strings.patternMismatch, 'patternMismatch');
   }
   if (value.length > length) {
-    return { severity: 'error', message: strings.tooLong(length), validity: 'tooLong' };
+    return errorIssue(strings.tooLong(length), 'tooLong');
   }
   if (value.length < length) {
-    return { severity: 'error', message: strings.tooShort(length), validity: 'tooShort' };
+    return errorIssue(strings.tooShort(length), 'tooShort');
   }
   return null;
 }

@@ -68,7 +68,14 @@ function buildPanels({
   loads: ReturnType<typeof useCascaderLoads>;
 }): CascaderPanelModel[] {
   const panels: CascaderPanelModel[] = [
-    { level: 0, label, options, status: 'ready', activeKey: active[0] ?? null },
+    {
+      level: 0,
+      branch: toCascaderPathKey([]),
+      label,
+      options,
+      status: 'ready',
+      activeKey: active[0] ?? null,
+    },
   ];
   const trail = resolveCascaderPath(options, { path: active, getChildren });
   trail.forEach((option, index) => {
@@ -80,6 +87,7 @@ function buildPanels({
       children || !loads.hasLoader ? 'ready' : load?.status === 'failed' ? 'failed' : 'loading';
     panels.push({
       level: index + 1,
+      branch: toCascaderPathKey(path.map((branch) => branch.id)),
       label: option.label,
       options: children ?? [],
       status,

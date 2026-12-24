@@ -237,6 +237,8 @@ export function PropertyPanel({
       onChange={setQuery}
       // The query is no value of a form around the panel: Enter must not submit that form.
       onSubmit={() => {}}
+      // A search changes only the view, so a read-only panel around this one leaves it usable.
+      isReadOnly={false}
       inputRef={inputRef}
     />
   ) : null;

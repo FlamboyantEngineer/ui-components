@@ -176,7 +176,7 @@ describe('NumberField base stepping', () => {
       );
       await user.click(screen.getByRole('spinbutton', { name: 'Slot' }));
       await user.keyboard('{ArrowUp}');
-      expect(onCommit).toHaveBeenLastCalledWith(6);
+      expect(onCommit).toHaveBeenLastCalledWith(3);
       await user.keyboard('{Shift>}{ArrowUp}{/Shift}{Alt>}{ArrowDown}{/Alt}');
       expect(onCommit).toHaveBeenCalledTimes(1);
     },

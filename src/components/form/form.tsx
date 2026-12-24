@@ -6,6 +6,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import { isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { ownFormReset } from '../../utils/own-form-reset.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
   type FieldRegistration,
   FieldScopeContext,
@@ -199,6 +201,21 @@ function useOrderNotify(
 }
 
 /**
+ * Warns a developer of a control named `reset`, before the controls' own effects run: it hides the
+ * form's method, which every React Aria control replaces as it mounts, and a browser throws there.
+ */
+function useResetWarning(form: RefObject<HTMLFormElement | null>) {
+  useLayoutEffect(() => {
+    const elements = form.current?.elements;
+    if (!elements?.namedItem('reset')) return;
+    const attribute = [...elements].some((control) => control.id === 'reset') ? 'id' : 'name';
+    warnInDevelopment(
+      `A control with the ${attribute} "reset" hides its form's reset method, and the form's fields throw as they mount. Give the control another ${attribute}.`,
+    );
+  });
+}
+
+/**
  * A form on React Aria's `Form` that validates its fields on submit: it shows every field's
  * validation and, while any field has an error or is still being checked, blocks the submit and
  * focuses the first such field. `validationErrors` (a server's answer) show on the fields they name
@@ -257,6 +274,7 @@ export function Form({
   );
   const form = useInvalidFocus(fields, validity);
   useOrderNotify(form, fields, notifyAll);
+  useResetWarning(form);
   const formRef = useMemo(() => mergeRefs(form, ownFormReset, ref), [form, ref]);
   const errorLists = useMemo(() => toErrorLists(validationErrors), [validationErrors]);
   const submit = (event: FormEvent<HTMLFormElement>) => {

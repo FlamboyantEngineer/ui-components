@@ -66,6 +66,20 @@ const loadChildren: CascaderLoader = () => {
   throw new Error('No loader yet');
 };
 
+/** jsdom lays nothing out: a 160 pixel high level of 32 pixel rows, as the reference sheet draws. */
+function stubLevelSize() {
+  stubElementSize(200, 160);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+}
+
+function createParts(count: number): CascaderOption[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `part-${index + 1}`,
+    label: `Part ${index + 1}`,
+  }));
+}
+
 describe('CascaderField', () => {
   it('UIC-CASCADER-FIELD-1.1 draws a trigger named by the label and the chosen path', async () => {
     const user = userEvent.setup();
@@ -482,5 +496,46 @@ describe('CascaderField', () => {
     expect(within(level).getByRole('option', { name: 'Part 3000' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['store', 'part-3000']);
+  });
+
+  it('UIC-CASCADER-FIELD-2.2 UIC-CASCADER-FIELD-2.3 goes back to the chosen branch of a long level', async () => {
+    stubLevelSize();
+    const user = userEvent.setup();
+    const tops: CascaderOption[] = Array.from({ length: 300 }, (_, index) => ({
+      id: `top-${index + 1}`,
+      label: `Top ${index + 1}`,
+      children: [{ id: `kid-${index + 1}`, label: `Kid ${index + 1}` }],
+    }));
+    render(<CascaderField label="Place" options={tops} defaultValue={['top-250', 'kid-250']} />);
+    await user.click(trigger());
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Kid 250' })).toHaveFocus());
+    await user.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Top 250' })).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: 'Top 251' })).toHaveFocus();
+  });
+
+  it('UIC-CASCADER-FIELD-2.3 decides for each branch whether its level is long', async () => {
+    stubLevelSize();
+    const user = userEvent.setup();
+    render(
+      <CascaderField
+        label="Place"
+        options={[
+          { id: 'short', label: 'Short', children: createParts(3) },
+          { id: 'long', label: 'Long', children: createParts(400) },
+        ]}
+      />,
+    );
+    await user.click(trigger());
+    await user.click(screen.getByRole('option', { name: 'Short' }));
+    expect(within(panel('Short')).getAllByRole('option')).toHaveLength(3);
+    await user.click(screen.getByRole('option', { name: 'Long' }));
+    await waitFor(() =>
+      expect(within(panel('Long')).getAllByRole('option').length).toBeLessThan(60),
+    );
+    await user.click(screen.getByRole('option', { name: 'Short' }));
+    expect(within(panel('Short')).getAllByRole('option')).toHaveLength(3);
+    expect(panel('Short')).not.toHaveAttribute('data-virtualized');
   });
 });
