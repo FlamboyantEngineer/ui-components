@@ -22,6 +22,7 @@ import {
   type FieldTextInputProps,
   isFieldValueEqual,
 } from '../field/field.js';
+import { dateBoundIssue, errorIssue } from '../field/field-issue.js';
 import {
   describeRelativeDate,
   describeRelativeRange,
@@ -188,15 +189,12 @@ function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
   const { locale } = useLocale();
   return (value: RelativeDateValue | null): FieldIssue | null => {
     if (value !== null && !isReadableRelativeValue(value, kind)) {
-      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
+      return errorIssue(strings.dateUnreadable, 'badInput');
     }
     const issue = findRelativeBoundIssue(value, bounds);
     if (!issue) return null;
     const limit = formatDay(issue.limit, locale) ?? issue.limit;
-    const message =
-      issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-    const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
-    return { severity: 'error', message, validity };
+    return dateBoundIssue(issue.bound, limit, strings);
   };
 }
 

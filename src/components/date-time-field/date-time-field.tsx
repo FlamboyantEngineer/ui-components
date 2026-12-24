@@ -18,6 +18,7 @@ import {
   type FieldState,
   isFieldValueEqual,
 } from '../field/field.js';
+import { dateBoundIssue, errorIssue } from '../field/field-issue.js';
 import type {
   DateTimeFieldCalendarHeading,
   DateTimeFieldCalendarPaging,
@@ -153,7 +154,7 @@ function useDateCheck(
   const isUnavailable = useUnavailableValueCheck(props, mode, options);
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
-      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
+      return errorIssue(strings.dateUnreadable, 'badInput');
     }
     const issue = findBoundIssue(value, mode, { ...props, ...options });
     if (issue) {
@@ -163,13 +164,10 @@ function useDateCheck(
         locale,
         joinRange: strings.valueRange,
       });
-      const message =
-        issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-      const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
-      return { severity: 'error', message, validity };
+      return dateBoundIssue(issue.bound, limit, strings);
     }
     if (isUnavailable(value)) {
-      return { severity: 'error', message: strings.dateUnavailable, validity: 'customError' };
+      return errorIssue(strings.dateUnavailable, 'customError');
     }
     return null;
   };

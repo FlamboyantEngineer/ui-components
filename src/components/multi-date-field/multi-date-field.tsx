@@ -16,6 +16,7 @@ import {
   formatDateValue,
 } from '../date-time-field/date-time-field.js';
 import { Field, type FieldInputProps, type FieldIssue, useFieldControl } from '../field/field.js';
+import { dateBoundIssue, errorIssue } from '../field/field-issue.js';
 import { MultiDateControl, multiDateFieldHooks as hooks } from './multi-date-parts.js';
 import { findDatesIssue, type MultiDateRules } from './multi-date-values.js';
 
@@ -46,12 +47,6 @@ export interface MultiDateFieldProps extends FieldInputProps<string[]> {
   weekNumbers?: DateTimeFieldWeekNumbers | undefined;
 }
 
-const errorIssue = (message: string, validity: FieldIssue['validity']): FieldIssue => ({
-  severity: 'error',
-  message,
-  validity,
-});
-
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
   const strings = useText(fieldStrings, tableStrings);
@@ -68,9 +63,7 @@ function useDatesCheck(rules: MultiDateRules) {
         return errorIssue(strings.tooManyDates(issue.maxValues), 'customError');
       case 'bound': {
         const limit = formatDateValue(issue.limit, 'date', { locale });
-        return issue.bound === 'min'
-          ? errorIssue(strings.dateTooEarly(limit), 'rangeUnderflow')
-          : errorIssue(strings.dateTooLate(limit), 'rangeOverflow');
+        return dateBoundIssue(issue.bound, limit, strings);
       }
     }
   };
