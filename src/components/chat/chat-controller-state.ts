@@ -137,6 +137,8 @@ export interface ChatEngineContext {
   readonly getConfig: () => ChatEngineConfig;
   readonly createId: () => string;
   readonly uploads: Map<string, { file: File; controller: AbortController }>;
+  /** The object URLs that show the composer's image files before the host stores them, by id. */
+  readonly previews: Map<string, string>;
   /** Responses to other replies wait here until the active stream succeeds. */
   readonly continuations: Map<string, Set<string>>;
   readonly requests: ChatRequests;

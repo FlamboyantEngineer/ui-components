@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { AttachmentList } from '../../src/components/attachment/attachment.js';
 // A minimal rendering of controller messages: text as plain text, tool calls and questions as their
 // cards so the reader can answer them, and a one-line summary of every other part.
 import {
@@ -36,8 +37,6 @@ function summarize(part: ChatPart): string {
       return `Plan ${part.title ?? ''}: ${part.steps.map((step) => `${step.label} (${step.status})`).join(', ')}`;
     case 'sources':
       return `Sources: ${part.sources.map((source) => source.title).join(', ')}`;
-    case 'files':
-      return `Files: ${part.attachments.map((file) => file.name).join(', ')}`;
     case 'code':
       return `${part.variant === 'terminal' ? 'Terminal' : 'Code'}: ${part.code.split('\n')[0] ?? ''}`;
     case 'diff':
@@ -60,6 +59,7 @@ function LabPart({
 }) {
   const scope = useId();
   if (part.type === 'text') return <p data-lab-part="text">{part.text}</p>;
+  if (part.type === 'files') return <AttachmentList attachments={part.attachments} />;
   if (part.type === 'tool-call') {
     const { type: _type, ...call } = part;
     const target = { messageId, partId: part.id };

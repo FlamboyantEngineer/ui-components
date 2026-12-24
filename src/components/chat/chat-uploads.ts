@@ -41,11 +41,14 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
       engine.uploads.delete(id);
       patchAttachment(engine, id, {
         ...data,
+        // The host's own thumbnail replaces the local one; without it the local one stays.
+        thumbnailUrl: data.thumbnailUrl ?? engine.previews.get(id),
         id,
         status: 'complete',
         progress: undefined,
         error: undefined,
       });
+      if (data.thumbnailUrl) revokePreview(engine, id);
     },
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
     (error: unknown) => {
@@ -57,19 +60,47 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
   );
 }
 
+/**
+ * An object URL that shows an image file at once, while it uploads, or `undefined` for another
+ * file or where the page makes none.
+ */
+function previewOf(engine: ChatEngineContext, id: string, file: File): string | undefined {
+  if (!file.type.startsWith('image/')) return undefined;
+  let url: string;
+  try {
+    url = URL.createObjectURL(file);
+  } catch {
+    // Without object URLs (a test page or a locked-down frame) the file shows its progress alone.
+    return undefined;
+  }
+  engine.previews.set(id, url);
+  return url;
+}
+
+function revokePreview(engine: ChatEngineContext, id: string) {
+  const url = engine.previews.get(id);
+  if (url === undefined) return;
+  engine.previews.delete(id);
+  URL.revokeObjectURL(url);
+}
+
 /** Adds the files to the composer, uploading, and uploads each one. */
 export function attachFiles(engine: ChatEngineContext, files: readonly File[]) {
-  const added = files.map((file) => ({
-    file,
-    attachment: {
-      id: engine.createId(),
-      name: file.name,
-      mediaType: file.type,
-      size: file.size,
-      status: 'uploading',
-      progress: 0,
-    } satisfies AttachmentData,
-  }));
+  const added = files.map((file) => {
+    const id = engine.createId();
+    return {
+      file,
+      attachment: {
+        id,
+        name: file.name,
+        mediaType: file.type,
+        size: file.size,
+        thumbnailUrl: previewOf(engine, id, file),
+        status: 'uploading',
+        progress: 0,
+      } satisfies AttachmentData,
+    };
+  });
   const { attachments, conversation } = engine.store.get();
   const batch = [...attachments, ...added.map((entry) => entry.attachment)];
   patchState(engine, { attachments: batch });
@@ -87,6 +118,7 @@ export function attachFiles(engine: ChatEngineContext, files: readonly File[]) {
 export function removeAttachment(engine: ChatEngineContext, id: string) {
   engine.uploads.get(id)?.controller.abort();
   engine.uploads.delete(id);
+  revokePreview(engine, id);
   const { attachments } = engine.store.get();
   patchState(engine, { attachments: attachments.filter((entry) => entry.id !== id) });
 }
@@ -129,6 +161,8 @@ export function takeUploadedFiles(
   const takes = (entry: AttachmentData) => isUploadedFile(entry) && (!ids || ids.has(entry.id));
   const taken = attachments.filter(takes);
   if (!taken.length) return [];
+  // A sent or queued message keeps showing its files' local thumbnails.
+  for (const file of taken) engine.previews.delete(file.id);
   patchState(engine, { attachments: attachments.filter((entry) => !takes(entry)) });
   return taken.map(toUploadedFile);
 }
@@ -150,4 +184,5 @@ export function interruptUploads(engine: ChatEngineContext) {
 export function abortUploads(engine: ChatEngineContext) {
   for (const { controller } of engine.uploads.values()) controller.abort();
   engine.uploads.clear();
+  for (const id of engine.previews.keys()) revokePreview(engine, id);
 }

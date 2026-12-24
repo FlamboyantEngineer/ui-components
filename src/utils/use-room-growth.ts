@@ -19,6 +19,14 @@ function listAncestors(element: Element): Element[] {
   return ancestors;
 }
 
+/** An element's content-box width as laid out, which a resize observer reports. */
+function contentWidth(element: Element, view: Window): number {
+  const style = view.getComputedStyle(element);
+  const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const;
+  const inset = edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0);
+  return Math.max(0, element.getBoundingClientRect().width - inset);
+}
+
 /**
  * Calls `onGrow` when a box around the element becomes wider while the element does not: an element
  * as wide as its own content, or inside such a box, never reports that it has more room itself. An
@@ -34,7 +42,12 @@ export function useRoomGrowth(
     const element = latest.current.getElement();
     const view = element?.ownerDocument.defaultView;
     if (!isActive || !element || !view || !('ResizeObserver' in view)) return undefined;
+    // Start from the widths laid out now, not from the observer's first report, which comes a frame
+    // later: a box that grows in between still counts.
     const widths = new Map<Element, number>();
+    for (const ancestor of listAncestors(element)) {
+      widths.set(ancestor, contentWidth(ancestor, view));
+    }
     const observer = new view.ResizeObserver((entries) => {
       const grown = new Set<Element>();
       for (const { target, contentRect } of entries) {

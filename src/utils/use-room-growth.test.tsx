@@ -62,6 +62,15 @@ describe('useRoomGrowth', () => {
     expect(onGrow).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-SEGMENTED-CHOICE-1.10 UIC-MESSAGE-COMPOSER-6.4 counts room that grew before the first report', () => {
+    const boxes = installBoxes();
+    const onGrow = vi.fn();
+    // jsdom lays every box out 0 wide when watching starts; the outer box has grown by the first report.
+    render(<Fixture isActive onGrow={onGrow} />);
+    boxes.report({ outer: 300, inner: 0 });
+    expect(onGrow).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-SEGMENTED-CHOICE-1.10 UIC-MESSAGE-COMPOSER-6.4 watches nothing while inactive', () => {
     const boxes = installBoxes();
     const { rerender } = render(<Fixture isActive onGrow={() => {}} />);

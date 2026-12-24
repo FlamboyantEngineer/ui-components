@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { renderController, settle } from '../../../test/chat-controller-fixtures.js';
 import type { ChatUploadContext, ChatUploadResult } from './chat-controller.js';
 
@@ -204,6 +204,75 @@ describe('useChatController attachments', () => {
     calls[0]?.resolve({ url: 'late' });
     await settle();
     expect(result.current.props.composer.attachments).toEqual([]);
+  });
+
+  describe('with object URLs', () => {
+    let made = 0;
+    const revoked: string[] = [];
+    beforeEach(() => {
+      made = 0;
+      revoked.length = 0;
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        value: () => `blob:local-${++made}`,
+      });
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        configurable: true,
+        value: (url: string) => revoked.push(url),
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(URL, 'createObjectURL');
+      Reflect.deleteProperty(URL, 'revokeObjectURL');
+    });
+
+    it('UIC-CHAT-14.3 shows an image at once while it uploads and keeps it on the sent message', async () => {
+      const { upload, calls } = createTestUpload();
+      const { result, at } = renderController({ upload });
+      act(() => result.current.props.composer.onAttach?.([photo(), notes()]));
+      expect(result.current.props.composer.attachments).toEqual([
+        expect.objectContaining({
+          name: 'soup.png',
+          status: 'uploading',
+          thumbnailUrl: 'blob:local-1',
+        }),
+        expect.objectContaining({ name: 'notes.txt', thumbnailUrl: undefined }),
+      ]);
+      calls[0]?.resolve({ url: 'https://example.com/soup.png' });
+      await settle();
+      act(() => result.current.send({ text: 'Like this?' }));
+      expect(at().messages.at(-1)?.parts[0]).toEqual({
+        type: 'files',
+        attachments: [
+          expect.objectContaining({
+            url: 'https://example.com/soup.png',
+            thumbnailUrl: 'blob:local-1',
+          }),
+        ],
+      });
+      act(() => result.current.resetConversation());
+      expect(revoked).toEqual([]);
+    });
+
+    it('UIC-CHAT-14.3 releases a preview the host replaces, removes or resets away', async () => {
+      const { upload, calls } = createTestUpload();
+      const { result } = renderController({ upload });
+      act(() => result.current.props.composer.onAttach?.([photo(), photo(), photo()]));
+      calls[0]?.resolve({ thumbnailUrl: 'https://example.com/soup-small.png' });
+      await settle();
+      expect(result.current.props.composer.attachments[0]?.thumbnailUrl).toBe(
+        'https://example.com/soup-small.png',
+      );
+      expect(revoked).toEqual(['blob:local-1']);
+      act(() =>
+        result.current.props.composer.onRemoveAttachment?.(
+          result.current.props.composer.attachments[1]?.id ?? '',
+        ),
+      );
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      act(() => result.current.resetConversation());
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2', 'blob:local-3']);
+    });
   });
 
   it('UIC-CHAT-14.1 offers no attaching without upload', () => {
