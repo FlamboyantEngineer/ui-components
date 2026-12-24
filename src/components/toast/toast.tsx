@@ -1,15 +1,14 @@
 'use client';
 
-import { useCallback, useContext, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useRef, useSyncExternalStore } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
-import { createHooks, measuredProperty, pickDataAttributes } from '../../core/hooks.js';
+import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import {
   type QueuedToast,
-  type ToastState,
   UNSTABLE_Toast as AriaToast,
   UNSTABLE_ToastList as AriaToastList,
   UNSTABLE_ToastQueue as AriaToastQueue,
@@ -60,11 +59,6 @@ export type { ToastStackSettings } from './toast-stack.js';
 export interface ToastRegionProps
   extends RefProps<HTMLDivElement>, ToastStackSettings, AriaLabellingProps, BaseProps {
   /** The queue whose toasts the region shows. */
-  queue: ToastQueue;
-}
-
-export interface ToastListProps extends RefProps<HTMLOListElement>, ToastStackSettings, BaseProps {
-  /** The queue whose toasts the list draws. */
   queue: ToastQueue;
 }
 
@@ -119,8 +113,8 @@ function ToastActionButton({
 
 /**
  * One toast: tone glyph (or a busy indicator while pending), title, optional description, optional
- * action and a dismiss button. It renders inside a `ToastRegion` or `ToastList`, which supply its
- * queue; it follows in-place updates, plays its enter and exit, and can be swiped away.
+ * action and a dismiss button. It renders inside a `ToastRegion`, which supplies its queue; it
+ * follows in-place updates, plays its enter and exit, and can be swiped away.
  */
 function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
   const strings = useText(commonStrings);
@@ -230,50 +224,8 @@ export function ToastRegion({
 }
 
 /**
- * Draws a queue's toasts where it is rendered, without the region's portal, landmark and pausing:
- * for previews and pages that place a static stack themselves.
- */
-export function ToastList({
-  ref,
-  queue,
-  swipeDirection,
-  swipeThreshold,
-  className,
-  ...rest
-}: ToastListProps) {
-  const ariaQueue = getAriaQueue(queue);
-  const stack = useToastStack({ swipeDirection, swipeThreshold });
-  const visibleToasts = useVisibleToasts(ariaQueue);
-  const state = useMemo<ToastState<ToastContent>>(
-    () => ({
-      visibleToasts,
-      add: (content, options) => ariaQueue.add(content, options),
-      close: (key) => ariaQueue.close(key),
-      pauseAll: () => ariaQueue.pauseAll(),
-      resumeAll: () => ariaQueue.resumeAll(),
-    }),
-    [ariaQueue, visibleToasts],
-  );
-  // React Aria's list forwards no DOM props, so the caller's id and data attributes go through render.
-  const attributes = { ...pickDataAttributes(rest), id: rest.id };
-  return (
-    <ToastStackProvider value={stack}>
-      <ToastStateContext value={state}>
-        <AriaToastList
-          ref={ref}
-          className={listHooks.root({ className }).className}
-          render={(props) => <ol {...props} {...attributes} />}
-        >
-          {renderToast}
-        </AriaToastList>
-      </ToastStateContext>
-    </ToastStackProvider>
-  );
-}
-
-/**
- * Creates a toast queue: the host renders it in a `ToastRegion` (or a `ToastList`) and adds toasts
- * to it from anywhere.
+ * Creates a toast queue: the host renders it in a `ToastRegion` and adds toasts to it from
+ * anywhere.
  */
 export function createToastQueue(options: ToastQueueOptions = {}): ToastQueue {
   const ariaQueue = new AriaToastQueue<ToastContent>({

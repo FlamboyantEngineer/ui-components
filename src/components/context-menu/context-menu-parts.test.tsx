@@ -2,14 +2,14 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuTrigger,
-} from './index.js';
+  Menu,
+  MenuItem,
+  MenuPopover,
+  MenuSection,
+  MenuSeparator,
+  SubmenuTrigger,
+} from '../menu/menu.js';
+import { ContextMenuTrigger } from './context-menu.js';
 
 it('UIC-CONTEXT-MENU-3.1 composes contextual actions with submenus and keyboard return focus', async () => {
   const user = userEvent.setup();
@@ -17,22 +17,22 @@ it('UIC-CONTEXT-MENU-3.1 composes contextual actions with submenus and keyboard 
   render(
     <ContextMenuTrigger aria-label="Canvas actions">
       <button type="button">Canvas</button>
-      <ContextMenuContent onAction={onAction}>
-        <ContextMenuGroup title="Visibility">
-          <ContextMenuItem id="grid" isSelected={false}>
+      <Menu onAction={onAction}>
+        <MenuSection title="Visibility">
+          <MenuItem id="grid" isSelected={false}>
             Show grid
-          </ContextMenuItem>
-        </ContextMenuGroup>
-        <ContextMenuSeparator />
-        <ContextMenuSub>
-          <ContextMenuItem id="export">Export</ContextMenuItem>
-          <ContextMenuSubContent>
-            <ContextMenuContent>
-              <ContextMenuItem id="svg">SVG</ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenuSubContent>
-        </ContextMenuSub>
-      </ContextMenuContent>
+          </MenuItem>
+        </MenuSection>
+        <MenuSeparator />
+        <SubmenuTrigger>
+          <MenuItem id="export">Export</MenuItem>
+          <MenuPopover>
+            <Menu>
+              <MenuItem id="svg">SVG</MenuItem>
+            </Menu>
+          </MenuPopover>
+        </SubmenuTrigger>
+      </Menu>
     </ContextMenuTrigger>,
   );
   await user.tab();

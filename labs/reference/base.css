@@ -259,6 +259,7 @@
  * flows on, and ends at the top again, while the arc grows from nothing to most of the ring and
  * shrinks back to nothing as its tail catches up. At rest, as under reduced motion, it is a
  * quarter arc from the top.
+ * Its content is skipped while it is scrolled out of view: the arc costs a style pass per frame.
  * Partials place it, color it and pick its size through their own slot class; reduced motion
  * stills it with every other animation.
  */
@@ -267,6 +268,7 @@
   flex: none;
   width: var(--ref-spinner-size);
   height: var(--ref-spinner-size);
+  content-visibility: auto;
 }
 
 .ui-spinner__ring,
@@ -376,7 +378,7 @@
 .ui-chat__queue-text,
 .ui-chat-header__title,
 .ui-chat-header__status,
-.ui-chat-status-line__text,
+.ui-chat-status-line__text > span,
 .ui-chat-list__title,
 .ui-chat-list__preview,
 .ui-chat__history-title,
@@ -722,7 +724,6 @@
     .ui-chart-legend__swatch,
     .ui-calendar-heatmap__legend-swatch,
     .ui-badge__dot,
-    .ui-status-light__dot,
     .ui-avatar-group__dot,
     .ui-chat-list__activity-dot,
     .ui-color-swatch,

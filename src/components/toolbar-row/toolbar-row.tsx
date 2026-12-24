@@ -1,18 +1,12 @@
 'use client';
 
-import {
-  createContext,
-  type FocusEvent,
-  type ReactNode,
-  type Ref,
-  useContext,
-  useMemo,
-} from 'react';
+import { createContext, type ReactNode, type Ref, useContext, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, Orientation, RefProps } from '../../core/props.js';
 import { Group, Toolbar } from '../../primitives/index.js';
-import { renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
+import { mergeProps } from '../../utils/merge-props.js';
+import { renderCaretKeyScroller, renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
 import {
   type LayoutContainmentProps,
   type LayoutJustify,
@@ -130,7 +124,7 @@ function ToolbarRowStrip({ role, orientation, stripRef, children, ...rest }: Too
         ref={stripRef}
         className={hooks.slotClass('strip')}
         orientation={orientation}
-        render={renderCaretKeyToolbar}
+        render={rest.onScroll ? renderCaretKeyScroller : renderCaretKeyToolbar}
       >
         {children}
       </Toolbar>
@@ -190,7 +184,6 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
   clip,
   'aria-label': label,
   'aria-labelledby': labelledBy,
-  onFocus,
   stripRef: callerStripRef,
   ...rest
 }: ToolbarRowProps<T>) {
@@ -212,7 +205,7 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
   const data = { variant, orientation, space, justify, wrap, overflow, loading: isLoading };
   return (
     <div
-      {...rest}
+      {...mergeProps(rest, scroll.handlers)}
       {...hooks.root({
         className,
         data: {
@@ -223,10 +216,6 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
         },
       })}
       inert={isLoading || undefined}
-      onFocus={(event: FocusEvent<HTMLDivElement>) => {
-        onFocus?.(event);
-        scroll.onFocus(event);
-      }}
     >
       <ScrollStrip
         hooks={hooks}

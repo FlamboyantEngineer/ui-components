@@ -2,18 +2,17 @@
 
 import type { ReactNode } from 'react';
 import { useHeadingLevel } from '../../core/heading-level.js';
-import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
+import { createHooks } from '../../core/hooks.js';
+import type { BaseProps, NativeProps, RefProps, Size } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import type { HeadingLevel } from '../section-header/section-header.js';
-import { EmptyDescription, type EmptySize, EmptyTitle } from './empty-parts.js';
-import { emptyStateHooks as hooks } from './empty-state-hooks.js';
 
 /** `empty`: loaded with nothing to show. `loading`: being fetched. `error`: could not load. */
 export type EmptyStateVariant = 'empty' | 'loading' | 'error';
 
-export type EmptyStateSize = EmptySize;
+export type EmptyStateSize = Extract<Size, 'sm' | 'md'>;
 
 export interface EmptyStateProps
   extends BaseProps, RefProps<HTMLElement>, Pick<NativeProps<'section'>, 'hidden'> {
@@ -33,6 +32,24 @@ export interface EmptyStateProps
   actions?: ReactNode;
 }
 
+export interface EmptyTitleProps extends BaseProps, RefProps<HTMLHeadingElement> {
+  /** Defaults to one below the enclosing section's heading, else 3. */
+  headingLevel?: HeadingLevel | undefined;
+  children?: ReactNode;
+}
+
+export interface EmptyDescriptionProps extends BaseProps, RefProps<HTMLParagraphElement> {
+  children?: ReactNode;
+}
+
+const hooks = createHooks('empty-state', ['spinner', 'icon', 'title', 'description', 'actions'], {
+  root: 'empty',
+  icon: 'empty-icon',
+  title: 'empty-title',
+  description: 'empty-description',
+  actions: 'empty-content',
+});
+
 const loadingRegion = { role: 'status', 'aria-live': 'polite', 'aria-atomic': true } as const;
 
 /** The decorative lead: the spinner while loading, else the icon, if any. */
@@ -40,6 +57,17 @@ function EmptyStateLead({ icon, isLoading }: { icon: IconSource; isLoading: bool
   if (isLoading) return <Spinner size="sm" className={hooks.slotClass('spinner')} />;
   if (!icon) return null;
   return <Icon {...toIconProps(icon)} {...hooks.slot('icon')} />;
+}
+
+/** The notice's heading. */
+export function EmptyTitle({ className, headingLevel, ...rest }: EmptyTitleProps) {
+  const Heading = `h${useHeadingLevel(headingLevel)}` as const;
+  return <Heading {...rest} {...hooks.slot('title', undefined, className)} />;
+}
+
+/** Explains what is missing or what the reader can do next. */
+export function EmptyDescription({ className, ...rest }: EmptyDescriptionProps) {
+  return <p {...rest} {...hooks.slot('description', undefined, className)} />;
 }
 
 /**
@@ -51,14 +79,13 @@ export function EmptyState({
   title,
   variant = 'empty',
   size = 'md',
-  headingLevel: headingLevelProp,
+  headingLevel,
   icon,
   actions,
   className,
   ...rest
 }: EmptyStateProps) {
   const isLoading = variant === 'loading';
-  const headingLevel = useHeadingLevel(headingLevelProp);
 
   return (
     <section

@@ -201,6 +201,27 @@ describe('ChatMessageActions', () => {
     expect(down).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('UIC-CHAT-18.2 runs the command pressed after leaving the bar, and Tab returns to the last one', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    render(
+      <>
+        <input aria-label="Reply text" />
+        <ChatMessageActions onReply={() => {}} onEdit={onEdit} />
+      </>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Reply text' });
+    const edit = screen.getByRole('button', { name: 'Edit' });
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await user.click(field);
+    await user.click(edit);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(edit).toHaveFocus();
+    await user.click(field);
+    await user.tab();
+    expect(edit).toHaveFocus();
+  });
+
   it('UIC-CHAT-19.3 asks for reasons and a comment after a rating and submits them', async () => {
     const user = userEvent.setup();
     const onFeedback = vi.fn<(feedback: ChatFeedback) => void>();

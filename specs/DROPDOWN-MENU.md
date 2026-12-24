@@ -27,7 +27,7 @@ Verification: `src/components/dropdown-menu/dropdown-menu.test.tsx`, `e2e/dropdo
 
 ### UIC-DROPDOWN-MENU-1.4 - Menu
 
-Opening the menu shall keep the page scrollable and its scrollbar present, as a `MenuPopover` does ([UIC-MENU-4.3](MENU.md#uic-menu-43---popover)): the menu follows the trigger as the page scrolls, and scrolling an element that holds the trigger closes it. The menu shall draw `children` or `items` like `Menu`, pass `onAction`, the selection props, `disabledKeys`, `shouldCloseOnSelect`, `isFilterable` ([UIC-MENU-5.1](MENU.md#uic-menu-51---filterable-menu)), `highlightMatches`, `emptyState`, `virtualized`, `rowHeight`, `onLoadMore` and `loadingState` to it, so a filterable dropdown marks matches, shows its own empty notice and loads further rows as a `Menu` does, and open at `placement` (`bottom start` by default). Without `selectedKeys` the dropdown holds the selection itself, starting at `defaultSelectedKeys`, so closing and reopening the menu keeps it. Its size is `menuSize`, by default the trigger size (`sm` for an `xs` trigger).
+Opening the menu shall keep the page scrollable and its scrollbar present, as a `MenuPopover` does ([UIC-MENU-4.3](MENU.md#uic-menu-43---popover)): the menu follows the trigger as the page scrolls, and scrolling an element that holds the trigger closes it. The menu shall draw `children` or `items` like `Menu`, pass `onAction`, the selection props, `disabledKeys`, `shouldCloseOnSelect`, `isFilterable` ([UIC-MENU-5.1](MENU.md#uic-menu-51---filterable-menu)), `highlightMatches`, `emptyState`, `virtualized`, `onLoadMore` and `loadingState` to it, so a filterable dropdown marks matches, shows its own empty notice and loads further rows as a `Menu` does, and open at `placement` (`bottom start` by default). Without `selectedKeys` the dropdown holds the selection itself, starting at `defaultSelectedKeys`, so closing and reopening the menu keeps it. Its size is `menuSize`, by default the trigger size (`sm` for an `xs` trigger).
 
 Implementation: `src/components/dropdown-menu/dropdown-menu.tsx`, `src/components/menu/menu-popover.tsx`
 Verification: `src/components/dropdown-menu/dropdown-menu.test.tsx`, `e2e/dropdown-menu.spec.ts`
@@ -73,15 +73,6 @@ Verification: `src/components/dropdown-menu/dropdown-menu.test.tsx`, `e2e/dropdo
 
 Implementation: `src/components/dropdown-menu/dropdown-menu.tsx`
 Verification: `src/components/dropdown-menu/dropdown-menu.test.tsx`, `e2e/dropdown-menu.spec.ts`
-
-## UIC-DROPDOWN-MENU-2 - Composed dropdown menu
-
-### UIC-DROPDOWN-MENU-2.1 - Trigger and content
-
-`DropdownMenuRoot` connects a caller-supplied `Button` to `DropdownMenuContent`. The content puts a `Menu` in an anchored popup and keeps its top-level selection through close and reopen. `DropdownMenuItem`, `DropdownMenuGroup` and `DropdownMenuSeparator` can be imported from the same entry. `DropdownMenuSub` pairs the item opening a submenu with its own `DropdownMenuContent`, using the existing submenu keyboard and placement behavior. A separately selectable group can hold its selection in the caller using `selectedKeys` and `onSelectionChange`.
-
-Implementation: `src/components/dropdown-menu/dropdown-menu-content.tsx`, `src/components/dropdown-menu/index.ts`
-Verification: `src/components/dropdown-menu/dropdown-menu-content.test.tsx`, `e2e/dropdown-menu.spec.ts`
 
 ## Hooks
 

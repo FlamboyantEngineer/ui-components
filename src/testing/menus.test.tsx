@@ -124,6 +124,20 @@ describe('testing menus in a shadow root', () => {
     document.body.replaceChildren();
   });
 
+  it('UIC-TESTING-2.3 ignores closed menus kept mounted beside the open one', async () => {
+    const user = userEvent.setup();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML =
+      '<button type="button">Edit</button><div id="closed" role="menu" hidden>Closed first</div><div id="menus"><div role="menu" hidden>Closed second</div><div role="menu">Open menu</div><div role="menu" aria-hidden="true">Closed last</div></div>';
+    const trigger = elementOf(shadow.querySelector('button'), 'HTMLButtonElement');
+    expect(await openMenu(user, trigger)).toHaveTextContent('Open menu');
+    trigger.setAttribute('aria-controls', 'closed menus');
+    expect(await openMenu(user, trigger)).toHaveTextContent('Open menu');
+    document.body.replaceChildren();
+  });
+
   it('UIC-TESTING-2.3 finds a controlled menu inside the element the trigger controls', async () => {
     const user = userEvent.setup();
     document.body.innerHTML =

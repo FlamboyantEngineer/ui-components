@@ -123,7 +123,7 @@ test.describe('Toast lab coverage', () => {
     const add = area.getByRole('button', { name: 'Add a toast' });
     const swiped = output(page, 'Swiped away');
 
-    // end, left to right, in a list: a short drag springs back, a long one closes it.
+    // end, left to right: a short drag springs back, a long one closes it.
     await add.click();
     let toast = area.locator('.ui-toast', { hasText: 'Crate 1 packed' });
     await expect(toast).toHaveAttribute('data-swipe-direction', 'right');
@@ -142,14 +142,13 @@ test.describe('Toast lab coverage', () => {
     await drag(page, toast, -150, 0);
     await expect(swiped).toHaveText('crate 1, crate 2');
 
-    // up, with a 40px threshold, in a region.
+    // up, with a 40px threshold.
     await area.getByText('Right to left', { exact: true }).click();
     await area.getByRole('button', { name: 'top', exact: true }).click();
     const threshold = area.getByRole('textbox', { name: 'Swipe threshold (px)' });
     await threshold.fill('40');
     await threshold.press('Enter');
-    await area.getByText('In a region', { exact: true }).click();
-    await expect(output(page, 'Swipe settings')).toHaveText('top, 40px, left to right, region');
+    await expect(output(page, 'Swipe settings')).toHaveText('top, 40px, left to right');
     await add.click();
     toast = page.locator('[data-lab-region="swipe"] .ui-toast', { hasText: 'Crate 3 packed' });
     await expect(toast).toHaveAttribute('data-swipe-direction', 'top');

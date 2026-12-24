@@ -4,6 +4,7 @@ import { Button } from '../../src/components/button/button.js';
 import { Cluster } from '../../src/components/layout/layout.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
+import { TextField } from '../../src/components/text-field/text-field.js';
 import {
   CloseGlyph as ActionCloseGlyph,
   CopyGlyph,
@@ -126,6 +127,7 @@ function CollapsingRow({ width }: { width: keyof typeof rowWidths }) {
   const press = (name: string) => () => setLast(name);
   return (
     <div style={{ width: rowWidths[width] }} data-lab-row={width}>
+      <TextField label={`Notes, ${width}`} />
       <ActionRow
         role="toolbar"
         overflow="menu"

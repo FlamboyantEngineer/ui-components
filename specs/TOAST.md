@@ -1,6 +1,6 @@
 # Toast
 
-A toast is a transient, non-blocking message about something that just happened, built on React Aria's toast region and queue. The host creates one queue with `createToastQueue`, renders it once in a `ToastRegion` and adds toasts whenever its own logic decides to. A toast shows a tone glyph (or a busy indicator while pending), a title, an optional description, an optional action and a dismiss button, changes in place as work progresses, and never asks a question it waits on; a decision belongs in a modal dialog and a field's problem stays beside the field. `ToastList` draws a queue in place, for previews.
+A toast is a transient, non-blocking message about something that just happened, built on React Aria's toast region and queue. The host creates one queue with `createToastQueue`, renders it once in a `ToastRegion` and adds toasts whenever its own logic decides to. A toast shows a tone glyph (or a busy indicator while pending), a title, an optional description, an optional action and a dismiss button, changes in place as work progresses, and never asks a question it waits on; a decision belongs in a modal dialog and a field's problem stays beside the field.
 
 Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction contract](DRAG-INTERACTIONS.md).
 
@@ -8,7 +8,7 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 ### UIC-TOAST-1.1 - Adding toasts
 
-`createToastQueue(options)` shall return a plain queue object declared by the library, which a `ToastRegion` or `ToastList` renders; the building block's queue behind it is not part of it, and a region or list given a queue that `createToastQueue` did not make throws. Its `add(content, options)` shall add a toast and return its key. Visible toasts are ordered newest first. `maxVisibleToasts` limits how many show at once; the others wait and appear as visible toasts close.
+`createToastQueue(options)` shall return a plain queue object declared by the library, which a `ToastRegion` renders; the building block's queue behind it is not part of it, and a region given a queue that `createToastQueue` did not make throws. Its `add(content, options)` shall add a toast and return its key. Visible toasts are ordered newest first. `maxVisibleToasts` limits how many show at once; the others wait and appear as visible toasts close.
 
 A queue shall hold at most 20 toasts that would pass by themselves (with a timeout, no action and not pending), shown or waiting. One more drops the one whose message is oldest at once and calls its `onClose`, so a page left in a background tab, whose timers stand still, neither draws nor later plays back everything that happened. A toast without a timeout, with an action or pending is never dropped. An update brings a new message, so the outcome of a long task counts as new however long ago its toast was added, and the toast keeps its place.
 
@@ -17,7 +17,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-1.2 - Lifetime
 
-A toast shall close itself after `timeout` milliseconds, defaulting to the queue's `defaultTimeout` (5000 unless set), or to 0 for a pending toast ([UIC-TOAST-3.6](#uic-toast-36---pending)); a `timeout` of 0 keeps it until it is dismissed. A toast's timer runs only while it is shown, and its lifetime starts once, the first time it is shown: a toast that is displaced by newer ones beyond `maxVisibleToasts`, or whose region or list remounts, keeps the time that remained and runs on with it when it is shown again. Only a new toast, or an update that gives a new lifetime ([UIC-TOAST-1.5](#uic-toast-15---in-place-update)), starts a lifetime over. Hovering the region or moving focus into it (onto the region itself or into a toast) shall pause every visible toast's timer, also a timer that starts or restarts meanwhile (a toast added, updated with a new lifetime or settled from a promise while the reader points at the region), and leaving resumes each with the time that remained. The region's timers also pause while the document holding it is hidden (a background tab or a minimized window), and run on with the time that remained when it shows again. Every rendered copy of a toast (a region and a list may show one queue) holds its timer running: one that unmounts or pauses does not stop the timer for a copy that still runs it. A timed toast whose deadline passed before the browser could run its callback is due as soon as it resumes. Closing a toast calls its `onClose`.
+A toast shall close itself after `timeout` milliseconds, defaulting to the queue's `defaultTimeout` (5000 unless set), or to 0 for a pending toast ([UIC-TOAST-3.6](#uic-toast-36---pending)); a `timeout` of 0 keeps it until it is dismissed. A toast's timer runs only while it is shown, and its lifetime starts once, the first time it is shown: a toast that is displaced by newer ones beyond `maxVisibleToasts`, or whose region remounts, keeps the time that remained and runs on with it when it is shown again. Only a new toast, or an update that gives a new lifetime ([UIC-TOAST-1.5](#uic-toast-15---in-place-update)), starts a lifetime over. Hovering the region or moving focus into it (onto the region itself or into a toast) shall pause every visible toast's timer, also a timer that starts or restarts meanwhile (a toast added, updated with a new lifetime or settled from a promise while the reader points at the region), and leaving resumes each with the time that remained. The region's timers also pause while the document holding it is hidden (a background tab or a minimized window), and run on with the time that remained when it shows again. Every rendered copy of a toast (two regions may show one queue) holds its timer running: one that unmounts or pauses does not stop the timer for a copy that still runs it. A timed toast whose deadline passed before the browser could run its callback is due as soon as it resumes. Closing a toast calls its `onClose`.
 
 Implementation: `src/components/toast/toast-timer.ts`, `src/components/toast/toast-queue.ts`, `src/components/toast/use-toast-lifecycle.ts`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
@@ -61,17 +61,17 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.2 - Toast semantics
 
-Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. A live region added to the page together with its text is skipped by several screen readers, so a polite toast in a `ToastRegion` announces its first title and description through the region's announcer, which is on the page before the toast and stays readable while a modal dialog hides the page around it (`data-live-announcer`), and its content becomes the `status` region once it is on the page, so later updates are read from it. (Checked in the browser's accessibility tree, not yet heard in a screen reader.) Toasts drawn by a `ToastList` keep `role="status"` from the start. When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
+Each toast shall be a non-modal `alertdialog` in the tab order, labelled by its title and described by its description. Its `ui-toast__content` is an atomic live region: `role="status"` (polite) for `info` and `success`, `role="alert"` (assertive) for `warning` and `danger`. A live region added to the page together with its text is skipped by several screen readers, so a polite toast in a `ToastRegion` announces its first title and description through the region's announcer, which is on the page before the toast and stays readable while a modal dialog hides the page around it (`data-live-announcer`), and its content becomes the `status` region once it is on the page, so later updates are read from it. (Checked in the browser's accessibility tree, not yet heard in a screen reader.) When a focused toast closes, focus moves to the next toast, or back to where it was before the region.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.3 - In-place list
 
-`ToastList` shall draw a queue's visible toasts in place as a `ui-toast-list`, with the same toast markup, but without the portal, the landmark and the pausing of a region. A list in place is never piled or expanded: every visible toast, its action and its dismiss button show and take focus in order, so it holds no invisible focus stop. The reference stylesheet piles toasts only inside a `ui-toast-region` and lays a list in place out as a column at the list's width, newest first.
+Withdrawn. A page that wants its toasts elsewhere than the window's corner gives their `ToastRegion` a container of its own (UIC-TOAST-2.4).
 
-Implementation: `src/components/toast/toast.tsx`, `labs/reference/toast.css`
-Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
+Implementation: `src/components/toast/toast.tsx`
+Verification: `src/components/toast/toast.test.tsx`
 
 ### UIC-TOAST-2.4 - Overlay layer
 
@@ -112,7 +112,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-3.5 - Hooks and caller attributes
 
-Toasts, regions and lists shall carry the hooks below. `ToastRegion` and `ToastList` append the caller's `className` and forward caller `data-*` attributes and `id` to their root; toasts are drawn only by them. The interaction states below are published on the region and on each toast.
+Toasts and their region shall carry the hooks below. `ToastRegion` appends the caller's `className` and forwards caller `data-*` attributes and `id` to its root; toasts are drawn only by it. The interaction states below are published on the region and on each toast.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`
@@ -128,7 +128,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-4.1 - Entering and exiting
 
-Each toast shall publish `data-entering` while it appears and `data-exiting` while it leaves, timed by [`useEnterExit`](ENTER-EXIT.md) from the toast's own element. Every close (its timer, its dismiss button, its action, a swipe or the queue's `close`) keeps a shown toast in the stack, exiting, until its exit animations end, then removes it; focus moves on as React Aria moves it when the toast is removed. Without a running animation a copy leaves at once. When a region and a list show the same toast, each copy plays its own exit and the queue calls `onClose` once after the last copy has finished or unmounted, including an unmount in the same event as the close. An open toast whose renderer unmounts stays queued for the next one.
+Each toast shall publish `data-entering` while it appears and `data-exiting` while it leaves, timed by [`useEnterExit`](ENTER-EXIT.md) from the toast's own element. Every close (its timer, its dismiss button, its action, a swipe or the queue's `close`) keeps a shown toast in the stack, exiting, until its exit animations end, then removes it; focus moves on as React Aria moves it when the toast is removed. Without a running animation a copy leaves at once. When two regions show the same toast, each copy plays its own exit and the queue calls `onClose` once after the last copy has finished or unmounted, including an unmount in the same event as the close. An open toast whose renderer unmounts stays queued for the next one.
 
 Implementation: `src/components/toast/toast.tsx`, `src/components/toast/toast-queue.ts`, `src/utils/use-enter-exit.ts`, `labs/reference/toast.css`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`

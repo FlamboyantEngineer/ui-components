@@ -17,17 +17,12 @@
 }
 
 /*
- * A list in place shows every toast, newest first, each in the flow at the list's width. In a
- * region, toasts share one grid cell when collapsed and stack from the bottom when expanded.
+ * Toasts share one grid cell while the region is collapsed and stack from the bottom, newest last,
+ * when it is expanded.
  */
 .ui-toast-list {
   display: grid;
-  gap: 8px;
-}
-
-.ui-toast-region .ui-toast-list {
   align-items: end;
-  gap: 0;
 }
 
 .ui-toast-region[data-expanded] .ui-toast-list {

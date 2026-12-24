@@ -402,6 +402,30 @@ describe('DockPanel keyboard and focus', () => {
     expect(screen.getByRole('tab', { name: /People/ })).toHaveFocus();
   });
 
+  it('UIC-DOCK-PANEL-2.4 focuses the launcher pressed after leaving the rail, and Tab returns to the last one', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="Note" />
+        {/* The host keeps the panel collapsed, so the launchers stay. */}
+        <Panel isExpanded={false} />
+      </>,
+    );
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    const people = screen.getByRole('button', { name: 'People' });
+    await user.click(screen.getByRole('button', { name: 'Files' }));
+    await user.click(note);
+    await user.click(people);
+    expect(people).toHaveFocus();
+    await user.click(note);
+    act(() => people.focus());
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(people).toHaveFocus();
+    await user.keyboard('{Home}{ArrowUp}');
+    expect(screen.getByRole('button', { name: 'Files' })).toHaveFocus();
+  });
+
   it('UIC-DOCK-PANEL-2.4 returns focus to the launcher when the panel collapses from outside', () => {
     const { rerender } = render(<Panel isExpanded />);
     act(() => screen.getByRole('textbox', { name: 'File filter' }).focus());

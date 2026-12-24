@@ -8,12 +8,7 @@ import {
   useChatController,
 } from '../../src/components/chat/index.js';
 import { CopyButton } from '../../src/components/copy-button/index.js';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '../../src/components/empty-state/index.js';
+import { EmptyState } from '../../src/components/empty-state/index.js';
 import {
   InputGroup,
   InputGroupAddon,
@@ -43,12 +38,7 @@ function AssistantThread({
     <MessageScroller>
       <MessageScrollerViewport aria-label={label}>
         {messages.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>Start a conversation</EmptyTitle>
-              <EmptyDescription>Ask for a weekend itinerary.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState title="Start a conversation" description="Ask for a weekend itinerary." />
         ) : null}
         <MessageScrollerContent>
           {messages.map(({ id, authorId, parts, status }) => {

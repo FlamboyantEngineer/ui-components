@@ -484,10 +484,22 @@
   min-width: 0;
 }
 
+.ui-chat-status-line__text > span {
+  display: block;
+}
+
 /* Work in progress reads as a brighter band of color sweeping across muted text: the status line,
    streaming reasoning and a running group of steps. It holds still for reduced motion and forced
-   colors: the status line muted, the labels in the text color. */
+   colors: the status line muted, the labels in the text color. The moving band costs a style pass
+   per frame, so what holds it skips its content while scrolled out of view, keeping its size. */
 .ui-chat-status-line__text,
+.ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger,
+.ui-chat-steps[data-running] > .ui-chat-steps__trigger {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1em auto 1lh;
+}
+
+.ui-chat-status-line__text > span,
 .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
 .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
   background: linear-gradient(
@@ -527,7 +539,7 @@
 }
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .ui-chat-status-line__text,
+  .ui-chat-status-line__text > span,
   .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
   .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
     background: none;
@@ -535,7 +547,7 @@
     animation: none;
   }
 
-  .ui-chat-status-line__text {
+  .ui-chat-status-line__text > span {
     color: inherit;
   }
 

@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import type { Ref } from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { BadgeProps } from '../src/components/badge/badge.js';
-import type { StatusLightProps } from '../src/components/badge/status-light.js';
 import type { BannerProps } from '../src/components/banner/banner.js';
 import type { ButtonProps } from '../src/components/button/button.js';
 import type { ButtonGroupProps } from '../src/components/button/button-group.js';
@@ -190,7 +189,6 @@ describe('public declarations', () => {
   it('UIC-COMPOSITION-2.5 types each root ref with its root element', () => {
     expectTypeOf<IconProps['ref']>().toEqualTypeOf<Ref<HTMLSpanElement> | undefined>();
     expectTypeOf<BadgeProps['ref']>().toEqualTypeOf<Ref<HTMLSpanElement> | undefined>();
-    expectTypeOf<StatusLightProps['ref']>().toEqualTypeOf<Ref<HTMLSpanElement> | undefined>();
     expectTypeOf<CheckboxProps['ref']>().toEqualTypeOf<Ref<HTMLLabelElement> | undefined>();
     expectTypeOf<CheckboxProps['inputRef']>().toEqualTypeOf<Ref<HTMLInputElement> | undefined>();
     expectTypeOf<SwitchProps['ref']>().toEqualTypeOf<Ref<HTMLLabelElement> | undefined>();
@@ -207,7 +205,6 @@ describe('public declarations', () => {
     expectTypeOf<BadgeProps['tone']>().toEqualTypeOf<Tone | undefined>();
     expectTypeOf<BannerProps['tone']>().toEqualTypeOf<Tone | undefined>();
     expectTypeOf<DialogProps['tone']>().toEqualTypeOf<Tone | undefined>();
-    expectTypeOf<StatusLightProps['tone']>().toEqualTypeOf<Tone | undefined>();
     expectTypeOf<TagProps['tone']>().toEqualTypeOf<Tone | undefined>();
     expectTypeOf<ButtonGroupProps['density']>().toEqualTypeOf<
       Extract<Density, 'default' | 'compact'> | undefined

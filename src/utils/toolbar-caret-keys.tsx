@@ -1,8 +1,9 @@
 'use client';
 
-import type { ComponentProps, KeyboardEvent } from 'react';
+import { type ComponentProps, type FocusEvent, type KeyboardEvent, useRef } from 'react';
+import { getInteractionModality } from '../primitives/index.js';
 import { isComposingKey } from './is-composing-key.js';
-import { isElement, isHTMLElement } from './is-element.js';
+import { isElement, isHTMLElement, nodeOf } from './is-element.js';
 import { isInTextControl } from './text-control-keys.js';
 
 type ToolbarKeyEvent = KeyboardEvent<HTMLDivElement>;
@@ -88,31 +89,93 @@ function isFieldTab(event: ToolbarKeyEvent): boolean {
 }
 
 /**
+ * Remembers the control the toolbar was left from and gives it focus again when Tab returns, in
+ * place of React Aria's memory: that one also moves a pointer press to the remembered control, away
+ * from the control under the pointer, and takes the toolbar's own element for a control.
+ */
+function useFocusMemory() {
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  return {
+    /** Notes the control Tab leaves from, before React Aria visits the control at the boundary. */
+    noteTab: (event: ToolbarKeyEvent) => {
+      const { currentTarget: toolbar, target } = event;
+      if (target !== toolbar && isHTMLElement(target) && toolbar.contains(target))
+        lastFocusedRef.current = target;
+    },
+    onBlurCapture: (event: FocusEvent<HTMLDivElement>) => {
+      const { currentTarget: toolbar, target, relatedTarget } = event;
+      if (target === toolbar || !toolbar.contains(nodeOf(target))) return;
+      if (!toolbar.contains(nodeOf(relatedTarget))) lastFocusedRef.current ??= target;
+    },
+    onFocusCapture: (event: FocusEvent<HTMLDivElement>) => {
+      const { currentTarget: toolbar, target, relatedTarget: from } = event;
+      const isFromControl = from !== toolbar && toolbar.contains(nodeOf(from));
+      if (target === toolbar) {
+        // An arrow past the first control, or a press between two, reached the toolbar itself.
+        if (isFromControl && isHTMLElement(from)) from.focus({ preventScroll: true });
+        return;
+      }
+      if (isFromControl || !toolbar.contains(nodeOf(target))) return;
+      const previous = lastFocusedRef.current;
+      lastFocusedRef.current = null;
+      if (from === toolbar || getInteractionModality() !== 'keyboard') return;
+      if (previous && toolbar.contains(previous)) previous.focus();
+    },
+  };
+}
+
+function CaretKeyToolbar(props: ComponentProps<'div'>) {
+  const { role, tabIndex, onKeyDownCapture: move, onKeyDown } = props;
+  const { noteTab, ...memory } = useFocusMemory();
+  // A toolbar inside another is a group: the outer one owns its keys and its focus.
+  const isToolbar = role === 'toolbar';
+  const moveFocus = (event: ToolbarKeyEvent) => {
+    if (event.key === 'Tab') {
+      // From the toolbar itself the browser's own order leads to the nearest control.
+      if (event.target === event.currentTarget) return;
+      noteTab(event);
+    }
+    move?.(event);
+  };
+  return (
+    <div
+      {...props}
+      {...(isToolbar ? memory : undefined)}
+      tabIndex={isToolbar ? tabIndex : undefined}
+      onKeyDownCapture={(event) => {
+        if (isFieldTab(event)) return;
+        if (isPickerSideArrow(event)) {
+          moveFocus(event);
+          event.preventDefault();
+          event.stopPropagation();
+        } else if (!isFieldArrow(event) || !keepsArrow(event)) moveFocus(event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!isFieldTab(event) || event.defaultPrevented) return;
+        if (!isComposingKey(event.nativeEvent)) moveFocus(event);
+      }}
+    />
+  );
+}
+
+/**
  * Draws a toolbar element whose arrow keys leave a text control's caret alone: React Aria moves
  * focus on an arrow before any control sees it, so from a text control it moves only when the
  * caret is at the end of the text in the arrow's direction, with no modifier and no composition.
  * Tab from a text control leaves the row only once the control passed it on, so a completion can
  * take it, and a composing Tab stays with the input method.
  * A closed picker never sees Left or Right: the row moves on, and the picker's value stays.
+ * Tab returns to the control last used, while a press goes to the control under the pointer.
  */
 export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
-  const { onKeyDownCapture: move, onKeyDown } = props;
-  return (
-    <div
-      {...props}
-      onKeyDownCapture={(event) => {
-        if (isFieldTab(event)) return;
-        if (isPickerSideArrow(event)) {
-          move?.(event);
-          event.preventDefault();
-          event.stopPropagation();
-        } else if (!isFieldArrow(event) || !keepsArrow(event)) move?.(event);
-      }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (!isFieldTab(event) || event.defaultPrevented) return;
-        if (!isComposingKey(event.nativeEvent)) move?.(event);
-      }}
-    />
-  );
+  return <CaretKeyToolbar {...props} />;
+}
+
+/**
+ * Draws the same toolbar element for one that scrolls: Firefox would make a scroller a tab stop of
+ * its own, though the arrow keys and the controls already reach everything in it.
+ */
+export function renderCaretKeyScroller(props: ComponentProps<'div'>) {
+  return <CaretKeyToolbar {...props} tabIndex={-1} />;
 }

@@ -6,8 +6,8 @@ import { ExpandGlyph, MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../src/
 import type { Key, Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { ComposedDropdownInDialog, ComposedDropdownMenu } from './dropdown-menu-composed.js';
 import { allVariants, DropdownMenuCoverageSections } from './dropdown-menu-coverage-cases.js';
+import { DropdownMenuInDialog } from './dropdown-menu-dialog-cases.js';
 import { LabReadout } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -272,9 +272,11 @@ function Controlled() {
 
 mountLab(
   <>
-    <LabSection title="Dropdown menu parts">
-      <ComposedDropdownMenu />
-      <ComposedDropdownInDialog />
+    <LabSection
+      title="In a dialog"
+      description="A menu with a section, a choice and a submenu inside a dialog. Choosing or Escape closes the menu alone and focus returns to its trigger."
+    >
+      <DropdownMenuInDialog />
     </LabSection>
     <LabSection title="Variants and sizes" description="The trigger is a Button with a caret.">
       <StateMatrix

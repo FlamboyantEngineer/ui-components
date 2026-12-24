@@ -101,7 +101,9 @@ describe('ChatStatusLine', () => {
     });
     rerender(<ChatStatusLine text="Comparing fares…" />);
     expect(status).toHaveTextContent('Searching trains…');
-    expect(screen.getByText('Comparing fares…')).toHaveClass('ui-chat-status-line__text');
+    expect(
+      screen.getByText('Comparing fares…').closest('.ui-chat-status-line__text'),
+    ).toBeVisible();
     act(() => {
       vi.advanceTimersByTime(1499);
     });

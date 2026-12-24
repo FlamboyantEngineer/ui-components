@@ -6,7 +6,6 @@ import {
   useCallback,
   useLayoutEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -21,6 +20,18 @@ import {
   type RenderedItems,
   tolerance,
 } from './overflow-measure.js';
+import {
+  carrySizes,
+  isSameList,
+  isSettledRow,
+  type KnownRow,
+  resolveKeepOrder,
+  resolveVisibleCount,
+  splitItems,
+  toOrderKey,
+  updateRow,
+} from './overflow-solution.js';
+import { useLatest } from './use-latest.js';
 import { useResizeObserver } from './use-resize-observer.js';
 import { useRoomGrowth } from './use-room-growth.js';
 
@@ -28,14 +39,14 @@ export type { OverflowCollapseFrom, OverflowCountInput } from './overflow-measur
 
 export interface OverflowItemsOptions<T> {
   /**
-   * Every item, in order. A new list (other length or other entries) is measured afresh; with
-   * `getKey`, entries compare by key, so a list rebuilt on each render with the same items keeps its
-   * measurement.
+   * Every item, in order. A list with an entry that was not in the last one is measured afresh;
+   * with `getKey`, entries compare by key, so a list rebuilt on each render with the same items
+   * keeps its measurement.
    */
   items: readonly T[];
   /**
    * An item's identity, for a caller that builds its items afresh on each render. An item that keeps
-   * its key keeps its place in the measurement; give a new key to an item whose size changes.
+   * its key keeps its measured size; give a new key to an item whose size changes.
    */
   // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
   getKey?: ((item: T) => unknown) | undefined;
@@ -76,89 +87,17 @@ export interface OverflowItems<T> {
   hiddenItems: readonly T[];
 }
 
-/** What the visible count was solved for; anything else is measured afresh. */
+/** What the row is solved from, and whether that has to be measured afresh, from every item. */
 interface OverflowState<T> {
-  items: readonly T[] | null;
-  collapseFrom: OverflowCollapseFrom;
-  order: string;
-  generation: number;
-  visibleCount: number;
-}
-
-interface RenderOptions {
-  collapseFrom: OverflowCollapseFrom;
+  known: KnownRow<T> | null;
+  isStale: boolean;
 }
 
 const maxCorrections = 4;
-const noItems: readonly never[] = Object.freeze([]);
-
-function isSameList<T>(
-  left: readonly T[] | null,
-  right: readonly T[],
-  // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
-  getKey: ((item: T) => unknown) | undefined,
-): boolean {
-  if (left === right) return true;
-  if (!left || left.length !== right.length) return false;
-  return left.every((item, index) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both lists have the same length, checked above
-    const other = right[index] as T;
-    return getKey ? Object.is(getKey(item), getKey(other)) : Object.is(item, other);
-  });
-}
-
-/** Whether the solved state answers other items, another end, other priorities or a remeasure. */
-function isStaleState<T>(
-  state: OverflowState<T>,
-  current: Omit<OverflowState<T>, 'order' | 'visibleCount'> & {
-    items: readonly T[];
-    // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
-    getKey: ((item: T) => unknown) | undefined;
-    orderKey: string;
-  },
-): boolean {
-  return (
-    !isSameList(state.items, current.items, current.getKey) ||
-    state.collapseFrom !== current.collapseFrom ||
-    state.order !== current.orderKey ||
-    state.generation !== current.generation
-  );
-}
 
 function isSameRoom(container: HTMLElement, known: MeasureCache['room']): boolean {
   const { width, height } = measureContentBox(container);
   return Math.abs(width - known.width) <= tolerance && Math.abs(height - known.height) <= tolerance;
-}
-
-/** Item positions in the order they are kept: highest priority first, then from the kept end. */
-function resolveKeepOrder(priorityKey: string, collapseFrom: OverflowCollapseFrom): number[] {
-  const priorities = priorityKey === '' ? [] : priorityKey.split(',').map(Number);
-  const order = priorities.map((_, index) => index);
-  return order.sort(
-    (left, right) =>
-      (priorities[right] ?? 0) - (priorities[left] ?? 0) ||
-      (collapseFrom === 'start' ? right - left : left - right),
-  );
-}
-
-function splitItems<T>(
-  items: readonly T[],
-  visibleCount: number,
-  order: readonly number[],
-): RenderedItems<T> {
-  const indices = items.map((_, index) => index);
-  if (visibleCount >= items.length) {
-    return { visibleItems: items, hiddenItems: noItems, visibleIndices: indices };
-  }
-  const kept = new Set(order.slice(0, visibleCount));
-  const visibleIndices = indices.filter((index) => kept.has(index));
-  return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
-    visibleItems: visibleIndices.map((index) => items[index] as T),
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
-    hiddenItems: indices.flatMap((index) => (!kept.has(index) ? [items[index] as T] : [])),
-    visibleIndices,
-  };
 }
 
 /**
@@ -243,8 +182,6 @@ function useOverflowElements() {
 
 function createMeasureCache(): MeasureCache {
   return {
-    sizes: [],
-    indicatorSize: 0,
     room: { width: -1, height: -1 },
     observed: new WeakMap(),
     corrections: 0,
@@ -252,105 +189,97 @@ function createMeasureCache(): MeasureCache {
   };
 }
 
-/** The order items are kept in, and a key of the priorities it was resolved from. */
-function useKeepOrder<T>(
-  items: readonly T[],
-  { getPriority, collapseFrom }: Pick<OverflowItemsOptions<T>, 'getPriority'> & RenderOptions,
+/** Which items this render shows: those that fit, or every item while one still has no known size. */
+function useRenderedItems<T>(
+  { known, isStale }: OverflowState<T>,
+  { items, getKey, getPriority, collapseFrom = 'end', minVisible = 0 }: OverflowItemsOptions<T>,
 ) {
-  const orderKey = items
-    .map((item, index) => {
-      const priority = getPriority?.(item, index) ?? 0;
-      return Number.isFinite(priority) ? priority : 0;
-    })
-    .join(',');
-  const order = useMemo(() => resolveKeepOrder(orderKey, collapseFrom), [orderKey, collapseFrom]);
-  return { order, orderKey };
+  const orderKey = toOrderKey(items, collapseFrom, getPriority);
+  const order = useMemo(() => resolveKeepOrder(orderKey), [orderKey]);
+  const isUnchanged = known?.orderKey === orderKey && isSameList(known.items, items, getKey);
+  const canCarry = known && !isStale && (isUnchanged || known.isElastic !== true);
+  const sizes = canCarry ? carrySizes(known, items, getKey) : null;
+  const visibleCount =
+    known && sizes ? resolveVisibleCount({ ...known, sizes }, order, minVisible) : null;
+  const rendered = useMemo<RenderedItems<T>>(
+    () => splitItems(items, visibleCount ?? items.length, order),
+    [items, visibleCount, order],
+  );
+  if (sizes || !known) return { rendered, sizes, orderKey };
+  // A measuring commit renders every item, keeping the indicator it had so it stays mounted.
+  const oldOrder = resolveKeepOrder(toOrderKey(known.items, collapseFrom, getPriority));
+  const oldCount = resolveVisibleCount(known, oldOrder, minVisible);
+  const { hiddenItems } = splitItems(known.items, oldCount, oldOrder);
+  return { rendered: { ...rendered, hiddenItems }, sizes, orderKey };
 }
 
 /**
  * Measures which items fit in one row of a container and which overflow, for a row that collapses
- * items into a "+N" count or a "more" menu. Hidden items are not rendered. A new item list, new
- * priorities, and any change to the container's box or a rendered element's size render every item
- * once to measure it; the measuring commit and the solved one run back to back, before the browser
- * paints.
+ * items into a "+N" count or a "more" menu. Hidden items are not rendered. A list with an item that
+ * was never measured renders every item once; the measuring commit and the solved one run back to
+ * back, before the browser paints. Other priorities, and any change to the container's box or a
+ * rendered element's size, are solved from the sizes hidden items were last measured at, unless the
+ * row is elastic: its sizes depend on what it shows, so it renders every item again.
  */
-export function useOverflowItems<T>({
-  items,
-  collapseFrom = 'end',
-  getPriority,
-  getKey,
-  minVisible = 0,
-}: OverflowItemsOptions<T>): OverflowItems<T> {
+export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowItems<T> {
+  const { items, getKey, collapseFrom = 'end' } = options;
   const { elements, refs } = useOverflowElements();
   const cache = useRef<MeasureCache>(createMeasureCache());
-  const [generation, remeasure] = useReducer((count: number) => count + 1, 0);
-  const { order, orderKey } = useKeepOrder(items, { getPriority, collapseFrom });
-  const [state, setState] = useState<OverflowState<T>>({
-    items: null,
-    collapseFrom,
-    order: orderKey,
-    generation,
-    visibleCount: items.length,
-  });
-  const hasHidden = state.visibleCount < items.length;
-  useOverflowObserver(elements, cache, remeasure);
-  // A container as wide as what it shows never reports the room a box around it gained.
-  useRoomGrowth(() => elements.container.current, { isActive: hasHidden, onGrow: remeasure });
-  useLateChildren(elements, cache, remeasure);
+  const [state, setState] = useState<OverflowState<T>>({ known: null, isStale: false });
+  const { rendered, sizes, orderKey } = useRenderedItems(state, options);
 
-  const isStale = isStaleState(state, { items, getKey, collapseFrom, orderKey, generation });
-  const rendered = useMemo(() => {
-    if (!isStale) return splitItems(items, state.visibleCount, order);
-    // A measuring commit renders every item, keeping the indicator it had so it stays mounted.
-    const previous = splitItems(
-      state.items ?? items,
-      state.visibleCount,
-      resolveKeepOrder(state.order, state.collapseFrom),
-    );
-    return {
-      visibleItems: items,
-      hiddenItems: previous.hiddenItems,
-      visibleIndices: items.map((_, index) => index),
-    };
-  }, [items, isStale, state, order]);
-
-  useLayoutEffect(() => {
+  const measure = useLatest((isCommit: boolean) => {
     const element = elements.container.current;
-    if (!element) return;
     const measured = cache.current;
-    const measuredCount = measureCommit({
+    const { known } = state;
+    if (!element) {
+      // The row shows another way for now, where its items can change size: it returns unmeasured.
+      if (known) setState({ known: null, isStale: false });
+      return;
+    }
+    const next = measureCommit({
       element,
       itemContainer: elements.itemContainer.current,
       indicator: elements.indicator.current,
       measured,
-      items,
       rendered,
-      order,
       collapseFrom,
-      isStale,
+      sizes: sizes ?? items.map(() => 0),
+      indicatorSize: known?.indicatorSize ?? 0,
     });
-    measured.isAwaitingChildren = measuredCount === null;
-    if (measuredCount === null) return;
-    const visibleCount = Math.min(items.length, Math.max(minVisible, measuredCount));
-    const changed = visibleCount !== state.visibleCount;
-    if (!isStale && (!changed || measured.corrections >= maxCorrections)) {
+    measured.isAwaitingChildren = next === null;
+    if (!next) return;
+    const row = { ...next, items, orderKey };
+    if (!known || !sizes) {
+      measured.corrections = 0;
+      setState({ known: { ...row, isElastic: null }, isStale: false });
+      return;
+    }
+    const solved = { ...known, sizes };
+    const updated = updateRow(solved, row, isCommit && rendered.hiddenItems.length > 0);
+    const isExhausted = isCommit && measured.corrections >= maxCorrections;
+    if (isExhausted || isSettledRow(solved, updated, getKey)) {
       measured.corrections = 0;
       return;
     }
-    measured.corrections = isStale ? 0 : measured.corrections + 1;
-    setState({ items, collapseFrom, order: orderKey, generation, visibleCount });
-  }, [
-    elements,
-    items,
-    rendered,
-    order,
-    orderKey,
-    collapseFrom,
-    isStale,
-    state.visibleCount,
-    generation,
-    minVisible,
-  ]);
+    if (isCommit) measured.corrections += 1;
+    setState({ known: updated, isStale: false });
+  });
+  const measureCommitted = useCallback(() => measure.current(true), [measure]);
+  useLayoutEffect(measureCommitted, [measureCommitted, items, rendered, orderKey, state]);
+
+  const measureAfresh = useCallback(
+    () => setState((last) => (last.known ? { known: last.known, isStale: true } : last)),
+    [],
+  );
+  const isElastic = state.known?.isElastic === true && !state.isStale;
+  useOverflowObserver(elements, cache, isElastic ? measureAfresh : () => measure.current(false));
+  // A container as wide as what it shows never reports the room a box around it gained.
+  useRoomGrowth(() => elements.container.current, {
+    isActive: rendered.hiddenItems.length > 0,
+    onGrow: measureAfresh,
+  });
+  useLateChildren(elements, cache, measureCommitted);
 
   return {
     ...refs,

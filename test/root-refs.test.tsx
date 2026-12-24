@@ -145,7 +145,7 @@ import { TagsInput } from '../src/components/tags-input/tags-input.js';
 import { InlineTextDiff } from '../src/components/text-diff/inline-text-diff.js';
 import { TextField } from '../src/components/text-field/text-field.js';
 import { TimeZoneField } from '../src/components/time-zone-field/time-zone-field.js';
-import { createToastQueue, ToastList, ToastRegion } from '../src/components/toast/toast.js';
+import { createToastQueue, ToastRegion } from '../src/components/toast/toast.js';
 import {
   ToolbarRow,
   ToolbarRowGroup,
@@ -415,10 +415,6 @@ const cases = {
       </PopoverTrigger>
     ),
     root: 'ui-popover',
-  },
-  ToastList: {
-    element: (ref) => <ToastList ref={ref} queue={queueWithToast()} />,
-    root: 'ui-toast-list',
   },
   ToastRegion: {
     element: (ref) => <ToastRegion ref={ref} queue={queueWithToast()} />,

@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import { Glyph } from '../../core/provider.js';
 import {
@@ -14,7 +13,7 @@ import {
   useSlottedContext,
 } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { type FieldControlProps, type FieldState, toAriaControlProps } from '../field/field.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
@@ -73,15 +72,13 @@ export function PresetSelect({
   placeholder,
   onPick,
   aside,
-  isOpen,
-  defaultOpen,
-  onOpenChange,
+  ...openState
 }: PresetSelectProps) {
   const zIndex = useLayerZIndex('dropdown');
-  const [open, setOpen] = useControllableState(isOpen, Boolean(defaultOpen), onOpenChange);
-  const isLocked = state.isReadOnly || state.isDisabled;
-  const isListOpen = open && !isLocked;
-  useCloseWhenLocked(open, isLocked, () => setOpen(false));
+  const { isOpen, changeOpen } = useLockedOpenState(
+    openState,
+    state.isReadOnly || state.isDisabled,
+  );
   return (
     <AriaSelect
       className={hooks.slotClass('select')}
@@ -90,12 +87,10 @@ export function PresetSelect({
       onChange={(key) => {
         // The closed trigger's Arrow Left, Arrow Right and typing pick the first match when the
         // select holds no choice, which would commit a preset the reader never saw.
-        if (key !== null && isListOpen) onPick(String(key));
+        if (key !== null && isOpen) onPick(String(key));
       }}
-      isOpen={isListOpen}
-      onOpenChange={(next) => {
-        if (!isLocked) setOpen(next);
-      }}
+      isOpen={isOpen}
+      onOpenChange={changeOpen}
     >
       <RelativeTrigger control={control} text={text} placeholder={placeholder} />
       <PopoverPresence />

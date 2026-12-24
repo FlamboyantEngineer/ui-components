@@ -418,17 +418,6 @@ test.describe('Split View lab', () => {
   });
 });
 
-test('UIC-SPLIT-VIEW-3.4 shows the exported helpers in a host-side snippet', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('split-view');
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(
-    call("resolveResizeKeyboardValue({ key: 'ArrowRight', shiftKey: true }, input)"),
-  ).toHaveText('51');
-});
-
 test("UIC-SPLIT-VIEW-2.1 keeps a pane's draft, focus and share as a pane opens before it", async ({
   page,
   lab,

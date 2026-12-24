@@ -57,7 +57,7 @@ export function ChatStatusLine({
       )}
       {label ? (
         <span {...hooks.slot('text')} aria-hidden="true">
-          {label}
+          <span>{label}</span>
         </span>
       ) : null}
       <ActivityAnnouncer message={label} />

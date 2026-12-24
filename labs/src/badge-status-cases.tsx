@@ -1,17 +1,9 @@
 import { useState } from 'react';
-import { StatusLight } from '../../src/components/badge/index.js';
+import { Badge } from '../../src/components/badge/index.js';
 import { Banner } from '../../src/components/banner/banner.js';
 import { Button } from '../../src/components/button/button.js';
 import { InlineError } from '../../src/components/inline-error/inline-error.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
-
-const toneLabels = {
-  neutral: 'Unknown',
-  info: 'Scheduled',
-  success: 'Running',
-  warning: 'Degraded',
-  danger: 'Stopped',
-} as const;
 
 const services = [
   { name: 'Recipe search', tone: 'success', label: 'Running' },
@@ -29,9 +21,15 @@ function Deployment() {
           {isDeploying ? 'Finish deployment' : 'Start deployment'}
         </Button>
       </p>
-      <StatusLight tone={isDeploying ? 'info' : 'success'} isPending={isDeploying}>
+      <Badge
+        variant="status"
+        bare
+        tone={isDeploying ? 'info' : 'success'}
+        isPending={isDeploying}
+        announce={false}
+      >
         {isDeploying ? 'Deploying' : 'Live'}
-      </StatusLight>
+      </Badge>
       {/* One pending flag drives every feedback primitive the same way. */}
       <Banner
         tone="info"
@@ -45,40 +43,20 @@ function Deployment() {
   );
 }
 
-export function BadgeStatusLightCases() {
+export function BadgeStatusCases() {
   return (
-    <div data-lab-family="status-light">
-      <LabSection title="Tones and sizes" description="Every tone at each size, with its label.">
-        <StateMatrix
-          axes={{
-            tone: ['neutral', 'info', 'success', 'warning', 'danger'],
-            size: ['sm', 'md', 'lg'],
-          }}
-          render={({ tone, size }) => (
-            <StatusLight tone={tone} size={size}>
-              {toneLabels[tone]}
-            </StatusLight>
-          )}
-        />
-      </LabSection>
+    <>
       <LabSection
         title="Presence"
-        description="Each presence state with its default label, a custom label, and only the dot named by aria-label."
+        description="Each presence state with the provider's word for it, and with a label of its own."
       >
         <StateMatrix
-          axes={{
-            status: ['active', 'away', 'busy', 'idle'],
-            label: ['default', 'custom', 'dot only'],
-          }}
-          render={({ status, label }) =>
-            label === 'dot only' ? (
-              <StatusLight status={status} aria-label={`Jon Berg is ${status}`} />
-            ) : (
-              <StatusLight status={status}>
-                {label === 'custom' ? `Jon Berg, ${status}` : null}
-              </StatusLight>
-            )
-          }
+          axes={{ status: ['active', 'away', 'busy', 'idle'], label: ['default', 'custom'] }}
+          render={({ status, label }) => (
+            <Badge variant="status" bare status={status} announce={false}>
+              {label === 'custom' ? `Jon Berg, ${status}` : null}
+            </Badge>
+          )}
         />
       </LabSection>
       <LabSection
@@ -88,32 +66,34 @@ export function BadgeStatusLightCases() {
         <StateMatrix
           axes={{ pending: ['still', 'pending'] }}
           render={({ pending }) => (
-            <StatusLight tone="info" isPending={pending === 'pending'}>
+            <Badge variant="status" tone="info" isPending={pending === 'pending'} announce={false}>
               {pending === 'pending' ? 'Deploying' : 'Scheduled'}
-            </StatusLight>
+            </Badge>
           )}
         />
         <Deployment />
       </LabSection>
       <LabSection
         title="Services"
-        description="Status lights in a list of services, beside their names."
+        description="Bare statuses in a list of services, beside their names."
       >
         <ul data-lab-demo="services">
           {services.map((service) => (
             <li key={service.name}>
               {service.name}:{' '}
-              <StatusLight
+              <Badge
+                variant="status"
+                bare
                 tone={service.tone}
-                size="sm"
                 isPending={'isPending' in service ? service.isPending : false}
+                announce={false}
               >
                 {service.label}
-              </StatusLight>
+              </Badge>
             </li>
           ))}
         </ul>
       </LabSection>
-    </div>
+    </>
   );
 }

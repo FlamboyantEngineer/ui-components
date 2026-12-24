@@ -6,14 +6,13 @@ import { PortalContainerProvider } from '../../src/components/portal/portal.js';
 import {
   createToastQueue,
   type ToastContent,
-  ToastList,
-  type ToastQueue,
   ToastRegion,
   type ToastTone,
 } from '../../src/components/toast/toast.js';
 import { HelpGlyph } from '../../src/core/glyphs.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab } from './chrome/index.js';
 import { ToastCoverageSections } from './toast-coverage-cases.js';
+import { PlacedToastRegion } from './toast-placed-region.js';
 
 const tones: ToastTone[] = ['info', 'success', 'warning', 'danger'];
 const contents = ['title', 'description', 'action', 'custom icon'] as const;
@@ -25,25 +24,39 @@ const titles: Record<ToastTone, string> = {
   danger: 'Upload failed',
 };
 
-const previewQueues = new Map<string, ToastQueue>();
-
-/** One queue per matrix cell, holding a single persistent toast drawn in place. */
-function previewQueue(key: string, content: ToastContent): ToastQueue {
-  let queue = previewQueues.get(key);
-  if (!queue) {
-    queue = createToastQueue({ defaultTimeout: 0 });
-    queue.add(content);
-    previewQueues.set(key, queue);
-  }
-  return queue;
-}
-
 function previewContent(tone: ToastTone, content: (typeof contents)[number]): ToastContent {
   const toast: ToastContent = { tone, title: titles[tone] };
   if (content !== 'title') toast.description = 'Changes to the city list were kept.';
   if (content === 'action') toast.action = { label: 'Undo', onPress: () => {} };
   if (content === 'custom icon') toast.icon = HelpGlyph;
   return toast;
+}
+
+const toneQueue = createToastQueue({ defaultTimeout: 0 });
+
+/** Fills one region with a toast of every tone, with the chosen content. */
+function TonesDemo() {
+  return (
+    <div data-lab-demo="tones">
+      <p>
+        {contents.map((content) => (
+          <span key={content}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                toneQueue.clear();
+                for (const tone of tones) toneQueue.add(previewContent(tone, content));
+              }}
+            >
+              {`Every tone, ${content}`}
+            </Button>{' '}
+          </span>
+        ))}
+      </p>
+      <PlacedToastRegion aria-label="Every tone" queue={toneQueue} height={360} />
+    </div>
+  );
 }
 
 const liveQueue = createToastQueue({ maxVisibleToasts: 4 });
@@ -181,11 +194,11 @@ function FrameDemo() {
 const shownAgainQueue = createToastQueue({ maxVisibleToasts: 1 });
 
 /**
- * One toast at a time: a timed toast covered by a newer one, or hidden with its list, runs on with
+ * One toast at a time: a timed toast covered by a newer one, or hidden with its region, runs on with
  * the time that remained once it shows again.
  */
 function ShownAgainDemo() {
-  const [isListShown, setListShown] = useState(true);
+  const [isRegionShown, setRegionShown] = useState(true);
   const cover = useRef('');
   return (
     <div data-lab-demo="shown-again">
@@ -213,12 +226,16 @@ function ShownAgainDemo() {
         >
           Close the cover
         </Button>{' '}
-        <Button size="sm" data-lab-action="toggle-list" onPress={() => setListShown(!isListShown)}>
-          {isListShown ? 'Hide list' : 'Show list'}
+        <Button
+          size="sm"
+          data-lab-action="toggle-region"
+          onPress={() => setRegionShown(!isRegionShown)}
+        >
+          {isRegionShown ? 'Hide region' : 'Show region'}
         </Button>
       </p>
-      <div style={{ width: 360, minHeight: 80 }}>
-        {isListShown ? <ToastList queue={shownAgainQueue} data-lab-list="shown-again" /> : null}
+      <div style={{ minHeight: 96 }}>
+        {isRegionShown ? <PlacedToastRegion aria-label="Exports" queue={shownAgainQueue} /> : null}
       </div>
     </div>
   );
@@ -227,7 +244,7 @@ function ShownAgainDemo() {
 const leavingQueue = createToastQueue({ defaultTimeout: 0 });
 
 /**
- * A page that owns its toast list: the toast's action leaves the page in the same press that closes
+ * A page that owns its toast region: the toast's action leaves the page in the same press that closes
  * the toast, and the toast's onClose still runs once.
  */
 function LeavingPageDemo() {
@@ -254,28 +271,13 @@ function LeavingPageDemo() {
         </Button>{' '}
         <span data-lab-output="closed">Toasts closed: {closedCount}</span>
       </p>
-      <div style={{ width: 360, minHeight: 80 }}>
-        {page === 'list' ? <ToastList queue={leavingQueue} /> : <p>Trash opened.</p>}
+      <div style={{ minHeight: 96 }}>
+        {page === 'list' ? (
+          <PlacedToastRegion aria-label="Rows" queue={leavingQueue} />
+        ) : (
+          <p>Trash opened.</p>
+        )}
       </div>
-    </div>
-  );
-}
-
-const listQueue = createToastQueue({ defaultTimeout: 0 });
-for (const [index, tone] of tones.entries()) {
-  listQueue.add({
-    tone,
-    title: titles[tone],
-    description: index === 1 ? 'Changes to the city list were kept.' : undefined,
-    action: index === 3 ? { label: 'Retry', onPress: () => {} } : undefined,
-  });
-}
-
-/** Four permanent toasts in a narrow list placed in the page: every one shows, none is piled. */
-function InPlaceListDemo() {
-  return (
-    <div data-lab-demo="in-place-list" style={{ width: 280 }}>
-      <ToastList queue={listQueue} />
     </div>
   );
 }
@@ -361,22 +363,9 @@ mountLab(
   <>
     <LabSection
       title="Tones and content"
-      description="Each tone with a title only, a description, an action and a custom icon, drawn in place."
+      description="A toast of each tone with a title only, a description, an action or a custom icon. Hover or focus the pile to spread it out."
     >
-      <StateMatrix
-        axes={{ tone: tones, content: contents }}
-        render={({ tone, content }) => (
-          <div style={{ width: 360 }}>
-            <ToastList queue={previewQueue(`${tone}-${content}`, previewContent(tone, content))} />
-          </div>
-        )}
-      />
-    </LabSection>
-    <LabSection
-      title="List in place"
-      description="A ToastList with four permanent toasts in a 280-pixel column. A list in place never piles: every toast, its action and its dismiss button show in the flow and take focus in order."
-    >
-      <InPlaceListDemo />
+      <TonesDemo />
     </LabSection>
     <LabSection
       title="Live region"
@@ -386,13 +375,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Shown again"
-      description="A queue that shows one toast at a time. Push the four-second toast, cover it with a newer one or hide the list for a while, then close the cover or show the list again: the toast runs on with the time it had left instead of starting over."
+      description="A queue that shows one toast at a time. Push the four-second toast, cover it with a newer one or hide the region for a while, then close the cover or show the region again: the toast runs on with the time it had left instead of starting over."
     >
       <ShownAgainDemo />
     </LabSection>
     <LabSection
       title="Leaving the page"
-      description="The toast list belongs to a page, and the toast's Open trash action leaves that page in the same press that closes the toast: the toast is removed with the page and its onClose still runs once."
+      description="The toast region belongs to a page, and the toast's Open trash action leaves that page in the same press that closes the toast: the toast is removed with the page and its onClose still runs once."
     >
       <LeavingPageDemo />
     </LabSection>

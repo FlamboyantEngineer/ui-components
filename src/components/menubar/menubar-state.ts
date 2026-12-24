@@ -19,7 +19,7 @@ import { isFocusLost } from '../../utils/focus-target.js';
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { observeMutations } from '../../utils/observe-changes.js';
-import { getOwnerDocument, getOwnerWindow } from '../../utils/owner-window.js';
+import { getOwnerDocument } from '../../utils/owner-window.js';
 import { wrapIndex } from '../../utils/wrap-index.js';
 import type { MenuSize } from '../menu/menu.js';
 import { type MenubarKeyAction, type MenubarKeyPlace, resolveMenubarKey } from './menubar-keys.js';
@@ -113,46 +113,10 @@ function hasModifier(event: KeyboardEvent<HTMLElement>): boolean {
   return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 }
 
-type FocusTrigger = (trigger: TriggerEntry | undefined, focus: MenuFocus | undefined) => void;
-
-/** The scroll offsets of the scrolling boxes around `element`, outermost last. */
-function readScrollOffsets(element: Element): number[] {
-  const offsets: number[] = [];
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    offsets.push(node.scrollTop, node.scrollLeft);
-  }
-  return offsets;
-}
-
-/**
- * Focuses a top-level item and, when asked, opens its menu through React Aria's state. When
- * focusing scrolled a box around the item into view, the menu opens on the next frame: React Aria
- * closes a non-modal popover when an ancestor of its trigger scrolls, and the scroll event of the
- * reveal arrives after the focus. A newer focus or unmounting cancels a menu still waiting.
- */
-function useFocusTrigger(): FocusTrigger {
-  const frame = useRef<{ id: number; view: Window } | null>(null);
-  const cancel = useCallback(() => {
-    if (frame.current) frame.current.view.cancelAnimationFrame(frame.current.id);
-    frame.current = null;
-  }, []);
-  useEffect(() => cancel, [cancel]);
-  return useCallback(
-    (trigger, focus) => {
-      cancel();
-      if (!trigger) return;
-      const before = readScrollOffsets(trigger.element);
-      trigger.element.focus();
-      if (focus === undefined) return;
-      const open = () => trigger.state.current?.open(focus);
-      const view = getOwnerWindow(trigger.element);
-      if (readScrollOffsets(trigger.element).every((offset, index) => offset === before[index])) {
-        return open();
-      }
-      frame.current = { view, id: view.requestAnimationFrame(open) };
-    },
-    [cancel],
-  );
+/** Focuses a top-level item and, unless `focus` is `undefined`, opens its menu. */
+function focusTrigger(trigger: TriggerEntry | undefined, focus: MenuFocus | undefined): void {
+  trigger?.element.focus();
+  if (focus !== undefined) trigger?.state.current?.open(focus);
 }
 
 /**
@@ -212,7 +176,6 @@ function useOpenMenu(
   version: number,
   rootRef: RefObject<HTMLElement | null>,
 ) {
-  const focusTrigger = useFocusTrigger();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const pending = useRef<Move | null>(null);
   // A top-level item that leaves takes its menu with it: forget it as open or as a destination, and
@@ -225,13 +188,13 @@ function useOpenMenu(
     if (!pending.current && isFocusLost(getOwnerDocument(rootRef.current))) {
       focusTrigger(sortByDocumentOrder(items)[0]?.[1], undefined);
     }
-  }, [triggersRef, openKey, version, rootRef, focusTrigger]);
+  }, [triggersRef, openKey, version, rootRef]);
   useLayoutEffect(() => {
     const move = pending.current;
     if (openKey !== null || !move) return;
     pending.current = null;
     focusTrigger(triggersRef.current.get(move.key), move.focus);
-  }, [triggersRef, openKey, focusTrigger]);
+  }, [triggersRef, openKey]);
   const close = (key: string) => triggersRef.current.get(key)?.state.current?.close();
   const moveTo = ({ key, focus }: Move) => {
     if (openKey === null || openKey === key)
@@ -244,7 +207,7 @@ function useOpenMenu(
     if (openKey !== null && openKey !== key) return moveTo({ key, focus: null });
     return setOpenKey(key);
   };
-  return { openKey, close, moveTo, setOpen, focusTrigger };
+  return { openKey, close, moveTo, setOpen };
 }
 
 /**
@@ -254,11 +217,7 @@ function useOpenMenu(
 export function useMenubarState({ rootRef, orientation, size, direction }: MenubarStateOptions) {
   const { triggersRef, register, version } = useTriggerRegistry();
   const [tabKey, setTabKey] = useTabStop(triggersRef, version, rootRef);
-  const { openKey, close, moveTo, setOpen, focusTrigger } = useOpenMenu(
-    triggersRef,
-    version,
-    rootRef,
-  );
+  const { openKey, close, moveTo, setOpen } = useOpenMenu(triggersRef, version, rootRef);
 
   const apply = (action: MenubarKeyAction, { list, from, place }: KeyTarget) => {
     const [fromKey, fromTrigger] = list[from] ?? [];
