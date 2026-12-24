@@ -1,3 +1,5 @@
+'use client';
+
 import type { JSX, PointerEvent } from 'react';
 import { passPrimaryActionKey } from '../../utils/primary-action-keys.js';
 
