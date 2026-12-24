@@ -7,16 +7,12 @@ import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, editingStrings } from '../../core/strings/index.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isFromWithin } from '../../utils/is-element.js';
 import { isOneOf } from '../../utils/is-one-of.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { readRowStep, type RowReorder, useRowDrag } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { TextField } from '../text-field/text-field.js';
 import { isStepDirty, readStepValue, type StepListEditorStep } from './step-list.js';
-import { type StepDrag, useStepRowDrag } from './use-step-drag.js';
 
 /** A text column every step fills. */
 export interface StepListEditorColumn {
@@ -43,7 +39,7 @@ interface StepRowProps {
   /** The committed version of the step, while the editor marks changes; `null` when it is new. */
   committed: StepListEditorStep | null | undefined;
   isReadOnly: boolean;
-  drag: StepDrag | null;
+  reorder: RowReorder<string>;
   onChange: (step: StepListEditorStep) => void;
   onAction: (action: StepAction, id: string) => void;
   /** Moves the step one place by Alt+Arrow keys, keeping focus where it is. */
@@ -65,11 +61,6 @@ export const stepListEditorHooks = createHooks('step-list-editor', [
 ]);
 
 const hooks = stepListEditorHooks;
-
-const moveKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
 
 type StepMenuProps = Pick<StepRowProps, 'index' | 'count' | 'number' | 'onAction'> & { id: string };
 
@@ -119,19 +110,15 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
  * again only when its own props change, so typing in one step leaves the others alone.
  */
 export const StepRow = memo(function StepRow(props: StepRowProps) {
-  const { step, number, columns, committed, isReadOnly, drag, onChange, onStep } = props;
+  const { step, number, columns, committed, isReadOnly, onChange, onStep } = props;
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const label = strings.stepLabel(number);
-  const row = useStepRowDrag({ id: step.id, label, drag: isReadOnly ? null : drag });
+  const reorder = isReadOnly ? null : props.reorder;
+  const row = useRowDrag({ key: step.id, textValue: label, reorder });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
-    const delta = moveKeys.get(event.key);
-    // Keys from an open menu reach the step through its portal; only the step's own keys move it,
-    // and never while an input method in a field owns them.
-    const isOwn = isFromWithin(event);
-    if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
-    // A step's text field keeps the chord for its caret (Option+Arrow moves by paragraph).
-    if (isEditableTarget(event.target)) return;
+    const delta = readRowStep(event);
+    if (!delta) return;
     // Captured before the menu button, which would open its menu on Alt+ArrowDown.
     event.preventDefault();
     event.stopPropagation();

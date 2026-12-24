@@ -68,7 +68,7 @@ Verification: `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/
 
 Each step shall start with a drag handle (`ui-step-list-editor__handle`, an [Icon Button](BUTTON.md) named by the provider string `moveStep` with the step's number). A pointer drag starts only from the handle, which makes its step draggable while it is pressed, so selecting text in a field never drags the step; pressing the handle by keyboard or with a screen reader starts React Aria's keyboard drag, and while a step can be dragged the handle is described (`aria-describedby`) by React Aria's drag instructions. A step is dropped on another step of the same editor, and takes its place: it lands after the target when dragged down and before it when dragged up. The dragged step publishes `data-dragging`, and the step under it `data-drop-target` with `data-position` (`before`, `after`). Steps of another editor and other dragged data are refused.
 
-Implementation: `src/components/step-list-editor/use-step-drag.ts`, `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list.ts`, `labs/reference/step-list-editor.css`
+Implementation: `src/utils/use-row-drag.ts`, `src/components/step-list-editor/step-row.tsx`, `src/components/step-list-editor/step-list.ts`, `labs/reference/step-list-editor.css`
 Verification: `src/components/step-list-editor/step-list.test.ts`, `src/components/step-list-editor/step-list-editor.test.tsx`, `e2e/step-list-editor.spec.ts`
 
 ## UIC-STEP-LIST-EDITOR-3 - Dirty marks and read-only

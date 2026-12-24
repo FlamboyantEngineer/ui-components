@@ -7,7 +7,6 @@ import {
   moveStep,
   readStepValue,
   removeStep,
-  resolveStepDrop,
   resolveStepMove,
   type StepListEditorStep,
   updateStep,
@@ -57,21 +56,6 @@ describe('step list edits', () => {
     ]);
     expect(moveStep(steps, { key: 'a', targetKey: 'a', position: 'after' })).toBe(steps);
     expect(moveStep(steps, { key: 'a', targetKey: 'x', position: 'after' })).toBe(steps);
-  });
-
-  it('UIC-STEP-LIST-EDITOR-2.4 drops a step in the place of its target', () => {
-    expect(resolveStepDrop(steps, { key: 'a', targetKey: 'c' })).toEqual({
-      key: 'a',
-      targetKey: 'c',
-      position: 'after',
-    });
-    expect(resolveStepDrop(steps, { key: 'c', targetKey: 'b' })).toEqual({
-      key: 'c',
-      targetKey: 'b',
-      position: 'before',
-    });
-    expect(resolveStepDrop(steps, { key: 'b', targetKey: 'b' })).toBeNull();
-    expect(resolveStepDrop(steps, { key: 'x', targetKey: 'b' })).toBeNull();
   });
 
   it('UIC-STEP-LIST-EDITOR-3.1 compares steps and lists with their committed versions', () => {

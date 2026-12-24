@@ -10,7 +10,7 @@ import {
 import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings } from '../../core/strings/index.js';
-import { armElementDrag } from '../../utils/pointer-drag.js';
+import { type RowReorder, useRowDrag } from '../../utils/use-row-drag.js';
 import { AttachmentList } from '../attachment/attachment.js';
 import { Button } from '../button/button.js';
 import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
@@ -18,7 +18,6 @@ import type { ChatQueuedMessage } from './chat-controller.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { chatProgressDelay } from './chat-progress.js';
 import type { QueueRowAction } from './chat-queue.js';
-import { type ChatQueueReorder, useQueueRowDrag } from './chat-queue-reorder.js';
 
 interface ChatQueueItemProps {
   entry: ChatQueuedMessage;
@@ -27,7 +26,10 @@ interface ChatQueueItemProps {
   pending: QueueRowAction | undefined;
   isDisabled: boolean;
   isSteerDisabled: boolean;
-  reorder: ChatQueueReorder;
+  /** `null` while the queue does not reorder. */
+  reorder: RowReorder<string> | null;
+  /** A move waits for the host, which holds every handle. */
+  isReordering: boolean;
   onSteer: (() => CallbackResult) | undefined;
   onEdit: (() => void) | undefined;
   onRemove: (() => CallbackResult) | undefined;
@@ -103,18 +105,20 @@ function QueueActions(props: ChatQueueItemProps) {
 
 /** One queued instruction, with handle-only dragging and its actions in a stable order. */
 export function ChatQueueItem(props: ChatQueueItemProps) {
-  const { entry, position, reorder } = props;
+  const { entry, position, reorder, isReordering } = props;
   const strings = useText(chatWidgetStrings);
-  const dragDisabled = props.isDisabled || Boolean(props.pending) || reorder.isPending;
-  const { ref, dragProps, startDrag, describedBy, isDragging, dropPosition } = useQueueRowDrag(
-    entry,
+  const dragDisabled = props.isDisabled || Boolean(props.pending) || isReordering;
+  const row = useRowDrag({
+    key: entry.id,
+    textValue: entry.text,
     reorder,
-    dragDisabled,
-  );
+    isDisabled: dragDisabled,
+  });
+  const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   return (
     <li
       ref={ref}
-      {...dragProps}
+      {...rowProps}
       draggable={false}
       {...hooks.slot('queue-item', {
         editing: props.isEditing,
@@ -123,22 +127,16 @@ export function ChatQueueItem(props: ChatQueueItemProps) {
         dropPosition,
       })}
     >
-      {reorder.onMove ? (
+      {reorder ? (
         <Button
           icon={DragHandleGlyph}
           isDisabled={dragDisabled}
-          focusableWhenDisabled={reorder.isPending && !props.isDisabled}
+          focusableWhenDisabled={isReordering && !props.isDisabled}
           variant="ghost"
           label={strings.chatReorderQueued(position)}
           size="sm"
           className={hooks.slotClass('queue-handle')}
-          aria-describedby={describedBy}
-          onPressStart={(event) => {
-            const row = event.target.closest('li');
-            if (row && event.pointerType !== 'keyboard' && event.pointerType !== 'virtual')
-              armElementDrag(row);
-          }}
-          onPress={startDrag}
+          {...handleProps}
         />
       ) : null}
       {entry.text ? (
