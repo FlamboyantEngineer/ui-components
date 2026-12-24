@@ -42,9 +42,12 @@ describe('shipped language files', () => {
   });
 
   it('UIC-PROVIDER-3.5 gives keys that share a text the same one, each replaced on its own', () => {
-    for (const [key, source] of entriesOf(sharedTexts)) {
-      for (const { messages } of Object.values(locales))
-        expect(messages[key]).toBe(messages[source]);
+    for (const { messages } of Object.values(locales)) {
+      const texts = new Map<string, string>(Object.entries(messages));
+      for (const [key, source] of Object.entries(sharedTexts)) {
+        expect(texts.get(key), key).toBeTypeOf('string');
+        expect(texts.get(key), key).toBe(texts.get(source));
+      }
     }
     const catalog = mergeMessages(englishCatalog, {
       translated: undefined,

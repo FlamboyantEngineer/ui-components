@@ -222,11 +222,8 @@ export function StepListEditor({
   const rootRefs = useMergedRefs(root, ref);
   const actions = useStepActions({ steps, setSteps, root });
   useStepFocusRecovery(root, steps);
-  const reorder = useRowReorder({
-    dragKind: 'step',
-    keys: steps.map((step) => step.id),
-    onMove: actions.move,
-  });
+  const keys = steps.map((step) => step.id);
+  const reorder = useRowReorder({ dragKind: 'step', keys, onMove: actions.move });
   const handlers = useStepRowHandlers({ steps, setSteps, actions });
   const { committedById, isDirty } = useStepsDirty(steps, { committedValue, columns });
   const label = ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.steps);

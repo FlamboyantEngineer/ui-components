@@ -43,11 +43,14 @@ describe('isSafeUrl', () => {
   it('UIC-MARKUP-2.1 reads an address no further than its scheme', () => {
     let read = 0;
     const picture = `data:image/png;base64,${'A'.repeat(1000)}`;
-    vi.spyOn(String.prototype, Symbol.iterator).mockImplementation(function* (this: string) {
+    vi.spyOn(String.prototype, Symbol.iterator).mockImplementation(function* (
+      this: string,
+    ): Generator<string, undefined> {
       for (let index = 0; index < this.length; index += 1) {
         read += 1;
         yield this.charAt(index);
       }
+      return undefined;
     });
     const answers = [isSafeUrl(picture, ['data']), isSafeUrl(picture), isExternalUrl(picture)];
     const characters = read;

@@ -31,7 +31,7 @@ interface CanvasViewOptions {
   bounds?: CanvasRect | null | undefined;
 }
 
-interface CanvasView {
+export interface CanvasView {
   /** The view to render. */
   viewport: CanvasViewport;
   /** Replace pan and zoom together. */
