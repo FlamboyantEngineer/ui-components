@@ -20,17 +20,22 @@ test.describe('Popover lab coverage', () => {
     const area = labDemo(page, 'popover-geometry');
     const trigger = area.getByRole('button', { name: 'Crate details' });
     const popover = page.locator('[data-lab-popover="tuned"]');
+    const dialog = popover.getByRole('dialog');
     await page.evaluate(() => (document.body.style.paddingBottom = '100vh'));
     await toTop(trigger);
     await trigger.click();
     await expect(popover).toHaveAttribute('data-placement', 'bottom');
+    // Escape closes the popover from inside it: the key waits for the focus to arrive there.
+    await expect(dialog).toBeFocused();
     await page.keyboard.press('Escape');
+    await expect(popover).toHaveCount(0);
 
     await area.getByText('Flip when it does not fit').click();
     await toTop(trigger);
     await trigger.click();
     await expect(popover).toHaveAttribute('data-placement', 'top');
     await expect.poll(async () => Math.round((await boxOf(popover)).y)).toBe(24);
+    await expect(dialog).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(popover).toHaveCount(0);
 
