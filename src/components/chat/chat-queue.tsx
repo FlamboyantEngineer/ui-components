@@ -3,8 +3,10 @@
 import { useEffect, useId } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatWidgetStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { placeBeside } from '../../utils/list-moves.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
+import { useRowReorder } from '../../utils/use-row-drag.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { ChatComposerOptions, ChatComposerProps } from './chat-composer.js';
 import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
@@ -12,7 +14,6 @@ import { chatHooks as hooks } from './chat-hooks.js';
 import { type ChatProgress, useWaitingActions } from './chat-progress.js';
 import { ChatQueueItem } from './chat-queue-item.js';
 import { applyQueueOperation } from './chat-queue-operations.js';
-import { useQueueReorder } from './chat-queue-reorder.js';
 import { whenAccepted } from './chat-submit.js';
 import type { ChatState } from './use-chat-state.js';
 
@@ -111,15 +112,14 @@ export function ChatQueue({ options, state, actions }: ChatQueueProps) {
   const labelId = useId();
   const removal = useRemovalFocus(queue, state.composerRef);
   const { available, busy, steeringId } = actions;
-  const reorder = useQueueReorder(
-    available,
-    onQueueChange
-      ? (next) => {
-          void actions.reorder(next);
-        }
-      : undefined,
-    actions.isReordering,
-  );
+  const reorder = useRowReorder({
+    dragKind: 'chat-queue',
+    keys: available.map((entry) => entry.id),
+    onMove: ({ key, targetKey, position }) => {
+      const landing = { keys: [key], targetKey, position };
+      void actions.reorder(placeBeside(available, landing, (entry) => entry.id));
+    },
+  });
   if (queue.length === 0) return null;
   return (
     <div {...hooks.slot('queue')}>
@@ -136,7 +136,8 @@ export function ChatQueue({ options, state, actions }: ChatQueueProps) {
             isDisabled={Boolean(options.isDisabled)}
             pending={busy.get(entry.id)}
             isSteerDisabled={steeringId !== undefined && steeringId !== entry.id}
-            reorder={reorder}
+            reorder={onQueueChange ? reorder : null}
+            isReordering={actions.isReordering}
             onSteer={
               onSteer && entry.id !== editingId
                 ? () => {

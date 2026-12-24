@@ -18,6 +18,7 @@ import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { findNeighbour } from '../../utils/use-removal-focus.js';
+import { useRowReorder } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -37,7 +38,6 @@ import {
   stepListEditorHooks as hooks,
   StepRow,
 } from './step-row.js';
-import { useStepDrag } from './use-step-drag.js';
 
 export interface StepListEditorProps
   extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
@@ -222,7 +222,8 @@ export function StepListEditor({
   const rootRefs = useMergedRefs(root, ref);
   const actions = useStepActions({ steps, setSteps, root });
   useStepFocusRecovery(root, steps);
-  const drag = useStepDrag({ steps, onMove: actions.move });
+  const keys = steps.map((step) => step.id);
+  const reorder = useRowReorder({ dragKind: 'step', keys, onMove: actions.move });
   const handlers = useStepRowHandlers({ steps, setSteps, actions });
   const { committedById, isDirty } = useStepsDirty(steps, { committedValue, columns });
   const label = ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.steps);
@@ -256,7 +257,7 @@ export function StepListEditor({
                 columns={columns}
                 committed={committedById ? (committedById.get(step.id) ?? null) : undefined}
                 isReadOnly={isReadOnly}
-                drag={drag}
+                reorder={reorder}
                 {...handlers}
               />
             ))}

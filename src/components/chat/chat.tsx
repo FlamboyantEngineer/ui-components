@@ -6,7 +6,6 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatMessageStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { RetainedStateContext, useRetainedStateScope } from '../../utils/use-retained-state.js';
 import {
   ChatSequenceTranscript,
   type ChatTranscriptProps,
@@ -37,6 +36,7 @@ import { ConversationComposer } from './conversation-composer.js';
 import { useSequence } from './use-chat-sequence.js';
 import { useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
+import { RetainedStateContext, useRetainedStateScope } from './use-retained-state.js';
 
 export type { ChatComposerConfig } from './chat-composer.js';
 export type {

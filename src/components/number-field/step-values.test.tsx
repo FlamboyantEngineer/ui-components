@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DecreaseFontSizeGlyph, IncreaseFontSizeGlyph } from '../../core/drawn-glyphs.js';
+import { DecreaseFontSizeGlyph, IncreaseFontSizeGlyph } from '../../core/text-glyphs.js';
 import { type NumberEntryFieldProps, NumberField } from './number-field.js';
 import { findStepValue, toSortedStepValues } from './step-values.js';
 

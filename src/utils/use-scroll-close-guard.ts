@@ -1,8 +1,8 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { isShadowRoot } from './is-element.js';
 import { getOwnerWindow } from './owner-window.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 type Offsets = Map<Element, { left: number; top: number }>;
 
@@ -12,12 +12,8 @@ type Offsets = Map<Element, { left: number; top: number }>;
  */
 function readScrollOffsets(anchor: Element | null): Offsets {
   const offsets: Offsets = new Map();
-  let element = anchor;
-  while (element) {
+  for (let element = anchor; element; element = getRenderedParent(element))
     offsets.set(element, { left: element.scrollLeft, top: element.scrollTop });
-    const root = element.getRootNode();
-    element = element.parentElement ?? (isShadowRoot(root) ? root.host : null);
-  }
   const page = anchor?.ownerDocument.scrollingElement;
   if (page) offsets.set(page, { left: page.scrollLeft, top: page.scrollTop });
   return offsets;

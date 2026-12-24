@@ -6,7 +6,7 @@ import {
   ColorSwatchPicker,
   ColorSwatchPickerItem,
 } from '../../src/components/color-swatch/color-swatch.js';
-import { BackgroundColorGlyph, FontColorGlyph } from '../../src/core/drawn-glyphs.js';
+import { BackgroundColorGlyph, FontColorGlyph } from '../../src/core/text-glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const;

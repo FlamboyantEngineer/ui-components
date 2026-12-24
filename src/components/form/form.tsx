@@ -18,8 +18,9 @@ import { FormContext, FormValidationContext } from '../../primitives/index.js';
 import { useFormBoundary } from '../../utils/form-boundary.js';
 import { hasNativeFormOwner } from '../../utils/form-owner.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { mergeRefs } from '../../utils/merge-props.js';
-import { ownFormReset } from '../../utils/own-form-reset.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
@@ -42,6 +43,7 @@ import {
   FormValidityContext,
   type FormValidityStore,
 } from './form-validity.js';
+import { ownFormReset } from './own-form-reset.js';
 
 /** The HTTP method a native submit uses. */
 export type FormMethod = 'get' | 'post' | 'dialog';
@@ -184,19 +186,14 @@ function useOrderNotify(
 ) {
   useEffect(() => {
     const element = form.current;
-    const view = element?.ownerDocument.defaultView;
-    if (!element || !view) return undefined;
+    if (!element) return undefined;
     let order = inDocumentOrder(fields);
-    const observer = new view.MutationObserver(() => {
+    return observeMutations([element], { childList: true, subtree: true }, () => {
       const next = inDocumentOrder(fields);
-      if (next.length === order.length && next.every((field, index) => field === order[index])) {
-        return;
-      }
+      if (isSameList(order, next)) return;
       order = next;
       notify();
     });
-    observer.observe(element, { childList: true, subtree: true });
-    return () => observer.disconnect();
   }, [form, fields, notify]);
 }
 

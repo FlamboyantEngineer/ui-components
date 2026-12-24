@@ -9,10 +9,11 @@ export function isShallowEqual<T extends object>(
 ): boolean {
   if (left === right) return true;
   if (!left || !right) return false;
-  const entries = Object.entries(left);
-  const rightValues = new Map(Object.entries(right));
-  if (entries.length !== rightValues.size) return false;
-  return entries.every(
-    ([key, value]) => rightValues.has(key) && Object.is(value, rightValues.get(key)),
-  );
+  let count = 0;
+  for (const key in left) {
+    if (!Object.hasOwn(left, key)) continue;
+    if (!Object.hasOwn(right, key) || !Object.is(left[key], right[key])) return false;
+    count += 1;
+  }
+  return count === Object.keys(right).length;
 }

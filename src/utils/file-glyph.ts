@@ -1,5 +1,5 @@
-import { FileAudioGlyph, FileImageGlyph } from '../core/drawn-glyphs.js';
-import { DocumentGlyph, FilmGlyph, type GlyphComponent } from '../core/glyphs.js';
+import { FileAudioGlyph, FileImageGlyph, FilmGlyph } from '../core/file-glyphs.js';
+import { DocumentGlyph, type GlyphComponent } from '../core/glyphs.js';
 // The glyph that stands for a file of a given MIME type.
 
 const families: ReadonlyArray<[prefix: string, glyph: GlyphComponent]> = [

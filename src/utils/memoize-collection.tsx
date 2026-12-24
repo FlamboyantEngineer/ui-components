@@ -2,6 +2,7 @@
 
 import { type ComponentType, memo, type ReactNode, useLayoutEffect, useState } from 'react';
 import { isSameList } from './is-same-list.js';
+import { isShallowEqual } from './is-shallow-equal.js';
 
 /** What each array or Set prop held when a props object last rendered or was compared. */
 const contentsByProps = new WeakMap<object, ReadonlyMap<string, readonly unknown[]>>();
@@ -28,23 +29,13 @@ export function useItemSnapshot<T>(items: readonly T[]): readonly T[] {
   return snapshot;
 }
 
-// oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared
-function hasSameValues(before: object, now: object): boolean {
-  const entries = Object.entries(now);
-  const previous = new Map(Object.entries(before));
-  return (
-    previous.size === entries.length &&
-    entries.every(([name, value]) => previous.has(name) && Object.is(previous.get(name), value))
-  );
-}
-
 /**
  * Props are equal when each is the same value and each array or Set still holds what it held at
  * the last render, so a key array the caller changed in place renders again (UIC-COMPOSITION-4.1).
  */
 // oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared
 function arePropsEqual(before: object, now: object): boolean {
-  if (!hasSameValues(before, now)) return false;
+  if (!isShallowEqual(before, now)) return false;
   const recorded = contentsByProps.get(before);
   const contents = readContents(now);
   contentsByProps.set(now, contents);

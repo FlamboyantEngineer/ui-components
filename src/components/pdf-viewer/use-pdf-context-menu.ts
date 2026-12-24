@@ -10,7 +10,7 @@ import type { MenuEntry } from '../menu/menu.js';
 import { type MenuActionIcons, resolveActionIcon } from '../menu/menu-action-icons.js';
 import {
   locateEvent,
-  locateRange,
+  locateSelection,
   type PdfPagePoint,
   type PdfSelection,
   readSelectedRange,
@@ -41,7 +41,7 @@ export type PdfMenuIcons = MenuActionIcons<PdfMenuAction>;
 /** Copy, then the caller's entries when the selection can be placed on a page. */
 function listSelectionEntries<V extends PdfViewport, C extends PdfTextContent>(
   options: UsePdfContextMenuOptions<V, C>,
-  { text, range }: { text: string; range: Range },
+  selected: { text: string; range: Range },
   copyLabel: string,
 ): MenuEntry[] {
   const { loaded, scale, elements, getSelectionMenuItems } = options;
@@ -49,12 +49,10 @@ function listSelectionEntries<V extends PdfViewport, C extends PdfTextContent>(
     id: 'copy',
     label: copyLabel,
     icon: resolveActionIcon(options.menuIcons, 'copy'),
-    onAction: () => void copyText(text, { owner: range.commonAncestorContainer }),
+    onAction: () => void copyText(selected.text, { owner: selected.range.commonAncestorContainer }),
   };
-  const located = locateRange(range, elements.current, scale);
-  const viewport = located ? loaded?.getViewport(located.pageIndex, scale) : undefined;
-  if (!located || !viewport || !getSelectionMenuItems) return [copy];
-  return [copy, ...getSelectionMenuItems({ ...located, text, viewport })];
+  const selection = locateSelection(selected, { view: loaded, elements: elements.current, scale });
+  return selection && getSelectionMenuItems ? [copy, ...getSelectionMenuItems(selection)] : [copy];
 }
 
 /** The caller's entries for the spot on a page the pointer is over. */

@@ -2,7 +2,7 @@
 
 import { createElement, type ReactElement, type RefObject, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { getSegmenter } from '../../utils/intl-format.js';
+import { firstGrapheme } from '../../utils/graphemes.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
@@ -17,17 +17,6 @@ import { useWidestTextWidth } from '../../utils/use-widest-text-width.js';
 export type BadgeOverflow = 'dot' | 'truncate' | 'wrap';
 
 const ELLIPSIS = '…';
-
-/** The first user-perceived character of a text, so an accent or an emoji is not split. */
-function firstGrapheme(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) return '';
-  if (typeof Intl.Segmenter !== 'function') return trimmed[Symbol.iterator]().next().value ?? '';
-  return (
-    getSegmenter(undefined, { granularity: 'grapheme' }).segment(trimmed).containing(0)?.segment ??
-    ''
-  );
-}
 
 /**
  * The width the label gets with the badge drawn whole. A collapsed badge is only its dot, so the
@@ -53,7 +42,7 @@ function measureOpenRoom(label: HTMLElement): number {
 function useCutBadgeCollapse(labelRef: RefObject<HTMLElement | null>): boolean {
   const [text, setText] = useState('');
   const [isCollapsed, setCollapsed] = useState(false);
-  const first = firstGrapheme(text);
+  const first = firstGrapheme(text.trim());
   const minWidth = useWidestTextWidth(labelRef, first ? [first + ELLIPSIS] : []);
   /** Reads the label's text, then whether the whole badge's label still fits a letter and "…". */
   const update = () => {

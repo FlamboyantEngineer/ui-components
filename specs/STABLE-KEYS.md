@@ -1,6 +1,6 @@
 # Stable Keys
 
-`assignOccurrenceKeys` gives repeated render values React keys that follow their content rather than their position in the list.
+`assignOccurrenceKeys` gives repeated render values React keys that follow their content rather than their position in the list. The helpers are internal: the package does not export them.
 
 ## UIC-STABLE-KEYS-1 - Occurrence keys
 

@@ -1,3 +1,4 @@
+import { isSameList } from '../../utils/is-same-list.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { type Completion, matchCompletions } from './completion-match.js';
 
@@ -158,8 +159,5 @@ export function isSameSource(
 ): boolean {
   if (left === right) return true;
   if (!left || !right || typeof left === 'function' || typeof right === 'function') return false;
-  return (
-    left.length === right.length &&
-    left.every((completion, index) => isShallowEqual(completion, right[index]))
-  );
+  return isSameList(left, right, isShallowEqual);
 }

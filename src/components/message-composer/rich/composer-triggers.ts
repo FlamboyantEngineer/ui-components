@@ -3,7 +3,7 @@
 // UIC-MESSAGE-COMPOSER-4.13).
 
 import type { EditorState } from 'prosemirror-state';
-import { scoreCompletion } from '../../completion-list/completion-match.js';
+import { rankByScore, scoreCompletion } from '../../completion-list/completion-match.js';
 import type { IconSource } from '../../icon/icon.js';
 import {
   type MessageComposerToken,
@@ -94,14 +94,7 @@ export interface TriggerRange {
 
 /** The entries whose label matches the query, best first, all of them for no query. */
 function matchByLabel(items: readonly RichCompletionItem[], query: string) {
-  return items
-    .flatMap((item) => {
-      const mapped = { item, score: query ? scoreCompletion(item.label, query) : 0 };
-      const { score } = mapped;
-      return score !== null ? [mapped] : [];
-    })
-    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
-    .map(({ item }) => item);
+  return rankByScore(items, ({ label }) => (query ? scoreCompletion(label, query) : 0));
 }
 
 /** A host trigger as a vocabulary: its entries become `trigger` tokens with their raw text. */

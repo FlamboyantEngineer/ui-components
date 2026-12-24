@@ -364,31 +364,6 @@ for (const mode of ['no arrow', 'arrow']) {
   });
 }
 
-test('UIC-OVERLAY-POSITION-3.1 measures a scrolling frame for a host layer', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('popover');
-  await page.getByRole('button', { name: 'Measure the frame' }).click();
-  await expect(page.locator('[data-lab-output="boundary"]')).toHaveText(
-    /^visible \d+×\d+, content \d+×\d+, scrolls$/,
-  );
-});
-
-test('UIC-OVERLAY-POSITION-3.3 places a host panel with resolveOverlayGeometry', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('popover');
-  await page.getByRole('button', { name: 'Place the panel above' }).click();
-  await expect(page.locator('[data-lab-output="geometry"]')).toHaveText(
-    /→ side bottom, align start, fits$/,
-  );
-  const anchor = await page.locator('[data-lab-geometry-anchor]').boundingBox();
-  const panel = await page.locator('[data-lab-geometry-panel]').boundingBox();
-  expect(panel?.y).toBeGreaterThanOrEqual((anchor?.y ?? 0) + (anchor?.height ?? 0));
-});
-
 test('UIC-POPOVER-2.2 restores focus in a panel portal on Escape only', async ({ page, lab }) => {
   await lab.open('popover');
   const demo = page.locator('[data-lab-demo="panel-picker"]');

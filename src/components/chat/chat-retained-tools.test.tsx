@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { RetainedStateContext } from '../../utils/use-retained-state.js';
 import { createValueStore } from '../../utils/value-store.js';
 import { ChatParts, type ChatToolCallPart } from './chat-parts.js';
+import { RetainedStateContext } from './use-retained-state.js';
 
 function tool(id: string, status: ChatToolCallPart['status']): ChatToolCallPart {
   return { type: 'tool-call', id, name: 'check_items', grouping: 'standalone', status };

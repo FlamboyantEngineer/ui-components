@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isSamePlace, placeBeside, stepBeside } from './list-moves.js';
+import { dropBeside, isSamePlace, placeBeside, stepBeside } from './list-moves.js';
 
 const letters = ['a', 'b', 'c', 'd'];
 const place = (keys: string[], targetKey: string, position: 'before' | 'after') =>
   placeBeside(letters, { keys, targetKey, position }, (letter) => letter);
+
+const drop = (key: string, targetKey: string) => dropBeside(letters, { key, targetKey });
 
 describe('list moves', () => {
   it('places the moved items together, in their order, beside the target', () => {
@@ -23,6 +25,14 @@ describe('list moves', () => {
     expect(isSamePlace(letters, { key: 'b', targetKey: 'a', position: 'after' })).toBe(true);
     expect(isSamePlace(letters, { key: 'a', targetKey: 'b', position: 'after' })).toBe(false);
     expect(isSamePlace(letters, { key: 'a', targetKey: 'c', position: 'before' })).toBe(false);
+  });
+
+  it('drops an item in the place of another, on the side it comes from', () => {
+    expect(drop('a', 'c')).toEqual({ key: 'a', targetKey: 'c', position: 'after' });
+    expect(drop('c', 'a')).toEqual({ key: 'c', targetKey: 'a', position: 'before' });
+    expect(drop('b', 'b')).toBeNull();
+    expect(drop('z', 'b')).toBeNull();
+    expect(drop('b', 'z')).toBeNull();
   });
 
   it('steps an item past its neighbour, and not past either end', () => {

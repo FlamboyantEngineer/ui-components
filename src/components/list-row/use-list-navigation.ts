@@ -16,9 +16,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { clamp } from '../../utils/clamp.js';
+import { stepIndex } from '../../utils/arrow-keys.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
+import { observeMutations } from '../../utils/observe-changes.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import type { ListHandle } from './list-row.js';
 
@@ -141,13 +142,6 @@ function isNavigationKey(event: KeyboardEvent): boolean {
   return !event.defaultPrevented && navigationKeys.has(event.key);
 }
 
-/** The row a navigation key moves to from row `index`, without wrapping. */
-function resolveTargetIndex(key: string, index: number, last: number): number {
-  if (key === 'Home') return 0;
-  if (key === 'End') return last;
-  return clamp(index + (key === 'ArrowDown' ? 1 : -1), 0, last);
-}
-
 /**
  * After the row `removed` unregisters: hands the tab stop to the same row's replacement primary or
  * its nearest neighbour, and moves focus there when the removed row held it and focus fell out.
@@ -195,12 +189,9 @@ function useOrderedRows(
   // Keyed moves and inserts change the order without any registration.
   useLayoutEffect(() => {
     const element = listRef.current;
-    const Observer = element?.ownerDocument.defaultView?.MutationObserver;
-    if (!element || !Observer) return;
-    const observer = new Observer(read);
-    observer.observe(element, { childList: true, subtree: true });
+    if (!element) return;
     read();
-    return () => observer.disconnect();
+    return observeMutations([element], { childList: true, subtree: true }, read);
   }, [listRef, read]);
   return useMemo(() => ({ nodes, order, read, queueRead }), [read, queueRead]);
 }
@@ -286,7 +277,8 @@ export function useListNavigation({
     if (index < 0) return;
     event.preventDefault();
     if (index === 0 && event.key === 'ArrowUp' && onNavigatePastStart) return onNavigatePastStart();
-    ordered[resolveTargetIndex(event.key, index, ordered.length - 1)]?.[1].focus();
+    const next = stepIndex(event.key, { index, count: ordered.length }) ?? index;
+    ordered[next]?.[1].focus();
   };
 
   const onBlurCapture = (event: FocusEvent<HTMLUListElement>) => {

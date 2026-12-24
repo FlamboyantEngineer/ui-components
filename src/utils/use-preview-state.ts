@@ -5,10 +5,10 @@
 // but kept apart from React Aria's registry of tooltips. In that registry a card closes when a
 // tooltip inside it opens, and reopening the card closes that tooltip.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOverlayTriggerState } from '../primitives/index.js';
-import { startTimer } from './start-timer.js';
 import { useLatest } from './use-latest.js';
+import { useRestartingTimer } from './use-restarting-timer.js';
 
 /** The shape of React Aria's `TooltipTriggerState`, which `usePreviewTrigger` drives. */
 export interface PreviewState {
@@ -76,19 +76,9 @@ export function usePreviewState({
     () => release(card, latestRef.current.closeDelay),
     [card, latestRef],
   );
-  const timer = useRef<(() => void) | null>(null);
-  useEffect(
-    () => () => {
-      timer.current?.();
-      releaseCard();
-    },
-    [releaseCard],
-  );
+  const { start, cancel } = useRestartingTimer();
+  useEffect(() => releaseCard, [releaseCard]);
   const { isOpen } = overlay;
-  const cancel = useCallback(() => {
-    timer.current?.();
-    timer.current = null;
-  }, []);
   const hide = useCallback(
     (instant: boolean) => {
       cancel();
@@ -114,10 +104,7 @@ export function usePreviewState({
     const schedule = (wait: number, run: () => void) => {
       cancel();
       if (wait <= 0) return run();
-      timer.current = startTimer(wait, () => {
-        timer.current = null;
-        run();
-      });
+      start(wait, run);
     };
     return {
       isOpen,
@@ -134,7 +121,7 @@ export function usePreviewState({
         schedule(immediate ? 0 : latestRef.current.closeDelay, () => hide(false));
       },
     };
-  }, [isOpen, isInstant, card, latestRef, cancel, hide, closeNow]);
+  }, [isOpen, isInstant, card, latestRef, start, cancel, hide, closeNow]);
   // One entry per opening, a controlled one too, in the order the cards opened: a render of an
   // open card leaves its place.
   useEffect(() => {

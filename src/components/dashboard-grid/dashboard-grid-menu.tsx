@@ -10,7 +10,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
-import { isFocusLost } from '../../utils/focus-target.js';
+import { focusWhenLost } from '../../utils/focus-when-lost.js';
 import { isNode } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -60,20 +60,6 @@ function isBuiltIn(entry: unknown): entry is DashboardTileAction {
 }
 
 /**
- * Focuses `element` once a closing menu has given focus back, if focus then fell to the body, as it
- * does when the element the menu gives it back to was removed.
- */
-function focusAfterClose(element: HTMLElement | null) {
-  if (!element) return;
-  const view = getOwnerWindow(element);
-  view.requestAnimationFrame(() =>
-    view.requestAnimationFrame(() => {
-      if (isFocusLost(element)) element.focus();
-    }),
-  );
-}
-
-/**
  * A tile's context menu, on the tile: the built-in actions only in edit mode, and the host's
  * entries always. Move and Resize focus the tile's handle, where the arrow keys move or resize it;
  * Remove takes the tile out of the layout. The host hears every chosen entry after a built-in ran.
@@ -116,7 +102,8 @@ export function useTileMenu(
       if (!grid) return;
       if (key === 'move' || key === 'resize') pendingFocus.current = key;
       if (key === 'remove') {
-        if (target) focusAfterClose(findFallback(target));
+        const fallback = target && findFallback(target);
+        if (fallback) focusWhenLost(fallback, () => fallback);
         grid.remove?.(grid.item.id);
         grid.announce(strings.tileRemoved(label));
       }

@@ -6,13 +6,13 @@ import { createHooks } from '../../core/hooks.js';
 import { Glyph } from '../../core/provider.js';
 import { Button as AriaButton, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
-import { countDecimalPlaces } from '../../utils/count-decimal-places.js';
 import { FreeControls } from '../../utils/free-controls.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import type { FieldState } from '../field/field.js';
+import { countDecimalPlaces } from './snap-number-value.js';
 import type { StepPressProps } from './step-values.js';
 
 export const numberFieldHooks = createHooks('number-field', [

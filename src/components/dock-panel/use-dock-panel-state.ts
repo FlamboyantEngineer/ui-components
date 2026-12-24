@@ -6,10 +6,10 @@ import { useStorage } from '../../core/provider.js';
 import { isKey } from '../../utils/is-key.js';
 import { booleanCodec, keyCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 import type { DockPanelOpenState } from './dock-panel-launchers.js';
 import { type DockPanelSize, useDockPanelSize } from './use-dock-panel-size.js';
 
@@ -86,7 +86,7 @@ function useDockExpansion({
 }: DockPanelStateOptions) {
   const controlled = isExpanded !== undefined;
   const owner = useShallowStable({ persistKey, storage: useStorage(), controlled });
-  const [preview, setPreview] = useOwnedPreview<true>(owner);
+  const [preview, setPreview] = useStateFor<true | null>(owner, null);
   const [saved, commit] = usePersistedValue({
     value: isExpanded,
     defaultValue: defaultExpanded,

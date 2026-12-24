@@ -3,6 +3,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentHooks } from '../../core/hooks.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
+import { isSameArray } from '../../utils/use-stable-array.js';
 import type { FieldSeverity } from '../field/field.js';
 import { OverlayScrollbars } from './overlay-scrollbars.js';
 import { useOverlayMetrics } from './use-overlay-metrics.js';
@@ -54,16 +55,7 @@ export function useEditorScrollbars(viewport: RefObject<HTMLElement | null>) {
     return () => element.removeEventListener('scroll', schedule);
   }, [viewport, schedule]);
   const updateMarks = useCallback((next: readonly ScrollTrackMark[]) => {
-    const previous = shown.current;
-    const isSame =
-      previous.length === next.length &&
-      previous.every(
-        (mark, index) =>
-          mark.top === next[index]?.top &&
-          mark.height === next[index]?.height &&
-          mark.severity === next[index]?.severity,
-      );
-    if (isSame) return;
+    if (isSameArray(shown.current, next)) return;
     shown.current = next;
     setMarks(next);
   }, []);

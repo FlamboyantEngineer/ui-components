@@ -4,9 +4,9 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { clamp } from '../../utils/clamp.js';
 import { numberCodec } from '../../utils/json-codec.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
-import { useOwnedPreview } from '../../utils/use-owned-preview.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 
 interface DockPanelSizeOptions {
   /** The panel's element, whose window runs the preview frames. */
@@ -75,7 +75,7 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
     minSize,
     maxSize,
   });
-  const [live, setLive] = useOwnedPreview<number>(sizeOwner);
+  const [live, setLive] = useStateFor<number | null>(sizeOwner, null);
   const gesture = useRef(idle());
   const isControlled = options.size !== undefined;
   useEffect(() => () => gesture.current.pending?.cancel(), []);

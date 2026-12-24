@@ -21,6 +21,7 @@ import {
   historyStrings,
 } from '../../core/strings/index.js';
 import { Group, Input, type Key, useLocale } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -81,9 +82,8 @@ function isTagRow(target: EventTarget): boolean {
 /** The keys that move from the input into the tags and from the last tag back, in reading order. */
 function useArrowKeys() {
   const { direction } = useLocale();
-  return direction === 'rtl'
-    ? { towardTags: 'ArrowRight', towardInput: 'ArrowLeft' }
-    : { towardTags: 'ArrowLeft', towardInput: 'ArrowRight' };
+  const { forward, backward } = readInlineKeys(direction === 'rtl');
+  return { towardTags: backward, towardInput: forward };
 }
 
 /**

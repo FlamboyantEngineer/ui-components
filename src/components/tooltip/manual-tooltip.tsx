@@ -3,18 +3,11 @@
 // A tooltip whose opening a component drives itself, for a trigger React Aria's `TooltipTrigger`
 // cannot wrap: a timestamp, or text that shows a tooltip only while it is cut short.
 
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, type RefObject, useCallback, useMemo, useState } from 'react';
 import { TooltipContext, TooltipTriggerStateContext } from '../../primitives/index.js';
 import { TOOLTIP_DELAY } from '../../utils/overlay-defaults.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 import { TooltipContent, type TooltipPlacement } from './tooltip.js';
 
 /** The state of a manually driven tooltip, shaped as React Aria's tooltip trigger state. */
@@ -34,24 +27,14 @@ export interface ManualTooltipState {
  * With `canOpen`, an opening happens only while it returns true, checked when the tooltip would show.
  */
 export function useManualTooltipState(canOpen?: () => boolean): ManualTooltipState {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { start, cancel } = useRestartingTimer();
   const [isOpen, setOpen] = useState(false);
   const allows = useLatest(canOpen);
-  const cancel = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-  }, []);
   const show = useCallback(() => {
     cancel();
     if (allows.current?.() ?? true) setOpen(true);
   }, [cancel, allows]);
-  const schedule = useCallback(
-    (delay: number) => {
-      cancel();
-      timer.current = setTimeout(show, delay);
-    },
-    [cancel, show],
-  );
+  const schedule = useCallback((delay: number) => start(delay, show), [start, show]);
   const open = useCallback(
     (immediate?: boolean) => (immediate ? show() : schedule(TOOLTIP_DELAY)),
     [show, schedule],
@@ -60,7 +43,6 @@ export function useManualTooltipState(canOpen?: () => boolean): ManualTooltipSta
     cancel();
     setOpen(false);
   }, [cancel]);
-  useEffect(() => cancel, [cancel]);
   return useMemo(
     () => ({ isOpen, shouldSkipAnimation: false, open, close, schedule }),
     [isOpen, open, close, schedule],

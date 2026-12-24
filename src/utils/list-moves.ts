@@ -9,7 +9,7 @@ interface Landing<K extends Key> {
 }
 
 /** A move of one item beside another. */
-interface ItemMoveBeside<K extends Key> extends Landing<K> {
+export interface ItemMoveBeside<K extends Key> extends Landing<K> {
   key: K;
 }
 
@@ -48,4 +48,18 @@ export function stepBeside<K extends Key>(
   const targetKey = index < 0 ? undefined : keys[index + step];
   if (targetKey === undefined) return null;
   return { key, targetKey, position: step < 0 ? 'before' : 'after' };
+}
+
+/**
+ * The move a drop of `key` on `targetKey` makes: the item takes the target's place, landing after it
+ * when it comes from before it, and before it otherwise. `null` on itself or for a missing key.
+ */
+export function dropBeside<K extends Key>(
+  keys: readonly K[],
+  { key, targetKey }: Pick<ItemMoveBeside<K>, 'key' | 'targetKey'>,
+): ItemMoveBeside<K> | null {
+  const from = keys.indexOf(key);
+  const to = keys.indexOf(targetKey);
+  if (from < 0 || to < 0 || from === to) return null;
+  return { key, targetKey, position: from < to ? 'after' : 'before' };
 }

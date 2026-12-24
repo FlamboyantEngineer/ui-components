@@ -2,6 +2,7 @@
 // walked together into clean chunks and conflicts.
 
 import { diffSequences, splitLines } from './diff.js';
+import { isSameList } from './is-same-list.js';
 import { requireDefined } from './require-defined.js';
 
 /**
@@ -87,10 +88,6 @@ function applyChanges(
   return lines;
 }
 
-function isSameLines(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((line, index) => line === b[index]);
-}
-
 function toChunk(
   base: readonly string[],
   span: { start: number; end: number },
@@ -102,7 +99,7 @@ function toChunk(
   let kind: MergeChunkKind = 'conflict';
   if (changes.theirs.length === 0) kind = 'ours';
   else if (changes.ours.length === 0) kind = 'theirs';
-  else if (isSameLines(ours, theirs)) kind = 'both';
+  else if (isSameList(ours, theirs)) kind = 'both';
   return { kind, base: baseLines, ours, theirs };
 }
 

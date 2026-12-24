@@ -1,4 +1,5 @@
 import type { FocusEvent, KeyboardEvent } from 'react';
+import { stepIndex } from '../../utils/arrow-keys.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isNode } from '../../utils/is-element.js';
 import { listTabbables } from '../../utils/tabbable.js';
@@ -35,11 +36,9 @@ function resolveMove(
 ): { target: string | undefined; align: RevealAlignment } | null {
   const index = keys.indexOf(current);
   if (index === -1) return null;
-  if (key === 'ArrowUp') return { target: keys[Math.max(0, index - 1)], align: 'nearest' };
-  if (key === 'ArrowDown') return { target: keys[index + 1] ?? current, align: 'nearest' };
-  if (key === 'Home') return { target: keys[0], align: 'start' };
-  if (key === 'End') return { target: keys.at(-1), align: 'nearest' };
-  return null;
+  const next = stepIndex(key, { index, count: keys.length });
+  if (next === undefined) return null;
+  return { target: keys[next], align: key === 'Home' ? 'start' : 'nearest' };
 }
 
 /** Enter moves into the message's first control, which puts its controls in the tab order. */

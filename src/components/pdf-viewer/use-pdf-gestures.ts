@@ -5,7 +5,7 @@ import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   locateEvent,
-  locateRange,
+  locateSelection,
   type PdfPagePoint,
   type PdfSelection,
   readSelectedRange,
@@ -52,9 +52,7 @@ function useSelectionReport<V extends PdfViewport, C extends PdfTextContent>(
     const { view, scale, scrollerRef, elements } = latest.current;
     const scroller = scrollerRef.current;
     const selected = scroller ? readSelectedRange(scroller) : null;
-    const located = selected ? locateRange(selected.range, elements.current, scale) : null;
-    const viewport = located ? view?.getViewport(located.pageIndex, scale) : undefined;
-    return selected && located && viewport ? { ...located, text: selected.text, viewport } : null;
+    return selected && locateSelection(selected, { view, elements: elements.current, scale });
   }, [latest]);
   useEffect(() => {
     const document = scrollerRef.current?.ownerDocument;

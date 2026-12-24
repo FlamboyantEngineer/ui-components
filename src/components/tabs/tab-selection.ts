@@ -3,6 +3,7 @@
 import { type RefObject, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { containsFocus, isFocusLost } from '../../utils/composed-focus.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import {
   findTabElement,
@@ -28,10 +29,6 @@ function findTabSuccessor(
   return order.slice(0, index).findLast(isSelectable) ?? null;
 }
 
-function isSameOrder(left: readonly Key[], right: readonly Key[]) {
-  return left.length === right.length && left.every((key, index) => key === right[index]);
-}
-
 /**
  * Selects another tab when the selected one leaves the list: the one that followed it, else the
  * one before it, as focus moves; a selected key the list never held selects its first enabled tab,
@@ -53,7 +50,7 @@ export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | nul
     const selected = state.selectedKey;
     const isMissing = selected !== null && !state.collection.getItem(selected);
     // With every tab disabled none could stand in, so a tab enabled later is asked too.
-    if (isSameOrder(before, order) && !(isMissing && chosenRef.current === null)) return;
+    if (isSameList(before, order) && !(isMissing && chosenRef.current === null)) return;
     chosenRef.current = null;
     if (selected === null || !isMissing) return;
     const isSelectable = (key: Key) =>

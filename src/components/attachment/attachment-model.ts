@@ -1,5 +1,5 @@
-import { FileDocumentGlyph } from '../../core/drawn-glyphs.js';
-import { ArchiveBoxGlyph, FilePdfGlyph, type GlyphComponent } from '../../core/glyphs.js';
+import { ArchiveBoxGlyph, FileDocumentGlyph, FilePdfGlyph } from '../../core/file-glyphs.js';
+import type { GlyphComponent } from '../../core/glyphs.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { readOwn } from '../../utils/read-own.js';
 import { isSafeUrl } from '../../utils/safe-url.js';

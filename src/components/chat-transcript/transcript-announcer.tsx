@@ -5,6 +5,7 @@ import type { TextOfModules } from '../../core/strings.js';
 import type { chatStrings } from '../../core/strings/index.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
 
@@ -51,7 +52,7 @@ export function useTranscriptAnnouncer(
 ): TranscriptAnnouncer {
   const [text, setText] = useState('');
   const queue = useRef({ messages: [] as MessageAnnouncement[], notices: [] as string[] });
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRestartingTimer();
   const stringsRef = useLatest(strings);
   const paused = useRef(isInert);
 
@@ -63,38 +64,27 @@ export function useTranscriptAnnouncer(
 
   const pump = useCallback(() => {
     const announce = () => {
-      if (timer.current !== null || paused.current) return;
+      if (timer.isRunning() || paused.current) return;
       const { messages, notices } = queue.current;
       if (messages.length === 0 && notices.length === 0) return;
       const next = composeAnnouncement(messages, notices, stringsRef.current);
       queue.current = { messages: [], notices: [] };
       // A repeated announcement still changes the region, so it is read again.
       setText((current) => (current === next ? `${next}${REANNOUNCE_MARK}` : next));
-      timer.current = setTimeout(() => {
-        timer.current = null;
-        announce();
-      }, announceInterval);
+      timer.start(announceInterval, announce);
     };
     announce();
-  }, [stringsRef]);
+  }, [stringsRef, timer]);
 
   // Group anything received behind a blocking status into one announcement on return.
   useEffect(() => {
     if (!isInert) pump();
   }, [isInert, pump]);
 
-  // The effects of a kept tree stop and start again when an `Activity` hides and shows it: a
-  // stopped timer is forgotten too, or it would hold every later announcement back for good.
-  const stopTimer = useCallback(() => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
-  useEffect(() => stopTimer, [stopTimer]);
-
   return {
     text,
     reset() {
-      stopTimer();
+      timer.cancel();
       queue.current = { messages: [], notices: [] };
       setText('');
     },

@@ -1,6 +1,7 @@
 // A cascader field's options and the pure helpers on them, which run on the server too.
 
 import type { Key } from '../../core/props.js';
+import { isSameList } from '../../utils/is-same-list.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { PickerOption } from '../field/field-picker-items.js';
 
@@ -37,7 +38,7 @@ export function toCascaderPathKey(path: readonly Key[]): string {
 /** Whether two paths name the same ids, in order. */
 export function isSameCascaderPath(left: CascaderValue, right: CascaderValue): boolean {
   if (left === null || right === null) return left === right;
-  return left.length === right.length && left.every((key, index) => key === right[index]);
+  return isSameList(left, right);
 }
 
 /**

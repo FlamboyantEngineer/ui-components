@@ -1,4 +1,5 @@
 import type { Key } from '../core/props.js';
+import { findFirstIndex } from './find-first-index.js';
 import { requireDefined } from './require-defined.js';
 
 /** A point of a container's content that has a match in the other containers. */
@@ -13,19 +14,7 @@ type AnchorPairs = ReadonlyArray<readonly [number, number]>;
 
 /** The index of the last pair whose source offset is at most `offset`, or -1. */
 function findPair(pairs: AnchorPairs, offset: number): number {
-  let low = 0;
-  let high = pairs.length - 1;
-  let found = -1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    if (requireDefined(pairs[middle])[0] <= offset) {
-      found = middle;
-      low = middle + 1;
-    } else {
-      high = middle - 1;
-    }
-  }
-  return found;
+  return findFirstIndex(pairs.length, (at) => requireDefined(pairs[at])[0] > offset) - 1;
 }
 
 const pairTables = new WeakMap<

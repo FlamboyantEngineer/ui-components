@@ -1,6 +1,7 @@
 // Readers for the inline constructs of Markdown: escapes, code spans, autolinks, link targets and
 // labels, and the flanking rules of emphasis delimiters (specs/MARKDOWN.md).
 
+import { findFirstIndex } from '../../utils/find-first-index.js';
 import { decodeEntities } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
@@ -73,14 +74,7 @@ export function indexCodeRuns(text: string): CodeRuns {
 
 /** The first of the ascending `starts` at or after `from`, by binary search. */
 function firstStartFrom(starts: readonly number[], from: number): number | undefined {
-  let low = 0;
-  let high = starts.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if ((starts[middle] ?? Infinity) < from) low = middle + 1;
-    else high = middle;
-  }
-  return starts[low];
+  return starts[findFirstIndex(starts.length, (at) => (starts[at] ?? Infinity) >= from)];
 }
 
 /**

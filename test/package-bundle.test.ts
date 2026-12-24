@@ -7,8 +7,7 @@ import {
   bundleConsumer as bundle,
   installPackedConsumer,
 } from '../scripts/lib/consumer-bundle.mjs';
-// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
-import * as glyphPaths from '../src/core/glyph-paths.js';
+import { glyphPathEntries } from './glyph-paths.js';
 
 const root = process.cwd();
 const cssImport = "import '@flamboyantengineer/ui-components/reference.css';";
@@ -42,9 +41,7 @@ globalThis.selectedGlyph = PlusGlyph;`,
     expect(withGlyph).toContain('.ui-button');
     expect(withGlyph).toContain('@layer ui-reference');
     expect(
-      Object.entries(glyphPaths)
-        .filter(([, path]) => withGlyph.includes(path))
-        .map(([name]) => name),
+      glyphPathEntries.filter(([, path]) => withGlyph.includes(path)).map(([name]) => name),
     ).toEqual(['plusPath']);
 
     // The identical consumer must reproduce the bug when only the packed metadata changes.

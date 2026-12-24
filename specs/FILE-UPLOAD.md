@@ -184,7 +184,7 @@ With `reorder` (`{ onMove }`), each listed file shall start with a drag handle (
 
 The upload never reorders `files` itself: the owner applies the move (`moveFileUploadItem(files, move)` returns the reordered list) and passes the new list back, so each file keeps its id, whether numeric or text, its preview, progress, error and actions. Each move is announced in a visually hidden polite status region (`role="status"`) with the provider string `fileMoved`: the file name, its new position from 1 and the number of files. Focus stays on the element that had it when an Alt+Arrow key moved its row. Every check and move reads the files last rendered, so a file removed or replaced during a drag is never moved and the drag ends without a move. `isDisabled` disables the handles and refuses drags, drops and keyboard moves; `isReadOnly` draws no handles. A form submits the files in the order the owner lists them (UIC-FILE-UPLOAD-4.2).
 
-Implementation: `src/components/file-upload/file-upload-reorder.ts`, `src/components/file-upload/file-upload-moves.ts`, `src/components/file-upload/file-upload-files.tsx`, `src/components/file-upload/file-upload.tsx`, `src/utils/use-item-drag.ts`, `src/core/strings.ts`
+Implementation: `src/components/file-upload/file-upload-reorder.ts`, `src/components/file-upload/file-upload-moves.ts`, `src/components/file-upload/file-upload-files.tsx`, `src/components/file-upload/file-upload.tsx`, `src/utils/use-row-drag.ts`, `src/utils/use-item-drag.ts`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload-reorder.test.tsx`, `e2e/file-upload-reorder.spec.ts`
 
 ## UIC-FILE-UPLOAD-4 - Attributes

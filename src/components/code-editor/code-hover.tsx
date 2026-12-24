@@ -13,6 +13,7 @@ import { Popover } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 import { useLayerZIndex } from '../portal/portal.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import { type CopyText, findOffsetAt, measureRange, readCopyText } from './code-geometry.js';
@@ -91,7 +92,7 @@ export function useCodeHover({
   highlight: drawn,
 }: CodeHoverOptions): CodeHoverModel {
   const [tip, setTip] = useState<CodeHoverTip | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRestartingTimer();
   // Cancels the frame a keyboard move asked for, in the window that runs it.
   const frame = useRef<(() => void) | null>(null);
   const copy = useRef<ReadCopy | null>(null);
@@ -102,10 +103,7 @@ export function useCodeHover({
     copy.current = { highlight, drawn, text: readCopyText(highlight) };
     return copy.current.text;
   };
-  const hold = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
+  const hold = timer.cancel;
   const cancelShow = useCallback(() => {
     frame.current?.();
     frame.current = null;
@@ -115,13 +113,7 @@ export function useCodeHover({
     cancelShow();
     setTip(null);
   }, [hold, cancelShow]);
-  useEffect(
-    () => () => {
-      hold();
-      cancelShow();
-    },
-    [hold, cancelShow],
-  );
+  useEffect(() => cancelShow, [cancelShow]);
 
   const tipAt = (offset: number, range: CodeRange): CodeHoverTip | null => {
     const highlight = highlightRef.current;
@@ -133,8 +125,7 @@ export function useCodeHover({
   };
 
   const onPointerLeave = () => {
-    hold();
-    timer.current = setTimeout(() => setTip(null), leaveDelay);
+    timer.start(leaveDelay, () => setTip(null));
   };
   return {
     tip,
@@ -157,7 +148,7 @@ export function useCodeHover({
       if (next) {
         hold();
         setTip(next);
-      } else if (tip && !timer.current) onPointerLeave();
+      } else if (tip && !timer.isRunning()) onPointerLeave();
     },
     onPointerLeave,
     hold,

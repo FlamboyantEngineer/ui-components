@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { wrenchPath } from '../../core/glyph-paths.js';
 import type { GlyphComponent, GlyphName } from '../../core/glyph-types.js';
 import {
   BookOpenGlyph,
@@ -10,6 +9,7 @@ import {
   SearchGlyph,
   TerminalGlyph,
   WrenchGlyph,
+  wrenchPath,
 } from '../../core/glyphs.js';
 import { AnimatedBookGlyph } from './tool-call-animated-book.js';
 import { AnimatedGlobeGlyph } from './tool-call-animated-globe.js';

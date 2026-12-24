@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FileAudioGlyph, FileDocumentGlyph, FileImageGlyph } from '../../core/drawn-glyphs.js';
-import { ArchiveBoxGlyph, DocumentGlyph, FilePdfGlyph } from '../../core/glyphs.js';
+import {
+  ArchiveBoxGlyph,
+  FileAudioGlyph,
+  FileDocumentGlyph,
+  FileImageGlyph,
+  FilePdfGlyph,
+} from '../../core/file-glyphs.js';
+import { DocumentGlyph } from '../../core/glyphs.js';
 import {
   getAttachmentGlyph,
   getAttachmentImage,

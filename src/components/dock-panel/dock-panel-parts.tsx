@@ -12,7 +12,6 @@ import { createPortal } from 'react-dom';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { flattenChildren } from '../../utils/flatten-children.js';
 import { containsComposed, getComposedActiveElement, isFocused } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { moveInto, readScrollPositions } from '../../utils/move-element.js';
@@ -28,6 +27,7 @@ import type {
   DockPanelPosition,
 } from './dock-panel-launchers.js';
 import { DockPanelPane, DockPanelPaneContext, type DockPanelPaneProps } from './dock-panel-pane.js';
+import { flattenChildren } from './flatten-children.js';
 import type { DockPanelState } from './use-dock-panel-state.js';
 
 /** A pane element with what its tab and launcher show. */

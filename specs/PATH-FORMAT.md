@@ -1,6 +1,6 @@
 # Path Format
 
-Pure display helpers format location text and resolve a folder's known ancestry. They do not render controls or fetch missing folders.
+A pure display helper formats location text. It renders no control and fetches nothing.
 
 ## UIC-PATH-FORMAT-1 - Display text
 
@@ -20,14 +20,14 @@ Verification: `src/utils/path.test.ts`
 
 ### UIC-PATH-FORMAT-1.3 - Folder ancestry
 
-`formatFolderPath` shall resolve a trimmed folder id against the supplied flat catalog and return a rooted path from its known ancestry. It shall preserve the known portion when an ancestor is missing, stop before repeating a folder in a cycle, and use a folder's id when its name is blank. An absent, blank or unknown id shall return `rootLabel`, which defaults to `/`.
+Withdrawn.
 
-Implementation: `src/utils/path.ts`
-Verification: `src/utils/path.test.ts`
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-PATH-FORMAT-1.4 - Resolved paths and fallback text
 
-A selected folder with a nonblank resolved `path` shall use that path, normalized through rooted `formatPath`, instead of walking its parents. A blank resolved path shall fall back to ancestry. A caller-supplied `rootLabel` shall be used for absent or unknown folders.
+Withdrawn.
 
-Implementation: `src/utils/path.ts`
-Verification: `src/utils/path.test.ts`
+Implementation: `src/utils/index.ts`
+Verification: `src/utils/withdrawn-exports.test.ts`

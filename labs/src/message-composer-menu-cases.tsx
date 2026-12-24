@@ -13,7 +13,7 @@ import {
   type MessageComposerMessage,
   RichMessageComposer,
 } from '../../src/components/message-composer/rich/index.js';
-import { FileDocumentGlyph } from '../../src/core/drawn-glyphs.js';
+import { FileDocumentGlyph, FilePdfGlyph } from '../../src/core/file-glyphs.js';
 import {
   AttachGlyph,
   AudioGlyph,
@@ -21,12 +21,11 @@ import {
   ClockGlyph,
   EditGlyph,
   EnvelopeGlyph,
-  FilePdfGlyph,
   FolderGlyph,
   ImageGlyph,
-  ListBulletGlyph,
   ListTaskGlyph,
 } from '../../src/core/glyphs.js';
+import { ListBulletGlyph } from '../../src/core/text-glyphs.js';
 import { LabSection } from './chrome/index.js';
 import { AttachmentChip, SentMessage } from './message-composer-rich-cases.js';
 

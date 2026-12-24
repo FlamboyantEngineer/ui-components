@@ -3,6 +3,7 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isOverflowing } from './is-overflowing.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
+import { observeMutations } from './observe-changes.js';
 import { useResizeObserver } from './use-resize-observer.js';
 
 /** Content changes that can widen or lengthen the text without resizing the element: nodes, text, classes, styles. */
@@ -45,11 +46,10 @@ export function useScrollOverflow(ref: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const element = ref.current;
     if (!element) return undefined;
-    const observer = new MutationObserver(measure);
-    observer.observe(element, contentChanges);
+    const stop = observeMutations([element], contentChanges, measure);
     const stopFonts = listenFontsLoaded(element, measure);
     return () => {
-      observer.disconnect();
+      stop();
       stopFonts();
     };
   }, [ref, measure]);

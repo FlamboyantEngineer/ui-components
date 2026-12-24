@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { CloseGlyph, FilePdfGlyph } from '../../core/glyphs.js';
+import { FilePdfGlyph } from '../../core/file-glyphs.js';
+import { CloseGlyph } from '../../core/glyphs.js';
 import { Icon } from '../icon/icon.js';
 import {
   Attachment,

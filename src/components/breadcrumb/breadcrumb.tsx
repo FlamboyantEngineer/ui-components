@@ -20,6 +20,7 @@ import {
   Link as AriaLink,
   useLocale,
 } from '../../primitives/index.js';
+import { readInlineKeys, stepIndex } from '../../utils/arrow-keys.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -82,12 +83,6 @@ export interface BreadcrumbProps
   overflow?: BreadcrumbOverflow | undefined;
 }
 
-interface FocusPosition {
-  index: number;
-  count: number;
-  rtl: boolean;
-}
-
 interface CrumbProps {
   item: BreadcrumbItem;
   index: number;
@@ -104,7 +99,6 @@ interface CrumbMenuProps {
   onAction: BreadcrumbProps['onAction'];
 }
 
-/** The index of the crumb a navigation key moves focus to, or `undefined` for other keys. */
 type CrumbListProps = Omit<ComponentProps<'ol'>, 'ref'> & {
   listRef: Ref<HTMLOListElement> | undefined;
   containerRef: RefCallback<HTMLElement>;
@@ -114,16 +108,6 @@ type CrumbListProps = Omit<ComponentProps<'ol'>, 'ref'> & {
 function CrumbList({ listRef, containerRef, ...props }: CrumbListProps) {
   const ref = useMemo(() => mergeRefs(listRef, containerRef), [listRef, containerRef]);
   return <ol {...props} ref={ref} />;
-}
-
-function resolveFocusTarget(key: string, { index, count, rtl }: FocusPosition) {
-  const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-  const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
-  if (key === forward) return Math.min(count - 1, index + 1);
-  if (key === backward) return Math.max(0, index - 1);
-  if (key === 'Home') return 0;
-  if (key === 'End') return count - 1;
-  return undefined;
 }
 
 /** Arrow keys, Home and End move focus between the crumbs other than the current one. */
@@ -136,7 +120,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>, rtl: boolean) {
   const target = event.target;
   const index = isHTMLElement(target) ? crumbs.indexOf(target) : -1;
   if (index === -1) return;
-  const next = resolveFocusTarget(event.key, { index, count: crumbs.length, rtl });
+  const next = stepIndex(event.key, { index, count: crumbs.length }, readInlineKeys(rtl));
   if (next === undefined) return;
   event.preventDefault();
   crumbs[next]?.focus();

@@ -1,6 +1,9 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
+import { expandSharedTexts, sharedTexts } from '../../../scripts/lib/shared-texts.mjs';
 import { entriesOf } from '../../../test/records.js';
+import { createTextSource, englishCatalog, mergeMessages, readText } from '../strings.js';
+import { analysisStrings, chatToolStrings } from '../strings/index.js';
 import enJson from './en.json' with { type: 'json' };
 import esJson from './es.json' with { type: 'json' };
 import frJson from './fr.json' with { type: 'json' };
@@ -31,11 +34,29 @@ describe('shipped language files', () => {
 
   it('UIC-PROVIDER-3.5 ships modules that match their JSON files, named by their language', () => {
     expect({ ...locales }).toEqual({
-      en: { language: 'en', messages: enJson },
-      es: { language: 'es', messages: esJson },
-      fr: { language: 'fr', messages: frJson },
-      ja: { language: 'ja', messages: jaJson },
+      en: { language: 'en', messages: expandSharedTexts(enJson) },
+      es: { language: 'es', messages: expandSharedTexts(esJson) },
+      fr: { language: 'fr', messages: expandSharedTexts(frJson) },
+      ja: { language: 'ja', messages: expandSharedTexts(jaJson) },
     });
+  });
+
+  it('UIC-PROVIDER-3.5 gives keys that share a text the same one, each replaced on its own', () => {
+    for (const { messages } of Object.values(locales)) {
+      const texts = new Map<string, string>(Object.entries(messages));
+      for (const [key, source] of Object.entries(sharedTexts)) {
+        expect(texts.get(key), key).toBeTypeOf('string');
+        expect(texts.get(key), key).toBe(texts.get(source));
+      }
+    }
+    const catalog = mergeMessages(englishCatalog, {
+      translated: undefined,
+      messages: { toolCallResult: 'Output' },
+      language: 'en',
+    });
+    const text = readText(createTextSource(catalog, 'en-US'), [analysisStrings, chatToolStrings]);
+    expect(text.toolCallResult).toBe('Output');
+    expect(text.mergeViewResult).toBe('Result');
   });
 
   it.each(Object.entries(locales))(

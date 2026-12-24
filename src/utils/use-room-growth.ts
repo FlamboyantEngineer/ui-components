@@ -1,7 +1,8 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-import { isShadowRoot } from './is-element.js';
+import { observeSizes } from './observe-changes.js';
+import { getRenderedParent } from './rendered-parent.js';
 import { useLatest } from './use-latest.js';
 
 /** Sub-pixel rounding two widths may differ by without the room changing. */
@@ -10,12 +11,8 @@ const tolerance = 1;
 /** The element and everything around it, outward, across shadow roots. */
 function listAncestors(element: Element): Element[] {
   const ancestors: Element[] = [];
-  let node: Element | null = element;
-  while (node) {
+  for (let node: Element | null = element; node; node = getRenderedParent(node))
     ancestors.push(node);
-    const root = node.getRootNode();
-    node = node.parentElement ?? (isShadowRoot(root) ? root.host : null);
-  }
   return ancestors;
 }
 
@@ -41,14 +38,13 @@ export function useRoomGrowth(
   useLayoutEffect(() => {
     const element = latest.current.getElement();
     const view = element?.ownerDocument.defaultView;
-    if (!isActive || !element || !view || !('ResizeObserver' in view)) return undefined;
+    if (!isActive || !element || !view) return undefined;
+    const ancestors = listAncestors(element);
     // Start from the widths laid out now, not from the observer's first report, which comes a frame
     // later: a box that grows in between still counts.
     const widths = new Map<Element, number>();
-    for (const ancestor of listAncestors(element)) {
-      widths.set(ancestor, contentWidth(ancestor, view));
-    }
-    const observer = new view.ResizeObserver((entries) => {
+    for (const ancestor of ancestors) widths.set(ancestor, contentWidth(ancestor, view));
+    return observeSizes(ancestors, (entries) => {
       const grown = new Set<Element>();
       for (const { target, contentRect } of entries) {
         const known = widths.get(target);
@@ -57,7 +53,5 @@ export function useRoomGrowth(
       }
       if (grown.size > 0 && !grown.has(element)) latest.current.onGrow();
     });
-    for (const ancestor of listAncestors(element)) observer.observe(ancestor);
-    return () => observer.disconnect();
   }, [isActive, latest]);
 }

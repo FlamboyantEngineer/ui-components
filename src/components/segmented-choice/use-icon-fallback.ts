@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { listenFontsLoaded } from '../../utils/listen-fonts-loaded.js';
+import { observeSizes } from '../../utils/observe-changes.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRoomGrowth } from '../../utils/use-room-growth.js';
 import { hasIcon, type IconSource } from '../icon/icon.js';
@@ -60,7 +61,7 @@ function useSizeChanges(
   useLayoutEffect(() => {
     const element = group.current;
     const view = element?.ownerDocument.defaultView;
-    if (!element || !view || !isActive || !('ResizeObserver' in view)) return undefined;
+    if (!element || !view || !isActive) return undefined;
     let frame = 0;
     const schedule = () => {
       if (frame === 0) {
@@ -70,11 +71,10 @@ function useSizeChanges(
         });
       }
     };
-    const observer = new view.ResizeObserver(schedule);
-    observer.observe(element);
-    if (element.parentElement) observer.observe(element.parentElement);
+    const { parentElement } = element;
+    const stop = observeSizes(parentElement ? [element, parentElement] : [element], schedule);
     return () => {
-      observer.disconnect();
+      stop();
       if (frame !== 0) view.cancelAnimationFrame(frame);
     };
   }, [group, isActive, measure]);
