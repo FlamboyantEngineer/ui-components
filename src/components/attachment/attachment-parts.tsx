@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useContext } from 'react';
+import { type RefObject, useContext, useState } from 'react';
 import { CloseGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
