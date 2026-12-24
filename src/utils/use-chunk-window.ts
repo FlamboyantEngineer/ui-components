@@ -18,6 +18,7 @@ import { AUTOMATIC_VIRTUALIZATION_COUNT } from './automatic-virtualization.js';
 import { containsFocus } from './composed-focus.js';
 import { isSameSet } from './is-same-list.js';
 import { getOwnerWindow } from './owner-window.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 /** How many rows one chunk holds. */
 const CHUNK_ROWS = 50;
@@ -57,7 +58,7 @@ interface ScrollRoots {
 function findScrollRoot(element: Element): ScrollRoots {
   const view = getOwnerWindow(element);
   const sized: Element[] = [];
-  for (let node = element.parentElement; node; node = node.parentElement) {
+  for (let node = getRenderedParent(element); node; node = getRenderedParent(node)) {
     const { overflowY } = view.getComputedStyle(node);
     if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
     sized.push(node);

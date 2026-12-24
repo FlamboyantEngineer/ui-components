@@ -1,8 +1,8 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-import { isShadowRoot } from './is-element.js';
 import { observeSizes } from './observe-changes.js';
+import { getRenderedParent } from './rendered-parent.js';
 import { useLatest } from './use-latest.js';
 
 /** Sub-pixel rounding two widths may differ by without the room changing. */
@@ -11,12 +11,8 @@ const tolerance = 1;
 /** The element and everything around it, outward, across shadow roots. */
 function listAncestors(element: Element): Element[] {
   const ancestors: Element[] = [];
-  let node: Element | null = element;
-  while (node) {
+  for (let node: Element | null = element; node; node = getRenderedParent(node))
     ancestors.push(node);
-    const root = node.getRootNode();
-    node = node.parentElement ?? (isShadowRoot(root) ? root.host : null);
-  }
   return ancestors;
 }
 

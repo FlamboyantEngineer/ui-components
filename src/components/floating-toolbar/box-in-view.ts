@@ -1,18 +1,11 @@
-import { isShadowRoot } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { getRenderedParent } from '../../utils/rendered-parent.js';
 
 interface Clip {
   top: number;
   right: number;
   bottom: number;
   left: number;
-}
-
-/** The element's parent, crossing out of a shadow root to its host. */
-function parentOf(element: Element): Element | null {
-  if (element.parentElement) return element.parentElement;
-  const root = element.getRootNode();
-  return isShadowRoot(root) ? root.host : null;
 }
 
 /** Whether the element clips its content on either axis: it scrolls or hides overflow. */
@@ -42,7 +35,7 @@ function narrow(clip: Clip, element: Element): Clip {
 export function isBoxInView(element: Element, box: DOMRectReadOnly): boolean {
   const view = getOwnerWindow(element);
   let clip: Clip = { top: 0, left: 0, bottom: view.innerHeight, right: view.innerWidth };
-  for (let at: Element | null = element; at; at = parentOf(at)) {
+  for (let at: Element | null = element; at; at = getRenderedParent(at)) {
     if (at !== at.ownerDocument.documentElement && clipsContent(at)) clip = narrow(clip, at);
   }
   return (

@@ -43,4 +43,18 @@ describe('isBoxInView', () => {
     const content = frame();
     expect(isBoxInView(content, new DOMRect(10, 300, 0, 0))).toBe(true);
   });
+
+  it('UIC-FLOATING-TOOLBAR-1.1 counts the scroller an element is drawn in through a slot', () => {
+    const host = document.createElement('div');
+    const content = document.createElement('p');
+    host.append(content);
+    document.body.append(host);
+    const scroller = document.createElement('div');
+    scroller.style.overflow = 'auto';
+    scroller.append(document.createElement('slot'));
+    host.attachShadow({ mode: 'open' }).append(scroller);
+    place(scroller, 0, 100, 300, 200);
+    expect(isBoxInView(content, new DOMRect(10, 150, 50, 16))).toBe(true);
+    expect(isBoxInView(content, new DOMRect(10, 320, 50, 16))).toBe(false);
+  });
 });
