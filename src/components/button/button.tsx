@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentProps, type ReactNode, useContext, useState } from 'react';
+import { type ComponentProps, type ReactNode, useContext } from 'react';
 import { ExternalLinkGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ControlSize } from '../../core/props.js';
@@ -17,8 +17,7 @@ import { isNewContextTarget } from '../../utils/merge-safe-rel.js';
 import { hasIcon, Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import type { LinkUnderline } from '../link/link.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
-import { Shortcut, useDetectedPlatform } from '../shortcut/shortcut.js';
-import { Tooltip } from '../tooltip/tooltip.js';
+import { useDetectedPlatform } from '../shortcut/shortcut.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { type ButtonActionProps, useButtonAction } from './button-action.js';
 import { usePrimaryActionKeys } from './button-primary-keys.js';
@@ -27,10 +26,10 @@ import {
   type ButtonStateProps,
   toAriaButtonProps,
   toAriaLinkProps,
-  toKeyShortcuts,
   useButtonSelection,
   useInheritedDisabled,
 } from './button-state.js';
+import { ButtonTooltip } from './button-tooltip.js';
 
 export type ButtonVariant =
   | 'primary'
@@ -107,9 +106,6 @@ interface ButtonSpinnerProps extends Pick<BaseProps, 'className'> {
   label?: string | undefined;
 }
 
-/** What a button shows in its tooltip: the hint, then the keyboard shortcut. */
-type ButtonHint = Pick<ButtonProps, 'tooltip' | 'shortcut'>;
-
 type ButtonPartsProps = Pick<
   ButtonProps,
   'children' | 'content' | 'icon' | 'startIcon' | 'endIcon' | 'isPending' | 'pendingLabel'
@@ -175,37 +171,6 @@ function ButtonParts({
         </VisuallyHidden>
       ) : null}
     </>
-  );
-}
-
-/**
- * Wraps a button in a `Tooltip` for its hint and shortcut, which follows the hint. A button without
- * either keeps the wrapper with the tooltip disabled, so a hint that comes or goes leaves the
- * element, its ref, its content and its focus in place. In a caller's own tooltip or hover card the
- * `Tooltip` yields, hint or not, so that trigger keeps working.
- */
-function ButtonTooltip({ children, tooltip, shortcut }: ButtonHint & { children: ReactNode }) {
-  // Held here, so a hint that goes while open closes its tooltip.
-  const [isOpen, setOpen] = useState(false);
-  const keys = shortcut && toKeyShortcuts(shortcut) ? <Shortcut chord={shortcut} /> : null;
-  const hint = isEmptyNode(tooltip) ? null : tooltip;
-  const isEmpty = hint === null && keys === null;
-  const content = (
-    <>
-      {hint}
-      {hint !== null && keys !== null ? ' ' : null}
-      {keys}
-    </>
-  );
-  return (
-    <Tooltip
-      content={content}
-      isDisabled={isEmpty}
-      isOpen={isOpen && !isEmpty}
-      onOpenChange={setOpen}
-    >
-      {children}
-    </Tooltip>
   );
 }
 

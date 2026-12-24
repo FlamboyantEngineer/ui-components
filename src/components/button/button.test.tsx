@@ -1,13 +1,19 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { Ref } from 'react';
+import { type Ref, useContext } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
-import { Dialog, DialogTrigger, Popover, setInteractionModality } from '../../primitives/index.js';
+import {
+  Dialog,
+  DialogTrigger,
+  FocusableContext,
+  Popover,
+  setInteractionModality,
+} from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Tooltip } from '../tooltip/tooltip.js';
@@ -904,6 +910,40 @@ describe('Button', () => {
       await promise;
     });
     expect(save).not.toHaveAttribute('data-pending');
+  });
+
+  it('UIC-BUTTON-1.6 sets up a tooltip only once the button has a hint', () => {
+    const triggers: boolean[] = [];
+    function Probe() {
+      triggers.push(useContext(FocusableContext) !== null);
+      return 'Save';
+    }
+    const { rerender } = render(
+      <Button>
+        <Probe />
+      </Button>,
+    );
+    expect(triggers).toEqual([false]);
+    rerender(
+      <Button tooltip="Save every change">
+        <Probe />
+      </Button>,
+    );
+    expect(triggers.at(-1)).toBe(true);
+  });
+
+  it('UIC-BUTTON-1.6 keeps a hint inside its content closed', async () => {
+    const user = userEvent.setup();
+    setInteractionModality('pointer');
+    render(
+      <Button>
+        <Tooltip content="Ana Lima" delay={0}>
+          <span>AL</span>
+        </Tooltip>
+      </Button>,
+    );
+    await user.hover(screen.getByText('AL'));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   describe('UIC-BUTTON-1.6 UIC-BUTTON-1.7 a hint that comes or goes', () => {
