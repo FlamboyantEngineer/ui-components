@@ -4,8 +4,9 @@ import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectControlledKeyRange } from '../../../test/key-range-cases.js';
 import { expectRootProps } from '../../../test/root-props.js';
-import type { Selection, SortDescriptor } from '../../core/props.js';
+import type { SortDescriptor } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
@@ -78,37 +79,9 @@ describe('Table', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'TABLE');
   });
   it('UIC-TABLE-3.1 preserves Shift range anchors while a caller controls typed row selections', async () => {
-    const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
-    const rows = [
-      { id: 1, name: 'Numeric' },
-      { id: '1', name: 'Textual' },
-      { id: 'a b', name: 'Spaced' },
-      { id: 'ab', name: 'Compact' },
-    ];
-    function Controlled() {
-      const [selected, setSelected] = useState<Selection>(new Set());
-      return (
-        <Table
-          aria-label="Keys"
-          rows={rows}
-          columns={[{ id: 'name', header: 'Name' }]}
-          selectionMode="multiple"
-          selectionBehavior="replace"
-          selectedKeys={selected}
-          onSelectionChange={(keys) => {
-            setSelected(keys);
-            onSelectionChange(keys);
-          }}
-        />
-      );
-    }
-    render(<Controlled />);
-    await user.click(screen.getByRole('row', { name: 'Numeric' }));
-    await user.keyboard('{Shift>}');
-    await user.click(screen.getByRole('row', { name: 'Compact' }));
-    await user.keyboard('{/Shift}');
-    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set([1, '1', 'a b', 'ab']));
+    await expectControlledKeyRange((props) => (
+      <Table {...props} columns={[{ id: 'name', header: 'Name' }]} />
+    ));
   });
   it('UIC-TABLE-1.7 keeps trailing actions reachable without selecting a row', async () => {
     const user = userEvent.setup();

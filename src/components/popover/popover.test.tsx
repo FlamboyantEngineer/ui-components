@@ -1,14 +1,19 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import {
+  expectAutoFocusInside,
+  expectEscapeSharedWithContent,
+  expectFocusKeptInside,
+  expectHeadingsBelowTitle,
+} from '../../../test/modal-surface-cases.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
 import { DockPanel, DockPanelPane } from '../dock-panel/dock-panel.js';
 import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
-import { Section, SectionHeader } from '../section-header/section-header.js';
 import {
   Popover,
   PopoverDescription,
@@ -116,6 +121,14 @@ function PanelPicker({ onExit }: { onExit?: 'remove' | 'disable' | 'dialog' }) {
     </>
   );
 }
+
+/** What the cases shared with other modal surfaces need of this one. */
+const surface = {
+  renderPage: (content: ReactNode, onOpenChange?: (isOpen: boolean) => void) => (
+    <Page triggerProps={{ onOpenChange }}>{content}</Page>
+  ),
+  open,
+};
 
 describe('Popover', () => {
   it('UIC-POPOVER-1.6 publishes its placement width and optionally sizes to it', async () => {
@@ -435,52 +448,19 @@ describe('Popover', () => {
   });
 
   it('UIC-POPOVER-2.1 stays open on an Escape its content handled and closes on the next', async () => {
-    const onOpenChange = vi.fn();
-    render(
-      <Page triggerProps={{ onOpenChange }}>
-        <input
-          aria-label="City"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.value !== '') {
-              event.currentTarget.value = '';
-              event.preventDefault();
-            }
-          }}
-        />
-      </Page>,
-    );
-    await open();
-    await userEvent.type(screen.getByRole('textbox', { name: 'City' }), 'Oslo');
-    await userEvent.keyboard('{Escape}');
-    expect(onOpenChange).not.toHaveBeenCalledWith(false);
-    expect(panel()).not.toBeNull();
-    await userEvent.keyboard('{Escape}');
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    await waitFor(() => expect(panel()).toBeNull());
+    await expectEscapeSharedWithContent(surface);
   });
 
   it('UIC-POPOVER-2.2 moves focus in, keeps it inside and returns it to the trigger', async () => {
     const { unmount } = render(<Page showCloseButton />);
     const dialog = await open();
-    await waitFor(() => expect(dialog).toHaveFocus());
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByRole('textbox', { name: 'City' })).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await expectFocusKeptInside(dialog);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(panel()).toBeNull());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Filters' })).toHaveFocus());
     unmount();
 
-    render(
-      <Page>
-        <input aria-label="Search" autoFocus />
-      </Page>,
-    );
-    await open();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus());
+    await expectAutoFocusInside(surface);
   });
 
   it('UIC-POPOVER-2.3 hides the page while open unless non-modal', async () => {
@@ -548,17 +528,11 @@ describe('Popover', () => {
   });
 
   it('UIC-POPOVER-3.1 starts headings in its body below its title wherever it opens', async () => {
-    render(
-      <Section title="Trips" headingLevel={4}>
-        <PopoverTrigger defaultOpen>
-          <Button>Details</Button>
-          <Popover title="Details">
-            <SectionHeader title="Stops" />
-          </Popover>
-        </PopoverTrigger>
-      </Section>,
-    );
-    expect(await screen.findByRole('heading', { name: 'Details' })).toHaveProperty('tagName', 'H2');
-    expect(screen.getByRole('heading', { name: 'Stops' })).toHaveProperty('tagName', 'H3');
+    await expectHeadingsBelowTitle((content) => (
+      <PopoverTrigger defaultOpen>
+        <Button>Details</Button>
+        <Popover title="Details">{content}</Popover>
+      </PopoverTrigger>
+    ));
   });
 });

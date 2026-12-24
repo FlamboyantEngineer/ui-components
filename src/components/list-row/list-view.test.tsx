@@ -1,10 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectControlledKeyRange } from '../../../test/key-range-cases.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
@@ -192,38 +192,11 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.3 preserves Shift ranges across controlled numeric, textual and spaced selections', async () => {
-    const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
-    const items = [
-      { id: 1, name: 'Numeric' },
-      { id: '1', name: 'Textual' },
-      { id: 'a b', name: 'Spaced' },
-      { id: 'ab', name: 'Compact' },
-    ];
-    function Controlled() {
-      const [selected, setSelected] = useState<Selection>(new Set());
-      return (
-        <ListView
-          aria-label="Keys"
-          items={items}
-          selectionMode="multiple"
-          selectionBehavior="replace"
-          selectedKeys={selected}
-          onSelectionChange={(keys) => {
-            setSelected(keys);
-            onSelectionChange(keys);
-          }}
-        >
-          {(item) => <ListViewItem title={item.name} />}
-        </ListView>
-      );
-    }
-    render(<Controlled />);
-    await user.click(screen.getByRole('row', { name: 'Numeric' }));
-    await user.keyboard('{Shift>}');
-    await user.click(screen.getByRole('row', { name: 'Compact' }));
-    await user.keyboard('{/Shift}');
-    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set([1, '1', 'a b', 'ab']));
+    await expectControlledKeyRange(({ rows, ...props }) => (
+      <ListView {...props} items={rows}>
+        {(item) => <ListViewItem title={item.name} />}
+      </ListView>
+    ));
   });
   it('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.3 keeps mixed and whitespace IDs distinct through focus and selection', async () => {
     const user = userEvent.setup();

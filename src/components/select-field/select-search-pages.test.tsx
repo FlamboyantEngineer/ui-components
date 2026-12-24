@@ -1,11 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import { recordIntersections } from '../../../test/observers.js';
-import { SelectField, type SelectFieldLoader } from './select-field.js';
-
-const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
-const options = (labels: string[]) => labels.map((label) => ({ id: label, label }));
+import { fireEvent, screen } from '@testing-library/react';
+import { describe } from 'vitest';
+import { itPagesSearches } from '../../../test/search-page-cases.js';
+import { SelectField } from './select-field.js';
 
 /** Sets the filter text as an input event does (see select-search.test.tsx). */
 function search(text: string) {
@@ -14,77 +10,12 @@ function search(text: string) {
 }
 
 describe('SelectField pages of replaced searches', () => {
-  it('UIC-SELECT-FIELD-5.4 offers no next page after a replacing search fails', async () => {
-    const intersections = recordIntersections();
-    const user = userEvent.setup();
-    const loadItems = vi.fn<SelectFieldLoader>(async (query, _signal, cursor) => {
-      if (query === 'blue') throw new Error('offline');
-      return cursor === undefined
-        ? { items: options(['alpha first']), cursor: 'alpha-page-2' }
-        : { items: [] };
-    });
-    render(<SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />);
-    await user.click(screen.getByRole('button', { name: /Words$/ }));
-    search('alpha');
-    await waitFor(() => expect(optionLabels()).toContain('alpha first'));
-    search('blue');
-    expect(await screen.findByText('Search is unavailable.')).toBeInTheDocument();
-    act(() => intersections.reachEnd());
-    expect(loadItems.mock.calls.map(([query, , cursor]) => [query, cursor])).toEqual([
-      ['alpha', undefined],
-      ['blue', undefined],
-    ]);
-  });
-
-  it("UIC-SELECT-FIELD-5.4 keeps the current search's next page when a replaced page arrives late", async () => {
-    const intersections = recordIntersections();
-    const user = userEvent.setup();
-    const pending = new Map<string, (result: Awaited<ReturnType<SelectFieldLoader>>) => void>();
-    const loadItems = vi.fn<SelectFieldLoader>(
-      (query, _signal, cursor) =>
-        new Promise((resolve) => {
-          pending.set(`${query} ${cursor ?? 'first'}`, resolve);
-        }),
-    );
-    render(<SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />);
-    await user.click(screen.getByRole('button', { name: /Words$/ }));
-    search('alpha');
-    await waitFor(() => expect(pending.has('alpha first')).toBe(true));
-    await act(async () =>
-      pending.get('alpha first')?.({ items: options(['alpha first']), cursor: 'a2' }),
-    );
-    act(() => intersections.reachEnd());
-    search('blue');
-    await waitFor(() => expect(pending.has('blue first')).toBe(true));
-    await act(async () =>
-      pending.get('blue first')?.({ items: options(['blue first']), cursor: 'b2' }),
-    );
-    act(() => intersections.reachEnd());
-    await waitFor(() => expect(pending.has('blue b2')).toBe(true));
-    await act(async () => pending.get('alpha a2')?.({ items: options(['alpha second']) }));
-    await act(async () => pending.get('blue b2')?.({ items: options(['blue second']) }));
-    expect(optionLabels()).toEqual(['blue first', 'blue second']);
-  });
-
-  it('UIC-SELECT-FIELD-5.4 says a failed next page and asks for it again on Retry', async () => {
-    const intersections = recordIntersections();
-    const user = userEvent.setup();
-    let isOffline = true;
-    const loadItems = vi.fn<SelectFieldLoader>(async (_query, _signal, cursor) => {
-      if (cursor === undefined) return { items: options(['alpha first']), cursor: 'next' };
-      if (isOffline) throw new Error('offline');
-      return { items: options(['alpha second']) };
-    });
-    render(<SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />);
-    await user.click(screen.getByRole('button', { name: /Words$/ }));
-    search('alpha');
-    await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
-    act(() => intersections.reachEnd());
-    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
-    isOffline = false;
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(optionLabels()).toEqual(['alpha first', 'alpha second']));
-    expect(loadItems).toHaveBeenLastCalledWith('alpha', expect.any(AbortSignal), 'next');
-    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  itPagesSearches({
+    id: 'UIC-SELECT-FIELD-5.4',
+    renderField: (loadItems) => (
+      <SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />
+    ),
+    open: (user) => user.click(screen.getByRole('button', { name: /Words$/ })),
+    search: (_user, text) => search(text),
   });
 });

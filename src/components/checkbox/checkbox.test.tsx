@@ -1,11 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type FormEvent, useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import { keysOf } from '../../../test/selection.js';
+import {
+  expectFlipsFromEveryPart,
+  expectReadOnlyBlocksNoForm,
+  expectToggleRefs,
+  expectToggleRootProps,
+} from '../../../test/toggle-cases.js';
 import type { Selection } from '../../core/props.js';
 import { GridList, GridListItem } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -81,18 +86,11 @@ describe('Checkbox', () => {
   });
 
   it('UIC-CHECKBOX-1.2 toggles from the box, the label and Space', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    const { container } = render(<Checkbox onChange={onChange}>Whole word</Checkbox>);
-    const input = screen.getByRole('checkbox');
-    await user.click(elementOf(container.querySelector('.ui-checkbox__box'), 'Element'));
-    expect(onChange).toHaveBeenLastCalledWith(true);
-    await user.click(screen.getByText('Whole word'));
-    expect(onChange).toHaveBeenLastCalledWith(false);
-    input.focus();
-    await user.keyboard(' ');
-    expect(onChange).toHaveBeenLastCalledWith(true);
-    expect(input).toBeChecked();
+    await expectFlipsFromEveryPart({
+      Toggle: Checkbox,
+      role: 'checkbox',
+      drawing: '.ui-checkbox__box',
+    });
   });
 
   it('UIC-CHECKBOX-1.2 keeps its state while read-only and leaves the focus order while disabled', async () => {
@@ -145,18 +143,7 @@ describe('Checkbox', () => {
   });
 
   it('UIC-CHECKBOX-1.4 forwards the class name and data attributes to its root', () => {
-    const { container } = render(
-      <Checkbox className="dense" data-test="option">
-        Option
-      </Checkbox>,
-    );
-    const root = container.querySelector('.ui-checkbox');
-    expect(root).toHaveClass('ui-checkbox', 'dense');
-    expect(root).toHaveAttribute('data-test', 'option');
-    expectHooksMatchSpec(container, 'CHECKBOX', { callerAttributes: ['data-test'] });
-    expect(root).toHaveAttribute('data-size', 'md');
-    const small = render(<Checkbox size="sm">Small</Checkbox>).container;
-    expect(small.querySelector('.ui-checkbox')).toHaveAttribute('data-size', 'sm');
+    expectToggleRootProps({ Toggle: Checkbox, role: 'checkbox' });
   });
 
   it('UIC-CHECKBOX-1.1 submits its value, hands over its input and validates natively by default', () => {
@@ -300,35 +287,10 @@ describe('Checkbox', () => {
 
 describe('Checkbox root ref', () => {
   it('UIC-CHECKBOX-1.4 forwards ref to its root', () => {
-    const ref = { current: null as HTMLLabelElement | null };
-    const input = { current: null as HTMLInputElement | null };
-    const { container } = render(
-      <Checkbox ref={ref} inputRef={input}>
-        Subscribe
-      </Checkbox>,
-    );
-    expect(ref.current).not.toBeNull();
-    expect(ref.current).toBe(container.querySelector('.ui-checkbox'));
-    expect(ref.current?.tagName).toBe('LABEL');
-    expect(input.current).toBe(screen.getByRole('checkbox', { name: 'Subscribe' }));
+    expectToggleRefs({ Toggle: Checkbox, role: 'checkbox' });
   });
 
   it('UIC-CHECKBOX-1.2 blocks no form while it is read-only', async () => {
-    const user = userEvent.setup();
-    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
-    const form = (isReadOnly: boolean) => (
-      <form onSubmit={onSubmit}>
-        <Checkbox isRequired isReadOnly={isReadOnly}>
-          Accept
-        </Checkbox>
-        <button type="submit">Send</button>
-      </form>
-    );
-    const { rerender } = render(form(false));
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).not.toHaveBeenCalled();
-    rerender(form(true));
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await expectReadOnlyBlocksNoForm({ Toggle: Checkbox });
   });
 });

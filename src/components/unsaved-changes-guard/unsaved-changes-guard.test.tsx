@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { actionNames, settled, Source } from '../../../test/unsaved-changes-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import {
   type ConfirmLeaveOptions,
@@ -13,28 +14,6 @@ import {
   useUnsavedChanges,
   useUnsavedChangesGuard,
 } from './unsaved-changes-guard.js';
-
-/**
- * An editor that its own Save or Discard, once finished, leaves clean; an action it is given later
- * stands for newer work, so the editor is dirty again until that action runs.
- */
-function Source(props: UnsavedChangesOptions) {
-  const [finished, setFinished] = useState<unknown>(null);
-  const track = (action: UnsavedChangesOptions['onSave']) =>
-    action &&
-    (async () => {
-      await action();
-      setFinished(() => action);
-    });
-  const isDone = finished !== null && (finished === props.onSave || finished === props.onDiscard);
-  useUnsavedChanges({
-    ...props,
-    isDirty: Boolean(props.isDirty) && !isDone,
-    onSave: track(props.onSave),
-    onDiscard: track(props.onDiscard),
-  });
-  return null;
-}
 
 function DirtySource(props: UnsavedChangesOptions) {
   useUnsavedChanges(props);
@@ -66,20 +45,7 @@ function setup(children: ReactNode, guardProps: Parameters<typeof UnsavedChanges
   return { ...view, leave, guard: () => guard };
 }
 
-/** Settles `promise` within the test's act scope and reports what it resolved to, or `pending`. */
-async function settled<T>(promise: Promise<T>): Promise<T | 'pending'> {
-  let value: T | 'pending' = 'pending';
-  void promise.then((result) => (value = result));
-  await act(async () => {
-    await Promise.resolve();
-  });
-  return value;
-}
-
 const dirtyState = () => screen.getByRole('status', { name: 'Dirty' });
-
-const actionNames = () =>
-  [...document.querySelectorAll('.ui-dialog__actions button')].map((button) => button.textContent);
 
 function Editor({ isDirty, isMounted }: { isDirty: boolean; isMounted: boolean }) {
   return (

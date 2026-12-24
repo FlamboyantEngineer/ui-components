@@ -1,15 +1,20 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import {
+  expectAutoFocusInside,
+  expectEscapeSharedWithContent,
+  expectFocusKeptInside,
+  expectHeadingsBelowTitle,
+} from '../../../test/modal-surface-cases.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { PortalContainerProvider } from '../portal/portal.js';
-import { Section, SectionHeader } from '../section-header/section-header.js';
 import { TextField } from '../text-field/text-field.js';
 import { Drawer, type DrawerProps, DrawerTrigger } from './drawer.js';
 
@@ -74,6 +79,15 @@ beforeEach(() => {
 });
 
 const backdrop = () => document.querySelector('.ui-drawer__backdrop');
+
+/** What the cases shared with other modal surfaces need of this one. */
+const surface = {
+  renderPage: (content: ReactNode, onOpenChange?: (isOpen: boolean) => void) => (
+    <Page triggerProps={{ onOpenChange }}>{content}</Page>
+  ),
+  open,
+  settle,
+};
 
 describe('Drawer', () => {
   it('UIC-DRAWER-1.1 UIC-DRAWER-4.1 UIC-DRAWER-4.3 opens a titled dialog in a sliding panel', async () => {
@@ -256,30 +270,7 @@ describe('Drawer', () => {
   });
 
   it('UIC-DRAWER-2.1 stays open on an Escape its content handled and closes on the next', async () => {
-    const onOpenChange = vi.fn();
-    render(
-      <Page triggerProps={{ onOpenChange }}>
-        <input
-          aria-label="City"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.value !== '') {
-              event.currentTarget.value = '';
-              event.preventDefault();
-            }
-          }}
-        />
-      </Page>,
-    );
-    await open();
-    await userEvent.type(screen.getByRole('textbox', { name: 'City' }), 'Oslo');
-    await userEvent.keyboard('{Escape}');
-    await settle();
-    expect(onOpenChange).not.toHaveBeenCalledWith(false);
-    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    await settle();
-    expect(onOpenChange).toHaveBeenLastCalledWith(false);
-    expect(overlay()).toBeNull();
+    await expectEscapeSharedWithContent(surface);
   });
 
   it('UIC-DRAWER-2.2 closes on outside presses unless not dismissable', async () => {
@@ -369,25 +360,14 @@ describe('Drawer', () => {
     const field = screen.getByRole('textbox', { name: 'Page field', hidden: true });
     expect(field.closest('[aria-hidden="true"], [inert]')).not.toBeNull();
     expect(document.documentElement.style.overflow).toBe('hidden');
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByRole('textbox', { name: 'City' })).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await expectFocusKeptInside(dialog);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await settle();
     expect(overlay()).toBeNull();
     await waitFor(() => expect(trigger).toHaveFocus(), { timeout: 3000 });
     unmount();
 
-    render(
-      <Page>
-        <input aria-label="Search" autoFocus />
-      </Page>,
-    );
-    await open();
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Search' })).toHaveFocus());
+    await expectAutoFocusInside(surface);
   });
 
   it('UIC-DRAWER-4.2 renders the body and footer only when given', async () => {
@@ -446,18 +426,12 @@ describe('Drawer', () => {
   });
 
   it('UIC-DRAWER-4.2 starts headings in its body below its title wherever it opens', async () => {
-    render(
-      <Section title="Trips" headingLevel={4}>
-        <DrawerTrigger defaultOpen>
-          <Button>Details</Button>
-          <Drawer title="Details">
-            <SectionHeader title="Stops" />
-          </Drawer>
-        </DrawerTrigger>
-      </Section>,
-    );
-    expect(await screen.findByRole('heading', { name: 'Details' })).toHaveProperty('tagName', 'H2');
-    expect(screen.getByRole('heading', { name: 'Stops' })).toHaveProperty('tagName', 'H3');
+    await expectHeadingsBelowTitle((content) => (
+      <DrawerTrigger defaultOpen>
+        <Button>Details</Button>
+        <Drawer title="Details">{content}</Drawer>
+      </DrawerTrigger>
+    ));
   });
 
   it('UIC-DRAWER-3.1 focuses a field with autoFocus once the panel has slid in, without scrolling', async () => {
