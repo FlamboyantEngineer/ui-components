@@ -41,10 +41,10 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `src/components
 
 ### UIC-FILE-UPLOAD-1.6 - Read-only
 
-`isReadOnly` shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root.
+`isReadOnly`, or a read-only property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root. `isReadOnly={false}` keeps the upload usable in a read-only container.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`, `src/components/field/field-scope.test.tsx`
 
 ### UIC-FILE-UPLOAD-1.7 - Owner naming and focus
 

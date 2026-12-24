@@ -15,7 +15,7 @@ import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import { Button } from '../button/button.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedLock } from '../field/field.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
 import {
@@ -48,6 +48,11 @@ export interface TransferListProps extends RefProps<HTMLDivElement>, BaseProps, 
   /** Locks every row, filter and button. */
   isDisabled?: boolean | undefined;
   /**
+   * Shows both sides, which can be read and filtered, without moves or reordering. Defaults to the read-only panel,
+   * fieldset or form around it; `false` keeps it usable there.
+   */
+  isReadOnly?: boolean | undefined;
+  /**
    * Renders only each side's rows in view. Unset, a side of more than 100 shown items virtualizes
    * by itself; `false` draws every row.
    */
@@ -62,12 +67,12 @@ interface MoveButtonsProps {
   /** The title of the side the items move to. */
   toLabel: string;
   onTransfer: (from: TransferListSide, keys: ReadonlySet<Key>) => void;
-  /** Whether the whole list is disabled; else a button its own press disables keeps focus. */
-  isDisabled: boolean;
+  /** Whether the whole list takes no edit; else a button its own press disables keeps focus. */
+  isLocked: boolean;
 }
 
 /** The two buttons that move one side's selected items, or all it shows, to the other side. */
-function MoveButtons({ from, side, toLabel, onTransfer, isDisabled }: MoveButtonsProps) {
+function MoveButtons({ from, side, toLabel, onTransfer, isLocked }: MoveButtonsProps) {
   const strings = useText(pickerStrings);
   const isForward = from === 'available';
   return (
@@ -80,7 +85,7 @@ function MoveButtons({ from, side, toLabel, onTransfer, isDisabled }: MoveButton
         size="sm"
         variant="secondary"
         isDisabled={side.selected.size === 0}
-        focusableWhenDisabled={!isDisabled}
+        focusableWhenDisabled={!isLocked}
         onPress={() => onTransfer(from, side.selected)}
       />
       <Button
@@ -91,7 +96,7 @@ function MoveButtons({ from, side, toLabel, onTransfer, isDisabled }: MoveButton
         size="sm"
         variant="secondary"
         isDisabled={side.movable.size === 0}
-        focusableWhenDisabled={!isDisabled}
+        focusableWhenDisabled={!isLocked}
         onPress={() => onTransfer(from, side.movable)}
       />
     </>
@@ -172,19 +177,22 @@ export function TransferList({
   disabledKeys,
   allowsReordering = false,
   isDisabled: ownDisabled,
+  isReadOnly: ownReadOnly,
   virtualized,
   rowHeight,
   className,
   id,
   ...rest
 }: TransferListProps) {
-  const isDisabled = useScopedDisabled(ownDisabled);
+  const lock = useScopedLock({ isDisabled: ownDisabled, isReadOnly: ownReadOnly });
+  const { isDisabled, isReadOnly, isLocked } = lock;
   const { model, labels } = useAnnouncedTransferList(
-    { items, value, defaultValue, onChange, disabledKeys, isDisabled },
+    { items, value, defaultValue, onChange, disabledKeys, isDisabled, isReadOnly },
     { available: availableLabel, chosen: chosenLabel },
   );
   const { sides } = model;
   const handlers = useSideHandlers(model);
+  const moves = { onTransfer: model.transfer, isLocked };
   const pane = (side: TransferListSide) => ({
     side,
     label: labels[side],
@@ -192,8 +200,9 @@ export function TransferList({
     items: sides[side].shown,
     selected: sides[side].selected,
     filterText: sides[side].filterText,
-    disabledKeys: model.blocked,
+    disabledKeys: model.disabled,
     isDisabled,
+    isReadOnly,
     // Unset lets the list decide by itself and measure its rows, as a list of its own would.
     virtualized,
     rowHeight,
@@ -207,7 +216,7 @@ export function TransferList({
         props: rest,
         data: {
           reordering: allowsReordering,
-          disabled: isDisabled,
+          ...lock.data,
           virtualized: isVirtualized(sides, virtualized),
         },
       })}
@@ -216,24 +225,12 @@ export function TransferList({
     >
       <TransferPane {...pane('available')} />
       <div {...hooks.slot('actions')}>
-        <MoveButtons
-          from="available"
-          side={sides.available}
-          toLabel={labels.chosen}
-          onTransfer={model.transfer}
-          isDisabled={isDisabled}
-        />
-        <MoveButtons
-          from="chosen"
-          side={sides.chosen}
-          toLabel={labels.available}
-          onTransfer={model.transfer}
-          isDisabled={isDisabled}
-        />
+        <MoveButtons from="available" side={sides.available} toLabel={labels.chosen} {...moves} />
+        <MoveButtons from="chosen" side={sides.chosen} toLabel={labels.available} {...moves} />
       </div>
       <TransferPane
         {...pane('chosen')}
-        onReorder={allowsReordering && !isDisabled ? handlers.onReorder : undefined}
+        onReorder={allowsReordering && !isLocked ? handlers.onReorder : undefined}
         // The reorder buttons take booleans and a stable handler, so the pane's memo holds.
         canStepUp={model.up.canStep}
         canStepDown={model.down.canStep}

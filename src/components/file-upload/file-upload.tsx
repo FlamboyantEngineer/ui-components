@@ -17,7 +17,7 @@ import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
-import { useScopedDisabled } from '../field/field.js';
+import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { formatMetaLine } from '../meta-line/meta-line-text.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -84,7 +84,10 @@ export interface FileUploadProps
   isInvalid?: boolean | undefined;
   /** Why the upload is invalid, shown while `isInvalid`. */
   errorMessage?: ReactNode;
-  /** Lists the files without the command and remove buttons, keeping their previews and actions. */
+  /**
+   * Lists the files without the command and remove buttons, keeping their previews and actions.
+   * Defaults to the read-only panel, fieldset or form around it; `false` keeps it usable there.
+   */
   isReadOnly?: boolean | undefined;
   /** The button that opens the chooser (the drop zone's Browse button), for an owner that focuses it. */
   commandRef?: Ref<HTMLButtonElement> | undefined;
@@ -254,10 +257,10 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
 
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
 export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileUploadControlProps) {
-  const isDisabled = useScopedDisabled(given.isDisabled);
-  const props = { ...given, isDisabled };
+  const { isDisabled, isReadOnly } = useScopedLock(given);
+  const props = { ...given, isDisabled, isReadOnly };
   const { ref } = props;
-  const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
+  const { variant = 'button', files = noFiles, className, id } = props;
   const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);
   const { locale } = useLocale();
   const commandRef = useRef<HTMLButtonElement>(null);

@@ -7,6 +7,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useScopedLock } from '../field/field.js';
 
 export interface InlineTextFieldProps
   extends
@@ -22,7 +23,10 @@ export interface InlineTextFieldProps
   onCancel?: (() => void) | undefined;
   /** A hint shown while the field is empty. */
   placeholder?: string | undefined;
-  /** Shows the text without letting the reader change it; nothing is committed. */
+  /**
+   * Shows the text without letting the reader change it; nothing is committed. Defaults to the read-only panel,
+   * fieldset or form around it; `false` keeps it usable there.
+   */
   isReadOnly?: boolean | undefined;
   /** Focuses the field when it mounts. Off by default, so mounting never takes focus. */
   autoFocus?: boolean | undefined;
@@ -82,10 +86,20 @@ function useDraft(value: string) {
  * focus leaving commit; Escape restores the committed text.
  */
 export function InlineTextField(props: InlineTextFieldProps) {
-  const { ref, value, onCommit, onCancel, onBlur, isReadOnly = false, className, ...rest } = props;
+  const {
+    ref,
+    value,
+    onCommit,
+    onCancel,
+    onBlur,
+    isReadOnly: ownReadOnly,
+    className,
+    ...rest
+  } = props;
+  const { isDisabled, isReadOnly, isLocked } = useScopedLock({ isReadOnly: ownReadOnly });
   const [input, setInput] = useState<HTMLInputElement | null>(null);
   const { text, setText, markCommitted } = useDraft(value);
-  const latest = useLatest({ text, value, onCommit, onCancel, isReadOnly, setText, markCommitted });
+  const latest = useLatest({ text, value, onCommit, onCancel, isLocked, setText, markCommitted });
   const settledRef = useRef<Settled>(null);
   useEffect(() => {
     if (!input) return;
@@ -96,7 +110,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       const current = latest.current;
-      if (isComposingKey(event) || current.isReadOnly) return;
+      if (isComposingKey(event) || current.isLocked) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         settledRef.current = { kind: 'committed', text: current.text };
@@ -125,6 +139,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
       type="text"
       value={text}
       readOnly={isReadOnly}
+      disabled={isDisabled}
       onChange={(event) => {
         settledRef.current = null;
         setText(event.target.value);
@@ -133,7 +148,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
         const settled = settledRef.current;
         const isSettled =
           settled?.kind === 'discarded' || (settled?.kind === 'committed' && settled.text === text);
-        if (!isReadOnly && !isSettled && text !== value) {
+        if (!isLocked && !isSettled && text !== value) {
           markCommitted(text);
           onCommit?.(text);
         }
@@ -142,7 +157,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
       {...hooks.root({
         className,
         props: rest,
-        data: { dirty: text !== value, readonly: isReadOnly },
+        data: { dirty: text !== value, disabled: isDisabled, readonly: isReadOnly },
       })}
     />
   );

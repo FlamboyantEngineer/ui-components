@@ -10,6 +10,7 @@ import {
   type CompletionSource,
   ControlCompletionList,
 } from '../completion-list/completion-list.js';
+import { useScopedLock } from '../field/field.js';
 import type { ShortcutChord } from '../shortcut/shortcut.js';
 import { ComposerFrame } from './composer-frame.js';
 import { composerHooks as hooks } from './composer-hooks.js';
@@ -132,7 +133,8 @@ export interface MessageComposerProps extends MessageComposerSharedProps {
  * the send button below, completions such as `@` mentions, an edit mode, recall of earlier messages,
  * a persisted draft, and a pending state that offers Stop while a reply streams.
  */
-export function MessageComposer(props: MessageComposerProps) {
+export function MessageComposer(given: MessageComposerProps) {
+  const props = { ...given, isDisabled: useScopedLock(given).isLocked };
   const composer = useMessageComposer(props);
   return (
     <ComposerFrame props={props} rootRef={composer.rootRef} model={composer.frame}>

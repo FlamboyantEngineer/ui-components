@@ -42,7 +42,7 @@ function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */
 function useConditionMenu({ id, index, count }: ConditionActionsProps) {
   const strings = useText(commonStrings, contentStrings, fieldStrings, queryStrings);
-  const { actions, menuIcons, isDisabled } = useConditionBuilder();
+  const { actions, menuIcons, isLocked } = useConditionBuilder();
   const isFirst = index === 0;
   const isLast = index === count - 1;
   const item = (id: ConditionMenuAction, label: string) => ({
@@ -52,7 +52,7 @@ function useConditionMenu({ id, index, count }: ConditionActionsProps) {
   });
   return {
     label: strings.conditionActions,
-    isDisabled,
+    isDisabled: isLocked,
     items: [
       item('move-up', strings.moveItem('up')),
       item('move-down', strings.moveItem('down')),
@@ -63,7 +63,7 @@ function useConditionMenu({ id, index, count }: ConditionActionsProps) {
     /** Moves the node for Alt+Arrow keys, unless it is at that end; returns whether it was one. */
     moveByKey: (event: KeyboardEvent) => {
       const delta = toMoveDelta(event);
-      if (!delta || isDisabled) return false;
+      if (!delta || isLocked) return false;
       if (!(delta === -1 ? isFirst : isLast)) actions.move(id, delta);
       return true;
     },

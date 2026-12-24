@@ -381,4 +381,27 @@ test.describe('Property Panel host cases', () => {
     expect((await revealing.boundingBox())?.width).toBe(frame?.width);
     await expect(revealing.locator('.ui-field__label')).toHaveCount(0);
   });
+
+  test('UIC-PROPERTY-PANEL-1.5 takes no edit from the composites of a locked panel', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('property-panel');
+    for (const lock of ['disabled', 'read-only']) {
+      const area = cell(page, `composites=${lock}`);
+      await area.getByRole('row', { name: 'Fig' }).dblclick();
+      await expect(area.getByRole('button', { name: 'Add rule' })).toBeDisabled();
+      await expect(area.getByRole('button', { name: /^Remove Red/ })).toHaveCount(0);
+      await expect(area.locator('[data-lab-output="edits"]')).toHaveText('0');
+    }
+    await expect(
+      cell(page, 'composites=disabled').getByRole('button', { name: 'Add step' }),
+    ).toBeDisabled();
+    await expect(
+      cell(page, 'composites=read-only').getByRole('button', { name: 'Add step' }),
+    ).toHaveCount(0);
+    const open = cell(page, 'composites=none');
+    await open.getByRole('row', { name: 'Fig' }).dblclick();
+    await expect(open.locator('[data-lab-output="edits"]')).toHaveText('1');
+  });
 });

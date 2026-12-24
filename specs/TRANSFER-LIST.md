@@ -77,10 +77,10 @@ Verification: `src/components/transfer-list/transfer-moves.test.ts`, `src/compon
 
 ### UIC-TRANSFER-LIST-2.5 - Disabled items and list
 
-Items in `disabledKeys` shall show disabled and never be selected or moved. With `isDisabled`, or inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the root publishes `data-disabled` and every row, filter and button is disabled. A one-shot iterator retains its disabled keys after the item list changes. Reusable key collections reflect changes on rerender.
+Items in `disabledKeys` shall show disabled and never be selected or moved. With `isDisabled`, or inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the root publishes `data-disabled` and every row, filter and button is disabled. With `isReadOnly`, or inside a read-only property panel, the root publishes `data-readonly`: the rows stay enabled and focusable and the filters work, so both sides can be read, but no row is selected, every move and reorder button is disabled, and Enter, a double click and a drag move nothing. `isReadOnly={false}` keeps the list editable in a read-only container. A one-shot iterator retains its disabled keys after the item list changes. Reusable key collections reflect changes on rerender.
 
 Implementation: `src/components/transfer-list/transfer-list.tsx`, `src/components/transfer-list/use-transfer-list.ts`
-Verification: `src/components/transfer-list/transfer-list.test.tsx`
+Verification: `src/components/transfer-list/transfer-list.test.tsx`, `src/components/field/field-scope.test.tsx`
 
 ### UIC-TRANSFER-LIST-2.6 - Hooks and caller attributes
 
@@ -125,4 +125,5 @@ Verification: `e2e/transfer-list.spec.ts`
 | `data-target`               | attribute | `available`, `chosen` | On a move button: the side the items move to.    |
 | `data-reordering`           | state     | `true`                | On the root: the chosen side reorders.           |
 | `data-disabled`             | state     | `true`                | On the root: the list is disabled.               |
+| `data-readonly`             | state     | `true`                | On the root: the list can be read, not edited.   |
 | `data-virtualized`          | state     | `true`                | On the root: a side renders only rows in view.   |

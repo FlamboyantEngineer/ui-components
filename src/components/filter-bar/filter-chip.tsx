@@ -19,6 +19,8 @@ interface FilterChipProps {
   condition: FilterCondition;
   isOpen: boolean;
   isDisabled: boolean;
+  /** Shows the filter without its editor and remove button. */
+  isReadOnly: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onChange: (condition: FilterCondition) => void;
   onRemove: () => void;
@@ -33,6 +35,7 @@ export function FilterChip({
   condition,
   isOpen,
   isDisabled,
+  isReadOnly,
   onOpenChange,
   ...actions
 }: FilterChipProps) {
@@ -45,7 +48,9 @@ export function FilterChip({
         <Button
           variant="secondary"
           size="sm"
-          isDisabled={isDisabled}
+          isDisabled={isDisabled || isReadOnly}
+          // A read-only filter can still be reached and read.
+          focusableWhenDisabled={!isDisabled}
           className={hooks.slotClass('chip-button')}
         >
           <span {...hooks.slot('chip-field')}>{text.field}</span>{' '}
@@ -68,14 +73,16 @@ export function FilterChip({
           />
         </Popover>
       </PopoverTrigger>
-      <Button
-        icon={CloseGlyph}
-        size="sm"
-        isDisabled={isDisabled}
-        label={strings.removeFilter(joinFilterConditionText(text))}
-        className={hooks.slotClass('chip-remove')}
-        onPress={actions.onRemove}
-      />
+      {isReadOnly ? null : (
+        <Button
+          icon={CloseGlyph}
+          size="sm"
+          isDisabled={isDisabled}
+          label={strings.removeFilter(joinFilterConditionText(text))}
+          className={hooks.slotClass('chip-remove')}
+          onPress={actions.onRemove}
+        />
+      )}
     </li>
   );
 }
@@ -87,10 +94,12 @@ export function FilterChip({
 export function UnavailableFilterChip({
   fieldId,
   isDisabled,
+  isReadOnly,
   onRemove,
 }: {
   fieldId: string;
   isDisabled: boolean;
+  isReadOnly: boolean;
   onRemove: () => void;
 }) {
   const strings = useText(commonStrings, queryStrings, tableStrings);
@@ -98,14 +107,16 @@ export function UnavailableFilterChip({
   return (
     <li {...hooks.slot('chip', { field: fieldId, unavailable: true })}>
       <span {...hooks.slot('chip-field')}>{text}</span>
-      <Button
-        icon={CloseGlyph}
-        size="sm"
-        isDisabled={isDisabled}
-        label={strings.removeFilter(text)}
-        className={hooks.slotClass('chip-remove')}
-        onPress={onRemove}
-      />
+      {isReadOnly ? null : (
+        <Button
+          icon={CloseGlyph}
+          size="sm"
+          isDisabled={isDisabled}
+          label={strings.removeFilter(text)}
+          className={hooks.slotClass('chip-remove')}
+          onPress={onRemove}
+        />
+      )}
     </li>
   );
 }

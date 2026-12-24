@@ -20,6 +20,7 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { findNeighbour } from '../../utils/use-removal-focus.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
+import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   insertStep,
@@ -51,7 +52,10 @@ export interface StepListEditorProps
   onChange?: ((steps: readonly StepListEditorStep[]) => void) | undefined;
   /** The steps as last saved: steps and fields that differ from them are marked dirty. */
   committedValue?: readonly StepListEditorStep[] | undefined;
-  /** Shows the steps without handles, menus or the add button, their fields read-only. */
+  /**
+   * Shows the steps without handles, menus or the add button, their fields read-only. Defaults to
+   * the read-only panel, fieldset or form around it; `false` keeps it usable there.
+   */
   isReadOnly?: boolean | undefined;
 }
 
@@ -197,6 +201,19 @@ function useStepsDirty(
   return { committedById, isDirty };
 }
 
+/** The column headings over the steps; each field also has its column's label. */
+function StepHeadings({ columns }: { columns: readonly StepListEditorColumn[] }) {
+  return (
+    <div {...hooks.slot('header')} aria-hidden="true">
+      {columns.map((column) => (
+        <span key={column.id} {...hooks.slot('heading')} data-column={column.id}>
+          {column.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Edits an ordered list of steps, each a numbered row with a multi-line text field per column
  * (such as an action, its data and its expected result). Steps are added, inserted above or below,
@@ -211,13 +228,15 @@ export function StepListEditor({
   defaultValue = noSteps,
   onChange,
   committedValue,
-  isReadOnly = false,
+  isReadOnly: ownReadOnly,
   className,
   'aria-label': ariaLabel,
   ...rest
 }: StepListEditorProps) {
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const [steps, setSteps] = useControllableState(value, defaultValue, onChange);
+  const { isDisabled, isReadOnly, data } = useScopedLock({ isReadOnly: ownReadOnly });
+  const scope = useReadOnlyScope(isReadOnly);
   const root = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(root, ref);
   const actions = useStepActions({ steps, setSteps, root });
@@ -230,7 +249,7 @@ export function StepListEditor({
     <div
       {...rest}
       ref={rootRefs}
-      {...hooks.root({ className, props: rest, data: { dirty: isDirty, readonly: isReadOnly } })}
+      {...hooks.root({ className, props: rest, data: { ...data, dirty: isDirty } })}
       role="group"
       aria-label={label}
     >
@@ -238,29 +257,26 @@ export function StepListEditor({
         <EmptyState size="sm" description={strings.noSteps} className={hooks.slotClass('empty')} />
       ) : (
         <>
-          <div {...hooks.slot('header')} aria-hidden="true">
-            {columns.map((column) => (
-              <span key={column.id} {...hooks.slot('heading')} data-column={column.id}>
-                {column.label}
-              </span>
-            ))}
-          </div>
-          <ol {...hooks.slot('steps')}>
-            {steps.map((step, index) => (
-              <StepRow
-                key={step.id}
-                step={step}
-                index={index}
-                count={steps.length}
-                number={formatOutlineNumber([index])}
-                columns={columns}
-                committed={committedById ? (committedById.get(step.id) ?? null) : undefined}
-                isReadOnly={isReadOnly}
-                drag={drag}
-                {...handlers}
-              />
-            ))}
-          </ol>
+          <StepHeadings columns={columns} />
+          <FieldScopeContext value={scope}>
+            <ol {...hooks.slot('steps')}>
+              {steps.map((step, index) => (
+                <StepRow
+                  key={step.id}
+                  step={step}
+                  index={index}
+                  count={steps.length}
+                  number={formatOutlineNumber([index])}
+                  columns={columns}
+                  committed={committedById ? (committedById.get(step.id) ?? null) : undefined}
+                  isReadOnly={isReadOnly}
+                  isDisabled={isDisabled}
+                  drag={drag}
+                  {...handlers}
+                />
+              ))}
+            </ol>
+          </FieldScopeContext>
         </>
       )}
       {isReadOnly ? null : (
@@ -268,6 +284,7 @@ export function StepListEditor({
           variant="ghost"
           size="sm"
           startIcon={PlusGlyph}
+          isDisabled={isDisabled}
           className={hooks.slotClass('add')}
           onPress={() => actions.insertAt(steps.length)}
         >

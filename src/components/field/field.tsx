@@ -323,6 +323,7 @@ export {
   useScopedReadOnly,
 } from './field-scope.js';
 export type {
+  useReadOnlyScope,
   FieldAsyncValidate,
   FieldErrorSource,
   FieldIssue,
