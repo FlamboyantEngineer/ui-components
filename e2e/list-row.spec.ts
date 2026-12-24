@@ -1,5 +1,5 @@
 import { expect, labTest, matrixCell } from './fixtures.js';
-import { boxOf } from './rects.js';
+import { expectControlsBeforeContent } from './row-controls.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
 
 const test = labTest('list-row');
@@ -243,25 +243,7 @@ test.describe('List Row lab', () => {
 test('UIC-LIST-ROW-4.1 keeps row handles and checkboxes left of vertically centered content', async ({
   page,
 }) => {
-  const rows = page.locator('[data-lab-reorder] .ui-list-view-item');
-  const count = await rows.count();
-  expect(count).toBeGreaterThan(0);
-  let controls = 0;
-  for (let index = 0; index < count; index += 1) {
-    const row = rows.nth(index);
-    const content = await boxOf(row.locator('.ui-list-row-content'));
-    for (const control of await row
-      .locator('.ui-list-view-item__checkbox, .ui-list-view-item__drag-handle')
-      .all()) {
-      const box = await boxOf(control);
-      expect(box.x + box.width).toBeLessThanOrEqual(content.x);
-      expect(Math.abs(box.y + box.height / 2 - content.y - content.height / 2)).toBeLessThanOrEqual(
-        1,
-      );
-      controls += 1;
-    }
-  }
-  expect(controls).toBeGreaterThan(0);
+  await expectControlsBeforeContent(page.locator('[data-lab-reorder] .ui-list-view-item'));
 });
 
 test('UIC-LIST-ROW-2.2 draws row content inside a host-owned element', async ({ page }) => {
