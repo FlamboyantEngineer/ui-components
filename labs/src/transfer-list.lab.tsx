@@ -16,6 +16,7 @@ import {
 } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 
 const columns: TransferListItem[] = [
   { id: 'name', label: 'Name', icon: EditGlyph },
@@ -42,14 +43,6 @@ const cities: TransferListItem[] = [
 ].map((label) => ({ id: label.toLowerCase(), label }));
 
 const states = ['resting', 'chosen', 'reorderable', 'disabled items', 'disabled', 'empty'] as const;
-
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
 
 function StateSample({ state }: { state: (typeof states)[number] }) {
   return (
@@ -80,7 +73,7 @@ function ReportColumns() {
         allowsReordering
         data-lab-field="columns"
       />
-      <Output name="columns" value={value.join(', ') || 'none'} />
+      <LabOutput name="columns">{value.join(', ') || 'none'}</LabOutput>
     </>
   );
 }
@@ -96,7 +89,7 @@ function Itinerary() {
         onChange={setValue}
         data-lab-field="itinerary"
       />
-      <Output name="itinerary" value={value.join(', ') || 'none'} />
+      <LabOutput name="itinerary">{value.join(', ') || 'none'}</LabOutput>
     </>
   );
 }
@@ -119,7 +112,7 @@ function ManyRecords() {
         allowsReordering
         data-lab-field="records"
       />
-      <Output name="records" value={`${value.length} chosen`} />
+      <LabOutput name="records">{`${value.length} chosen`}</LabOutput>
     </>
   );
 }

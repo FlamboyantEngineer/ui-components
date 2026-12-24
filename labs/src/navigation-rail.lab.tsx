@@ -13,6 +13,7 @@ import { useShortcut } from '../../src/components/shortcut/shortcut.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { FolderGlyph, UsersGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 import {
   type KitchenPage,
   kitchenPages,
@@ -153,7 +154,7 @@ function BoundedRail() {
   const [range, setRange] = useState<Bounds>('narrow');
   const [width, setWidth] = useState<number | null>(null);
   const [isListsOpen, setListsOpen] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('group', { label: 'Group changes' });
   const [minWidth, maxWidth] = bounds[range];
   return (
     <div data-lab-demo="bounded">
@@ -193,7 +194,7 @@ function BoundedRail() {
               isExpanded={isListsOpen}
               onExpandedChange={(isOpen) => {
                 setListsOpen(isOpen);
-                setChanges((current) => [...current, `onExpandedChange(${String(isOpen)})`]);
+                changes.add(`onExpandedChange(${String(isOpen)})`);
               }}
             >
               <NavigationRailItem label="Groceries" href="#groceries" />
@@ -202,18 +203,13 @@ function BoundedRail() {
           </NavigationRailSection>
         </NavigationRail>
         <div style={{ padding: 16 }}>
-          <p>
-            Bounds: <output data-lab-output="bounds">{`${minWidth} to ${maxWidth}px`}</output>
-          </p>
-          <p>
-            Committed width:{' '}
-            <output data-lab-output="width">
-              {width === null ? 'none yet (starts at 200px)' : `${width}px`}
-            </output>
-          </p>
-          <p>
-            Group changes: <output data-lab-output="group">{changes.join(', ') || 'none'}</output>
-          </p>
+          <LabReadout name="bounds" label="Bounds" value={`${minWidth} to ${maxWidth}px`} />
+          <LabReadout
+            name="width"
+            label="Committed width"
+            value={width === null ? 'none yet (starts at 200px)' : `${width}px`}
+          />
+          {changes.output}
         </div>
       </div>
     </div>

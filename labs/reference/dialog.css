@@ -32,12 +32,6 @@
   animation: ref-fade-in var(--ref-duration-fast) ease-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-dialog[data-entering] {
-    animation: none;
-  }
-}
-
 @keyframes ref-fade-in {
   from {
     opacity: 0;
@@ -46,14 +40,9 @@
 
 .ui-dialog__panel {
   display: flex;
-  box-sizing: border-box;
   width: min(560px, 100%);
   max-height: min(800px, 100%);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-lg);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);
 }
 

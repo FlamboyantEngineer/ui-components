@@ -1,4 +1,4 @@
-// Cases of the layout lab for toolbar rows: overflow, loading rows and attached groups.
+// Cases of the toolbar row lab: overflow, loading rows and attached groups.
 import { type CSSProperties, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Stack } from '../../src/components/layout/layout.js';

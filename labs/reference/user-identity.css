@@ -95,9 +95,6 @@
 .ui-user-identity__name,
 .ui-user-identity__description {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-user-identity__name {

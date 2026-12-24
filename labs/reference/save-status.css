@@ -27,9 +27,6 @@
 
 .ui-save-status__label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-save-status__retry {
@@ -50,11 +47,4 @@
 
 .ui-save-status[data-exiting] {
   animation: ref-fade var(--ref-duration-slow) ease-in reverse;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-save-status[data-entering],
-  .ui-save-status[data-exiting] {
-    animation: none;
-  }
 }

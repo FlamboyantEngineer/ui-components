@@ -20,12 +20,9 @@ import {
   ZoomedReview,
 } from './annotation-layer-cases.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
+import { jon, lena, maria } from './people-samples.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
-
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', colorKey: 'jon' };
-const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
 
 interface Note {
   author: typeof maria;

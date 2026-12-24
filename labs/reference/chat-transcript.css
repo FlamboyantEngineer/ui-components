@@ -554,10 +554,7 @@
 }
 
 .ui-chat-quote__excerpt {
-  overflow: hidden;
   color: var(--ref-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-chat-date-separator,
@@ -625,12 +622,6 @@
   animation-delay: calc(var(--ref-duration-loop) / 3);
 }
 
-.ui-chat-typing-indicator__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @keyframes ref-chat-transcript-typing {
   0%,
   60%,
@@ -643,10 +634,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-chat-typing-indicator__dot {
-    animation: none;
-  }
-
   /* The pause stays, so the chat still does not jump under a passing pointer. */
   .ui-chat-message__footer .ui-chat-message__time,
   .ui-chat-message[data-collapse-footer-time]

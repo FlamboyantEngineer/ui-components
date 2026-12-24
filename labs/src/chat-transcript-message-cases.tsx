@@ -21,11 +21,11 @@ import {
   getNow,
   helper,
   LabReactions,
-  maria,
   RetryingMessage,
   team,
 } from './chat-transcript-message-samples.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
+import { maria } from './people-samples.js';
 
 const origins = ['sent', 'received', 'system'] as const satisfies readonly ChatMessageOrigin[];
 const states = [

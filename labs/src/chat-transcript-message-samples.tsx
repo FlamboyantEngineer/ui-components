@@ -6,12 +6,11 @@ import {
 } from '../../src/components/chat-transcript/index.js';
 import { CopyButton } from '../../src/components/copy-button/copy-button.js';
 import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
-import { samplePicture } from './people-samples.js';
+import { maria, samplePicture } from './people-samples.js';
 
 /** A fixed clock, so every time in the message cases reads the same on every day. */
 export const getNow = () => new Date(2026, 3, 20, 10, 30);
 
-export const maria = { name: 'Maria Santos', colorKey: 'maria' };
 export const helper = { name: 'Helper', src: samplePicture, colorKey: 'helper' };
 
 /** The people of the group conversation; Maria is the reader. */

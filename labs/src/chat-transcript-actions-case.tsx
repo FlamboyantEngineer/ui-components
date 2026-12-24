@@ -1,7 +1,8 @@
 import { ChatMessageActions } from '../../src/components/chat/index.js';
 import { ChatMessage, ChatTranscript } from '../../src/components/chat-transcript/index.js';
-import { at, getNow, helper, maria } from './chat-transcript-message-samples.js';
+import { at, getNow, helper } from './chat-transcript-message-samples.js';
 import { LabSection } from './chrome/index.js';
+import { maria } from './people-samples.js';
 
 const question =
   'Could you plan a quiet two-day walk along the coast for the first weekend of May, with a night in a small guesthouse, a lunch stop near the lighthouse and a ferry back that leaves after four?';

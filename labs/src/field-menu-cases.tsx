@@ -4,6 +4,7 @@ import { NumberField } from '../../src/components/number-field/number-field.js';
 import { RichTextEditor } from '../../src/components/rich-text-editor/rich-text-editor.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { CopyGlyph, StarGlyph } from '../../src/core/glyphs.js';
+import { LabReadout } from './lab-output.js';
 import { shortNote } from './rich-text-editor-cases.js';
 
 /** The same value with native editing and with a field menu scoped to one control. */
@@ -26,9 +27,7 @@ export function MenuOptIn() {
       >
         <TextField label="Search term" defaultValue="Pear" />
       </FieldMenus>
-      <p>
-        Recent searches: <output data-lab-output="recent-searches">{recent}</output>
-      </p>
+      <LabReadout name="recent-searches" label="Recent searches" value={recent} />
     </div>
   );
 }
@@ -107,9 +106,7 @@ export function MenuIcons() {
       >
         <NumberField label="Without icons" defaultValue={12} />
       </FieldMenus>
-      <p>
-        Last action: <output data-lab-output="field-menu-icons">{last}</output>
-      </p>
+      <LabReadout name="field-menu-icons" label="Last action" value={last} />
     </div>
   );
 }

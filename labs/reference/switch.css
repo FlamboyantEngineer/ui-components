@@ -122,9 +122,3 @@
 .ui-switch[data-indeterminate] .ui-switch__thumb {
   inset-inline-start: calc((var(--ref-switch-track-width) - 2px - var(--ref-switch-thumb)) / 2);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-switch__thumb {
-    transition: none;
-  }
-}

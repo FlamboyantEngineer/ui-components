@@ -8,6 +8,7 @@ import type { LabReplier } from './chat-people-host.js';
 import {
   ana,
   ben,
+  daysAgo,
   mia,
   planner,
   plannerId,
@@ -16,15 +17,6 @@ import {
   textMessage,
 } from './chat-samples.js';
 import { withMentions } from './chat-team-samples.js';
-
-/** The local time `time` (`HH:MM`) on the day `days` days before today, as an ISO string. */
-function daysAgo(days: number, time: string): string {
-  const [hours = 0, minutes = 0] = time.split(':').map(Number);
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  date.setHours(hours, minutes, 0, 0);
-  return date.toISOString();
-}
 
 /** `minutes` before now, as an ISO string, so today's messages are never ahead of the clock. */
 function minutesAgo(minutes: number): string {

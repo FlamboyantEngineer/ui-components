@@ -19,6 +19,7 @@ import { EditGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { DisclosureRenderCases } from './disclosure-render-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const column = (width: number): CSSProperties => ({ width });
 
@@ -68,9 +69,7 @@ function ControlledGroup() {
           </Disclosure>
         ))}
       </Accordion>
-      <p>
-        Open: <output data-lab-output="keys">{[...keys].join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="keys" label="Open" value={[...keys].join(', ') || 'none'} />
     </div>
   );
 }
@@ -93,9 +92,7 @@ function CustomHeader() {
           <p>12 Harbour Road, Porto</p>
         </DisclosurePanel>
       </Disclosure>
-      <p>
-        Edits: <output data-lab-output="edits">{edits}</output>
-      </p>
+      <LabReadout name="edits" label="Edits" value={edits} />
     </div>
   );
 }

@@ -4,9 +4,9 @@ import { CommentComposer } from '../../src/components/comment-composer/comment-c
 import { CommentThread, CommentThreadReply } from '../../src/components/comment-thread/index.js';
 import { CheckGlyph, CloseGlyph, LinkGlyph } from '../../src/core/glyphs.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
+import { lena, maria } from './people-samples.js';
 
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
 const time = '2026-04-20T09:40:00';
 const copyLink = [{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }];
 
@@ -172,9 +172,7 @@ export function CommentThreadHeaderCases() {
       <MenuThread isSelected={isSelected} onAction={setLastAction} />
       <StartedThread onAction={setLastAction} />
       <SwitchingThread onAction={setLastAction} />
-      <p>
-        Last action: <output data-lab-output="header-action">{lastAction}</output>
-      </p>
+      <LabReadout name="header-action" label="Last action" value={lastAction} />
     </LabSection>
   );
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Meter, ProgressBar, resolveMeterTone } from '../../src/components/progress-bar/index.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 /** Two ranges that do not start at zero, one above it and one across it, each with three values. */
 const ranges = {
@@ -57,9 +58,7 @@ function RenderedRoot() {
           Read the ref
         </Button>
       </p>
-      <p>
-        The ref holds: <output data-lab-output="ref">{refTarget}</output>
-      </p>
+      <LabReadout name="ref" label="The ref holds" value={refTarget} />
     </div>
   );
 }

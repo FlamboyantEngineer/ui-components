@@ -24,9 +24,6 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   overflow: hidden;
 }
 
@@ -49,9 +46,6 @@
 /* A block label fills its shrinking link, ellipsizes there and keeps the link's underline. */
 .ui-breadcrumb__link > .ui-breadcrumb__label {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ui-breadcrumb__link[data-hovered] {
   text-decoration: underline;

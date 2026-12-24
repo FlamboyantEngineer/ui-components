@@ -6,6 +6,7 @@ import { TreeCompare } from '../../src/components/tree-compare/tree-compare.js';
 import type { Key } from '../../src/core/props.js';
 import type { CompareTreeNode } from '../../src/utils/compare-trees.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 interface Section extends CompareTreeNode {
   number: string;
@@ -263,9 +264,7 @@ function StartingExpansion() {
         defaultExpandedKeys={starts[start].keys}
         onExpandedChange={(keys) => setExpanded([...keys].map(String).join(', ') || 'none')}
       />
-      <p>
-        Expanded: <output data-lab-output="expanded">{expanded}</output>
-      </p>
+      <LabReadout name="expanded" label="Expanded" value={expanded} />
     </div>
   );
 }

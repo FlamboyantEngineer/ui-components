@@ -55,10 +55,7 @@
 }
 
 .ui-asset-picker__name {
-  overflow: hidden;
   font-size: var(--ref-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-asset-picker__actions {

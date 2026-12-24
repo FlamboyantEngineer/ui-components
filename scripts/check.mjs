@@ -22,7 +22,7 @@ const STAGES = [
     'build',
     'build:labs',
   ],
-  ['test', 'check:public-types', 'check:package', 'check:bundle-size', 'pack:labs'],
+  ['test', 'test:package', 'check:public-types', 'check:package', 'check:bundle-size', 'pack:labs'],
 ];
 
 const skipped = parseArgs({ options: { skip: { type: 'string', multiple: true, default: [] } } })

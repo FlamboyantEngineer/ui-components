@@ -119,9 +119,6 @@
 .ui-comment-thread__comments {
   display: grid;
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-comment-thread__item:focus-visible {
@@ -347,9 +344,6 @@
 .ui-comment-thread__activity {
   display: grid;
   gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-comment-thread__activity-item {

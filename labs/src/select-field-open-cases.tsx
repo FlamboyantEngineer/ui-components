@@ -8,7 +8,7 @@ import {
 import type { Key } from '../../src/core/props.js';
 import { MountOnDemand } from './lab-form.js';
 import { useHostOpen } from './lab-open-state.js';
-import { LabOutput } from './lab-output.js';
+import { useLabLog } from './lab-output.js';
 import { getTextValue, places } from './select-tree.js';
 
 type Mode = 'list' | 'tree';
@@ -61,16 +61,16 @@ function HostOpen({ mode }: { mode: Mode }) {
 
 /** A list open from its first render, uncontrolled; the reader closes it as usual. */
 function InitiallyOpen({ mode }: { mode: Mode }) {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog(`Open at first ${mode}`);
   return (
     <MountOnDemand label={`an initially open ${mode}`}>
       <ModeSelect
         mode={mode}
         label={`Open at first, ${mode}`}
         defaultOpen
-        onOpenChange={(next) => setChanges((list) => [...list, next ? 'open' : 'close'])}
+        onOpenChange={(next) => changes.add(next ? 'open' : 'close')}
       />
-      <LabOutput name={`Open at first ${mode}`}>{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </MountOnDemand>
   );
 }

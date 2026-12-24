@@ -27,6 +27,7 @@ import {
 } from '../../src/core/glyphs.js';
 import { ListBulletGlyph } from '../../src/core/text-glyphs.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 import { AttachmentChip, SentMessage } from './message-composer-rich-cases.js';
 
 /** A source that inserts its command as a pill (as its text in the plain composer). */
@@ -185,10 +186,8 @@ function MenuComposers() {
         }}
         data-lab-composer="menu"
       />
-      <p>
-        Plan mode: <output data-lab-output="plan">{isPlanning ? 'on' : 'off'}</output>. Sent:{' '}
-        <output data-lab-output="menu-sent">{sent}</output>
-      </p>
+      <LabReadout name="plan" label="Plan mode" value={isPlanning ? 'on' : 'off'} />
+      <LabReadout name="menu-sent" label="Sent" value={sent} />
       <RichMessageComposer
         aria-label="Prompt with a searchable menu"
         placeholder="Ask anything, or press + and search"
@@ -202,12 +201,11 @@ function MenuComposers() {
         }}
         data-lab-composer="menu-search"
       />
-      <p>
-        Sent:{' '}
-        <output data-lab-output="menu-search-sent">
-          {richSent ? <SentMessage message={richSent} /> : 'nothing'}
-        </output>
-      </p>
+      <LabReadout
+        name="menu-search-sent"
+        label="Sent"
+        value={richSent ? <SentMessage message={richSent} /> : 'nothing'}
+      />
     </>
   );
 }

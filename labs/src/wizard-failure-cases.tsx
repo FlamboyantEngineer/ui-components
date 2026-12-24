@@ -5,7 +5,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { Wizard, type WizardStep } from '../../src/components/wizard/wizard.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { useLabLog } from './lab-output.js';
 
 /** Settles after 400 milliseconds: rejects with `message` when `fails`, else resolves. */
 function settleLater(fails: boolean, message: string): Promise<void> {
@@ -18,8 +18,8 @@ function FailingDelivery() {
   const [street, setStreet] = useState('');
   const [failsCheck, setFailsCheck] = useState(true);
   const [failsFinish, setFailsFinish] = useState(true);
-  const [log, setLog] = useState<string[]>([]);
-  const note = (line: string) => setLog((previous) => [...previous, line]);
+  const log = useLabLog('attempts');
+  const note = (line: string) => log.add(line);
   const steps: WizardStep[] = [
     {
       id: 'address',
@@ -70,7 +70,7 @@ function FailingDelivery() {
           )
         }
       />
-      <LabOutput name="attempts">{log.join(', ') || 'none'}</LabOutput>
+      {log.output}
     </div>
   );
 }

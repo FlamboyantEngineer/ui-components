@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { LABS_HOST, LABS_PORT } from './scripts/lib/labs.mjs';
 
-const origin = `http://${String(LABS_HOST)}:${String(LABS_PORT)}`;
+const origin = `http://${LABS_HOST}:${String(LABS_PORT)}`;
 
 export default defineConfig({
   testDir: 'e2e',

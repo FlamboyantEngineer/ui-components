@@ -5,7 +5,7 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { copyRichText, copyText, type RichCopyResult } from '../../src/utils/index.js';
 import { useClipboard } from '../../src/utils/use-clipboard.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, LabReadout } from './lab-output.js';
 
 const states = ['rest', 'disabled'] as const;
 const variants = [
@@ -46,10 +46,8 @@ function TimeoutDemo() {
           onCopy={() => setCopies((value) => value + 1)}
         />
       </p>
-      <p>
-        Timeout: <output data-lab-output="timeout">{timeouts[length]} ms</output>, copies:{' '}
-        <output data-lab-output="copies">{copies}</output>
-      </p>
+      <LabReadout name="timeout" label="Timeout" value={`${timeouts[length]} ms`} />
+      <LabReadout name="copies" label="Copies" value={copies} />
     </div>
   );
 }

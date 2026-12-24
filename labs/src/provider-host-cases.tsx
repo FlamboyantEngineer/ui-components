@@ -8,6 +8,7 @@ import { TextField } from '../../src/components/text-field/text-field.js';
 import { type UiLinkRenderer, UiProvider, usePersistentState } from '../../src/core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../src/core/storage.js';
 import { createJsonCodec } from '../../src/utils/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 /**
  * A host link renderer, as a router's Link component: it marks the anchors it draws and routes a
@@ -40,8 +41,7 @@ const toNativeHref = (href: string) => `#/app${href}`;
  * replaces only the renderer.
  */
 export function RoutedLinks() {
-  const [routes, setRoutes] = useState<string[]>([]);
-  const route = (entry: string) => setRoutes((all) => [...all, entry]);
+  const { add: route, output } = useLabLog('routes', { label: 'Routes' });
   const [outerLink] = useState(() => routerLink('outer', route));
   const [innerLink] = useState(() => routerLink('inner', route));
   return (
@@ -66,9 +66,7 @@ export function RoutedLinks() {
           </div>
         </UiProvider>
       </UiProvider>
-      <p>
-        Routes: <output data-lab-output="routes">{routes.join(', ') || 'none'}</output>
-      </p>
+      {output}
     </div>
   );
 }
@@ -90,9 +88,7 @@ function DelayedDraft({ storageKey, writeDelay }: { storageKey: string; writeDel
       <Button size="sm" onPress={flush}>
         Flush
       </Button>
-      <p>
-        In memory: <output data-lab-output="memory">{JSON.stringify(note)}</output>
-      </p>
+      <LabReadout name="memory" label="In memory" value={JSON.stringify(note)} />
     </div>
   );
 }
@@ -159,10 +155,8 @@ export function PersistenceLifecycle() {
       <UiProvider storage={storage}>
         {isMounted ? <DelayedDraft storageKey={key} writeDelay={Number(delay)} /> : null}
       </UiProvider>
-      <p>
-        Key: <output data-lab-output="key">{key}</output>. Stored:{' '}
-        <output data-lab-output="stored">{backing.getItem(key) ?? 'nothing'}</output>
-      </p>
+      <LabReadout name="key" label="Key" value={key} />
+      <LabReadout name="stored" label="Stored" value={backing.getItem(key) ?? 'nothing'} />
       <ol aria-label="Storage writes" data-lab-output="writes">
         {log.map((entry, index) => (
           <li key={index}>{entry}</li>

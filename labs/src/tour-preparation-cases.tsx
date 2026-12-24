@@ -7,7 +7,7 @@ import { Disclosure } from '../../src/components/disclosure/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { Tour, type TourPrepareContext, type TourStep } from '../../src/components/tour/tour.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { useLabLog } from './lab-output.js';
 
 /** Settles after `delay`, unless the signal aborts first; then it never settles the step. */
 function load(delay: number, { signal }: TourPrepareContext, fails: boolean) {
@@ -26,8 +26,7 @@ function PreparedTour() {
   const [fails, setFails] = useState(false);
   const [showNotes, setShowNotes] = useState(true);
   const [hasNotes, setNotes] = useState(false);
-  const [log, setLog] = useState<string[]>([]);
-  const note = (entry: string) => setLog((entries) => [...entries.slice(-3), entry]);
+  const { add: note, output } = useLabLog('prepared', { limit: 4 });
   const steps: TourStep[] = [
     { target: '[data-lab-prepared="start"]', title: 'Orders', content: 'Every order of the week.' },
     {
@@ -79,7 +78,7 @@ function PreparedTour() {
         <p data-lab-prepared="shipping">Standard, express or pickup.</p>
       </Disclosure>
       {hasNotes ? <p data-lab-prepared="notes">Leave parcels at the side door.</p> : null}
-      <LabOutput name="prepared">{log.join(', ') || 'none'}</LabOutput>
+      {output}
       <Tour isOpen={isOpen} onOpenChange={setOpen} isNonModal steps={steps} />
     </div>
   );

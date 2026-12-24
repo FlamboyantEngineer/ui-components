@@ -3,6 +3,7 @@ import { encodeQr } from '../../src/components/qr-code/index.js';
 import { QrCode } from '../../src/components/qr-code/qr-code.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const levels = ['low', 'medium', 'quartile', 'high'] as const;
 const texts = {
@@ -20,14 +21,15 @@ function Editable() {
       <div>
         <QrCode value={value} data-lab-code="editable" />
       </div>
-      <p>
-        Symbol:{' '}
-        <output data-lab-output="symbol">
-          {symbol
+      <LabReadout
+        name="symbol"
+        label="Symbol"
+        value={
+          symbol
             ? `version ${symbol.version}, mask ${symbol.mask}, ${symbol.size} × ${symbol.size}`
-            : 'too long'}
-        </output>
-      </p>
+            : 'too long'
+        }
+      />
     </div>
   );
 }

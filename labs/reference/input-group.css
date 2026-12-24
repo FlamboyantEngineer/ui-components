@@ -3,21 +3,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  box-sizing: border-box;
   min-width: 0;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
-}
-
-.ui-input-group:has(> .ui-input-group__control:focus) {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-input-group[data-invalid],
-.ui-input-group:has(> .ui-input-group__control[data-invalid]) {
-  border-color: var(--ref-danger);
 }
 
 .ui-input-group[data-disabled],

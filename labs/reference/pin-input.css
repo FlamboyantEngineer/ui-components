@@ -7,13 +7,9 @@
 }
 
 .ui-pin-input__cell {
-  box-sizing: border-box;
   width: calc(var(--ref-control-height) + 4px);
   height: calc(var(--ref-control-height) + 8px);
   padding: 0;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   font-size: 1.25em;
@@ -33,31 +29,13 @@
   color: var(--ref-muted);
 }
 
-.ui-pin-input__cell[data-focused] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
 /* The whole code selected with Ctrl or Cmd and A. */
 .ui-pin-input__cell[data-selected] {
   background: var(--ref-selected);
 }
 
-.ui-pin-input[data-dirty] .ui-pin-input__cell {
-  border-color: var(--ref-dirty);
-}
-
-.ui-pin-input__cell[data-invalid] {
-  border-color: var(--ref-danger);
-}
-
 .ui-pin-input[data-validation='warning'] .ui-pin-input__cell {
   border-color: var(--ref-warning);
-}
-
-.ui-pin-input__group[data-readonly] .ui-pin-input__cell {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
 }
 
 .ui-pin-input__cell[data-disabled] {

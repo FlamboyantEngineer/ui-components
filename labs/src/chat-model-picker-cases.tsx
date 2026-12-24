@@ -19,6 +19,7 @@ import {
   labSteppedModels,
 } from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 const states = ['with efforts', 'without efforts', 'model without effort', 'disabled'] as const;
 
@@ -92,9 +93,12 @@ function SteppedSliderDemo({ demo, models, efforts }: SteppedSliderDemoProps) {
 function ControlledDemo() {
   const [model, setModel] = useState('swift');
   const [effort, setEffort] = useState('low');
-  const [reports, setReports] = useState<string[]>([]);
+  const { add: report, output } = useLabLog('reported', {
+    label: 'Reported',
+    limit: 4,
+    empty: 'nothing yet',
+  });
   const [decline, setDecline] = useState(false);
-  const report = (line: string) => setReports((lines) => [...lines.slice(-3), line]);
   return (
     <Stack space="sm" align="start" data-lab-demo="controlled">
       <Switch isSelected={decline} onChange={setDecline}>
@@ -114,13 +118,9 @@ function ControlledDemo() {
           report(`effort ${id}`);
         }}
       />
-      <p>
-        Model: <output data-lab-output="model">{model}</output>
-        {' · '}
-        Effort: <output data-lab-output="effort">{effort}</output>
-        {' · '}
-        Reported: <output data-lab-output="reported">{reports.join(', ') || 'nothing yet'}</output>
-      </p>
+      <LabReadout name="model" label="Model" value={model} />
+      <LabReadout name="effort" label="Effort" value={effort} />
+      {output}
     </Stack>
   );
 }
@@ -143,9 +143,7 @@ function ComposerDemo() {
           />
         }
       />
-      <p>
-        Sent: <output data-lab-output="sent">{sent}</output>
-      </p>
+      <LabReadout name="sent" label="Sent" value={sent} />
     </Stack>
   );
 }
@@ -180,9 +178,7 @@ function DisablingDemo() {
           />
         }
       />
-      <p>
-        Model: <output data-lab-output="disabling-model">{model}</output>
-      </p>
+      <LabReadout name="disabling-model" label="Model" value={model} />
     </Stack>
   );
 }

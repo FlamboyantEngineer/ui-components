@@ -3,6 +3,7 @@ import { Button } from '../../src/components/button/button.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from '../../src/components/tree/tree.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { applyTreeMove, type TreeMove } from '../../src/utils/tree-reorder.js';
+import { LabReadout } from './lab-output.js';
 
 interface Place {
   id: string;
@@ -72,20 +73,17 @@ export function PrimitiveTree() {
           },
         }}
       />
-      <p>
-        Selection:{' '}
-        <output data-lab-output="typed-selection">
-          {selection === 'all'
+      <LabReadout
+        name="typed-selection"
+        label="Selection"
+        value={
+          selection === 'all'
             ? 'all'
-            : JSON.stringify([...selection].map((key) => [typeof key, key]))}
-        </output>
-      </p>
-      <p>
-        Action: <output data-lab-output="typed-action">{action}</output>
-      </p>
-      <p>
-        Move: <output data-lab-output="typed-move">{move}</output>
-      </p>
+            : JSON.stringify([...selection].map((key) => [typeof key, key]))
+        }
+      />
+      <LabReadout name="typed-action" label="Action" value={action} />
+      <LabReadout name="typed-move" label="Move" value={move} />
     </div>
   );
 }

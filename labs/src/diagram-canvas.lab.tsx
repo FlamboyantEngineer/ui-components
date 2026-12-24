@@ -14,6 +14,8 @@ import { PlusGlyph } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { ControlledSelection, GridAndViewport, RouteHelper } from './diagram-canvas-cases.js';
+import { formatKeys } from './lab-keys.js';
+import { LabOutput } from './lab-output.js';
 
 interface Part {
   kind: string;
@@ -141,18 +143,6 @@ const moduleEdges: DiagramEdge[] = [
 ];
 
 const small: CSSProperties = { width: 340 };
-
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
-function formatKeys(keys: Selection): string {
-  return keys === 'all' ? 'all' : [...keys].join(', ') || 'none';
-}
 
 function StateSample({
   state,
@@ -285,16 +275,14 @@ function Plant() {
           </>
         }
       />
-      <Output name="selection" value={formatKeys(selection)} />
-      <Output name="zoom" value={viewport ? `${Math.round(viewport.zoom)}%` : 'fitted'} />
-      <Output
-        name="nodes"
-        value={nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
-      />
-      <Output
-        name="edges"
-        value={edges.map((edge) => `${String(edge.source)}→${String(edge.target)}`).join(', ')}
-      />
+      <LabOutput name="selection">{formatKeys(selection)}</LabOutput>
+      <LabOutput name="zoom">{viewport ? `${Math.round(viewport.zoom)}%` : 'fitted'}</LabOutput>
+      <LabOutput name="nodes">
+        {nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
+      </LabOutput>
+      <LabOutput name="edges">
+        {edges.map((edge) => `${String(edge.source)}→${String(edge.target)}`).join(', ')}
+      </LabOutput>
     </>
   );
 }
@@ -348,11 +336,10 @@ function NodeControls() {
         renderNode={(node) => <NoteContent node={node} onFlag={() => setFlagged(node.label)} />}
         onNodesChange={setNodes}
       />
-      <Output name="flagged" value={flagged} />
-      <Output
-        name="note-nodes"
-        value={nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
-      />
+      <LabOutput name="flagged">{flagged}</LabOutput>
+      <LabOutput name="note-nodes">
+        {nodes.map((node) => `${node.label} ${node.x},${node.y}`).join('; ')}
+      </LabOutput>
     </>
   );
 }
@@ -394,10 +381,7 @@ function ScrollingNodes() {
           </>
         )}
       />
-      <Output
-        name="log-view"
-        value={`${Math.round(viewport.x)},${Math.round(viewport.y)} at ${Math.round(viewport.zoom)}%`}
-      />
+      <LabOutput name="log-view">{`${Math.round(viewport.x)},${Math.round(viewport.y)} at ${Math.round(viewport.zoom)}%`}</LabOutput>
     </>
   );
 }
@@ -547,7 +531,7 @@ function Modules() {
         onSelectionChange={setSelection}
         showZoomReset
       />
-      <Output name="module" value={formatKeys(selection)} />
+      <LabOutput name="module">{formatKeys(selection)}</LabOutput>
     </>
   );
 }

@@ -3,6 +3,7 @@
 import type {
   ChatMessageData,
   ChatSendFunction,
+  ChatStreamEvent,
   ChatUploadFunction,
 } from '../../src/components/chat/index.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
@@ -119,13 +120,17 @@ const approvalAwaited: ChatSendFunction = async function* (_messages, { signal, 
   yield { type: 'finish' };
 };
 
-/** The tool call the reader decided on in the reply the conversation ends with. */
-function findDecidedCall(message: ChatMessageData | undefined) {
+/**
+ * The tool call that the reader, or an approval given in advance, decided on in the reply the
+ * conversation ends with.
+ */
+export function findDecidedCall(message: ChatMessageData | undefined) {
   const part = message?.parts.find(
     (entry) =>
       entry.type === 'tool-call' &&
       entry.result === undefined &&
-      entry.approval?.decision !== undefined,
+      entry.status !== 'cancelled' &&
+      (entry.approval?.decision !== undefined || entry.approval?.isAutoApproved === true),
   );
   return part?.type === 'tool-call' ? part : undefined;
 }
@@ -157,21 +162,37 @@ const approvalTurn: ChatSendFunction = async function* (messages, { signal }) {
   yield { type: 'finish' };
 };
 
-const attempts = new Map<string, number>();
+/** An agent that streams `before`, fails with `error` on its first attempt, then adds `after`. */
+export function createFailingAgent(
+  { before, error, after }: { before: string; error: string; after: string },
+  {
+    reader = readerId,
+    stream = streamText,
+  }: {
+    reader?: string;
+    stream?: (text: string, signal: AbortSignal) => AsyncGenerator<ChatStreamEvent>;
+  } = {},
+): ChatSendFunction {
+  const attempts = new Map<string, number>();
+  return async function* (messages, { signal }) {
+    const key = messages.findLast((message) => message.authorId === reader)?.id ?? '';
+    const attempt = (attempts.get(key) ?? 0) + 1;
+    attempts.set(key, attempt);
+    yield* stream(before, signal);
+    if (attempt === 1) {
+      yield { type: 'error', message: error };
+      return;
+    }
+    yield* stream(after, signal);
+    yield { type: 'finish' };
+  };
+}
 
-/** Fails its first attempt at each message, then answers. */
-const failure: ChatSendFunction = async function* (messages, { signal }) {
-  const key = messages.findLast((message) => message.authorId === readerId)?.id ?? '';
-  const attempt = (attempts.get(key) ?? 0) + 1;
-  attempts.set(key, attempt);
-  yield* streamText('Checking the ferry times', signal);
-  if (attempt === 1) {
-    yield { type: 'error', message: 'The timetable service is busy. Try again.' };
-    return;
-  }
-  yield* streamText(': ferries cross every 20 minutes until midnight.', signal);
-  yield { type: 'finish' };
-};
+const failure = createFailingAgent({
+  before: 'Checking the ferry times',
+  error: 'The timetable service is busy. Try again.',
+  after: ': ferries cross every 20 minutes until midnight.',
+});
 
 /**
  * Streams `send`'s reply opened with a line naming the model and effort the message went to, as a

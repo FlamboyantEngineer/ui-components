@@ -13,7 +13,7 @@ import { MinusGlyph, PlusGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 import { BulkMembershipEditor } from './select-field-bulk.js';
 import { ChangeFit, ChangeMatrix } from './select-field-changes.js';
 import { ComposedSelect } from './select-field-composed.js';
@@ -363,14 +363,14 @@ function Limits() {
 /** Locking an open select closes it for good, so unlocking does not reopen it. */
 function Locking() {
   const [isLocked, setLocked] = useState(false);
-  const [openChanges, setOpenChanges] = useState<string[]>([]);
+  const openChanges = useLabLog('Open changes');
   return (
     <>
       <SelectField
         label="Lockable"
         options={fruit}
         isDisabled={isLocked}
-        onOpenChange={(open) => setOpenChanges((changes) => [...changes, String(open)])}
+        onOpenChange={(open) => openChanges.add(String(open))}
         data-lab-field="lockable"
       />
       <button
@@ -383,7 +383,7 @@ function Locking() {
       >
         {isLocked ? 'Unlock' : 'Lock in 1 s'}
       </button>
-      <LabOutput name="Open changes">{openChanges.join(', ') || 'none'}</LabOutput>
+      {openChanges.output}
     </>
   );
 }

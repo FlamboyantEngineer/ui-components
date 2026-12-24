@@ -9,7 +9,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { createToastQueue, ToastList, ToastRegion } from '../../src/components/toast/toast.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const swipeQueue = createToastQueue({ defaultTimeout: 0 });
 const directions: readonly OverlayEdge[] = ['start', 'end', 'left', 'right', 'top', 'bottom'];
@@ -20,7 +20,7 @@ function SwipeSettings() {
   const [threshold, setThreshold] = useState(120);
   const [isRtl, setRtl] = useState(false);
   const [inRegion, setInRegion] = useState(false);
-  const [closed, setClosed] = useState<string[]>([]);
+  const closed = useLabLog('Swiped away');
   const [count, setCount] = useState(0);
   const settings = { swipeDirection: direction, swipeThreshold: threshold };
   return (
@@ -59,7 +59,7 @@ function SwipeSettings() {
           setCount(number);
           swipeQueue.add(
             { title: `Crate ${String(number)} packed`, description: 'Swipe it away.' },
-            { onClose: () => setClosed((list) => [...list, `crate ${String(number)}`]) },
+            { onClose: () => closed.add(`crate ${String(number)}`) },
           );
         }}
       >
@@ -78,7 +78,7 @@ function SwipeSettings() {
         {direction}, {threshold}px, {isRtl ? 'right to left' : 'left to right'},{' '}
         {inRegion ? 'region' : 'list'}
       </LabOutput>
-      <LabOutput name="Swiped away">{closed.join(', ') || 'none'}</LabOutput>
+      {closed.output}
     </div>
   );
 }

@@ -1,11 +1,9 @@
 // The files each `package.json` export names, checked against a packed file list, so a target the
 // build stopped writing or the tarball stopped shipping fails `npm run check:package`.
 
-/** The target paths of one export value: a path, or the paths of its conditions. */
-function targetsOf(value) {
-  if (typeof value === 'string') return [value];
-  return Object.values(value ?? {}).flatMap(targetsOf);
-}
+import { exportTargets } from '../../tooling/package-entries.mjs';
+
+/** @typedef {string | { readonly [condition: string]: ExportValue }} ExportValue a path, or one per condition */
 
 /** A target pattern with one `*` as a matcher of packed paths, giving what the star stands for. */
 function starMatcher(pattern) {
@@ -21,7 +19,7 @@ function starMatcher(pattern) {
  * packed; `./*` resolves, for every component folder the tarball ships (`src/components/<name>/
  * index.ts`, nested folders included), to each of its targets; and every other pattern matches at
  * least one packed file.
- * @param {Readonly<Record<string, import('./package-exports.d.mts').ExportValue>>} exportMap
+ * @param {Readonly<Record<string, ExportValue>>} exportMap
  * @param {ReadonlySet<string>} files
  * @returns {string[]}
  */
@@ -32,7 +30,7 @@ export function exportTargetProblems(exportMap, files) {
     return name === undefined ? [] : [name];
   });
   for (const [entry, value] of Object.entries(exportMap)) {
-    for (const target of targetsOf(value)) {
+    for (const target of exportTargets(value)) {
       if (!target.includes('*')) {
         if (!files.has(target.replace(/^\.\//, '')))
           problems.push(`export ${entry} names ${target}, which the tarball does not contain`);
@@ -55,7 +53,7 @@ export function exportTargetProblems(exportMap, files) {
 /**
  * Explicit package specifiers that can resolve to JavaScript. The installed-package probe
  * resolves their Node conditions before importing.
- * @param {Readonly<Record<string, import('./package-exports.d.mts').ExportValue>>} exportMap
+ * @param {Readonly<Record<string, ExportValue>>} exportMap
  * @param {string} packageName
  * @returns {string[]}
  */
@@ -63,7 +61,7 @@ export function importableEntries(exportMap, packageName) {
   return Object.entries(exportMap)
     .filter(
       ([entry, value]) =>
-        !entry.includes('*') && targetsOf(value).some((target) => /\.[cm]?js$/.test(target)),
+        !entry.includes('*') && exportTargets(value).some((target) => /\.[cm]?js$/.test(target)),
     )
     .map(([entry]) => (entry === '.' ? packageName : `${packageName}/${entry.slice(2)}`));
 }

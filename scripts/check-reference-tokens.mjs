@@ -11,9 +11,9 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
+import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
 
 const referenceDir = option('dir', join(root, 'labs', 'reference'));
 const specsDir = join(root, 'specs');
@@ -90,18 +90,10 @@ function readDeclarations({ file, tree }) {
   return declarations;
 }
 
-const stylesheets = readdirSync(referenceDir)
-  .filter((file) => file.endsWith('.css'))
-  .sort()
-  .map((file) => {
-    const source = readFileSync(join(referenceDir, file), 'utf8');
-    return { file, tree: postcss.parse(source, { from: file }) };
-  });
+const stylesheets = readStylesheets(referenceDir);
 const declarations = stylesheets.flatMap(readDeclarations);
 const where = (declaration) => `labs/reference/${declaration.file}:${declaration.line}`;
 
-const colorLiteral =
-  /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink)\b/i;
 const radiusValue =
   /^(?:0|50%|25%|inherit|var\(--ref-radius(?:-[a-z]+)?\)|calc\(.*var\(--ref-radius.*\))$/;
 const fontSizeValue =

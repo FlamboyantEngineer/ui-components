@@ -5,26 +5,13 @@
   /* The column never grows past the composer, so the row of controls can tell when it overflows. */
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  box-sizing: border-box;
   padding: 6px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: var(--ref-text);
   font: var(--ref-font-size)/1.4 var(--ref-font);
 }
 
 /* Focused while its text box is: a control in the footer, such as the model picker that a closing
    menu hands focus back to, shows its own focus instead. */
-.ui-message-composer:has(.ui-message-composer__input:focus) {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-message-composer[data-disabled] {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
 
 .ui-message-composer[data-editing] {
   border-color: var(--ref-accent);

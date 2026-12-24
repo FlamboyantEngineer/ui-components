@@ -48,14 +48,10 @@
  */
 .ui-comment-composer textarea.ui-comment-composer__field {
   display: block;
-  box-sizing: border-box;
   width: 0;
   min-width: 100%;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: var(--ref-text);
   font: var(--ref-font-size) / 1.25rem var(--ref-font);
   resize: none;

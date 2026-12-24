@@ -19,6 +19,7 @@ import {
   textMessage,
 } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const standardPeople = [...teamPeople, planner];
 
@@ -83,10 +84,11 @@ const standardMessages: ChatMessageData[] = [
 
 function HeaderLog({ log, demo }: { log: readonly string[]; demo: string }) {
   return (
-    <p>
-      Header and /settings:{' '}
-      <output data-lab-output={`${demo}-log`}>{log.join(' · ') || 'none'}</output>
-    </p>
+    <LabReadout
+      name={`${demo}-log`}
+      label="Header and /settings"
+      value={log.join(' · ') || 'none'}
+    />
   );
 }
 

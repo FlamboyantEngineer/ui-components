@@ -7,6 +7,7 @@ import {
 } from '../../src/components/pivot-table/pivot-table.js';
 import { pivot, type PivotLayout } from '../../src/utils/pivot.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 
 const regions = ['North', 'South', 'East'] as const;
 const fruits = ['Apple', 'Pear', 'Plum', 'Cherry'] as const;
@@ -80,14 +81,6 @@ const layouts = {
 } satisfies Record<string, PivotLayout>;
 const layoutNames = namesOf(layouts);
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function describeLayout(layout: PivotLayout): string {
   const values = layout.values.map((value) =>
     typeof value.aggregate === 'function'
@@ -118,8 +111,8 @@ function SalesExplorer() {
         fieldChooser
         data-lab-field="sales"
       />
-      <Output name="layout" value={describeLayout(layout)} />
-      <Output name="sort" value={sort ? JSON.stringify(sort) : 'none'} />
+      <LabOutput name="layout">{describeLayout(layout)}</LabOutput>
+      <LabOutput name="sort">{sort ? JSON.stringify(sort) : 'none'}</LabOutput>
     </>
   );
 }
@@ -141,7 +134,7 @@ function QuarterlyTotals() {
         onExpandedChange={(keys) => setExpanded([...keys].map(String))}
         data-lab-field="quarters"
       />
-      <Output name="expanded" value={expanded.join(' ') || 'none'} />
+      <LabOutput name="expanded">{expanded.join(' ') || 'none'}</LabOutput>
     </>
   );
 }
@@ -167,7 +160,7 @@ function RepeatedFields() {
         fieldChooser
         data-lab-field="repeated"
       />
-      <Output name="repeated-layout" value={describeLayout(layout)} />
+      <LabOutput name="repeated-layout">{describeLayout(layout)}</LabOutput>
     </>
   );
 }
@@ -282,16 +275,15 @@ mountLab(
       title="Average of large readings"
       description="Both readings are the largest finite number. Their average is the same number."
     >
-      <Output
-        name="Average reading"
-        value={String(
+      <LabOutput name="Average reading">
+        {String(
           pivot(
             [{ reading: Number.MAX_VALUE }, { reading: Number.MAX_VALUE }],
             { rows: [], columns: [], values: [{ field: 'reading', aggregate: 'average' }] },
             'en-US',
           ).grandTotal[0],
         )}
-      />
+      </LabOutput>
     </LabSection>
     <LabSection
       title="Virtualized"

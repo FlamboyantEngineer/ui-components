@@ -14,29 +14,6 @@
   background: var(--ref-field-fill);
 }
 
-.ui-rich-text-editor__frame:focus-within {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-rich-text-editor[data-dirty] .ui-rich-text-editor__frame {
-  border-color: var(--ref-dirty);
-}
-
-.ui-rich-text-editor[data-validation='invalid'] .ui-rich-text-editor__frame {
-  border-color: var(--ref-danger);
-}
-
-.ui-rich-text-editor[data-disabled] .ui-rich-text-editor__frame {
-  background: var(--ref-field-fill-inactive);
-  color: var(--ref-muted);
-}
-
-.ui-rich-text-editor[data-readonly] .ui-rich-text-editor__frame {
-  border-style: dashed;
-  background: var(--ref-field-fill-inactive);
-}
-
 .ui-rich-text-editor__toolbar {
   padding: 4px 6px;
   border-bottom: 1px solid var(--ref-border);

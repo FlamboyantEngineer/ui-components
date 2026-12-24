@@ -60,12 +60,9 @@
 
 .ui-calendar-view__weekday {
   padding: 4px 6px;
-  overflow: hidden;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
   font-weight: var(--ref-font-weight-strong);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-calendar-view__weekday[data-today] {

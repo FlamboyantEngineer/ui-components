@@ -7,6 +7,7 @@ import {
 } from '../../src/components/merge-view/merge-view.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
+import { LabOutput } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const base = [
@@ -85,14 +86,6 @@ const longEdit = (side: string) =>
 
 const insertedSection = Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n');
 
-function Output({ name, value }: { name: string; value: string }) {
-  return (
-    <p>
-      {name}: <output data-lab-output={name}>{value}</output>
-    </p>
-  );
-}
-
 function RecipeMerge() {
   const [result, setResult] = useState<MergeViewResult | null>(null);
   const [showBase, setShowBase] = useState(true);
@@ -113,11 +106,10 @@ function RecipeMerge() {
         onChange={setResult}
         data-lab-field="recipe"
       />
-      <Output name="unresolved" value={result ? String(result.unresolved) : 'none yet'} />
-      <Output
-        name="resolutions"
-        value={result ? result.resolutions.map((entry) => entry.resolution).join(', ') : 'none yet'}
-      />
+      <LabOutput name="unresolved">{result ? String(result.unresolved) : 'none yet'}</LabOutput>
+      <LabOutput name="resolutions">
+        {result ? result.resolutions.map((entry) => entry.resolution).join(', ') : 'none yet'}
+      </LabOutput>
       <pre data-lab-output="text">{result?.text ?? ''}</pre>
     </>
   );
@@ -180,10 +172,9 @@ function SavedMerge() {
           data-lab-field="saved"
         />
       ) : null}
-      <Output
-        name="saved-resolutions"
-        value={resolutions.map((entry) => entry.resolution).join(', ') || 'none yet'}
-      />
+      <LabOutput name="saved-resolutions">
+        {resolutions.map((entry) => entry.resolution).join(', ') || 'none yet'}
+      </LabOutput>
     </>
   );
 }
@@ -201,7 +192,7 @@ function BlankLineMerge() {
         onChange={setResult}
         data-lab-field="blank"
       />
-      <Output name="blank-text" value={result ? JSON.stringify(result.text) : 'none yet'} />
+      <LabOutput name="blank-text">{result ? JSON.stringify(result.text) : 'none yet'}</LabOutput>
     </>
   );
 }

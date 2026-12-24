@@ -10,6 +10,7 @@ import { Link } from '../../src/components/link/link.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { HoverCardCoverageSections } from './hover-card-coverage-cases.js';
 import { HoverCardPreviewCases } from './hover-card-preview-cases.js';
+import { LabReadout } from './lab-output.js';
 import { requireDefined } from './require-defined.js';
 
 interface City {
@@ -92,9 +93,7 @@ function LinksInText() {
         ))}
         .
       </p>
-      <p>
-        Saved: <output data-lab-output="saved">{saved}</output>
-      </p>
+      <LabReadout name="saved" label="Saved" value={saved} />
     </div>
   );
 }

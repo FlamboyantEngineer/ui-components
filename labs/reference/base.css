@@ -354,6 +354,215 @@
   display: none;
 }
 
+/* Shared constructs: a selector joins the list instead of writing the declarations again. */
+.ui-action-row__lead,
+.ui-asset-picker__name,
+.ui-attachment__name,
+.ui-attachment__title,
+.ui-attachment__description,
+.ui-board__column-title,
+.ui-board__lane-title,
+.ui-breadcrumb__link > .ui-breadcrumb__label,
+.ui-calendar-view__weekday,
+.ui-card:is([data-presentation='compact'], [data-presentation='minimal'])
+  .ui-card__title
+  > .ui-truncation-tooltip,
+.ui-cascader-field__value,
+.ui-character-grid__preview-name,
+.ui-linked-line-chart__delta-value,
+.ui-linked-line-chart__delta-value small,
+.ui-chat-quote__excerpt,
+.ui-chat-typing-indicator__text,
+.ui-chat__queue-text,
+.ui-chat-header__title,
+.ui-chat-header__status,
+.ui-chat-status-line__text,
+.ui-chat-list__title,
+.ui-chat-list__preview,
+.ui-chat__history-title,
+.ui-code-block__title,
+.ui-command-palette__page-title,
+.ui-completion-list__description,
+.ui-diagram-canvas__node-label,
+.ui-emoji-picker__preview-label,
+.ui-facet-list__option-label,
+.ui-field-previous-value__value,
+.ui-file-field__removed-name .ui-field-previous-value__value,
+.ui-file-upload__file-name,
+.ui-filter-bar__chip-button,
+.ui-form-layout-designer__title,
+.ui-label[data-truncate] .ui-label__label,
+.ui-list-row-content__title,
+.ui-list-row-content__meta,
+.ui-navigation-rail__label,
+.ui-outline__label,
+.ui-period-field__value,
+.ui-property-section__title,
+.ui-relation-columns__column-title,
+.ui-relation-matrix__column-label,
+.ui-relation-matrix__row-label,
+.ui-relative-date-field__value,
+.ui-save-status__label,
+.ui-search-pane__result-label,
+.ui-segmented-choice__label,
+.ui-select-field__value-label,
+.ui-select-field__chip-label,
+.ui-select-field[data-mode='tree'] .ui-select-field__value,
+.ui-state-machine-view__state-label,
+.ui-table__column,
+.ui-table__cell,
+.ui-table__footer-cell,
+.ui-tag-group__label,
+.ui-timeline__row-heading,
+.ui-timeline__row-value,
+.ui-truncation-tooltip,
+.ui-tree-compare__cell,
+.ui-tree__label,
+.ui-tree__meta,
+.ui-user-identity__name,
+.ui-user-identity__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-cascader-field__trigger,
+.ui-code-editor[data-variant='surface'],
+.ui-color-field__trigger,
+.ui-color-field__input,
+.ui-color-field__group,
+.ui-combobox__field,
+.ui-comment-composer textarea.ui-comment-composer__field,
+.ui-date-time-field__group,
+.ui-field__control > :is(input, textarea),
+.ui-input-group,
+.ui-input,
+.ui-menu__search-input,
+.ui-message-composer,
+.ui-number-field__group,
+.ui-number-field__endpoint,
+.ui-period-field__trigger,
+.ui-pin-input__cell,
+.ui-questionnaire__input,
+.ui-relative-date-field__trigger,
+.ui-search-field__group,
+.ui-select-field__trigger,
+.ui-select-field__search-input,
+.ui-select-field__chip-frame,
+.ui-signature-pad__surface,
+.ui-signature-pad__image-surface,
+.ui-signature-pad__input,
+.ui-table__filter,
+.ui-tags-input__group,
+.ui-text-field__input,
+.ui-text-field__group[data-framed],
+.ui-textarea {
+  border: 1px solid var(--ref-field-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-field-fill);
+  box-sizing: border-box;
+}
+
+.ui-cascader-field__popover,
+.ui-code-editor__tooltip,
+.ui-color-field__popover,
+.ui-combobox__popover,
+.ui-command-palette__panel,
+.ui-completion-list,
+.ui-date-time-field__popover,
+.ui-date-time-field__calendar-select-popover,
+.ui-dialog__panel,
+.ui-hover-card,
+.ui-period-field__popover,
+.ui-popover,
+.ui-relative-date-field__popover,
+.ui-select-field__popover,
+.ui-select-field__popover[data-mode='tree'],
+.ui-tour {
+  background: var(--ref-raised);
+  border: 1px solid var(--ref-border);
+  box-shadow: var(--ref-shadow);
+  box-sizing: border-box;
+  color: var(--ref-text);
+}
+
+.ui-attachment-list,
+.ui-avatar-group__list,
+.ui-breadcrumb__list,
+.ui-calendar-heatmap__legend,
+.ui-chat__queue-list,
+.ui-chat-plan__list,
+.ui-comment-thread__comments,
+.ui-comment-thread__activity,
+.ui-condition-builder__rules,
+.ui-diagram-canvas__outline,
+.ui-diagram-canvas__outline-links ul,
+.ui-field__message :is(ul, ol),
+.ui-field__message-tooltip :is(ul, ol),
+.ui-file-upload__files,
+.ui-filter-bar__list,
+.ui-stack__divider,
+.ui-cluster__divider,
+.ui-list,
+.ui-navigation-menu__list,
+.ui-navigation-rail__list,
+.ui-outline__list,
+.ui-pagination__list,
+.ui-redline-compare__rows,
+.ui-step-list-editor__steps,
+.ui-steps,
+.ui-toast-list,
+.ui-tree-compare__summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-avatar-group__trigger,
+.ui-card__action,
+.ui-chat__history-search-input,
+.ui-combobox__input,
+.ui-command-palette__search-input,
+.ui-disclosure__trigger,
+.ui-emoji-picker__search-input,
+.ui-preview-trigger:where(:not(.ui-avatar)),
+.ui-menubar__trigger,
+.ui-number-field__input,
+.ui-property-section__trigger,
+.ui-property-card__trigger,
+.ui-search-field__input,
+.ui-steps__step,
+.ui-tags-input__input {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.ui-dock-panel-user-menu__description,
+.ui-navigation-rail__section-title,
+.ui-property-group__heading,
+.ui-redline-compare__columns,
+.ui-select-field__section-header,
+.ui-tree-compare__header {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-strong);
+  text-transform: uppercase;
+}
+
+.ui-cascader-field__branch-icon,
+.ui-chat-plan__glyph,
+.ui-chat-tool-call__status-glyph,
+.ui-relative-date-field__chevron,
+.ui-search-field__glyph,
+.ui-select-field__chevron {
+  color: var(--ref-muted);
+  flex: none;
+  height: 16px;
+  width: 16px;
+}
+
 /*
  * Reduced motion: under the reader's preference every hook element and its pseudo-elements settle
  * at once. Durations drop to zero rather than removing animations, so enter and exit animations
@@ -413,24 +622,10 @@
     background: var(--ref-system-selected) !important;
     color: var(--ref-system-on-selected) !important;
     forced-color-adjust: none;
-  }
 
-  :is(
-    [class^='ui-'][aria-pressed='true'],
-    .ui-button[data-selected],
-    .ui-segmented-choice__segment[data-selected],
-    .ui-boolean-field__toggle-button[data-selected],
-    .ui-date-time-field__calendar-cell[data-selected],
-    .ui-date-time-field__calendar-select-option[data-selected],
-    .ui-date-time-field__time-option[data-selected],
-    .ui-period-field__period[data-selected],
-    .ui-tag-group__tag[data-selected],
-    .ui-timeline__item[data-selected],
-    .ui-pagination__page[data-current],
-    .ui-navigation-rail__link[data-current],
-    .ui-navigation-menu__link[data-current]
-  ):is(:focus-visible, [data-focus-visible]) {
-    outline-color: var(--ref-system-on-selected) !important;
+    &:is(:focus-visible, [data-focus-visible]) {
+      outline-color: var(--ref-system-on-selected) !important;
+    }
   }
 
   .ui-segmented-choice__segment[data-selected] .ui-segmented-choice__indicator {
@@ -560,44 +755,22 @@
   --ref-control-height: var(--ref-control-height-sm);
 }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='xs'] {
-  --ref-control-height: var(--ref-control-height-xs);
-}
+:is(.ui-field, .ui-combobox, .ui-combobox__popover, .ui-search-field, .ui-zoom-control) {
+  &[data-size='xs'] {
+    --ref-control-height: var(--ref-control-height-xs);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='sm'] {
-  --ref-control-height: var(--ref-control-height-sm);
-}
+  &[data-size='sm'] {
+    --ref-control-height: var(--ref-control-height-sm);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='md'] {
-  --ref-control-height: var(--ref-control-height-md);
-}
+  &[data-size='md'] {
+    --ref-control-height: var(--ref-control-height-md);
+  }
 
-:is(
-  .ui-field,
-  .ui-combobox,
-  .ui-combobox__popover,
-  .ui-search-field,
-  .ui-zoom-control
-)[data-size='lg'] {
-  --ref-control-height: var(--ref-control-height-lg);
+  &[data-size='lg'] {
+    --ref-control-height: var(--ref-control-height-lg);
+  }
 }
 
 /*
@@ -618,4 +791,191 @@
 
 :is(.ui-popover, .ui-hover-card, .ui-card) {
   overflow-wrap: break-word;
+}
+
+/*
+ * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
+ * A frame joins each list with its own selector; order is the order the states win in.
+ */
+.ui-cascader-field__trigger[data-hovered],
+.ui-color-field__trigger[data-hovered],
+.ui-period-field__trigger[data-hovered],
+.ui-relative-date-field__trigger[data-hovered],
+.ui-select-field__trigger[data-hovered],
+.ui-select-field__chip-frame:hover,
+.ui-select-field__native:hover:enabled {
+  border-color: var(--ref-border-strong);
+}
+
+.ui-cascader-field__trigger[data-focus-visible],
+.ui-code-editor[data-variant='surface']:focus-within,
+.ui-color-field__trigger[data-focus-visible],
+.ui-color-field__input[data-focused],
+.ui-color-field__group:focus-within,
+.ui-combobox__field[data-focus-within],
+.ui-date-time-field__group:is([data-focus-within], :focus-within),
+.ui-emoji-picker__search:focus-within,
+.ui-find-bar__replacement[data-focused],
+.ui-inline-edit__read[data-focus-visible],
+.ui-inline-text-field:focus-visible,
+.ui-input-group:has(> .ui-input-group__control:focus),
+.ui-input[data-focus-visible],
+.ui-menu__search-input:focus,
+.ui-message-composer:has(.ui-message-composer__input:focus),
+.ui-number-field__group[data-focus-within],
+.ui-number-field__endpoint:focus-within,
+.ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),
+.ui-pin-input__cell[data-focused],
+.ui-property-strip-cell > input:focus-visible,
+.ui-relative-date-field__trigger[data-focus-visible],
+.ui-relative-date-field__select[data-open] .ui-relative-date-field__trigger,
+.ui-rich-text-editor__frame:focus-within,
+.ui-search-field__group[data-focus-within],
+.ui-select-field__search-input[data-focused],
+.ui-select-field__chip-frame:has(
+  .ui-select-field__trigger[data-focus-visible],
+  .ui-select-field__select[data-open]
+),
+.ui-select-field__native:focus-visible,
+.ui-signature-pad__surface:focus-visible,
+.ui-signature-pad__image-surface:focus-visible,
+.ui-signature-pad__input[data-focused],
+.ui-table__filter:focus-within,
+.ui-tags-input__group[data-focus-within],
+.ui-text-field__input[data-focus-visible],
+.ui-text-field__input[data-focused],
+.ui-text-field__group[data-framed][data-focus-within] {
+  border-color: var(--ref-focus);
+  outline: var(--ref-focus-ring-thin);
+}
+
+.ui-cascader-field[data-dirty] .ui-cascader-field__trigger,
+.ui-color-field[data-dirty] .ui-color-field__trigger,
+.ui-color-field[data-dirty] .ui-color-field__group,
+.ui-combobox-field[data-dirty] .ui-combobox__field,
+.ui-date-time-field[data-dirty] .ui-date-time-field__group,
+.ui-field[data-dirty] .ui-field__control > :is(input, textarea),
+.ui-inline-text-field[data-dirty],
+.ui-number-field[data-dirty] .ui-number-field__group,
+.ui-number-field[data-dirty] .ui-number-field__endpoint,
+.ui-period-field[data-dirty] .ui-period-field__trigger,
+.ui-pin-input[data-dirty] .ui-pin-input__cell,
+.ui-relative-date-field[data-dirty] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-dirty] .ui-rich-text-editor__frame,
+.ui-select-field[data-dirty] .ui-select-field__chip-frame,
+.ui-select-field[data-dirty] .ui-select-field__native,
+.ui-signature-pad[data-dirty]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input[data-dirty] .ui-tags-input__group,
+.ui-text-field[data-dirty] .ui-text-field__input,
+.ui-text-field[data-dirty] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-dirty);
+}
+
+.ui-cascader-field[data-validation='invalid'] .ui-cascader-field__trigger,
+.ui-code-editor[data-variant='surface'][data-invalid],
+.ui-color-field[data-validation='invalid'] .ui-color-field__trigger,
+.ui-color-field__input[data-invalid],
+.ui-color-field[data-validation='invalid'] .ui-color-field__group,
+.ui-combobox__field[data-invalid],
+.ui-date-time-field__picker[data-invalid] .ui-date-time-field__group,
+.ui-field[data-validation='invalid'] .ui-field__control > :is(input, textarea),
+.ui-inline-edit[data-invalid] .ui-inline-edit__control .ui-text-field__box,
+.ui-input-group[data-invalid],
+.ui-input-group:has(> .ui-input-group__control[data-invalid]),
+.ui-input[data-invalid],
+.ui-number-field[data-validation='invalid'] .ui-number-field__group,
+.ui-number-field[data-validation='invalid'] .ui-number-field__thumb,
+.ui-number-field[data-validation='invalid'] .ui-number-field__endpoint,
+.ui-period-field[data-validation='invalid'] .ui-period-field__trigger,
+.ui-pin-input__cell[data-invalid],
+.ui-relative-date-field__select[data-invalid] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-validation='invalid'] .ui-rich-text-editor__frame,
+.ui-search-field__group[data-invalid],
+.ui-select-field__chip-frame:has(.ui-select-field__select[data-invalid]),
+.ui-select-field[data-mode='tree'][data-validation='invalid'] .ui-select-field__trigger,
+.ui-select-field__native[aria-invalid='true'],
+.ui-signature-pad[data-validation='invalid']
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-invalid],
+.ui-tags-input__editor[aria-invalid='true'],
+.ui-text-field[data-validation='invalid'] .ui-text-field__input,
+.ui-text-field[data-validation='invalid'] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-danger);
+}
+
+.ui-cascader-field[data-validation='warning'] .ui-cascader-field__trigger,
+.ui-color-field[data-validation='warning'] .ui-color-field__trigger,
+.ui-color-field[data-validation='warning'] .ui-color-field__group,
+.ui-date-time-field[data-validation='warning'] .ui-date-time-field__group,
+.ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea),
+.ui-number-field[data-validation='warning'] .ui-number-field__group,
+.ui-number-field[data-validation='warning'] .ui-number-field__endpoint,
+.ui-period-field[data-validation='warning'] .ui-period-field__trigger,
+.ui-relative-date-field[data-validation='warning'] .ui-relative-date-field__trigger,
+.ui-select-field[data-validation='warning'] .ui-select-field__chip-frame,
+.ui-select-field[data-validation='warning'] .ui-select-field__native,
+.ui-signature-pad[data-validation='warning']
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input[data-validation='warning'] .ui-tags-input__group,
+.ui-text-field[data-validation='warning'] .ui-text-field__input,
+.ui-text-field[data-validation='warning'] .ui-text-field__group[data-framed] {
+  border-color: var(--ref-warning);
+}
+
+.ui-code-editor[data-variant='surface'][data-readonly],
+.ui-color-field[data-readonly] .ui-color-field__trigger,
+.ui-color-field[data-readonly] .ui-color-field__group,
+.ui-combobox[data-readonly] .ui-combobox__field,
+.ui-date-time-field[data-readonly] .ui-date-time-field__group,
+.ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-number-field[data-readonly] .ui-number-field__group,
+.ui-number-field[data-readonly] .ui-number-field__endpoint,
+.ui-pin-input__group[data-readonly] .ui-pin-input__cell,
+.ui-rich-text-editor[data-readonly] .ui-rich-text-editor__frame,
+.ui-search-field[data-readonly] .ui-search-field__group,
+.ui-select-field[data-readonly] .ui-select-field__chip-frame,
+.ui-text-field[data-readonly] .ui-text-field__input,
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+  border-style: dashed;
+  background: var(--ref-field-fill-inactive);
+}
+
+.ui-relative-date-field[data-readonly] .ui-relative-date-field__trigger,
+.ui-select-field[data-readonly] .ui-select-field__trigger,
+.ui-select-field__native[aria-readonly='true'],
+.ui-signature-pad[data-readonly]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-readonly] {
+  border-style: dashed;
+  background: var(--ref-field-fill-inactive);
+  cursor: default;
+}
+
+.ui-color-field[data-disabled] :is(.ui-color-field__trigger, .ui-color-field__group),
+.ui-combobox[data-disabled] .ui-combobox__field,
+.ui-date-time-field[data-disabled] .ui-date-time-field__group,
+.ui-field[data-disabled] .ui-field__control > :is(input, textarea),
+.ui-message-composer[data-disabled],
+.ui-number-field[data-disabled] .ui-number-field__group,
+.ui-number-field[data-disabled] .ui-number-field__endpoint,
+.ui-relative-date-field[data-disabled] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-disabled] .ui-rich-text-editor__frame,
+.ui-search-field[data-disabled] .ui-search-field__group,
+.ui-select-field[data-disabled] .ui-select-field__trigger,
+.ui-select-field[data-mode='tree'][data-disabled] .ui-select-field__trigger,
+.ui-text-field[data-disabled] :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
+  background: var(--ref-field-fill-inactive);
+  color: var(--ref-muted);
+}
+
+.ui-input[data-disabled],
+.ui-period-field__trigger[data-disabled],
+.ui-select-field__native:disabled,
+.ui-signature-pad[data-disabled]
+  :is(.ui-signature-pad__surface, .ui-signature-pad__image-surface, .ui-signature-pad__input),
+.ui-tags-input__group[data-disabled] {
+  background: var(--ref-field-fill-inactive);
+  color: var(--ref-muted);
+  cursor: not-allowed;
 }

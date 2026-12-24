@@ -180,12 +180,6 @@
   color: var(--ref-muted);
 }
 
-.ui-diagram-canvas__node-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-diagram-canvas__port {
   box-sizing: border-box;
   user-select: none;
@@ -254,11 +248,8 @@ button.ui-diagram-canvas__port:hover {
 }
 
 .ui-diagram-canvas__outline {
-  margin: 0;
-  padding: 0;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  list-style: none;
 }
 
 .ui-diagram-canvas__outline-item {
@@ -307,9 +298,6 @@ button.ui-diagram-canvas__port:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-diagram-canvas__outline-links li {

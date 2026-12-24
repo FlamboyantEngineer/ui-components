@@ -59,9 +59,6 @@
 
 .ui-relation-matrix__column-label {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-relation-matrix[data-column-labels='rotated'] .ui-relation-matrix__column-label {
@@ -90,12 +87,6 @@
   min-height: 32px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ref-border);
-}
-
-.ui-relation-matrix__row-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ui-relation-matrix__row-header[data-uncovered],

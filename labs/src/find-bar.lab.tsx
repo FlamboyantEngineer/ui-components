@@ -5,6 +5,7 @@ import { FindBar, type FindBarProps } from '../../src/components/find-bar/find-b
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FindBarReplacementCases } from './find-bar-replacement-cases.js';
+import { LabReadout } from './lab-output.js';
 
 const states = ['empty', 'matches', 'no-results', 'searching'] as const;
 const layouts = ['find', 'replace', 'options'] as const;
@@ -190,10 +191,8 @@ function Passage() {
       <Checkbox isSelected={isOutlined} onChange={setOutlined}>
         Outline the current match (a host style)
       </Checkbox>
-      <p>
-        Open: <output data-lab-output="open">{isOpen ? 'yes' : 'no'}</output>; options:{' '}
-        <output data-lab-output="options">{[...selected].join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="open" label="Open" value={isOpen ? 'yes' : 'no'} />
+      <LabReadout name="options" label="Options" value={[...selected].join(', ') || 'none'} />
     </div>
   );
 }
@@ -223,10 +222,8 @@ function ChangingControls() {
       <Checkbox isSelected={canReplace} onChange={setCanReplace}>
         Allow replacing
       </Checkbox>
-      <p>
-        Reported options: <output data-lab-output="reported">{reported}</output>; replaced with:{' '}
-        <output data-lab-output="replaced">{replaced}</output>
-      </p>
+      <LabReadout name="reported" label="Reported options" value={reported} />
+      <LabReadout name="replaced" label="Replaced with" value={replaced} />
     </div>
   );
 }

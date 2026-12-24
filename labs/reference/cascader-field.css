@@ -8,27 +8,14 @@
 .ui-cascader-field__trigger {
   display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
   max-width: 100%;
   min-width: 12rem;
   height: var(--ref-control-height);
   padding: 0 8px;
-  border: 1px solid var(--ref-field-border);
-  border-radius: var(--ref-radius);
-  background: var(--ref-field-fill);
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
-}
-
-.ui-cascader-field__trigger[data-hovered] {
-  border-color: var(--ref-border-strong);
-}
-
-.ui-cascader-field__trigger[data-focus-visible] {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
 }
 
 .ui-cascader-field[data-disabled] .ui-cascader-field__trigger {
@@ -43,24 +30,7 @@
   cursor: default;
 }
 
-.ui-cascader-field[data-dirty] .ui-cascader-field__trigger {
-  border-color: var(--ref-dirty);
-}
-
-.ui-cascader-field[data-validation='invalid'] .ui-cascader-field__trigger {
-  border-color: var(--ref-danger);
-}
-
-.ui-cascader-field[data-validation='warning'] .ui-cascader-field__trigger {
-  border-color: var(--ref-warning);
-}
-
 /* A long path ends in an ellipsis rather than growing the field. */
-.ui-cascader-field__value {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .ui-cascader-field__value[data-placeholder] {
   color: var(--ref-muted);
@@ -71,13 +41,8 @@
 }
 
 .ui-cascader-field__popover {
-  box-sizing: border-box;
   max-width: calc(100vw - 16px);
-  border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
-  color: var(--ref-text);
-  box-shadow: var(--ref-shadow);
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
 }
 
@@ -178,13 +143,6 @@
   flex-basis: 100%;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
-}
-
-.ui-cascader-field__branch-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--ref-muted);
 }
 
 /* The forward glyph points the way the next level opens. */

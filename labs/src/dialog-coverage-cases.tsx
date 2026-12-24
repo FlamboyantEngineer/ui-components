@@ -7,16 +7,16 @@ import { confirm, Dialog, DialogTrigger, prompt } from '../../src/components/dia
 import { createDialogController, DialogHost } from '../../src/components/dialog/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const controller = createDialogController();
 
 /** A dialog and a trigger mounted on demand that open at once. */
 function OpenOnMount() {
   const [mounted, setMounted] = useState<'none' | 'modal' | 'trigger'>('none');
-  const [events, setEvents] = useState<string[]>([]);
+  const events = useLabLog('Mount events');
   const log = (source: string) => (isOpen: boolean) => {
-    setEvents((list) => [...list, `${source} ${isOpen ? 'opened' : 'closed'}`]);
+    events.add(`${source} ${isOpen ? 'opened' : 'closed'}`);
     if (!isOpen) setMounted('none');
   };
   return (
@@ -40,7 +40,7 @@ function OpenOnMount() {
           </Dialog>
         </DialogTrigger>
       ) : null}
-      <LabOutput name="Mount events">{events.join(', ') || 'none'}</LabOutput>
+      {events.output}
     </div>
   );
 }
@@ -77,8 +77,7 @@ function EscapeRefused() {
 
 /** confirm with a third action, prompt with custom Cancel text, and a confirm that fails once. */
 function HelperChoices() {
-  const [log, setLog] = useState<string[]>([]);
-  const add = (entry: string) => setLog((list) => [...list, entry]);
+  const { add, output } = useLabLog('Helper log', { separator: '; ' });
   return (
     <div data-lab-demo="helper-choices">
       <Button
@@ -135,7 +134,7 @@ function HelperChoices() {
       >
         Ship crate 12
       </Button>
-      <LabOutput name="Helper log">{log.join('; ') || 'none'}</LabOutput>
+      {output}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { ChatSteps, ChatToolCall } from '../../src/components/chat/index.js';
 import { ChatMessage, ChatTranscript } from '../../src/components/chat-transcript/index.js';
-import { at, getNow, helper, maria } from './chat-transcript-message-samples.js';
+import { at, getNow, helper } from './chat-transcript-message-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { maria } from './people-samples.js';
 
 const widths = { narrow: 320, wide: 560 } as const;
 const avatars = ['shown', 'hidden'] as const;

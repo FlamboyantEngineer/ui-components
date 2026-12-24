@@ -12,7 +12,8 @@ import {
 import { PortalHost } from '../../src/components/portal/portal.js';
 import { FolderGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { DraftField } from './lab-form.js';
+import { LabOutput, LabReadout, useLabLog } from './lab-output.js';
 import { PopoverCoverageSections } from './popover-coverage-cases.js';
 
 const placements = ['top', 'bottom', 'start', 'end'] as const;
@@ -20,23 +21,6 @@ const arrows = ['no arrow', 'arrow'] as const;
 const parts = ['title and close button', 'title only', 'body only'] as const;
 const options = ['offset 16', 'cross offset 24', 'no flip'] as const;
 const dismissals = ['Escape refused', 'outside presses refused'] as const;
-
-/** A field whose Escape clears its draft first, handling the key, and lets the next one pass. */
-function DraftField({ label }: { label: string }) {
-  return (
-    <label>
-      {label}{' '}
-      <input
-        data-lab-draft=""
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.currentTarget.value === '') return;
-          event.currentTarget.value = '';
-          event.preventDefault();
-        }}
-      />
-    </label>
-  );
-}
 
 /** A trigger button and the popover it opens. */
 function Opener({ label, ...props }: PopoverProps & { label: string }) {
@@ -78,11 +62,11 @@ function dismissalProps(dismissal: (typeof dismissals)[number]): Partial<Popover
 
 function RepeatablePopover({ label }: { label: string }) {
   const [isOpen, setOpen] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog(`${label}-changes`, { empty: 'No changes' });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const change = (next: boolean) => {
     setOpen(next);
-    setChanges((previous) => [...previous, next ? 'open' : 'closed']);
+    changes.add(next ? 'open' : 'closed');
   };
   return (
     <div>
@@ -98,7 +82,7 @@ function RepeatablePopover({ label }: { label: string }) {
           <input aria-label={`${label} value`} />
         </Popover>
       </PopoverTrigger>
-      <LabOutput name={`${label}-changes`}>{changes.join(', ') || 'No changes'}</LabOutput>
+      {changes.output}
     </div>
   );
 }
@@ -224,10 +208,8 @@ function Controlled() {
       <Button size="sm" data-lab-open="controlled" onPress={() => setOpen(true)}>
         Edit dates
       </Button>
-      <p>
-        Open: <output data-lab-output="controlled">{isOpen ? 'open' : 'closed'}</output>, applied:{' '}
-        <output data-lab-output="applied">{applied}</output>
-      </p>
+      <LabReadout name="controlled" label="Open" value={isOpen ? 'open' : 'closed'} />
+      <LabReadout name="applied" label="Applied" value={applied} />
       <Popover
         isOpen={isOpen}
         onOpenChange={setOpen}

@@ -2,6 +2,7 @@ import { type KeyboardEvent, useState } from 'react';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
 import { FolderGlyph } from '../../src/core/glyphs.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const glyphs = {
   chevron: undefined,
@@ -46,9 +47,7 @@ function TabOwningRow() {
           <li>Lime</li>
         </ul>
       ) : null}
-      <p>
-        Row opened: <output data-lab-output="row-opened">{opened}</output>
-      </p>
+      <LabReadout name="row-opened" label="Row opened" value={opened} />
     </div>
   );
 }
@@ -90,9 +89,7 @@ function SwappedToggle() {
           <li>Blueberry</li>
         </ul>
       ) : null}
-      <p>
-        Row opened: <output data-lab-output="row-opened">{opened}</output>
-      </p>
+      <LabReadout name="row-opened" label="Row opened" value={opened} />
     </div>
   );
 }

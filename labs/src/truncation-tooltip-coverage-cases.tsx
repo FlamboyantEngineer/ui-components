@@ -7,7 +7,7 @@ import { NumberField } from '../../src/components/number-field/number-field.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { TruncationTooltip } from '../../src/components/tooltip/index.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const recipe =
   'Simmer the tomatoes with garlic and basil for twenty minutes, then season to taste and serve warm.';
@@ -16,7 +16,7 @@ const recipe =
 function Controlled() {
   const [isExpanded, setExpanded] = useState(false);
   const [isWide, setWide] = useState(false);
-  const [requests, setRequests] = useState<string[]>([]);
+  const requests = useLabLog('Expansion requests');
   return (
     <div data-lab-demo="controlled-expansion">
       <Switch isSelected={isWide} onChange={setWide}>
@@ -33,7 +33,7 @@ function Controlled() {
           isExpandable
           isExpanded={isExpanded}
           onExpandedChange={(next) => {
-            setRequests((list) => [...list, next ? 'show more' : 'show less']);
+            requests.add(next ? 'show more' : 'show less');
             setExpanded(next);
           }}
           data-lab-text="controlled"
@@ -42,7 +42,7 @@ function Controlled() {
         </TruncationTooltip>
       </div>
       <LabOutput name="Expanded">{String(isExpanded)}</LabOutput>
-      <LabOutput name="Expansion requests">{requests.join(', ') || 'none'}</LabOutput>
+      {requests.output}
     </div>
   );
 }

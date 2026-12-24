@@ -5,6 +5,7 @@ import { Button } from '../../src/components/button/button.js';
 import { HoverCard, HoverCardTrigger } from '../../src/components/hover-card/hover-card.js';
 import { Link } from '../../src/components/link/link.js';
 import { LabSection } from './chrome/index.js';
+import { MountOnDemand } from './lab-form.js';
 import { useOverlayGeometry } from './overlay-geometry-controls.js';
 
 /**
@@ -36,14 +37,10 @@ function TunedCard() {
 
 /** A trigger mounted on demand whose card opens at once. */
 function OpenOnMount() {
-  const [isMounted, setMounted] = useState(false);
   const [changes, setChanges] = useState<string[]>([]);
   return (
     <div data-lab-demo="hover-default-open">
-      <Button size="sm" variant="secondary" onPress={() => setMounted((mounted) => !mounted)}>
-        {isMounted ? 'Remove the preview' : 'Add the preview'}
-      </Button>{' '}
-      {isMounted ? (
+      <MountOnDemand label={{ mount: 'Add the preview', remove: 'Remove the preview' }}>
         <HoverCardTrigger
           defaultOpen
           onOpenChange={(isOpen) => setChanges((list) => [...list, isOpen ? 'open' : 'closed'])}
@@ -55,7 +52,7 @@ function OpenOnMount() {
             </p>
           </HoverCard>
         </HoverCardTrigger>
-      ) : null}
+      </MountOnDemand>
       <p data-lab-output="hover-default-open">Changes: {changes.join(', ') || 'none'}</p>
     </div>
   );

@@ -5,6 +5,7 @@ import { ZoomControl, type ZoomPreset } from '../../src/components/zoom-control/
 import { MinusGlyph, PlusGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 import { ZoomControlFormatCases } from './zoom-control-format-cases.js';
 
 const levels = [50, 75, 100, 125, 150, 200];
@@ -55,10 +56,8 @@ function Requested() {
           setLog((entries) => [...entries.slice(-4), next]);
         }}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>; requests:{' '}
-        <output data-lab-output="log">{log.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="log" label="Requests" value={log.join(', ') || 'none'} />
     </div>
   );
 }
@@ -79,10 +78,8 @@ function WheelZoom({ name, zoomsOnWheel }: { name: string; zoomsOnWheel: boolean
         }}
         zoomsOnWheel={zoomsOnWheel}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>. Recent requests:{' '}
-        <output data-lab-output="requests">{requests.join(', ') || 'none'}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="requests" label="Recent requests" value={requests.join(', ') || 'none'} />
     </div>
   );
 }
@@ -127,21 +124,19 @@ function Presets() {
           setLast(id);
         }}
       />
-      <p>
-        Applied zoom: <output data-lab-output="zoom">{zoom}</output>; last choice:{' '}
-        <output data-lab-output="last">{last}</output>
-      </p>
+      <LabReadout name="zoom" label="Applied zoom" value={zoom} />
+      <LabReadout name="last" label="Last choice" value={last} />
     </div>
   );
 }
 
 function CallerSteps() {
   const [zoom, setZoom] = useState(100);
-  const [commands, setCommands] = useState<string[]>([]);
+  const commands = useLabLog('commands', { label: 'Commands', limit: 4 });
   const run = (name: string, next: number | undefined) => {
     if (next === undefined) return;
     setZoom(next);
-    setCommands((entries) => [...entries.slice(-3), name]);
+    commands.add(name);
   };
   const index = levels.indexOf(zoom);
   return (
@@ -170,9 +165,7 @@ function CallerSteps() {
           />
         }
       />
-      <p>
-        Commands: <output data-lab-output="commands">{commands.join(', ') || 'none'}</output>
-      </p>
+      {commands.output}
     </div>
   );
 }

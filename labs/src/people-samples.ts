@@ -21,3 +21,9 @@ function svgPicture(ground: string, figure: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${ground}"/><circle cx="16" cy="13" r="6" fill="${figure}"/><rect x="6" y="21" width="20" height="12" rx="6" fill="${figure}"/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
+
+/** The people the labs' comments, notes and attributions name. */
+export const maria = { name: 'Maria Santos', colorKey: 'maria' };
+export const jon = { name: 'Jon Berg', colorKey: 'jon' };
+export const jonWithPicture = { ...jon, src: samplePicture };
+export const lena = { name: 'Lena Ortiz', colorKey: 'lena' };

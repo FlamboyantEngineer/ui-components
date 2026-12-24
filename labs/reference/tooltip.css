@@ -66,21 +66,11 @@
   overflow-wrap: anywhere;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-tooltip[data-entering],
-  .ui-tooltip[data-exiting] {
-    animation: none;
-  }
-}
-
 /* Truncation Tooltip */
 
 .ui-truncation-tooltip {
   display: inline-block;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   vertical-align: bottom;
 }
 

@@ -3,13 +3,13 @@ import { Button } from '../../src/components/button/button.js';
 import { InlineEdit } from '../../src/components/inline-edit/inline-edit.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 /** An editor the page opens and closes, with every change of editing logged. */
 function PageOwnedEditing() {
   const [value, setValue] = useState('Rye sourdough');
   const [isEditing, setEditing] = useState(false);
-  const [log, setLog] = useState<string[]>([]);
+  const log = useLabLog('editing-log', { empty: 'nothing yet' });
   return (
     <div data-lab-demo="owned-editing">
       <Button size="sm" variant="secondary" onPress={() => setEditing(true)}>
@@ -25,11 +25,11 @@ function PageOwnedEditing() {
         isEditing={isEditing}
         onEditingChange={(next) => {
           setEditing(next);
-          setLog((list) => [...list, next ? 'open' : 'close']);
+          log.add(next ? 'open' : 'close');
         }}
       />
       <LabOutput name="editing">{isEditing ? 'open' : 'closed'}</LabOutput>
-      <LabOutput name="editing-log">{log.join(', ') || 'nothing yet'}</LabOutput>
+      {log.output}
     </div>
   );
 }

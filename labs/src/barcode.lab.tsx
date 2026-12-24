@@ -3,6 +3,7 @@ import { Barcode, type BarcodeFormat, encodeBarcode } from '../../src/components
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabReadout } from './lab-output.js';
 
 const formats = ['code128', 'ean13', 'upca', 'ean8'] as const;
 
@@ -41,14 +42,15 @@ function LiveValue() {
       />
       <TextField label="Value to encode" value={value} onChange={setValue} />
       <Barcode value={value} format={format} showValue data-lab-code="live" />
-      <p>
-        Encoder:{' '}
-        <output data-lab-output="symbol">
-          {result.symbol
+      <LabReadout
+        name="symbol"
+        label="Encoder"
+        value={
+          result.symbol
             ? `${result.symbol.text}, ${result.symbol.modules.length} modules, quiet zones ${result.symbol.quietZone.join(' and ')}`
-            : `invalid: ${result.invalid}`}
-        </output>
-      </p>
+            : `invalid: ${result.invalid}`
+        }
+      />
     </div>
   );
 }

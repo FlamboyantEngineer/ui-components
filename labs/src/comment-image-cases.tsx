@@ -5,9 +5,8 @@ import { CommentText, CommentThread } from '../../src/components/comment-thread/
 import { LabSection } from './chrome/index.js';
 import { agentComment, sampleImages, sampleUploadOnly } from './comment-image-samples.js';
 import { sampleMentions } from './comment-mention-samples.js';
-import { samplePicture } from './people-samples.js';
+import { maria, samplePicture } from './people-samples.js';
 
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
 const agent = { name: 'Review agent', src: samplePicture, colorKey: 'agent' };
 
 /** A composer with images whose sent text is listed below it, as the host would store it. */

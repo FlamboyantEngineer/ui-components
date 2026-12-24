@@ -12,19 +12,16 @@ import {
 } from '../../src/components/drawer/drawer.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection } from './chrome/index.js';
+import { MountOnDemand } from './lab-form.js';
 
 /** A drawer mounted on demand that opens at once, alone and with its trigger. */
 function OpenOnMount() {
-  const [isMounted, setMounted] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
   const log = (source: string) => (isOpen: boolean) =>
     setEvents((list) => [...list, `${source} ${isOpen ? 'opened' : 'closed'}`]);
   return (
     <div data-lab-demo="default-open">
-      <Button size="sm" onPress={() => setMounted((mounted) => !mounted)}>
-        {isMounted ? 'Unmount the drawers' : 'Mount the drawers'}
-      </Button>
-      {isMounted ? (
+      <MountOnDemand label={{ mount: 'Mount the drawers', remove: 'Unmount the drawers' }}>
         <>
           <Drawer
             defaultOpen
@@ -42,7 +39,7 @@ function OpenOnMount() {
             </Drawer>
           </DrawerTrigger>
         </>
-      ) : null}
+      </MountOnDemand>
       <p data-lab-output="default-open">Events: {events.join(', ') || 'none'}</p>
     </div>
   );

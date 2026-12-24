@@ -10,7 +10,7 @@ import {
   ChatTranscript,
 } from '../../src/components/chat-transcript/chat-transcript.js';
 import { ReactionBar, type ReactionEntry } from '../../src/components/reaction-bar/reaction-bar.js';
-import { samplePicture } from './people-samples.js';
+import { maria, samplePicture } from './people-samples.js';
 
 /** A fixed clock, so every time reads the same on every day. */
 const getNow = () => new Date(2026, 3, 20, 10, 30);
@@ -32,7 +32,6 @@ const helper = {
   shape: 'rounded' as const,
 };
 const ana = { name: 'Ana Lima', colorKey: 'ana' };
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
 
 interface DemoMessage {
   id: string;

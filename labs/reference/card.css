@@ -133,10 +133,6 @@
 
 .ui-card__action {
   padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
@@ -269,9 +265,6 @@
   .ui-card__title
   > .ui-truncation-tooltip {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ui-card[data-presentation='minimal'] > .ui-card__header {
   gap: 2px;

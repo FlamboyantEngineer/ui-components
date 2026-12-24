@@ -20,12 +20,3 @@
 .ui-inline-text-field:hover:not([data-readonly]) {
   border-color: var(--ref-border);
 }
-
-.ui-inline-text-field:focus-visible {
-  border-color: var(--ref-focus);
-  outline: var(--ref-focus-ring-thin);
-}
-
-.ui-inline-text-field[data-dirty] {
-  border-color: var(--ref-dirty);
-}

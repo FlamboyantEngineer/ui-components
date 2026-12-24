@@ -14,14 +14,9 @@ import { dirname, join, resolve } from 'node:path';
 import { packTarball } from '../tooling/lib/npm.mjs';
 import { relativePosix, reportProblems } from '../tooling/lib/script.mjs';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
-import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from './lib/fonts.mjs';
 import { exportTargetProblems, importableEntries } from './lib/package-exports.mjs';
-import {
-  REFERENCE_STYLESHEET,
-  referenceStylesheetProblems,
-  SHADCN_STYLESHEET,
-  shadcnStylesheetProblems,
-} from './lib/reference-stylesheet.mjs';
+import { LAB_ASSETS, packagedAssetProblems } from './lib/packaged-assets.mjs';
+import { REFERENCE_STYLESHEET, SHADCN_STYLESHEET } from './lib/reference-stylesheet.mjs';
 import { root } from './lib/root.mjs';
 
 const STYLING_DEPENDENCY =
@@ -111,12 +106,6 @@ for (const built of ['dist/index.js', REFERENCE_STYLESHEET, SHADCN_STYLESHEET]) 
 }
 
 const problems = [];
-const labAssets = new Set([
-  REFERENCE_STYLESHEET,
-  SHADCN_STYLESHEET,
-  FONT_STYLESHEET,
-  ...Object.keys(createFontBundle().files),
-]);
 const workDir = mkdtempSync(join(tmpdir(), 'ui-package-'));
 
 try {
@@ -133,14 +122,11 @@ try {
     'dist/labs/index.d.ts',
     'bin/serve-labs.mjs',
     'bin/lab-server.mjs',
-    ...labAssets,
+    ...LAB_ASSETS,
   ]) {
     if (!files.has(required)) problems.push(`tarball is missing ${required}`);
   }
   for (const file of files) {
-    if (file.startsWith('labs/') && !labAssets.has(file)) {
-      problems.push(`library tarball must not contain ${file}`);
-    }
     if (
       /\.test\.|(^|\/)(src|e2e|test|scripts|labs\/src)\//.test(file) &&
       !file.startsWith('dist/') &&
@@ -164,15 +150,7 @@ try {
   extractTarGz(join(workDir, pack.filename), extractDir);
 
   const installed = join(extractDir, 'package');
-  problems.push(...fontBundleProblems(installed));
-  if (files.has(REFERENCE_STYLESHEET)) {
-    const css = readFileSync(join(installed, REFERENCE_STYLESHEET), 'utf8');
-    problems.push(...referenceStylesheetProblems(css));
-  }
-  if (files.has(SHADCN_STYLESHEET)) {
-    const css = readFileSync(join(installed, SHADCN_STYLESHEET), 'utf8');
-    problems.push(...shadcnStylesheetProblems(css));
-  }
+  problems.push(...packagedAssetProblems(installed));
   let mapSources = 0;
   const unresolved = [];
   for (const file of files) {

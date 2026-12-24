@@ -21,11 +21,10 @@ import {
 } from './comment-thread-mentions.js';
 import { CommentThreadMutationCases } from './comment-thread-mutation-cases.js';
 import { CommentThreadZoneCases } from './comment-thread-zone-cases.js';
-import { samplePicture } from './people-samples.js';
+import { LabReadout } from './lab-output.js';
+import { jonWithPicture as jon, lena, maria } from './people-samples.js';
+import { toggleReaction } from './reaction-samples.js';
 
-const maria = { name: 'Maria Santos', colorKey: 'maria' };
-const jon = { name: 'Jon Berg', src: samplePicture, colorKey: 'jon' };
-const lena = { name: 'Lena Ortiz', colorKey: 'lena' };
 const people = [maria, jon, lena];
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -71,17 +70,6 @@ const longThread: LabComment[] = fruit.map((name, index) => ({
   text: `${name} are on the list.`,
   reactions: [],
 }));
-
-/** Toggles the reader's reaction, as a host keeping the counts would. */
-function toggleReaction(reactions: ReactionEntry[], emoji: string, isReacted: boolean) {
-  const found = reactions.some((reaction) => reaction.emoji === emoji);
-  const list = found ? reactions : [...reactions, { emoji, people: [] }];
-  return list.map((reaction) => {
-    if (reaction.emoji !== emoji) return reaction;
-    const others = (reaction.people ?? []).filter((name) => name !== maria.name);
-    return { ...reaction, isReacted, people: isReacted ? [maria.name, ...others] : others };
-  });
-}
 
 /** Comments as an array of elements, so the thread lists and collapses each one. */
 function renderComments(comments: readonly LabComment[]) {
@@ -200,7 +188,7 @@ function LiveThread() {
                 onToggle={(emoji, isReacted) =>
                   update(comment.id, (current) => ({
                     ...current,
-                    reactions: toggleReaction(current.reactions, emoji, isReacted),
+                    reactions: toggleReaction(current.reactions, emoji, isReacted, maria.name),
                   }))
                 }
               />
@@ -208,9 +196,7 @@ function LiveThread() {
           />
         ))}
       </CommentThread>
-      <p>
-        Last action: <output data-lab-output="action">{lastAction}</output>
-      </p>
+      <LabReadout name="action" label="Last action" value={lastAction} />
     </div>
   );
 }

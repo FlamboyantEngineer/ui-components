@@ -43,12 +43,6 @@
   outline-offset: 3px;
 }
 
-.ui-state-machine-view__state-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ui-state-machine-view__initial-marker {
   position: absolute;
   top: 50%;

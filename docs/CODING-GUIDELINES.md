@@ -113,7 +113,7 @@ Adapted from the agent-rules TypeScript set ([coding-rules/README.md](coding-rul
 
 **TS15. Three compiler programs check the code** (`npm run typecheck`).
 
-- `tsconfig.json` checks library source, tests, labs and configs with Node's globals, which the tests need.
+- `tsconfig.json` checks library source, tests, labs and configs with Node's globals, which the tests need. It reads the types of the `scripts/` modules the tests import from the modules themselves (`allowJs`), so a type a test names is a JSDoc `@typedef` there, not a declaration file.
 - `tsconfig.build.json` checks library source again without them (`types: []`), as the build compiles it.
 - `tsconfig.scripts.json` checks the Node scripts, local lint rules and `eslint.config.js` as JavaScript (`checkJs`). An unannotated parameter there is `any`, and everything else is strict.
 - Library source compiles in both global environments, so a timer handle is typed `ReturnType<typeof setTimeout>`, which holds in both.
