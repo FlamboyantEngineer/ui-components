@@ -26,6 +26,11 @@ test.describe('Chat Activity lab', () => {
       'animation-name',
       /shimmer/,
     );
+    // The band shows through the letters only while the text itself is transparent.
+    await expect(streaming.locator('.ui-chat-reasoning__label')).toHaveCSS(
+      'color',
+      'rgba(0, 0, 0, 0)',
+    );
     await expect(
       matrixCell(matrix(page, 'chat-activity'), 'format=markdown state=streaming-spinner').locator(
         '.ui-chat-reasoning__spinner',

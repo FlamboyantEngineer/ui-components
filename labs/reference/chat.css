@@ -491,7 +491,9 @@
 /* Work in progress reads as a brighter band of color sweeping across muted text: the status line,
    streaming reasoning and a running group of steps. It holds still for reduced motion and forced
    colors: the status line muted, the labels in the text color. The moving band costs a style pass
-   per frame, so what holds it skips its content while scrolled out of view, keeping its size. */
+   per frame, so what holds it skips its content while scrolled out of view, keeping its size.
+   The labels are named through their trigger, so the rule outweighs the trace line's color for a
+   running step (trace.css), which the transparent text needs. */
 .ui-chat-status-line__text,
 .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger,
 .ui-chat-steps[data-running] > .ui-chat-steps__trigger {
@@ -500,7 +502,7 @@
 }
 
 .ui-chat-status-line__text > span,
-.ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
+.ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger .ui-chat-reasoning__label,
 .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
   background: linear-gradient(
       90deg,
@@ -540,7 +542,7 @@
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .ui-chat-status-line__text > span,
-  .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__label,
+  .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger .ui-chat-reasoning__label,
   .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
     background: none;
     color: var(--ref-text);
