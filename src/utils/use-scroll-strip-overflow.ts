@@ -1,17 +1,14 @@
 'use client';
 
-import {
-  type RefObject,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Orientation } from '../core/props.js';
+import { clamp } from './clamp.js';
 import { isElement } from './is-element.js';
-import { useResizeObserver } from './use-resize-observer.js';
+import { observeViewport, type ViewportObserver } from './observe-viewport.js';
+import { getOwnerWindow } from './owner-window.js';
+import { useLatest } from './use-latest.js';
+import { useTargetElement } from './use-target-element.js';
+import { toWheelPixels } from './wheel-scroll.js';
 
 /** Whether content is hidden past each edge of a scrolling strip, including a partly visible item. */
 export interface ScrollStripOverflow {
@@ -39,20 +36,6 @@ const pageFraction = 0.8;
 
 // Popups opened inside a strip scroll themselves, so their wheel input is left alone.
 const popupSelector = '[role="menu"], [role="listbox"], [role="dialog"]';
-const wheelLineHeight = 16;
-
-function getFrameApi(element: Element | null) {
-  const view = element?.ownerDocument.defaultView ?? window;
-  return {
-    request: (callback: FrameRequestCallback) => view.requestAnimationFrame(callback),
-    cancel: (id: number) => view.cancelAnimationFrame(id),
-  };
-}
-
-function isRtl(element: Element): boolean {
-  const view = element.ownerDocument.defaultView;
-  return view ? view.getComputedStyle(element).direction === 'rtl' : false;
-}
 
 /** Whether wheel input reached the strip itself rather than a modified wheel or a popup inside it. */
 function isStripWheel(strip: HTMLElement, event: WheelEvent): boolean {
@@ -70,46 +53,15 @@ function isStripWheel(strip: HTMLElement, event: WheelEvent): boolean {
  */
 function resolveWheelScrollPosition(strip: HTMLElement, event: WheelEvent): number | null {
   const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-  const delta = isHorizontal ? event.deltaX : event.deltaY;
+  const step = toWheelPixels(event, { width: strip.clientWidth, height: strip.clientWidth });
+  const delta = isHorizontal ? step.x : step.y;
   const range = Math.max(0, strip.scrollWidth - strip.clientWidth);
   if (delta === 0 || range === 0) return null;
-  const unit =
-    event.deltaMode === 1 ? wheelLineHeight : event.deltaMode === 2 ? strip.clientWidth : 1;
   // Right-to-left scroll positions run from 0 down to -range. Horizontal travel is physical and
   // keeps its sign; vertical travel means "toward the inline end", which is leftward there.
-  const rtl = isRtl(strip);
-  const offset = (rtl && !isHorizontal ? -delta : delta) * unit;
-  return Math.min(rtl ? 0 : range, Math.max(rtl ? -range : 0, strip.scrollLeft + offset));
-}
-
-type StripAttachment = (strip: HTMLElement) => () => void;
-
-/**
- * Attaches `attach` to the strip element and detaches it when the element or `attach` changes,
- * checking after every commit like `useResizeObserver`, so a strip that mounts after the first
- * render, or is replaced, is attached too. `attach` should keep its identity between renders.
- */
-function useStripAttachment(
-  stripRef: RefObject<HTMLElement | null>,
-  attach: StripAttachment | null,
-): void {
-  const attached = useRef<{ strip: HTMLElement; attach: StripAttachment; detach: () => void }>(
-    null,
-  );
-  useLayoutEffect(() => {
-    const strip = stripRef.current;
-    const current = attached.current;
-    if (current?.strip === strip && current.attach === attach) return;
-    current?.detach();
-    attached.current = strip && attach ? { strip, attach, detach: attach(strip) } : null;
-  });
-  useLayoutEffect(
-    () => () => {
-      attached.current?.detach();
-      attached.current = null;
-    },
-    [],
-  );
+  const rtl = getOwnerWindow(strip).getComputedStyle(strip).direction === 'rtl';
+  const next = strip.scrollLeft + (rtl && !isHorizontal ? -delta : delta);
+  return rtl ? clamp(next, -range, 0) : clamp(next, 0, range);
 }
 
 /**
@@ -121,12 +73,10 @@ export function useWheelScrolling(
   horizontal: boolean,
   onWheelScroll?: () => void,
 ): void {
-  const onWheelScrollRef = useRef(onWheelScroll);
-  useEffect(() => {
-    onWheelScrollRef.current = onWheelScroll;
-  }, [onWheelScroll]);
-
-  const attach = useCallback((strip: HTMLElement) => {
+  const strip = useTargetElement(stripRef);
+  const latest = useLatest(onWheelScroll);
+  useLayoutEffect(() => {
+    if (!strip || !horizontal) return undefined;
     const onWheel = (event: WheelEvent) => {
       if (!isStripWheel(strip, event)) return;
       const next = resolveWheelScrollPosition(strip, event);
@@ -134,12 +84,11 @@ export function useWheelScrolling(
       event.preventDefault();
       if (next === strip.scrollLeft) return;
       strip.scrollLeft = next;
-      onWheelScrollRef.current?.();
+      latest.current?.();
     };
     strip.addEventListener('wheel', onWheel, { capture: true, passive: false });
     return () => strip.removeEventListener('wheel', onWheel, { capture: true });
-  }, []);
-  useStripAttachment(stripRef, horizontal ? attach : null);
+  }, [strip, horizontal, latest]);
 }
 
 /**
@@ -162,7 +111,7 @@ export function scrollStripPage(
   const step = Math.max(1, strip.clientWidth * pageFraction);
   const range = Math.max(0, strip.scrollWidth - strip.clientWidth);
   const position = Math.abs(strip.scrollLeft) + (edge === 'end' ? step : -step);
-  const next = Math.min(range, Math.max(0, position));
+  const next = clamp(position, 0, range);
   scrollStripTo(strip, rtl ? -next : next, 'auto');
 }
 
@@ -181,16 +130,12 @@ export function useScrollStripOverflow(
 ): ScrollStripState {
   const horizontal = orientation === 'horizontal';
   useWheelScrolling(stripRef, horizontal && wheel, onWheelScroll);
+  const strip = useTargetElement(stripRef);
+  const observer = useRef<ViewportObserver | null>(null);
   const [overflow, setOverflow] = useState<ScrollStripOverflow>({ start: false, end: false });
-  const pending = useRef<{ id: number; cancel: (id: number) => void } | null>(null);
-
-  const syncOverflow = useCallback(() => {
-    if (pending.current) return;
-    const frames = getFrameApi(stripRef.current);
-    const id = frames.request(() => {
-      pending.current = null;
-      const strip = stripRef.current;
-      if (!strip) return;
+  useLayoutEffect(() => {
+    if (!strip) return undefined;
+    const measure = () => {
       const position = Math.abs(horizontal ? strip.scrollLeft : strip.scrollTop);
       const visible = horizontal ? strip.clientWidth : strip.clientHeight;
       const total = horizontal ? strip.scrollWidth : strip.scrollHeight;
@@ -199,41 +144,14 @@ export function useScrollStripOverflow(
       setOverflow((current) =>
         current.start === start && current.end === end ? current : { start, end },
       );
-    });
-    pending.current = { id, cancel: frames.cancel };
-  }, [horizontal, stripRef]);
-
-  useEffect(() => {
-    syncOverflow();
-    return () => {
-      if (pending.current) pending.current.cancel(pending.current.id);
-      pending.current = null;
     };
-  }, [syncOverflow]);
-
-  const [, refreshTargets] = useReducer((generation: number) => generation + 1, 0);
-  useResizeObserver(() => {
-    const strip = stripRef.current;
-    return strip ? [strip, ...Array.from(strip.children)] : [];
-  }, syncOverflow);
-
-  const observeChildren = useCallback(
-    (strip: HTMLElement) => {
-      const Observer = strip.ownerDocument.defaultView?.MutationObserver;
-      // A strip that mounts late is measured as it arrives.
-      syncOverflow();
-      if (!Observer) return () => undefined;
-      // A new child can be wider than the space it fills without resizing the strip itself.
-      const mutations = new Observer(() => {
-        refreshTargets();
-        syncOverflow();
-      });
-      mutations.observe(strip, { childList: true });
-      return () => mutations.disconnect();
-    },
-    [syncOverflow],
-  );
-  useStripAttachment(stripRef, observeChildren);
-
+    const current = observeViewport(strip, getOwnerWindow(strip), { measure });
+    observer.current = current;
+    return () => {
+      current.disconnect();
+      observer.current = null;
+    };
+  }, [strip, horizontal]);
+  const syncOverflow = useCallback(() => observer.current?.schedule(), []);
   return { overflow, syncOverflow };
 }

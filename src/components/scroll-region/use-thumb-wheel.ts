@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect } from 'react';
 import { isZoomWheel } from '../../utils/use-wheel-steps.js';
+import { toWheelPixels } from '../../utils/wheel-scroll.js';
 
 interface ThumbWheelOptions {
   /** The viewport the thumb scrolls. */
@@ -55,10 +56,9 @@ export function useThumbWheel(
       const scroller = viewport.current;
       event.stopPropagation();
       if (!scroller) return;
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? page : 1;
-      const step = { left: event.deltaX * unit, top: event.deltaY * unit, rtl };
-      if (canScrollBy(scroller, step)) event.preventDefault();
-      scroller.scrollBy({ left: step.left, top: step.top });
+      const { x: left, y: top } = toWheelPixels(event, { width: page, height: page });
+      if (canScrollBy(scroller, { left, top, rtl })) event.preventDefault();
+      scroller.scrollBy({ left, top });
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
