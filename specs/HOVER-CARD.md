@@ -22,8 +22,8 @@ Verification: `src/components/hover-card/hover-card.test.tsx`, `src/utils/use-po
 
 The card shall stay open while the pointer travels from the trigger into the card and while the pointer or focus is on either, and close `closeDelay` milliseconds (200 by default) after both have left them. Tab from the trigger moves into the open card. Escape closes it at once, keeping focus on the trigger or returning it there from inside the card. When a hover left focus elsewhere on the page, an otherwise unhandled Escape closes the current card without moving that focus. A card opened from inside a dialog, a popover or a drawer is the inner layer: the first Escape pressed there closes the card and the next one the overlay. A handled key, text composition, an interactive overlay or a dialog the card does not sit in keeps its own Escape behavior. The card keeps its open state apart from React Aria's tooltips, which allow one open tooltip at a time: a [Tooltip](TOOLTIP.md) on a control inside the open card opens on keyboard focus and on hover, and the card stays open meanwhile.
 
-Implementation: `src/components/hover-card/hover-card.tsx`, `src/utils/use-preview-state.ts`, `src/utils/use-preview-escape.ts`, `src/utils/nested-overlays.ts`
-Verification: `src/components/hover-card/hover-card.test.tsx`, `src/utils/use-preview-escape.test.tsx`, `e2e/hover-card.spec.ts`, `e2e/dialog.spec.ts`
+Implementation: `src/components/hover-card/hover-card.tsx`, `src/utils/use-preview-state.ts`, `src/components/hover-card/use-preview-escape.ts`, `src/utils/nested-overlays.ts`
+Verification: `src/components/hover-card/hover-card.test.tsx`, `src/components/hover-card/use-preview-escape.test.tsx`, `e2e/hover-card.spec.ts`, `e2e/dialog.spec.ts`
 
 ### UIC-HOVER-CARD-1.4 - Controlled state
 
@@ -88,7 +88,7 @@ Verification: `src/components/hover-card/preview-trigger.test.tsx`, `e2e/hover-c
 
 With `trigger="hover"`, the trigger shall open the card in a [Hover Card](HOVER-CARD.md) (React Aria `PreviewTrigger`), whose element also carries `ui-hover-card`: the card opens `delay` milliseconds (600 by default) after the pointer rests on the trigger or keyboard focus reaches it, or on a long press, without moving focus; the popover publishes `data-trigger="PreviewTrigger"`. The trigger carries `aria-haspopup="dialog"` and `aria-expanded` and, while the card is open, is described by it. Tab from the trigger moves into the open card. The card stays open while the pointer travels between the trigger and the card, and closes `closeDelay` milliseconds (200 by default) after the pointer and focus have left both, or on Escape, keeping or returning focus to the trigger. An otherwise unhandled Escape also closes a hovered card while focus remains elsewhere on the page, without moving that focus, following the Hover Card's Escape ownership and composition guards. Pressing the trigger runs `onPress` and does not toggle the card. A disabled trigger opens nothing.
 
-Implementation: `src/components/hover-card/preview-trigger.tsx`, `src/components/hover-card/preview-opening.ts`, `src/components/hover-card/hover-card.tsx`, `src/utils/use-pointer-entry.tsx`, `src/utils/use-preview-escape.ts`
+Implementation: `src/components/hover-card/preview-trigger.tsx`, `src/components/hover-card/preview-opening.ts`, `src/components/hover-card/hover-card.tsx`, `src/utils/use-pointer-entry.tsx`, `src/components/hover-card/use-preview-escape.ts`
 Verification: `src/components/hover-card/preview-trigger.test.tsx`, `e2e/hover-card-preview-trigger.spec.ts`
 
 ### UIC-HOVER-CARD-4.4 - Controlled open state

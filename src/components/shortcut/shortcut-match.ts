@@ -1,6 +1,5 @@
 // Matching key presses against a canonical chord, for components that act on a shortcut.
 
-import { isAltGraphText } from '../../utils/is-alt-graph-text.js';
 import { formatAriaKeyShortcuts, type ShortcutChord } from './shortcut-format.js';
 
 /** What matching reads from a native key event. */
@@ -17,6 +16,19 @@ const eventKeyNames = new Map<string, string>([
 ]);
 const latinLetterOrDigit = /^[a-z0-9]$/i;
 const letterOrDigitCode = /^(?:Key([A-Z])|Digit([0-9]))$/;
+
+/**
+ * Whether a press is AltGr typing a character, which browsers on Windows also report as
+ * Control+Alt: AltGraph is held and the key types something other than a Latin letter or digit,
+ * which Control+Alt shortcuts keep.
+ */
+function isAltGraphText(event: Pick<ChordKeyEvent, 'key' | 'getModifierState'>): boolean {
+  return (
+    event.getModifierState?.('AltGraph') === true &&
+    event.key.length === 1 &&
+    !latinLetterOrDigit.test(event.key)
+  );
+}
 
 /**
  * The keys a press names: the key it types, upper-cased, and, when that is not a Latin letter or

@@ -1,6 +1,6 @@
 'use client';
 
-import { isSameArray } from './use-stable-array.js';
+import { isSameArray } from '../../utils/use-stable-array.js';
 
 /** A named list of overview markers, as `ScrollOverview` and `ScrollRegion` take them. */
 interface NamedMarkerLayer {

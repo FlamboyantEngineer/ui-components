@@ -19,7 +19,6 @@ import { useFormBoundary } from '../../utils/form-boundary.js';
 import { hasNativeFormOwner } from '../../utils/form-owner.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
-import { ownFormReset } from '../../utils/own-form-reset.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
@@ -42,6 +41,7 @@ import {
   FormValidityContext,
   type FormValidityStore,
 } from './form-validity.js';
+import { ownFormReset } from './own-form-reset.js';
 
 /** The HTTP method a native submit uses. */
 export type FormMethod = 'get' | 'post' | 'dialog';

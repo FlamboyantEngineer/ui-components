@@ -1,8 +1,8 @@
 'use client';
 
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import { isBoxInView } from '../../utils/box-in-view.js';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
+import { isBoxInView } from './box-in-view.js';
 
 interface TargetInViewOptions {
   isOpen: boolean;

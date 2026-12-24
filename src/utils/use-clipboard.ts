@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type CopyOptions, copyText } from './clipboard.js';
-import { DEFAULT_COPY_TIMEOUT } from './copy-timeout.js';
 import { useRestartingTimer } from './use-restarting-timer.js';
+
+/** How long the outcome of a copy shows before it returns to idle. */
+export const DEFAULT_COPY_TIMEOUT = 2000;
 
 /** The outcome of the last copy, until `feedbackDuration` returns it to `idle`. */
 export type CopyStatus = 'idle' | 'copied' | 'failed';

@@ -1,4 +1,4 @@
-import { getOwnerWindow } from './owner-window.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 
 type FormReset = () => void;
 

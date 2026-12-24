@@ -1,6 +1,6 @@
-import type { DocumentBlock } from './compare-blocks.js';
-import { isShallowEqual } from './is-shallow-equal.js';
-import { requireDefined } from './require-defined.js';
+import type { DocumentBlock } from '../../utils/compare-blocks.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { requireDefined } from '../../utils/require-defined.js';
 
 /** Whether two blocks hold the same fields, their marks compared one by one. */
 function isSameBlock(left: DocumentBlock, right: DocumentBlock): boolean {

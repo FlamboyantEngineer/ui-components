@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { pressComposingKeys } from '../../test/composition.js';
-import { IntersectionObserverStub } from '../../test/observers.js';
-import { Button } from '../components/button/button.js';
-import { Dialog } from '../components/dialog/dialog.js';
-import { Drawer, DrawerTrigger } from '../components/drawer/drawer.js';
-import { HoverCard, HoverCardTrigger } from '../components/hover-card/hover-card.js';
-import { Popover, PopoverTrigger } from '../components/popover/popover.js';
-import { UiProvider } from '../core/provider.js';
+import { pressComposingKeys } from '../../../test/composition.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
+import { UiProvider } from '../../core/provider.js';
+import { Button } from '../button/button.js';
+import { Dialog } from '../dialog/dialog.js';
+import { Drawer, DrawerTrigger } from '../drawer/drawer.js';
+import { Popover, PopoverTrigger } from '../popover/popover.js';
+import { HoverCard, HoverCardTrigger } from './hover-card.js';
 
 function Preview({ name = 'Preview' }: { name?: string }) {
   return (

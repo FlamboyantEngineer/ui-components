@@ -8,8 +8,8 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useStableArray } from './use-stable-array.js';
-import { createValueStore, type ValueStore } from './value-store.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
+import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 
 /** Ephemeral interactive state retained while a virtualized owner is alive. */
 export const RetainedStateContext = createContext<ValueStore<ReadonlyMap<string, unknown>> | null>(

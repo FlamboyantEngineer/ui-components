@@ -1,5 +1,5 @@
-import { isShadowRoot } from './is-element.js';
-import { getOwnerWindow } from './owner-window.js';
+import { isShadowRoot } from '../../utils/is-element.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 
 interface Clip {
   top: number;

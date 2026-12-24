@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { isUrl } from '../../utils/is-url.js';
 import { toError } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { isUrl } from './is-url.js';
 import { mapBounded } from './map-bounded.js';
 import { toPageRotation } from './page-geometry.js';
 import {

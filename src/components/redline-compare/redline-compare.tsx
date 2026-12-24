@@ -11,7 +11,6 @@ import {
   type ComparedBlockRow,
   type DocumentBlock,
 } from '../../utils/compare-blocks.js';
-import { isSameDocument } from '../../utils/is-same-document.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
@@ -19,6 +18,7 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { readChangeStep, readChangeSteps } from '../text-diff/text-diff.js';
+import { isSameDocument } from './is-same-document.js';
 import {
   RedlineCompareColumns,
   RedlineCompareHeader,

@@ -93,7 +93,7 @@ Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll
 
 With `overviewLayers` (named layers of markers; one list of markers is one layer, there is no single-list prop), in either scrollbar mode, a region whose content overflows its height shall publish `data-overview`, set `--ui-scroll-region-overview-image` on the root and render a decorative `ui-scroll-region__overview` (hidden from assistive technology, no pointer input) as tall as the viewport's visible height, for the stylesheet to place beside the native scrollbar or to paint the scrollbar track with; in overlay mode it comes before the tracks, so the reference sheet paints it on the vertical track's place, under the thumb. Scrolling and the scrollbars are untouched. A scroll container other than a region takes the same paint from [Scroll Overview](SCROLL-REGION.md). Content that fits paints nothing. Markers equal field by field to the previous ones, as a host that writes them inline passes, keep the subscription and the painted image. Removing the markers or unmounting releases the observers and the pending frame.
 
-Implementation: `src/components/scroll-region/scroll-region.tsx`, `src/components/scroll-region/use-scroll-overview.ts`, `src/utils/same-overview-layers.ts`, `src/utils/observe-viewport.ts`, `labs/reference/scroll-region.css`
+Implementation: `src/components/scroll-region/scroll-region.tsx`, `src/components/scroll-region/use-scroll-overview.ts`, `src/components/scroll-region/same-overview-layers.ts`, `src/utils/observe-viewport.ts`, `labs/reference/scroll-region.css`
 Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll-region.spec.ts`
 
 ### UIC-SCROLL-REGION-3.2 - Marker mapping
@@ -171,7 +171,7 @@ Verification: `src/components/scroll-region/scroll-overview.test.tsx`, `e2e/scro
 
 A marker may name an `element` (with its `color` and `priority`) in place of a content `top` and `height`. The overview shall measure the element's box from the top of the container's scrolled content, so the mark sits where the element is whatever the scroll position, in the container's own layout pixels under an ancestor's `transform: scale()` (as the thumb measures, 5.4), and measure again on the next frame when the container or a marked element resizes, the content changes (nodes, text or attributes anywhere inside), an image in it loads, or fonts finish loading. An element outside the container, or no longer in the document, marks nothing. The observers and the pending frame are released when the markers change or the overview unmounts. Markers are compared by their fields, so markers or layers written inline, new objects with equal fields on each render, neither rebuild the observers nor measure again.
 
-Implementation: `src/components/scroll-region/scroll-overview.tsx`, `src/components/scroll-region/scroll-overview-markers.ts`, `src/utils/observe-viewport.ts`, `src/utils/same-overview-layers.ts`
+Implementation: `src/components/scroll-region/scroll-overview.tsx`, `src/components/scroll-region/scroll-overview-markers.ts`, `src/utils/observe-viewport.ts`, `src/components/scroll-region/same-overview-layers.ts`
 Verification: `src/components/scroll-region/scroll-overview.test.tsx`, `e2e/scroll-region-scroll-overview.spec.ts`
 
 ### UIC-SCROLL-REGION-5.3 - Activating a marker

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DocumentBlock } from './compare-blocks.js';
+import type { DocumentBlock } from '../../utils/compare-blocks.js';
 import { isSameDocument } from './is-same-document.js';
 
 describe('isSameDocument', () => {

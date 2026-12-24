@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { getOwnerWindow } from './owner-window.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 
 const readServerRatio = () => 1;
 const stopNothing = () => undefined;

@@ -1,7 +1,7 @@
 // The document commands that leave the viewer: printing the pages and saving the file.
 
 import { downloadBlob } from '../../utils/download.js';
-import { isUrl } from '../../utils/is-url.js';
+import { isUrl } from './is-url.js';
 import { capCanvasPixels, type PageBitmap, renderPageBitmap } from './page-bitmap.js';
 import type { PdfSource, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { LoadedPdf } from './use-pdf-document.js';

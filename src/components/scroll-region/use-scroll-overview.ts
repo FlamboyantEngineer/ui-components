@@ -2,13 +2,13 @@
 
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import { isSameOverviewLayers } from '../../utils/same-overview-layers.js';
 import {
   buildScrollOverviewImage,
   resolveLayeredScrollOverviewSegments,
   type ScrollOverviewLayer,
 } from '../../utils/scroll-overview.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
+import { isSameOverviewLayers } from './same-overview-layers.js';
 import type { SharedViewportObserver } from './use-shared-viewport-observer.js';
 
 const noLayers: readonly ScrollOverviewLayer[] = [];

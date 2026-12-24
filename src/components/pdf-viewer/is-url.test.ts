@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFrameRealm } from '../../test/frame-realm.js';
+import { createFrameRealm } from '../../../test/frame-realm.js';
 import { isUrl } from './is-url.js';
 
 afterEach(() => document.body.replaceChildren());

@@ -1,12 +1,12 @@
 'use client';
 
 import { type RefObject, useContext, useEffect } from 'react';
-import { useOverlayPresence } from '../core/overlay-presence.js';
-import { isComposingKey } from './is-composing-key.js';
-import { isElement } from './is-element.js';
-import { NestedOverlaysContext } from './nested-overlays.js';
-import { getOwnerDocument } from './owner-window.js';
-import type { PreviewState } from './use-preview-state.js';
+import { useOverlayPresence } from '../../core/overlay-presence.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
+import { NestedOverlaysContext } from '../../utils/nested-overlays.js';
+import { getOwnerDocument } from '../../utils/owner-window.js';
+import type { PreviewState } from '../../utils/use-preview-state.js';
 
 interface PreviewEscapeRefs {
   triggerRef: RefObject<HTMLElement | null>;

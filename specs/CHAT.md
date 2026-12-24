@@ -46,7 +46,7 @@ Each message's content shall be its `parts` drawn by `ChatParts` with the messag
 
 Event handlers use the latest callback in the same visit. A change to a rendering function (`renderPart`, `getReference`, `getNow` or a tool's `render`), the set of own tool names or their `replaces` layouts shall update the visible messages. With stable functions and immutable inputs, streaming a reply shall leave unchanged messages, the header and the composer alone. `thinkingIcon`, `feedbackReasons` and `toolGlyphs` are compared by what they hold.
 
-Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-chat-state.ts`, `src/components/chat/use-message-context.ts`, `src/utils/use-retained-state.ts`, `src/components/chat/use-chat-sequence.tsx`
+Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-chat-state.ts`, `src/components/chat/use-message-context.ts`, `src/components/chat/use-retained-state.ts`, `src/components/chat/use-chat-sequence.tsx`
 Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-message-memo.test.tsx`, `src/components/chat/chat-token-renders.test.tsx`, `e2e/chat.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-retained-tools.test.tsx`, `src/components/chat/chat-session.test.tsx`
 
 ### UIC-CHAT-1.6 - Days, groups and unread
@@ -1452,7 +1452,7 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`
 
 `onSubmit` and `onDismiss` may return a promise. From the press (or Enter) until it settles, the card shall be submitting: the root publishes `data-submitting`, the button pressed is pending ([Button](BUTTON.md)'s `isPending`: it keeps focus and refuses presses), the other actions are unavailable, and the answers are read-only (a read-only radio or checkbox group publishes `data-readonly` and `aria-readonly`; a field that has focus keeps it). One request runs at a time: a second press or Enter sends nothing, including before the submitting state renders. When the promise resolves the card is no longer submitting and keeps the answers as given, staying pending until the host changes its `status`. A callback that returns no promise leaves no submitting state. The requests belong to the card's pending lifetime, which ends when the card leaves pending or changes `id`: a card pending again, even with the same `id`, starts unlocked and sends at once, and a request from an earlier lifetime that settles later changes nothing.
 
-Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/utils/use-retained-state.ts`
+Implementation: `src/components/chat/chat-card-request.ts`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-pending.tsx`, `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`, `labs/reference/chat.css`, `src/components/chat/use-retained-state.ts`
 Verification: `src/components/chat/chat-question-request.test.tsx`, `src/components/chat/chat-question-lifetime.test.tsx`, `e2e/chat-chat-question.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`
 
 ### UIC-CHAT-32.8 - Refused requests
@@ -1771,7 +1771,7 @@ Within full Chat, an open denial form and its literal draft shall survive virtua
 
 Pressing Deny shall replace the buttons with a `ui-chat-tool-call__deny-form` holding a [Text Field](TEXT-FIELD.md) (`ui-chat-tool-call__reason`, labelled by the provider's `toolCallDenyReason`), which takes focus, then Send (the provider's `send`) and Cancel (`cancel`). Send, or Enter in the field, calls `onDeny` with the trimmed reason, or with no reason when it is blank, closes the form and moves focus to Deny. Cancel closes the form, forgets the reason and moves focus to Deny without calling `onDeny`. The form closes, forgetting the reason, when the approval stops being pending, so a later request starts with the buttons. The form and its reason belong to the call's `id`: when the card shows another call, it starts with the buttons and no reason, while updates to the same call keep the form, its reason and its focus. When the form closes this way while it holds focus, focus moves to Deny.
 
-Implementation: `src/components/chat/tool-call-approval.tsx`, `src/components/chat/use-tool-call-approval.ts`, `src/utils/use-retained-state.ts`
+Implementation: `src/components/chat/tool-call-approval.tsx`, `src/components/chat/use-tool-call-approval.ts`, `src/components/chat/use-retained-state.ts`
 Verification: `src/components/chat/tool-call-approval.test.tsx`, `src/components/chat/tool-call-identity.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-retained-tools.test.tsx`
 
 ### UIC-CHAT-42.3 - Keyboard shortcuts
