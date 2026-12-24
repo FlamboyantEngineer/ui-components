@@ -8,6 +8,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStorage, useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { FocusScope, useFocusManager, useLocale } from '../../primitives/index.js';
+import { columnFocusMoves } from '../../utils/arrow-keys.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
@@ -58,13 +59,6 @@ export interface NavigationRailProps extends RefProps<HTMLElement>, BaseProps, A
 
 const linkSelector = `.${hooks.slotClass('link')}, .${hooks.slotClass('group-trigger')}`;
 
-const bodyKeys = new Map<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>([
-  ['ArrowDown', 'focusNext'],
-  ['ArrowUp', 'focusPrevious'],
-  ['Home', 'focusFirst'],
-  ['End', 'focusLast'],
-]);
-
 interface RailBodyProps {
   id: string;
   children: ReactNode;
@@ -78,7 +72,7 @@ function RailBody({ id, children }: RailBodyProps) {
       {...hooks.slot('body')}
       id={id}
       onKeyDown={(event) => {
-        const move = bodyKeys.get(event.key);
+        const move = columnFocusMoves.get(event.key);
         if (!move || !focusManager || event.shiftKey || !isFreeEditKey(event.nativeEvent)) return;
         // A field a host places in a section keeps its caret keys, and an overlay opened from the
         // rail, whose keys React bubbles here, keeps all of its own.

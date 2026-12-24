@@ -1,6 +1,7 @@
 // The menubar keys React Aria's menus leave to the bar (WAI-ARIA menubar pattern).
 
 import type { Orientation } from '../../core/props.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 
 /** Where a key press starts: on a top-level item, in its menu, or in a submenu of that menu. */
 export type MenubarKeyPlace = 'bar' | 'menu' | 'submenu';
@@ -47,8 +48,7 @@ function resolveBarKey(key: string, { orientation, forward, backward }: BarArrow
  */
 export function resolveMenubarKey(press: MenubarKeyPress): MenubarKeyAction | null {
   const { key, orientation, direction, place, hasSubmenu } = press;
-  const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward } = readInlineKeys(direction === 'rtl');
   if (place === 'bar') return resolveBarKey(key, { orientation, forward, backward });
   if (orientation === 'vertical') {
     return key === backward && place === 'menu' ? { type: 'close' } : null;

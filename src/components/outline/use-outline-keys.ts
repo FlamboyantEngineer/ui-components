@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { useLocale } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { foldText } from '../../utils/fold-text.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { type OutlineEntry, readFragment } from './outline-tree.js';
@@ -60,8 +61,7 @@ type OutlineKeyAction = { focus: OutlineEntry | undefined } | { expand: boolean 
 function planKey(key: string, entry: OutlineEntry, tree: ShownTree): OutlineKeyAction | undefined {
   const { shown } = tree;
   const at = shown.indexOf(entry);
-  const forward = tree.isRtl ? 'ArrowLeft' : 'ArrowRight';
-  const back = tree.isRtl ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward: back } = readInlineKeys(tree.isRtl);
   const isOpen = entry.children.length > 0 && tree.isExpanded(entry);
   if (key === 'ArrowDown') return { focus: shown[at + 1] };
   if (key === 'ArrowUp') return { focus: shown[at - 1] };

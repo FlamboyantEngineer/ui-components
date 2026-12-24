@@ -16,7 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { clamp } from '../../utils/clamp.js';
+import { stepIndex } from '../../utils/arrow-keys.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -139,13 +139,6 @@ function findSurvivor(
 function isNavigationKey(event: KeyboardEvent): boolean {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
   return !event.defaultPrevented && navigationKeys.has(event.key);
-}
-
-/** The row a navigation key moves to from row `index`, without wrapping. */
-function resolveTargetIndex(key: string, index: number, last: number): number {
-  if (key === 'Home') return 0;
-  if (key === 'End') return last;
-  return clamp(index + (key === 'ArrowDown' ? 1 : -1), 0, last);
 }
 
 /**
@@ -286,7 +279,8 @@ export function useListNavigation({
     if (index < 0) return;
     event.preventDefault();
     if (index === 0 && event.key === 'ArrowUp' && onNavigatePastStart) return onNavigatePastStart();
-    ordered[resolveTargetIndex(event.key, index, ordered.length - 1)]?.[1].focus();
+    const next = stepIndex(event.key, { index, count: ordered.length }) ?? index;
+    ordered[next]?.[1].focus();
   };
 
   const onBlurCapture = (event: FocusEvent<HTMLUListElement>) => {

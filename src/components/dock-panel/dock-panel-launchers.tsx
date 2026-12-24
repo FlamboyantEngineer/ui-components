@@ -12,6 +12,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Toolbar, useLocale } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { normalizeCount } from '../../utils/count.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useWheelScrolling } from '../../utils/use-scroll-strip-overflow.js';
@@ -106,7 +107,7 @@ function moveToBound(event: KeyboardEvent<HTMLElement>) {
 /** The arrow that moves toward the first launcher along the strip, mirrored right to left. */
 function previousKey(orientation: 'horizontal' | 'vertical', isRtl: boolean): string {
   if (orientation === 'vertical') return 'ArrowUp';
-  return isRtl ? 'ArrowRight' : 'ArrowLeft';
+  return readInlineKeys(isRtl).backward;
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   useLocale,
   Virtualizer,
 } from '../../primitives/index.js';
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -306,8 +307,7 @@ export function CascaderPanels(props: CascaderPanelsProps) {
   const { panels, onActivate, onBack, onRetry } = props;
   const { direction } = useLocale();
   const panelsRef = useRequestedFocus(props);
-  const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward } = readInlineKeys(direction === 'rtl');
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== forward && event.key !== backward) return;
     const target = readTarget(event, panels);

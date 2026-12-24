@@ -1,5 +1,6 @@
 // Which command a key press asks of a media viewer.
 
+import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 
 /** What a key press asks of a media viewer, if anything. */
@@ -29,8 +30,7 @@ export function resolveMediaKey(
   const fixed = fixedKeys.get(event.key);
   if (fixed) return fixed;
   if (isPanning) return null;
-  const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const { forward, backward } = readInlineKeys(direction === 'rtl');
   if (event.key === forward) return 'next';
   return event.key === backward ? 'previous' : null;
 }

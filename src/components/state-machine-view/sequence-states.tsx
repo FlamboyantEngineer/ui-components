@@ -8,6 +8,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, diagramStrings } from '../../core/strings/index.js';
 import { Button } from '../../primitives/index.js';
+import { readInlineKeys, stepIndex } from '../../utils/arrow-keys.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
@@ -36,11 +37,8 @@ const stateSelector = `.${hooks.slotClass('state')}`;
 
 /** The key moving focus from `index` to another enabled state reaches, or none. */
 function findNextIndex(key: string, index: number, count: number): number | undefined {
-  if (key === 'Home') return 0;
-  if (key === 'End') return count - 1;
-  if (key === 'ArrowRight' || key === 'ArrowDown') return Math.min(count - 1, index + 1);
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return Math.max(0, index - 1);
-  return undefined;
+  const at = { index, count };
+  return stepIndex(key, at) ?? stepIndex(key, at, readInlineKeys(false));
 }
 
 /** The enabled state buttons, in reading order. */
