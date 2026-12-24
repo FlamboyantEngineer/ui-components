@@ -201,6 +201,10 @@ export function Search({ showHistory }: { showHistory: () => void }) {
 
 Use built-in strings for actions that change a field's value. A custom item with `id: 'clear'` reports that key and leaves the value alone. The `help` id still opens the field's help. The [field menu spec](specs/FIELD.md#uic-field-6---field-menu) covers custom actions, icons and focus.
 
+### Locked groups
+
+Lock a group of controls with `Fieldset isDisabled`, or a [Property Panel](specs/PROPERTY-PANEL.md)'s `isDisabled` or `isReadOnly`. The native `<fieldset disabled>` is not supported around library controls: they cannot see it, so the parts that are not native inputs still take edits ([UIC-FIELD-10.2](specs/FIELD.md#uic-field-102---shared-disabled-state)).
+
 ### External form controllers
 
 Fields can be owned by a form controller such as React Hook Form instead of a library `Form`: they take values through `value` and `onChange`, report leaving through `onLeave`, focus through `controlRef` and show the controller's errors through `errorMessage`. [docs/FORM-CONTROLLERS.md](docs/FORM-CONTROLLERS.md) has the recipe and says which layer owns validation, dirty state and the submit; the library itself depends on no controller.
