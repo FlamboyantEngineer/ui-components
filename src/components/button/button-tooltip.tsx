@@ -13,12 +13,14 @@ import {
 } from 'react';
 import { FocusableContext, TooltipTriggerStateContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { Shortcut } from '../shortcut/shortcut.js';
-import { useInCallerTrigger } from '../tooltip/caller-trigger.js';
-import { Tooltip } from '../tooltip/tooltip.js';
+import { mergeRefs } from '../../utils/merge-props.js';
+import { Shortcut, type ShortcutChord } from '../shortcut/shortcut.js';
+import { Tooltip, useInCallerTrigger } from '../tooltip/tooltip.js';
 import { toKeyShortcuts } from './button-state.js';
 
 type TriggerProps = NonNullable<ComponentProps<typeof FocusableContext>['value']>;
+/** The element a trigger's props go to, as React Aria types it. */
+type TriggerElement = NonNullable<NonNullable<TriggerProps['ref']>['current']>;
 type TriggerState = NonNullable<ComponentProps<typeof TooltipTriggerStateContext>['value']>;
 
 interface ButtonTooltipProps {
@@ -26,13 +28,13 @@ interface ButtonTooltipProps {
   children: ReactNode;
   /** The hint; without one or a shortcut the button has no tooltip. */
   tooltip: ReactNode;
-  shortcut: ComponentProps<typeof Shortcut>['chord'] | undefined;
+  shortcut: ShortcutChord | undefined;
 }
 
 /** The hint beside its button: the state that opens it, and the way its trigger props get across. */
 interface HintLinkProps {
-  live: RefObject<TriggerProps | null>;
-  button: RefObject<Element | null>;
+  liveRef: RefObject<TriggerProps | null>;
+  buttonRef: RefObject<TriggerElement | null>;
   onDescribe: (id: string | undefined) => void;
 }
 
@@ -45,12 +47,12 @@ const idleState: TriggerState = {
 };
 
 /** Stands in the tooltip for the button, and hands on the trigger props meant for it. */
-function HintLink({ live, button, onDescribe }: HintLinkProps) {
+function HintLink({ liveRef, buttonRef, onDescribe }: HintLinkProps) {
   const props = useContext(FocusableContext);
   const describedBy = props?.['aria-describedby'];
   useLayoutEffect(() => {
-    live.current = props;
-    if (props?.ref) props.ref.current = button.current;
+    liveRef.current = props;
+    mergeRefs(props?.ref)(buttonRef.current);
   });
   useLayoutEffect(() => {
     onDescribe(describedBy);
@@ -61,23 +63,23 @@ function HintLink({ live, button, onDescribe }: HintLinkProps) {
 
 /** The trigger props of a button whose tooltip is its sibling, which owns the real handlers. */
 function useHintTrigger() {
-  const live = useRef<TriggerProps | null>(null);
-  const button = useRef<Element | null>(null);
+  const liveRef = useRef<TriggerProps | null>(null);
+  const buttonRef = useRef<TriggerElement | null>(null);
   const [describedBy, onDescribe] = useState<string>();
   const trigger = useMemo<TriggerProps>(() => {
-    const handlers: DOMAttributes<Element> = {
-      onPointerEnter: (event) => live.current?.onPointerEnter?.(event),
-      onPointerMove: (event) => live.current?.onPointerMove?.(event),
-      onPointerLeave: (event) => live.current?.onPointerLeave?.(event),
-      onPointerDown: (event) => live.current?.onPointerDown?.(event),
-      onFocus: (event) => live.current?.onFocus?.(event),
-      onBlur: (event) => live.current?.onBlur?.(event),
-      onKeyDown: (event) => live.current?.onKeyDown?.(event),
-      onKeyUp: (event) => live.current?.onKeyUp?.(event),
+    const handlers: DOMAttributes<TriggerElement> = {
+      onPointerEnter: (event) => liveRef.current?.onPointerEnter?.(event),
+      onPointerMove: (event) => liveRef.current?.onPointerMove?.(event),
+      onPointerLeave: (event) => liveRef.current?.onPointerLeave?.(event),
+      onPointerDown: (event) => liveRef.current?.onPointerDown?.(event),
+      onFocus: (event) => liveRef.current?.onFocus?.(event),
+      onBlur: (event) => liveRef.current?.onBlur?.(event),
+      onKeyDown: (event) => liveRef.current?.onKeyDown?.(event),
+      onKeyUp: (event) => liveRef.current?.onKeyUp?.(event),
     };
-    return { ...handlers, 'aria-describedby': describedBy, ref: button };
+    return { ...handlers, 'aria-describedby': describedBy, ref: buttonRef };
   }, [describedBy]);
-  return { trigger, link: { live, button, onDescribe } };
+  return { trigger, link: { liveRef, buttonRef, onDescribe } };
 }
 
 /**

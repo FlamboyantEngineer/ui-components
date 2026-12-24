@@ -210,6 +210,7 @@ export type {
   TooltipVirtualAnchor,
 } from './anchored-tooltip.js';
 export { AnchoredTooltip } from './anchored-tooltip.js';
+export { useInCallerTrigger } from './caller-trigger.js';
 export type { ManualTooltipState } from './manual-tooltip.js';
 export { ManualTooltip, useManualTooltipState } from './manual-tooltip.js';
 export type { TruncationTooltipProps } from './truncation-tooltip.js';

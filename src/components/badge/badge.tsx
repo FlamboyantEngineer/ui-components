@@ -276,12 +276,17 @@ function BadgeLabel({
   );
 }
 
+/** The provider's word for a presence, the label of a badge that is given none. */
+function PresenceWord({ status }: { status: PresenceStatus }) {
+  return useText(commonStrings).presenceStatus(status);
+}
+
 function LabelBadge({
   variant = 'subtle',
   children,
   announce = true,
-  mutedDot = false,
-  isPending = false,
+  mutedDot,
+  isPending,
   status,
   startIcon,
   endIcon,
@@ -293,7 +298,6 @@ function LabelBadge({
   'aria-label': ariaLabel,
   ...rest
 }: BadgeLabelProps | BadgePresenceProps) {
-  const strings = useText(commonStrings);
   const labelRef = useRef<HTMLSpanElement>(null);
   const { isCollapsed, watch } = useBadgeCollapse(labelRef, overflow);
   const isStatus = variant === 'status';
@@ -319,7 +323,7 @@ function LabelBadge({
       {isStatus ? <span {...hooks.slot('dot')} aria-hidden="true" /> : null}
       {renderLabelIcon(startIcon, 'start-icon')}
       <BadgeLabel ref={labelRef} overflow={overflow} isHidden={hiddenText !== undefined}>
-        {status && isEmptyNode(children) ? strings.presenceStatus(status) : children}
+        {isEmptyNode(children) && status ? <PresenceWord status={status} /> : children}
       </BadgeLabel>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}

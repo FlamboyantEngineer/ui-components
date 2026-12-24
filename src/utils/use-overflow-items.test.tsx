@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
 import { stubTextLayout } from '../../test/overflow-fixtures.js';
-
 import { type OverflowCollapseFrom, useOverflowItems } from './use-overflow-items.js';
 
 interface RowProps {
@@ -144,18 +143,39 @@ describe('useOverflowItems', () => {
   });
 });
 
+interface CountedRowProps {
+  items: readonly string[];
+  first?: string | undefined;
+  onMount: (name: string) => void;
+}
+
+function CountedItem({ name, onMount }: { name: string } & Pick<CountedRowProps, 'onMount'>) {
+  useEffect(() => onMount(name), [name, onMount]);
+  return <span>{name}</span>;
+}
+
+/** A row that reports every item that mounts, and keeps `first` the longest. */
+function CountedRow({ items, first, onMount }: CountedRowProps) {
+  const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
+    items,
+    getPriority: (item) => (item === first ? 1 : 0),
+  });
+  return (
+    <div ref={containerRef} role="group" aria-label="Row">
+      {visibleItems.map((item) => (
+        <CountedItem key={item} name={item} onMount={onMount} />
+      ))}
+      {hiddenItems.length > 0 ? <button type="button">+{hiddenItems.length}</button> : null}
+    </div>
+  );
+}
+
 describe('useOverflowItems without measuring hidden items again', () => {
   const letters = ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff'];
 
   /** A row of counted items whose room a test sets, reporting every item that mounts. */
   function setUpRow(options: { items?: readonly string[]; isContentSized?: boolean } = {}) {
     const mounted: string[] = [];
-    function Item({ name }: { name: string }) {
-      useEffect(() => {
-        mounted.push(name);
-      }, [name]);
-      return <span>{name}</span>;
-    }
     let room = 100;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
       this: HTMLElement,
@@ -164,22 +184,11 @@ describe('useOverflowItems without measuring hidden items again', () => {
       const width = content.reduce((sum, size) => sum + size, 0);
       return options.isContentSized ? Math.min(room, width) : room;
     });
-    function CountedRow({ items, first }: { items: readonly string[]; first?: string }) {
-      const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
-        items,
-        getPriority: (item) => (item === first ? 1 : 0),
-      });
-      return (
-        <div ref={containerRef} role="group" aria-label="Row">
-          {visibleItems.map((item) => (
-            <Item key={item} name={item} />
-          ))}
-          {hiddenItems.length > 0 ? <button type="button">+{hiddenItems.length}</button> : null}
-        </div>
-      );
-    }
+    const onMount = (name: string) => {
+      mounted.push(name);
+    };
     const draw = (items: readonly string[], first?: string) => (
-      <CountedRow items={items} first={first} />
+      <CountedRow items={items} first={first} onMount={onMount} />
     );
     const view = render(draw(options.items ?? letters));
     return {

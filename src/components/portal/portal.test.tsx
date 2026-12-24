@@ -66,8 +66,6 @@ function SuggestionsBeside({ children }: { children: ReactNode }) {
   );
 }
 
-const buttonNamed = (name: string) => screen.getByRole('button', { name });
-
 describe('Portal', () => {
   it('UIC-PORTAL-1.1 renders its children in a wrapper appended to the document body', () => {
     const { container } = render(

@@ -1,6 +1,5 @@
 // Which elements Tab reaches, for components that move focus or manage tab stops by hand.
 
-import { isHTMLElement } from './is-element.js';
 import { getOwnerWindow } from './owner-window.js';
 import { getRenderedParent } from './rendered-parent.js';
 

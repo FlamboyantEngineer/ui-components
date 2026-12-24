@@ -14,7 +14,6 @@ import type { InteractionState, NativeProps, RefProps } from '../../core/props.j
 import { ButtonContext, useSlottedContext } from '../../primitives/index.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
-import { passPrimaryActionKey } from '../../utils/primary-action-keys.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { renderLinkElement } from '../link/link.js';
 import {
@@ -22,7 +21,7 @@ import {
   type ShortcutChord,
   type ShortcutPlatform,
 } from '../shortcut/shortcut.js';
-import { toDisabledPressProps } from './disabled-press.js';
+import { toDisabledPressProps, withoutActivation } from './disabled-press.js';
 
 /** The states a button passes to `render` with the `<button>`'s props. */
 export interface ButtonRenderState extends InteractionState {
@@ -189,22 +188,6 @@ export function toKeyShortcuts(
   platform?: ShortcutPlatform,
 ): string | undefined {
   return shortcut ? formatAriaKeyShortcuts(shortcut, platform) || undefined : undefined;
-}
-
-/** Handlers a refusing button keeps, so focus, hover and their tooltips still work. */
-const keptHandler =
-  /Focus|Blur|Hover|Pointer(Enter|Leave|Over|Out|Move)|Mouse(Enter|Leave|Over|Out)/;
-
-/**
- * A `<button>`'s props without the handlers that activate it: presses, clicks and keys, whether
- * the button's own or merged in from a trigger's context such as a menu's. A dialog around it still
- * learns which modified Enter came through here, and stops the browser's own click for it.
- */
-function withoutActivation(props: ButtonDomProps): ButtonDomProps {
-  const kept = Object.entries(props).filter(
-    ([key]) => !key.startsWith('on') || keptHandler.test(key),
-  );
-  return { ...Object.fromEntries(kept), onKeyDown: passPrimaryActionKey };
 }
 
 /**

@@ -126,7 +126,8 @@ describe('testing menus in a shadow root', () => {
 
   it('UIC-TESTING-2.3 ignores closed menus kept mounted beside the open one', async () => {
     const user = userEvent.setup();
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML =
       '<button type="button">Edit</button><div id="closed" role="menu" hidden>Closed first</div><div id="menus"><div role="menu" hidden>Closed second</div><div role="menu">Open menu</div><div role="menu" aria-hidden="true">Closed last</div></div>';

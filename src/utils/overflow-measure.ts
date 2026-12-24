@@ -201,6 +201,14 @@ export function resolveOverflowCount(input: OverflowCountInput): number {
   return count;
 }
 
+/** The items one render shows and those it hides. */
+export interface RenderedItems<T> {
+  visibleItems: readonly T[];
+  hiddenItems: readonly T[];
+  /** The positions in `items` of the visible items. */
+  visibleIndices: readonly number[];
+}
+
 interface CommitMeasurement {
   element: HTMLElement;
   itemContainer: HTMLElement | null;

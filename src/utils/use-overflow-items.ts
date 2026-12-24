@@ -22,15 +22,14 @@ import {
 } from './overflow-measure.js';
 import {
   carrySizes,
-  isElasticRow,
   isSameList,
-  isSameMeasurement,
+  isSettledRow,
   type KnownRow,
-  noItems,
   resolveKeepOrder,
   resolveVisibleCount,
   splitItems,
   toOrderKey,
+  updateRow,
 } from './overflow-solution.js';
 import { useLatest } from './use-latest.js';
 import { useResizeObserver } from './use-resize-observer.js';
@@ -247,29 +246,24 @@ export function useOverflowItems<T>(options: OverflowItemsOptions<T>): OverflowI
     });
     measured.isAwaitingChildren = next === null;
     if (!next) return;
+    const row = { ...next, items, orderKey };
     if (!known || !sizes) {
       measured.corrections = 0;
-      setState({ known: { ...next, items, orderKey, isElastic: null }, isStale: false });
+      setState({ known: { ...row, isElastic: null }, isStale: false });
       return;
     }
     const solved = { ...known, sizes };
-    // The first commit that hides items shows whether their absence changed the others.
-    const isElastic =
-      known.isElastic ??
-      (isCommit && rendered.hiddenItems.length > 0 ? isElasticRow(solved, next) : null);
-    const isSettled =
-      isSameMeasurement(solved, next) &&
-      isElastic === known.isElastic &&
-      isSameList(known.items, items, getKey);
-    if (isSettled || (isCommit && measured.corrections >= maxCorrections)) {
+    const updated = updateRow(solved, row, isCommit && rendered.hiddenItems.length > 0);
+    const isExhausted = isCommit && measured.corrections >= maxCorrections;
+    if (isExhausted || isSettledRow(solved, updated, getKey)) {
       measured.corrections = 0;
       return;
     }
     if (isCommit) measured.corrections += 1;
-    setState({ known: { ...next, items, orderKey, isElastic }, isStale: false });
+    setState({ known: updated, isStale: false });
   });
   const measureCommitted = useCallback(() => measure.current(true), [measure]);
-  useLayoutEffect(measureCommitted, [measure, items, rendered, orderKey, state]);
+  useLayoutEffect(measureCommitted, [measureCommitted, items, rendered, orderKey, state]);
 
   const measureAfresh = useCallback(
     () => setState((last) => (last.known ? { known: last.known, isStale: true } : last)),

@@ -31,6 +31,8 @@ function stubIntersections() {
 
 const cityNames = ['Paris', 'Lima', 'Oslo', 'Lisbon', 'Cairo'];
 const cityEntries: MenuEntry[] = cityNames.map((name) => ({ id: name.toLowerCase(), label: name }));
+const cities = (count: number): MenuEntry[] =>
+  Array.from({ length: count }, (_, index) => ({ id: index, label: `City ${index}` }));
 
 /** Host components around the menu's parts, as React Aria's reuse pattern writes them. */
 function Choice(props: MenuItemProps) {
@@ -618,9 +620,6 @@ describe('Menu', () => {
   });
 
   describe('UIC-MENU-5.3 a menu of more than 100 entries', () => {
-    const cities = (count: number): MenuEntry[] =>
-      Array.from({ length: count }, (_, index) => ({ id: index, label: `City ${index}` }));
-
     beforeEach(() => {
       stubElementSize(200, 100);
     });

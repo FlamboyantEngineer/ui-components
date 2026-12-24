@@ -6,7 +6,6 @@ import {
 } from '../../src/components/empty-state/empty-state.js';
 import { Section } from '../../src/components/section-header/section-header.js';
 import { SearchGlyph, WarningGlyph } from '../../src/core/glyphs.js';
-import { Glyph } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 const variants: EmptyStateVariant[] = ['empty', 'loading', 'error'];

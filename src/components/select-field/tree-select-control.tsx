@@ -178,7 +178,8 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
   const { control, state, label, isMultiple } = props;
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const nodes = useChosenNodes(props);
-  const { isOpen, changeOpen } = useLockedOpenState(props, state.isReadOnly || state.isDisabled);
+  const isLocked = state.isReadOnly || state.isDisabled;
+  const { isOpen, changeOpen } = useLockedOpenState(props, isLocked);
   const text = nodes.summary;
   return (
     <>
@@ -219,7 +220,7 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
         <TreeSelectChips
           label={label}
           chosen={nodes.chosen}
-          onRemove={isEditable ? nodes.remove : undefined}
+          onRemove={isLocked ? undefined : nodes.remove}
         />
       ) : null}
       <FieldFormValue

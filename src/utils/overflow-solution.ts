@@ -24,7 +24,7 @@ export interface KnownRow<T> extends OverflowMeasurement {
   isElastic: boolean | null;
 }
 
-export const noItems: readonly never[] = Object.freeze([]);
+const noItems: readonly never[] = Object.freeze([]);
 
 export function isSameList<T>(left: readonly T[], right: readonly T[], getKey: ItemKey<T>) {
   if (left === right) return true;
@@ -115,16 +115,35 @@ function hasSameSizes(left: OverflowMeasurement, right: OverflowMeasurement): bo
 }
 
 /** Whether hiding items changed the width of the container or of an item that stayed. */
-export function isElasticRow(before: OverflowMeasurement, after: OverflowMeasurement): boolean {
+function isElasticRow(before: OverflowMeasurement, after: OverflowMeasurement): boolean {
   return !isNear(before.roomWidth, after.roomWidth) || !hasSameSizes(before, after);
 }
 
 /** Whether nothing the row is solved from changed. */
-export function isSameMeasurement(left: OverflowMeasurement, right: OverflowMeasurement): boolean {
+function isSameMeasurement(left: OverflowMeasurement, right: OverflowMeasurement): boolean {
   return (
     !isElasticRow(left, right) &&
     isNear(left.available, right.available) &&
     isNear(left.gap, right.gap) &&
     isNear(left.indicatorSize, right.indicatorSize)
+  );
+}
+
+/** The row to solve after `next` was measured; the first commit that hides items shows if it is elastic. */
+export function updateRow<T>(
+  solved: KnownRow<T>,
+  next: OverflowMeasurement & Pick<KnownRow<T>, 'items' | 'orderKey'>,
+  hidesItems: boolean,
+): KnownRow<T> {
+  const isElastic = solved.isElastic ?? (hidesItems ? isElasticRow(solved, next) : null);
+  return { ...next, isElastic };
+}
+
+/** Whether solving the updated row would show what the solved one shows. */
+export function isSettledRow<T>(solved: KnownRow<T>, updated: KnownRow<T>, getKey: ItemKey<T>) {
+  return (
+    isSameMeasurement(solved, updated) &&
+    solved.isElastic === updated.isElastic &&
+    isSameList(solved.items, updated.items, getKey)
   );
 }
