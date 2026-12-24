@@ -140,4 +140,44 @@ test.describe('Switch lab', () => {
     await expect(field.locator('.ui-switch__label')).toHaveText('0');
     await expect(field.getByRole('switch', { name: '0', exact: true })).toHaveCount(1);
   });
+
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      test(`UIC-SWITCH-1.2 dashes the edge of a read-only track where it shows (${stylesheet}, ${theme})`, async ({
+        page,
+        lab,
+      }) => {
+        await lab.open('switch', { stylesheet, theme, section: 'Values and states' });
+        const look = (state: string, value: string) =>
+          cell(page, state, value)
+            .locator('.ui-switch__track')
+            .evaluate((node) => {
+              const style = getComputedStyle(node);
+              return {
+                edge: `${style.borderTopWidth} ${style.borderTopStyle}`,
+                edgeColor: style.borderTopColor,
+                fill: style.backgroundColor,
+                fillArea: style.backgroundClip,
+                gap: style.paddingTop,
+              };
+            });
+        const off = await look('read-only', 'off');
+        expect(off.edge).toBe('1px dashed');
+        expect(off.edgeColor).not.toMatch(/^rgba\(.*, 0\)$/);
+        for (const value of ['on']) {
+          const locked = await look('read-only', value);
+          const editable = await look('resting', value);
+          expect(locked.fill).toBe(editable.fill);
+          // The dashes take the fill's color, so a pixel of the page's ground parts the two.
+          expect(locked).toMatchObject({
+            edge: '1px dashed',
+            edgeColor: editable.fill,
+            fillArea: 'content-box',
+            gap: '1px',
+          });
+          expect(editable.fillArea).toBe('border-box');
+        }
+      });
+    }
+  }
 });

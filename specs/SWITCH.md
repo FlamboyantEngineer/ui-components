@@ -13,9 +13,9 @@ Verification: `src/components/switch/switch.test.tsx`, `e2e/switch.spec.ts`
 
 ### UIC-SWITCH-1.2 - Flipping
 
-Pressing the track or the label text, or pressing Space on the focused input, shall flip the switch and report the new state through `onChange`. A read-only switch keeps its state and reports nothing; a disabled one is natively disabled and leaves the focus order.
+Pressing the track or the label text, or pressing Space on the focused input, shall flip the switch and report the new state through `onChange`. A read-only switch keeps its state and reports nothing, and the reference stylesheets edge its track in dashes, off and on alike: while on, the fill keeps a pixel inside the dashes, which have its color and would not show on it. A disabled one is natively disabled and leaves the focus order.
 
-Implementation: `src/components/switch/switch.tsx`
+Implementation: `src/components/switch/switch.tsx`, `labs/reference/switch.css`, `labs/shadcn/switch.css`
 Verification: `src/components/switch/switch.test.tsx`, `e2e/switch.spec.ts`
 
 ### UIC-SWITCH-1.3 - Accessibility and form value

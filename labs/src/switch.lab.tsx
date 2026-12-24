@@ -113,7 +113,10 @@ function FocusedInput() {
 
 mountLab(
   <>
-    <LabSection title="Values and states" description="Every value against every state.">
+    <LabSection
+      title="Values and states"
+      description="Every value against every state. A read-only switch has a dashed edge, off and on."
+    >
       <StateMatrix
         axes={{ state: states, value: values }}
         render={({ state, value }) => (
