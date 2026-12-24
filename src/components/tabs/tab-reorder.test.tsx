@@ -1,7 +1,7 @@
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key, Orientation } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -86,12 +86,6 @@ function drag(type: DragType, target: Element, options: { transfer: object; clie
 function place(element: Element, left: number) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 0, 100, 30));
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

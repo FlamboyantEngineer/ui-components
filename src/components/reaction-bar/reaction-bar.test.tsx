@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -37,13 +37,6 @@ const reactions = [
   { emoji: ':otter:', count: 1 },
   { emoji: '🍌', count: 0 },
 ];
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when overlays change.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function ToggledReactions() {
   const [entries, setEntries] = useState([

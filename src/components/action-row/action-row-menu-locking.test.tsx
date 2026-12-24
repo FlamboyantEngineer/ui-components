@@ -1,13 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ActionRow, type ActionRowAction } from './action-row.js';
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 describe('ActionRow menus while locking', () => {
   it.each([

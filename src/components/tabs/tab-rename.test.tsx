@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -54,12 +54,6 @@ function Renameable({
 
 const tab = (name: string) => screen.getByRole('tab', { name });
 const field = () => screen.getByRole('textbox');
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 // Fields driven by userEvent are slow in jsdom on a busy machine.
 describe('Tab renaming', { timeout: 15_000 }, () => {

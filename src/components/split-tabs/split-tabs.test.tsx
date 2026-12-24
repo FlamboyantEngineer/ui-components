@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { listSplitTabsGroups, SplitTabs, type SplitTabsNode } from './split-tabs.js';
@@ -115,12 +115,6 @@ const tab = (list: string, name: string) =>
 const bodies = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-split-tabs__body'),
 ];
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

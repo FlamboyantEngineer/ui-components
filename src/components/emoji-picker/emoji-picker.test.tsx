@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -46,13 +46,6 @@ async function renderPicker(props: Parameters<typeof EmojiPicker>[0] = {}) {
   await screen.findByRole('grid');
   return view;
 }
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations when the tab changes.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 const failing = () => Promise.reject(new Error('offline'));
 

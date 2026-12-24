@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -39,13 +39,6 @@ function Fruit(props: Omit<TabsProps, 'children'> & { listLabel?: string }) {
 function selected() {
   return screen.getAllByRole('tab').find((tab) => tab.getAttribute('aria-selected') === 'true');
 }
-
-beforeAll(() => {
-  // jsdom has no Web Animations; React Aria reads running animations before moving the indicator.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 
@@ -49,12 +49,6 @@ async function startEditing(onRename: ListOptions['onRename'], reactStrictMode =
   expect(screen.getByRole('textbox')).toHaveValue('Changed');
   return { user, rerender: (options: ListOptions) => view.rerender(list(options)) };
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 describe('Tab renaming as the tab changes', { timeout: 15_000 }, () => {
   it.each<[string, ListOptions]>([

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { Tabs, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -42,12 +42,6 @@ function openMenu(options: ListOptions, name = 'Apple') {
   expect(screen.getByRole('menu')).toBeInTheDocument();
   return (next: ListOptions) => view.rerender(list(next));
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 describe('An open tab menu as the list changes', { timeout: 15_000 }, () => {
   it.each<[string, ListOptions]>([

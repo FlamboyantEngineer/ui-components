@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
@@ -15,13 +15,6 @@ const views: SegmentedChoiceOption<string>[] = [
   { id: 'week', label: 'Week' },
   { id: 'month', label: 'Month' },
 ];
-
-beforeAll(() => {
-  // React Aria's selection indicator waits for animations, which jsdom does not implement.
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 function Setting() {
   const inherited = 'day';

@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Key } from '../../core/props.js';
 import { SplitTabs, type SplitTabsNode, type SplitTabsProps } from './split-tabs.js';
 
@@ -50,12 +50,6 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string, it
   const menu = await screen.findByRole('menu');
   await user.click(within(menu).getByRole('menuitem', { name: item }));
 }
-
-beforeAll(() => {
-  if (typeof Element.prototype.getAnimations !== 'function') {
-    Element.prototype.getAnimations = () => [];
-  }
-});
 
 // Tabs and menus driven by userEvent are slow in jsdom on a busy machine.
 describe('SplitTabs views', { timeout: 15_000 }, () => {
