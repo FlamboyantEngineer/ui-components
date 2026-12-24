@@ -8,7 +8,7 @@ for (const mode of ['list', 'tree'] as const) {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Open state' });
     const demo = page.locator(`[data-lab-demo="host-open-${mode}"]`);
     const popup = page.locator('.ui-select-field__popover');
     const trigger = demo.getByRole('button', { name: new RegExp(`Host-opened ${mode}`) });
@@ -41,7 +41,7 @@ for (const mode of ['list', 'tree'] as const) {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Open state' });
     await page.getByRole('button', { name: `Mount an initially open ${mode}` }).click();
     const popup = page.locator('.ui-select-field__popover');
     await expect(popup).toBeVisible();

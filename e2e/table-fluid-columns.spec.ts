@@ -5,7 +5,7 @@ test.describe('Table fluid columns', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Fluid columns' });
     const demo = page.locator('[data-lab="fluid-columns"]');
     // Only the parent's width changes, and each layout is read in the same task: no resize
     // observer has run between the change and the reading.
@@ -37,7 +37,7 @@ test.describe('Table fluid columns', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Fluid columns' });
     const demo = page.locator('[data-lab="fluid-columns"]');
     const separator = demo.getByRole('separator', { name: 'Resize the side panel' });
     await separator.scrollIntoViewIfNeeded();
@@ -81,7 +81,7 @@ test.describe('Table fluid columns', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Weighted shares' });
     const demo = page.locator('[data-lab="share-weights"]');
     await demo.scrollIntoViewIfNeeded();
     const widths = (name: string) =>

@@ -5,7 +5,7 @@ test('UIC-CHART-15.4 follows a moving cursor before pointer release and drags a 
   lab,
 }) => {
   await page.setViewportSize({ width: 390, height: 820 });
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const lane = chart.getByRole('region', { name: 'Voltage' });
   const b = lane.getByRole('slider', { name: 'B', exact: true });
@@ -65,7 +65,7 @@ test('UIC-CHART-15.4 creates, binds, releases and removes a differential pair wi
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const lane = chart.getByRole('region', { name: 'Voltage' });
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
@@ -98,7 +98,7 @@ test('UIC-CHART-15.4 drags a free X endpoint across a snapped cutoff on a logari
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Frequency response' }).click();
   const chart = page.getByRole('figure', { name: 'Frequency response' });
   const magnitude = chart.getByRole('region', { name: 'Magnitude' });

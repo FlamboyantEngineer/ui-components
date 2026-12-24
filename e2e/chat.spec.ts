@@ -1,17 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, formatLabUrl, matrixCell, test, waitForLab } from './fixtures.js';
+import { cellSelector, expect, matrixCell, test, waitForLab } from './fixtures.js';
 
 const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 const composer = (scope: Locator) => scope.getByRole('textbox', { name: 'Message' });
 const message = (scope: Locator, id: string) => scope.locator(`article[data-message-id="${id}"]`);
 const lastReply = (scope: Locator) => scope.locator('article').last();
-
-/** Opens the Chat lab with the fake agent pausing `pause` milliseconds between chunks. */
-async function openChat(page: Page, pause?: number) {
-  const url = formatLabUrl('chat');
-  await page.goto(pause ? `${url}&pause=${pause}` : url);
-  await waitForLab(page);
-}
 
 /**
  * Sends `text` to the agent app's open conversation, after the slash `command` that picks what the
@@ -88,9 +81,10 @@ for (const cell of [
 ]) {
   test(`UIC-CHAT-TRANSCRIPT-1.2 keeps following while the reader types (${cell})`, async ({
     page,
+    lab,
   }) => {
     test.slow();
-    await openChat(page, 80);
+    await lab.open('chat', { section: 'Typing while a reply streams', pause: 80 });
     const scope = await startTypingCase(page, cell);
     const log = scope.locator('.ui-chat-transcript__log');
     // Reach the bottom as a reader does, then type.
@@ -118,9 +112,10 @@ for (const cell of [
 
 test("UIC-CHAT-TRANSCRIPT-1.2 keeps the reader's place while they type scrolled away", async ({
   page,
+  lab,
 }) => {
   test.slow();
-  await openChat(page, 80);
+  await lab.open('chat', { section: 'Typing while a reply streams', pause: 80 });
   const scope = await startTypingCase(page, 'scrollMode=follow history=plain');
   const log = scope.locator('.ui-chat-transcript__log');
   const box = await log.boundingBox();
@@ -172,7 +167,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await composer(pair).click();
     await page.keyboard.press('Shift+Tab');
@@ -196,8 +191,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-4.2 UIC-CHAT-3.4 streams a reply with its status, queues a follow-up and stops', async ({
     page,
+    lab,
   }) => {
-    await openChat(page);
+    await lab.open('chat', { section: 'Assistant, live' });
     const assistant = await ask(page, undefined, 'Plan a weekend in Lisbon');
     await expect(assistant.locator('.ui-chat__status')).toHaveText(/…$/);
     await expect(assistant.locator('.ui-chat-header__status')).toHaveText(/…$/);
@@ -218,8 +214,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.4 UIC-CHAT-12.5 UIC-SHORTCUT-3.3 queues on Enter, edits the newest queued message on Up and sends now on Ctrl+Enter', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 80);
+    await lab.open('chat', { section: 'Shortcuts and queue', pause: 160 });
     const demo = section(page, 'Shortcuts and queue');
     const state = demo.locator('[data-lab-output="queue-state"]');
     await expect(demo.getByRole('group', { name: 'Composer keys' })).toBeVisible();
@@ -256,8 +253,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.4 UIC-CHAT-12.5 steers with a queued message and ends an edit whose message is removed', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 80);
+    await lab.open('chat', { section: 'Shortcuts and queue', pause: 160 });
     const demo = section(page, 'Shortcuts and queue');
     await composer(demo).click();
     for (const text of ['Pick a museum', 'And a café', 'And a park']) {
@@ -280,8 +278,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.4 UIC-CHAT-12.5 holds a queued message while it is edited and sends the saved text', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 20);
+    await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
     const demo = section(page, 'Shortcuts and queue');
     const state = demo.locator('[data-lab-output="queue-state"]');
     await composer(demo).click();
@@ -302,8 +301,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.4 UIC-CHAT-12.5 sends a message reordered ahead of a held edit', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 20);
+    await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
     const demo = section(page, 'Shortcuts and queue');
     await composer(demo).click();
     for (const text of ['Pick a museum', 'And a café', 'And a park']) {
@@ -329,8 +329,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.1 UIC-MESSAGE-COMPOSER-3.10 sends on Enter while idle and queues on Ctrl+Enter while a reply runs', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 20);
+    await lab.open('chat', { section: 'Shortcuts and queue', pause: 60 });
     const demo = section(page, 'Shortcuts and queue');
     await demo.locator('label', { hasText: 'Ctrl+Enter while a reply runs' }).click();
     await composer(demo).click();
@@ -349,7 +350,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Thinking' });
     const thinking = section(page, 'Thinking');
     const cell = (state: string) => matrixCell(thinking, `state=${state}`);
     for (const [state, text] of [
@@ -380,7 +381,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Thinking styles' });
     const styles = section(page, 'Thinking styles');
     const cell = (style: string, phase: string) =>
       matrixCell(styles, `style=${style} phase=${phase}`);
@@ -414,7 +415,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Inline options' });
     const demo = page.locator('[data-lab-demo="inline-options"]');
     await expect(demo.locator('article[data-message-id="inline-2"]')).toContainText('Hill castle');
     await demo.getByRole('button', { name: 'Stream a reply' }).click();
@@ -430,8 +431,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.5 streams steps, a cited answer and its sources to the end', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = await ask(page, undefined, 'Plan a weekend');
     // The full answer streams for several seconds, longer on a busy runner: wait for it to end
     // before reading the last complete message, which until then is an earlier one.
@@ -450,8 +452,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.1 UIC-CHAT-16.1 opens earlier agent conversations and keeps a reply running behind another', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 30);
+    await lab.open('chat', { section: 'Assistant, live', pause: 30 });
     const assistant = section(page, 'Assistant, live');
     const list = assistant.getByRole('grid', { name: 'Conversations' });
     const row = (title: string) => list.getByRole('row', { name: new RegExp(`^${title}`) });
@@ -484,8 +487,9 @@ test.describe('Chat lab', () => {
 
   test("UIC-MESSAGE-COMPOSER-5.4 UIC-MESSAGE-COMPOSER-5.6 UIC-CHAT-3.14 offers the agent app's tools, commands and sending options in the + menu", async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = section(page, 'Assistant, live');
     const plus = assistant.getByRole('button', { name: 'Add and more' });
     await plus.click();
@@ -506,8 +510,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.6 sends each message with the model and effort the picker shows', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: ['Assistant, live', 'States'], pause: 8 });
     const assistant = section(page, 'Assistant, live');
     const picker = assistant.getByRole('button', { name: /^Model:/ });
     await expect(picker).toHaveAccessibleName('Model: Balanced, Medium effort');
@@ -536,7 +541,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = await ask(page, 'book', 'Book dinner');
     const approve = assistant.getByRole('button', { name: 'Approve' });
     await expect(approve).toBeVisible();
@@ -556,8 +561,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.5 denies a next-turn approval with a reason, and always allows', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = await ask(page, 'cancel', 'Tidy my bookings');
     await assistant.getByRole('button', { name: 'Deny' }).click();
     await page.keyboard.type('I still need it');
@@ -572,8 +578,8 @@ test.describe('Chat lab', () => {
     await expect(page.locator('[data-lab-output="allowed"]')).toHaveText('book_table');
   });
 
-  test('UIC-CHAT-1.5 answers a card of questions with previews', async ({ page }) => {
-    await openChat(page, 8);
+  test('UIC-CHAT-1.5 answers a card of questions with previews', async ({ page, lab }) => {
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = await ask(page, 'ask', 'Help me plan');
     const card = assistant.locator('.ui-chat-question');
     await card.getByText('Packed', { exact: true }).click();
@@ -593,8 +599,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.4 retries a reply that failed, and runs a plan with a diff and a terminal block', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
     const assistant = await ask(page, 'ferry', 'Ferry times?');
     // The transcript announces the failure once; the message's own text is no alert.
     const failure = 'The timetable service is busy. Try again.';
@@ -611,8 +618,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-2.3 UIC-CHAT-12.8 lets the agent react to the reader and take its reaction back', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 30);
+    await lab.open('chat', { section: 'Assistant, live', pause: 30 });
     const assistant = section(page, 'Assistant, live');
     const photos = assistant.locator('article', { hasText: 'Here is what we loved last time' });
     await expect(
@@ -637,8 +645,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-3.3 UIC-CHAT-3.5 recalls a prompt with Up and uploads a file that fails once', async ({
     page,
+    lab,
   }) => {
-    await openChat(page);
+    await lab.open('chat', { section: 'Assistant, live' });
     const assistant = section(page, 'Assistant, live');
     await composer(assistant).click();
     await page.keyboard.press('ArrowUp');
@@ -672,7 +681,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await message(pair, 'pair-3').hover();
     await message(pair, 'pair-3').getByRole('button', { name: 'Reply' }).click();
@@ -698,7 +707,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await message(pair, 'pair-1b').hover();
     await message(pair, 'pair-1b').getByRole('button', { name: 'Edit' }).click();
@@ -719,7 +728,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await message(pair, 'pair-2').hover();
     await message(pair, 'pair-2').getByRole('button', { name: 'Edit' }).click();
@@ -739,7 +748,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await message(pair, 'pair-1b').hover();
     await message(pair, 'pair-1b').getByRole('button', { name: 'Reply' }).click();
@@ -757,7 +766,7 @@ test.describe('Chat lab', () => {
   });
 
   test('UIC-CHAT-3.1 keeps the draft of a conversation across a reload', async ({ page, lab }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Between two people' });
     const pair = section(page, 'Between two people');
     await composer(pair).click();
     await page.keyboard.type('Half a thought');
@@ -768,8 +777,9 @@ test.describe('Chat lab', () => {
 
   test('UIC-CHAT-1.6 UIC-CHAT-5.1 lays out days, unread and receipts, and loads older history', async ({
     page,
+    lab,
   }) => {
-    await openChat(page);
+    await lab.open('chat', { section: 'Group conversation' });
     const team = section(page, 'Group conversation');
     await expect(team.getByRole('heading', { name: 'Hiking group' })).toBeVisible();
     await expect(team.locator('.ui-chat-transcript__unread')).toContainText('6 unread');
@@ -792,7 +802,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Very long history' });
     const long = section(page, 'Very long history');
     await expect(message(long, 'long-41')).toHaveCount(0);
     await long.getByRole('button', { name: 'Search this conversation' }).click();
@@ -813,7 +823,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Header, search and conversation list' });
     const chrome = section(page, 'Header, search and conversation list');
     await chrome.getByRole('row', { name: /^Ana Lopez/ }).click();
     await expect(chrome.getByRole('heading', { name: 'Ana Lopez' })).toBeVisible();
@@ -831,7 +841,7 @@ test.describe('Chat lab', () => {
   });
 
   test('UIC-CHAT-1.2 opens in a drawer and from a floating launcher', async ({ page, lab }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Surfaces' });
     const surfaces = section(page, 'Surfaces');
     await surfaces.getByRole('button', { name: 'Open the trip planner' }).click();
     const drawer = page.getByRole('dialog', { name: 'Trip planner' });
@@ -850,7 +860,7 @@ test.describe('Chat lab', () => {
     lab,
   }) => {
     for (const theme of ['light', 'dark']) {
-      await lab.open('chat', { theme });
+      await lab.open('chat', { theme, section: 'Surfaces' });
       const tab = page.locator('[data-lab-demo="tab"]');
       const transcript = tab.locator('.ui-chat__transcript');
       await expect(transcript).toHaveAttribute('data-presentation', 'embedded');
@@ -869,7 +879,7 @@ test.describe('Chat lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Surfaces' });
     const panel = page.getByRole('region', { name: 'Trip tools' });
     const pane = panel.getByRole('tabpanel', { name: 'Trip planner' });
     const draft = composer(pane);
@@ -893,7 +903,7 @@ test.describe('Chat lab, everything in one chat', () => {
     lab,
   }) => {
     for (const theme of ['light', 'dark']) {
-      await lab.open('chat', theme === 'dark' ? { theme } : {});
+      await lab.open('chat', { section: 'Everything in one chat', theme });
       const chat = everything(page);
       await expect(chat.locator('.ui-chat-unread-divider')).toHaveText('New messages');
       await expect(message(chat, 'all-4').locator('.ui-reaction-bar')).toBeVisible();
@@ -912,8 +922,9 @@ test.describe('Chat lab, everything in one chat', () => {
 
   test('UIC-CHAT-3.6 UIC-CHAT-3.2 sends a command to the planner, whose streamed reply names the chosen model', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 8);
+    await lab.open('chat', { section: 'Everything in one chat', pause: 8 });
     const chat = everything(page);
     const picker = chat.getByRole('button', { name: /^Model:/ });
     await expect(picker).toHaveAccessibleName('Model: Balanced, Medium effort');
@@ -944,7 +955,7 @@ test.describe('Chat lab, everything in one chat', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Everything in one chat' });
     const chat = everything(page);
     const failed = message(chat, 'all-10');
     await failed.getByRole('button', { name: 'Retry' }).click();
@@ -964,7 +975,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
   page,
   lab,
 }) => {
-  await lab.open('chat');
+  await lab.open('chat', { section: 'Header, search and conversation list' });
   const demo = section(page, 'Header, search and conversation list');
   await demo.getByRole('button', { name: 'Check route' }).press('Enter');
   const stop = demo.getByRole('button', { name: 'Stop checking' });
@@ -1021,7 +1032,7 @@ test.describe('Chat lab: presets', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Presets' });
     const standard = page.locator('[data-lab-demo="preset-standard"]');
     const assistant = page.locator('[data-lab-demo="preset-assistant"]');
     const plannerReply = message(standard, 'std-6');
@@ -1081,7 +1092,7 @@ test.describe('Chat lab: presets', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Presets' });
     const assistant = page.locator('[data-lab-demo="preset-assistant"]');
     const header = assistant.locator('.ui-chat-header');
     // The open chat's title heads it; the assistant preset shows no avatars.
@@ -1109,7 +1120,7 @@ test.describe('Chat lab: presets', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Presets' });
     const assistant = page.locator('[data-lab-demo="preset-assistant"]');
     const header = assistant.locator('.ui-chat-header');
     const log = assistant.locator('[data-lab-output="preset-assistant-log"]');

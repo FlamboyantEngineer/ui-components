@@ -117,9 +117,9 @@ Verification: `e2e/lab-harness.spec.ts`, `src/labs/lab-settings.test.ts`, `src/l
 
 ### UIC-LABS-2.3 - Query string and remembered choice
 
-`?stylesheet=` (`none`, `reference`, `shadcn` or a URL), `?theme=` and `?themeAttribute=` shall preselect the settings. Otherwise the last choice made in the toolbar applies, remembered in `localStorage`; a browser that refuses storage falls back to the defaults (reference sheet, system theme). Changing a setting rewrites the query string, leaving out each setting at its default, and the index carries the current settings into every lab link, including after repeated toolbar changes.
+`?stylesheet=` (`none`, `reference`, `shadcn` or a URL), `?theme=` and `?themeAttribute=` shall preselect the settings. Otherwise the last choice made in the toolbar applies, remembered in `localStorage`; a browser that refuses storage falls back to the defaults (reference sheet, system theme). Changing a setting rewrites the query string, leaving out each setting at its default, and the index carries the current settings into every lab link, including after repeated toolbar changes. `?section=<title>`, which may repeat, draws only the lab's sections with those titles, so a browser test of one section does not wait for the others.
 
-Implementation: `src/labs/lab-settings.ts`, `src/labs/mount-lab-bar.tsx`, `labs/src/chrome/settings.ts`, `labs/src/chrome/mount.tsx`
+Implementation: `src/labs/lab-settings.ts`, `src/labs/mount-lab-bar.tsx`, `labs/src/chrome/settings.ts`, `labs/src/chrome/mount.tsx`, `labs/src/chrome/lab-section.tsx`
 Verification: `e2e/lab-harness.spec.ts`, `src/labs/lab-settings.test.ts`, `src/labs/lab-bar.test.tsx`
 
 ### UIC-LABS-2.4 - Isolated chrome

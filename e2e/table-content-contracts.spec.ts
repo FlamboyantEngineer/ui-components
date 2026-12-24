@@ -19,7 +19,7 @@ for (const virtualized of [false, true]) {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Content widths' });
     const demo = page.locator('[data-lab="content-widths"]');
     if (virtualized)
       await demo.getByRole('button', { name: 'Use virtualized layout', exact: true }).click();
@@ -53,7 +53,7 @@ for (const virtualized of [false, true]) {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Content widths' });
     const demo = page.locator('[data-lab="content-widths"]');
     if (virtualized)
       await demo.getByRole('button', { name: 'Use virtualized layout', exact: true }).click();
@@ -83,7 +83,7 @@ test('UIC-TABLE-4.3 UIC-TABLE-4.5 a resized content track stays fixed after upda
   page,
   lab,
 }) => {
-  await lab.open('table');
+  await lab.open('table', { section: 'Content widths' });
   const demo = page.locator('[data-lab="content-widths"]');
   const header = () => demo.getByRole('columnheader', { name: /^Name/ });
   await header().focus();
@@ -106,9 +106,7 @@ test('UIC-TABLE-5.7 grouped pointer and keyboard moves stay inside the leaf grou
   page,
   lab,
 }) => {
-  // This whole-lab flow can outlast the default budget on a loaded machine.
-  test.slow();
-  await lab.open('table');
+  await lab.open('table', { section: 'Moves within groups' });
   const demo = page.locator('[data-lab="grouped-reorder"]');
   const grid = demo.getByRole('treegrid', {
     name: 'Entries, reordered within groups',

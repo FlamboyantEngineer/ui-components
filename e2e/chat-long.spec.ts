@@ -8,7 +8,7 @@ test.describe('Chat long conversation', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Long conversation' });
     const demo = long(page);
     await demo.scrollIntoViewIfNeeded();
     const transcript = demo.locator('.ui-chat-transcript');
@@ -24,7 +24,7 @@ test.describe('Chat long conversation', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Long conversation' });
     const demo = long(page);
     await demo.scrollIntoViewIfNeeded();
     const viewport = demo.locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');

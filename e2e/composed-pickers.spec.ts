@@ -5,7 +5,7 @@ test('UIC-SELECT-FIELD-15.1 groups the options and returns focus after a keyboar
   lab,
   page,
 }) => {
-  await lab.open('select-field');
+  await lab.open('select-field', { section: 'Controlled select parts' });
   const trigger = page.getByRole('button', { name: /Paper size/ });
   await trigger.focus();
   await trigger.press('ArrowDown');

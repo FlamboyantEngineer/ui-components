@@ -8,7 +8,7 @@ test.describe('Chart options lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Options every chart takes' });
     const shared = demo(page, 'shared-options');
     await expect(shared.getByRole('table')).toHaveCount(0);
     await shared.getByText('Tables', { exact: true }).click();
@@ -27,7 +27,7 @@ test.describe('Chart options lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: "Each chart's own options" });
     const bars = demo(page, 'bar-formats');
     await expect(bars.getByRole('table')).toBeVisible();
     await expect(bars.getByRole('table')).toContainText('North: 1200 €');
@@ -38,7 +38,7 @@ test.describe('Chart options lab', () => {
   });
 
   test('UIC-CHART-5.2 draws two bar charts on one fixed value axis', async ({ page, lab }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: "Each chart's own options" });
     const pair = demo(page, 'bar-shared-scale');
     const axes = pair.locator('.ui-chart-axis[data-position="left"]');
     await expect(axes).toHaveCount(2);

@@ -18,10 +18,7 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
-    // About 13 s alone on dev: each press waits on the whole table lab, so a busy CI worker came
-    // within a second of the default limit and crossed it once.
-    test.slow();
-    await lab.open('table');
+    await lab.open('table', { section: 'Revealing rows by id' });
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const table = section.getByRole('treegrid', { name: 'Stops' });
     const scroller = section.locator('[data-lab="reveal-virtualized"] .ui-table__scroll');
@@ -66,7 +63,7 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Revealing rows by id' });
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const scroller = section.locator('[data-lab="reveal-rtl"]');
     await section.getByRole('button', { name: 'Focus the note of stop 40' }).click();
@@ -86,7 +83,7 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Revealing rows by id' });
     const demo = page.locator('[data-lab="reveal-nested-table"]');
     const related = demo.getByRole('grid', { name: 'Related stops' });
     await expect(related.getByRole('row', { name: /Related stop 2\b/ })).toBeVisible();
@@ -98,7 +95,7 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Revealing rows by id' });
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const scroller = section.locator('[data-lab="reveal-threshold"] .ui-table__scroll');
     await expect(section.locator('[data-lab="reveal-threshold"] .ui-table')).toHaveAttribute(
@@ -138,7 +135,7 @@ test.describe('Table handle', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualizing by itself' });
     const section = page.locator('[data-lab="auto-virtualized"]');
     const row = section.locator('[role="row"][data-key*="reading-250"]');
     await section.scrollIntoViewIfNeeded();

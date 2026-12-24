@@ -21,7 +21,9 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', {
+      section: ['Tree choices: Field states', 'Tree choices: Choice and display'],
+    });
     const cell = (id: string) => page.locator(`${familySelector('tree')} ${cellSelector(id)}`);
     await expect(
       cell('state=resting layout=label-control').locator('.ui-select-field__value'),
@@ -50,7 +52,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Tree choices: Single choice' });
     const single = field(page, 'single');
     const trigger = single.locator('.ui-select-field__trigger');
     const dialog = await openPopover(page, trigger, 'Office');
@@ -82,7 +84,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Tree choices: Multiple choice' });
     const regions = field(page, 'cascade');
     const dialog = await openPopover(page, regions.locator('.ui-select-field__trigger'), 'Regions');
     await dialog
@@ -108,7 +110,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Tree choices: Branches and leaves' });
     const city = field(page, 'leaves');
     const dialog = await openPopover(page, city.locator('.ui-select-field__trigger'), 'City');
     const europe = dialog.getByRole('row', { name: 'Europe' });
@@ -138,7 +140,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Tree choices: Lazy branches' });
     const lazy = field(page, 'lazy');
     await expect(lazy.locator('.ui-select-field__value')).toHaveAttribute('data-missing', 'true');
     await expect(lazy.locator('.ui-select-field__value')).toHaveText('vietnam');
@@ -160,7 +162,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field', { theme: 'dark' });
+    await lab.open('select-field', { theme: 'dark', section: 'Tree choices: Single choice' });
     await openPopover(page, field(page, 'single').locator('.ui-select-field__trigger'), 'Office');
     await lab.expectAccessible('.ui-select-field__popover');
     await lab.expectAccessible();
@@ -170,7 +172,7 @@ test.describe('Select Field tree choices lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Tree choices: Growing branch' });
     await expect(output(page, 'growing')).toHaveText('team, alpha');
     await page.getByRole('button', { name: 'Add Blue' }).click();
     await expect(output(page, 'growing')).toHaveText('team, alpha, blue');

@@ -22,7 +22,7 @@ test.describe('Chat lab: host hooks', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Composer hooks' });
     const hooks = demo(page, 'composer-hooks');
     const box = hooks.locator('#lab-chat-composer');
     await hooks.getByRole('button', { name: 'Write a message' }).click();
@@ -48,7 +48,7 @@ test.describe('Chat lab: host hooks', () => {
   });
 
   test('UIC-CHAT-2.1 draws the host’s icons in the message menu', async ({ page, lab }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Message menu icons' });
     const reply = demo(page, 'menu-icons').getByRole('article').last();
     await reply.scrollIntoViewIfNeeded();
     await reply.getByText('Ribeira is close to the river').click({ button: 'right' });
@@ -72,7 +72,7 @@ test.describe('Chat lab: host hooks', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Answered question tabs' });
     for (const mark of ['icon', 'style']) {
       const card = matrixCell(page, `mark=${mark}`).locator('.ui-chat-question');
       await card.scrollIntoViewIfNeeded();

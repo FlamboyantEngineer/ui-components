@@ -18,7 +18,7 @@ test.describe('Chat references', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Record references' });
     const history = demo(page).locator('article').first();
     await expect(history.getByRole('link', { name: 'TRIP-4 Lisbon weekend' })).toBeVisible();
     // The record's name sits on the line like its description and the words around it.
@@ -56,7 +56,7 @@ test.describe('Chat references', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Record references' });
     await demo(page).getByText('Refuse messages', { exact: true }).click();
     await box(page).click();
     await insertReference(page, 'NOTE-9');

@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, type LabFixture, test } from './fixtures.js';
 
 test('UIC-CHART-15.5 UIC-CHART-15.6 moves a host Start cursor across one overlay plot', async ({
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Overlay capture' });
   const chart = page.getByRole('figure', { name: 'Pulse capture' });
   const overlay = chart.getByRole('region', { name: 'Pulse capture' });
   await overlay.scrollIntoViewIfNeeded();
@@ -54,8 +54,8 @@ test('UIC-CHART-15.5 UIC-CHART-15.6 moves a host Start cursor across one overlay
     .toBeGreaterThan(30e-6);
 });
 
-async function openOverlay(page: Page, lab: { open: (name: string) => Promise<void> }) {
-  await lab.open('chart');
+async function openOverlay(page: Page, lab: LabFixture) {
+  await lab.open('chart', { section: 'Overlay capture' });
   const overlay = page
     .getByRole('figure', { name: 'Pulse capture' })
     .getByRole('region', { name: 'Pulse capture' });

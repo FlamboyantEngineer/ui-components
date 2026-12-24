@@ -1,14 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, formatLabUrl, matrixCell, test, waitForLab } from './fixtures.js';
+import { expect, matrixCell, test } from './fixtures.js';
 
 const note = 'AI can make mistakes. Check important information.';
 const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
-
-async function openChat(page: Page, pause?: number) {
-  const url = formatLabUrl('chat');
-  await page.goto(pause ? `${url}&pause=${pause}` : url);
-  await waitForLab(page);
-}
 
 /** The disclaimer under the chat in `scope`, checked to sit below its composer, in view. */
 async function expectDisclaimerUnderComposer(scope: Locator) {
@@ -28,8 +22,9 @@ async function expectDisclaimerUnderComposer(scope: Locator) {
 test.describe('Chat disclaimer', () => {
   test('UIC-CHAT-1.9 shows the disclaimer under an empty conversation and after its first turn', async ({
     page,
+    lab,
   }) => {
-    await openChat(page);
+    await lab.open('chat', { section: 'Starting a conversation' });
     const empty = matrixCell(section(page, 'Starting a conversation'), 'suggestions=several');
     await expectDisclaimerUnderComposer(empty);
     await empty.getByRole('button', { name: 'Plan a weekend in Lisbon' }).click();
@@ -39,8 +34,9 @@ test.describe('Chat disclaimer', () => {
 
   test('UIC-CHAT-1.9 keeps the disclaimer in view, unannounced, while a reply streams', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 80);
+    await lab.open('chat', { section: 'Assistant, live', pause: 80 });
     const assistant = section(page, 'Assistant, live');
     await expectDisclaimerUnderComposer(assistant);
     await assistant.getByRole('textbox', { name: 'Message' }).click();
@@ -58,8 +54,9 @@ test.describe('Chat disclaimer', () => {
 
   test('UIC-CHAT-1.9 wraps the disclaimer in a narrow panel without crowding the controls', async ({
     page,
+    lab,
   }) => {
-    await openChat(page);
+    await lab.open('chat', { section: 'Starting a conversation' });
     const empty = matrixCell(section(page, 'Starting a conversation'), 'suggestions=several');
     const chat = empty.locator('.ui-chat');
     // A side panel no wider than a phone's narrowest column.

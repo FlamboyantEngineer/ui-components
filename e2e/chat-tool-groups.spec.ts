@@ -1,11 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, formatLabUrl, test, waitForLab } from './fixtures.js';
-
-/** Opens the Chat lab with the fake agent pausing `pause` milliseconds between chunks. */
-async function openChat(page: Page, pause: number) {
-  await page.goto(`${formatLabUrl('chat')}&pause=${pause}`);
-  await waitForLab(page);
-}
+import { expect, test } from './fixtures.js';
 
 const demo = (page: Page) => page.locator('[data-lab-demo="tool-groups"]');
 
@@ -14,7 +8,7 @@ test.describe('Chat assistant tool groups', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Assistant tool groups' });
     const chat = demo(page);
     await expect(chat.locator('article[data-message-id="groups-q1"]')).toHaveAttribute(
       'data-variant',
@@ -28,8 +22,9 @@ test.describe('Chat assistant tool groups', () => {
 
   test('UIC-CHAT-29.5 UIC-CHAT-4.2 labels an inspection “Inspecting…” then “Inspected”, without a second status line', async ({
     page,
+    lab,
   }) => {
-    await openChat(page, 120);
+    await lab.open('chat', { section: 'Assistant tool groups', pause: 120 });
     const chat = demo(page);
     // The seeded history: an inspection and a mixed group, each one parent between two texts.
     const inspected = chat.locator('article[data-message-id="groups-r1"]');
@@ -58,9 +53,10 @@ test.describe('Chat assistant tool groups', () => {
 
   test('UIC-CHAT-8.6 keeps the inspection glyph still for a reader who asks for reduced motion', async ({
     page,
+    lab,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openChat(page, 120);
+    await lab.open('chat', { section: 'Assistant tool groups', pause: 120 });
     const chat = demo(page);
     const input = chat.getByRole('textbox', { name: 'Message' });
     await input.fill('When does the museum open?');

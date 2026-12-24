@@ -8,7 +8,7 @@ test.describe('Table lab, edit history', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Undo and redo' });
     const root = page.locator('[data-lab="edit-history"]');
     const grid = root.getByRole('grid');
     await expect(heights(grid)).toHaveText(['45', '30', '90', '150']);
@@ -30,7 +30,7 @@ test.describe('Table lab, edit history', () => {
   });
 
   test('UIC-TABLE-17.4 undoes past a height the host refused', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Undo and redo' });
     const root = page.locator('[data-lab="edit-history"]');
     const grid = root.getByRole('grid');
     const input = grid.getByRole('textbox');
@@ -49,7 +49,7 @@ test.describe('Table lab, edit history', () => {
   });
 
   test('UIC-TABLE-17.2 leaves Control+Z to an open editor', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Undo and redo' });
     const root = page.locator('[data-lab="edit-history"]');
     const grid = root.getByRole('grid');
     const name = grid.locator('.ui-table__cell[data-column="name"]').first();
@@ -73,7 +73,7 @@ test.describe('Table lab, pinned rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Pinned rows' });
     const root = page.locator('[data-lab="pinned-rows"]');
     const grid = root.getByRole('grid');
     const scroll = root.locator('.ui-table__scroll');
@@ -103,7 +103,7 @@ test.describe('Table lab, pinned rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Pinned rows' });
     const root = page.locator('[data-lab="pinned-rows"]');
     const grid = root.getByRole('grid');
     await root.getByRole('searchbox', { name: 'Filter rows' }).fill('Bed 1');

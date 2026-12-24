@@ -11,7 +11,7 @@ test.describe('Chat mentions from outside', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Mentions from outside the chat' });
     await box(page).click();
     await page.keyboard.type('Can  check it?');
     // Let the composer take the typed text first: on a slow runner an arrow press handled before
@@ -43,7 +43,7 @@ test.describe('Chat mentions from outside', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Mentions from outside the chat' });
     await demo(page).getByRole('button', { name: 'Mention map:B2:marker4' }).click();
     await demo(page).getByRole('button', { name: 'Mention Ada Lee in Markers' }).click();
     await expect(status(page)).toHaveText('Not inserted: other-conversation.');

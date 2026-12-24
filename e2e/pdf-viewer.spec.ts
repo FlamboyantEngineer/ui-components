@@ -1,22 +1,36 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, type LabFixture, matrixCell, test } from './fixtures.js';
 
 const pageWidthAt100 = 420 * (96 / 72);
 
-type LabOpener = { open(name: string): Promise<void> };
+/** The lab section that holds each case. */
+const caseSections = {
+  accents: 'Accents and whole words',
+  annotated: 'Overlays and context menu',
+  annotations: 'Annotations switched off',
+  bytes: 'Bytes source, sidebar and destinations',
+  'failing-page': 'A page that fails to draw',
+  find: 'Caller-owned find',
+  projected: 'Toolbar elsewhere',
+  reader: 'Reader',
+  reading: 'Following the reader',
+  rtl: 'Right-to-left page',
+  'viewport-height': 'Tall and short viewports',
+} as const;
 
-/** Opens the lab and waits until the case's first page shows its text. */
-async function openCase(page: Page, lab: LabOpener, name: string) {
-  await lab.open('pdf-viewer');
-  const root = page.locator(`[data-lab-case="${name}"]`);
-  // The lab opens a dozen documents at once, each with its own engine worker.
+type CaseName = keyof typeof caseSections;
+
+/** Opens the lab on the sections of the named cases and waits until the first case shows its text. */
+async function openCase(page: Page, lab: LabFixture, ...names: [CaseName, ...CaseName[]]) {
+  await lab.open('pdf-viewer', { section: names.map((name) => caseSections[name]) });
+  const root = page.locator(`[data-lab-case="${names[0]}"]`);
   await expect(
     root.locator('.ui-pdf-viewer__text-layer [role="presentation"]').first(),
   ).toBeVisible({ timeout: 30_000 });
   return root;
 }
 
-function openReader(page: Page, lab: LabOpener) {
+function openReader(page: Page, lab: LabFixture) {
   return openCase(page, lab, 'reader');
 }
 
@@ -75,7 +89,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    const reader = await openReader(page, lab);
+    const reader = await openCase(page, lab, 'reader', 'bytes');
     await expect(reader.locator('.ui-pdf-viewer__page')).toHaveCount(3);
     const first = reader.locator('.ui-pdf-viewer__page').first();
     const canvasWidth = await first
@@ -100,7 +114,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'States' });
     const loading = matrixCell(page, 'state=loading').locator('.ui-pdf-viewer');
     await expect(loading.getByRole('document')).toHaveAttribute('aria-busy', 'true');
     await expect(loading.locator('.ui-loading-overlay')).toBeVisible();
@@ -547,7 +561,6 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // Other demos on the lab load the same document without the caller headers.
     const samples: (string | undefined)[] = [];
     page.on('request', (sent) => {
       if (sent.url().endsWith('seasonal-report.pdf')) samples.push(sent.headers()['x-lab-sample']);
@@ -560,9 +573,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'States' });
     const cell = matrixCell(page, 'state=locked');
     const field = cell.getByLabel('Password');
     await expect(field).toBeVisible({ timeout: 30_000 });
@@ -657,9 +668,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
-    const reader = await openReader(page, lab);
+    const reader = await openCase(page, lab, 'reader', 'find');
     const status = reader.locator('.ui-find-bar__status');
     await reader.getByRole('searchbox', { name: 'Find in document' }).fill('pear');
     await expect(status).toHaveText('1 of 2');
@@ -677,7 +686,7 @@ test.describe('PDF Viewer lab', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 
-    // The lab is already open: the caller's find controls are in another case.
+    // The caller's find controls are in another case.
     const find = page.locator('[data-lab-case="find"]');
     await find.getByRole('searchbox', { name: 'Find everywhere' }).fill('Pear');
     await expect(find.locator('[data-lab-output="matches"]')).toHaveText('1 of 2');
@@ -777,8 +786,6 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
     const reader = await openCase(page, lab, 'bytes');
     const field = reader.getByLabel('Page', { exact: true });
     await expect(field).toHaveValue('2');
@@ -1069,8 +1076,6 @@ test.describe('PDF Viewer lab', () => {
   });
 
   test('UIC-PDF-VIEWER-6.1 is accessible with matches highlighted', async ({ page, lab }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
     const reader = await openReader(page, lab);
     await reader.getByRole('searchbox').fill('harvest');
     await expect(reader.locator('.ui-find-bar__status')).toHaveText('1 of 4');
@@ -1092,7 +1097,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }, testInfo) => {
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'Long document' });
     const long = page.locator('[data-lab-case="long"]');
     await long.scrollIntoViewIfNeeded();
     const started = Date.now();
@@ -1191,7 +1196,7 @@ test.describe('PDF Viewer lab', () => {
 
   test('UIC-PDF-VIEWER-1.1 opens a URL made by a same-origin frame', async ({ page, lab }) => {
     test.slow();
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'URL from another window' });
     const root = page.locator('[data-lab-case="frame-url"]');
     const open = root.getByRole('button', { name: 'Open a URL from a frame' });
     await open.click();

@@ -5,7 +5,7 @@ for (const enabled of [false, true]) {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Selection and row actions' });
     const name = enabled ? 'enabled' : 'default';
     const demo = page.locator(`[data-lab-demo="repeat-selection-${name}"]`);
     const row = demo.getByRole('row', { name: 'Alpha', exact: true });

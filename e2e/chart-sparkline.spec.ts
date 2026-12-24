@@ -6,7 +6,7 @@ test.describe('Sparkline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: ['Scale precision', 'Calendar boundaries'] });
     for (const domain of ['adjacent', 'tiny', 'subnormal', 'wide']) {
       const example = matrix(page, 'sparkline').locator(`[data-lab-scale="${domain}"]`);
       await expect(example.locator('[data-lab-output="positions"]')).toHaveText('0, 100');
@@ -32,7 +32,7 @@ test.describe('Sparkline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Variants and markers' });
     const cells = matrix(page, 'sparkline').locator(
       'table[data-lab-matrix="variant markers"] td[data-lab-cell]',
     );
@@ -61,7 +61,7 @@ test.describe('Sparkline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: ['Shapes', 'Percent summary'] });
     const gaps = matrixCell(matrix(page, 'sparkline'), 'shape=gaps').locator('.ui-sparkline__line');
     expect((await gaps.getAttribute('d'))?.match(/M/g)).toHaveLength(2);
     await expect(
@@ -82,7 +82,7 @@ test.describe('Sparkline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: ['One scale for a table', 'Scale ticks'] });
     const lastHeight = async (name: string) => {
       const image = page.getByRole('img', { name: `${name} visits this week` });
       const marker = await image.locator('.ui-sparkline__marker').boundingBox();
@@ -103,7 +103,7 @@ test.describe('Sparkline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Sparse and constant series' });
     const cell = (shape: string, variant: string) =>
       matrixCell(matrix(page, 'sparkline'), `shape=${shape} variant=${variant}`).getByRole('img');
     /** Each visible dot's centre, in the drawing's own coordinates. */
@@ -153,7 +153,7 @@ test.describe('Sparkline lab', () => {
 
   test('UIC-CHART-12.3 redraws a live random trace and pauses', async ({ page, lab }) => {
     await page.clock.install();
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Live trace' });
     const demo = matrix(page, 'sparkline').locator('[data-lab-demo="random-trace"]');
     const reading = demo.locator('[data-lab-output="reading"]');
     const line = demo.locator('.ui-sparkline__line');

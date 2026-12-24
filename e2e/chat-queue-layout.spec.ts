@@ -8,7 +8,7 @@ for (const theme of ['light', 'dark']) {
         lab,
       }) => {
         await page.setViewportSize({ width, height: 1000 });
-        await lab.open('chat', { theme });
+        await lab.open('chat', { theme, section: 'Native embedded conversation' });
         const demo = page.locator('[data-lab-demo="native-chat"]');
         await demo.evaluate((element, dir) => element.setAttribute('dir', dir), direction);
         await demo.scrollIntoViewIfNeeded();
@@ -46,7 +46,7 @@ for (const width of [720, 360]) {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Look' });
     const demo = page.locator(
       `[data-lab-demo="${width === 720 ? 'look-running' : 'look-narrow'}"]`,
     );

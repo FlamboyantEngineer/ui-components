@@ -1,13 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, formatLabUrl, matrixCell, test, waitForLab } from './fixtures.js';
+import { expect, type LabFixture, matrixCell, test } from './fixtures.js';
 
 const section = (page: Page) => page.locator('[data-lab-section="Starting a conversation"]');
 const welcome = (scope: Locator) => scope.getByRole('heading', { name: 'Plan your next trip' });
 const starters = (scope: Locator) => scope.locator('[data-lab-starters] button');
 
-async function openCell(page: Page, suggestions: 'several' | 'none') {
-  await page.goto(formatLabUrl('chat'));
-  await waitForLab(page);
+async function openCell(page: Page, lab: LabFixture, suggestions: 'several' | 'none') {
+  await lab.open('chat', { section: 'Starting a conversation' });
   return matrixCell(section(page), `suggestions=${suggestions}`);
 }
 
@@ -22,8 +21,9 @@ async function expectOneTurn(scope: Locator, question: string) {
 test.describe('Chat empty conversation', () => {
   test('UIC-CHAT-1.7 welcomes an empty conversation with suggestions that send themselves once', async ({
     page,
+    lab,
   }) => {
-    const scope = await openCell(page, 'several');
+    const scope = await openCell(page, lab, 'several');
     await expect(welcome(scope)).toBeVisible();
     await expect(scope.getByText('Ask about places to see')).toBeVisible();
     await expect(starters(scope)).toHaveText([
@@ -40,8 +40,8 @@ test.describe('Chat empty conversation', () => {
     await expect(scope.locator('article')).toHaveCount(0);
   });
 
-  test('UIC-CHAT-1.7 sends a suggestion picked by keyboard', async ({ page }) => {
-    const scope = await openCell(page, 'several');
+  test('UIC-CHAT-1.7 sends a suggestion picked by keyboard', async ({ page, lab }) => {
+    const scope = await openCell(page, lab, 'several');
     const second = scope.getByRole('button', { name: 'Which day is best for the castle?' });
     await scope.getByRole('button', { name: 'Plan a weekend in Lisbon' }).focus();
     await page.keyboard.press('Tab');
@@ -52,8 +52,9 @@ test.describe('Chat empty conversation', () => {
 
   test('UIC-CHAT-1.7 keeps the welcome useful with no suggestions, until the first message', async ({
     page,
+    lab,
   }) => {
-    const scope = await openCell(page, 'none');
+    const scope = await openCell(page, lab, 'none');
     await expect(welcome(scope)).toBeVisible();
     await expect(starters(scope)).toHaveCount(0);
     await scope.getByRole('textbox', { name: 'Message' }).click();
@@ -62,8 +63,8 @@ test.describe('Chat empty conversation', () => {
     await expectOneTurn(scope, 'Ferry times?');
   });
 
-  test('UIC-CHAT-1.7 wraps the welcome in a narrow panel', async ({ page }) => {
-    const scope = await openCell(page, 'several');
+  test('UIC-CHAT-1.7 wraps the welcome in a narrow panel', async ({ page, lab }) => {
+    const scope = await openCell(page, lab, 'several');
     await scope.locator('.ui-chat').evaluate((root) => {
       if (!root.parentElement) throw new Error('The chat has no panel around it.');
       root.parentElement.style.width = '240px';

@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures.js';
 
 test('UIC-CHART-15.1 shows acceptance limits before measurements arrive', async ({ page, lab }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Acceptance limits before measurements' });
   const chart = page.getByRole('figure', { name: 'Pressure acceptance limits' });
   const lane = chart.getByRole('region', { name: 'Pressure' });
   await expect(lane.locator('.ui-linked-line-chart__envelope')).toHaveAttribute('d', /Z$/);
@@ -13,7 +13,7 @@ test('UIC-CHART-14.1 UIC-CHART-15.1 scopes Ctrl+wheel to the pointer and pans a 
   lab,
 }) => {
   await page.setViewportSize({ width: 390, height: 760 });
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const plot = chart.getByRole('group', { name: 'Voltage', exact: true });
   await plot.scrollIntoViewIfNeeded();
@@ -59,7 +59,7 @@ test('UIC-CHART-15.2 UIC-CHART-15.3 drags a cursor and places peak-to-peak from 
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const lane = chart.getByRole('region', { name: 'Voltage' });
   const cursor = lane.getByRole('slider', { name: 'A', exact: true });
@@ -109,7 +109,7 @@ test('UIC-CHART-16.1 reaches both observations at zero and keeps exact interval 
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Elapsed events' }).click();
   const chart = page.getByRole('figure', { name: 'Observation sequence' });
   const first = chart.getByRole('img', { name: /^Observation 1,/ });
@@ -124,7 +124,7 @@ test('UIC-CHART-14.1 zooms to a dragged interval, pans, then restores the captur
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Elapsed events' }).click();
   const chart = page.getByRole('figure', { name: 'Observation sequence' });
   const plot = chart.getByRole('group', { name: 'Elapsed time' });
@@ -165,7 +165,7 @@ test('UIC-CHART-14.1 clears pointer feedback on cancellation and modifier releas
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Elapsed events' }).click();
   const chart = page.getByRole('figure', { name: 'Observation sequence' });
   const plot = chart.getByRole('group', { name: 'Elapsed time' });
@@ -188,7 +188,7 @@ test('UIC-CHART-15.2 UIC-CHART-15.3 edits a cursor in units and deletes targeted
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const plot = chart.getByRole('group', { name: 'Voltage', exact: true });
   for (const name of ['C', 'D']) {
@@ -228,7 +228,7 @@ test('UIC-CHART-15.2 opens the pressed cursor menu at a fractional legend edge',
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const lane = page.getByRole('region', { name: 'Voltage', exact: true });
   const cursor = lane.getByRole('slider', { name: 'B', exact: true });
   await cursor.scrollIntoViewIfNeeded();
@@ -252,7 +252,7 @@ test('UIC-CHART-15.2 opens the pressed cursor menu at a fractional legend edge',
 });
 
 test('UIC-CHART-15.1 links magnitude and phase at the low-pass cutoff', async ({ page, lab }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Frequency response' }).click();
   const figure = page.getByRole('figure', { name: 'Frequency response' });
   const row = figure.getByRole('row', { name: /^Cutoff/ });
@@ -267,7 +267,7 @@ for (const width of [1280, 375]) {
     lab,
   }) => {
     await page.setViewportSize({ width, height: 820 });
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Measurement showcase' });
     const chart = page.getByRole('figure', { name: 'Captured signals' });
     const table = chart.getByRole('table', { name: 'Cursor readings' });
     await table.scrollIntoViewIfNeeded();
@@ -318,7 +318,7 @@ test('UIC-CHART-15.2 reports host-calculated peak and peak-to-peak over the inte
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const table = page
     .getByRole('table', { name: 'Cursor readings' })
     .filter({ has: page.getByRole('rowheader', { name: 'Peak between cursors' }) });
@@ -344,7 +344,7 @@ for (const width of [1200, 900, 375]) {
     lab,
   }) => {
     await page.setViewportSize({ width, height: 760 });
-    await lab.open('chart');
+    await lab.open('chart', { section: 'Measurement showcase' });
     const chart = page.getByRole('figure', { name: 'Captured signals' });
     const lane = chart.getByRole('region', { name: 'Voltage' });
     const legend = lane.getByRole('toolbar');
@@ -451,7 +451,7 @@ test('UIC-CHART-15.1 UIC-CHART-15.2 shows the time axis on both channels and hig
   lab,
 }) => {
   await page.setViewportSize({ width: 390, height: 780 });
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const voltage = chart.getByRole('region', { name: 'Voltage' }),
     current = chart.getByRole('region', { name: 'Current' });
@@ -505,7 +505,7 @@ test('UIC-CHART-14.1 selects the interval under the pointer in a zoomed page', a
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.addStyleTag({ content: 'html { zoom: 1.5; }' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const plot = chart.getByRole('group', { name: 'Voltage', exact: true });

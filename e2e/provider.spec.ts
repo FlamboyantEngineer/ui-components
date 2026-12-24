@@ -5,7 +5,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Link renderer and href mapping' });
     const demo = page.locator('[data-lab-case="routed-links"]');
     const link = (name: string) => demo.getByRole('link', { name });
     await expect(link('Garden (React Aria link)')).toHaveAttribute('href', '#/app/garden');
@@ -38,7 +38,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Delayed persistence' });
     const demo = page.locator('[data-lab-case="persistence"]');
     const draft = demo.getByRole('textbox', { name: 'Draft' });
     const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
@@ -76,7 +76,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Storage' });
     const storage = page.locator('[data-lab-case="storage"]');
     await storage.getByRole('button', { name: 'Stored count 2', exact: true }).click();
     await storage.getByRole('button', { name: 'Queue increment' }).click();
@@ -101,7 +101,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Storage after server rendering' });
     const section = page.locator('[data-lab-case="hydrated-storage"]');
     await expect(section.locator('[data-lab-output="server"]')).toHaveText('Zoom 100%');
     await section.getByRole('button', { name: 'Zoom 150%' }).click();
@@ -113,7 +113,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Options that come and go' });
     const options = page.locator('[data-lab-case="options"]');
     const draft = options.getByRole('textbox', { name: 'Draft note' });
     const amount = options.getByRole('textbox', { name: 'Amount' });
@@ -136,7 +136,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Overlay presence' });
     const shortcut = page.locator('[data-lab-case="shortcut"]');
     const overlay = shortcut.locator('[data-lab-output="overlay"]');
     const notes = shortcut.locator('[data-lab-output="notes"]');
@@ -180,7 +180,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Clock and time zone' });
     const today = page.locator('[data-lab-output="today"]');
     const harvest = page.locator('[data-lab-field="harvest"]');
     await expect(today).toHaveText('2026-10-31');
@@ -197,7 +197,7 @@ test.describe('Provider lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('provider');
+    await lab.open('provider', { section: 'Independent services' });
     const section = page.locator('[data-lab-case="subscriptions"]');
     const renders = (name: string) => section.locator(`[data-lab-renders="${name}"]`);
     const counts = async () =>

@@ -11,7 +11,7 @@ test.describe('Table lab, host-owned state', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Sorting by several columns' });
     const root = section(page, 'controlled-sort');
     const grid = root.getByRole('grid');
     await expect(output(root, 'controlled-sort')).toHaveText('color ascending');
@@ -32,7 +32,7 @@ test.describe('Table lab, host-owned state', () => {
   });
 
   test('UIC-TABLE-8.2 follows a column layout owned by the host', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column layout' });
     const root = section(page, 'controlled-layout');
     const grid = root.getByRole('grid');
     await expect(headers(grid)).toHaveText(['Name', 'Kind', 'Color', 'Weight (g)']);
@@ -56,7 +56,7 @@ test.describe('Table lab, host-owned state', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column filters' });
     const root = section(page, 'seeded');
     const grid = root.getByRole('grid');
     await expect(headers(grid)).toHaveText(['Color', 'Name', 'Kind']);
@@ -77,7 +77,7 @@ test.describe('Table lab, host-owned state', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Selection and row actions' });
     const root = section(page, 'selection-modes');
     const row = (name: string) => root.getByRole('row', { name: new RegExp(`^${name}`) });
     const selected = output(root, 'selected');
@@ -107,7 +107,7 @@ test.describe('Table lab, host-owned state', () => {
   });
 
   test('UIC-TABLE-9.1 draws the expand buttons in the tree column given', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Nested rows' });
     const root = section(page, 'tree-column');
     const grid = root.getByRole('treegrid');
     const sow = grid.getByRole('row', { name: /Sow/ }).first();

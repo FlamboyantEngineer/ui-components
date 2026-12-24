@@ -13,7 +13,7 @@ test.describe('Chat message display', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Message display' });
     const demo = display(page);
     const question = demo.locator('article[data-message-id="display-1"]');
     const reply = demo.locator('article[data-message-id="display-2"]');
@@ -79,7 +79,7 @@ test.describe('Chat message display', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Message display' });
     const demo = display(page);
     const reply = demo.locator('article[data-message-id="display-2"]');
     const toolCalls = demo.locator('article[data-message-id="display-4"]');
@@ -235,7 +235,7 @@ test.describe('Plain reply width', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Streaming caret' });
     const caret = async (option: string, reply: string) => {
       const message = page
         .locator(`[aria-label="Conversation (${option}, ${reply})"]`)
@@ -262,7 +262,7 @@ test.describe('Chat wide content', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Wide content' });
     const demo = page.locator('[data-lab-demo="wide-content"]');
     for (const bubble of [false, true]) {
       if (bubble) {

@@ -5,7 +5,7 @@ test('UIC-CHART-15.2 snaps dense readings and interpolates during a narrow, zoom
   lab,
 }) => {
   await page.setViewportSize({ width: 390, height: 780 });
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const capture = page.getByRole('figure', { name: 'Captured signals' });
   await capture.getByRole('button', { name: /^Edit Cursor A / }).click();
   const time = capture.getByRole('textbox', { name: 'Cursor A', exact: true });

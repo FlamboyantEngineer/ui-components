@@ -20,7 +20,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     const group = await box(grid.getByRole('columnheader', { name: 'Range' }));
@@ -38,7 +38,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     const summary = grid.getByRole('row', { name: 'Summary' });
@@ -70,7 +70,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const button = root.getByRole('button', { name: 'Filter name' });
     await button.click();
@@ -90,7 +90,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     const header = grid.getByRole('columnheader', { name: /^Name/ });
@@ -113,7 +113,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     await grid.getByRole('rowheader', { name: 'Reading 2', exact: true }).click();
@@ -131,7 +131,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     await grid.getByRole('columnheader', { name: /^High/ }).click();
@@ -175,7 +175,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await expect(root.locator('.ui-table')).toHaveAttribute('data-measured-rows', 'true');
     const one = await box(notesRow(root, 'Note 1'));
@@ -194,7 +194,7 @@ test.describe('Virtualized measured rows', () => {
   });
 
   test('UIC-TABLE-7.5 UIC-TABLE-9.2 measures an opened detail row', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await root.getByRole('button', { name: 'Expand Note 2' }).click();
     const detail = root.getByText(/^Note 2 details/);
@@ -209,7 +209,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     const before = (await box(notesRow(root, 'Note 2'))).height;
     const header = root.getByRole('columnheader', { name: /^Note/ });
@@ -234,7 +234,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     const row = notesRow(root, 'Note 1');
     await expect(row).toBeVisible();
@@ -251,7 +251,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     const three = (await box(notesRow(root, 'Note 3'))).height;
     for (const top of [2000, 12_000, 0] as const) {
@@ -264,7 +264,7 @@ test.describe('Virtualized measured rows', () => {
   });
 
   test('UIC-TABLE-7.5 switches between fixed and measured rows', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await page.getByRole('button', { name: 'Use fixed rows' }).click();
     await expect(root.locator('.ui-table')).not.toHaveAttribute('data-measured-rows');
@@ -278,7 +278,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await root.scrollIntoViewIfNeeded();
     await root.getByRole('gridcell', { name: 'One line' }).first().click();
@@ -296,7 +296,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualizing by itself' });
     const root = section(page, 'auto-virtualized');
     const table = root.locator('.ui-table');
     const grid = root.getByRole('grid', { name: 'Readings, 300 rows' });
@@ -319,7 +319,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Details in a table that virtualizes by itself' });
     const root = section(page, 'auto-details');
     const grid = root.getByRole('treegrid', { name: 'Readings with details' });
     await expect(root.locator('.ui-table')).toHaveAttribute('data-measured-rows', 'true');

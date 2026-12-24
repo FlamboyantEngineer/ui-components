@@ -39,7 +39,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Required remote choice' });
     const form = page.getByRole('form', { name: 'Required category' });
     const trigger = form.getByRole('button', { name: /Category/ });
     const submit = form.getByRole('button', { name: 'Save category' });
@@ -59,7 +59,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Bulk memberships' });
     const demo = page.locator('[data-lab-demo="bulk-memberships"]');
     const summarySwitch = demo.getByRole('switch', { name: 'Summarize mixed memberships' });
     await summarySwitch.focus();
@@ -90,7 +90,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Bulk memberships' });
     const demo = page.locator('[data-lab-demo="bulk-memberships"]');
     const trigger = demo.getByRole('button', { name: /selected Shared fruit$/ });
     const changes = demo.locator('[data-lab-output="Membership changes"]');
@@ -170,7 +170,9 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', {
+      section: ['Changes against the saved value', 'Changes in narrow columns'],
+    });
     const changeCell = (edit: string, change: string) =>
       page.locator(`${familySelector('list')} ${cellSelector(`edit=${edit} change=${change}`)}`);
     for (const edit of ['changed', 'emptied', 'long']) {
@@ -223,7 +225,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Width' });
     const field = page.locator('[data-lab-field="short"]');
     const trigger = field.locator('.ui-select-field__trigger');
     await trigger.click();
@@ -239,7 +241,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: ['Layouts and states', 'Selection modes'] });
     const cells = page.locator(
       `${familySelector('list')} table[data-lab-matrix="state layout"] td[data-lab-cell]`,
     );
@@ -278,7 +280,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field', { theme: 'dark' });
+    await lab.open('select-field', { theme: 'dark', section: 'Chips' });
     await lab.expectAccessible();
     await field(page, 'multiple').getByRole('button', { name: '2 selected Basket' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
@@ -289,7 +291,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Width' });
     await expect(field(page, 'short').locator('.ui-select-field__select')).toHaveCSS(
       '--ui-select-field-label-width',
       /\d+px/,
@@ -311,7 +313,7 @@ test.describe('Select Field lab', () => {
       page,
       lab,
     }) => {
-      await lab.open('select-field', { stylesheet });
+      await lab.open('select-field', { stylesheet, section: 'Value drawn in its own font' });
       const demo = page.locator('[data-lab-demo="styled-value"]');
       const select = demo.locator('.ui-select-field__select');
       const label = demo.locator('.ui-select-field__value-label');
@@ -344,7 +346,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Picking' });
     const trigger = field(page, 'single').getByRole('button', { name: /Fruit$/ });
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -372,7 +374,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Width' });
     const long = field(page, 'long');
     const trigger = long.locator('.ui-select-field__trigger');
     await trigger.scrollIntoViewIfNeeded();
@@ -421,7 +423,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Chips' });
     const basket = field(page, 'multiple');
     const chips = basket.getByRole('grid', { name: 'Basket selected values' });
     await expect(chips.getByRole('row', { name: 'Fig' })).toHaveAttribute('data-change', 'added');
@@ -446,7 +448,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Filtering' });
     const trigger = field(page, 'filter').getByRole('button', { name: 'Kiwi Orchard' });
     await trigger.focus();
     await page.keyboard.type('m');
@@ -465,7 +467,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Filtering' });
     const trigger = field(page, 'filter').getByRole('button', { name: /Orchard$/ });
     await trigger.focus();
     await page.keyboard.type('m');
@@ -487,7 +489,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Field menu' });
     const area = page.locator('[data-lab-section="Field menu"]');
     await area.locator('.ui-field__label', { hasText: 'Fruit' }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Clear' }).click();
@@ -504,7 +506,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Groups' });
     const trigger = field(page, 'groups').locator('.ui-select-field__trigger');
     await trigger.click();
     const listbox = page.getByRole('listbox');
@@ -527,7 +529,7 @@ test.describe('Select Field lab', () => {
   });
 
   test('UIC-SELECT-FIELD-7.2 draws options through renderOption', async ({ page, lab }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Custom options' });
     const trigger = field(page, 'custom').locator('.ui-select-field__trigger');
     await expect(trigger).toHaveAccessibleName('Jon Berg Owner');
     await trigger.click();
@@ -544,7 +546,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Virtualized' });
     const trigger = field(page, 'virtualized').locator('.ui-select-field__trigger');
     await trigger.click();
     const listbox = page.getByRole('listbox');
@@ -578,7 +580,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Long list with descriptions' });
     for (const name of ['long-described', 'long-described-plain']) {
       await field(page, name).locator('.ui-select-field__trigger').click();
       const listbox = page.getByRole('listbox');
@@ -602,7 +604,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Clearing and limits' });
     const clearable = field(page, 'clearable');
     await clearable.getByRole('button', { name: 'Clear Snack' }).click();
     const trigger = clearable.locator('.ui-select-field__trigger');
@@ -630,7 +632,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Paged search' });
     await field(page, 'paged').locator('.ui-select-field__trigger').click();
     const listbox = page.getByRole('listbox');
     await expect(listbox.getByRole('option')).toHaveCount(20);
@@ -649,7 +651,7 @@ test.describe('Select Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Paged search' });
     await field(page, 'paged').locator('.ui-select-field__trigger').click();
     const listbox = page.getByRole('listbox');
     await expect(listbox.getByRole('option')).toHaveCount(20);
@@ -664,7 +666,7 @@ test.describe('Select Field lab', () => {
   });
 
   test('UIC-SELECT-FIELD-5.4 searches a new list from its first page', async ({ page, lab }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Paged search' });
     const trigger = field(page, 'paged').locator('.ui-select-field__trigger');
     await trigger.click();
     const listbox = page.getByRole('listbox');
@@ -688,7 +690,7 @@ test.describe('Select Field trigger ref', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Trigger ref' });
     const demo = page.locator('[data-lab-demo="trigger-ref"]');
     const back = demo.getByRole('button', { name: 'Back to the size' });
     await back.scrollIntoViewIfNeeded();
@@ -700,7 +702,7 @@ test.describe('Select Field trigger ref', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Locking while open' });
     await page.clock.install();
     await page.getByRole('button', { name: 'Lock in 1 s' }).click();
     const lockable = field(page, 'lockable');
@@ -718,7 +720,7 @@ test.describe('Select Field trigger ref', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Clearing and limits' });
     const limited = field(page, 'limited-missing');
     const restore = limited.getByRole('button', { name: 'Restore retired' });
     await expect(restore).toBeDisabled();
@@ -731,7 +733,7 @@ test.describe('Select Field trigger ref', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Search' });
     const cities = field(page, 'search');
     const searches = output(page, 'Searches');
     await cities.getByRole('button').first().click();
@@ -755,7 +757,7 @@ test.describe('Select Field trigger ref', () => {
     page,
     lab,
   }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Selection modes' });
     for (const theme of ['light', 'dark'] as const) {
       await themeSegment(page, theme).click();
       const tokens = await page.evaluate(() => {
@@ -792,7 +794,7 @@ test.describe('Select Field trigger ref', () => {
   });
 
   test('UIC-FIELD-11.2 shows option shortcuts at the trailing edge', async ({ page, lab }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Shortcuts' });
     await field(page, 'shortcuts')
       .getByRole('button', { name: /Paragraph style/ })
       .click();
@@ -812,7 +814,7 @@ test.describe('Select Field trigger ref', () => {
   });
 
   test('UIC-FIELD-11.3 shows an option hint beside the hovered row', async ({ page, lab }) => {
-    await lab.open('select-field');
+    await lab.open('select-field', { section: 'Shortcuts' });
     await field(page, 'shortcuts')
       .getByRole('button', { name: /Paragraph style/ })
       .click();

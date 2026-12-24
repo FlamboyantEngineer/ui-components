@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { viewportBox } from './rects.js';
 
 const section = (page: Page, name: string) => page.locator(`[data-lab="${name}"]`);
 const names = (table: Locator) =>
@@ -19,7 +20,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'A picker in a cell' });
     const table = page.locator('[data-lab-demo="picker-cell"] .ui-table__grid');
     await expect(table).toHaveAttribute('role', 'grid');
     await expect(table).toHaveAttribute('aria-label', 'Fruit sizes');
@@ -51,7 +52,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Trailing action' });
     const table = page.getByRole('grid', { name: 'Trailing actions', exact: true });
     const button = table.getByRole('button', { name: 'Add item', exact: true });
     await expect(button.locator('xpath=..')).toHaveAttribute('colspan', '4');
@@ -67,7 +68,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'A search field in a sortable header' });
     const demo = page.locator('[data-lab-demo="header-filter"]');
     await demo.getByRole('button', { name: 'Filter fruit' }).click();
     const dialog = page.getByRole('dialog', { name: 'Filter fruit', exact: true });
@@ -93,7 +94,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'A control in a header' });
     const demo = page.locator('[data-lab="header-controls"]');
     await demo.getByText('Ounces').click();
     await expect(demo.getByRole('checkbox', { name: 'Ounces' })).toBeChecked();
@@ -107,7 +108,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Independent group and row expansion' });
     const demo = page.locator('[data-lab-demo="group-keys"]');
     await demo.getByRole('button', { name: 'Expand Parent row' }).click();
     await expect(demo.getByRole('row', { name: 'Child row' })).toBeVisible();
@@ -121,7 +122,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Distinct row keys' });
     const demo = page.locator('[data-lab-demo="typed-table"]');
     const numeric = demo.getByRole('row', { name: 'Expand Numeric key', exact: true });
     const text = demo.getByRole('row', { name: 'Expand Text key', exact: true });
@@ -143,7 +144,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-8.6 pins and filters columns with prototype-named ids', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Prototype-named column ids' });
     const demo = page.locator('[data-lab-demo="object-key-table"]');
     const header = (name: string) =>
       demo.getByRole('columnheader', { name: new RegExp(`^${name}`) });
@@ -168,9 +169,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    // A whole-lab axe scan of this large lab can outlast the default budget on a loaded machine.
-    test.slow();
-    await lab.open('table');
+    await lab.open('table', { section: 'States' });
     const medium = page.getByRole('grid', { name: 'Fruit, rows, md' });
     const small = page.getByRole('grid', { name: 'Fruit, rows, sm' });
     await expect(medium.getByRole('columnheader')).toHaveCount(4);
@@ -184,7 +183,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Sorting and filtering' });
     const owned = page.getByRole('grid', { name: 'Fruit, sorted by the table' });
     const weight = owned.getByRole('columnheader', { name: /^Weight/ });
     await weight.click();
@@ -213,7 +212,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Sorting by language' });
     const demo = section(page, 'locale-sort');
     const grid = demo.getByRole('grid', { name: 'Places, sorted in the chosen language' });
     await expect
@@ -229,7 +228,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row marks' });
     const demo = section(page, 'row-marks');
     const grid = demo.getByRole('grid', { name: 'Fruit, with row marks' });
     const banana = grid.getByRole('row', { name: /^Banana/ });
@@ -246,7 +245,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-3.1 selects rows with checkboxes and the keyboard', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Selection and row actions' });
     const grid = page.getByRole('grid', { name: 'Fruit, selectable' });
     const output = section(page, 'selection').locator('[data-lab-output]');
     await grid.getByRole('row', { name: 'Apple' }).locator('.ui-table__checkbox').click();
@@ -265,7 +264,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Cell wrapping' });
     const root = section(page, 'cell-wrap');
     const row = root.getByRole('row', { name: /^First sample/ });
     const name = row.getByRole('rowheader');
@@ -302,7 +301,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Resizing' });
     const root = section(page, 'resize');
     const header = root.getByRole('columnheader', { name: /^Name/ });
     expect(await width(header)).toBe(160);
@@ -338,9 +337,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    // This whole-lab flow can outlast the default budget on a loaded machine.
-    test.slow();
-    await lab.open('table');
+    await lab.open('table', { section: 'Reordering' });
     const root = section(page, 'reorder');
     const grid = root.getByRole('grid');
     const output = root.locator('[data-lab-output]');
@@ -371,7 +368,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Notices' });
     const root = section(page, 'notices');
     const grid = root.getByRole('grid');
     const cell = grid.locator('.ui-table__state-cell');
@@ -393,7 +390,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Sticky header' });
     const root = section(page, 'sticky');
     const scroll = root.locator('.ui-table__scroll');
     const header = root.getByRole('columnheader', { name: /^Name/ });
@@ -407,7 +404,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized' });
     const root = section(page, 'virtualized');
     const grid = root.getByRole('grid', { name: 'Items, virtualized' });
     await expect(grid).toHaveAttribute('aria-rowcount', '10001');
@@ -427,7 +424,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Sorting by several columns' });
     const root = section(page, 'multiple-sort');
     const grid = root.getByRole('grid');
     const output = root.locator('[data-lab-output]');
@@ -457,7 +454,7 @@ test.describe('Table lab', () => {
   test('UIC-TABLE-2.8 filters a column from its header by keyboard', async ({ page, lab }) => {
     // This full-grid flow combines choice, text and numeric filters with a popup accessibility scan.
     test.slow();
-    await lab.open('table');
+    await lab.open('table', { section: 'Column filters' });
     const root = section(page, 'column-filters');
     const grid = root.getByRole('grid');
     const color = grid.getByRole('columnheader', { name: /^Color/ });
@@ -497,7 +494,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column filters' });
     const root = section(page, 'caller-filter');
     const grid = root.getByRole('grid');
     expect(await names(grid)).toEqual(['Eggplant', 'Fig']);
@@ -513,7 +510,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column layout' });
     const root = section(page, 'layout');
     const grid = root.getByRole('grid');
     await root.getByRole('button', { name: 'Columns' }).click();
@@ -536,7 +533,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column layout' });
     const root = section(page, 'layout');
     const headers = () =>
       root
@@ -571,7 +568,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Column layout' });
     const root = section(page, 'layout');
     const scroll = root.locator('.ui-table__scroll');
     const name = root.getByRole('rowheader', { name: 'Apple' });
@@ -580,7 +577,9 @@ test.describe('Table lab', () => {
     await scroll.evaluate((node) => node.scrollTo({ left: 200 }));
     await expect.poll(async () => (await name.boundingBox())?.x).toBe(before.name?.x);
     expect((await price.boundingBox())?.x).toBe(before.price?.x);
-    await expect(root.getByRole('gridcell', { name: 'Fruit' }).first()).not.toBeInViewport();
+    // The scrolled cell lies wholly under the pinned column.
+    const fruit = await viewportBox(root.getByRole('gridcell', { name: 'Fruit' }).first());
+    expect(fruit.right).toBeLessThanOrEqual((await viewportBox(name)).right);
     const look = root.getByRole('columnheader', { name: 'Look' });
     await expect(look).toHaveAttribute('colspan', '2');
     const kind = await root.getByRole('columnheader', { name: /^Kind/ }).boundingBox();
@@ -591,7 +590,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-9.1 UIC-TABLE-9.2 expands nested and detail rows', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: ['Nested rows', 'Detail rows'] });
     const nested = section(page, 'nested').getByRole('treegrid');
     const porto = nested.getByRole('row', { name: /Porto$/ });
     await porto.focus();
@@ -613,7 +612,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-2.8 lists collapsed nested values in a set filter', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Nested rows' });
     const demo = section(page, 'nested');
     await demo.getByRole('button', { name: 'Filter place' }).click();
     const dialog = page.getByRole('dialog', { name: 'Filter place' });
@@ -633,7 +632,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Nested row actions' });
     const demo = section(page, 'nested-actions');
     const output = demo.locator('[data-lab-output]');
     const porto = demo.getByRole('button', { name: 'Add after Porto' });
@@ -664,7 +663,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-10.1 pages rows under a page navigation', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Pagination' });
     const root = section(page, 'pages');
     const grid = root.getByRole('grid', { name: 'Produce, paged', exact: true });
     const pages = root.getByRole('navigation', { name: 'Produce, paged pagination' });
@@ -686,7 +685,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-11.1 UIC-TABLE-11.2 edits a cell from the keyboard', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Editing' });
     const root = section(page, 'editing');
     const output = root.locator('[data-lab-output]');
     const weight = root.getByRole('gridcell', { name: '180' });
@@ -713,7 +712,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Editing' });
     const root = section(page, 'editing');
     await root.getByRole('gridcell', { name: '180' }).dblclick();
     const input = root.getByRole('textbox', { name: 'Weight (g)' });
@@ -738,7 +737,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Editing' });
     const root = section(page, 'editing');
     const output = root.locator('[data-lab-output]');
     await root.getByRole('button', { name: 'Disable the Apple row in a second' }).click();
@@ -760,7 +759,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: ['Summary row', 'Loading more'] });
     const summary = section(page, 'summary');
     await summary.getByRole('searchbox').fill('fruit');
     await expect(summary.locator('.ui-table__footer-cell')).toHaveText([
@@ -787,7 +786,7 @@ test.describe('Table lab', () => {
   });
 
   test('UIC-TABLE-5.5 drags a row by its handle only', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Dragging by the handle' });
     const root = section(page, 'handle-reorder');
     const grid = root.getByRole('grid');
     const output = root.locator('[data-lab-output]');
@@ -814,7 +813,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Reordering' });
     const root = section(page, 'reorder');
     const grid = root.getByRole('grid');
     await grid.scrollIntoViewIfNeeded();
@@ -831,9 +830,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    // This whole-lab flow can outlast the default budget on a loaded machine.
-    test.slow();
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const root = section(page, 'grouping');
     const grid = page.getByRole('treegrid', { name: 'Stock, grouped' });
     const output = root.locator('[data-lab-output]');
@@ -884,7 +881,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Reordering' });
     const root = section(page, 'reorder');
     const table = root.locator('.ui-table');
     const banana = root.getByRole('row', { name: 'Banana' });
@@ -913,7 +910,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const grid = section(page, 'grouping-typed').getByRole('treegrid', {
       name: 'Readings, grouped by code',
     });
@@ -933,7 +930,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const root = section(page, 'grouping-peer-identity');
     const number = root.getByRole('row', { name: /^Number group/ });
     await number.focus();
@@ -961,7 +958,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const root = section(page, 'grouping-parent-identity');
     const dateChild = root.getByRole('row', { name: /^Date secondary/ });
     const textChild = root.getByRole('row', { name: /^Text secondary/ });
@@ -983,7 +980,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const grid = section(page, 'grouping-dates').getByRole('treegrid', {
       name: 'Deliveries, grouped by day',
     });
@@ -1000,7 +997,7 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Row groups' });
     const root = section(page, 'grouping-virtualized');
     const grid = root.getByRole('treegrid', { name: 'Items, grouped by city' });
     await grid
