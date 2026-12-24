@@ -17,7 +17,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -28,13 +27,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { runNpm } from '../tooling/lib/npm.mjs';
 import { reportProblems } from '../tooling/lib/script.mjs';
-import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from './lib/fonts.mjs';
-import {
-  REFERENCE_STYLESHEET,
-  referenceStylesheetProblems,
-  SHADCN_STYLESHEET,
-  shadcnStylesheetProblems,
-} from './lib/reference-stylesheet.mjs';
+import { FONT_STYLESHEET } from './lib/fonts.mjs';
+import { packagedAssetProblems } from './lib/packaged-assets.mjs';
+import { REFERENCE_STYLESHEET, SHADCN_STYLESHEET } from './lib/reference-stylesheet.mjs';
 import { root } from './lib/root.mjs';
 
 const PACKAGE = '@flamboyantengineer/ui-components';
@@ -134,47 +129,18 @@ function npm(args) {
 
 function check(phase) {
   const installed = join(consumer, 'node_modules', ...PACKAGE.split('/'));
-  const labAssets = new Set([
-    REFERENCE_STYLESHEET,
-    SHADCN_STYLESHEET,
-    FONT_STYLESHEET,
-    ...Object.keys(createFontBundle().files),
-  ]);
-  for (const problem of fontBundleProblems(installed)) problems.push(`${phase}: ${problem}`);
+  for (const problem of packagedAssetProblems(installed)) problems.push(`${phase}: ${problem}`);
   // The prepared manifest names the commit it was built from (UIC-LABS-1.13).
   const { gitHead } = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
   if (!/^[0-9a-f]{40}$/.test(String(gitHead)))
     problems.push(`${phase}: the installed package.json has no gitHead`);
   else if (process.argv[2] === undefined && gitHead !== head)
     problems.push(`${phase}: the installed gitHead ${gitHead} is not the installed commit ${head}`);
-  for (const file of [
-    'dist/index.js',
-    'dist/index.d.ts',
-    REFERENCE_STYLESHEET,
-    SHADCN_STYLESHEET,
-  ]) {
+  for (const file of ['dist/index.js', 'dist/index.d.ts']) {
     const path = join(installed, file);
     if (!existsSync(path) || statSync(path).size === 0) {
       problems.push(`${phase}: the installed package is missing ${file}`);
     }
-  }
-  const stylesheet = join(installed, REFERENCE_STYLESHEET);
-  if (existsSync(stylesheet)) {
-    const css = readFileSync(stylesheet, 'utf8');
-    for (const problem of referenceStylesheetProblems(css)) problems.push(`${phase}: ${problem}`);
-  }
-  const shadcn = join(installed, SHADCN_STYLESHEET);
-  if (existsSync(shadcn)) {
-    const css = readFileSync(shadcn, 'utf8');
-    for (const problem of shadcnStylesheetProblems(css)) problems.push(`${phase}: ${problem}`);
-  }
-  const labFiles = existsSync(join(installed, 'labs'))
-    ? readdirSync(join(installed, 'labs'), { recursive: true })
-        .map((name) => `labs/${String(name).replaceAll('\\', '/')}`)
-        .filter((path) => statSync(join(installed, path)).isFile() && !labAssets.has(path))
-    : [];
-  if (labFiles.length > 0) {
-    problems.push(`${phase}: the installed package contains labs, such as ${labFiles[0]}`);
   }
   for (const name of [
     ...richTextPeers,
