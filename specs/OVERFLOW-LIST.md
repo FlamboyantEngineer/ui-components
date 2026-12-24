@@ -20,10 +20,10 @@ Verification: `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overfl
 
 ### UIC-OVERFLOW-LIST-1.3 - Measuring again
 
-The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when any box around it becomes wider while the row does not, so a row that is only as wide as what it shows, or sits in a box that is, such as a flex item, takes its items back. A new item list (another length, or another entry at some position) renders every item once and measures it before the browser paints. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
+The row shall solve again when its content box or a rendered item or indicator changes size, from the sizes it last measured for hidden items. While items are hidden it also solves again when any box around it becomes wider while the row does not, so a row that is only as wide as what it shows, or sits in a box that is, such as a flex item, takes its items back. None of this renders a hidden item that still does not fit. An item list with an entry that the row never measured renders every item once and measures it before the browser paints; a list that only drops or reorders entries is solved from the sizes it has. Entries compare by `getKey` (OverflowList's own, or the hook's optional `getKey`), so a host that builds its items afresh on each render does not remount the hidden ones; an item that keeps its key keeps its measured size. Where the row's own width or the width of an item that stayed changes because others were hidden (a row as wide as its content, items that stretch or shrink), only the whole list tells what fits, so such a row renders every item again each time it solves. A row that is not laid out, as in a hidden panel, keeps what it shows until it is. The indicator stays mounted while the row measures, so focus on it and a menu it opened survive.
 
-Implementation: `src/utils/use-overflow-items.ts`, `src/utils/use-room-growth.ts`
-Verification: `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overflow-list.spec.ts`, `e2e/action-row.spec.ts`
+Implementation: `src/utils/use-overflow-items.ts`, `src/utils/overflow-solution.ts`, `src/utils/use-room-growth.ts`
+Verification: `src/utils/use-overflow-items.test.tsx`, `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overflow-list.spec.ts`, `e2e/action-row.spec.ts`
 
 ### UIC-OVERFLOW-LIST-1.4 - Sizes and the shared rule
 
@@ -34,9 +34,9 @@ Verification: `src/components/overflow-list/overflow-list.test.tsx`
 
 ### UIC-OVERFLOW-LIST-1.5 - Priorities and indicator placement
 
-`useOverflowItems`'s `getPriority(item, index)` shall rank items: those with a lower priority are hidden first, and items of the same priority leave from `collapseFrom`, so a row can keep its first item, its selected item or its most used tools. Kept items stay in their order. A new set of priorities is measured afresh, with the indicator kept mounted. The element given the returned `indicatorRef` is the indicator wherever the caller places it among the items (after a kept first item, for example); without it the indicator is the child at the collapsing end. `minVisible` keeps that many items, the first in keep order, however little room there is; the caller lets them shrink. `OverflowList` passes its own `getPriority` and `minVisible` to the hook, and still hands `renderItem` each item's position in `items` when the kept items are not one run.
+`useOverflowItems`'s `getPriority(item, index)` shall rank items: those with a lower priority are hidden first, and items of the same priority leave from `collapseFrom`, so a row can keep its first item, its selected item or its most used tools. Kept items stay in their order. A new set of priorities is solved from the sizes last measured (UIC-OVERFLOW-LIST-1.3), with the indicator kept mounted. The element given the returned `indicatorRef` is the indicator wherever the caller places it among the items (after a kept first item, for example); without it the indicator is the child at the collapsing end. `minVisible` keeps that many items, the first in keep order, however little room there is; the caller lets them shrink. `OverflowList` passes its own `getPriority` and `minVisible` to the hook, and still hands `renderItem` each item's position in `items` when the kept items are not one run.
 
-Implementation: `src/utils/use-overflow-items.ts`, `src/utils/overflow-measure.ts`, `src/components/overflow-list/overflow-list.tsx`
+Implementation: `src/utils/use-overflow-items.ts`, `src/utils/overflow-solution.ts`, `src/components/overflow-list/overflow-list.tsx`
 Verification: `src/utils/use-overflow-items.test.tsx`, `src/components/overflow-list/overflow-list.test.tsx`
 
 ### UIC-OVERFLOW-LIST-1.6 - Nested item container

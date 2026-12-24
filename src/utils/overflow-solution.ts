@@ -1,0 +1,130 @@
+// The pure rules of `useOverflowItems`: which measured sizes still hold, and which items they keep
+// in the row (specs/OVERFLOW-LIST.md).
+
+import {
+  type OverflowCollapseFrom,
+  type OverflowMeasurement,
+  type RenderedItems,
+  resolveOverflowCount,
+  tolerance,
+} from './overflow-measure.js';
+
+// oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
+export type ItemKey<T> = ((item: T) => unknown) | undefined;
+
+/** A list and the sizes its items were last measured at. */
+export interface KnownRow<T> extends OverflowMeasurement {
+  items: readonly T[];
+  /** The priorities and collapsing end the row had then. */
+  orderKey: string;
+  /**
+   * The container or an item changed its width as the row hid items: the sizes depend on what
+   * shows, so only rendering every item tells how many fit. Null until the row hid any.
+   */
+  isElastic: boolean | null;
+}
+
+export const noItems: readonly never[] = Object.freeze([]);
+
+export function isSameList<T>(left: readonly T[], right: readonly T[], getKey: ItemKey<T>) {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  return left.every((item, index) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both lists have the same length, checked above
+    const other = right[index] as T;
+    return getKey ? Object.is(getKey(item), getKey(other)) : Object.is(item, other);
+  });
+}
+
+/** The sizes of `items` as last measured, or null when one of them never was. */
+export function carrySizes<T>(
+  known: KnownRow<T>,
+  items: readonly T[],
+  getKey: ItemKey<T>,
+): readonly number[] | null {
+  if (isSameList(known.items, items, getKey)) return known.sizes;
+  const readKey = (item: T) => (getKey ? getKey(item) : item);
+  const byKey = new Map(known.items.map((item, index) => [readKey(item), known.sizes[index]]));
+  const sizes = items.flatMap((item) => byKey.get(readKey(item)) ?? []);
+  return sizes.length === items.length ? sizes : null;
+}
+
+/** The priorities of `items` and the collapsing end, as one value to compare. */
+export function toOrderKey<T>(
+  items: readonly T[],
+  collapseFrom: OverflowCollapseFrom,
+  getPriority: ((item: T, index: number) => number) | undefined,
+): string {
+  const priorities = items.map((item, index) => {
+    const priority = getPriority?.(item, index) ?? 0;
+    return Number.isFinite(priority) ? priority : 0;
+  });
+  return [collapseFrom, ...priorities].join(',');
+}
+
+/** Item positions in the order they are kept: highest priority first, then from the kept end. */
+export function resolveKeepOrder(orderKey: string): number[] {
+  const [collapseFrom, ...values] = orderKey.split(',');
+  const priorities = values.map(Number);
+  return priorities
+    .map((_, index) => index)
+    .sort(
+      (left, right) =>
+        (priorities[right] ?? 0) - (priorities[left] ?? 0) ||
+        (collapseFrom === 'start' ? right - left : left - right),
+    );
+}
+
+/** How many items fit in the measured room, and at least `minVisible`. */
+export function resolveVisibleCount(
+  { sizes, available, gap, indicatorSize }: OverflowMeasurement,
+  order: readonly number[],
+  minVisible: number,
+): number {
+  const kept = order.map((index) => sizes[index] ?? 0);
+  const count = resolveOverflowCount({ sizes: kept, available, gap, indicatorSize });
+  return Math.min(sizes.length, Math.max(minVisible, count));
+}
+
+/** The items shown and hidden when the first `visibleCount` in keep order stay. */
+export function splitItems<T>(
+  items: readonly T[],
+  visibleCount: number,
+  order: readonly number[],
+): RenderedItems<T> {
+  const indices = items.map((_, index) => index);
+  if (visibleCount >= items.length) {
+    return { visibleItems: items, hiddenItems: noItems, visibleIndices: indices };
+  }
+  const kept = new Set(order.slice(0, visibleCount));
+  const visibleIndices = indices.filter((index) => kept.has(index));
+  return {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
+    visibleItems: visibleIndices.map((index) => items[index] as T),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
+    hiddenItems: indices.flatMap((index) => (!kept.has(index) ? [items[index] as T] : [])),
+    visibleIndices,
+  };
+}
+
+const isNear = (left: number, right: number) => Math.abs(left - right) <= tolerance;
+
+/** Whether two measurements of the same items found the same item sizes. */
+function hasSameSizes(left: OverflowMeasurement, right: OverflowMeasurement): boolean {
+  return left.sizes.every((size, index) => isNear(size, right.sizes[index] ?? 0));
+}
+
+/** Whether hiding items changed the width of the container or of an item that stayed. */
+export function isElasticRow(before: OverflowMeasurement, after: OverflowMeasurement): boolean {
+  return !isNear(before.roomWidth, after.roomWidth) || !hasSameSizes(before, after);
+}
+
+/** Whether nothing the row is solved from changed. */
+export function isSameMeasurement(left: OverflowMeasurement, right: OverflowMeasurement): boolean {
+  return (
+    !isElasticRow(left, right) &&
+    isNear(left.available, right.available) &&
+    isNear(left.gap, right.gap) &&
+    isNear(left.indicatorSize, right.indicatorSize)
+  );
+}

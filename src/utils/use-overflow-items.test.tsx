@@ -1,6 +1,9 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
 import { stubTextLayout } from '../../test/overflow-fixtures.js';
+
 import { type OverflowCollapseFrom, useOverflowItems } from './use-overflow-items.js';
 
 interface RowProps {
@@ -138,5 +141,115 @@ describe('useOverflowItems', () => {
     const items = screen.getByRole('group', { name: 'Items' });
     expect(Array.from(items.children, (child) => child.textContent)).toEqual(['Cherry', 'Fig']);
     expect(items.previousElementSibling).toHaveTextContent('+2');
+  });
+});
+
+describe('useOverflowItems without measuring hidden items again', () => {
+  const letters = ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff'];
+
+  /** A row of counted items whose room a test sets, reporting every item that mounts. */
+  function setUpRow(options: { items?: readonly string[]; isContentSized?: boolean } = {}) {
+    const mounted: string[] = [];
+    function Item({ name }: { name: string }) {
+      useEffect(() => {
+        mounted.push(name);
+      }, [name]);
+      return <span>{name}</span>;
+    }
+    let room = 100;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const content = Array.from(this.children, (child) => child.textContent.length * 10);
+      const width = content.reduce((sum, size) => sum + size, 0);
+      return options.isContentSized ? Math.min(room, width) : room;
+    });
+    function CountedRow({ items, first }: { items: readonly string[]; first?: string }) {
+      const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
+        items,
+        getPriority: (item) => (item === first ? 1 : 0),
+      });
+      return (
+        <div ref={containerRef} role="group" aria-label="Row">
+          {visibleItems.map((item) => (
+            <Item key={item} name={item} />
+          ))}
+          {hiddenItems.length > 0 ? <button type="button">+{hiddenItems.length}</button> : null}
+        </div>
+      );
+    }
+    const draw = (items: readonly string[], first?: string) => (
+      <CountedRow items={items} first={first} />
+    );
+    const view = render(draw(options.items ?? letters));
+    return {
+      mounted,
+      rerender: (items: readonly string[], first?: string) => view.rerender(draw(items, first)),
+      resize: (width: number) => {
+        room = width;
+        const entries = [resizeEntry(screen.getByRole('group', { name: 'Row' }))];
+        act(() => observers.forEach((observer) => observer.callback(entries, observer)));
+      },
+    };
+  }
+
+  let observers: ResizeObserverStub[] = [];
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends ResizeObserverStub {
+        constructor(callback: ResizeObserverCallback) {
+          super(callback);
+          observers.push(this);
+        }
+      },
+    );
+  });
+
+  it('UIC-OVERFLOW-LIST-1.3 mounts only the items that come back as the room changes', () => {
+    const { mounted, resize } = setUpRow();
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', 'Dd', '+2']);
+    mounted.length = 0;
+    for (const width of [98, 96, 94, 92, 90, 88, 86, 84, 82]) resize(width);
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', '+3']);
+    expect(mounted).toEqual([]);
+    resize(105);
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', 'Dd', '+2']);
+    expect(mounted).toEqual(['Dd']);
+    resize(120);
+    expect(rowText()).toEqual(letters);
+    expect(mounted).toEqual(['Dd', 'Ee', 'Ff']);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.5 mounts only the items that new priorities bring into the row', () => {
+    const { mounted, rerender } = setUpRow();
+    mounted.length = 0;
+    rerender(letters, 'Ff');
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', 'Ff', '+2']);
+    expect(mounted).toEqual(['Ff']);
+    rerender(letters, 'Aa');
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', 'Dd', '+2']);
+    expect(mounted).toEqual(['Ff', 'Dd']);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.3 measures afresh only for an item it never measured', () => {
+    const { mounted, rerender } = setUpRow();
+    mounted.length = 0;
+    rerender(['Bb', 'Aa', 'Cc', 'Dd', 'Ff']);
+    expect(rowText()).toEqual(['Bb', 'Aa', 'Cc', 'Dd', 'Ff']);
+    expect(mounted).toEqual(['Ff']);
+    rerender(['Longest', 'Aa', 'Cc', 'Dd']);
+    expect(rowText()).toEqual(['Longest', '+3']);
+  });
+
+  it('UIC-OVERFLOW-LIST-1.3 renders every item again in a row as wide as what it shows', () => {
+    const { rerender } = setUpRow({ items: ['Aa', 'Bb', 'Cc', 'Longest'], isContentSized: true });
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', '+1']);
+    // The row is 80 wide now, and has 100: a wider first choice still finds all the room there is.
+    rerender(['Aa', 'Bb', 'Cc', 'Longest'], 'Longest');
+    expect(rowText()).toEqual(['Longest', '+3']);
+    rerender(['Aa', 'Bb', 'Cc', 'Longest'], 'Aa');
+    expect(rowText()).toEqual(['Aa', 'Bb', 'Cc', '+1']);
   });
 });

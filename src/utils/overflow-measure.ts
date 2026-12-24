@@ -159,9 +159,18 @@ export interface OverflowCountInput {
   collapseFrom?: OverflowCollapseFrom | undefined;
 }
 
-export interface MeasureCache {
-  sizes: number[];
+/** What a row was last solved from: the outer sizes of its items and the room they share. */
+export interface OverflowMeasurement {
+  /** Each item's outer inline size, by position. */
+  sizes: readonly number[];
+  available: number;
+  gap: number;
   indicatorSize: number;
+  /** The container's content-box inline size. */
+  roomWidth: number;
+}
+
+export interface MeasureCache {
   /** The container's content box at the last measurement. */
   room: { width: number; height: number };
   /** Border-box widths of the observed elements, to ignore reports that change nothing. */
@@ -170,13 +179,6 @@ export interface MeasureCache {
   corrections: number;
   /** The last commit's elements did not match its items yet; their renderer commits later. */
   isAwaitingChildren: boolean;
-}
-
-export interface RenderedItems<T> {
-  visibleItems: readonly T[];
-  hiddenItems: readonly T[];
-  /** The positions in `items` of the visible items. */
-  visibleIndices: readonly number[];
 }
 
 /**
@@ -199,16 +201,17 @@ export function resolveOverflowCount(input: OverflowCountInput): number {
   return count;
 }
 
-interface CommitMeasurement<T> {
+interface CommitMeasurement {
   element: HTMLElement;
   itemContainer: HTMLElement | null;
   indicator: HTMLElement | null;
   measured: MeasureCache;
-  items: readonly T[];
-  rendered: RenderedItems<T>;
-  order: readonly number[];
+  rendered: Pick<RenderedItems<unknown>, 'hiddenItems' | 'visibleIndices'>;
   collapseFrom: OverflowCollapseFrom;
-  isStale: boolean;
+  /** The outer sizes known so far, which hidden items keep. */
+  sizes: readonly number[];
+  /** The indicator's size so far, kept while no indicator is rendered. */
+  indicatorSize: number;
 }
 
 function recordSize(measured: MeasureCache, element: Element, scale: number): number {
@@ -217,32 +220,31 @@ function recordSize(measured: MeasureCache, element: Element, scale: number): nu
   return width + measureInlineMargins(element);
 }
 
-/** Measures what this commit rendered and returns the visible count it leads to. */
-export function measureCommit<T>(input: CommitMeasurement<T>): number | null {
+/** Measures the elements on the page, or returns null while they are not the rendered items yet. */
+export function measureCommit(input: CommitMeasurement): OverflowMeasurement | null {
   const { element, itemContainer, measured, rendered, collapseFrom } = input;
   const parts = readParts(element, itemContainer, {
     hasIndicator: rendered.hiddenItems.length > 0,
     indicator: input.indicator,
     collapseFrom,
   });
-  if (parts.items.length !== rendered.visibleItems.length) return null;
-  if (input.isStale) measured.sizes = input.items.map(() => 0);
+  if (parts.items.length !== rendered.visibleIndices.length) return null;
   // Client rects scale with a transformed ancestor; the row's own sizes do not.
   const scale = measureScale(element).x;
   const record = (part: Element) => recordSize(measured, part, scale);
+  const sizes = [...input.sizes];
   for (const [index, child] of parts.items.entries()) {
-    measured.sizes[rendered.visibleIndices[index] ?? index] = record(child);
+    sizes[rendered.visibleIndices[index] ?? index] = record(child);
   }
   const room = measureRoom(element, { itemContainer, fixed: parts.fixed }, record);
-  if (parts.indicator) {
-    const size = record(parts.indicator);
-    measured.indicatorSize = size + room.indicatorGap - room.gap;
-  }
   measured.room = { width: room.width, height: room.height };
-  return resolveOverflowCount({
-    sizes: input.order.map((index) => measured.sizes[index] ?? 0),
+  return {
+    sizes,
     available: room.available,
     gap: room.gap,
-    indicatorSize: measured.indicatorSize,
-  });
+    indicatorSize: parts.indicator
+      ? record(parts.indicator) + room.indicatorGap - room.gap
+      : input.indicatorSize,
+    roomWidth: room.width,
+  };
 }
