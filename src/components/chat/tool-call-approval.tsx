@@ -101,8 +101,8 @@ function ApprovalActions({
 }: ActionsProps) {
   const strings = useText(chatToolStrings, commonStrings, contentStrings, reviewStrings);
   const { deciding, denyRef, openDenyForm } = state;
-  // The pressed button stays: it shows the wait itself.
-  const isBlocked = (action: typeof deciding) => deciding !== undefined && deciding !== action;
+  // The decision's own button stays available: it shows the wait.
+  const isBlocked = (action: typeof deciding) => deciding !== null && deciding !== action;
   const common = {
     size: 'sm',
     className: hooks.slotClass('action'),
@@ -117,6 +117,7 @@ function ApprovalActions({
           data-action="approve"
           shortcut="Ctrl+Enter"
           isDisabled={!isPending || isBlocked('approve')}
+          isPending={deciding === 'approve'}
           onPress={state.approve}
         >
           {strings.approve}
@@ -128,7 +129,7 @@ function ApprovalActions({
           ref={denyRef}
           data-action="deny"
           shortcut="Escape"
-          isDisabled={!isPending || deciding !== undefined}
+          isDisabled={!isPending || deciding !== null}
           onPress={openDenyForm}
         >
           {strings.toolCallDeny}
@@ -139,6 +140,7 @@ function ApprovalActions({
           {...common}
           data-action="always"
           isDisabled={!isPending || isBlocked('always')}
+          isPending={deciding === 'always'}
           onPress={state.alwaysAllow}
         >
           {strings.toolCallAlwaysAllow(approval?.scopeLabel)}

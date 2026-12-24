@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo, useRef } from 'react';
+import { memo, type ReactNode, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -14,9 +14,8 @@ import {
   ChatTypingIndicator,
 } from '../chat-transcript/chat-transcript.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
-import { ChatComposer } from './chat-composer.js';
 import { ChatHeader } from './chat-header.js';
-import { ChatHeaderButtons, useChatCommands } from './chat-header-buttons.js';
+import { ChatHeaderButtons, type HeaderButtonOptions } from './chat-header-buttons.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatConversation } from './chat-list-row.js';
 import { type ChatMessageDisplayOptions, useMessageDisplay } from './chat-message-display.js';
@@ -28,7 +27,13 @@ import {
 } from './chat-model.js';
 import type { ChatMessageData, ChatParticipant } from './chat-parts.js';
 import { type ChatPreset, useChatPreset } from './chat-preset.js';
-import { ChatSearchBar, ChatSearchToggle, useChatSearch } from './chat-search.js';
+import {
+  ChatSearchBar,
+  ChatSearchToggle,
+  type SearchToggle,
+  useChatSearch,
+} from './chat-search.js';
+import { ConversationComposer } from './conversation-composer.js';
 import { useSequence } from './use-chat-sequence.js';
 import { useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
@@ -151,32 +156,72 @@ function ChatTyping({ props, participants }: ChatModel) {
   );
 }
 
-/** The header status gives typing participants precedence over the assistant's activity. */
-function ConversationHeader({
-  props,
+interface ConversationHeaderProps
+  extends
+    HeaderButtonOptions,
+    Pick<
+      ChatProps,
+      'title' | 'participants' | 'currentUserId' | 'headerActions' | 'showHeaderIdentity'
+    > {
+  status: string | undefined;
+  /** The search's button; undefined without a search. */
+  searchToggle: SearchToggle | undefined;
+}
+
+/** The header, which draws again only as what it shows changes, not with each streamed token. */
+const ConversationHeader = memo(function ConversationHeader({
+  title = '',
   participants,
-  search,
-}: ChatModel & { search: ReturnType<typeof useChatSearch> }) {
-  const strings = useText(chatMessageStrings);
+  currentUserId,
+  headerActions,
+  showHeaderIdentity,
+  status,
+  searchToggle,
+  ...buttons
+}: ConversationHeaderProps) {
   const headerRef = useRef<HTMLDivElement>(null);
-  const typing = listTypingNames(props.typingIds, participants, props.currentUserId);
-  const status = typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages);
   return (
     <ChatHeader
       ref={headerRef}
-      title={props.title ?? ''}
-      participants={props.participants.filter(
-        (participant) => participant.id !== props.currentUserId,
-      )}
-      showIdentity={props.showHeaderIdentity}
+      title={title}
+      participants={participants.filter((participant) => participant.id !== currentUserId)}
+      showIdentity={showHeaderIdentity}
       status={status}
       actions={
         <>
-          {props.headerActions}
-          {props.showSearch ? <ChatSearchToggle search={search} /> : null}
-          <ChatHeaderButtons {...props} headerRef={headerRef} />
+          {headerActions}
+          {searchToggle ? <ChatSearchToggle toggle={searchToggle} /> : null}
+          <ChatHeaderButtons {...buttons} headerRef={headerRef} />
         </>
       }
+    />
+  );
+});
+
+/** The header with its status, where typing participants go before the assistant's activity. */
+function StatusHeader({
+  props,
+  participants,
+  searchToggle,
+}: ChatModel & { searchToggle: SearchToggle }) {
+  const strings = useText(chatMessageStrings);
+  const typing = listTypingNames(props.typingIds, participants, props.currentUserId);
+  return (
+    <ConversationHeader
+      title={props.title}
+      participants={props.participants}
+      currentUserId={props.currentUserId}
+      headerActions={props.headerActions}
+      showHeaderIdentity={props.showHeaderIdentity}
+      status={typing.length > 0 ? strings.chatTyping(typing) : findStatusText(props.messages)}
+      searchToggle={props.showSearch ? searchToggle : undefined}
+      onOpenSettings={props.onOpenSettings}
+      onOpenHistory={props.onOpenHistory}
+      onNewChat={props.onNewChat}
+      historyMenu={props.historyMenu}
+      onHistorySelect={props.onHistorySelect}
+      conversationId={props.conversationId}
+      getNow={props.getNow}
     />
   );
 }
@@ -203,7 +248,7 @@ export function Chat(props: ChatProps) {
 function ChatSession(input: ChatProps) {
   const { props, isAssistantChat } = useChatPreset(input);
   const { ref } = props;
-  const { messages, participants: list, currentUserId, className, id } = props;
+  const { participants: list, className, id } = props;
   const participants = useMemo(() => indexParticipants(list), [list]);
   const state = useChatState(props.conversationId);
   const retained = useRetainedStateScope(props.conversationId);
@@ -212,7 +257,6 @@ function ChatSession(input: ChatProps) {
   const display = useMessageDisplay(props);
   const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
   const showHeader = hasHeader(props);
-  const commands = useChatCommands(props.composer?.commands, props.onOpenSettings);
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': labelledBy,
@@ -222,7 +266,7 @@ function ChatSession(input: ChatProps) {
   return (
     <div ref={ref} id={id} {...hooks.root({ className, props })}>
       {showHeader ? (
-        <ConversationHeader props={props} participants={participants} search={search} />
+        <StatusHeader props={props} participants={participants} searchToggle={search.toggle} />
       ) : null}
       <ChatSearchBar search={search} />
       <RetainedStateContext value={retained}>
@@ -255,19 +299,12 @@ function ChatSession(input: ChatProps) {
         </TextMatchProvider>
       </RetainedStateContext>
       <ChatTyping props={props} participants={participants} />
-      <ChatComposer
-        byId={byId}
-        options={{
-          ...props.composer,
-          commands,
-          conversationId: props.conversationId,
-          getReference: props.getReference,
-        }}
+      <ConversationComposer
+        props={props}
         state={state}
-        messages={messages}
         participants={participants}
-        currentUserId={currentUserId}
         isAssistantChat={isAssistantChat}
+        byId={byId}
       />
       {isEmptyNode(props.disclaimer) ? null : (
         <div {...hooks.slot('disclaimer')}>{props.disclaimer}</div>

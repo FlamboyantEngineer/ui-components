@@ -46,6 +46,18 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
 }
 
 describe('RichMessageComposer', () => {
+  it('UIC-MESSAGE-COMPOSER-3.6 keeps the shown message when the host stops controlling it', () => {
+    const value: MessageComposerMessage = { text: 'Hello', tokens: [] };
+    const { rerender } = render(<RichMessageComposer value={value} />);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<RichMessageComposer />);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('controlled to uncontrolled'),
+    );
+    warn.mockRestore();
+    expect(box()).toHaveTextContent('Hello');
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.2 UIC-MESSAGE-COMPOSER-2.1 UIC-MESSAGE-COMPOSER-2.2 is a named multi-line text box with a placeholder in the composer frame', async () => {
     const ref = createRef<HTMLDivElement>();
     const onChange = vi.fn();

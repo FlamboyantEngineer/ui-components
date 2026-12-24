@@ -209,6 +209,33 @@ describe('ChatTranscript unread', () => {
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-CHAT-TRANSCRIPT-4.6 reports nothing while the page is hidden, and starts the delay afresh once it shows', () => {
+    vi.useFakeTimers();
+    let visibility: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    const setVisibility = (next: DocumentVisibilityState) => {
+      visibility = next;
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    };
+    const onRead = vi.fn();
+    const { rerender } = render(<Thread count={2} onRead={onRead} />);
+    advance(400);
+    setVisibility('hidden');
+    advance(5000);
+    expect(onRead).not.toHaveBeenCalled();
+    rerender(<Thread count={3} onRead={onRead} />);
+    act(() => article('m3').focus());
+    advance(5000);
+    expect(onRead).not.toHaveBeenCalled();
+    setVisibility('visible');
+    advance(499);
+    expect(onRead).not.toHaveBeenCalled();
+    advance(1);
+    expect(onRead).toHaveBeenCalledExactlyOnceWith('m3');
+  });
+
   it('UIC-CHAT-TRANSCRIPT-4.6 reports the initial message once under Strict Mode', () => {
     vi.useFakeTimers();
     const onRead = vi.fn();

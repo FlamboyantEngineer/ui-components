@@ -47,7 +47,7 @@ interface RelativeTimeOptions extends AbsoluteTimeStyles {
   unitStyle?: RelativeTimeUnitStyle | undefined;
 }
 
-interface RelativeTimeText {
+export interface RelativeTimeText {
   /**
    * The value relative to now as Intl words it mid-sentence (`yesterday`, `in 2 hours`), or the
    * absolute text once the value is `fallbackAfterDays` away.

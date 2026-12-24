@@ -21,6 +21,8 @@ export type {
   ChatTextToken,
   ChatToolCallHandlers,
   ChatToolCallPart,
+  ChatToolGroup,
+  ChatToolGroupLabels,
   ChatToolRenderer,
 } from './chat-parts.js';
 export { ChatParts } from './chat-parts.js';

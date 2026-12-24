@@ -81,5 +81,17 @@ describe('Markdown lazy continuation', () => {
     expect(parse('- - a\n===')).toBe('list[item[list[item[paragraph(a\n===)]]]]');
     expect(parse('> a\n===\nb')).toBe('blockquote[paragraph(a\n===\nb)]');
     expect(parse('- a\n  ===')).toBe('list[item[heading(a)]]');
+    expect(parse('> a\n--')).toBe('blockquote[paragraph(a\n--)]');
+  });
+
+  it('UIC-MARKDOWN-1.2 keeps a lazy === line as written inside inline code', () => {
+    const code = { type: 'inlineCode', text: 'a === b' };
+    const paragraph = { type: 'paragraph', children: [code] };
+    expect(parseMarkdown('> `a\n===\n> b`').children).toEqual([
+      { type: 'blockquote', children: [paragraph] },
+    ]);
+    expect(parseMarkdown('> > `a\n===\n> > b`').children).toEqual([
+      { type: 'blockquote', children: [{ type: 'blockquote', children: [paragraph] }] },
+    ]);
   });
 });

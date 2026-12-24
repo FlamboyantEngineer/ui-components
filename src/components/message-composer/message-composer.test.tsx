@@ -46,6 +46,20 @@ function Controlled(props: Omit<MessageComposerProps, 'value' | 'onChange'>) {
 }
 
 describe('MessageComposer', () => {
+  it('UIC-MESSAGE-COMPOSER-3.6 keeps the shown text when the host stops controlling it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<MessageComposer value="Hello" defaultValue="First" />);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<MessageComposer defaultValue="First" />);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('controlled to uncontrolled'),
+    );
+    warn.mockRestore();
+    expect(input()).toHaveValue('Hello');
+    await user.type(input(), '!');
+    expect(input()).toHaveValue('Hello!');
+  });
+
   it('UIC-MESSAGE-COMPOSER-1.1 fits a completion to the native limit without changing the suffix', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

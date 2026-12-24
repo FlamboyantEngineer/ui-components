@@ -1,7 +1,7 @@
 'use client';
 
 import type { Ref } from 'react';
-import { useGetNow, useIsClockReadable, useTimeZone } from '../../core/clock.js';
+import { useIsClockReadable, useNow, useTimeZone } from '../../core/clock.js';
 import { useClockTick } from '../../core/clock-tick.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -12,6 +12,7 @@ import {
   formatStableTime,
   type RelativeTimePrecision,
   type RelativeTimeStyle,
+  type RelativeTimeText,
   type RelativeTimeUnitStyle,
 } from '../../utils/relative-time.js';
 import { TimeWithTooltip } from './relative-time-tooltip.js';
@@ -72,10 +73,61 @@ function EmptyTime({
   );
 }
 
+type RelativeTimeTextOptions = Pick<
+  RelativeTimeProps,
+  | 'fallbackAfterDays'
+  | 'precision'
+  | 'unitStyle'
+  | 'dateStyle'
+  | 'timeStyle'
+  | 'getNow'
+  | 'timeZone'
+  | 'capitalize'
+>;
+
+interface RelativeTimeReading {
+  /** The time against the clock; null without a readable value, on the server and while hydrating. */
+  reading: RelativeTimeText | null;
+  /** The words to show. */
+  words: string | undefined;
+}
+
+/** A relative time's words, starting with a capital when asked; an absolute time as written. */
+function toShownWords(
+  { isRelative, relative }: RelativeTimeText,
+  locale: string,
+  isCapitalized: boolean,
+) {
+  return isRelative && isCapitalized ? capitalizeText(relative, locale) : relative;
+}
+
+/**
+ * The words of a time, kept current on the shared clock, with what they were read from. The server
+ * and hydration read the stable absolute text, without the reading; a missing or unreadable value
+ * has no words.
+ */
+export function useRelativeTimeText(
+  value: string | null | undefined,
+  options: RelativeTimeTextOptions,
+): RelativeTimeReading {
+  const { locale } = useLocale();
+  const { getNow, timeZone, capitalize = true, fallbackAfterDays = 7, ...format } = options;
+  const now = useNow(getNow);
+  const zone = useTimeZone(timeZone);
+  const reading =
+    value && now
+      ? describeRelativeTime(value, { ...format, now, locale, fallbackAfterDays, timeZone: zone })
+      : null;
+  useClockTick(reading?.nextChange ?? null, now?.getTime() ?? 0);
+  if (reading) return { reading, words: toShownWords(reading, locale, capitalize) };
+  const stable = value && !now ? formatStableTime(value, locale, format) : null;
+  return { reading, words: stable ?? undefined };
+}
+
 /** The live timestamp: the words against `getNow()`, kept current on the shared clock. */
 function LiveTime({
   value,
-  fallbackAfterDays = 7,
+  fallbackAfterDays,
   precision,
   unitStyle,
   dateStyle,
@@ -89,13 +141,16 @@ function LiveTime({
   ref,
   ...rest
 }: RelativeTimeProps) {
-  const { locale } = useLocale();
-  const now = useGetNow(getNow)();
-  const zone = useTimeZone(timeZone);
-  const time = { precision, unitStyle, dateStyle, timeStyle, timeZone: zone };
-  const options = { ...time, now, locale, fallbackAfterDays };
-  const text = value ? describeRelativeTime(value, options) : null;
-  useClockTick(text?.nextChange ?? null, now.getTime());
+  const { reading: text, words } = useRelativeTimeText(value, {
+    fallbackAfterDays,
+    precision,
+    unitStyle,
+    dateStyle,
+    timeStyle,
+    getNow,
+    timeZone,
+    capitalize,
+  });
   if (!text || !value) {
     const empty = {
       ...rest,
@@ -114,8 +169,6 @@ function LiveTime({
     ref: ref as Ref<HTMLTimeElement> | undefined,
     dateTime: value,
   };
-  const words =
-    text.isRelative && capitalize ? capitalizeText(text.relative, locale) : text.relative;
   // A timestamp already read as the absolute date has nothing to add in a tooltip.
   if (!showTooltip || !text.isRelative) return <time {...timeProps}>{words}</time>;
   return (

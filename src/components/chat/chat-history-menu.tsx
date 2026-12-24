@@ -23,8 +23,7 @@ import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatConversation } from './chat-list-row.js';
-
-const matchOptions = { ignoreAccents: true };
+import { chatMatchOptions } from './chat-model.js';
 
 const minuteMs = 60_000;
 const dayMinutes = 24 * 60;
@@ -68,7 +67,7 @@ function useAges(conversations: readonly ChatConversation[], getNow: (() => Date
 
 /** Every typed term anywhere in the title, ignoring case and accents. */
 function matchesTitle(title: string, query: string): boolean {
-  return textMatchesTerms(title, splitMatchTerms(query, matchOptions), matchOptions);
+  return textMatchesTerms(title, splitMatchTerms(query, chatMatchOptions), chatMatchOptions);
 }
 
 interface ChatHistoryListProps {

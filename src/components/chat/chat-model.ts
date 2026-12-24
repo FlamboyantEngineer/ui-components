@@ -1,3 +1,4 @@
+import { fitText } from '../../utils/fit-text.js';
 import type {
   ChatMessageAuthor,
   ChatMessageOrigin,
@@ -60,7 +61,7 @@ export function toDisplayStatus(message: ChatMessageData): ChatMessageStatus {
   return status === 'streaming' && message.parts.some(isAwaitingReader) ? 'complete' : status;
 }
 
-/** The text a message says: its text parts, then its code, one block each. */
+/** The text a message says as it was written: its text parts and its code, one block each. */
 export function readMessageText(message: ChatMessageData): string {
   return message.parts
     .flatMap((part) => {
@@ -76,7 +77,7 @@ const excerptLength = 140;
 /** The start of a text on one line, cut with an ellipsis when long, for a quote. */
 export function toExcerpt(text: string): string {
   const line = text.replaceAll(/\s+/g, ' ').trim();
-  return line.length > excerptLength ? `${line.slice(0, excerptLength - 1).trimEnd()}…` : line;
+  return line.length > excerptLength ? `${fitText(line, excerptLength - 1).trimEnd()}…` : line;
 }
 
 /**
@@ -230,6 +231,9 @@ export function findStatusText(messages: readonly ChatMessageData[]): string | u
   return streaming?.statusText || undefined;
 }
 
+/** How every search of the family compares words. */
+export const chatMatchOptions = { ignoreAccents: true };
+
 /**
  * Each message's text folded for search, kept by message: every message but the one streaming
  * keeps its identity between passes, so a pass folds only the messages that changed.
@@ -239,7 +243,7 @@ const foldedTexts = new WeakMap<ChatMessageData, string>();
 function readFoldedText(message: ChatMessageData): string {
   let folded = foldedTexts.get(message);
   if (folded === undefined) {
-    folded = normalizeMatchText(readMessageText(message), { ignoreAccents: true });
+    folded = normalizeMatchText(readMessageText(message), chatMatchOptions);
     foldedTexts.set(message, folded);
   }
   return folded;
@@ -247,9 +251,9 @@ function readFoldedText(message: ChatMessageData): string {
 
 /** The ids of the messages whose text holds every term of `query`, oldest first. */
 export function findMessageMatches(messages: readonly ChatMessageData[], query: string): string[] {
-  const terms = splitMatchTerms(query, { ignoreAccents: true });
+  const terms = splitMatchTerms(query, chatMatchOptions);
   if (terms.length === 0) return [];
-  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
+  const matches = createFoldedTermsTest(terms, chatMatchOptions);
   return messages.flatMap((message) =>
     !message.isDeleted && matches(readFoldedText(message)) ? [message.id] : [],
   );

@@ -28,6 +28,13 @@ export function useObservers(
     () => runtime.watchInterruptions(() => syncWithScroll(runtime, latest.current)),
     [runtime, latest],
   );
+  // Hiding the page cancels a receipt still settling, and showing it again starts a fresh one.
+  useEffect(() => {
+    const document = runtime.viewport.current?.ownerDocument;
+    const sync = () => syncWithScroll(runtime, latest.current);
+    document?.addEventListener('visibilitychange', sync);
+    return () => document?.removeEventListener('visibilitychange', sync);
+  }, [runtime, latest]);
   useEffect(() => {
     const viewport = runtime.viewport.current;
     const view = viewport?.ownerDocument.defaultView;

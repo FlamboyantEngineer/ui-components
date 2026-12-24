@@ -1,6 +1,5 @@
 'use client';
 
-import type { GlyphComponent } from '../../core/glyph-types.js';
 import { Glyph, useGlyph } from '../../core/provider.js';
 import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
 import { Spinner, type SpinnerSize } from '../progress-bar/progress-bar.js';
@@ -10,8 +9,6 @@ import type { ChatToolCallKind } from './tool-call-parts.js';
 interface RunningKindGlyphProps {
   /** What the running call does. */
   kind: ChatToolCallKind;
-  /** The kind's still glyph, which the provider may replace. */
-  kindGlyph: GlyphComponent;
   /** Unless false, a kind with an animated glyph shows it in place of the spinner. */
   animates: boolean;
   className: string;
@@ -25,11 +22,11 @@ interface RunningKindGlyphProps {
  */
 export function useAnimatedKind(
   kind: ChatToolCallKind | undefined,
-  kindGlyph: GlyphComponent,
   animates: boolean,
 ): ChatToolCallKind | undefined {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const isReplaced = useGlyph(animatedKindGlyphs[kind ?? 'other'].name, kindGlyph) !== kindGlyph;
+  const { name, still } = animatedKindGlyphs[kind ?? 'other'];
+  const isReplaced = useGlyph(name, still) !== still;
   return !kind || !animates || prefersReducedMotion || isReplaced ? undefined : kind;
 }
 
@@ -51,12 +48,11 @@ export function AnimatedKindGlyph({
  */
 export function RunningKindGlyph({
   kind,
-  kindGlyph,
   animates,
   className,
   spinnerSize,
 }: RunningKindGlyphProps) {
-  const animated = useAnimatedKind(kind, kindGlyph, animates);
+  const animated = useAnimatedKind(kind, animates);
   if (!animated) return <Spinner size={spinnerSize} className={className} />;
   return <AnimatedKindGlyph kind={animated} className={className} />;
 }
@@ -65,17 +61,9 @@ export function RunningKindGlyph({
  * The still glyph of `kind`: the first frame of its animated glyph, unless the kind is `edit`,
  * whose pencil stays, or the provider replaced its glyph; else its kind glyph.
  */
-export function StillKindGlyph({
-  kind,
-  kindGlyph,
-  className,
-}: {
-  kind: ChatToolCallKind;
-  kindGlyph: GlyphComponent;
-  className: string;
-}) {
+export function StillKindGlyph({ kind, className }: { kind: ChatToolCallKind; className: string }) {
   const animated = animatedKindGlyphs[kind];
-  const isReplaced = useGlyph(animated.name, kindGlyph) !== kindGlyph;
-  if (isReplaced) return <Glyph icon={kindGlyph} className={className} />;
+  const isReplaced = useGlyph(animated.name, animated.still) !== animated.still;
+  if (isReplaced) return <Glyph icon={animated.still} className={className} />;
   return <animated.Glyph className={className} isStill />;
 }

@@ -1,6 +1,7 @@
 'use client';
 import { type ReactNode, useId } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import type { BaseProps } from '../../core/props.js';
 import { readOwn } from '../../utils/read-own.js';
 import { AttachmentList } from '../attachment/attachment.js';
 import { CodeBlock } from '../code-block/code-block.js';
@@ -27,23 +28,18 @@ import { ChatToolCall } from './chat-tool-call.js';
 import type { PartsExpansion } from './use-parts-expansion.js';
 
 /** What every part view draws with: the message's callbacks, overrides and expansion. */
-export interface PartContext extends Pick<
+export interface PartContext extends Omit<
   ChatPartsProps,
-  | 'toolRenderers'
-  | 'toolGlyphs'
-  | 'animatedToolGlyphs'
-  | 'toolGroupLabels'
-  | 'onApprove'
-  | 'onDeny'
-  | 'onAlwaysAllow'
-  | 'onAnswerQuestion'
-  | 'onDismissQuestion'
-  | 'questionAnsweredMark'
-  | 'onRetryAttachment'
-  | 'onApplyCode'
-  | 'renderPart'
-  | 'getReference'
-  | 'expandsActivity'
+  | keyof BaseProps
+  | 'ref'
+  | 'parts'
+  | 'messageId'
+  | 'isStreaming'
+  | 'textFormat'
+  | 'math'
+  | 'renderMath'
+  | 'expandedParts'
+  | 'onExpandedPartsChange'
 > {
   messageId: string;
   textFormat: ChatTextFormat;

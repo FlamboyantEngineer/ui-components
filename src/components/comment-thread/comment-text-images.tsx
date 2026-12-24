@@ -155,7 +155,7 @@ function CommentImageRow({ count, children }: { count: number; children: ReactNo
 /** A run of a comment's text as it renders: text, a mention or an image. */
 type CommentTextPart<Mention> = string | Mention | ImageAtom;
 
-const isImageAtom = <Mention,>(part: CommentTextPart<Mention>): part is ImageAtom =>
+export const isImageAtom = <Mention,>(part: CommentTextPart<Mention>): part is ImageAtom =>
   typeof part === 'object' && part !== null && 'kind' in part && part.kind === 'image';
 
 /**

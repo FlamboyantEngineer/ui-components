@@ -22,6 +22,8 @@ installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana' } as const;
+const imageFile = (name: string) => ({ id: name, name, mediaType: 'image/png' });
+const quoteIn = (id: string) => within(article(id)).getByRole('button', { name: /^Quote from/ });
 
 const getReference = (reference: { id: string }) =>
   reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
@@ -178,6 +180,33 @@ describe('Chat composer', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('UIC-CHAT-2.4 quotes the words of a Markdown message, plain text as written, and the names of files', async () => {
+    const plan = '# Plan\n\nI will bring **snacks** and [a map](https://example.com/x).';
+    const files = message('files', 'ana', {
+      parts: [{ type: 'files', attachments: [imageFile('map.png'), imageFile('gate.png')] }],
+    });
+    const { user, container } = renderChat({
+      messages: [
+        message('plan', 'ana', { text: plan }),
+        message('code', 'ana', { parts: [{ type: 'text', text: '**as is**', format: 'plain' }] }),
+        files,
+        message('to-plan', 'ben', { replyTo: 'plan' }),
+        message('to-code', 'ben', { replyTo: 'code' }),
+        message('to-files', 'ben', { replyTo: 'files' }),
+      ],
+    });
+    expect(quoteIn('to-plan')).toHaveAccessibleName(
+      'Quote from Ana Lopez: Plan I will bring snacks and a map.',
+    );
+    expect(quoteIn('to-code')).toHaveAccessibleName('Quote from Ana Lopez: **as is**');
+    expect(quoteIn('to-files')).toHaveAccessibleName('Quote from Ana Lopez: map.png, gate.png');
+    await user.hover(article('plan'));
+    await user.click(within(article('plan')).getByRole('button', { name: 'Reply' }));
+    expect(container.querySelector('.ui-chat__banner')).toHaveTextContent(
+      'Plan I will bring snacks and a map.',
+    );
   });
 
   it('UIC-CHAT-2.4 shows the quote of a reply and jumps to the message it answers', async () => {
