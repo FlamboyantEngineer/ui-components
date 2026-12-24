@@ -166,48 +166,73 @@ function valueIds(value: Key | readonly Key[] | null): readonly Key[] {
   return isKeyList(value) ? value : [value];
 }
 
+type ComboboxIds = Key | readonly Key[] | null;
+
+/** The value a combobox names from memory. */
+interface NamedValue {
+  value?: ComboboxIds | undefined;
+  defaultValue?: ComboboxIds | undefined;
+  /** The owning picker names every id itself, so nothing is remembered. */
+  isSearchScoped?: boolean | undefined;
+}
+
+/** The option of each id: the listed one, else the one remembered for it. */
+function findOptions(
+  ids: ReadonlySet<Key>,
+  remembered: readonly ComboboxOption[],
+  listed: readonly ComboboxOption[],
+): readonly ComboboxOption[] {
+  if (ids.size === 0) return noOptions;
+  const byId = new Map<Key, ComboboxOption>();
+  for (const option of remembered) if (ids.has(option.id)) byId.set(option.id, option);
+  for (const option of listed) if (ids.has(option.id)) byId.set(option.id, option);
+  const next = [...byId.values()];
+  const isSame =
+    next.length === remembered.length &&
+    next.every((option, index) => option === remembered[index]);
+  return isSame ? remembered : next;
+}
+
 /**
- * The options the combobox picked itself, so their ids keep naming them once a later search or the
- * caller's changed items no longer list them. `remember` runs with each value the combobox reports,
- * and looks the ids up in the options listed when they were picked; only the ids of that value are
- * kept, so the memory never outgrows the value.
+ * The options of the chosen ids as they were last listed, so the ids keep naming them once a later
+ * search or the caller's changed items no longer list them. They are read as the options render and,
+ * through `remember`, as the combobox reports a value, which may take its option off the list in
+ * the same event. Only the ids of the value, and of the last one reported until the caller answers,
+ * are kept, so the memory never outgrows the value.
  */
-export function usePickedOptions(listed: readonly ComboboxOption[]) {
-  const [picked, setPicked] = useState(noOptions);
-  const remember = (value: Key | readonly Key[] | null) => {
-    const ids = valueIds(value);
-    setPicked((previous) => {
-      const wanted = new Set(ids);
-      const byId = new Map<Key, ComboboxOption>();
-      for (const option of previous) if (wanted.has(option.id)) byId.set(option.id, option);
-      for (const option of listed) if (wanted.has(option.id)) byId.set(option.id, option);
-      const next = ids.flatMap((id) => byId.get(id) ?? []);
-      const isSame =
-        next.length === previous.length &&
-        next.every((option, index) => option === previous[index]);
-      return isSame ? previous : next;
-    });
+export function useNamedOptions(listed: readonly ComboboxOption[], named: NamedValue) {
+  const [reported, setReported] = useState<ComboboxIds>(null);
+  const [remembered, setRemembered] = useState(noOptions);
+  const held = named.value === undefined ? named.defaultValue : named.value;
+  const ids = named.isSearchScoped
+    ? new Set<Key>()
+    : new Set([...valueIds(held ?? null), ...valueIds(reported)]);
+  const options = findOptions(ids, remembered, listed);
+  if (options !== remembered) setRemembered(options);
+  const remember = (value: ComboboxIds) => {
+    if (named.isSearchScoped) return;
+    setReported(value);
+    setRemembered(findOptions(new Set([...ids, ...valueIds(value)]), options, listed));
   };
-  return { picked, remember };
+  return { options, remember };
 }
 
 /**
  * The suggestions with their ids encoded for React Aria, the options that name chosen ids the
- * suggestions may not list (the caller's known options, then the options the combobox picked
- * itself), and the collection React Aria reads: the suggestions, joined by those options while the
+ * suggestions may not list (the caller's known options, then the remembered ones), and the collection React Aria reads: the suggestions, joined by those options while the
  * list is closed, so a chosen id the suggestions leave out keeps its label in the input.
  */
 export function useComboboxCollection(
   model: { isOpen: boolean; suggestions: readonly ComboboxItem[] },
   knownOptions: Iterable<ComboboxOption> | undefined,
-  picked: readonly ComboboxOption[],
+  remembered: readonly ComboboxOption[],
 ) {
   const { isOpen, suggestions: given } = model;
   const suggestions = useMemo(() => encodeComboboxItems(given), [given]);
   const known = useMemo(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- known options are options, and withKnownOptions keeps their kind
-    () => withKnownOptions(Array.from(knownOptions ?? []), picked) as ComboboxOption[],
-    [knownOptions, picked],
+    () => withKnownOptions(Array.from(knownOptions ?? []), remembered) as ComboboxOption[],
+    [knownOptions, remembered],
   );
   // Built from the encoded suggestions, so opening and closing the list keeps every item's
   // identity and React Aria draws no option again.
