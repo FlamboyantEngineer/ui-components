@@ -13,7 +13,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.2 - Description
 
-`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description names the accepted types as kinds a reader knows, each once in the given order (an extension or a plain MIME type as its short name in capitals, so `.pdf` and `application/pdf` read `PDF`; common office, archive, vector and text types by their usual short names, such as `DOCX`, `XLS`, `ZIP`, `SVG` and `TXT`; a family such as `image/*` by the provider string `fileKindFamily`, `images`; any other type as written), the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
+`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description names the accepted types as kinds a reader knows, each once in the given order (an extension or a plain MIME type as its short name in capitals, so `.pdf` and `application/pdf` read `PDF`; common office, archive, vector and text types by their usual short names, such as `DOCX`, `XLS`, `ZIP`, `SVG` and `TXT`; a family such as `image/*` by the provider string `fileKindFamily`, `images`; any other type as written; no kinds when `*/*` takes any file), the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
 
 Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-kinds.ts`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload.test.tsx`
@@ -57,10 +57,10 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-2.1 - Accepted types
 
-A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given. The type is the one the browser reports, which varies by system: a `.csv` file reports `application/vnd.ms-excel` on some, and many files report no type, so a host that accepts a kind of file lists its extension too (`['.csv', 'text/csv']`). `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
+A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given or one of them is `*/*`. The type is the one the browser reports, which varies by system: a `.csv` file reports `application/vnd.ms-excel` on some, and many files report no type, so a host that accepts a kind of file lists its extension too (`['.csv', 'text/csv']`). `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
 
-Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`
+Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`, `src/utils/is-accepted-type.ts`
+Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`, `src/utils/is-accepted-type.test.ts`
 
 ### UIC-FILE-UPLOAD-2.2 - Size limit
 

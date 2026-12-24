@@ -206,6 +206,13 @@ describe('FileUpload', () => {
     expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(hint);
   });
 
+  it('UIC-FILE-UPLOAD-1.2 names no kind when any file is accepted', () => {
+    const { container } = render(
+      <FileUpload label="Attach" acceptedFileTypes={['.pdf', '*/*']} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toBeNull();
+  });
+
   it('UIC-FILE-UPLOAD-1.2 names the accepted families in the locale', () => {
     const { container } = render(
       <UiProvider locale="fr-FR">
