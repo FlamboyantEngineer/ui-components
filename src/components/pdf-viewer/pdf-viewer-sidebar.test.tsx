@@ -207,9 +207,9 @@ describe('PdfViewer sidebar', () => {
     expect(shown().length).toBeLessThan(20);
     await user.keyboard('{ArrowUp}');
     expect(within(list).getByRole('option', { name: 'Page 249' })).toHaveFocus();
-    // The first thumbnail left the list, so the engine may let its page go.
-    expect(within(list).queryByRole('option', { name: 'Page 1' })).not.toBeInTheDocument();
-    const page = await engine.pdf.getPage(1);
+    // The last thumbnail left the list with the focus, so the engine may let its page go.
+    expect(within(list).queryByRole('option', { name: 'Page 250' })).not.toBeInTheDocument();
+    const page = await engine.pdf.getPage(250);
     expect(page.cleanup).toHaveBeenCalled();
   });
 

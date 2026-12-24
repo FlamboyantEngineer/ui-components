@@ -178,11 +178,8 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     onPointerMove: (event: PointerEvent<E>) => {
       const drag = active.current;
       if (drag?.pointerId !== event.pointerId) return;
-      if (hovers(event)) {
-        finish(event, true);
-        return;
-      }
-      if (!isDisabled && Object.is(drag.resetKey, options.resetKey))
+      if (hovers(event)) finish(event, true);
+      else if (!isDisabled && Object.is(drag.resetKey, options.resetKey))
         options.onMove(event, drag.state);
     },
     onPointerUp: (event: PointerEvent<E>) => finish(event, false),
