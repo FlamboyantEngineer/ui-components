@@ -73,6 +73,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-3.1 keeps select all while one row is enabled and more rows load', async () => {
+    recordIntersections();
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
     renderCities({
