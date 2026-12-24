@@ -28,7 +28,7 @@ beforeAll(() => {
 
 afterAll(() => {
   if (consumer) rmSync(consumer, { recursive: true, force: true });
-});
+}, 120_000);
 
 it('UIC-LABS-1.6 UIC-HOOKS-3.1 retains the exported CSS in production while removing unused JavaScript', async () => {
   // Real production compilations need more time than a DOM unit test.
