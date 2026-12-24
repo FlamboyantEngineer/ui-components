@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tree');
 
 test.describe('Tree category sections', () => {
   test('UIC-TREE-8.1 draws full-width heading rows that keyboard, hover and selection pass over', async ({
     page,
     lab,
   }) => {
-    await lab.open('tree');
     const area = page.locator('[data-lab-sections]');
     const tree = area.getByRole('treegrid', { name: 'Shelves' });
     const row = (label: string) => tree.getByRole('row', { name: label, exact: true });
@@ -53,9 +54,7 @@ test.describe('Tree category sections', () => {
 
   test('UIC-TREE-8.1 filters sections, wraps long headings and keeps them in a narrow tree', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const area = page.locator('[data-lab-sections]');
     const tree = area.getByRole('treegrid', { name: 'Shelves' });
     await area.getByRole('searchbox', { name: 'Filter shelves' }).fill('first');
@@ -80,7 +79,6 @@ test.describe('Tree category sections', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
     const tree = page.getByRole('treegrid', { name: 'Grouped entries' });
     // The virtualizer positions each row on its own, so the row group itself takes no height.
     await expect(tree.getByRole('rowgroup', { name: 'Group 1' })).toBeAttached();

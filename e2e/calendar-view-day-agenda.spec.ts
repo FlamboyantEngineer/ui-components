@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('calendar-view');
 
 const demo = (page: Page) => page.locator('[data-lab-demo="day-agenda"]');
 const plain = (text: string) => text.replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
@@ -9,7 +11,6 @@ test.describe('Calendar View day and agenda lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     const grid = calendar.getByRole('grid', { name: 'Wednesday, March 18, 2026' });
     await expect(grid.getByRole('gridcell')).toHaveCount(1);
@@ -28,9 +29,7 @@ test.describe('Calendar View day and agenda lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.3 UIC-CALENDAR-VIEW-4.2 moves by a day from the toolbar and the keyboard', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('button', { name: 'Next day' }).click();
     await expect(calendar.getByRole('grid', { name: 'Thursday, March 19, 2026' })).toBeVisible();
@@ -45,9 +44,7 @@ test.describe('Calendar View day and agenda lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.7 UIC-CALENDAR-VIEW-6.3 steps an event by keyboard on the day grid', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('button', { name: /^Standup,/ }).focus();
     await page.keyboard.press('ArrowDown');
@@ -64,7 +61,6 @@ test.describe('Calendar View day and agenda lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('radio', { name: 'Agenda' }).click();
     const agenda = calendar.getByRole('group', { name: /Mar 15/ });
@@ -89,9 +85,7 @@ test.describe('Calendar View day and agenda lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.8 lists empty days and shows the empty state for a quiet week', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('radio', { name: 'Agenda' }).click();
     await calendar.getByText('List empty days in the agenda').click();
@@ -105,9 +99,7 @@ test.describe('Calendar View day and agenda lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.8 stacks times above titles in a narrow host and mirrors right to left', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('radio', { name: 'Agenda' }).click();
     await calendar.getByText('Narrow host (320px)').click();
@@ -136,9 +128,7 @@ test.describe('Calendar View day and agenda lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.7 UIC-CALENDAR-VIEW-1.8 shows the day and agenda states', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const day = matrixCell(page, 'state=events view=day');
     await expect(day.getByRole('grid', { name: 'Wednesday, March 18, 2026' })).toBeVisible();
     const empty = matrixCell(page, 'state=empty view=agenda');
@@ -149,7 +139,6 @@ test.describe('Calendar View day and agenda lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = demo(page);
     await calendar.getByRole('radio', { name: 'Agenda' }).click();
     await calendar.getByRole('radio', { name: 'One month' }).click();

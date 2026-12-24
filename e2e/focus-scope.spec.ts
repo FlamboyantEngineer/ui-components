@@ -1,4 +1,6 @@
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('focus-scope');
 
 const cellOf = (autoFocus: string, restoreFocus: string, contain: string) =>
   cellSelector(`autoFocus=${autoFocus} restoreFocus=${restoreFocus} contain=${contain}`);
@@ -8,7 +10,6 @@ test.describe('Focus Scope lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('focus-scope');
     const cell = page.locator(cellOf('off', 'off', 'off'));
     const open = cell.getByRole('button', { name: 'Open' });
     await open.click();
@@ -29,9 +30,7 @@ test.describe('Focus Scope lab', () => {
 
   test('UIC-FOCUS-SCOPE-2.2 UIC-FOCUS-SCOPE-2.4 UIC-FOCUS-SCOPE-2.6 focuses the field, keeps Tab inside and returns focus to the opener', async ({
     page,
-    lab,
   }) => {
-    await lab.open('focus-scope');
     const cell = page.locator(cellOf('on', 'on', 'on'));
     const open = cell.getByRole('button', { name: 'Open' });
     await open.click();
@@ -59,7 +58,6 @@ test.describe('Focus Scope lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('focus-scope');
     const demo = page.locator('[data-lab-demo="editor"]');
     const scope = demo.locator('.ui-focus-scope');
     const name = demo.getByRole('textbox', { name: 'Name' });
@@ -97,9 +95,7 @@ test.describe('Focus Scope lab', () => {
 
   test('UIC-FOCUS-SCOPE-2.5 UIC-FOCUS-SCOPE-2.7 focuses the chosen field on open and the chosen heading on close', async ({
     page,
-    lab,
   }) => {
-    await lab.open('focus-scope');
     const demo = page.locator('[data-lab-demo="rename"]');
     const heading = demo.locator('[data-lab-output="name"]');
     await demo.getByRole('button', { name: 'Rename' }).click();
@@ -122,11 +118,7 @@ test.describe('Focus Scope lab', () => {
     await expect(heading).toBeFocused();
   });
 
-  test('UIC-FOCUS-SCOPE-2.8 returns focus to finalFocus inside a shadow root', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('focus-scope');
+  test('UIC-FOCUS-SCOPE-2.8 returns focus to finalFocus inside a shadow root', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="shadow-rename"]');
     const heading = demo.locator('[data-lab-output="name"]');
     await demo.getByRole('button', { name: 'Rename' }).click();
@@ -142,7 +134,6 @@ test.describe('Focus Scope lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('focus-scope');
     const filters = page.getByRole('toolbar', { name: 'Fruit filters' });
     const button = (name: string) => filters.getByRole('button', { name });
     await button('Apples').focus();
@@ -163,7 +154,6 @@ test.describe('Focus Scope lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('focus-scope');
     const demo = page.locator('[data-lab-demo="manager-options"]');
     const filters = demo.getByRole('toolbar', { name: 'Fruit filters' });
     const button = (name: string) => filters.getByRole('button', { name });
@@ -198,9 +188,7 @@ test.describe('Focus Scope lab', () => {
 
   test('UIC-FOCUS-SCOPE-2.7 returns focus to finalFocus inside a frame the page renders into', async ({
     page,
-    lab,
   }) => {
-    await lab.open('focus-scope');
     const frame = page.frameLocator('[data-lab-demo="frame"]');
     const edit = frame.getByRole('button', { name: 'Edit note' });
     await edit.click();

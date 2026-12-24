@@ -1,14 +1,14 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('image-hotspots');
 
 // Headless Chromium hides scrollbars by default. Classic scrollbars take room in the viewport.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 test('UIC-IMAGE-HOTSPOTS-1.2 keeps the canvas and hotspot steady when classic scrollbars appear', async ({
   page,
-  lab,
 }) => {
-  await lab.open('image-hotspots');
   const demo = page.locator('[data-lab-demo="narrow-panel"]');
   const viewport = demo.getByRole('group', { name: 'Narrow front panel controls' });
   const canvas = demo.locator('.ui-image-hotspots__canvas');

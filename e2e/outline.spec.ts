@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('outline');
 
 const cell = (page: Page, id: string) => matrixCell(page, id).locator(`.ui-outline`);
 
 test.describe('Outline lab', () => {
   test('UIC-OUTLINE-1.1 UIC-OUTLINE-1.3 UIC-OUTLINE-1.4 UIC-OUTLINE-2.1 renders every state', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const plain = cell(page, 'numbering=plain state=current');
     await expect(plain).toHaveRole('navigation');
     await expect(plain.getByRole('link')).toHaveText([
@@ -40,9 +40,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 follows the scroll and jumps to headings', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const demo = page.locator('[data-lab-demo="reader"]');
     const outline = demo.getByRole('navigation', { name: 'Guide' });
     const current = outline.locator('[aria-current="location"]');
@@ -76,9 +74,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 keeps a followed entry near the end current until the reader scrolls on', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const demo = page.locator('[data-lab-demo="reader"]');
     const outline = demo.getByRole('navigation', { name: 'Guide' });
     const current = outline.locator('[aria-current="location"]');
@@ -102,9 +98,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 follows and jumps to headings inside a shadow root', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const demo = page.locator('[data-lab-demo="shadow-reader"]');
     const outline = demo.getByRole('navigation', { name: 'Embedded guide' });
     const current = outline.locator('[aria-current="location"]');
@@ -121,9 +115,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-3.1 scrolls only the guide, never the page or an outer scroller', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const panel = page.locator('[data-lab-panel]');
     for (const [demo, name, scale] of [
       ['reader', 'Guide', 1],
@@ -171,9 +163,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-4.1 UIC-OUTLINE-4.2 UIC-OUTLINE-5.1 collapses sections from the keyboard and the caller', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const demo = page.locator('[data-lab-demo="controlled"]');
     const outline = demo.getByRole('navigation', { name: 'Guide sections' });
     const districts = outline.getByRole('button', { name: 'Sections in Districts' });
@@ -214,9 +204,7 @@ test.describe('Outline lab', () => {
 
   test('UIC-OUTLINE-5.1 takes one tab stop and walks the headings with the arrow keys', async ({
     page,
-    lab,
   }) => {
-    await lab.open('outline');
     const demo = page.locator('[data-lab-demo="controlled"]');
     const outline = demo.getByRole('navigation', { name: 'Guide sections' });
     const links = outline.getByRole('link');
@@ -236,7 +224,6 @@ test.describe('Outline lab', () => {
   });
 
   test('UIC-OUTLINE-5.1 passes axe', async ({ page, lab }) => {
-    await lab.open('outline');
     await expect(page.locator('#lab-root .ui-outline').first()).toBeVisible();
     await lab.expectAccessible();
   });
@@ -246,7 +233,6 @@ test('UIC-OUTLINE-4.2 starts from seeded sections and toggles them independently
   page,
   lab,
 }) => {
-  await lab.open('outline');
   const demo = page.locator('[data-lab-demo="seeded"]');
   const outline = demo.getByRole('navigation', { name: 'Menu sections' });
   const toggle = (name: string) => outline.getByRole('button', { name: `Sections in ${name}` });

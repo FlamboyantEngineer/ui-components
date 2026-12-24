@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('comment-thread');
 
 const thread = (chip: string, mode: string) => `[data-lab-thread="status-${chip}-${mode}"]`;
 
@@ -7,7 +9,6 @@ test.describe('Comment Thread state chips', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
     const icon = page.locator(thread('icon', 'interactive'));
     const chip = icon.getByRole('img', { name: 'Resolved' });
     await expect(chip).toBeVisible();
@@ -29,8 +30,7 @@ test.describe('Comment Thread state chips', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-COMMENT-THREAD-1.11 keeps the icon chip whole right to left', async ({ page, lab }) => {
-    await lab.open('comment-thread');
+  test('UIC-COMMENT-THREAD-1.11 keeps the icon chip whole right to left', async ({ page }) => {
     const icon = page.locator(thread('icon', 'interactive'));
     await icon.evaluate((element) => element.setAttribute('dir', 'rtl'));
     const chip = icon.getByRole('img', { name: 'Resolved' });

@@ -1,7 +1,8 @@
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+
+const test = labTest('chat-sources');
 test.describe('Chat Sources lab', () => {
   test('UIC-CHAT-36.1 UIC-CHAT-36.2 lists sources with their details', async ({ page, lab }) => {
-    await lab.open('chat-sources');
     const full = matrixCell(matrix(page, 'chat-sources'), 'count=several details=full');
     const list = full.getByRole('list', { name: 'Sources (3)' });
     await expect(list.getByRole('listitem')).toHaveCount(3);
@@ -21,7 +22,6 @@ test.describe('Chat Sources lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-sources');
     const sentence = matrix(page, 'chat-sources').locator('[data-lab-demo="citations"]');
     const citation = sentence.getByRole('link', { name: /^Source 1: Lisbon weather by month/ });
     await expect(citation.locator('.ui-chat-citation__marker')).toHaveText('[1]');
@@ -41,8 +41,7 @@ test.describe('Chat Sources lab', () => {
     await expect(card).toBeHidden();
     await expect(citation).toBeFocused();
   });
-  test('UIC-CHAT-37.2 previews a citation when the pointer rests on it', async ({ page, lab }) => {
-    await lab.open('chat-sources');
+  test('UIC-CHAT-37.2 previews a citation when the pointer rests on it', async ({ page }) => {
     const citation = page
       .locator('[data-lab-demo="citations"]')
       .getByRole('link', { name: /^Source 2: Coastal rail timetable/ });
@@ -52,8 +51,7 @@ test.describe('Chat Sources lab', () => {
     await expect(page.getByRole('dialog', { name: 'Coastal rail timetable' })).toBeVisible();
     await expect(citation).toHaveCSS('vertical-align', 'super');
   });
-  test('UIC-CHAT-37.3 opens the card of a source without a URL on press', async ({ page, lab }) => {
-    await lab.open('chat-sources');
+  test('UIC-CHAT-37.3 opens the card of a source without a URL on press', async ({ page }) => {
     const marker = page
       .locator('[data-lab-demo="citations"]')
       .getByRole('button', { name: 'Source 3: Trip notes' });
@@ -67,7 +65,6 @@ test.describe('Chat Sources lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-sources');
     const answer = matrix(page, 'chat-sources').locator('[data-lab-demo="answer"]');
     await expect(answer.locator('.ui-markdown .ui-chat-citation')).toHaveCount(5);
     await expect(answer.locator('.ui-markdown')).toContainText('such as [7], stays text');
@@ -83,7 +80,6 @@ test.describe('Chat Sources lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-sources');
     const answer = matrix(page, 'chat-sources').locator('[data-lab-demo="answer"]');
     const trigger = answer.getByRole('button', { name: 'Sources (3)' });
     const list = answer.getByRole('list', { name: 'Sources (3)' });

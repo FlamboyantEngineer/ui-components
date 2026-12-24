@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('split-tabs');
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox();
@@ -25,8 +27,7 @@ async function dragToShare(
 }
 
 test.describe('Split Tabs lab', () => {
-  test('UIC-SPLIT-TABS-1.1 lays views side by side and stacked', async ({ page, lab }) => {
-    await lab.open('split-tabs');
+  test('UIC-SPLIT-TABS-1.1 lays views side by side and stacked', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="workspace"]');
     const views = demo.locator('.ui-split-tabs__group');
     await expect(views).toHaveCount(3);
@@ -41,8 +42,7 @@ test.describe('Split Tabs lab', () => {
     await expect(demo.getByRole('tablist', { name: 'Notes, view 1 of 3' })).toBeVisible();
   });
 
-  test('UIC-SPLIT-TABS-2.1 drags a tab onto another view’s tabs', async ({ page, lab }) => {
-    await lab.open('split-tabs');
+  test('UIC-SPLIT-TABS-2.1 drags a tab onto another view’s tabs', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="workspace"]');
     const harbour = demo.getByRole('tab', { name: 'Harbour' });
     await harbour.dragTo(demo.getByRole('tab', { name: 'Summit' }), {
@@ -58,9 +58,7 @@ test.describe('Split Tabs lab', () => {
 
   test('UIC-SPLIT-TABS-2.2 shows the landing half and splits a view at its edge', async ({
     page,
-    lab,
   }) => {
-    await lab.open('split-tabs');
     const demo = page.locator('[data-lab-demo="workspace"]');
     const village = demo.locator('.ui-split-tabs__body').nth(2);
     await dragToShare(page, demo.getByRole('tab', { name: 'Meadow' }), village, {
@@ -82,8 +80,7 @@ test.describe('Split Tabs lab', () => {
     await expect(demo.getByRole('tablist', { name: 'Notes, view 4 of 4' })).toContainText('Meadow');
   });
 
-  test('UIC-SPLIT-TABS-2.3 splits a tab down from its menu', async ({ page, lab }) => {
-    await lab.open('split-tabs');
+  test('UIC-SPLIT-TABS-2.3 splits a tab down from its menu', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="one-view"]');
     const orchard = demo.getByRole('tab', { name: 'Orchard' });
     await orchard.click();
@@ -98,9 +95,7 @@ test.describe('Split Tabs lab', () => {
 
   test('UIC-SPLIT-TABS-1.5 keeps a panel’s text, focus and scroll as its view splits and folds back', async ({
     page,
-    lab,
   }) => {
-    await lab.open('split-tabs');
     const demo = page.locator('[data-lab-demo="one-view"]');
     const draft = demo.getByRole('textbox', { name: 'Harbour draft' });
     await draft.fill(Array.from({ length: 30 }, (_, line) => `Line ${line}`).join('\n'));

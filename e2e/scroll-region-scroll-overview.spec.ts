@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { expect, matrix, test } from './fixtures.js';
+import { expect, labTest, matrix } from './fixtures.js';
+
+const test = labTest('scroll-region');
 
 async function box(locator: Locator) {
   const result = await locator.boundingBox();
@@ -10,9 +12,7 @@ async function box(locator: Locator) {
 test.describe('Scroll Overview lab', () => {
   test('UIC-SCROLL-REGION-5.1 UIC-SCROLL-REGION-5.2 marks elements and follows a new one', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const steps = demo.getByRole('region', { name: 'Steps' });
@@ -25,8 +25,7 @@ test.describe('Scroll Overview lab', () => {
     await expect.poll(image).not.toBe(before);
   });
 
-  test('UIC-SCROLL-REGION-5.3 scrolls to a pressed marker', async ({ page, lab }) => {
-    await lab.open('scroll-region');
+  test('UIC-SCROLL-REGION-5.3 scrolls to a pressed marker', async ({ page }) => {
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const steps = demo.getByRole('region', { name: 'Steps' });
@@ -45,9 +44,7 @@ test.describe('Scroll Overview lab', () => {
 
   test('UIC-SCROLL-REGION-5.3 UIC-SCROLL-REGION-5.4 pages toward a press on the track without pressable markers', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const strip = matrix(page, 'scroll-overview').locator(
       '[data-lab-demo="layers"] .ui-scroll-overview',
     );
@@ -65,7 +62,6 @@ test.describe('Scroll Overview lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('scroll-region');
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const thumb = strip.locator('.ui-scroll-overview__thumb');
@@ -106,9 +102,7 @@ test.describe('Scroll Overview lab', () => {
 
   test('UIC-SCROLL-REGION-5.4 scrolls the container, not the page, with the wheel over the track', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const strip = matrix(page, 'scroll-overview').locator(
       '[data-lab-demo="layers"] .ui-scroll-overview',
     );

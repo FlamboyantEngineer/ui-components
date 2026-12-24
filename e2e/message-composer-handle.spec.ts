@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('message-composer');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const scrolls = (input: Locator) =>
@@ -8,9 +10,7 @@ const scrolls = (input: Locator) =>
 test.describe('Message Composer rows, length and handle', () => {
   test('UIC-MESSAGE-COMPOSER-1.1 preserves the suffix and native undo of a length-limited mention', async ({
     page,
-    lab,
   }) => {
-    await lab.open('message-composer');
     const limited = demo(page, 'max-length');
     const input = limited.getByRole('textbox', { name: 'Short message' });
     const suffix = ' A crate of ripe pears for the market';
@@ -29,7 +29,6 @@ test.describe('Message Composer rows, length and handle', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
     const rows = demo(page, 'rows');
     const plain = rows.getByRole('textbox', { name: 'Plain message with row bounds' });
     const rich = rows.getByRole('textbox', { name: 'Rich message with row bounds' });
@@ -64,9 +63,7 @@ test.describe('Message Composer rows, length and handle', () => {
 
   test('UIC-MESSAGE-COMPOSER-4.10 reads the draft, value and selection and inserts through the handle', async ({
     page,
-    lab,
   }) => {
-    await lab.open('message-composer');
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     const area = demo(page, 'handle');
@@ -99,9 +96,7 @@ test.describe('Message Composer rows, length and handle', () => {
 
   test('UIC-MESSAGE-COMPOSER-4.14 keeps the focus a dialog gives the composer as it opens', async ({
     page,
-    lab,
   }) => {
-    await lab.open('message-composer');
     await page.getByRole('button', { name: 'Write to the team' }).click();
     const input = page.getByRole('textbox', { name: 'Message to the team' });
     await expect(input).toBeFocused();

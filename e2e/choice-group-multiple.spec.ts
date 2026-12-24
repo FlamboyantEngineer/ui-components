@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+
+const test = labTest('choice-group');
 
 function cell(page: Page, state: string, layout = 'label-control'): Locator {
   return page.locator(
@@ -20,7 +22,6 @@ test.describe('Choice Group multiple lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('choice-group');
     const resting = cell(page, 'resting').getByRole('group', { name: 'Fruit' });
     const apple = await resting.getByRole('checkbox', { name: 'Apple' }).boundingBox();
     const pear = await resting.getByRole('checkbox', { name: 'Pear' }).boundingBox();
@@ -37,9 +38,7 @@ test.describe('Choice Group multiple lab', () => {
 
   test('UIC-CHOICE-GROUP-4.4 ticks and clears every enabled option from the parent box', async ({
     page,
-    lab,
   }) => {
-    await lab.open('choice-group');
     const group = field(page, 'select-all');
     const parent = group.getByRole('checkbox', { name: 'All toppings' });
     await expect(parent).toBeChecked({ indeterminate: true });
@@ -52,8 +51,7 @@ test.describe('Choice Group multiple lab', () => {
     await expect(output(page, 'Toppings')).toHaveText('none');
   });
 
-  test('UIC-CHOICE-GROUP-4.5 restores, undoes, clears and submits', async ({ page, lab }) => {
-    await lab.open('choice-group');
+  test('UIC-CHOICE-GROUP-4.5 restores, undoes, clears and submits', async ({ page }) => {
     const saved = field(page, 'saved');
     await saved.getByText('Apple').click();
     await expect(saved).toHaveAttribute('data-dirty', 'true');
@@ -72,9 +70,7 @@ test.describe('Choice Group multiple lab', () => {
 
   test('UIC-CHOICE-GROUP-3.3 submits a ticked disabled choice and drops a removed one', async ({
     page,
-    lab,
   }) => {
-    await lab.open('choice-group');
     const changing = field(page, 'changing');
     const send = page.getByRole('button', { name: 'Send picked fruit' });
     await send.click();

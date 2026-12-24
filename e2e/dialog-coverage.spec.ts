@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('dialog');
 
 const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
@@ -7,9 +9,7 @@ const output = (page: Page, name: string) => page.locator(`[data-lab-output="${n
 test.describe('Dialog lab coverage', () => {
   test('UIC-DIALOG-1.1 UIC-DIALOG-1.6 a dialog and a trigger with defaultOpen open when they mount', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dialog');
     const area = section(page, 'Open on mount');
     await area.getByRole('button', { name: 'Mount the welcome dialog' }).click();
     const welcome = page.getByRole('dialog', { name: 'Welcome' });
@@ -27,9 +27,7 @@ test.describe('Dialog lab coverage', () => {
 
   test('UIC-DIALOG-2.1 isEscapeDismissDisabled refuses Escape while Cancel and outside presses close', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dialog');
     const area = section(page, 'Escape refused on its own');
     const trigger = area.getByRole('button', { name: 'Edit the label' });
     const dialog = page.getByRole('dialog', { name: 'Label' });
@@ -56,9 +54,7 @@ test.describe('Dialog lab coverage', () => {
 
   test('UIC-DIALOG-22.1 UIC-DIALOG-22.3 UIC-DIALOG-21.6 helpers take a third action, custom Cancel text and retry a failed confirm', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dialog');
     const area = section(page, 'Confirmation helpers: choices and failures');
     const log = output(page, 'Helper log');
 

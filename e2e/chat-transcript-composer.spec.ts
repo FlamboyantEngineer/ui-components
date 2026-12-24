@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat-transcript');
 
 const measuredHeights = (page: Page) => page.evaluate(() => window.measuredHeights ?? []);
 const composer = (page: Page) =>
@@ -33,9 +35,7 @@ const distanceToBottom = (page: Page) =>
 test.describe('Chat Transcript lab: composer beside the transcript', () => {
   test('UIC-MESSAGE-COMPOSER-1.1 UIC-CHAT-TRANSCRIPT-1.2 keeps following while the composer beside it measures', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-transcript');
     await column(page).scrollIntoViewIfNeeded();
     await expect.poll(() => distanceToBottom(page)).toBeLessThanOrEqual(1);
     const height = await viewport(page).evaluate((node) => node.clientHeight);
@@ -66,9 +66,7 @@ test.describe('Chat Transcript lab: composer beside the transcript', () => {
 
   test('UIC-CHAT-TRANSCRIPT-1.2 keeps the reading place while typing scrolled away, and follows again after the jump', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-transcript');
     await column(page).scrollIntoViewIfNeeded();
     await expect.poll(() => distanceToBottom(page)).toBeLessThanOrEqual(1);
     const box = await viewport(page).boundingBox();

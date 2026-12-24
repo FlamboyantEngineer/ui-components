@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('file-upload');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('File Upload lab read-only files, first-file policy and owner command', () => {
-  test('UIC-FILE-UPLOAD-3.1 keeps previews and actions while read-only', async ({ page, lab }) => {
-    await lab.open('file-upload');
+  test('UIC-FILE-UPLOAD-3.1 keeps previews and actions while read-only', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="read-only-files"]');
     await expect(demo.getByText('Shared with the review group for 30 days.')).toBeVisible();
     await expect(demo.locator('[data-lab-preview]')).toHaveText(['TXT', 'PDF']);
@@ -21,8 +22,7 @@ test.describe('File Upload lab read-only files, first-file policy and owner comm
     await expect(demo.getByRole('button', { name: 'Remove Brief.pdf' })).toBeVisible();
   });
 
-  test('UIC-FILE-UPLOAD-2.6 keeps the first of several dropped files', async ({ page, lab }) => {
-    await lab.open('file-upload');
+  test('UIC-FILE-UPLOAD-2.6 keeps the first of several dropped files', async ({ page }) => {
     await page.evaluate(() => {
       // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
@@ -47,8 +47,7 @@ test.describe('File Upload lab read-only files, first-file policy and owner comm
     await dataTransfer.dispose();
   });
 
-  test('UIC-FILE-UPLOAD-1.1 names and focuses the chooser for its owner', async ({ page, lab }) => {
-    await lab.open('file-upload');
+  test('UIC-FILE-UPLOAD-1.1 names and focuses the chooser for its owner', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="owned-command"]');
     const command = demo.getByRole('button', { name: /Supporting documents/ });
     await expect(command).toHaveAttribute('id', 'supporting-documents');

@@ -1,12 +1,12 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('dashboard-grid');
 
 test.describe('Dashboard Grid handles', () => {
   test('UIC-DASHBOARD-GRID-2.1 lays ghost handles over the tile without moving its content', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const demo = page.locator('[data-lab-demo="overview"]');
     const grid = demo.getByRole('group', { name: 'Overview' });
     const tile = grid.getByRole('group', { name: 'Orders', exact: true });
@@ -45,8 +45,7 @@ test.describe('Dashboard Grid handles', () => {
     expect(reading).toEqual(editing);
   });
 
-  test('UIC-DASHBOARD-GRID-2.1 mirrors the handles right to left', async ({ page, lab }) => {
-    await lab.open('dashboard-grid');
+  test('UIC-DASHBOARD-GRID-2.1 mirrors the handles right to left', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="overview"]');
     await demo.evaluate((element) => element.setAttribute('dir', 'rtl'));
     const tile = demo.getByRole('group', { name: 'Orders', exact: true });

@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('number-field');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`[data-lab-field="${name}"]`);
@@ -11,9 +13,7 @@ function output(page: Page, name: string): Locator {
 
 test('UIC-NUMBER-FIELD-5.2 preserves fractional origins and stays inside off-grid maxima', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const scalar = field(page, 'fractional-origin').getByRole('slider', {
     name: 'Fractional amount',
   });
@@ -82,7 +82,6 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
     const brightness = field(page, 'brightness');
     const input = brightness.getByRole('slider', { name: 'Brightness' });
     const thumb = brightness.locator('.ui-number-field__thumb');
@@ -108,9 +107,7 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-5.1 UIC-NUMBER-FIELD-5.3 drags a thumb and presses the track with the mouse', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const brightness = field(page, 'brightness');
     const thumb = brightness.locator('.ui-number-field__thumb');
     const track = brightness.locator('.ui-number-field__track');
@@ -137,9 +134,7 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-8.1 UIC-NUMBER-FIELD-8.2 UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-8.4 keeps the range thumbs apart', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const range = field(page, 'range');
     const start = range.getByRole('slider', { name: 'Minimum Price' });
     const end = range.getByRole('slider', { name: 'Maximum Price' });
@@ -171,7 +166,6 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
     const marks = field(page, 'marks');
     const track = await boxOf(marks.locator('.ui-number-field__track'));
     const label = await boxOf(marks.locator('.ui-number-field__mark-label', { hasText: '20°' }));
@@ -211,9 +205,7 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-7.1 UIC-NUMBER-FIELD-7.2 restores, undoes, sets the default and blocks an invalid submit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const saved = field(page, 'saved');
     const volume = saved.getByRole('slider', { name: 'Volume' });
     await volume.focus();
@@ -247,9 +239,7 @@ test.describe('Number Field lab, slider display', () => {
 
 test('UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-5.2 shows the exported helpers and large step counts in a host-side snippet', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(
     call('keepThumbsApart([40, 45], [30, 45], { distance: 10, minValue: 0, maxValue: 100 })'),
@@ -264,9 +254,7 @@ test('UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-5.2 shows the exported helpers and l
 
 test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const share = field(page, 'normalized');
   const start = share.getByRole('slider', { name: 'Minimum Share' });
   await start.focus();
@@ -282,9 +270,7 @@ test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change
 
 test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value into inputs', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const age = field(page, 'range-field');
   await expect(age.getByRole('slider')).toHaveCount(0);
   const start = age.getByRole('textbox', { name: 'Minimum Age' });
@@ -311,11 +297,7 @@ test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value
   expect(track.width).toBeGreaterThan(80);
 });
 
-test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('number-field');
+test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', async ({ page }) => {
   for (const name of ['rtl', 'rtl-range']) {
     const demo = field(page, name);
     const track = await boxOf(demo.locator('.ui-number-field__track'));
@@ -362,7 +344,6 @@ test.describe('Number Field lab, logarithmic slider', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
     const demo = field(page, 'log');
     const input = demo.getByRole('slider', { name: 'Sample size' });
     const track = demo.locator('.ui-number-field__track');
@@ -397,9 +378,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
   test('UIC-NUMBER-FIELD-5.8 keeps a logarithmic range apart in values and edits it from inputs', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const demo = field(page, 'log-range');
     const [low, high] = [demo.getByRole('slider').first(), demo.getByRole('slider').last()];
     await low.focus();
@@ -415,9 +394,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
   test('UIC-NUMBER-FIELD-5.8 lays a logarithmic track vertically and right to left', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const vertical = field(page, 'log-vertical');
     await vertical.scrollIntoViewIfNeeded();
     const column = await boxOf(vertical.locator('.ui-number-field__track'));
@@ -438,9 +415,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
 test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, not over it', async ({
   page,
-  lab,
 }) => {
-  await lab.open('number-field');
   const saved = field(page, 'saved');
   const thumb = saved.getByRole('slider', { name: 'Volume' });
   const track = saved.locator('.ui-number-field__track');

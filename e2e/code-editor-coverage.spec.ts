@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('code-editor');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
@@ -9,7 +11,6 @@ test.describe('Code Editor lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('code-editor');
     const area = demo(page, 'list-diagnostics');
     const input = area.getByRole('textbox', { name: 'Source without a problem list' });
     await expect(output(page, 'list-diagnostics')).toHaveText('listDiagnostics: false');
@@ -38,9 +39,7 @@ test.describe('Code Editor lab coverage', () => {
 
   test('UIC-CODE-EDITOR-3.2 marks a source invalid with an error described from outside', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const input = demo(page, 'invalid').getByRole('textbox', { name: 'Order settings' });
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAccessibleDescription('Add a "count" to the order settings.');
@@ -56,9 +55,7 @@ test.describe('Code Editor lab coverage', () => {
 
   test('UIC-CODE-EDITOR-6.4 forgets inserted closers when the host replaces the source', async ({
     page,
-    lab,
   }) => {
-    await lab.open('code-editor');
     const input = page.getByRole('textbox', { name: 'Pairing after replacement' });
     await input.click();
     await page.keyboard.type('(');
@@ -77,7 +74,6 @@ test.describe('Code Editor lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('code-editor');
     const fixed = page.locator('[data-lab-editor="resize-none"]');
     await expect(fixed).toHaveAttribute('data-resize', 'none');
     await expect(fixed.locator('.ui-code-editor__surface')).toHaveCSS('resize', 'none');

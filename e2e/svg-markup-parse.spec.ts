@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('svg-markup');
 
 test.describe('SVG Markup parser output', () => {
   test('UIC-SVG-MARKUP-1.1 UIC-SVG-MARKUP-1.2 UIC-SVG-MARKUP-1.3 shows the sanitized tree or null and the cached parse', async ({
     page,
     lab,
   }) => {
-    await lab.open('svg-markup');
     const demo = page.locator('[data-lab-demo="parse"]');
     const tree = demo.locator('[data-lab-output="svg-tree"]');
     await expect(tree).toContainText('<circle cx="24" cy="26" r="16" fill="#6a4c93">');

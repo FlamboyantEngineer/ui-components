@@ -1,11 +1,12 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('skeleton');
 
 test.describe('Skeleton lab', () => {
   test('UIC-SKELETON-1.1 UIC-SKELETON-1.2 draws hidden placeholders in each shape', async ({
     page,
     lab,
   }) => {
-    await lab.open('skeleton');
     const cells = page.locator('table[data-lab-matrix="shape animation"] td[data-lab-cell]');
     expect(await cells.count()).toBe(3 * 2);
     const box = (shape: string) =>
@@ -31,8 +32,7 @@ test.describe('Skeleton lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-SKELETON-1.3 animates only placeholders that allow it', async ({ page, lab }) => {
-    await lab.open('skeleton');
+  test('UIC-SKELETON-1.3 animates only placeholders that allow it', async ({ page }) => {
     const skeleton = (value: string) =>
       matrixCell(page, `shape=rectangle animation=${value}`).locator('.ui-skeleton');
     await expect(skeleton('animated')).toHaveCSS('animation-name', 'ref-skeleton-pulse');
@@ -45,9 +45,7 @@ test.describe('Skeleton lab', () => {
 
   test('UIC-SKELETON-3.1 draws text lines with a shorter last line, animated or still', async ({
     page,
-    lab,
   }) => {
-    await lab.open('skeleton');
     const lines = page.locator(
       `${cellSelector('animation=animated lines=5')} .ui-skeleton-text__line`,
     );
@@ -73,7 +71,6 @@ test.describe('Skeleton lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('skeleton');
     const demo = page.locator('[data-lab-demo="profile"]');
     const toggle = demo.getByRole('button', { name: 'Finish loading' });
     const avatar = demo.locator('.ui-skeleton[data-shape="circle"]');
@@ -105,8 +102,7 @@ test.describe('Skeleton lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-SKELETON-2.1 keeps the loaded layout in every shape', async ({ page, lab }) => {
-    await lab.open('skeleton');
+  test('UIC-SKELETON-2.1 keeps the loaded layout in every shape', async ({ page }) => {
     for (const shape of ['text', 'rectangle', 'circle']) {
       const loading = await matrixCell(page, `shape=${shape} state=loading`)
         .locator(`.ui-skeleton`)

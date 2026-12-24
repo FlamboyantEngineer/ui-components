@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('annotation-layer');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-annotation-layer`;
 
@@ -22,9 +24,7 @@ async function expectLevelOrPushed(card: Locator, previous: Locator, anchor: Loc
 test.describe('Annotation Layer lab', () => {
   test('UIC-ANNOTATION-LAYER-1.1 UIC-ANNOTATION-LAYER-1.2 draws marks over rectangles and elements', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const layer = page.locator(cell('current=none gap=8'));
     const marks = layer.locator('.ui-annotation-layer__mark');
     await expect(marks).toHaveCount(3);
@@ -45,9 +45,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-2.1 UIC-ANNOTATION-LAYER-2.2 stacks cards beside their anchors', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const layer = page.locator(cell('current=none gap=8'));
     const margin = layer.getByRole('list', { name: 'Notes, none current, gap 8' });
     const cards = margin.locator('.ui-annotation-layer__card');
@@ -74,9 +72,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-1.3 UIC-ANNOTATION-LAYER-2.2 activates a pressed mark and aligns its card', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="live"]');
     const phrase = demo.locator('#live-blind');
     await phrase.click();
@@ -92,9 +88,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-2.3 UIC-ANNOTATION-LAYER-2.4 moves between cards and follows moved anchors', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="live"]');
     const cards = demo.locator('.ui-annotation-layer__card');
     const intro = demo.getByRole('button', { name: 'Add an intro' });
@@ -126,9 +120,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-1.4 UIC-ANNOTATION-LAYER-1.5 follows a phrase moved by its own content and a nested scroll', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="scrolling"]');
     const layer = demo.locator('.ui-annotation-layer');
     const phrase = demo.locator('#scroll-step');
@@ -198,9 +190,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-1.2 UIC-ANNOTATION-LAYER-1.3 aligns and hits a mark on a zoomed surface', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="zoomed"]');
     const phrase = demo.locator('#zoomed-glaze');
     const mark = demo.locator('.ui-annotation-layer__mark');
@@ -230,15 +220,12 @@ test.describe('Annotation Layer lab', () => {
   });
 
   test('is accessible', async ({ lab }) => {
-    await lab.open('annotation-layer');
     await lab.expectAccessible();
   });
 
   test('UIC-ANNOTATION-LAYER-1.2 UIC-PORTAL-1.8 anchors to targets inside its own shadow root', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="shadow-notes"]');
     await demo.scrollIntoViewIfNeeded();
     const marks = demo.locator('.ui-annotation-layer__mark');
@@ -258,9 +245,7 @@ test.describe('Annotation Layer lab', () => {
 
   test('UIC-ANNOTATION-LAYER-2.11 acts on a held press of a control in a card below the current one', async ({
     page,
-    lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="pressed"]');
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('[data-lab-current]')).toHaveText('oven');
@@ -292,7 +277,6 @@ test.describe('Annotation Layer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="icons"]');
     await demo.scrollIntoViewIfNeeded();
     const margin = demo.getByRole('list', { name: 'Note markers' });
@@ -319,11 +303,7 @@ test.describe('Annotation Layer lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-ANNOTATION-LAYER-2.7 starts each marker at its own sheet edge', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('annotation-layer');
+  test('UIC-ANNOTATION-LAYER-2.7 starts each marker at its own sheet edge', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="staggered"]');
     await demo.scrollIntoViewIfNeeded();
     const markers = demo

@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('toolbar-row');
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox();
@@ -12,9 +14,7 @@ const cell = (section: string, id: string) => `[data-lab-section="${section}"] $
 test.describe('Toolbar Row lab', () => {
   test('UIC-TOOLBAR-ROW-1.1 moves focus with arrows in a toolbar row and tabs through a group', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const toolbar = page.getByRole('toolbar', { name: 'Fruit actions toolbar plain' });
     await toolbar.getByRole('button', { name: 'Peel' }).focus();
     await page.keyboard.press('ArrowRight');
@@ -38,9 +38,7 @@ test.describe('Toolbar Row lab', () => {
 
   test('UIC-TOOLBAR-ROW-1.1 walks the row past closed pickers without changing them', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const toolbar = page.getByRole('toolbar', { name: 'Text tools' });
     const style = toolbar.getByRole('button', { name: /Text style$/ });
     const size = toolbar.getByRole('combobox', { name: 'Size' });
@@ -70,9 +68,7 @@ test.describe('Toolbar Row lab', () => {
 
   test('UIC-TOOLBAR-ROW-1.1 leaves a right-to-left field from the end the caret moves towards', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const toolbar = page.getByRole('toolbar', { name: 'כלי חיפוש' });
     const field = toolbar.getByRole('textbox', { name: 'חיפוש' });
     const caret = () => field.evaluate((input: HTMLInputElement) => input.selectionStart);
@@ -95,7 +91,6 @@ test.describe('Toolbar Row lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('toolbar-row');
     const section = 'Toolbar orientation and groups';
     const horizontal = page.locator(cell(section, 'orientation=horizontal role=toolbar'));
     const peel = await box(horizontal.getByRole('button', { name: 'Peel' }));
@@ -124,7 +119,6 @@ test.describe('Toolbar Row lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('toolbar-row');
     const plain = page.locator(cell('Toolbar edge fades', 'fades=off')).locator('.ui-toolbar-row');
     await expect(plain).toHaveAttribute('data-overflow-end', 'true');
     await expect(plain.locator('.ui-toolbar-row__fade')).toHaveCount(0);
@@ -136,9 +130,7 @@ test.describe('Toolbar Row lab', () => {
 
   test('UIC-TOOLBAR-ROW-1.4 UIC-SCROLL-STRIP-2.1 draws the scroll buttons as ghost chevrons over the fades', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const scroll = page.locator(cell('Toolbar edge fades', 'fades=on'));
     const row = scroll.locator('.ui-toolbar-row');
     const end = row.locator('.ui-toolbar-row__scroll-button[data-edge="end"]');
@@ -167,7 +159,6 @@ test.describe('Toolbar Row lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('toolbar-row');
     const section = 'Toolbar overflow';
     const wrap = page.locator(cell(section, 'overflow=wrap'));
     const wrapped = wrap.locator('.ui-toolbar-row');
@@ -201,9 +192,7 @@ test.describe('Toolbar Row lab', () => {
 
   test('UIC-LAYOUT-2.7 UIC-TOOLBAR-ROW-1.1 UIC-TOOLBAR-ROW-1.4 keeps drafts and focus while the presentation changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const demo = page.locator('[data-lab-case="presentation"]');
     const note = demo.getByRole('textbox', { name: 'Second note' });
     await note.fill('stack draft');
@@ -238,7 +227,6 @@ test.describe('Toolbar Row lab', () => {
   });
 
   test('UIC-TOOLBAR-ROW-1.6 joins an attached group into one run', async ({ page, lab }) => {
-    await lab.open('toolbar-row');
     const section = 'Attached toolbar groups';
     const attached = page.locator(cell(section, 'density=attached orientation=horizontal'));
     const out = await box(attached.getByRole('button', { name: 'Zoom out' }));
@@ -262,7 +250,6 @@ test.describe('Toolbar Row lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('toolbar-row');
     const demo = page.locator('[data-lab-demo="loading-toolbar"]');
     const row = demo.locator('.ui-toolbar-row');
     const text = demo.locator('[data-lab-output="editor"]');
@@ -290,9 +277,7 @@ test.describe('Toolbar Row lab', () => {
 
 test('UIC-TOOLBAR-ROW-1.4 reveals focused tools without optional paging buttons', async ({
   page,
-  lab,
 }) => {
-  await lab.open('toolbar-row');
   const demo = page.locator(cell('Scroll buttons', 'buttons=off'));
   const strip = demo.getByRole('toolbar', { name: 'Recipe tools, buttons off' });
   await expect(demo.locator('.ui-toolbar-row__scroll-button')).toHaveCount(0);
@@ -306,8 +291,7 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused tools without optional paging buttons'
   ).toHaveCount(2);
 });
 
-test('UIC-TOOLBAR-ROW-1.4 reveals focused tools in a scaled row', async ({ page, lab }) => {
-  await lab.open('toolbar-row');
+test('UIC-TOOLBAR-ROW-1.4 reveals focused tools in a scaled row', async ({ page }) => {
   const demo = page.locator(cell('Scroll buttons', 'buttons=on'));
   const strip = demo.locator('.ui-toolbar-row__strip');
   for (const scale of [0.5, 2]) {
@@ -332,9 +316,7 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused tools in a scaled row', async ({ page,
 
 test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both overflow ends from the keyboard', async ({
   page,
-  lab,
 }) => {
-  await lab.open('toolbar-row');
   for (const justify of ['center', 'end']) {
     const fitting = page.locator(cell('Scroll alignment', `justify=${justify} width=fit`));
     await expect(async () => {

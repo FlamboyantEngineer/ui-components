@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('state-machine-view');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`[data-lab-field="${name}"]`);
@@ -19,7 +21,6 @@ test.describe('State Machine View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('state-machine-view');
     const cell = (state: string, orientation: string) =>
       matrixCell(page, `state=${state} orientation=${orientation}`);
     const resting = cell('resting', 'horizontal');
@@ -43,7 +44,6 @@ test.describe('State Machine View lab', () => {
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 moves the current state', async ({ page, lab }) => {
-    await lab.open('state-machine-view');
     const orders = field(page, 'orders');
     const current = (name: string) =>
       stateOf(orders, name).locator('.ui-state-machine-view__state');
@@ -65,7 +65,6 @@ test.describe('State Machine View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('state-machine-view');
     const door = field(page, 'door');
     await door.getByRole('button', { name: 'Locked, new transition' }).focus();
     await page.keyboard.press('Enter');
@@ -91,7 +90,6 @@ test.describe('State Machine View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('state-machine-view');
     const door = field(page, 'door');
     await stateOf(door, 'Open').click();
     await expect(stateOf(door, 'Open')).toHaveAttribute('data-selected', 'true');
@@ -108,7 +106,6 @@ test.describe('State Machine View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('state-machine-view');
     const orders = field(page, 'orders');
     await orders.getByRole('radio', { name: 'Outline' }).click();
     const entry = (name: string) =>
@@ -128,7 +125,6 @@ test.describe('State Machine View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('state-machine-view');
     const outline = field(page, 'kettle-outline');
     const canvas = field(page, 'kettle-canvas');
     await expect(outline.getByRole('radio', { name: 'Outline' })).toBeChecked();

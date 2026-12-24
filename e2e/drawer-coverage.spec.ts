@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('drawer');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 
@@ -15,9 +17,7 @@ async function boxOf(locator: Locator) {
 test.describe('Drawer lab coverage', () => {
   test('UIC-DRAWER-1.1 UIC-DRAWER-2.2 opens on mount and guards outside presses', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drawer');
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
     const mount = demo(page, 'default-open');
     await mount.getByRole('button', { name: 'Mount the drawers' }).click();
@@ -51,9 +51,7 @@ test.describe('Drawer lab coverage', () => {
 
   test('UIC-DRAWER-1.2 keeps left and right physical while start and end follow a right-to-left page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drawer');
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
     const sides = demo(page, 'physical');
     for (const [position, side] of [
@@ -76,11 +74,7 @@ test.describe('Drawer lab coverage', () => {
     }
   });
 
-  test('UIC-DRAWER-2.3 dismisses only by a swipe in the chosen direction', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('drawer');
+  test('UIC-DRAWER-2.3 dismisses only by a swipe in the chosen direction', async ({ page }) => {
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
     const swipes = demo(page, 'swipe-directions');
     const output = swipes.locator('[data-lab-output="swipe-directions"]');

@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+
+const test = labTest('choice-group');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`${familySelector('single')} [data-lab-field="${name}"]`);
@@ -16,11 +18,7 @@ async function boxOf(locator: Locator) {
 }
 
 test.describe('Choice Group lab', () => {
-  test('UIC-CHOICE-GROUP-1.2 renders swapped radio elements with their state', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('choice-group');
+  test('UIC-CHOICE-GROUP-1.2 renders swapped radio elements with their state', async ({ page }) => {
     const crate = field(page, 'swapped');
     const small = crate.locator('.ui-choice').filter({ hasText: 'Small crate' });
     const large = crate.locator('.ui-choice').filter({ hasText: 'Large crate' });
@@ -34,7 +32,6 @@ test.describe('Choice Group lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('choice-group');
     const plans = field(page, 'plans');
     const before = page
       .locator(`${familySelector('single')} ${cellSelector('size=lg orientation=horizontal')}`)
@@ -70,9 +67,7 @@ test.describe('Choice Group lab', () => {
 
   test('UIC-CHOICE-GROUP-1.1 UIC-CHOICE-GROUP-1.3 UIC-CHOICE-GROUP-1.4 lays out descriptions and orientations', async ({
     page,
-    lab,
   }) => {
-    await lab.open('choice-group');
     const plans = field(page, 'plans');
     const solo = plans.locator('.ui-choice').first();
     const label = await boxOf(solo.locator('.ui-choice__label'));
@@ -114,9 +109,7 @@ test.describe('Choice Group lab', () => {
 
   test('UIC-CHOICE-GROUP-3.1 UIC-CHOICE-GROUP-3.2 blocks a required group in a form until a radio is picked', async ({
     page,
-    lab,
   }) => {
-    await lab.open('choice-group');
     const required = field(page, 'required');
     const group = required.getByRole('radiogroup', { name: 'Delivery' });
     await page.getByRole('button', { name: 'Order' }).click();
@@ -131,8 +124,7 @@ test.describe('Choice Group lab', () => {
     await expect(output(page, 'Delivery')).toHaveText('courier');
   });
 
-  test('UIC-CHOICE-GROUP-3.1 restores, undoes and clears from the menu', async ({ page, lab }) => {
-    await lab.open('choice-group');
+  test('UIC-CHOICE-GROUP-3.1 restores, undoes and clears from the menu', async ({ page }) => {
     const saved = field(page, 'saved');
     await saved.getByText('Apple').click();
     await expect(saved).toHaveAttribute('data-dirty', 'true');

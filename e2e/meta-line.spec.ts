@@ -1,11 +1,11 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('meta-line');
 
 test.describe('Meta Line lab', () => {
   test('UIC-META-LINE-1.1 UIC-META-LINE-1.2 separates only real entries with a hidden middot', async ({
     page,
-    lab,
   }) => {
-    await lab.open('meta-line');
     await expect(matrixCell(page, 'entries=none container=wide').locator('*')).toHaveCount(0);
     const line = page.locator(
       `${cellSelector('entries=empty entries container=wide')} .ui-meta-line`,
@@ -25,7 +25,6 @@ test.describe('Meta Line lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('meta-line');
     const demo = page.locator('[data-lab-toggle]');
     const counter = demo.getByRole('button', { name: /Clicked/ });
     await counter.click();

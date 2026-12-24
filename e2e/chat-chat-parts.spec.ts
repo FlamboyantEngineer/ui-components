@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { chromiumName } from './chromium-name.js';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+
+const test = labTest('chat-parts');
 const section = (page: Page, title: string) =>
   matrix(page, 'chat-parts').locator(`[data-lab-section="${title}"]`);
 const demo = (page: Page, name: string) =>
@@ -10,7 +12,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const markdown = matrixCell(matrix(page, 'chat-parts'), 'content=tokens format=markdown');
     await expect(markdown.locator('.ui-chat-parts__text')).toHaveAttribute(
       'data-format',
@@ -39,7 +40,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     for (const format of ['markdown', 'plain']) {
       const references = matrixCell(
         matrix(page, 'chat-parts'),
@@ -87,7 +87,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const stream = demo(page, 'stream');
     const next = stream.getByRole('button', { name: 'Next event' });
     await expect(stream.getByRole('button', { name: 'Thinking…' })).toHaveAttribute(
@@ -129,7 +128,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const steps = demo(page, 'activity-expansion');
     const trigger = (opens: string) =>
       matrixCell(steps, `opens=${opens}`).locator('.ui-chat-steps').getByRole('button').first();
@@ -150,7 +148,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const answered = section(page, 'Answered tabs');
     for (const mark of ['icon', 'style']) {
       const card = matrixCell(answered, `mark=${mark}`).locator('.ui-chat-question');
@@ -169,7 +166,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     await expect(
       matrixCell(matrix(page, 'chat-parts'), 'state=failed parts=rendered').locator(
         '.ui-chat-steps',
@@ -214,9 +210,7 @@ test.describe('Chat Parts lab', () => {
   });
   test('UIC-CHAT-29.4 keeps a group the reader closed closed when a call fails', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-parts');
     const run = demo(page, 'failed-run');
     const next = run.getByRole('button', { name: 'Next event' });
     const group = run.getByRole('button', {
@@ -239,7 +233,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const renderers = demo(page, 'tool-renderers');
     const forecast = renderers.locator('.ui-chat-tool-call [data-lab-forecast="porto"]');
     await expect(forecast).toContainText('Sunny, 24 °C');
@@ -257,7 +250,6 @@ test.describe('Chat Parts lab', () => {
     await lab.expectAccessible('[data-lab-section="Tool renderers"]');
   });
   test('UIC-CHAT-25.2 keeps the DOM ids of hyphenated message ids apart', async ({ page, lab }) => {
-    await lab.open('chat-parts');
     const ids = demo(page, 'hyphenated-ids');
     await expect(ids.locator('.ui-chat-tool-call')).toHaveCount(2);
     await expect(page.locator('[id$="-m%2D1-p"]')).toContainText('Searched the first list');
@@ -268,7 +260,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const conversation = demo(page, 'conversation');
     const log = conversation.locator('[data-lab-log="conversation"]');
     const booking = page.locator('[id$="-m2-call-booking"]');
@@ -296,7 +287,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const session = demo(page, 'working-session');
     const groups = session.locator('.ui-chat-steps__trigger');
     await expect(groups).toHaveText([
@@ -318,9 +308,7 @@ test.describe('Chat Parts lab', () => {
   });
   test('UIC-CHAT-28.2 UIC-CHAT-30.1 UIC-CHAT-38.1 keeps the reader’s choices across a remount', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-parts');
     const kept = demo(page, 'kept-expansion');
     const group = kept.getByRole('button', { name: 'Fetched a page' });
     await expect(group).toHaveAttribute('aria-expanded', 'true');
@@ -347,9 +335,7 @@ test.describe('Chat Parts lab', () => {
   });
   test('UIC-CHAT-27.2 UIC-CHAT-39.8 draws a call alone as the same quiet row as in a group', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-parts');
     const grouped = matrixCell(matrix(page, 'chat-parts'), 'state=failed-opened parts=rendered')
       .locator('.ui-chat-tool-call[data-status="succeeded"]')
       .first();
@@ -378,7 +364,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     await expect(section(page, 'Part types').locator('.ui-chat-parts')).toHaveCount(12);
     await expect(
       matrixCell(matrix(page, 'chat-parts'), 'state=single parts=rendered').locator(
@@ -393,7 +378,6 @@ test.describe('Chat Parts lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-parts');
     const stream = demo(page, 'approval-stream');
     const group = stream.locator('.ui-chat-steps');
     await expect(group).toHaveAttribute('data-expanded', 'true');

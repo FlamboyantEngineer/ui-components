@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('dropdown-menu');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 
 test.describe('Dropdown Menu lab coverage', () => {
   test('UIC-DROPDOWN-MENU-1.4 chooses several entries from defaults and closes on choice only when asked', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dropdown-menu');
     const area = demo(page, 'multiple');
     const output = area.locator('[data-lab-output="multiple"]');
     await area.getByRole('button', { name: 'Fruit' }).click();
@@ -32,7 +32,6 @@ test.describe('Dropdown Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('dropdown-menu');
     const mount = demo(page, 'default-open');
     await mount.getByRole('button', { name: 'Add the share menu' }).click();
     const menu = page.getByRole('menu');

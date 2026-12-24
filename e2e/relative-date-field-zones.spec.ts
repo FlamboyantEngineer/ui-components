@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('relative-date-field');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
   test('UIC-RELATIVE-DATE-FIELD-1.2 UIC-RELATIVE-DATE-FIELD-1.3 reads days in the chosen zone', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relative-date-field');
     const demo = page.locator('[data-lab-demo="zoned-now"]');
     await expect(
       demo.getByRole('button', { name: /^Tomorrow Due, read in New York/ }),
@@ -25,9 +25,7 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
 
   test('UIC-RELATIVE-DATE-FIELD-1.2 UIC-RELATIVE-DATE-FIELD-2.3 reads values as dates from the cutoff on', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relative-date-field');
     const relative = matrixCell(page, 'cutoff=5');
     const absolute = matrixCell(page, 'cutoff=4');
     await expect(relative.getByRole('button').first()).not.toContainText('24');
@@ -37,9 +35,7 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
 
   test('UIC-RELATIVE-DATE-FIELD-1.4 lets the host own the presets and shows its placeholder', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relative-date-field');
     const demo = page.locator('[data-lab-demo="host-open"]');
     const listbox = page.getByRole('listbox');
     const trigger = demo.getByRole('button', { name: /Host-opened due date/ }).first();
@@ -70,11 +66,7 @@ test.describe('Relative Date Field lab zones, cutoffs and open state', () => {
     await expect(output(page, 'Due value')).toHaveText('none');
   });
 
-  test('UIC-RELATIVE-DATE-FIELD-1.3 opens its presets on the first render', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('relative-date-field');
+  test('UIC-RELATIVE-DATE-FIELD-1.3 opens its presets on the first render', async ({ page }) => {
     await page.getByRole('button', { name: 'Mount an initially open due date' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('Escape');

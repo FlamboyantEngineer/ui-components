@@ -144,6 +144,22 @@ export const test = base.extend<{ lab: LabFixture }>({
   },
 });
 
+/**
+ * A `test` whose every test starts on the open lab `name`, or on the named sections of it. A test
+ * that prepares the page before it loads (a clock, a viewport) takes `test` and opens its own lab.
+ */
+export function labTest(name: string, options?: Pick<OpenLabOptions, 'section'>) {
+  return test.extend<{ openedLab: undefined }>({
+    openedLab: [
+      async ({ lab }, use) => {
+        await lab.open(name, options);
+        await use(undefined);
+      },
+      { auto: true },
+    ],
+  });
+}
+
 function sectionTitles({ section = [] }: OpenLabOptions = {}): readonly string[] {
   return typeof section === 'string' ? [section] : section;
 }

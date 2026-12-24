@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('combobox');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Combobox lab opening rules, known options and required picks', () => {
   test('UIC-COMBOBOX-2.3 UIC-COMBOBOX-2.6 opens by trigger rule and suppresses an empty list', async ({
     page,
-    lab,
   }) => {
-    await lab.open('combobox');
     const listbox = page.getByRole('listbox');
 
     const manual = page.getByRole('combobox', { name: 'Fruit, manual, empty shown' });
@@ -39,8 +39,7 @@ test.describe('Combobox lab opening rules, known options and required picks', ()
     await expect(output(page, 'Opened focus shown')).toHaveText('open');
   });
 
-  test('UIC-COMBOBOX-5.6 opens on its first render with defaultOpen', async ({ page, lab }) => {
-    await lab.open('combobox');
+  test('UIC-COMBOBOX-5.6 opens on its first render with defaultOpen', async ({ page }) => {
     await page.getByRole('button', { name: 'Mount an initially open combobox' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await expect(page.getByRole('option', { name: /Apple/ })).toBeVisible();
@@ -51,9 +50,7 @@ test.describe('Combobox lab opening rules, known options and required picks', ()
 
   test('UIC-COMBOBOX-3.7 names chosen ids from knownOptions without suggesting them', async ({
     page,
-    lab,
   }) => {
-    await lab.open('combobox');
     const demo = page.locator('[data-lab-demo="known-options"]');
     await expect(demo.getByRole('combobox', { name: 'Saved type', exact: true })).toHaveValue(
       'Ledger',
@@ -68,9 +65,7 @@ test.describe('Combobox lab opening rules, known options and required picks', ()
 
   test('UIC-COMBOBOX-3.6 blocks a required pick in a form until one is chosen', async ({
     page,
-    lab,
   }) => {
-    await lab.open('combobox');
     const form = page.getByRole('form', { name: 'Fruit order' });
     await form.getByRole('button', { name: 'Submit' }).click();
     await expect(output(page, 'Fruit order submitted')).toHaveText('not yet');

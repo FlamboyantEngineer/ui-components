@@ -1,14 +1,14 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('text-diff');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-text-diff`;
 
 test.describe('Text Diff lab', () => {
   test('UIC-TEXT-DIFF-1.1 UIC-TEXT-DIFF-1.2 UIC-TEXT-DIFF-1.3 UIC-TEXT-DIFF-2.1 UIC-TEXT-DIFF-3.1 draws a unified diff', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const diff = page.locator(cell('content=edited layout=unified'));
     await expect(diff).toHaveAttribute('data-layout', 'unified');
     await expect(diff.locator('.ui-text-diff__count')).toHaveText(['+5', '−4']);
@@ -31,9 +31,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-TEXT-DIFF-1.4 UIC-TEXT-DIFF-3.2 sets the sides beside each other on aligned rows', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const diff = page.locator(cell('content=edited layout=split'));
     const oldPane = diff.locator('.ui-text-diff__pane.ui-text-diff__pane[data-side="old"]');
     const newPane = diff.locator('.ui-text-diff__pane[data-side="new"]');
@@ -56,9 +54,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-TEXT-DIFF-2.2 UIC-TEXT-DIFF-2.3 moves between changes from the buttons and the keyboard', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const diff = page.locator(cell('content=edited layout=unified'));
     const rows = diff.locator('.ui-text-diff__line');
     const previous = diff.getByRole('button', { name: 'Previous change' });
@@ -79,8 +75,7 @@ test.describe('Text Diff lab', () => {
     await expect(split.locator('.ui-text-diff__pane[data-side="new"] tr').first()).toBeFocused();
   });
 
-  test('UIC-TEXT-DIFF-1.6 shows folded lines on request', async ({ page, lab }) => {
-    await lab.open('text-diff');
+  test('UIC-TEXT-DIFF-1.6 shows folded lines on request', async ({ page }) => {
     const diff = page.locator(cell('layout=unified'));
     await expect(diff.locator('.ui-text-diff__fold')).toHaveCount(2);
     await expect(diff.locator('.ui-text-diff__line')).toHaveCount(10);
@@ -100,9 +95,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-TEXT-DIFF-1.5 UIC-TEXT-DIFF-1.7 draws widgets under lines and keeps the panes level', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const demo = page.locator('[data-lab-demo="review"]');
     const diff = demo.locator('.ui-text-diff');
     const oldPane = diff.locator(
@@ -144,9 +137,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-TEXT-DIFF-1.7 starts widgets over for new texts and restores host-kept drafts by line id', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const demo = page.locator('[data-lab-demo="drafts"]');
     const tart = demo.getByRole('textbox', { name: 'Note on “Lime tart”' });
     await tart.fill('Check the lime count');
@@ -167,9 +158,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-SYNCED-SCROLL-1.1 keeps two lists at the same fraction of their range', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const demo = page.locator('[data-lab-demo="synced"]');
     const cities = demo.getByRole('group', { name: 'Cities' });
     const stops = demo.getByRole('group', { name: 'Stops' });
@@ -186,9 +175,7 @@ test.describe('Text Diff lab', () => {
 
   test('UIC-SYNCED-SCROLL-1.2 UIC-SYNCED-SCROLL-1.4 realigns matched items after a list changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-diff');
     const demo = page.locator('[data-lab-demo="anchored"]');
     const plain = demo.getByRole('group', { name: 'Towns', exact: true });
     const noted = demo.getByRole('group', { name: 'Towns with notes' });
@@ -220,16 +207,13 @@ test.describe('Text Diff lab', () => {
   });
 
   test('is accessible', async ({ lab }) => {
-    await lab.open('text-diff');
     await lab.expectAccessible();
   });
 });
 
 test('UIC-DIFF-3.1 UIC-SYNCED-SCROLL-1.2 shows the exported helpers in a host-side snippet', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-diff');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(call("diffSequences(['oak', 'ash', 'elm'], ['oak', 'elm', 'yew'])")).toHaveText(
     '[{"kind":"equal","items":["oak"]},{"kind":"delete","items":["ash"]},{"kind":"equal","items":["elm"]},{"kind":"insert","items":["yew"]}]',
@@ -243,9 +227,7 @@ test('UIC-DIFF-3.1 UIC-SYNCED-SCROLL-1.2 shows the exported helpers in a host-si
 
 test('UIC-TEXT-DIFF-1.6 UIC-TEXT-DIFF-2.2 UIC-PORTAL-1.8 moves focus to rows inside a shadow root', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-diff');
   const demo = page.locator('[data-lab-demo="shadow-diff"]');
   await demo.scrollIntoViewIfNeeded();
   const lines = demo.locator('.ui-text-diff__line');
@@ -258,9 +240,7 @@ test('UIC-TEXT-DIFF-1.6 UIC-TEXT-DIFF-2.2 UIC-PORTAL-1.8 moves focus to rows ins
 
 test('UIC-TEXT-DIFF-1.8 draws a long diff a chunk at a time and draws a change before focusing it', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-diff');
   const demo = page.locator('[data-lab-demo="long"]');
   await expect(demo.locator('.ui-text-diff__window').first()).toBeAttached();
   expect(await demo.locator('.ui-text-diff__line').count()).toBeLessThanOrEqual(150);
@@ -276,9 +256,7 @@ test('UIC-TEXT-DIFF-1.8 draws a long diff a chunk at a time and draws a change b
 
 test('UIC-TEXT-DIFF-1.8 draws the rows near the view again after the layout switches', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-diff');
   const demo = page.locator('[data-lab-demo="long"]');
   const lines = demo.locator('.ui-text-diff__line');
   await expect(lines.first()).toBeVisible();
@@ -309,9 +287,7 @@ test('UIC-TEXT-DIFF-1.8 draws the rows near the view again after the layout swit
 
 test('UIC-TEXT-DIFF-1.9 gives each line the direction of its own text on a right-to-left page', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-diff');
   const demo = page.locator('[data-lab-demo="rtl"]');
   const code = demo.locator('.ui-text-diff__content', { hasText: 'const total' }).first();
   const arabic = demo.locator('.ui-text-diff__content', { hasText: 'المجموع' }).first();

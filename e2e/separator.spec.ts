@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('separator');
 
 async function box(locator: Locator) {
   const rect = await locator.boundingBox();
@@ -62,9 +64,7 @@ async function traceLine(page: Page, element: Locator, zoom: number) {
 test.describe('Separator lab', () => {
   test('UIC-SEPARATOR-1.1 UIC-SEPARATOR-1.2 UIC-SEPARATOR-1.3 UIC-SEPARATOR-3.1 draws rules across and between content in three line styles', async ({
     page,
-    lab,
   }) => {
-    await lab.open('separator');
     const cell = (orientation: string, variant: string) =>
       matrixCell(page, `orientation=${orientation} variant=${variant}`);
     for (const variant of ['solid', 'dashed', 'dotted']) {
@@ -100,9 +100,7 @@ test.describe('Separator lab', () => {
 
   test('UIC-SEPARATOR-2.1 UIC-SEPARATOR-2.2 UIC-SEPARATOR-3.2 lays a line on each side of a label that names the separator', async ({
     page,
-    lab,
   }) => {
-    await lab.open('separator');
     const parts = async (selector: string) => {
       const rule = page.locator(selector).getByRole('separator', { name: 'Desserts' });
       await expect(rule).toHaveAttribute('aria-labelledby', /.+/);
@@ -146,8 +144,7 @@ test.describe('Separator lab', () => {
     expect(top.height).toBeGreaterThan(20);
   });
 
-  test('UIC-SEPARATOR-1.3 draws a wiggly line along either axis', async ({ page, lab }) => {
-    await lab.open('separator');
+  test('UIC-SEPARATOR-1.3 draws a wiggly line along either axis', async ({ page }) => {
     const horizontal = matrixCell(page, 'orientation=horizontal variant=wiggly').getByRole(
       'separator',
     );
@@ -167,9 +164,7 @@ test.describe('Separator lab', () => {
 
   test('UIC-SEPARATOR-1.3 draws the wiggly line as one unbroken sine wave, at 1x and enlarged', async ({
     page,
-    lab,
   }) => {
-    await lab.open('separator');
     const rule = matrixCell(page, 'orientation=horizontal variant=wiggly').getByRole('separator');
     for (const zoom of [1, 4]) {
       // The outermost columns may be cut by the screenshot's rounding of a fractional box.
@@ -198,9 +193,7 @@ test.describe('Separator lab', () => {
 
   test('UIC-SEPARATOR-1.3 draws a labelled wiggly separator on its lines only, clear of its label', async ({
     page,
-    lab,
   }) => {
-    await lab.open('separator');
     const rules = [
       ...['start', 'center', 'end'].map((position) =>
         matrixCell(page, `variant=wiggly labelPosition=${position}`),
@@ -237,7 +230,6 @@ test.describe('Separator lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('separator');
     const parts = async (name: string, cell: string) => {
       const rule = matrixCell(page, cell).getByRole('separator', { name });
       return {
@@ -292,8 +284,7 @@ test.describe('Separator lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-SEPARATOR-3.3 keeps separators out of the tab sequence', async ({ page, lab }) => {
-    await lab.open('separator');
+  test('UIC-SEPARATOR-3.3 keeps separators out of the tab sequence', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="sign-in"]');
     await demo.getByRole('button', { name: 'Continue with email' }).focus();
     await page.keyboard.press('Tab');
@@ -306,7 +297,6 @@ test.describe('Separator lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('separator');
     const cell = (kind: string, content: string) =>
       matrixCell(page, `kind=${kind} content=${content}`);
     await expect(cell('separator', 'plain').getByRole('separator')).toHaveCount(1);
@@ -326,7 +316,6 @@ test.describe('Separator lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('separator');
     const demo = page.locator('[data-lab-demo="composed"]');
     const toolbarRule = demo.locator('.ui-toolbar-row__separator');
     await expect(toolbarRule).toHaveClass(/ui-separator/);

@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tree');
 
 test.describe('Tree handle', () => {
   test('UIC-TREE-9.1 UIC-TREE-9.3 reveals and focuses undrawn rows of a virtualized tree', async ({
     page,
     lab,
   }) => {
-    await lab.open('tree');
     const section = page.locator('[data-lab-section="Revealing rows by id"]');
     const tree = section.getByRole('treegrid', { name: 'Shelves' });
     const result = section.locator('[data-lab-output="Tree reveal result"]');
@@ -31,9 +32,7 @@ test.describe('Tree handle', () => {
 
   test('UIC-TREE-9.3 reveals an undrawn row of a tree that follows the page’s scroll', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const section = page.locator('[data-lab-demo="auto-virtualized"]');
     const row = section.getByRole('row', { name: 'Bin 11 slot 5', exact: true });
     await section.scrollIntoViewIfNeeded();

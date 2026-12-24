@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('calendar-view');
 
 const plain = (text: string) => text.replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const interactive = (page: Page) => page.locator('[data-lab-demo="interactive"]');
@@ -22,7 +24,6 @@ test.describe('Calendar View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const month = matrixCell(page, 'state=events view=month');
     await expect(month.getByRole('grid', { name: 'March 2026' })).toBeVisible();
     await expect(month.getByRole('columnheader').locator('[aria-hidden]')).toHaveText([
@@ -49,9 +50,7 @@ test.describe('Calendar View lab', () => {
 
   test('UIC-CALENDAR-VIEW-2.3 UIC-CALENDAR-VIEW-2.5 draws bars across days and timed events on the time grid', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const month = matrixCell(page, 'state=events view=month');
     const trip = month.locator('[data-date="2026-03-12"] .ui-calendar-view__event');
     const thursday = await month.locator('[data-date="2026-03-12"]').boundingBox();
@@ -76,9 +75,7 @@ test.describe('Calendar View lab', () => {
 
   test('UIC-CALENDAR-VIEW-2.5 keeps events under their hour labels on clock-change days', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const offset = async (demo: string, date: string, name: RegExp) => {
       const week = page.locator(`[data-lab-demo="clock-change-${demo}"]`);
       const timed = await week
@@ -137,9 +134,7 @@ test.describe('Calendar View lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.3 UIC-CALENDAR-VIEW-2.2 navigates periods and views and opens events', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const calendar = interactive(page);
     const output = calendar.locator('[data-lab-output]');
     await calendar.getByRole('button', { name: 'Next month' }).click();
@@ -160,7 +155,6 @@ test.describe('Calendar View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     const crowded = day(page, '2026-03-18');
     await expect(crowded.locator('.ui-calendar-view__day-content')).toHaveText('6 events');
     await expect(day(page, '2026-04-03').locator('.ui-calendar-view__day-content')).toHaveText(
@@ -181,9 +175,7 @@ test.describe('Calendar View lab', () => {
   for (const view of ['Month', 'Week'] as const) {
     test(`UIC-CALENDAR-VIEW-2.2 keeps a focused event's button through repacked lanes (${view})`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('calendar-view');
       const calendar = page.locator('[data-lab-demo="live-lanes"]');
       const output = calendar.locator('[data-lab-output]');
       await calendar.getByRole('radio', { name: view }).click();
@@ -207,9 +199,7 @@ test.describe('Calendar View lab', () => {
 
   test('UIC-CALENDAR-VIEW-1.3 shows an allowed view as the allowed views change', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const area = page.locator('[data-lab-case="allowed-views"]');
     const calendar = area.locator('.ui-calendar-view');
     await expect(calendar).toHaveAttribute('data-view', 'week');
@@ -223,8 +213,7 @@ test.describe('Calendar View lab', () => {
     await expect(calendar).toHaveAttribute('data-view', 'month');
   });
 
-  test('UIC-CALENDAR-VIEW-4.2 moves between days by keyboard', async ({ page, lab }) => {
-    await lab.open('calendar-view');
+  test('UIC-CALENDAR-VIEW-4.2 moves between days by keyboard', async ({ page }) => {
     const calendar = interactive(page);
     await day(page, '2026-03-18').focus();
     await page.keyboard.press('ArrowRight');
@@ -249,9 +238,7 @@ test.describe('Calendar View lab', () => {
   ]) {
     test(`UIC-CALENDAR-VIEW-2.5 keeps short events apart for the pointer (${demo})`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('calendar-view');
       const calendar = page.locator(`[data-lab-demo="${demo}"]`);
       const output = calendar.locator('[data-lab-output]');
       const ruler = await calendar
@@ -278,8 +265,7 @@ test.describe('Calendar View lab', () => {
     });
   }
 
-  test('UIC-CALENDAR-VIEW-1.6 keeps to the supported range at both ends', async ({ page, lab }) => {
-    await lab.open('calendar-view');
+  test('UIC-CALENDAR-VIEW-1.6 keeps to the supported range at both ends', async ({ page }) => {
     const start = page.locator('[data-lab-demo="range-start"]');
     await expect(start.getByRole('grid', { name: 'January 2' })).toBeVisible();
     await start.getByRole('button', { name: 'Previous month' }).click();
@@ -301,9 +287,7 @@ test.describe('Calendar View lab', () => {
 
   test('UIC-CALENDAR-VIEW-2.5 packs overlapping events from the right edge right to left', async ({
     page,
-    lab,
   }) => {
-    await lab.open('calendar-view');
     const day = page.locator(
       '[data-lab-demo="rtl"] [data-date="2026-03-18"] .ui-calendar-view__timed',
     );
@@ -317,8 +301,7 @@ test.describe('Calendar View lab', () => {
     expect(first).toBeGreaterThan(second ?? Infinity);
   });
 
-  test('UIC-CALENDAR-VIEW-1.5 follows the provider locale', async ({ page, lab }) => {
-    await lab.open('calendar-view');
+  test('UIC-CALENDAR-VIEW-1.5 follows the provider locale', async ({ page }) => {
     const french = page.locator('[data-lab-demo="locale"]');
     await expect(french.getByRole('columnheader').first().locator('[aria-hidden]')).toHaveText(
       /^lun\. 16$/,
@@ -329,11 +312,7 @@ test.describe('Calendar View lab', () => {
 });
 
 test.describe('Calendar View lab, Persian calendar', () => {
-  test('UIC-CALENDAR-VIEW-1.5 draws and turns months of the locale calendar', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('calendar-view');
+  test('UIC-CALENDAR-VIEW-1.5 draws and turns months of the locale calendar', async ({ page }) => {
     const persian = page.locator('[data-lab-demo="persian"]');
     const inMonth = persian.locator('.ui-calendar-view__day:not([data-outside-month])');
     await expect(inMonth.first()).toHaveAttribute('data-date', '2026-02-20');

@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('file-field');
 
 function cell(page: Page, state: string, layout: string): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
@@ -20,7 +22,6 @@ test.describe('File Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('file-field');
     const resting = cell(page, 'resting', 'label-control');
     const command = resting.getByRole('button', { name: 'Attachments Add files' });
     await expect(command).toBeVisible();
@@ -50,7 +51,6 @@ test.describe('File Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('file-field');
     for (const width of ['narrow', 'wide']) {
       const removedField = field(page, `removed-${width}`);
       const group = removedField.getByRole('group', { name: 'Removed files' });
@@ -92,9 +92,7 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-3.2 stacks untitled removed files right below the held files', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const untitled = field(page, 'removed-wide-untitled');
     const group = untitled.getByRole('group', { name: 'Removed files' });
     await expect(group).toHaveAttribute('data-hide-label', 'true');
@@ -117,9 +115,7 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-2.3 UIC-FILE-FIELD-2.4 uploads chosen files into the value', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const target = field(page, 'uploads');
     await target.locator('input[type="file"]').setInputFiles([
       { name: 'Plan.txt', mimeType: 'text/plain', buffer: Buffer.from('plan') },
@@ -138,9 +134,7 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.4 UIC-FILE-FIELD-1.3 holds one dropped image and refuses others', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const target = field(page, 'single');
     await expect(target.locator('.ui-field__message')).toHaveText('A value is required.');
     await expect(target.locator('.ui-file-upload')).toHaveAttribute('data-invalid', 'true');
@@ -164,9 +158,7 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-UPLOAD-2.6 counts a file handed on before the owner lists it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const target = field(page, 'slow');
     const chooser = target.locator('input[type="file"]');
     await chooser.setInputFiles({
@@ -191,9 +183,7 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 keeps an unlisted upload counted when committed files change', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const target = field(page, 'committed-files-change');
     const chooser = target.locator('input[type="file"]');
     const demo = page.locator('[data-lab-demo="committed-files-change"]');
@@ -222,7 +212,6 @@ test.describe('File Field lab', () => {
   });
 
   test('UIC-FILE-FIELD-2.2 draws owner previews and actions', async ({ page, lab }) => {
-    await lab.open('file-field');
     const target = field(page, 'media');
     await expect(target.locator('.ui-file-upload__file-media video')).toHaveCount(1);
     await target
@@ -238,9 +227,7 @@ test.describe('File Field lab', () => {
 test.describe('File Field lab, names', () => {
   test('UIC-FILE-FIELD-1.5 ties a read-only label to its file list, named by the label', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const readOnly = cell(page, 'read-only', 'label-control');
     const list = readOnly.getByRole('list', { name: 'Attachments' });
     await expect(list).toBeVisible();

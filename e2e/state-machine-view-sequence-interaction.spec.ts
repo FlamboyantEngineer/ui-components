@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('state-machine-view');
 
 function host(page: Page) {
   return page.getByRole('group', { name: 'Host sequence', exact: true });
@@ -12,9 +14,7 @@ function log(page: Page) {
 
 test('UIC-STATE-MACHINE-VIEW-5.1 UIC-STATE-MACHINE-VIEW-5.2 activates, selects and roves through enabled states', async ({
   page,
-  lab,
 }) => {
-  await lab.open('state-machine-view');
   const scope = host(page);
   const build = scope.getByRole('button', { name: 'Build', exact: true });
   await build.click();
@@ -39,9 +39,7 @@ test('UIC-STATE-MACHINE-VIEW-5.1 UIC-STATE-MACHINE-VIEW-5.2 activates, selects a
 
 test('UIC-STATE-MACHINE-VIEW-5.4 opens host menus from pointer and keyboard requests', async ({
   page,
-  lab,
 }) => {
-  await lab.open('state-machine-view');
   const scope = host(page);
   const check = scope.getByRole('button', { name: 'Check', exact: true });
   await check.click({ button: 'right' });
@@ -71,9 +69,7 @@ test('UIC-STATE-MACHINE-VIEW-5.4 opens host menus from pointer and keyboard requ
 
 test('UIC-STATE-MACHINE-VIEW-6.2 UIC-STATE-MACHINE-VIEW-6.3 shows counts inline and hints outside the clipped row', async ({
   page,
-  lab,
 }) => {
-  await lab.open('state-machine-view');
   const toolbar = page.getByRole('group', { name: 'Toolbar sequence', exact: true });
   const verify = toolbar.getByRole('button', { name: 'Verify', exact: true });
   await expect(verify.locator('.ui-state-machine-view__count')).toHaveText('9+');
@@ -102,7 +98,6 @@ test('UIC-STATE-MACHINE-VIEW-6.4 replaces data in place and empties into a focus
   page,
   lab,
 }) => {
-  await lab.open('state-machine-view');
   const scope = host(page);
   await page.getByRole('button', { name: 'Replace data' }).click();
   await page.getByRole('button', { name: 'Replace data' }).click();

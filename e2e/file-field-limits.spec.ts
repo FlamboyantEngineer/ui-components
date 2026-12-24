@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('file-field');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 const field = (page: Page, name: string) => page.locator(`[data-lab-field="${name}"]`);
@@ -12,9 +14,7 @@ async function choose(target: Locator, ...names: string[]): Promise<void> {
 test.describe('File Field lab limits and forms', () => {
   test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 counts held files and uploads against maxFiles', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const target = field(page, 'capped');
     await choose(target, 'fail-one.txt', 'Two.txt');
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
@@ -42,9 +42,7 @@ test.describe('File Field lab limits and forms', () => {
 
   test('UIC-FILE-FIELD-1.6 UIC-FILE-FIELD-2.4 submits held ids and waits for required files and uploads', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const form = page.getByRole('form', { name: 'Files form' });
     const submit = form.getByRole('button', { name: 'Submit files' });
     await submit.click();

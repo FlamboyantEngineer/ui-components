@@ -1,11 +1,12 @@
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('load-more');
 
 test.describe('Load More lab', () => {
   test('UIC-LOAD-MORE-1.1 UIC-LOAD-MORE-1.2 UIC-LOAD-MORE-1.3 draws small buttons with counts and names', async ({
     page,
     lab,
   }) => {
-    await lab.open('load-more');
     const counted = matrixCell(page, 'state=idle count=12 remaining').locator('.ui-load-more');
     await expect(counted).toHaveText('Load more (12 remaining)');
     await expect(counted).toHaveAccessibleName('Load more (12 remaining) messages');
@@ -26,9 +27,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.4 pages by keyboard, keeps focus while pending and refuses repeats', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="paged"]');
     const items = demo.locator('[data-lab-output="items"] li');
     const button = demo.locator('[data-lab-action="load"]');
@@ -60,7 +59,6 @@ test.describe('Load More lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="endless"]');
     const scroller = demo.locator('[data-lab-scroller]');
     const items = demo.locator('[data-lab-output="cities"] li');
@@ -96,9 +94,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.8 UIC-MEASUREMENT-4.3 requests the next page ahead of the scroll position', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="ahead"]');
     const scroller = demo.locator('[data-lab-scroller]');
     const button = demo.locator('.ui-load-more');
@@ -129,9 +125,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.8 loads page after page while each one leaves the control within reach', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="following"]');
     const scroller = demo.locator('[data-lab-scroller]');
     const items = demo.locator('[data-lab-output="cities"] li');
@@ -160,9 +154,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.4 hands a failed page to onError and loads it on retry', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="paged"]');
     const items = demo.locator('[data-lab-output="items"] li');
     const button = demo.locator('[data-lab-action="load"]');
@@ -179,9 +171,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.7 does not repeat a failed automatic load until asked', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const demo = page.locator('[data-lab-demo="endless"]');
     const scroller = demo.locator('[data-lab-scroller]');
     const button = demo.locator('.ui-load-more');
@@ -202,9 +192,7 @@ test.describe('Load More lab', () => {
 
   test('UIC-LOAD-MORE-1.1 UIC-LOAD-MORE-1.2 shows a caller label and every variant', async ({
     page,
-    lab,
   }) => {
-    await lab.open('load-more');
     const custom = matrixCell(page, 'label=Show older messages count=12 remaining').locator(
       '.ui-load-more',
     );

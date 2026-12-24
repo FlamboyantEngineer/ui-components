@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('facet-list');
 
 test.describe('Facet List lab', () => {
   test('UIC-FACET-LIST-1.1 UIC-FACET-LIST-2.1 UIC-FACET-LIST-1.4 shows counted values and folds long facets', async ({
     page,
     lab,
   }) => {
-    await lab.open('facet-list');
     const cells = page.locator('table[data-lab-matrix="mode"] td[data-lab-cell]');
     expect(await cells.count()).toBe(4);
     const plain = page.getByRole('group', { name: 'Fruit (plain)' });
@@ -26,9 +27,7 @@ test.describe('Facet List lab', () => {
 
   test('UIC-FACET-LIST-1.2 UIC-FACET-LIST-1.3 UIC-FACET-LIST-1.5 searches, ticks and lists ticked values first', async ({
     page,
-    lab,
   }) => {
-    await lab.open('facet-list');
     const demo = page.locator('[data-lab-demo="facets"]');
     const boxes = demo.getByRole('checkbox');
     await expect(boxes.first()).toHaveAccessibleName('Oslo, 96');
@@ -51,7 +50,6 @@ test.describe('Facet List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('facet-list');
     const demo = page.locator('[data-lab-demo="long"]');
     const boxes = demo.getByRole('checkbox');
     await expect(boxes).toHaveCount(5);

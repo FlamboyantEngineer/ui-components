@@ -1,13 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
 import { viewportBoxes } from './rects.js';
+
+const test = labTest('description-list');
 
 test.describe('Description List lab', () => {
   test('UIC-DESCRIPTION-LIST-1.1 UIC-DESCRIPTION-LIST-1.3 aligns inline tracks and stacks values', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     const inline = matrixCell(page, 'layout=inline columns=1').locator('.ui-description-list');
     await expect(inline).toHaveAttribute('data-layout', 'inline');
     const values = await viewportBoxes(inline.locator('.ui-description-list__value'));
@@ -31,9 +31,7 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 lays two columns out side by side and one on a narrow viewport', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     const rows = page.locator(
       `${cellSelector('layout=inline columns=2')} .ui-description-list__row`,
     );
@@ -50,7 +48,6 @@ test.describe('Description List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('description-list');
     const demo = page.locator('[data-lab-focusable]');
     const log = demo.locator('[data-lab-log]');
     const created = demo.locator('[data-lab-row="Created"]');
@@ -69,9 +66,7 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 lays out wider columns and spanning rows', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     for (const layout of ['inline', 'stacked'] as const) {
       const list = page.locator(
         `${cellSelector(`layout=${layout} columns=4`)} .ui-description-list`,
@@ -95,9 +90,7 @@ test.describe('Description List lab', () => {
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 keeps a nested list in its own layout', async ({
     page,
-    lab,
   }) => {
-    await lab.open('description-list');
     for (const outer of ['inline', 'stacked'] as const) {
       for (const inner of ['inline', 'stacked'] as const) {
         const list = page.locator(
@@ -145,7 +138,6 @@ test.describe('Description List lab', () => {
   });
 
   test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page, lab }) => {
-    await lab.open('description-list');
     const values = (locale: string) =>
       page.locator(`[data-lab-locale="${locale}"] .ui-description-list__value`);
     const expected = await page.evaluate(() => {
@@ -177,9 +169,7 @@ test.describe('Description List lab', () => {
 
 test('UIC-DESCRIPTION-LIST-1.5 shows the exported helpers in a host-side snippet', async ({
   page,
-  lab,
 }) => {
-  await lab.open('description-list');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(
     call("formatDescriptionValue(['Oak', 'Ash', 'Elm'], { locale: 'en-US', timeZone: 'UTC' })"),

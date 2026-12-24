@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('field');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="controller-${name}"]`);
 
@@ -8,7 +10,6 @@ test.describe('Field lab external form controller', () => {
     page,
     lab,
   }) => {
-    await lab.open('field');
     const demo = page.locator('[data-lab-demo="field-controller"]');
     const title = demo.getByRole('textbox', { name: 'Title' });
     await expect(title).toHaveValue('Quarterly review');
@@ -31,9 +32,7 @@ test.describe('Field lab external form controller', () => {
 
   test('UIC-FIELD-12.4 marks the date range touched once focus leaves both dates', async ({
     page,
-    lab,
   }) => {
-    await lab.open('field');
     const demo = page.locator('[data-lab-demo="field-controller"]');
     await expect(output(page, 'loading')).toHaveText('false');
     const months = demo.getByRole('spinbutton', { name: /^month/ });

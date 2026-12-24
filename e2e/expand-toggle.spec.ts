@@ -1,8 +1,9 @@
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('expand-toggle');
 
 test.describe('Expand Toggle lab', () => {
-  test('UIC-EXPAND-TOGGLE-1.5 gives a leaf the toggle box at every size', async ({ page, lab }) => {
-    await lab.open('expand-toggle');
+  test('UIC-EXPAND-TOGGLE-1.5 gives a leaf the toggle box at every size', async ({ page }) => {
     for (const [size, edge] of [
       ['xs', 20],
       ['sm', 24],
@@ -23,9 +24,7 @@ test.describe('Expand Toggle lab', () => {
 
   test('UIC-EXPAND-TOGGLE-1.1 UIC-EXPAND-TOGGLE-1.3 UIC-EXPAND-TOGGLE-1.5 expands a row without opening it and keeps leaves aligned', async ({
     page,
-    lab,
   }) => {
-    await lab.open('expand-toggle');
     const tree = page.locator('[data-lab-case="tree"]');
     const citrus = tree.locator('[data-lab-row="Citrus"]');
     const toggle = citrus.getByRole('button', { name: 'Expand' });
@@ -51,7 +50,6 @@ test.describe('Expand Toggle lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('expand-toggle');
     const berries = page.locator('[data-lab-row="Berries"]');
     await berries.getByRole('button', { name: 'Expand' }).focus();
     await page.keyboard.press('Enter');
@@ -63,7 +61,6 @@ test.describe('Expand Toggle lab', () => {
   });
 
   test('UIC-EXPAND-TOGGLE-1.7 triggers a React Aria disclosure panel', async ({ page, lab }) => {
-    await lab.open('expand-toggle');
     const demo = page.locator('[data-lab-case="disclosure"]');
     const toggle = demo.getByRole('button', { name: 'Citrus details' });
     const panel = demo.getByText('Lemon, orange and lime grow in warm climates.');
@@ -82,9 +79,7 @@ test.describe('Expand Toggle lab', () => {
 
   test('UIC-EXPAND-TOGGLE-1.7 stays disabled and silent in a disabled disclosure', async ({
     page,
-    lab,
   }) => {
-    await lab.open('expand-toggle');
     const demo = page.locator('[data-lab-case="disabled-disclosure"]');
     const toggle = demo.getByRole('button', { name: 'Berry details' });
     const output = demo.locator('[data-lab-output]');
@@ -104,7 +99,6 @@ test.describe('Expand Toggle lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('expand-toggle');
     const demo = page.locator('[data-lab-case="lazy"]');
     const toggle = demo.locator('.ui-expand-toggle');
     await toggle.click();
@@ -120,9 +114,7 @@ test.describe('Expand Toggle lab', () => {
 
   test('UIC-EXPAND-TOGGLE-1.9 draws a custom glyph or the chevron with a tooltip and the same name', async ({
     page,
-    lab,
   }) => {
-    await lab.open('expand-toggle');
     const family = { family: 'expand-toggle-host-cases' };
     const path = (address: string) =>
       matrixCell(page, address, family).locator('svg path').first().getAttribute('d');
@@ -140,9 +132,7 @@ test.describe('Expand Toggle lab', () => {
 
   test('UIC-EXPAND-TOGGLE-1.4 leaves Tab to a row that toggles with the arrows', async ({
     page,
-    lab,
   }) => {
-    await lab.open('expand-toggle');
     const demo = page.locator('[data-lab-case="tab-owning-row"]');
     const row = demo.getByRole('group', { name: 'Citrus' });
     const toggle = row.getByRole('button', { name: 'Expand' });
@@ -170,7 +160,6 @@ test.describe('Expand Toggle lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('expand-toggle');
     const demo = page.locator('[data-lab-case="swapped-toggle"]');
     const toggle = demo.getByRole('button', { name: 'Expand' });
     await expect(toggle).toHaveAttribute('data-lab-swapped', 'true');

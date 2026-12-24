@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat-transcript');
 
 /** Where the actions bar sits against the bubble's upper corners, in pixels. */
 const offsets = (message: Locator) =>
@@ -39,9 +41,7 @@ test.describe('Chat Transcript lab: actions on a long message', () => {
 
   test('UIC-CHAT-TRANSCRIPT-2.7 anchors the actions to the bubble on hover and keyboard focus', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-transcript');
     const demo = page.locator('[data-lab-demo="long-actions"]');
     const sent = demo.locator('article[data-message-id="long-actions-ask"]');
     const actions = sent.locator('.ui-chat-message__actions');
@@ -75,9 +75,7 @@ test.describe('Chat Transcript lab: actions on a long message', () => {
 
   test('UIC-CHAT-TRANSCRIPT-2.7 draws no box around the actions and keeps them under the pointer', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-transcript');
     const demo = page.locator('[data-lab-demo="long-actions"]');
     const sent = demo.locator('article[data-message-id="long-actions-ask"]');
     const actions = sent.locator('.ui-chat-message__actions');

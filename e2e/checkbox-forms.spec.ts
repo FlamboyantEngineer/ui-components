@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('checkbox');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
 test.describe('Checkbox lab forms and focus', () => {
   test('UIC-CHECKBOX-1.6 submits named values and resets each box as it started', async ({
     page,
-    lab,
   }) => {
-    await lab.open('checkbox');
     const form = page.getByRole('form', { name: 'Preferences' });
     await form.getByRole('button', { name: 'Submit' }).click();
     await expect(output(page, 'Preferences submitted')).toHaveText('terms=accepted');
@@ -26,9 +26,7 @@ test.describe('Checkbox lab forms and focus', () => {
 
   test('UIC-CHECKBOX-1.3 blocks a native required submit and lets an aria one through', async ({
     page,
-    lab,
   }) => {
-    await lab.open('checkbox');
     await page
       .getByRole('form', { name: 'Native terms' })
       .getByRole('button', { name: 'Submit' })
@@ -45,9 +43,7 @@ test.describe('Checkbox lab forms and focus', () => {
 
   test('UIC-CHECKBOX-1.3 focuses the native input through inputRef and on mount', async ({
     page,
-    lab,
   }) => {
-    await lab.open('checkbox');
     await page.getByRole('button', { name: 'Focus the input' }).click();
     await expect(page.getByRole('checkbox', { name: 'Archive when done' })).toBeFocused();
     await expect(output(page, 'Focused element')).toHaveText('input');

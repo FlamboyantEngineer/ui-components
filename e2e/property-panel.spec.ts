@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('property-panel');
 
 function cell(page: Page, id: string): Locator {
   return matrixCell(page, id);
@@ -18,9 +20,7 @@ const borderOf = (locator: Locator) =>
 test.describe('Property Panel lab', () => {
   test('UIC-PROPERTY-PANEL-1.1 UIC-PROPERTY-PANEL-1.2 UIC-PROPERTY-PANEL-3.1 puts labels on a column or stacks them in a narrow responsive panel', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     await expect(page.getByRole('region', { name: 'Rows plain responsive wide' })).toBeVisible();
 
     const wide = cell(page, 'row=plain layout=responsive width=wide');
@@ -49,9 +49,7 @@ test.describe('Property Panel lab', () => {
 
   test('UIC-PROPERTY-PANEL-3.2 UIC-PROPERTY-PANEL-3.3 focuses the control from its label and lays a wide row out over the full width', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const plain = cell(page, 'row=plain layout=inline width=wide');
     await plain.locator('label.ui-property-row__label').click();
     await expect(plain.getByRole('textbox', { name: 'Width' })).toBeFocused();
@@ -69,7 +67,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const section = cell(page, 'section=actions layout=responsive');
     const trigger = section.getByRole('button', { name: /^Colors/ });
     const content = section.locator('.ui-property-section__content');
@@ -91,8 +88,7 @@ test.describe('Property Panel lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-PROPERTY-PANEL-2.4 remembers a section across reloads', async ({ page, lab }) => {
-    await lab.open('property-panel');
+  test('UIC-PROPERTY-PANEL-2.4 remembers a section across reloads', async ({ page }) => {
     const remembered = page.locator('[data-lab-remembered]');
     const trigger = remembered.getByRole('button', { name: /^Print/ });
     await expect(remembered.getByRole('heading', { level: 2, name: /^Print/ })).toBeVisible();
@@ -108,9 +104,7 @@ test.describe('Property Panel lab', () => {
 
   test('UIC-PROPERTY-PANEL-2.6 opens a card and keeps its action outside the trigger', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const card = cell(page, 'card=actions layout=inline');
     const trigger = card.getByRole('button', { name: 'Heading', exact: true });
     await card.getByRole('button', { name: /^Reset heading/ }).click();
@@ -122,9 +116,7 @@ test.describe('Property Panel lab', () => {
   });
   test('UIC-PROPERTY-PANEL-3.6 frames separate buttons one by one and a segmented run once', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const separate = cell(page, 'variant=separate layout=inline').locator(
       '.ui-property-icon-group',
     );
@@ -140,7 +132,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const accordion = page.locator('[data-lab-grouped="accordion"]');
     await expect(trigger(accordion, 'Page')).toHaveAttribute('aria-expanded', 'true');
     await trigger(accordion, 'Text').click();
@@ -165,7 +156,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const area = page.locator('[data-lab-switching]');
     const title = area.getByRole('textbox', { name: 'Title' });
     await title.fill('Draft title');
@@ -194,7 +184,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const form = page.locator('[data-lab-revealing]');
     const title = form.getByRole('textbox', { name: /^Title/ });
     await expect(title).toBeHidden();
@@ -218,7 +207,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="inherited-values"]');
     const size = demo.getByRole('textbox', { name: 'Size' });
     const reset = demo.getByRole('button', { name: 'Reset to inherited value' });
@@ -239,7 +227,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const disabled = matrixCell(page, 'lock=disabled');
     await expect(disabled.locator('.ui-property-panel')).toHaveAttribute('data-disabled', 'true');
     await expect(disabled.getByRole('textbox', { name: 'Width' })).toBeDisabled();
@@ -262,9 +249,7 @@ test.describe('Property Panel lab', () => {
 
 test('UIC-PROPERTY-PANEL-3.1 sizes the label column to the longest label and lines the controls up', async ({
   page,
-  lab,
 }) => {
-  await lab.open('property-panel');
   // The wide searchable panel keeps its labels beside the controls.
   const section = matrixCell(page, 'layout=responsive width=wide')
     .locator('.ui-property-section__content:has(.ui-property-row)')
@@ -296,11 +281,7 @@ const style = (locator: Locator) =>
     const computed = getComputedStyle(node);
     return { color: computed.color, weight: computed.fontWeight, fill: computed.backgroundColor };
   });
-test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('property-panel');
+test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', async ({ page }) => {
   const count = page.locator('.ui-property-section__count').first();
   const title = page.locator('.ui-property-section__title').first();
   const [badge, heading] = [await style(count), await style(title)];
@@ -320,9 +301,7 @@ test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', as
 test.describe('Property Panel host cases', () => {
   test('UIC-PROPERTY-PANEL-2.1 UIC-PROPERTY-PANEL-2.6 lets the page own a section and a card', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="owned-disclosures"]');
     const colors = demo.getByRole('button', { name: /^Colors \d/ });
     const shadow = demo.getByRole('button', { name: /^Shadow/ });
@@ -350,7 +329,6 @@ test.describe('Property Panel host cases', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="hidden-section"]');
     const cache = demo.getByRole('textbox', { name: 'Cache size' });
     await cache.fill('256');
@@ -369,9 +347,7 @@ test.describe('Property Panel host cases', () => {
 
   test('UIC-PROPERTY-PANEL-1.1 keeps a usable width in a cell and a form that shrink to fit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const counted = matrixCell(page, { variant: 'subtle', count: '128' }).locator(
       '.ui-property-panel',
     );
@@ -384,9 +360,7 @@ test.describe('Property Panel host cases', () => {
 
   test('UIC-PROPERTY-PANEL-1.5 takes no edit from the composites of a locked panel', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     for (const lock of ['disabled', 'read-only']) {
       const area = cell(page, `composites=${lock}`);
       // Pressed where it is drawn: Playwright waits for a disabled row to be enabled before it clicks.

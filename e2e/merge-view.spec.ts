@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('merge-view');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`[data-lab-field="${name}"]`);
@@ -14,7 +16,6 @@ test.describe('Merge View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('merge-view');
     const cell = (content: string, base: string) =>
       matrixCell(page, `content=${content} base=${base}`);
     const conflicts = cell('conflicts', 'shown');
@@ -47,7 +48,6 @@ test.describe('Merge View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('merge-view');
     const recipe = field(page, 'recipe');
     const first = recipe.getByRole('group', { name: 'Conflict 1 of 3' });
     await expect(first.getByRole('textbox', { name: 'Result of conflict 1' })).toHaveValue(
@@ -70,9 +70,7 @@ test.describe('Merge View lab', () => {
 
   test('UIC-MERGE-VIEW-2.4 UIC-MERGE-VIEW-3.2 moves between conflicts and edits a result', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
     const recipe = field(page, 'recipe');
     await recipe.getByRole('button', { name: 'Next conflict' }).click();
     await recipe.getByRole('button', { name: 'Next conflict' }).click();
@@ -98,9 +96,7 @@ test.describe('Merge View lab', () => {
 
   test('UIC-MERGE-VIEW-2.5 starts a replaced merge over, undo history included', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
     const queued = field(page, 'queued');
     await queued.getByRole('button', { name: 'Take Ours' }).click();
     await expect(output(page, 'queued-text')).toHaveText('Use 3 eggs.');
@@ -115,8 +111,7 @@ test.describe('Merge View lab', () => {
     await expect(output(page, 'queued-text')).toHaveText('');
   });
 
-  test('UIC-MERGE-VIEW-2.5 keeps the blank line a taken side holds', async ({ page, lab }) => {
-    await lab.open('merge-view');
+  test('UIC-MERGE-VIEW-2.5 keeps the blank line a taken side holds', async ({ page }) => {
     const merge = field(page, 'blank');
     await merge.scrollIntoViewIfNeeded();
     await merge.getByRole('button', { name: 'Take Ours' }).click();
@@ -135,7 +130,6 @@ test.describe('Merge View lab', () => {
   });
 
   test('UIC-MERGE-VIEW-1.3 scrolls every pane together', async ({ page, lab }) => {
-    await lab.open('merge-view');
     const settings = field(page, 'settings');
     const viewport = (side: string) =>
       settings.locator(`[data-side="${side}"] .ui-scroll-region__viewport`);
@@ -156,9 +150,7 @@ test.describe('Merge View lab', () => {
 
   test('UIC-MERGE-VIEW-3.2 UIC-PORTAL-1.8 moves between conflicts inside a shadow root', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
     const demo = page.locator('[data-lab-demo="shadow-merge"]');
     await demo.scrollIntoViewIfNeeded();
     await demo.getByRole('button', { name: 'Next conflict' }).click();
@@ -172,9 +164,7 @@ test.describe('Merge View lab', () => {
 
 test('UIC-MERGE-VIEW-1.1 labels each pane and keeps the labels as the base pane comes and goes', async ({
   page,
-  lab,
 }) => {
-  await lab.open('merge-view');
   const merge = page.locator('[data-lab-field="recipe"]');
   const titles = merge.locator('.ui-merge-view__title');
   await expect(titles).toHaveText(['My edits', 'Original', 'Shared copy', 'Result']);
@@ -187,9 +177,7 @@ test('UIC-MERGE-VIEW-1.1 labels each pane and keeps the labels as the base pane 
 
 test('UIC-MERGE-VIEW-1.4 draws a long merge a chunk at a time as the panes scroll', async ({
   page,
-  lab,
 }) => {
-  await lab.open('merge-view');
   const merge = page.locator('[data-lab-demo="long"]');
   const ours = merge.locator('.ui-merge-view__side[data-side="ours"]');
   const theirs = merge.locator('.ui-merge-view__side[data-side="theirs"]');

@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('date-time-field');
 
 test('UIC-DATE-TIME-FIELD-3.4 shows calendar highlights, fades other months and strikes only taken dates', async ({
   page,
   lab,
 }) => {
-  await lab.open('date-time-field');
   await page
     .locator('[data-lab-field="date-states"]')
     .getByRole('button', { name: /Calendar/ })
@@ -27,9 +28,7 @@ test('UIC-DATE-TIME-FIELD-3.4 shows calendar highlights, fades other months and 
 
 test('UIC-DATE-TIME-FIELD-3.4 keeps unavailable days marked through range picks and reopening', async ({
   page,
-  lab,
 }) => {
-  await lab.open('date-time-field');
   const field = page.locator('[data-lab-field="date-states-range"]');
   const open = () => field.getByRole('button', { name: /Calendar/ }).click();
   const dialog = page.getByRole('dialog');

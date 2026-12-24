@@ -1,11 +1,11 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('rich-text-editor');
 
 test.describe('Rich Text Editor field states, layouts and sizes', () => {
   test('UIC-RICH-TEXT-EDITOR-1.1 shows a warning, a pending field and an async check outcome', async ({
     page,
-    lab,
   }) => {
-    await lab.open('rich-text-editor');
     const warning = matrixCell(page, 'validation=warning').locator('.ui-field');
     await expect(warning).toHaveAttribute('data-validation', 'warning');
     await expect(warning.locator('.ui-field__message')).toHaveText(
@@ -32,7 +32,6 @@ test.describe('Rich Text Editor field states, layouts and sizes', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
     for (const layout of [
       'label-control',
       'control-label',
@@ -53,9 +52,7 @@ test.describe('Rich Text Editor field states, layouts and sizes', () => {
 
   test('UIC-RICH-TEXT-EDITOR-8.1 UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-14.5 opens the slash menu of a document its dialog focused', async ({
     page,
-    lab,
   }) => {
-    await lab.open('rich-text-editor');
     await page.getByRole('button', { name: 'Edit the note' }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit the note' });
     await expect(dialog.getByRole('textbox', { name: 'Note' })).toBeFocused();

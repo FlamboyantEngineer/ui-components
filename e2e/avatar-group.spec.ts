@@ -1,12 +1,12 @@
 import type { Locator } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+
+const test = labTest('avatar-group');
 
 test.describe('Avatar Group lab', () => {
   test('UIC-AVATAR-GROUP-1.1 UIC-AVATAR-GROUP-1.2 overlaps the avatars and counts the rest', async ({
     page,
-    lab,
   }) => {
-    await lab.open('avatar-group');
     for (const [size, pixels] of [
       ['xs', 20],
       ['sm', 24],
@@ -34,7 +34,6 @@ test.describe('Avatar Group lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('avatar-group');
     const group = matrix(page, 'avatar-group-main').locator('[data-lab-group="list"]');
     await expect(group).toHaveAccessibleName(
       'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, and Tom Li',
@@ -70,9 +69,7 @@ test.describe('Avatar Group lab', () => {
 
 test('UIC-AVATAR-GROUP-1.1 carries identity overrides and the palette size into the menu and the list', async ({
   page,
-  lab,
 }) => {
-  await lab.open('avatar-group');
   const demo = page.locator('[data-lab-demo="group-identity"]');
   const expected = async () =>
     Object.fromEntries(
@@ -123,11 +120,7 @@ test('UIC-AVATAR-GROUP-1.1 carries identity overrides and the palette size into 
   ]);
 });
 
-test('UIC-AVATAR-GROUP-13.1 sizes and stacks composed avatars and the count', async ({
-  lab,
-  page,
-}) => {
-  await lab.open('avatar-group');
+test('UIC-AVATAR-GROUP-13.1 sizes and stacks composed avatars and the count', async ({ page }) => {
   const group = page.getByRole('group', { name: 'Hiking club' });
   const first = await group.getByRole('img', { name: 'Avery Chen' }).boundingBox();
   const second = await group.getByRole('img', { name: 'Sam Lee' }).boundingBox();

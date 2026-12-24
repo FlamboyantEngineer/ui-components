@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('table', { section: 'Selection and row actions' });
 
 for (const enabled of [false, true]) {
   test(`UIC-TABLE-3.5 repeats reader selection events only when enabled=${String(enabled)}`, async ({
     page,
     lab,
   }) => {
-    await lab.open('table', { section: 'Selection and row actions' });
     const name = enabled ? 'enabled' : 'default';
     const demo = page.locator(`[data-lab-demo="repeat-selection-${name}"]`);
     const row = demo.getByRole('row', { name: 'Alpha', exact: true });

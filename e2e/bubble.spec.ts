@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('bubble');
 
 const variants = ['default', 'secondary', 'muted', 'tinted', 'outline', 'ghost', 'destructive'];
 
@@ -9,7 +11,6 @@ test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges'
   page,
   lab,
 }) => {
-  await lab.open('bubble');
   for (const variant of variants) {
     const start = page.getByRole('group', { name: `start ${variant} bubble` });
     const end = page.getByRole('group', { name: `end ${variant} bubble` });
@@ -25,7 +26,6 @@ test('UIC-BUBBLE-1.2 overlaps reactions on the chosen edge without covering the 
   page,
   lab,
 }) => {
-  await lab.open('bubble');
   for (const side of ['bottom', 'top']) {
     for (const align of ['start', 'end']) {
       const group = page.getByRole('group', { name: `${side} ${align} reactions` });

@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tour');
 
 test.describe('Tour lab default step', () => {
   test('UIC-TOUR-2.3 UIC-TOUR-2.4 opens at defaultStep, walks from it and starts there again', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tour');
     const start = page.locator('[data-lab-start="later"]');
     const tour = page.locator('[data-lab-tour="later"]');
     const log = page.locator('[data-lab-output="later-log"]');

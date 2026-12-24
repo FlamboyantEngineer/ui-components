@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('expression-field');
 
 test.describe('Expression Field lab', () => {
   test('UIC-EXPRESSION-FIELD-1.1 UIC-EXPRESSION-FIELD-2.1 UIC-EXPRESSION-FIELD-2.2 draws every result state', async ({
     page,
     lab,
   }) => {
-    await lab.open('expression-field');
     const statuses = ['ready', 'pending', 'invalid', 'unavailable'];
     for (const status of statuses) {
       await expect(
@@ -31,9 +32,7 @@ test.describe('Expression Field lab', () => {
 
   test('UIC-EXPRESSION-FIELD-1.3 UIC-EXPRESSION-FIELD-2.2 evaluates with a mock host without touching the draft', async ({
     page,
-    lab,
   }) => {
-    await lab.open('expression-field');
     const demo = page.locator('[data-lab-demo="live"]');
     const input = demo.getByRole('textbox', { name: 'Area' });
     const result = demo.locator('.ui-expression-field__result');
@@ -56,8 +55,7 @@ test.describe('Expression Field lab', () => {
     await expect(demo.locator('[data-lab-output="Commits"]')).toHaveText('["width * height + 10"]');
   });
 
-  test('UIC-EXPRESSION-FIELD-1.2 keeps exact decimals as typed', async ({ page, lab }) => {
-    await lab.open('expression-field');
+  test('UIC-EXPRESSION-FIELD-1.2 keeps exact decimals as typed', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="exact"]');
     const exact = demo.getByRole('textbox', { name: 'Exact decimal' });
     await expect(exact).toHaveValue('9007199254740993.0000000000000001');

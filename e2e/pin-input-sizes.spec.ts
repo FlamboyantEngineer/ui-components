@@ -1,11 +1,9 @@
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('pin-input');
 
 test.describe('Pin Input lab sizes', () => {
-  test('UIC-PIN-INPUT-1.1 UIC-PIN-INPUT-1.4 draws each size in each state', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('pin-input');
+  test('UIC-PIN-INPUT-1.1 UIC-PIN-INPUT-1.4 draws each size in each state', async ({ page }) => {
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
       const cells = matrixCell(page, `size=${size} state=filled`).locator('.ui-pin-input__cell');
       await expect(cells).toHaveCount(4);

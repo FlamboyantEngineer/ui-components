@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('file-upload');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
@@ -8,11 +10,7 @@ function fileNames(demo: Locator) {
 }
 
 test.describe('File Upload lab reordering', () => {
-  test('UIC-FILE-UPLOAD-3.10 drags a file by its handle onto another file', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('file-upload');
+  test('UIC-FILE-UPLOAD-3.10 drags a file by its handle onto another file', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="reorder-documents"]');
     await demo.locator('.ui-file-upload__files').scrollIntoViewIfNeeded();
     const handle = await demo
@@ -41,9 +39,7 @@ test.describe('File Upload lab reordering', () => {
 
   test('UIC-FILE-UPLOAD-3.10 drags a file by keyboard from its handle to the same place', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-upload');
     const demo = page.locator('[data-lab-demo="reorder-documents"]');
     await demo.getByRole('button', { name: 'Move Agenda.txt', exact: true }).focus();
     await page.keyboard.press('Enter');
@@ -64,9 +60,7 @@ test.describe('File Upload lab reordering', () => {
 
   test('UIC-FILE-UPLOAD-3.10 moves a file by Alt+Arrow keys, keeping focus, and refuses while disabled', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-upload');
     const demo = page.locator('[data-lab-demo="reorder-images"]');
     const handle = demo.getByRole('button', { name: 'Move Harbour.svg', exact: true });
     await handle.focus();
@@ -91,7 +85,6 @@ test.describe('File Upload lab reordering', () => {
   });
 
   test('UIC-FILE-UPLOAD-3.10 passes axe with reorderable lists', async ({ page, lab }) => {
-    await lab.open('file-upload');
     await lab.expectAccessible('[data-lab-demo="reorder-documents"]');
     await lab.expectAccessible('[data-lab-demo="reorder-images"]');
     await expect(page.getByRole('button', { name: 'Move Sunset.svg', exact: true })).toBeVisible();

@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('choice-group');
 
 test('UIC-CHOICE-GROUP-3.2 focuses each choice’s native input through inputRef', async ({
   page,
-  lab,
 }) => {
-  await lab.open('choice-group');
   const output = page.locator('[data-lab-output="Focused input"]');
   await page.getByRole('button', { name: 'Focus Express courier' }).click();
   const courier = page.getByRole('radio', { name: 'Express courier' });

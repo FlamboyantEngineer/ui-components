@@ -1,13 +1,14 @@
 import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('drag-handle');
 
 test.describe('Drag Handle lab', () => {
   test('UIC-DRAG-HANDLE-1.1 UIC-DRAG-HANDLE-1.2 reaches the handle from its row and drags by keyboard', async ({
     page,
     lab,
   }) => {
-    await lab.open('drag-handle');
     const list = page.locator('[data-lab-list="row"]');
     const banana = list.getByRole('row', { name: 'Banana', exact: true });
     const handle = list.getByRole('button', { name: 'Drag Banana' });
@@ -25,9 +26,7 @@ test.describe('Drag Handle lab', () => {
 
   test('UIC-DRAG-HANDLE-1.2 UIC-LIST-ROW-3.5 draws one steady insertion line while dragging through the list', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drag-handle');
     const list = page.locator('[data-lab-list="row"]');
     const output = list.locator('[data-lab-output]');
     /** The insertion lines drawn now, with their thickness and whether the list holds them. */
@@ -104,7 +103,6 @@ test.describe('Drag Handle lab', () => {
   });
 
   test('UIC-DRAG-HANDLE-2.1 starts a pointer drag only from the handle', async ({ page, lab }) => {
-    await lab.open('drag-handle');
     const list = page.locator('[data-lab-list="handle"]');
     const output = list.locator('[data-lab-output]');
     // A table row is named by its row header, which also holds the handle (Drag Apple Apple).
@@ -137,8 +135,7 @@ test.describe('Drag Handle lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-DRAG-HANDLE-1.1 joins the tab order when asked', async ({ page, lab }) => {
-    await lab.open('drag-handle');
+  test('UIC-DRAG-HANDLE-1.1 joins the tab order when asked', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="tab-order"]');
     await demo.getByRole('textbox', { name: 'Before' }).focus();
     await page.keyboard.press('Tab');
@@ -150,9 +147,7 @@ test.describe('Drag Handle lab', () => {
   for (const mode of ['handle', 'row'] as const) {
     test(`UIC-DRAG-HANDLE-2.1 moves and cancels rows of a host grid dragged by ${mode}`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('drag-handle');
       const host = page.locator(`[data-lab-host="${mode}"]`);
       await host.scrollIntoViewIfNeeded();
       const order = host.locator('[data-lab-output="order"]');
@@ -197,9 +192,7 @@ test.describe('Drag Handle lab', () => {
 
   test('UIC-DRAG-HANDLE-2.3 selects text and resizes a column in rows that drag from anywhere', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drag-handle');
     const root = page.locator('[data-lab-demo="drag-fields"]');
     await page.evaluate(() => {
       document.addEventListener('dragstart', () => document.body.setAttribute('data-dragged', ''));

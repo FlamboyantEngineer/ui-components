@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('dashboard-grid');
 
 const overview = (page: Page) => page.locator('[data-lab-demo="overview"]');
 const layout = (page: Page) => overview(page).locator('[data-lab-output="layout"]');
 
 test.describe('Dashboard Grid lab', () => {
-  test('UIC-DASHBOARD-GRID-1.2 adds a tile below the settled layout', async ({ page, lab }) => {
-    await lab.open('dashboard-grid');
+  test('UIC-DASHBOARD-GRID-1.2 adds a tile below the settled layout', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="settled-layout"]');
     const grid = demo.getByRole('group', { name: 'Settled layout' });
     await expect(grid.getByRole('group', { name: 'Tile b' })).toHaveCSS('grid-row-start', '2');
@@ -17,9 +18,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.1 UIC-DASHBOARD-GRID-2.2 drops a pointer preview when editing stops', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const demo = overview(page);
     const grid = demo.getByRole('group', { name: 'Overview' });
     const tile = grid.getByRole('group', { name: 'Visitors', exact: true });
@@ -47,7 +46,6 @@ test.describe('Dashboard Grid lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     await expect(grid).toHaveAttribute('data-editing', 'true');
     expect(await grid.evaluate((node) => getComputedStyle(node).display)).toBe('grid');
@@ -68,9 +66,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.4 moves a tile by pointer and pushes others down', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const width = requireDefined(await grid.boundingBox()).width;
     const step = (width + 12) / 12;
@@ -92,8 +88,7 @@ test.describe('Dashboard Grid lab', () => {
     await expect(grid.locator('[data-moving]')).toHaveCount(0);
   });
 
-  test('UIC-DASHBOARD-GRID-2.2 drops a drag the browser cancels', async ({ page, lab }) => {
-    await lab.open('dashboard-grid');
+  test('UIC-DASHBOARD-GRID-2.2 drops a drag the browser cancels', async ({ page }) => {
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const before = await layout(page).textContent();
     const handle = grid.getByRole('button', { name: 'Move Visitors' });
@@ -117,9 +112,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.7 keeps tiles added during a drag and stops a drag whose tile goes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const demo = page.locator('[data-lab-demo="shared"]');
     const grid = demo.getByRole('group', { name: 'Shared' });
     const output = demo.locator('[data-lab-output="layout"]');
@@ -146,11 +139,7 @@ test.describe('Dashboard Grid lab', () => {
     await expect(output).toHaveText('a 0,1 2×1');
   });
 
-  test('UIC-DASHBOARD-GRID-2.7 keeps a drag stopped when its tile comes back', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('dashboard-grid');
+  test('UIC-DASHBOARD-GRID-2.7 keeps a drag stopped when its tile comes back', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="shared"]');
     const grid = demo.getByRole('group', { name: 'Shared' });
     const output = demo.locator('[data-lab-output="layout"]');
@@ -171,9 +160,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.3 UIC-DASHBOARD-GRID-2.5 UIC-DASHBOARD-GRID-2.6 resizes a tile by keyboard and announces it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const resize = grid.getByRole('button', { name: 'Resize Visitors' });
     await resize.focus();
@@ -197,9 +184,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.3 keeps a tile at its minimum rows by keyboard and pointer', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const resize = grid.getByRole('button', { name: 'Resize Crates by quarter' });
     await resize.focus();
@@ -222,9 +207,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.3 leaves modified arrow keys alone', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const grid = overview(page).getByRole('group', { name: 'Overview' });
     const before = await layout(page).textContent();
     for (const name of ['Move Visitors', 'Resize Visitors']) {
@@ -243,7 +226,6 @@ test.describe('Dashboard Grid lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dashboard-grid');
     const wide = matrixCell(page, 'mode=editing width=wide').locator('.ui-dashboard-grid');
     await expect(wide).not.toHaveAttribute('data-reflowed');
     await expect(wide.locator('.ui-dashboard-grid__move')).toHaveCount(3);
@@ -268,9 +250,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-3.1 reads reflowed tiles in the order they are shown', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const demo = page.locator('[data-lab-demo="reflow-order"]');
     const grid = demo.getByRole('group', { name: 'Reflow order' });
     const names = () =>
@@ -297,9 +277,7 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-1.2 remembers an uncontrolled layout across reloads and refuses a broken one', async ({
     page,
-    lab,
   }) => {
-    await lab.open('dashboard-grid');
     const stored = page.locator('[data-lab-demo="stored"]');
     await stored.getByRole('button', { name: 'Move Saved A' }).focus();
     await page.keyboard.press('ArrowDown');
@@ -346,7 +324,6 @@ for (const scale of [1.5, 0.5]) {
     page,
     lab,
   }) => {
-    await lab.open('dashboard-grid');
     const unscaled = await dragVisitors(page, 1);
     await lab.open('dashboard-grid');
     await overview(page).evaluate((node, factor) => {

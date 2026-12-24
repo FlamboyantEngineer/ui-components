@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('assistant-chat');
 
 const endGap = (viewport: Locator) =>
   viewport.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
@@ -13,9 +15,7 @@ const offsetFromViewport = (message: Locator) =>
 test.describe('Composable assistant chat', () => {
   test('UIC-CHAT-43.1 anchors a sent turn, then follows the streaming reply to its end', async ({
     page,
-    lab,
   }) => {
-    await lab.open('assistant-chat');
     const thread = page.getByRole('region', { name: 'Assistant thread' });
     const viewport = thread.getByRole('region', { name: 'Conversation' });
     const input = thread.getByRole('textbox', { name: 'Message' });
@@ -41,9 +41,7 @@ test.describe('Composable assistant chat', () => {
 
   test('UIC-CHAT-43.2 preserves the viewport through prepend and resumes following on Jump', async ({
     page,
-    lab,
   }) => {
-    await lab.open('assistant-chat');
     const thread = page.getByRole('region', { name: 'Older messages' });
     const viewport = thread.getByRole('region', { name: 'Conversation history' });
     await expect.poll(() => endGap(viewport)).toBeLessThan(3);
@@ -74,11 +72,7 @@ test.describe('Composable assistant chat', () => {
     await expect.poll(() => endGap(viewport)).toBeLessThan(3);
   });
 
-  test('UIC-CHAT-43.3 keeps inline approval operable while a reply streams', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('assistant-chat');
+  test('UIC-CHAT-43.3 keeps inline approval operable while a reply streams', async ({ page }) => {
     const thread = page.getByRole('region', { name: 'Assistant thread' });
     const input = thread.getByRole('textbox', { name: 'Message' });
     await input.fill('Check the schedule with approval');

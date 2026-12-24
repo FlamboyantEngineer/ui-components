@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('rating-field');
 
 test.describe('Rating Field lab', () => {
   test('UIC-RATING-FIELD-1.1 UIC-RATING-FIELD-1.5 draws outlined and filled glyphs in every state', async ({
     page,
     lab,
   }) => {
-    await lab.open('rating-field');
     const rated = matrixCell(page, 'state=rated size=md');
     await expect(rated.getByRole('radio', { name: '3 out of 5' })).toBeChecked();
     const items = rated.locator('.ui-rating-field__item');
@@ -41,7 +42,6 @@ test.describe('Rating Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rating-field');
     const demo = page.locator('[data-lab-demo="half"]');
     const items = demo.locator('.ui-rating-field__item');
     const value = demo.locator('[data-lab-output="value"]');
@@ -71,9 +71,7 @@ test.describe('Rating Field lab', () => {
 
   test('UIC-RATING-FIELD-2.2 fills from the right and follows the reading right to left', async ({
     page,
-    lab,
   }) => {
-    await lab.open('rating-field');
     const demo = page.locator('[data-lab-demo="rtl"]');
     const items = demo.locator('.ui-rating-field__item');
     const first = await items.nth(0).boundingBox();
@@ -87,9 +85,7 @@ test.describe('Rating Field lab', () => {
 
   test('UIC-RATING-FIELD-3.1 UIC-RATING-FIELD-1.3 submits the rating and resets to the default', async ({
     page,
-    lab,
   }) => {
-    await lab.open('rating-field');
     const form = page.locator('[data-lab-form="Review"]');
     const service = form.getByRole('radiogroup', { name: 'Service' });
     await service
@@ -106,9 +102,7 @@ test.describe('Rating Field lab', () => {
 
   test('UIC-RATING-FIELD-4.1 UIC-RATING-FIELD-4.2 names a fractional aggregate once', async ({
     page,
-    lab,
   }) => {
-    await lab.open('rating-field');
     const rating = matrixCell(page, 'score=4.3 size=md').getByRole('img', { name: '4.3 out of 5' });
     const last = rating.locator('.ui-rating__item').nth(4);
     await expect(last).toHaveAttribute('data-fill', 'partial');

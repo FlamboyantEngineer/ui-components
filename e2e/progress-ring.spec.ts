@@ -1,11 +1,11 @@
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+
+const test = labTest('progress-bar');
 
 test.describe('ProgressBar circular shape', () => {
   test('UIC-PROGRESS-BAR-11.1 UIC-PROGRESS-BAR-11.5 draws named rings in three sizes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('progress-bar');
     const cells = matrix(page, 'progress-ring-cases').locator(
       'table[data-lab-matrix="state size"] td[data-lab-cell]',
     );
@@ -26,9 +26,7 @@ test.describe('ProgressBar circular shape', () => {
 
   test('UIC-PROGRESS-BAR-11.2 UIC-PROGRESS-BAR-11.4 draws the ratio and an unmeasured arc', async ({
     page,
-    lab,
   }) => {
-    await lab.open('progress-bar');
     const fill = (state: string) =>
       matrixCell(page, `state=${state} size=md`, { family: 'progress-ring-cases' }).locator(
         `.ui-progress-bar__fill`,
@@ -57,7 +55,6 @@ test.describe('ProgressBar circular shape', () => {
     page,
     lab,
   }) => {
-    await lab.open('progress-bar');
     await expect(
       matrixCell(page, 'option=value label', { family: 'progress-ring-cases' }).locator(
         '.ui-progress-bar__value',
@@ -78,7 +75,6 @@ test.describe('ProgressBar circular shape', () => {
     page,
     lab,
   }) => {
-    await lab.open('progress-bar');
     const ring = (tone: string, progress: string) =>
       matrixCell(page, `tone=${tone} progress=${progress}`, {
         family: 'progress-ring-cases',
@@ -101,9 +97,7 @@ test.describe('ProgressBar circular shape', () => {
 
 test('UIC-PROGRESS-BAR-11.4 circular indeterminate arcs rotate around the ring center in every size', async ({
   page,
-  lab,
 }) => {
-  await lab.open('progress-bar');
   for (const size of ['sm', 'md', 'lg']) {
     const root = matrixCell(page, `state=indeterminate size=${size}`, {
       family: 'progress-ring-cases',
@@ -139,11 +133,7 @@ test('UIC-PROGRESS-BAR-11.4 circular indeterminate arcs rotate around the ring c
 test.describe('ProgressBar circular shape on a dense screen', () => {
   test.use({ deviceScaleFactor: 3 });
 
-  test('UIC-PROGRESS-BAR-11.2 closes a full ring with no seam at the top', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('progress-bar');
+  test('UIC-PROGRESS-BAR-11.2 closes a full ring with no seam at the top', async ({ page }) => {
     for (const size of ['md', 'lg']) {
       const ring = matrixCell(page, `state=100% size=${size}`, {
         family: 'progress-ring-cases',

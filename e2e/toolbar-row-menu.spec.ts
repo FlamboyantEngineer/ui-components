@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('toolbar-row');
 
 test.describe('Toolbar Row overflow menu', () => {
   test('UIC-TOOLBAR-ROW-2.2 keeps high-priority tools and lists the rest in a menu', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const toolbar = (width: string) => page.getByRole('toolbar', { name: `Editing, ${width}` });
     await expect(toolbar('wide').locator('.ui-toolbar-row__item')).toHaveCount(9);
     await expect(toolbar('wide').locator('.ui-toolbar-row__overflow')).toHaveCount(0);
@@ -34,9 +34,7 @@ test.describe('Toolbar Row overflow menu', () => {
 
   test('UIC-TOOLBAR-ROW-2.3 keeps tool drafts and focus across overflow modes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('toolbar-row');
     const demo = page.locator('[data-lab-demo="switching-mode"]');
     const row = demo.locator('.ui-toolbar-row');
     const find = demo.getByRole('textbox', { name: 'Find' });
@@ -60,7 +58,6 @@ test.describe('Toolbar Row overflow menu', () => {
     page,
     lab,
   }) => {
-    await lab.open('toolbar-row');
     const demo = page.locator('[data-lab-demo="disabled-tool"]');
     const toolbar = demo.getByRole('toolbar', { name: 'Formatting with a disabled tool' });
     const last = demo.locator('[data-lab-output="last"]');

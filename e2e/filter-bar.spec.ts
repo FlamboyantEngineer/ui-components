@@ -1,12 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('filter-bar');
 
 test.describe('Filter Bar lab', () => {
   test('UIC-FILTER-BAR-2.1 UIC-FILTER-BAR-4.1 reads every field type as a chip', async ({
     page,
     lab,
   }) => {
-    await lab.open('filter-bar');
     const cells = page.locator('table[data-lab-matrix="type state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(6 * 2);
     const chip = (type: string, state: string) =>
@@ -27,11 +28,7 @@ test.describe('Filter Bar lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-FILTER-BAR-2.2 completes a choice filter saved without its list', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('filter-bar');
+  test('UIC-FILTER-BAR-2.2 completes a choice filter saved without its list', async ({ page }) => {
     const cell = matrixCell(page, 'type=choice state=incomplete');
     await cell.locator('.ui-filter-bar__chip').getByRole('button').first().click();
     const dialog = page.getByRole('dialog', { name: 'Genre' });
@@ -52,7 +49,6 @@ test.describe('Filter Bar lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('filter-bar');
     const demo = page.locator('[data-lab-demo="catalogue"]');
     await expect(demo.locator('[data-lab-count]')).toHaveText('4 of 8 books');
     await demo.getByRole('button', { name: 'Add filter' }).click();
@@ -76,11 +72,7 @@ test.describe('Filter Bar lab', () => {
     ]);
   });
 
-  test('UIC-FILTER-BAR-2.4 UIC-FILTER-BAR-2.5 searches, removes and clears', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('filter-bar');
+  test('UIC-FILTER-BAR-2.4 UIC-FILTER-BAR-2.5 searches, removes and clears', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="catalogue"]');
     await demo.getByRole('searchbox', { name: 'Search books' }).fill('road');
     await expect(demo.locator('[data-lab-results] li')).toHaveText(['The Salt Road']);
@@ -99,9 +91,7 @@ test.describe('Filter Bar lab', () => {
 
   test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.1 UIC-FILTER-BAR-3.2 matches padded text, accents, numeric text, zoned days, early years and fresh ranges', async ({
     page,
-    lab,
   }) => {
-    await lab.open('filter-bar');
     const results = page.locator('[data-lab-helpers] [data-lab-call]');
     // An instant falls on its Tokyo day as a text and as a Date, the invalid leap day matches no
     // date, and two newly created ranges are separate values.
@@ -125,7 +115,6 @@ test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.2 reports which conditions are complet
   page,
   lab,
 }) => {
-  await lab.open('filter-bar');
   const demo = page.locator('[data-lab-demo="completeness"]');
   const state = (field: string) => demo.locator(`[data-lab-condition="${field}"]`);
   await expect(state('title')).toHaveText(/: incomplete$/);
@@ -150,9 +139,7 @@ test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.2 reports which conditions are complet
 
 test('UIC-FILTER-BAR-2.2 fits the two fields of a range filter inside its editor', async ({
   page,
-  lab,
 }) => {
-  await lab.open('filter-bar');
   await matrixCell(page, { type: 'number', state: 'complete' })
     .getByRole('button', { name: /^Pages/ })
     .click();

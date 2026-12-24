@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('number-field');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`[data-lab-field="${name}"]`);
@@ -14,7 +16,6 @@ test.describe('Number Field exact decimal lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
     const input = field(page, 'exact').getByRole('spinbutton', { name: 'Exact value' });
     await expect(input).toHaveValue('9,007,199,254,740,993');
     await input.focus();
@@ -37,9 +38,7 @@ test.describe('Number Field exact decimal lab', () => {
 
   test('UIC-NUMBER-FIELD-10.5 UIC-NUMBER-FIELD-11.1 steps exactly from the keyboard and the buttons', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const ratio = field(page, 'ratio');
     const input = ratio.getByRole('spinbutton', { name: 'Ratio' });
     await input.focus();
@@ -57,9 +56,7 @@ test.describe('Number Field exact decimal lab', () => {
 
   test('UIC-NUMBER-FIELD-9.3 UIC-NUMBER-FIELD-9.4 reads locale text and reports an unreadable draft', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const german = field(page, 'locale-de-DE').getByRole('spinbutton');
     await expect(german).toHaveValue('-1.234.567,891');
     await expect(field(page, 'locale-fr-FR').getByRole('spinbutton')).toHaveValue('-1 234 567,891');

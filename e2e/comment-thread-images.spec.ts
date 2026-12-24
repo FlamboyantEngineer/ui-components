@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('comment-thread');
 
 test.describe('Comment Thread images', () => {
   test('UIC-COMMENT-THREAD-3.6 lays out an agent comment and opens its images', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const thread = page.locator('[data-lab-thread="images"]');
     const full = thread.locator('.ui-comment-text__image[data-size="full"]');
     await expect(full).toHaveAttribute('data-placement', 'block');
@@ -29,9 +29,7 @@ test.describe('Comment Thread images', () => {
 
   test('UIC-COMMENT-THREAD-3.6 shows descriptions without a host and for lost images', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const demo = page.locator('[data-lab-demo="image-text"]');
     await expect(demo.locator('dd').first()).toContainText('Flow diagram, page 4');
     await expect(demo.locator('dd').first().getByRole('img')).toHaveCount(0);
@@ -40,9 +38,7 @@ test.describe('Comment Thread images', () => {
 
   test('UIC-COMMENT-THREAD-3.6 shows the description of an image that does not load', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const demo = page.locator('[data-lab-demo="image-damaged"]');
     // Images load only near the viewport.
     await demo.scrollIntoViewIfNeeded();
@@ -52,9 +48,7 @@ test.describe('Comment Thread images', () => {
 
   test('UIC-COMMENT-COMPOSER-2.6 takes an image dropped on an unused reply box', async ({
     page,
-    lab,
   }) => {
-    await lab.open('comment-thread');
     const box = page.locator('[data-lab-thread="images"]').getByRole('textbox');
     const areLeft = await box.evaluate((element) => {
       const dataTransfer = new DataTransfer();

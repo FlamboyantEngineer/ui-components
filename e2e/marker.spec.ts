@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('marker');
 
 test('UIC-MARKER-1.1 rules a separator on both sides and a border beneath', async ({
   page,
   lab,
 }) => {
-  await lab.open('marker');
   const separator = page.getByRole('group', { name: 'separator text marker' });
   const rules = await separator.evaluate((marker) => [
     getComputedStyle(marker, '::before').height,

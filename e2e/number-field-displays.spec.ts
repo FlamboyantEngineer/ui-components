@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('number-field');
 
 function load(page: Page) {
   return page.locator('[data-lab-field="unit-after"]');
@@ -8,9 +10,7 @@ function load(page: Page) {
 test.describe('Number Field display choices', () => {
   test('UIC-NUMBER-FIELD-3.3 steps the value with the wheel over the double arrow', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const field = load(page);
     const input = field.getByRole('textbox', { name: 'Load' });
     const handle = field.locator('.ui-number-field__scrubber');
@@ -41,9 +41,7 @@ test.describe('Number Field display choices', () => {
 
   test('UIC-NUMBER-FIELD-3.1 sets the unit right after the number, while typing too', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const field = load(page);
     const input = field.getByRole('textbox', { name: 'Load' });
     const unit = field.locator('.ui-number-field__end');
@@ -79,9 +77,7 @@ test.describe('Number Field display choices', () => {
 
   test("UIC-NUMBER-FIELD-3.1 draws the unit in the number's type and on its baseline", async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const cells = page.locator('table[data-lab-matrix="quantity placement size"] td');
     await expect(cells).toHaveCount(40);
     const mismatches = await cells.evaluateAll((nodes) => {
@@ -136,8 +132,7 @@ test.describe('Number Field display choices', () => {
   });
 
   for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
-    test(`UIC-NUMBER-FIELD-3.3 draws every display choice at ${size}`, async ({ page, lab }) => {
-      await lab.open('number-field');
+    test(`UIC-NUMBER-FIELD-3.3 draws every display choice at ${size}`, async ({ page }) => {
       const height = await controlHeight(page, size);
       for (const display of ['steppers', 'double arrow', 'unit at edge', 'unit after value']) {
         const cell = matrixCell(page, `display=${display} size=${size}`);
@@ -162,9 +157,7 @@ test.describe('Number Field typed units', () => {
   for (const action of ['Enter', 'Tab', 'pointer blur']) {
     test(`UIC-NUMBER-FIELD-3.4 keeps untouched accounting amounts negative on ${action}`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('number-field');
       const input = page.getByRole('spinbutton', { name: 'Accounting amount' });
       await expect(input).toHaveValue('($1.00)');
       await input.focus();
@@ -202,8 +195,7 @@ test.describe('Number Field typed units', () => {
     });
   }
 
-  test('UIC-NUMBER-FIELD-3.4 reads back Arabic scientific exponents', async ({ page, lab }) => {
-    await lab.open('number-field');
+  test('UIC-NUMBER-FIELD-3.4 reads back Arabic scientific exponents', async ({ page }) => {
     const field = page.locator('[data-lab-field="units-arabic-scientific"]');
     const input = field.getByRole('spinbutton', { name: 'Arabic scientific length' });
     await expect(input).toHaveValue('١٫٢أس٤');
@@ -219,9 +211,7 @@ test.describe('Number Field typed units', () => {
 
   test('UIC-NUMBER-FIELD-3.4 keeps a precise value behind its rounded display', async ({
     page,
-    lab,
   }) => {
-    await lab.open('number-field');
     const input = page.getByRole('spinbutton', { name: 'Precise length' });
     const output = page.locator('[data-lab-output="Precise length value"]');
     await expect(input).toHaveValue('1.235');
@@ -244,7 +234,6 @@ test.describe('Number Field typed units', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
     const field = page.locator('[data-lab-field="units"]');
     const input = field.getByRole('spinbutton', { name: 'Length' });
     await expect(input).toHaveValue('120');

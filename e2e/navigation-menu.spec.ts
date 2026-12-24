@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('navigation-menu');
 
 test.describe('Navigation Menu lab', () => {
   test('UIC-NAVIGATION-MENU-1.1 UIC-NAVIGATION-MENU-1.3 UIC-NAVIGATION-MENU-2.3 opens on hover, survives the gap and navigates', async ({
     page,
     lab,
   }) => {
-    await lab.open('navigation-menu');
     const demo = page.locator('[data-lab-demo="site"]');
     const nav = demo.getByRole('navigation', { name: 'Site' });
     await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
@@ -31,9 +32,7 @@ test.describe('Navigation Menu lab', () => {
 
   test('UIC-NAVIGATION-MENU-2.2 UIC-NAVIGATION-MENU-2.4 opens by keyboard, tabs through and closes on Escape', async ({
     page,
-    lab,
   }) => {
-    await lab.open('navigation-menu');
     const nav = page.locator('[data-lab-demo="press"]').getByRole('navigation');
     const fruit = nav.getByRole('button', { name: 'Fruit' });
     await nav.getByRole('link', { name: 'Home' }).focus();
@@ -54,9 +53,7 @@ test.describe('Navigation Menu lab', () => {
 
   test('UIC-NAVIGATION-MENU-2.4 keeps a panel open under the menu and select opened from it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('navigation-menu');
     const nav = page.locator('[data-lab-demo="controls"]').getByRole('navigation');
     const orders = nav.locator('.ui-navigation-menu__trigger');
     await orders.click();
@@ -83,11 +80,7 @@ test.describe('Navigation Menu lab', () => {
     await expect(orders).toBeFocused();
   });
 
-  test('UIC-NAVIGATION-MENU-3.1 sizes the shared box from the open panel', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('navigation-menu');
+  test('UIC-NAVIGATION-MENU-3.1 sizes the shared box from the open panel', async ({ page }) => {
     const nav = page.locator('[data-lab-demo="press"]').getByRole('navigation');
     await nav.getByRole('button', { name: 'Fruit' }).click();
     const panel = nav.getByRole('group', { name: 'Fruit' });
@@ -108,9 +101,7 @@ test.describe('Navigation Menu lab', () => {
 
   test('UIC-NAVIGATION-MENU-3.2 follows a right-to-left page and a narrow column', async ({
     page,
-    lab,
   }) => {
-    await lab.open('navigation-menu');
     const rtl = page.locator('[data-lab-demo="rtl"]').getByRole('navigation');
     const items = rtl.locator('.ui-navigation-menu__list > li');
     const first = await items.nth(0).boundingBox();

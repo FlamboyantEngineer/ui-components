@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('search-pane');
 
 function demo(page: Page, name: string): Locator {
   return page.locator(`[data-lab-demo="${name}"]`);
@@ -12,8 +14,7 @@ async function box(locator: Locator) {
 }
 
 test.describe('Search Pane lab', () => {
-  test('UIC-SEARCH-PANE-2.1 repeats activation of the current result', async ({ page, lab }) => {
-    await lab.open('search-pane');
+  test('UIC-SEARCH-PANE-2.1 repeats activation of the current result', async ({ page }) => {
     const area = demo(page, 'many-results');
     const row = area.getByRole('option').first();
     await row.click();
@@ -30,7 +31,6 @@ test.describe('Search Pane lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('search-pane');
     for (const state of ['empty', 'idle', 'pending', 'results', 'no-results', 'error']) {
       for (const mode of ['none', 'hidable', 'shown']) {
         const pane = matrixCell(page, `state=${state} mode=${mode}`).locator('.ui-search-pane');
@@ -76,7 +76,6 @@ test.describe('Search Pane lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'document');
     const query = area.getByRole('searchbox', { name: 'Find in the guide' });
     const status = area.locator('.ui-find-bar__status');
@@ -110,9 +109,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-1.4 closes on Escape, keeps the query, and opens again with Ctrl+F and Ctrl+H', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'document');
     const query = area.getByRole('searchbox', { name: 'Find in the guide' });
     await query.press('Enter');
@@ -138,9 +135,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-3.2 UIC-SEARCH-PANE-3.3 replaces what may be replaced', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'document');
     const status = area.locator('.ui-find-bar__status');
     await area.getByRole('button', { name: 'Toggle replace' }).click();
@@ -165,7 +160,6 @@ test.describe('Search Pane lab', () => {
   });
 
   test('UIC-SEARCH-PANE-3.1 searches only in a read-only document', async ({ page, lab }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'read-only');
     await expect(area.locator('.ui-search-pane')).toHaveAttribute('data-replace-mode', 'none');
     await expect(area.getByRole('button', { name: 'Toggle replace' })).toHaveCount(0);
@@ -178,9 +172,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-2.3 mounts a page of rows while counting and stepping cover every match', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'many-results');
     const list = area.getByRole('listbox', { name: 'Search results' });
     const status = area.locator('.ui-find-bar__status');
@@ -201,9 +193,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-2.3 realigns an open result page when its cap changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'many-results');
     const rows = area.getByRole('listbox', { name: 'Search results' }).getByRole('option');
     await area.getByRole('button', { name: 'Show 620 more results' }).click();
@@ -222,9 +212,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-5.2 wraps a narrow find row with the count and arrows together at the start', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'read-only');
     const find = area.locator('.ui-find-bar');
     const query = area.locator('.ui-find-bar__query');
@@ -254,7 +242,6 @@ test.describe('Search Pane lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('search-pane');
     const gallery = demo(page, 'snippets');
     for (const name of ['multiline', 'long-context', 'inside-word', 'long-word', 'unicode']) {
       const item = gallery.locator(`[data-lab-case="${name}"]`);
@@ -289,8 +276,7 @@ test.describe('Search Pane lab', () => {
     await lab.expectAccessible('[data-lab-demo="snippets"]');
   });
 
-  test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page, lab }) => {
-    await lab.open('search-pane');
+  test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page }) => {
     const idle = matrixCell(page, 'state=idle mode=none');
     await expect(async () => {
       const [query, previous] = await Promise.all([
@@ -303,9 +289,7 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-3.1 UIC-SEARCH-PANE-5.2 keeps Replace and Replace all on the replacement line', async ({
     page,
-    lab,
   }) => {
-    await lab.open('search-pane');
     const area = demo(page, 'document');
     await area.getByRole('radio', { name: 'Replace shown' }).click();
     await expect(area.getByRole('button', { name: 'Toggle replace' })).toHaveCount(0);

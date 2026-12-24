@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('button');
 
 test.describe('Button focus policies and events', () => {
   test('UIC-BUTTON-1.10 focuses on mount, keeps focus on press and stays out of the Tab order', async ({
     page,
     lab,
   }) => {
-    await lab.open('button');
     const demo = page.locator('[data-lab-case="focus-policies"]');
     await demo.getByRole('button', { name: 'Mount the buttons' }).click();
     await expect(demo.getByRole('button', { name: 'Focused on mount' })).toBeFocused();
@@ -26,7 +27,6 @@ test.describe('Button focus policies and events', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
     const demo = page.locator('[data-lab-case="event-log"]');
     const log = demo.locator('[data-lab-output="events"] li');
     const logged = demo.getByRole('button', { name: 'Logged', exact: true });
@@ -67,8 +67,7 @@ test.describe('Button focus policies and events', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-BUTTON-1.1 restores the form with a native reset button', async ({ page, lab }) => {
-    await lab.open('button');
+  test('UIC-BUTTON-1.1 restores the form with a native reset button', async ({ page }) => {
     const form = page.getByRole('form', { name: 'Delivery note' });
     const note = form.getByRole('textbox', { name: 'Note' });
     await note.fill('Ring twice');
@@ -76,8 +75,7 @@ test.describe('Button focus policies and events', () => {
     await expect(note).toHaveValue('Leave at the door');
   });
 
-  test('UIC-BUTTON-21.5 runs a host action through runPendingAction', async ({ page, lab }) => {
-    await lab.open('button');
+  test('UIC-BUTTON-21.5 runs a host action through runPendingAction', async ({ page }) => {
     const demo = page.locator('[data-lab-case="host-pending"]');
     const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
     await demo.getByRole('button', { name: 'Start export' }).click();

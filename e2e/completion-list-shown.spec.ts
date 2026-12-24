@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('completion-list');
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
 
@@ -14,11 +16,7 @@ async function pressBeforeShown(page: Page, key: string): Promise<void> {
 }
 
 test.describe('Completion List lab shown handshake', () => {
-  test('UIC-COMPLETION-LIST-2.8 inserts by key only once the list is shown', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('completion-list');
+  test('UIC-COMPLETION-LIST-2.8 inserts by key only once the list is shown', async ({ page }) => {
     const input = page.getByRole('combobox', { name: 'Handshake city' });
     await expect(output(page, 'Requested open')).toHaveText('false');
     await pressBeforeShown(page, 'Enter');

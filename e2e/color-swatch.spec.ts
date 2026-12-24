@@ -1,12 +1,13 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
 import { swatchInkCount } from './swatch-ink.js';
+
+const test = labTest('color-swatch');
 
 test.describe('Color Swatch lab', () => {
   test('UIC-COLOR-SWATCH-1.1 UIC-COLOR-SWATCH-1.3 fills five sizes with the color', async ({
     page,
     lab,
   }) => {
-    await lab.open('color-swatch');
     for (const [size, pixels] of [
       ['xs', 12],
       ['sm', 16],
@@ -29,9 +30,7 @@ test.describe('Color Swatch lab', () => {
 
   test('UIC-COLOR-SWATCH-1.2 draws an empty swatch as a checkerboard named No color', async ({
     page,
-    lab,
   }) => {
-    await lab.open('color-swatch');
     const empty = matrixCell(page, 'color=empty size=lg').locator('.ui-color-swatch');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty).toHaveAccessibleName('No color');
@@ -42,7 +41,6 @@ test.describe('Color Swatch lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('color-swatch');
     for (const size of ['xs', 'md', 'xl']) {
       const swatch = (color: string) =>
         matrixCell(page, `color=${color} size=${size}`).locator('.ui-color-swatch');
@@ -80,7 +78,6 @@ test.describe('Color Swatch lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('color-swatch');
     const picker = page.locator('[data-lab-picker="palette"]');
     await expect(picker).toHaveAccessibleName('Palette');
     const options = picker.getByRole('option');
@@ -115,9 +112,7 @@ test.describe('Color Swatch lab', () => {
 
   test('UIC-COLOR-SWATCH-2.4 UIC-COLOR-SWATCH-2.5 keeps a controlled value and picks equal colors together', async ({
     page,
-    lab,
   }) => {
-    await lab.open('color-swatch');
     const picker = page.locator('[data-lab-picker="controlled"]');
     const selected = picker.locator('[role="option"][aria-selected="true"]');
     await expect(selected).toHaveCount(1);
@@ -132,7 +127,6 @@ test.describe('Color Swatch lab', () => {
     await expect(selected).toHaveCount(0);
   });
   test('UIC-COLOR-SWATCH-3.1 draws the color as a bar under the glyph', async ({ page, lab }) => {
-    await lab.open('color-swatch');
     for (const size of ['sm', 'md', 'lg']) {
       const button = matrixCell(page, `command=text color=#cc3300 size=${size}`).getByRole(
         'button',
@@ -163,9 +157,7 @@ test.describe('Color Swatch lab', () => {
 
   test('UIC-COLOR-SWATCH-3.1 UIC-COLOR-SWATCH-3.2 follows the picked color and applies it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('color-swatch');
     const text = page.locator('[data-lab-command="text"]');
     await page
       .locator('[data-lab-picker="text-color"]')

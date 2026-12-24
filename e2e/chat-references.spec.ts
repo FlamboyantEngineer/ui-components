@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat', { section: 'Record references' });
 
 const demo = (page: Page) => page.locator('[data-lab-demo="references"]');
 const box = (page: Page) => demo(page).getByRole('textbox', { name: 'Message' });
@@ -18,7 +20,6 @@ test.describe('Chat references', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat', { section: 'Record references' });
     const history = demo(page).locator('article').first();
     await expect(history.getByRole('link', { name: 'TRIP-4 Lisbon weekend' })).toBeVisible();
     // The record's name sits on the line like its description and the words around it.
@@ -54,9 +55,7 @@ test.describe('Chat references', () => {
 
   test('UIC-CHAT-3.10 UIC-CHAT-3.7 keeps a refused message and its references in its own conversation', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat', { section: 'Record references' });
     await demo(page).getByText('Refuse messages', { exact: true }).click();
     await box(page).click();
     await insertReference(page, 'NOTE-9');

@@ -1,12 +1,12 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('timeline');
 
 test.describe('Timeline lab', () => {
   test('UIC-TIMELINE-1.14 draws a long plan a chunk at a time as the reader scrolls', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="long-plan"]');
     await demo.scrollIntoViewIfNeeded();
     const timeline = demo.getByRole('group', { name: 'Long plan' });
@@ -28,9 +28,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.14 keeps keyboard focus when a long plan row moves into an undrawn chunk', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const timeline = page.getByRole('group', { name: 'Long plan' });
     const survey = timeline.getByRole('button', { name: 'Survey', exact: true });
     await survey.press('Enter');
@@ -48,7 +46,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="row-properties"]');
     const timeline = demo.getByRole('group', { name: 'Garden works' });
     await demo.scrollIntoViewIfNeeded();
@@ -80,9 +77,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.12 UIC-TIMELINE-2.5 reports item menu choices to the host', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="task-menus"]');
     const item = demo.getByRole('button', { name: 'Dig beds' });
     await item.click({ button: 'right' });
@@ -97,7 +92,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const cells = page.locator('table[data-lab-matrix="scale mode"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 4);
     const day = matrixCell(page, 'scale=day mode=fixed');
@@ -125,9 +119,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.7 UIC-TIMELINE-1.8 UIC-TIMELINE-4.2 draws connectors, today and descriptions', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await expect(plan.locator('.ui-timeline__connector')).toHaveCount(9);
     await expect(plan.locator('.ui-timeline__connector[data-conflict]')).toHaveCount(1);
@@ -144,8 +136,7 @@ test.describe('Timeline lab', () => {
     await expect(plan.getByRole('group', { name: 'Electrical' })).toContainText('Rewire');
   });
 
-  test('UIC-TIMELINE-2.1 moves and resizes a bar by dragging', async ({ page, lab }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 moves and resizes a bar by dragging', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
@@ -171,11 +162,7 @@ test.describe('Timeline lab', () => {
     );
   });
 
-  test('UIC-TIMELINE-2.1 gives up a drag when the host reschedules its bar', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 gives up a drag when the host reschedules its bar', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const lastChange = plan.locator('[data-lab-demo="last-change"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
@@ -195,11 +182,7 @@ test.describe('Timeline lab', () => {
     await expect(lastChange).toHaveText('Last change: Strip kitchen: Apr 6, 2026 to Apr 10, 2026');
   });
 
-  test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
     await bar.scrollIntoViewIfNeeded();
@@ -222,7 +205,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     const strip = plan.getByRole('button', { name: 'Strip kitchen' });
     const measure = plan.getByRole('button', { name: 'Measure rooms' });
@@ -245,9 +227,7 @@ test.describe('Timeline lab', () => {
   for (const direction of ['ltr', 'rtl'] as const) {
     test(`UIC-TIMELINE-1.2 keeps the bars under their dates at the range ends (${direction})`, async ({
       page,
-      lab,
     }) => {
-      await lab.open('timeline');
       const cell = page.locator(`[data-lab-demo="edges-${direction}"]`);
       await cell.scrollIntoViewIfNeeded();
       await expect(cell.getByRole('button', { name: 'Spring picnic' })).toHaveCount(0);
@@ -281,8 +261,7 @@ test.describe('Timeline lab', () => {
     });
   }
 
-  test('UIC-TIMELINE-2.2 leaves arrow keys with Control or Alt alone', async ({ page, lab }) => {
-    await lab.open('timeline');
+  test('UIC-TIMELINE-2.2 leaves arrow keys with Control or Alt alone', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const lastChange = plan.locator('[data-lab-demo="last-change"]');
     await plan.getByRole('button', { name: 'Strip kitchen' }).focus();
@@ -295,11 +274,7 @@ test.describe('Timeline lab', () => {
   });
 
   for (const away of ['table', 'collapse'] as const) {
-    test(`UIC-TIMELINE-2.1 drops a drag whose bar leaves the chart (${away})`, async ({
-      page,
-      lab,
-    }) => {
-      await lab.open('timeline');
+    test(`UIC-TIMELINE-2.1 drops a drag whose bar leaves the chart (${away})`, async ({ page }) => {
       const plan = page.locator('[data-lab-demo="plan"]');
       const lastChange = plan.locator('[data-lab-demo="last-change"]');
       const bar = plan.getByRole('button', { name: 'Strip kitchen' });
@@ -334,9 +309,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.2 UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 stops at the end of the supported range', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const end = page.locator('[data-lab-demo="range-end"]');
     const wrap = end.getByRole('button', { name: /^Wrap-up/ });
     await expect(end.getByRole('button', { name: /^Last day/ })).toBeVisible();
@@ -366,9 +339,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.3 keeps the five-year day scale through selection changes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="long-range"]');
     await demo.getByRole('button', { name: 'Show five-year plan' }).click();
     await expect(demo.locator('.ui-timeline__gridline')).toHaveCount(1826);
@@ -409,9 +380,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-2.2 UIC-TIMELINE-2.4 edits by keyboard and selects items', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     const rewire = plan.getByRole('button', { name: 'Rewire' });
     await rewire.focus();
@@ -433,9 +402,7 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.4 UIC-TIMELINE-1.9 collapses groups and keeps the scale and names pinned', async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.getByRole('radio', { name: 'Day' }).click();
     await expect(plan.locator('.ui-timeline')).toHaveAttribute('data-scale', 'day');
@@ -463,7 +430,6 @@ test.describe('Timeline lab', () => {
   });
 
   test('UIC-TIMELINE-3.1 UIC-TIMELINE-4.1 switches to the table view', async ({ page, lab }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.getByRole('radio', { name: 'Table' }).click();
     await expect(plan.locator('.ui-timeline')).toHaveAttribute('data-view', 'table');
@@ -480,7 +446,6 @@ test.describe('Timeline lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('timeline');
     const demo = page.locator('[data-lab-demo="rtl"]');
     const list = requireDefined(await demo.locator('.ui-timeline__list').boundingBox());
     const shopping = demo.getByRole('button', { name: 'Shopping' });
@@ -499,9 +464,7 @@ test.describe('Timeline lab', () => {
 for (const scale of [1.5, 0.5]) {
   test(`UIC-TIMELINE-2.1 keeps a dragged bar under the pointer inside scale(${scale})`, async ({
     page,
-    lab,
   }) => {
-    await lab.open('timeline');
     const plan = page.locator('[data-lab-demo="plan"]');
     await plan.evaluate((node, factor) => {
       Object.assign(node.style, { transform: `scale(${factor})`, transformOrigin: '0 0' });

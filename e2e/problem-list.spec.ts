@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('problem-list');
 
 test.describe('Problem List lab', () => {
   test('UIC-PROBLEM-LIST-1.1 UIC-PROBLEM-LIST-2.1 counts problems by severity in every content', async ({
     page,
     lab,
   }) => {
-    await lab.open('problem-list');
     const cell = (content: string, target: string) =>
       matrixCell(page, `content=${content} target=${target}`).locator(`.ui-problem-list`);
     await expect(cell('empty', 'plain')).toHaveAttribute('data-empty', 'true');
@@ -21,7 +22,6 @@ test.describe('Problem List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('problem-list');
     const form = page.locator('[data-lab-form="booking"]');
     const list = form.locator('.ui-problem-list');
     await expect(list.getByRole('status')).toHaveText('No problems');
@@ -45,9 +45,7 @@ test.describe('Problem List lab', () => {
 
   test('UIC-PROBLEM-LIST-1.3 moves focus to a document section and reports the problem', async ({
     page,
-    lab,
   }) => {
-    await lab.open('problem-list');
     const checks = page.locator('[data-lab-document="checks"]');
     await checks.getByRole('button', { name: /Risks/ }).click();
     await expect(checks.getByRole('heading', { name: 'Risks' })).toBeFocused();
@@ -58,7 +56,6 @@ test.describe('Problem List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('problem-list');
     const box = page.locator('[data-lab-demo="long"]');
     await box.scrollIntoViewIfNeeded();
     await expect(box.getByRole('status')).toHaveText('2,250 errors, 750 warnings');

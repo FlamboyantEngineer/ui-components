@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tabs');
 
 async function attribute(element: Locator, name: string): Promise<string> {
   const value = await element.getAttribute(name);
@@ -49,7 +51,6 @@ test('UIC-TABS-3.11 ordinary actions keep DOM order, keyboard and actual tab own
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-scroll"]');
   await checkOwnership(demo);
   const order = await demo
@@ -80,7 +81,6 @@ test('UIC-TABS-3.11 action stays visible and separate when its tab collapses', a
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-menu"]');
   const ids = await stableIds(demo);
   const draftsId = await attribute(demo.getByRole('tab', { name: 'Drafts', exact: true }), 'id');
@@ -118,7 +118,6 @@ test('UIC-TABS-3.11 dynamic controlled tabs remove stale ownership and preserve 
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-scroll"]');
   const inbox = demo.getByRole('tab', { name: 'Inbox', exact: true });
   const originalId = await attribute(inbox, 'id');
@@ -147,7 +146,6 @@ test('UIC-TABS-3.11 disabled tabs, RTL arrows and ordinary action keys stay sepa
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-scroll"]');
   const action = demo.getByRole('button', { name: 'Add item' });
   await demo.getByRole('button', { name: 'Toggle direction' }).click();
@@ -174,7 +172,6 @@ test('UIC-TABS-3.11 very narrow and oversized actions scroll without hiding part
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-menu"]');
   const bar = demo.locator('.ui-tabs__bar');
   const ids = await stableIds(demo);
@@ -238,7 +235,6 @@ test('UIC-TABS-3.11 menu actions and a pinned external toolbar fit supported wid
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-menu"]');
   for (const rtl of [false, true]) {
     if (rtl) await demo.getByRole('button', { name: 'Toggle direction' }).click();
@@ -268,9 +264,7 @@ test('UIC-TABS-3.11 menu actions and a pinned external toolbar fit supported wid
 
 test('UIC-TABS-3.11 a menu list that falls back to scrolling takes the wheel in both directions', async ({
   page,
-  lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="inline-action-menu"]');
   const bar = demo.locator('.ui-tabs__bar');
   const list = demo.locator('.ui-tabs__list');
@@ -312,8 +306,7 @@ test('UIC-TABS-3.11 a menu list that falls back to scrolling takes the wheel in 
   }
 });
 
-test('UIC-TABS-3.11 keeps the overflow menu under an enlarged ancestor', async ({ page, lab }) => {
-  await lab.open('tabs');
+test('UIC-TABS-3.11 keeps the overflow menu under an enlarged ancestor', async ({ page }) => {
   const demo = page.locator('[data-lab-demo="inline-action-menu"]');
   await demo.evaluate((element) => {
     element.style.width = '15rem';

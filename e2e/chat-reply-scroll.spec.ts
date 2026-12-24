@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat-reply-scroll');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const viewportOf = (page: Page, name: string) =>
@@ -18,9 +20,7 @@ const offsetInView = (message: Locator) =>
 test.describe('Chat reply scrolling lab', () => {
   test('UIC-CHAT-43.4 glides a sent message to the top, then ends the range at the conversation once the reader scrolls up', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-reply-scroll');
     const viewport = viewportOf(page, 'scroll-back');
     await viewport.scrollIntoViewIfNeeded();
     await demo(page, 'scroll-back').getByRole('button', { name: 'Send, short reply' }).click();
@@ -41,8 +41,7 @@ test.describe('Chat reply scrolling lab', () => {
     await expect.poll(async () => (await range(viewport)).end).toBeLessThan(anchored.end - 40);
   });
 
-  test('UIC-CHAT-43.4 keeps the view still for a steer', async ({ page, lab }) => {
-    await lab.open('chat-reply-scroll');
+  test('UIC-CHAT-43.4 keeps the view still for a steer', async ({ page }) => {
     const chat = demo(page, 'mid-session');
     await chat.scrollIntoViewIfNeeded();
     await chat.getByRole('button', { name: 'Send, long reply' }).click();

@@ -1,11 +1,12 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('code-editor');
 
 test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scrollbar track', async ({
   page,
   lab,
 }) => {
-  await lab.open('code-editor');
   const field = page.locator('[data-lab-editor="overview"]');
   const input = field.getByRole('textbox', { name: 'Located diagnostics' });
   const track = field.locator('.ui-scroll-region__track[data-orientation="vertical"]');
@@ -46,9 +47,7 @@ test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scroll
 
 test('UIC-CODE-EDITOR-12.3 remeasures wrapped diagnostic lines and excerpt positions after resizing', async ({
   page,
-  lab,
 }) => {
-  await lab.open('code-editor');
   const field = page.locator('[data-lab-editor="overview"]');
   const input = field.getByRole('textbox', { name: 'Located diagnostics' });
   const mark = field.locator('.ui-code-editor__scroll-marker').first();

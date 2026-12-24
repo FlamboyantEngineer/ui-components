@@ -1,11 +1,12 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('condition-builder');
 
 test.describe('Condition Builder lab', () => {
   test('UIC-CONDITION-BUILDER-1.2 UIC-CONDITION-BUILDER-1.6 UIC-CONDITION-BUILDER-3.1 draws groups, rules and messages', async ({
     page,
     lab,
   }) => {
-    await lab.open('condition-builder');
     const cells = page.locator('table[data-lab-matrix="state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(4);
     await expect(
@@ -27,9 +28,7 @@ test.describe('Condition Builder lab', () => {
 
   test('UIC-CONDITION-BUILDER-1.3 UIC-CONDITION-BUILDER-1.4 UIC-CONDITION-BUILDER-2.1 UIC-CONDITION-BUILDER-2.2 edits the tree that narrows the list', async ({
     page,
-    lab,
   }) => {
-    await lab.open('condition-builder');
     const demo = page.locator('[data-lab-demo="live"]');
     await expect(demo.locator('[data-lab-results] li')).toHaveText([
       'A Lantern at Sea',
@@ -55,7 +54,6 @@ test.describe('Condition Builder lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('condition-builder');
     const demo = page.locator('[data-lab-demo="live"]');
     const value = demo.locator('[data-lab-value]');
     const first = demo.getByRole('group', { name: 'Rule 1' }).first();
@@ -77,9 +75,7 @@ test.describe('Condition Builder lab', () => {
 
   test('UIC-CONDITION-BUILDER-1.1 keeps ids unique after a saved tree is restored', async ({
     page,
-    lab,
   }) => {
-    await lab.open('condition-builder');
     const demo = page.locator('[data-lab-demo="saved"]');
     const addRule = () => demo.getByRole('button', { name: 'Add rule' }).last().click();
     await addRule();
@@ -94,7 +90,6 @@ test.describe('Condition Builder lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('condition-builder');
     const shown = matrixCell(page, 'buttons=shown');
     const hidden = matrixCell(page, 'buttons=hidden');
     await expect(shown.getByRole('button', { name: 'Actions' })).toHaveCount(4);
@@ -141,7 +136,6 @@ test.describe('Condition Builder lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('condition-builder');
     const narrow = matrixCell(page, 'values=many width=360');
     const genre = narrow.getByRole('group', { name: 'Rule 1' });
     const frame = genre.locator('.ui-select-field__chip-frame');
@@ -180,7 +174,6 @@ test('UIC-CONDITION-BUILDER-2.2 the one-shot and compiled matchers agree as the 
   page,
   lab,
 }) => {
-  await lab.open('condition-builder');
   const demo = page.locator('[data-lab-demo="matchers"]');
   const matching = demo.locator('tbody tr', { hasText: 'matches' }).locator('th');
   await expect(matching).toHaveText(['Bread Without Haste']);

@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('context-menu');
 
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const box = async (page: Page, selector: string) => {
@@ -12,9 +14,7 @@ const box = async (page: Page, selector: string) => {
 test.describe('Context Menu lab coverage', () => {
   test('UIC-CONTEXT-MENU-1.1 UIC-CONTEXT-MENU-1.2 opens inside text controls only with opensInsideText', async ({
     page,
-    lab,
   }) => {
-    await lab.open('context-menu');
     const area = demo(page, 'inside-text');
     const menu = page.getByRole('menu', { name: 'Note menu' });
     await area.getByRole('textbox', { name: 'Title' }).click({ button: 'right' });
@@ -40,9 +40,7 @@ test.describe('Context Menu lab coverage', () => {
 
   test('UIC-CONTEXT-MENU-1.2 places a keyboard-opened menu against its target at the given placement', async ({
     page,
-    lab,
   }) => {
-    await lab.open('context-menu');
     const target = demo(page, 'placed').locator('[data-lab-target="placed"]');
     await target.focus();
     await page.keyboard.press('Shift+F10');
@@ -58,7 +56,6 @@ test.describe('Context Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('context-menu');
     const owner = demo(page, 'scroll-owner');
     await owner.getByRole('button', { name: 'Open at the row' }).click();
     await expect(page.getByRole('menu', { name: 'Row menu' })).toBeVisible();

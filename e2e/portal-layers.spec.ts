@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('portal');
 
 /** Which card paints on top where the level's host panel and tooltip portal overlap. */
 async function topmost(page: Page, level: string) {
@@ -23,9 +25,7 @@ async function topmost(page: Page, level: string) {
 test.describe('Portal lab layers', () => {
   test('UIC-PORTAL-2.2 useLayerZIndex reads the z-index in effect under nested overrides', async ({
     page,
-    lab,
   }) => {
-    await lab.open('portal');
     await expect(page.locator('[data-lab-output="layer-default"]')).toHaveText(
       'default: dropdown 130, tooltip 150',
     );

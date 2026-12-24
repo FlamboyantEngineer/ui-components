@@ -1,11 +1,11 @@
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('text-match');
 
 test.describe('Text Match lab', () => {
   test('UIC-TEXT-MATCH-2.1 UIC-TEXT-MATCH-1.3 marks substrings or words for each query', async ({
     page,
-    lab,
   }) => {
-    await lab.open('text-match');
     const marks = (query: string, matching: string) =>
       matrixCell(page, `query=${query} matching=${matching}`).locator(`mark.ui-text-match`);
     await expect(marks('(none)', 'substring')).toHaveCount(0);
@@ -24,7 +24,6 @@ test.describe('Text Match lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('text-match');
     const filter = page.locator('[data-lab-filter]');
     const input = filter.getByRole('searchbox', { name: 'Filter cities' });
     const status = filter.locator('[data-lab-filter-status]');
@@ -44,7 +43,6 @@ test.describe('Text Match lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('text-match');
     const marks = (query: string, accents: string) =>
       matrixCell(page, `query=${query} accents=${accents}`).locator(`mark.ui-text-match`);
     await expect(marks('cafe', 'exact')).toHaveCount(0);
@@ -67,9 +65,7 @@ test.describe('Text Match lab', () => {
 
 test('UIC-TEXT-MATCH-1.1 UIC-TEXT-MATCH-1.2 UIC-TEXT-MATCH-1.3 shows the exported helpers in a host-side snippet', async ({
   page,
-  lab,
 }) => {
-  await lab.open('text-match');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(call("normalizeMatchText('Crème Brûlée', { ignoreAccents: true })")).toHaveText(
     'creme brulee',
@@ -83,7 +79,6 @@ test.describe('Text Match nested providers', () => {
     page,
     lab,
   }) => {
-    await lab.open('text-match');
     const demo = page.locator('[data-lab-demo="nested-providers"]');
     const marks = demo.locator('mark');
     const outer = demo.locator('[data-lab-output="outer registered"]');

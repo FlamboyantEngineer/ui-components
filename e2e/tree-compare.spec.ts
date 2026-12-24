@@ -1,5 +1,7 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('tree-compare');
 
 const PART_ROWS = [
   'Frame set',
@@ -22,9 +24,7 @@ const PART_ROWS = [
 test.describe('Tree Compare lab', () => {
   test('UIC-TREE-COMPARE-2.1 UIC-TREE-COMPARE-2.2 UIC-TREE-COMPARE-5.1 aligns both revisions side by side', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const compare = page.locator(
       `${cellSelector('trees=different filter=all rows')} .ui-tree-compare`,
     );
@@ -75,9 +75,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-2.3 UIC-TREE-COMPARE-3.1 indents each side and expands both together', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const tree = page.getByRole('treegrid', { name: 'Parts, different, all rows' });
     const row = (name: string) => tree.getByRole('row', { name });
     const textStart = async (name: string, side: 'left' | 'right') => {
@@ -111,9 +109,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-3.1 keeps the expansion when the owner rebuilds equal trees', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const demo = page.locator('[data-lab-demo="baselines"]');
     const requirements = demo.getByRole('treegrid').getByRole('row', { name: 'Requirements' });
     await expect(requirements).toHaveAttribute('aria-expanded', 'true');
@@ -129,7 +125,6 @@ test.describe('Tree Compare lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree-compare');
     const demo = page.locator('[data-lab-demo="starting-expansion"]');
     const tree = demo.getByRole('treegrid');
     const names = () =>
@@ -178,9 +173,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-4.1 steps between differences with the buttons and F7', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const demo = page.locator('[data-lab-demo="baselines"]');
     const tree = demo.getByRole('treegrid');
     await demo.getByRole('button', { name: 'Next difference' }).click();
@@ -205,9 +198,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-4.1 steps to differences the windowed rows have not drawn', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const demo = page.locator('[data-lab-demo="long"]');
     const tree = demo.getByRole('treegrid', { name: 'Chapters' });
     await expect(tree.getByRole('row', { name: 'Chapter 1', exact: true })).toBeVisible();
@@ -229,9 +220,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-2.4 scrolls a comparison drawn in full in the height its container bounds', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const cell = page.locator(cellSelector('trees=different filter=all rows'));
     const compare = cell.locator('.ui-tree-compare');
     const tree = cell.getByRole('treegrid');
@@ -257,8 +246,7 @@ test.describe('Tree Compare lab', () => {
     await expect(tree.getByRole('row').last()).toBeInViewport({ ratio: 0.9 });
   });
 
-  test('UIC-TREE-COMPARE-4.2 follows a moved row to its other position', async ({ page, lab }) => {
-    await lab.open('tree-compare');
+  test('UIC-TREE-COMPARE-4.2 follows a moved row to its other position', async ({ page }) => {
     const parts = page.locator('[data-lab-demo="parts"]');
     const row = (name: string) => parts.getByRole('row', { name });
     await expect(row('Hub, moved away')).toHaveCount(0);
@@ -271,9 +259,7 @@ test.describe('Tree Compare lab', () => {
 
   test('UIC-TREE-COMPARE-3.1 keeps visible expansion after rebuilding nested nodes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree-compare');
     const demo = page.locator('[data-lab-demo="rebuilt-deep-tree"]');
     const first = demo.getByRole('row', { name: 'Node 0', exact: true });
     await first.focus();
@@ -286,7 +272,6 @@ test.describe('Tree Compare lab', () => {
   });
 
   test('UIC-TREE-COMPARE-6.1 passes axe', async ({ page, lab }) => {
-    await lab.open('tree-compare');
     await expect(page.getByRole('treegrid', { name: /^Specification/ })).toBeVisible();
     await lab.expectAccessible();
   });

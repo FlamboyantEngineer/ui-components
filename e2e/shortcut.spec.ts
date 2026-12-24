@@ -1,13 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
 import { viewportBoxes } from './rects.js';
+
+const test = labTest('shortcut');
 
 test.describe('Shortcut lab', () => {
   test('UIC-SHORTCUT-1.1 reads a chord written in lower case with other key names', async ({
     page,
-    lab,
   }) => {
-    await lab.open('shortcut');
     for (const [platform, text] of [
       ['mac', '⌥Escape'],
       ['windows', 'Alt+Escape'],
@@ -20,9 +20,7 @@ test.describe('Shortcut lab', () => {
 
   test('UIC-SHORTCUT-1.2 UIC-SHORTCUT-2.1 draws each notation on one line, its keys in order', async ({
     page,
-    lab,
   }) => {
-    await lab.open('shortcut');
     for (const [platform, text] of [
       ['mac', '⇧⌘K'],
       ['windows', 'Ctrl+Shift+K'],
@@ -50,7 +48,6 @@ test.describe('Shortcut lab', () => {
   });
 
   test('UIC-SHORTCUT-2.2 reads words instead of symbols', async ({ page, lab }) => {
-    await lab.open('shortcut');
     const readable = matrixCell(page, 'text=readable platform=mac');
     const snapshot = await readable.ariaSnapshot();
     expect(snapshot).toContain('Shift Command K');
@@ -64,8 +61,7 @@ test.describe('Shortcut lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-SHORTCUT-3.1 lays a key legend out on one metadata line', async ({ page, lab }) => {
-    await lab.open('shortcut');
+  test('UIC-SHORTCUT-3.1 lays a key legend out on one metadata line', async ({ page }) => {
     const legend = matrixCell(page, 'platform=windows').locator('.ui-key-hints');
     await expect(legend).toHaveClass(/ui-meta-line/);
     await expect(legend.locator('.ui-key-hints__hint')).toHaveCount(3);
@@ -79,7 +75,6 @@ test.describe('Shortcut lab', () => {
   });
 
   test('UIC-SHORTCUT-2.4 draws a key sequence chord by chord', async ({ page, lab }) => {
-    await lab.open('shortcut');
     for (const [platform, text] of [
       ['mac', '⌘K ⌘C'],
       ['windows', 'Ctrl+K Ctrl+C'],
@@ -107,7 +102,6 @@ test.describe('Shortcut lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('shortcut');
     const appearance = page.locator('[data-lab-section="Appearance"]');
     const text = matrixCell(appearance, 'appearance=text platform=windows');
     const shortcut = text.locator('.ui-shortcut').first();
@@ -149,9 +143,7 @@ test.describe('Shortcut lab', () => {
 
   test('UIC-SHORTCUT-1.8 matches non-Latin letters and leaves AltGr text alone', async ({
     page,
-    lab,
   }) => {
-    await lab.open('shortcut');
     const field = page.getByRole('textbox', { name: 'Chord field' });
     const output = page.locator('[data-lab-output="chord"]');
     const press = (init: Record<string, string | boolean>) =>
@@ -171,9 +163,7 @@ test.describe('Shortcut lab', () => {
 
 test('UIC-SHORTCUT-1.2 UIC-SHORTCUT-1.3 UIC-SHORTCUT-1.4 shows the exported helpers in a host-side snippet', async ({
   page,
-  lab,
 }) => {
-  await lab.open('shortcut');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(call("formatShortcut('Ctrl+Shift+K', 'mac')")).toHaveText('⇧⌘K');
   await expect(
@@ -186,7 +176,6 @@ test("UIC-SHORTCUT-1.4 UIC-SHORTCUT-1.6 names keys and joins steps in the host's
   page,
   lab,
 }) => {
-  await lab.open('shortcut');
   await expect(
     page.locator('[data-lab-section="Translated key names"] [data-lab-call]'),
   ).toHaveText('Contrôle K, puis Maj Flèche haut, puis Entrée');
@@ -206,9 +195,7 @@ test("UIC-SHORTCUT-1.4 UIC-SHORTCUT-1.6 names keys and joins steps in the host's
 
 test('UIC-SHORTCUT-4.1 UIC-SHORTCUT-4.3 UIC-SHORTCUT-4.4 answers in the focused scope, runs sequences and leaves fields alone', async ({
   page,
-  lab,
 }) => {
-  await lab.open('shortcut');
   const demo = page.locator('[data-lab-demo="shortcut-scopes"]');
   const ran = demo.locator('[data-lab-output="shortcut-ran"]');
   const notes = demo.locator('[data-lab-scope="notes"]');

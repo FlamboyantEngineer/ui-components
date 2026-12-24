@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('multi-date-field');
 
 function field(page: Page, name: string): Locator {
   return page.locator(`[data-lab-field="${name}"]`);
@@ -7,15 +9,12 @@ function field(page: Page, name: string): Locator {
 
 test.describe('Multi Date Field lab', () => {
   test('UIC-MULTI-DATE-FIELD-1.1 renders its states accessibly', async ({ lab }) => {
-    await lab.open('multi-date-field');
     await lab.expectAccessible();
   });
 
   test('UIC-MULTI-DATE-FIELD-1.3 toggles days by pointer and keyboard across months', async ({
     page,
-    lab,
   }) => {
-    await lab.open('multi-date-field');
     const picking = field(page, 'picking');
     const calendar = picking.locator('.ui-multi-date-field__calendar');
     const output = page.locator('[data-lab-output="Picked"]');
@@ -40,9 +39,7 @@ test.describe('Multi Date Field lab', () => {
 
   test('UIC-MULTI-DATE-FIELD-1.3 removes dates from their tags and keeps focus in the field', async ({
     page,
-    lab,
   }) => {
-    await lab.open('multi-date-field');
     const picking = field(page, 'picking');
     const tags = picking.getByRole('grid', { name: 'Team days selected values' });
     await tags.getByRole('row').first().focus();
@@ -57,9 +54,7 @@ test.describe('Multi Date Field lab', () => {
 
   test('UIC-MULTI-DATE-FIELD-1.4 refuses unavailable days and days past the limit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('multi-date-field');
     const rules = field(page, 'rules');
     const output = page.locator('[data-lab-output="Office"]');
     // oxlint-disable-next-line playwright/no-force-option -- proves a press on an unavailable day selects nothing
@@ -78,9 +73,7 @@ test.describe('Multi Date Field lab', () => {
 
   test('UIC-MULTI-DATE-FIELD-1.1 mirrors right to left with week numbers at the inline start', async ({
     page,
-    lab,
   }) => {
-    await lab.open('multi-date-field');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     const planning = field(page, 'planning');
     await expect(planning.getByRole('grid')).toHaveCount(2);

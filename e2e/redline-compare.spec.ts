@@ -1,11 +1,12 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('redline-compare');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-redline-compare`;
 
 test.describe('Redline Compare lab', () => {
-  test('UIC-REDLINE-COMPARE-2.1 draws deleted and inserted words inline', async ({ page, lab }) => {
-    await lab.open('redline-compare');
+  test('UIC-REDLINE-COMPARE-2.1 draws deleted and inserted words inline', async ({ page }) => {
     const compare = page.locator(cell('content=edited layout=inline'));
     await expect(compare).toHaveAttribute('data-layout', 'inline');
     const rows = compare.locator('.ui-redline-compare__row');
@@ -29,8 +30,7 @@ test.describe('Redline Compare lab', () => {
     await expect(typed.getByText('Text entry', { exact: true })).toHaveCount(1);
   });
 
-  test('UIC-REDLINE-COMPARE-2.2 sets the old and new cells side by side', async ({ page, lab }) => {
-    await lab.open('redline-compare');
+  test('UIC-REDLINE-COMPARE-2.2 sets the old and new cells side by side', async ({ page }) => {
     const compare = page.locator(cell('content=edited layout=split'));
     await expect(compare.locator('.ui-redline-compare__column-label')).toHaveText([
       'Before',
@@ -54,9 +54,7 @@ test.describe('Redline Compare lab', () => {
 
   test('UIC-REDLINE-COMPARE-2.4 UIC-REDLINE-COMPARE-3.1 notes changes and steps between them', async ({
     page,
-    lab,
   }) => {
-    await lab.open('redline-compare');
     const review = page.locator('[data-lab-demo="review"]');
     const compare = review.getByRole('group', { name: 'Pump maintenance, revision 3 to 4' });
     const rows = compare.locator('.ui-redline-compare__row');
@@ -90,9 +88,7 @@ test.describe('Redline Compare lab', () => {
 
   test('UIC-REDLINE-COMPARE-3.2 reports decisions and keeps them across layouts', async ({
     page,
-    lab,
   }) => {
-    await lab.open('redline-compare');
     const review = page.locator('[data-lab-demo="review"]');
     const rows = review.locator('.ui-redline-compare__row');
     const output = review.locator('[data-lab-output]');
@@ -116,9 +112,7 @@ test.describe('Redline Compare lab', () => {
 
   test('UIC-REDLINE-COMPARE-3.2 keeps its own decisions while the owner rebuilds equal documents', async ({
     page,
-    lab,
   }) => {
-    await lab.open('redline-compare');
     const demo = page.locator('[data-lab-demo="rebuilt"]');
     await demo.scrollIntoViewIfNeeded();
     const accept = demo.getByRole('button', { name: 'Accept' }).first();
@@ -131,8 +125,7 @@ test.describe('Redline Compare lab', () => {
     await expect(demo.locator('[data-decision]')).toHaveCount(0);
   });
 
-  test('UIC-REDLINE-COMPARE-2.3 never nests one link in another', async ({ page, lab }) => {
-    await lab.open('redline-compare');
+  test('UIC-REDLINE-COMPARE-2.3 never nests one link in another', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="links"]');
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('a a')).toHaveCount(0);
@@ -145,16 +138,13 @@ test.describe('Redline Compare lab', () => {
   });
 
   test('UIC-REDLINE-COMPARE-4.1 passes axe', async ({ page, lab }) => {
-    await lab.open('redline-compare');
     await expect(page.getByRole('group', { name: /^Pump maintenance/ })).toBeVisible();
     await lab.expectAccessible();
   });
 
   test('UIC-REDLINE-COMPARE-2.4 UIC-REDLINE-COMPARE-3.1 UIC-PORTAL-1.8 moves focus to rows inside a shadow root', async ({
     page,
-    lab,
   }) => {
-    await lab.open('redline-compare');
     const demo = page.locator('[data-lab-demo="shadow-redline"]');
     await demo.scrollIntoViewIfNeeded();
     const rows = demo.locator('.ui-redline-compare__row');
@@ -172,9 +162,7 @@ test.describe('Redline Compare lab', () => {
 
 test('UIC-REDLINE-COMPARE-2.5 draws a long comparison a chunk at a time and draws a change before focusing it', async ({
   page,
-  lab,
 }) => {
-  await lab.open('redline-compare');
   const demo = page.locator('[data-lab-demo="long"]');
   await expect(demo.locator('.ui-redline-compare__window').first()).toBeAttached();
   expect(await demo.locator('.ui-redline-compare__row').count()).toBeLessThanOrEqual(150);
