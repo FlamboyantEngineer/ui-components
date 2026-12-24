@@ -17,6 +17,8 @@ interface TableAriaKeysOptions<T extends TableRow> {
   drawnRows: readonly T[];
   expansion: TableExpansion;
   disabledKeys: Iterable<Key> | undefined;
+  /** False while a notice stands for the rows or none is enabled, when "all" selects nothing. */
+  canSelectAll: boolean;
 }
 
 /** Indexes all source rows so callbacks retain keys of rows outside the current page. */
@@ -70,15 +72,18 @@ function narrowAllSelection<T extends TableRow>(
 
 /** Keeps public row keys typed while the collection receives whitespace-safe identities. */
 export function createTableAriaKeys<T extends TableRow>(options: TableAriaKeysOptions<T>) {
-  const { selection, expansion, disabledKeys } = options;
+  const { selection, expansion, disabledKeys, canSelectAll } = options;
   return {
     ...toCollectionSelectionProps({
       selectedKeys: selection.selection,
       disabledKeys,
-      onSelectionChange: (keys) =>
+      onSelectionChange: (keys) => {
+        // Select all from the keyboard: rows that load later must not arrive selected.
+        if (keys === 'all' && !canSelectAll) return;
         selection.setSelection(
           narrowAllSelection(keys, { ...options, previous: selection.selection }),
-        ),
+        );
+      },
     }),
     ...toCollectionExpansionProps(expansion),
   };

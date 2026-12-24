@@ -26,7 +26,7 @@ import { useTableGrouping } from './use-table-grouping.js';
 import { useRowModel } from './use-table-model.js';
 import { type TableReorder, useTableReorder } from './use-table-reorder.js';
 import { type TableRowsView, useTableRows } from './use-table-rows.js';
-import { useTableSelection } from './use-table-selection.js';
+import { useHasSelectableRow, useTableSelection } from './use-table-selection.js';
 
 /** The props that shape the grid; the root's presentation is the table's own. */
 export type TableGridOptions<T extends TableRow> = Omit<
@@ -54,6 +54,8 @@ export interface TableGrid<T> {
   /** Takes the offsets the header measures for pinned rows, or null while none sticks. */
   onRowOffsets: ((offsets: TablePinOffsets) => void) | null;
   onRowAction: ((key: Key) => void) | undefined;
+  /** Whether the select-all checkbox has a row to select (UIC-TABLE-3.1). */
+  canSelectAll: boolean;
   body: TableBodyProps<T>;
   /** Tells the table where focus is, so that crossing the threshold waits (UIC-TABLE-7.3). */
   onFocusCapture: FocusEventHandler;
@@ -277,6 +279,8 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const rowPins = usePinnedOffsets(hasPinnedRows);
   const status = resolveStatus(options, body.nodes.length === 0);
   const message = useStatusMessage(options, status);
+  const hasSelectableRow = useHasSelectableRow(view.presentedNodes, selection.disabledKeys);
+  const canSelectAll = status === null && hasSelectableRow;
   const activeReordering = reorderView.reorder ? reordering : null;
   const model = useRowModel(options, {
     structure,
@@ -296,8 +300,10 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
         drawnRows: visibleRows,
         expansion: grouped.expansion,
         disabledKeys: selection.disabledKeys,
+        canSelectAll,
       }),
     },
+    canSelectAll,
     view,
     visibleRows,
     structure,

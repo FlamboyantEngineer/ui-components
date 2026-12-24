@@ -54,6 +54,37 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'TABLE', { slots: ['state-row', 'state-cell'] });
   });
 
+  const selectAll = () => screen.getByRole('checkbox', { name: 'Select All' });
+
+  it.each<[string, Partial<TableProps<City>>]>([
+    ['an empty', { rows: [] }],
+    ['a loading', { loadingState: 'loading' }],
+    ['a failed', { errorMessage: 'No connection' }],
+    ['a wholly disabled', { disabledKeys: ['lisbon', 'oslo'] }],
+  ])('UIC-TABLE-3.1 selects nothing with select all on %s table', async (_kind, props) => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    renderCities({ ...props, selectionMode: 'multiple', onSelectionChange });
+    expect(selectAll()).toBeDisabled();
+    await user.tab();
+    expect(screen.getByRole('grid')).toContainElement(htmlElement(document.activeElement));
+    await user.keyboard('{Control>}a{/Control}');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABLE-3.1 keeps select all while one row is enabled and more rows load', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    renderCities({
+      disabledKeys: ['lisbon'],
+      loadingState: 'loadingMore',
+      selectionMode: 'multiple',
+      onSelectionChange,
+    });
+    await user.click(selectAll());
+    expect(onSelectionChange).toHaveBeenLastCalledWith('all');
+  });
+
   it('UIC-TABLE-6.2 reads the provider loading string by default', () => {
     renderCities({ loadingState: 'loading' });
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
