@@ -5,7 +5,11 @@ import { type MarkupImagePolicy, maxMarkupDepth } from '../../utils/markup.js';
 import { isExternalUrl, untrustedImageProps } from '../../utils/safe-url.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { Link } from '../link/link.js';
-import { ProseTable } from '../prose-table/prose-table.js';
+import {
+  ProseTable,
+  type ProseTableColumn,
+  type ProseTableRow,
+} from '../prose-table/prose-table.js';
 import { Separator } from '../separator/separator.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { MarkdownCodeFrame } from './markdown-code-frame.js';
@@ -14,6 +18,7 @@ import type {
   MarkdownBlock,
   MarkdownImage,
   MarkdownInline,
+  MarkdownList,
   MarkdownListItem,
   MarkdownNode,
   MarkdownTable,
@@ -38,7 +43,17 @@ interface RenderEntry extends MarkdownNodePlace {
   node: MarkdownNode;
   isTight: boolean;
   key?: number;
+  /** How a table's cells are drawn. Defaults to drawing each of them. */
+  drawTable?: DrawTable;
 }
+
+/** A table's drawn heading cells and rows. */
+export interface TableParts {
+  header: readonly ProseTableColumn[];
+  rows: readonly ProseTableRow[];
+}
+
+type DrawTable = (node: MarkdownTable) => TableParts;
 
 const inlineTypes: ReadonlySet<string> = new Set([
   'text',
@@ -87,13 +102,17 @@ function listChildEntries({
   ];
 }
 
-function renderEntries(entries: RenderEntry[], context: RenderContext): ReactNode[] {
+function renderEntries(
+  entries: RenderEntry[],
+  context: RenderContext,
+  maxDepth = maxMarkupDepth,
+): ReactNode[] {
   return mapTreeToDepth<RenderEntry, ReactNode>(entries, {
     getChildren: listChildEntries,
     transform: (entry, children, index) => (
       <Fragment key={entry.key ?? index}>{renderNode(entry, children, context)}</Fragment>
     ),
-    maxDepth: maxMarkupDepth,
+    maxDepth,
   });
 }
 
@@ -120,6 +139,32 @@ export function renderMarkdownBlock(
   )[0];
 }
 
+/** The element of one item of a top-level list, keyed by its position in the list. */
+export function renderMarkdownItem(
+  item: MarkdownListItem,
+  { part, list }: { part: number; list: MarkdownList },
+  context: RenderContext,
+): ReactNode {
+  const entry = { node: item, isTight: list.tight, isInteractive: false, key: part };
+  return renderEntries([entry], context, maxMarkupDepth - 1)[0];
+}
+
+/** The element `renderMarkdownBlock` gives a list or table, from items or rows drawn before. */
+export function assembleMarkdownBlock(
+  {
+    node,
+    index,
+    drawTable,
+  }: { node: MarkdownList | MarkdownTable; index: number } & Required<
+    Pick<RenderEntry, 'drawTable'>
+  >,
+  items: ReactNode[],
+  context: RenderContext,
+): ReactNode {
+  const entry = { node, isTight: false, isInteractive: false, drawTable };
+  return <Fragment key={index}>{renderNode(entry, items, context)}</Fragment>;
+}
+
 function renderNode(entry: RenderEntry, mapped: ReactNode[], context: RenderContext): ReactNode {
   const { node } = entry;
   const children = 'children' in node ? mapped : null;
@@ -127,7 +172,7 @@ function renderNode(entry: RenderEntry, mapped: ReactNode[], context: RenderCont
   if (custom !== undefined) return custom;
   return isInline(node)
     ? renderInline(node, children, { context, isInteractive: entry.isInteractive })
-    : renderBlock({ node, isTight: entry.isTight }, mapped, context);
+    : renderBlock({ ...entry, node }, mapped, context);
 }
 
 function isInline(node: MarkdownNode): node is MarkdownInline {
@@ -232,24 +277,26 @@ function renderInline(
   }
 }
 
-function renderTable(node: MarkdownTable, context: RenderContext) {
-  const header = node.header.map((cell, column) => ({
+export function renderTableHeader(node: MarkdownTable, context: RenderContext): ProseTableColumn[] {
+  return node.header.map((cell, column) => ({
     id: String(column),
     content: renderMarkdownNodes(cell, context),
     align: node.align[column] ?? undefined,
   }));
-  const rows = node.rows.map((row, index) => ({
+}
+
+export function renderTableRow(
+  row: MarkdownTable['rows'][number],
+  index: number,
+  context: RenderContext,
+): ProseTableRow {
+  return {
     id: String(index),
     cells: row.map((cell, column) => ({
       id: String(column),
       content: renderMarkdownNodes(cell, context),
     })),
-  }));
-  return (
-    <MarkdownTableFrame>
-      <ProseTable header={header} rows={rows} />
-    </MarkdownTableFrame>
-  );
+  };
 }
 
 /** A task item: a read-only checkbox labelled by the item's first paragraph, then the rest. */
@@ -265,8 +312,12 @@ function renderTask(node: MarkdownListItem, checked: boolean, children: ReactNod
   );
 }
 
+type BlockEntry = Pick<RenderEntry, 'isTight' | 'drawTable'> & {
+  node: Exclude<MarkdownNode, MarkdownInline>;
+};
+
 function renderBlock(
-  { node, isTight }: { node: Exclude<MarkdownNode, MarkdownInline>; isTight: boolean },
+  { node, isTight, drawTable }: BlockEntry,
   children: ReactNode[],
   context: RenderContext,
 ) {
@@ -291,8 +342,17 @@ function renderBlock(
       return <ol start={node.start === 1 ? undefined : node.start}>{children}</ol>;
     case 'listItem':
       return node.checked === null ? <li>{children}</li> : renderTask(node, node.checked, children);
-    case 'table':
-      return renderTable(node, context);
+    case 'table': {
+      const { header, rows } = drawTable?.(node) ?? {
+        header: renderTableHeader(node, context),
+        rows: node.rows.map((row, index) => renderTableRow(row, index, context)),
+      };
+      return (
+        <MarkdownTableFrame>
+          <ProseTable header={header} rows={rows} />
+        </MarkdownTableFrame>
+      );
+    }
     case 'thematicBreak':
       return <Separator />;
   }
