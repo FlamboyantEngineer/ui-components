@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { boxRect } from '../../../test/rects.js';
+import { stubReportedSize } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -296,23 +296,7 @@ describe('NavigationMenu', () => {
 
   it('UIC-NAVIGATION-MENU-3.1 publishes the open panel size', async () => {
     const user = userEvent.setup();
-    class ReportingObserver implements ResizeObserver {
-      constructor(readonly callback: ResizeObserverCallback) {}
-      observe(element: Element) {
-        const content = [{ inlineSize: 316, blockSize: 116 }];
-        const entry: ResizeObserverEntry = {
-          target: element,
-          contentRect: boxRect({ width: 316, height: 116 }),
-          contentBoxSize: content,
-          devicePixelContentBoxSize: content,
-          borderBoxSize: [{ inlineSize: 320, blockSize: 120 }],
-        };
-        this.callback([entry], this);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', ReportingObserver);
+    stubReportedSize({ width: 316, height: 116 }, { width: 320, height: 120 });
     const { container } = render(<Menu openOnHover={false} />);
     const root = container.querySelector<HTMLElement>('.ui-navigation-menu');
     expect(root?.style.getPropertyValue('--ui-navigation-menu-panel-width')).toBe('');

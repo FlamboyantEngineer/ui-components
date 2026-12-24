@@ -2,13 +2,12 @@ import { act, createElement, type ReactElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { appendElement } from '../../test/elements.js';
+import { recordResizes } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { type ScrollStripState, useScrollStripOverflow } from './use-scroll-strip-overflow.js';
 
 let frames: Map<number, FrameRequestCallback>;
-let resize: () => void;
-let observed: Set<Element>;
-let disconnected: boolean;
+let resizes: ReturnType<typeof recordResizes>;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -19,26 +18,7 @@ beforeEach(() => {
     return frameId;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-  resize = () => {};
-  observed = new Set();
-  disconnected = false;
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(callback: () => void) {
-        resize = callback;
-      }
-      observe(element: Element) {
-        observed.add(element);
-      }
-      unobserve(element: Element) {
-        observed.delete(element);
-      }
-      disconnect() {
-        disconnected = true;
-      }
-    },
-  );
+  resizes = recordResizes();
 });
 
 afterEach(() => {
@@ -105,7 +85,7 @@ test('UIC-SCROLL-STRIP-1.1 UIC-SCROLL-STRIP-1.2 coalesces measurements per frame
 
     for (let index = 0; index < 50; index += 1) {
       api.syncOverflow();
-      resize();
+      resizes.report();
     }
     expect(counter.reads).toBe(0);
     expect(frames.size).toBe(1);
@@ -121,16 +101,16 @@ test('UIC-SCROLL-STRIP-1.1 UIC-SCROLL-STRIP-1.2 coalesces measurements per frame
     geometry.total = 500;
     const child = document.createElement('span');
     await act(async () => strip.append(child));
-    expect(observed.has(child)).toBe(true);
+    expect(resizes.watched()).toContain(child);
     await flush();
     expect(api.overflow).toEqual({ start: true, end: true });
     await act(async () => child.remove());
-    expect(observed.has(child)).toBe(false);
+    expect(resizes.watched()).not.toContain(child);
     await flush();
 
     geometry.position = 0;
     geometry.visible = 500;
-    resize();
+    resizes.report();
     await flush();
     expect(api.overflow).toEqual({ start: false, end: false });
 
@@ -146,7 +126,7 @@ test('UIC-SCROLL-STRIP-1.1 UIC-SCROLL-STRIP-1.2 coalesces measurements per frame
     await act(async () => root.unmount());
   }
   expect(frames.size).toBe(0);
-  expect(disconnected).toBe(true);
+  expect(resizes.observers[0]?.disconnects).toBeGreaterThan(0);
 });
 
 function wheel(target: Element, init: WheelEventInit): WheelEvent {
@@ -290,7 +270,7 @@ test('UIC-SCROLL-STRIP-1.2 UIC-SCROLL-STRIP-1.3 follows a strip that mounts afte
     defineGeometry(strip, geometry, { reads: 0 });
     await flush();
     expect(api.overflow).toEqual({ start: false, end: true });
-    expect(observed.has(strip)).toBe(true);
+    expect(resizes.watched()).toContain(strip);
     expect(wheel(strip, { deltaY: 120 }).defaultPrevented).toBe(true);
     expect(geometry.position).toBe(120);
     await act(async () => strip.append(document.createElement('span')));

@@ -1,32 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { ResizeObserverStub } from '../../test/observers.js';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { recordResizes } from '../../test/observers.js';
 import { boxRect } from '../../test/rects.js';
 import { isElement } from './is-element.js';
 import { useFocusKeptInView } from './use-focus-kept-in-view.js';
 
-class FakeObserver extends ResizeObserverStub {
-  static latest: FakeObserver | null = null;
-  constructor(callback: ResizeObserverCallback) {
-    super(callback);
-    FakeObserver.latest = this;
-  }
-  report() {
-    this.callback([], this);
-  }
-}
-
+let resizes: ReturnType<typeof recordResizes>;
 let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', FakeObserver);
+  resizes = recordResizes();
   scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
-});
-
-afterEach(() => {
-  FakeObserver.latest = null;
 });
 
 function Scroller({ isActive = true }: { isActive?: boolean }) {
@@ -51,7 +37,7 @@ const frames = async (count: number) => {
       requestAnimationFrame(done);
     });
 };
-const resize = () => FakeObserver.latest?.report();
+const resize = () => resizes.report();
 const revealed = () => {
   const element: unknown = scrollIntoView.mock.contexts.at(-1);
   return isElement(element) ? element : undefined;
@@ -126,6 +112,6 @@ describe('useFocusKeptInView', () => {
     const user = userEvent.setup();
     render(<Scroller isActive={false} />);
     await user.click(screen.getByRole('button', { name: 'Summary' }));
-    expect(FakeObserver.latest).toBeNull();
+    expect(resizes.observers).toHaveLength(0);
   });
 });

@@ -1,30 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { autoUpdateOverlay } from './overlay-auto-update.js';
 import { requireDefined } from './require-defined.js';
 
 let frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 1;
+let resizes: ReturnType<typeof recordResizes>;
 
 function runFrame() {
   const pending = [...frames.values()];
   frames = new Map();
   for (const callback of pending) callback(0);
-}
-
-class FakeResizeObserver implements ResizeObserver {
-  static instances: FakeResizeObserver[] = [];
-  readonly elements: Element[] = [];
-  disconnected = false;
-  constructor(readonly callback: ResizeObserverCallback) {
-    FakeResizeObserver.instances.push(this);
-  }
-  observe(element: Element) {
-    this.elements.push(element);
-  }
-  unobserve() {}
-  disconnect() {
-    this.disconnected = true;
-  }
 }
 
 function setup() {
@@ -40,14 +26,13 @@ function setup() {
 
 beforeEach(() => {
   frames = new Map();
-  FakeResizeObserver.instances = [];
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     const id = nextFrame++;
     frames.set(id, callback);
     return id;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  resizes = recordResizes();
 });
 
 afterEach(() => {
@@ -56,10 +41,11 @@ afterEach(() => {
 
 /** Tells the first resize observer about each element it watches, as a browser does. */
 function reportResize() {
-  const observer = requireDefined(FakeResizeObserver.instances[0]);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the code under test reads only an entry's target
-  const entries = observer.elements.map((target) => ({ target }) as ResizeObserverEntry);
-  observer.callback(entries, observer);
+  const observer = requireDefined(resizes.observers[0]);
+  observer.callback(
+    [...observer.targets].map((target) => resizeEntry(target)),
+    observer,
+  );
 }
 
 /** Gives `element` a box of `width` by `height`, as layout would. */
@@ -72,7 +58,7 @@ describe('autoUpdateOverlay', () => {
     const { anchor, overlay, scroller, update } = setup();
     const stop = autoUpdateOverlay({ anchor, overlay, update });
     expect(update).toHaveBeenCalledTimes(1);
-    expect(FakeResizeObserver.instances[0]?.elements).toEqual([anchor, overlay]);
+    expect(resizes.watched()).toEqual([anchor, overlay]);
 
     scroller.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('resize'));
@@ -87,7 +73,7 @@ describe('autoUpdateOverlay', () => {
     window.dispatchEvent(new Event('resize'));
     runFrame();
     expect(update).toHaveBeenCalledTimes(2);
-    expect(FakeResizeObserver.instances[0]?.disconnected).toBe(true);
+    expect(resizes.observers[0]?.disconnects).toBeGreaterThan(0);
   });
 
   it('UIC-OVERLAY-POSITION-3.5 ignores the first resize report of an element whose size held', () => {

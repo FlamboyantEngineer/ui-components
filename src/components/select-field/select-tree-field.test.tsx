@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
+import { stubInView } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { SelectField } from './select-field.js';
 
@@ -34,13 +34,6 @@ const places: Place[] = [
 ];
 
 const getTextValue = (place: Place) => place.name;
-
-/** Reports every observed loading sentinel as in view at once: jsdom has no layout. */
-class VisibleObserver extends IntersectionObserverStub {
-  override observe(target: Element) {
-    this.callback([intersectionEntry(target)], this);
-  }
-}
 
 function trigger(name: RegExp | string) {
   return screen.getByRole('button', { name });
@@ -311,7 +304,7 @@ describe('SelectTreeField', () => {
   ] as const)(
     'UIC-SELECT-FIELD-9.6 opens a branch on a virtual click in a %s choice and chooses no branch',
     (_mode, isMultiple) => {
-      vi.stubGlobal('IntersectionObserver', VisibleObserver);
+      stubInView();
       const onChange = vi.fn();
       const lazy: Place[] = [...places, { id: 'oceania', name: 'Oceania', hasChildren: true }];
       render(
@@ -675,7 +668,7 @@ describe('SelectTreeField', () => {
   });
 
   it('UIC-SELECT-FIELD-10.4 loads a branch lazily and reindexes the grown items', async () => {
-    vi.stubGlobal('IntersectionObserver', VisibleObserver);
+    stubInView();
     const user = userEvent.setup();
     const { container } = render(<Lazy />);
     expect(container.querySelector('.ui-select-field__value')).toHaveTextContent('nepal');

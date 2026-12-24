@@ -4,11 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import {
-  IntersectionObserverStub,
-  resizeEntry,
-  ResizeObserverStub,
-} from '../../../test/observers.js';
+import { IntersectionObserverStub, stubReportedSize } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { en } from '../../core/locales/index.js';
@@ -566,14 +562,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
   });
 
   it('UIC-MERGE-VIEW-2.4 measures the conflict editors together, once each when they mount', () => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class extends ResizeObserverStub {
-        override observe(target: Element): void {
-          this.callback([resizeEntry(target, { width: 300, height: 20 })], this);
-        }
-      },
-    );
+    stubReportedSize({ width: 300, height: 20 });
     const measured: string[][] = [];
     vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => {
       const editors = screen.getAllByRole<HTMLTextAreaElement>('textbox');

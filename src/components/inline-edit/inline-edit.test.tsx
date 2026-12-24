@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
-import { deferred } from '../../../test/deferred.js';
+import { type Deferred, deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -548,7 +548,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps edits made while a save runs and saves them when asked', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
+    const saves: Array<Deferred> = [];
     const onSave = vi.fn((_next: string) => {
       saves.push(deferred());
       return saves.at(-1)?.promise;
@@ -589,7 +589,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps an edit made after a queued commit when the queue runs', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
+    const saves: Array<Deferred> = [];
     const onSave = vi.fn((_next: string | null) => {
       saves.push(deferred());
       return saves.at(-1)?.promise;
@@ -612,7 +612,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.6 saves an explicit null, at once or queued', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
+    const saves: Array<Deferred> = [];
     const onSave = vi.fn((_next: string | null) => {
       saves.push(deferred());
       return saves.at(-1)?.promise;
@@ -635,7 +635,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
 
   it('UIC-INLINE-EDIT-1.6 keeps later edits when a queued commit fails, under an owner that follows saves', async () => {
     const user = userEvent.setup();
-    const saves: Array<ReturnType<typeof deferred>> = [];
+    const saves: Array<Deferred> = [];
     function Owner() {
       const [value, setValue] = useState<string | null>('start');
       return (

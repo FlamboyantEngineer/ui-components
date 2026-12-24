@@ -2,18 +2,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { Combobox, type ComboboxLoader, type ComboboxPage } from './combobox.js';
-
-type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
-
-function stubObservers(): Observed[] {
-  const observers: Observed[] = [];
-  vi.stubGlobal('IntersectionObserver', function createObserver(callback: Observed) {
-    observers.push(callback);
-    return { observe() {}, disconnect() {} };
-  });
-  return observers;
-}
 
 const input = () => elementOf(screen.getByRole('combobox'), 'HTMLInputElement');
 const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
@@ -53,7 +43,7 @@ const loadItems: ComboboxLoader = async (_query, _signal, cursor) =>
 
 describe('Combobox pages of replaced searches', () => {
   it('UIC-COMBOBOX-5.3 merges overlapping pages at the first positions of typed options and sections', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
@@ -66,7 +56,7 @@ describe('Combobox pages of replaced searches', () => {
       />,
     );
     expect(await screen.findByRole('option', { name: 'Text one' })).toBeInTheDocument();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() =>
       expect(optionLabels()).toEqual([
         'Updated numeric one',
@@ -83,7 +73,7 @@ describe('Combobox pages of replaced searches', () => {
   });
 
   it('UIC-COMBOBOX-5.3 offers no next page after a replacing search fails', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const loadItems = vi.fn<ComboboxLoader>(async (query, _signal, cursor) => {
       if (query === 'blue') throw new Error('offline');
@@ -96,7 +86,7 @@ describe('Combobox pages of replaced searches', () => {
     await replaceText(user, 'blue');
     expect(await screen.findByText('Search is unavailable.')).toBeInTheDocument();
     expect(optionLabels()).not.toContain('alpha first');
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(loadItems.mock.calls.map(([query, , cursor]) => [query, cursor])).toEqual([
       ['alpha', undefined],
       ['blue', undefined],
@@ -104,7 +94,7 @@ describe('Combobox pages of replaced searches', () => {
   });
 
   it("UIC-COMBOBOX-5.3 keeps the current search's next page when a replaced page arrives late", async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const pending = new Map<string, (result: ComboboxPage) => void>();
     const loadItems = vi.fn<ComboboxLoader>(
@@ -117,11 +107,11 @@ describe('Combobox pages of replaced searches', () => {
     await user.click(input());
     await replaceText(user, 'alpha');
     await act(async () => pending.get('alpha first')?.(page(['alpha first'], 'a2')));
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await replaceText(user, 'blue');
     await waitFor(() => expect(pending.has('blue first')).toBe(true));
     await act(async () => pending.get('blue first')?.(page(['blue first'], 'b2')));
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(pending.has('blue b2')).toBe(true));
     await act(async () => pending.get('alpha a2')?.(page(['alpha second'])));
     await act(async () => pending.get('blue b2')?.(page(['blue second'])));
@@ -129,7 +119,7 @@ describe('Combobox pages of replaced searches', () => {
   });
 
   it('UIC-COMBOBOX-5.3 searches a new search key from its first page, never with the old cursor', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const first = vi.fn<ComboboxLoader>(async () => page(['from first'], 'first-next'));
     const second = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) =>
@@ -142,9 +132,9 @@ describe('Combobox pages of replaced searches', () => {
     await replaceText(user, 'from');
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
     rerender(<Combobox aria-label="Word" loadItems={second} searchKey="second" searchDelay={0} />);
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['from second']));
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['from second', 'second more']));
     expect(first.mock.calls.every(([, , cursor]) => cursor === undefined)).toBe(true);
     expect(second.mock.calls.map(([query, , cursor]) => [query, cursor])).toEqual([
@@ -154,7 +144,7 @@ describe('Combobox pages of replaced searches', () => {
   });
 
   it('UIC-COMBOBOX-5.3 says a failed next page and asks for it again on Retry', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     let isOffline = true;
     const loadPages = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
@@ -164,7 +154,7 @@ describe('Combobox pages of replaced searches', () => {
     });
     render(<Combobox aria-label="Word" defaultOpen minSearchLength={0} loadItems={loadPages} />);
     expect(await screen.findByRole('option', { name: 'First' })).toBeInTheDocument();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(await screen.findByRole('status')).toHaveTextContent('Search is unavailable.');
     expect(optionLabels()).toEqual(['First']);
     isOffline = false;

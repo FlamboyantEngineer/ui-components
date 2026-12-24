@@ -4,6 +4,7 @@ import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -25,8 +26,7 @@ const geometryKeys = ['clientHeight', 'clientWidth', 'scrollHeight', 'scrollWidt
 const viewports = new Map<string, Geometry>();
 const tracks = { vertical: 80, horizontal: 110 };
 let frames: Map<number, FrameRequestCallback>;
-let resizeCallbacks: Array<() => void>;
-let disconnects: number;
+let resizes: ReturnType<typeof recordResizes>;
 
 function geometryOf(element: HTMLElement, key: (typeof geometryKeys)[number]): number {
   if (element.classList.contains('ui-scroll-region__viewport')) {
@@ -40,31 +40,18 @@ function geometryOf(element: HTMLElement, key: (typeof geometryKeys)[number]): n
   return 0;
 }
 
-class FakeResizeObserver {
-  constructor(callback: () => void) {
-    resizeCallbacks.push(callback);
-  }
-  observe() {}
-  unobserve() {}
-  disconnect() {
-    disconnects += 1;
-  }
-}
-
 beforeEach(() => {
   viewports.clear();
   tracks.vertical = 80;
   tracks.horizontal = 110;
   frames = new Map();
-  resizeCallbacks = [];
-  disconnects = 0;
   let frameId = 0;
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.set(++frameId, callback);
     return frameId;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  resizes = recordResizes();
   for (const key of geometryKeys) {
     Object.defineProperty(HTMLElement.prototype, key, {
       configurable: true,
@@ -88,7 +75,7 @@ function flushFrames() {
 }
 
 function resizeAll() {
-  act(() => resizeCallbacks.forEach((callback) => callback()));
+  act(() => resizes.report());
   flushFrames();
 }
 
@@ -670,7 +657,7 @@ describe('ScrollRegion', () => {
     flushFrames();
     flushFrames();
     // The overlay geometry and the edges share one observer.
-    expect(resizeCallbacks).toHaveLength(1);
+    expect(resizes.observers).toHaveLength(1);
     const viewport = requireDefined(document.getElementById('region'));
     const vertical = requireDefined(thumb('region'));
     act(() => vertical.focus());
@@ -680,14 +667,14 @@ describe('ScrollRegion', () => {
     expect(viewport).toHaveFocus();
     expect(document.getElementById('region')).toBe(viewport);
     // A resize reads at once; a scroll waits for one frame however many times it fires.
-    act(() => resizeCallbacks.forEach((callback) => callback()));
+    act(() => resizes.report());
     expect(frames.size).toBe(0);
     fireEvent.scroll(viewport);
     fireEvent.scroll(viewport);
     expect(frames.size).toBe(1);
     unmount();
     expect(frames.size).toBe(0);
-    expect(disconnects).toBeGreaterThan(0);
+    expect(resizes.observers[0]?.disconnects).toBeGreaterThan(0);
   });
 
   it('UIC-SCROLL-REGION-2.7 follows mutations and scrolling without ResizeObserver', async () => {
@@ -823,7 +810,7 @@ describe('ScrollRegion', () => {
     );
     expect(layer.style.height).toBe('200px');
     // The overview shares the region's one observer with its edges.
-    expect(resizeCallbacks).toHaveLength(1);
+    expect(resizes.observers).toHaveLength(1);
 
     rerender(<ScrollRegion id="notes" />);
     resizeAll();

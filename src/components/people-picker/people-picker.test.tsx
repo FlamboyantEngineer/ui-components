@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   PeoplePicker,
@@ -542,14 +543,7 @@ describe('PeoplePicker', () => {
     });
 
     it('UIC-PEOPLE-PICKER-3.1 knows people from later pages of a search', async () => {
-      const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-      vi.stubGlobal(
-        'IntersectionObserver',
-        function createObserver(callback: (typeof observers)[0]) {
-          observers.push(callback);
-          return { observe() {}, disconnect() {} };
-        },
-      );
+      const intersections = recordIntersections();
       const user = userEvent.setup();
       const loadItems = vi.fn(pages);
       const picker = (value: string | null) => (
@@ -559,7 +553,7 @@ describe('PeoplePicker', () => {
       await user.click(input());
       await setText(user, 'o');
       await screen.findByRole('option', { name: /Blair Ito/ });
-      act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+      act(() => intersections.reachEnd());
       await screen.findByRole('option', { name: /Casey Noor/ });
       expect(loadItems).toHaveBeenCalledWith('o', expect.any(AbortSignal), 'next');
       await setText(user, 'zz');

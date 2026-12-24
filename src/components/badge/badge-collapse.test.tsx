@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
+import { RecordedResizeObserver, resizeEntry } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Badge } from './badge.js';
 
@@ -9,26 +9,12 @@ import { Badge } from './badge.js';
 const observers: CountingResizeObserver[] = [];
 
 /** The observers watching `label`. */
-const watching = (label: Element) => observers.filter(({ targets }) => targets.includes(label));
+const watching = (label: Element) => observers.filter(({ targets }) => targets.has(label));
 
-class CountingResizeObserver extends ResizeObserverStub {
-  targets: Element[] = [];
-
+class CountingResizeObserver extends RecordedResizeObserver {
   constructor(callback: ResizeObserverCallback) {
     super(callback);
     observers.push(this);
-  }
-
-  override observe(target: Element): void {
-    this.targets.push(target);
-  }
-
-  override unobserve(target: Element): void {
-    this.targets = this.targets.filter((element) => element !== target);
-  }
-
-  override disconnect(): void {
-    this.targets = [];
   }
 }
 
@@ -51,9 +37,7 @@ describe('Badge measuring', () => {
     );
     expect(commits).toEqual(['mount']);
     const labels = screen.getAllByText(/^Ready/);
-    const shared = observers.filter(({ targets }) =>
-      labels.every((label) => targets.includes(label)),
-    );
+    const shared = observers.filter(({ targets }) => labels.every((label) => targets.has(label)));
     expect(shared).toHaveLength(1);
     expect(style).not.toHaveBeenCalled();
   });
@@ -62,7 +46,7 @@ describe('Badge measuring', () => {
     render(<Badges count={3} />);
     const label = screen.getByText('Ready 1');
     const [shared] = observers.filter(({ targets }) =>
-      screen.getAllByText(/^Ready/).every((each) => targets.includes(each)),
+      screen.getAllByText(/^Ready/).every((each) => targets.has(each)),
     );
     const before = observers.length;
     Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 120 });
@@ -84,7 +68,7 @@ describe('Badge measuring', () => {
       </>,
     );
     const shared = watching(screen.getByText('Watched')).filter(({ targets }) =>
-      targets.includes(screen.getByText('Also watched')),
+      targets.has(screen.getByText('Also watched')),
     );
     expect(shared).toHaveLength(1);
     expect(shared[0]?.targets).not.toContain(screen.getByText('Kept'));

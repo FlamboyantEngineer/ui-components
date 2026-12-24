@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -164,20 +165,12 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-18.4 keeps watching the pinned rows across renders without watching them again', () => {
-    const watched: Element[] = [];
-    class CountingObserver {
-      observe(element: Element) {
-        watched.push(element);
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal('ResizeObserver', CountingObserver);
+    const { observed } = recordResizes();
 
     const pinned = { top: ['c'], bottom: ['a'] };
     const { rerender } = renderPinned({ pinnedRows: pinned });
     const pinnedRows = () =>
-      watched.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
+      observed.filter((element) => element.matches('.ui-table__row[data-pinned]')).length;
     const before = pinnedRows();
     expect(before).toBeGreaterThan(0);
     rerender(<Table aria-label="Items" rows={[...items]} columns={columns} pinnedRows={pinned} />);

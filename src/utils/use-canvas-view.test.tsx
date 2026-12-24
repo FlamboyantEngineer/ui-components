@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { stubViewportSize } from '../../test/diagram-fixtures.js';
+import { stubViewportSize } from '../../test/element-size.js';
 import { boxRect } from '../../test/rects.js';
 import { useCanvasView } from './use-canvas-view.js';
 

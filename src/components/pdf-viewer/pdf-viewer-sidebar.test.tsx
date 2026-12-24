@@ -3,12 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import {
-  intersectionEntry,
-  IntersectionObserverStub,
-  resizeEntry,
-  ResizeObserverStub,
-} from '../../../test/observers.js';
+import { stubInView, stubReportedSize } from '../../../test/observers.js';
 import {
   createEngine,
   holdDestinations,
@@ -40,35 +35,6 @@ const outline: PdfOutlineNode[] = [
     items: [{ title: 'Prices', dest: null, url: null, items: [] }],
   },
 ];
-
-/** Reports each element it observes as in view. */
-class InViewObserver extends IntersectionObserverStub {
-  override observe(target: Element): void {
-    this.callback([intersectionEntry(target)], this);
-  }
-}
-
-/** Reports each thumbnail it observes as in view, and no page of the document. */
-class ThumbnailInViewObserver extends InViewObserver {
-  override observe(target: Element): void {
-    if (target.matches('.ui-pdf-viewer__thumbnail')) super.observe(target);
-  }
-}
-
-/** Reports each element it observes as 96 pixels wide. */
-class WideObserver extends ResizeObserverStub {
-  override observe(target: Element): void {
-    this.callback([resizeEntry(target, { width: 96 })], this);
-  }
-}
-
-/** Reports every observed element in view and its content 96 pixels wide. */
-function stubObservers() {
-  const intersection = vi.fn(InViewObserver);
-  vi.stubGlobal('IntersectionObserver', intersection);
-  vi.stubGlobal('ResizeObserver', WideObserver);
-  return intersection;
-}
 
 describe('PdfViewer sidebar', () => {
   it('UIC-PDF-VIEWER-10.1 shows and hides the sidebar beside the pages', async () => {
@@ -128,7 +94,8 @@ describe('PdfViewer sidebar', () => {
 
   it('UIC-PDF-VIEWER-10.2 lists the pages as thumbnails and goes to the one chosen', async () => {
     stubLayout();
-    const intersection = stubObservers();
+    const intersection = stubInView();
+    stubReportedSize({ width: 96 });
     const engine = createEngine();
     const { container } = await renderReady({ defaultZoom: 100, defaultSidebarOpen: true }, engine);
     const list = screen.getByRole('listbox', { name: 'Pages' });
@@ -181,8 +148,9 @@ describe('PdfViewer sidebar', () => {
     stubElementSize(200, 600);
     // The height of a thumbnail with its label, which the list places it by.
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(170);
-    vi.stubGlobal('IntersectionObserver', ThumbnailInViewObserver);
-    vi.stubGlobal('ResizeObserver', WideObserver);
+    // Only the thumbnails come into view, no page of the document.
+    stubInView('.ui-pdf-viewer__thumbnail');
+    stubReportedSize({ width: 96 });
     const engine = createEngine({
       lines: Array.from({ length: 250 }, (_, page) => [`Row ${page}`]),
     });

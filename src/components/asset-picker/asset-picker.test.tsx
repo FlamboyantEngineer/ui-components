@@ -4,6 +4,7 @@ import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { AssetPicker, type AssetPickerItem } from './asset-picker.js';
 
@@ -222,14 +223,7 @@ describe('AssetPicker', () => {
   });
 
   it('UIC-ASSET-PICKER-1.1 says a failed next page and asks for it again on Retry', async () => {
-    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      function createObserver(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
-        observers.push(callback);
-        return { observe() {}, disconnect() {} };
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     let isOffline = true;
     const loadItems = vi.fn(async (_query: string, _signal: AbortSignal, cursor?: string) => {
@@ -239,7 +233,7 @@ describe('AssetPicker', () => {
     });
     const { container } = renderPicker({ loadItems });
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
     expect(within(grid()).getByRole('row', { name: 'Loaf' })).toBeVisible();
     expectHooksMatchSpec(container, 'ASSET-PICKER', {

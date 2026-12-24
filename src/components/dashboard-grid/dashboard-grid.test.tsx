@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
+import { stubReportedSize } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -59,23 +59,9 @@ const tileNames = () =>
   );
 const status = () => document.querySelector('.ui-dashboard-grid__status');
 
-function stubGridWidth(width: number) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class implements ResizeObserver {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element) {
-        this.callback([resizeEntry(target, { width })], this);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-}
-
 describe('DashboardGrid', () => {
   it('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-3.1 discards an unfinished pointer move when reflow makes the grid read only', async () => {
-    stubGridWidth(300);
+    stubReportedSize({ width: 300 });
     const user = userEvent.setup();
     const onLayoutChange = vi.fn();
     const { rerender } = render(<Board isEditing onLayoutChange={onLayoutChange} />);
@@ -508,7 +494,7 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-3.1 reflows onto fewer columns, read only, when narrow', () => {
-    stubGridWidth(300);
+    stubReportedSize({ width: 300 });
     render(<Board isEditing minColumnWidth={100} />);
     const grid = screen.getByRole('group', { name: 'Overview' });
     expect(grid).toHaveAttribute('data-reflowed', 'true');
@@ -521,7 +507,7 @@ describe('DashboardGrid', () => {
   });
 
   it('UIC-DASHBOARD-GRID-3.1 reads reflowed tiles in the order they are shown', async () => {
-    stubGridWidth(250);
+    stubReportedSize({ width: 250 });
     const user = userEvent.setup();
     const chain: DashboardGridItem[] = [
       { id: 'a', x: 2, y: 0, w: 2, h: 3 },
@@ -560,7 +546,7 @@ describe('DashboardGrid', () => {
     document.head.append(sheet);
     try {
       // Six 100 pixel columns need 660 pixels with five 12 pixel gaps: 600 holds five.
-      stubGridWidth(600);
+      stubReportedSize({ width: 600 });
       render(<Board minColumnWidth={100} />);
       expect(screen.getByRole('group', { name: 'Overview' }).style.gridTemplateColumns).toBe(
         'repeat(5, minmax(0, 1fr))',

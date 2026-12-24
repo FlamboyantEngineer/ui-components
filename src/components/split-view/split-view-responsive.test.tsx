@@ -3,26 +3,17 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
+import { recordResizes } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type ResizableSplitViewProps, SplitView } from './index.js';
 
 function observeParent() {
-  const targets = new Map<Element, ResizeObserverStub>();
-  vi.stubGlobal(
-    'ResizeObserver',
-    class extends ResizeObserverStub {
-      override observe(element: Element) {
-        targets.set(element, this);
-      }
-    },
-  );
+  const resizes = recordResizes();
   return async (parent: Element, width: number, height = 400) => {
-    const observer = requireDefined(targets.get(parent));
     await act(async () => {
-      observer.callback([resizeEntry(parent, { width, height })], observer);
+      resizes.report(parent, { width, height });
       await new Promise(requestAnimationFrame);
     });
   };

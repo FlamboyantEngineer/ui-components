@@ -5,7 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { ResizeObserverStub } from '../../../test/observers.js';
+import { recordResizes } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   StateMachineSequence,
@@ -318,17 +318,7 @@ it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
 );
 
 it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases observations on unmount', () => {
-  const observers: { callback: ResizeObserverCallback; disconnect: ReturnType<typeof vi.fn> }[] =
-    [];
-  class Observer {
-    disconnect = vi.fn();
-    observe = vi.fn();
-    unobserve = vi.fn();
-    constructor(callback: ResizeObserverCallback) {
-      observers.push({ callback, disconnect: this.disconnect });
-    }
-  }
-  vi.stubGlobal('ResizeObserver', Observer);
+  const { observers } = recordResizes();
 
   const { container, unmount } = render(
     <StateMachineSequence states={states} transitions={transitions} />,
@@ -349,7 +339,7 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
     height: 70,
     toJSON: () => ({}),
   });
-  act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
+  act(() => observers.forEach((observer) => observer.callback([], observer)));
   expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
   const content = requireDefined(
     container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
@@ -357,8 +347,8 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
   expect(content.style.getPropertyValue('--ui-sequence-lane-pitch')).toBe('74px');
   unmount();
   expect(observers.length).toBeGreaterThan(0);
-  expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
-  act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
+  expect(observers.every(({ disconnects }) => disconnects === 1)).toBe(true);
+  act(() => observers.forEach((observer) => observer.callback([], observer)));
 });
 
 it('UIC-STATE-MACHINE-VIEW-4.5 measures again when the content changes, not on every render', () => {

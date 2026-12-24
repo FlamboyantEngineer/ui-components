@@ -1,14 +1,12 @@
-// Sample diagram data and viewport stubs shared by the diagram canvas tests.
+// Sample diagram data shared by the diagram canvas tests.
 
 import { useState } from 'react';
-import { vi } from 'vitest';
 import {
   DiagramCanvas,
   type DiagramCanvasProps,
   type DiagramEdge,
   type DiagramNode,
 } from '../src/components/diagram-canvas/diagram-canvas.js';
-import { resizeEntry } from './observers.js';
 
 export const pipeNodes: DiagramNode[] = [
   {
@@ -65,22 +63,5 @@ export function EditableDiagram(props: Partial<DiagramCanvasProps>) {
         ]);
       }}
     />
-  );
-}
-
-/** Gives every element a client size and a `ResizeObserver` that reports it at once. */
-export function stubViewportSize(width: number, height: number): void {
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
-  vi.stubGlobal(
-    'ResizeObserver',
-    class implements ResizeObserver {
-      constructor(private readonly callback: ResizeObserverCallback) {}
-      observe(target: Element) {
-        this.callback([resizeEntry(target, { width, height })], this);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
   );
 }

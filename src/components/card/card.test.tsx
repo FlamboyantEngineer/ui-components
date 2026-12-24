@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
@@ -590,13 +591,7 @@ describe('CardGrid', () => {
 
   it('UIC-CARD-5.2 draws the empty state and a loading item while more cards load', () => {
     const onLoadMore = vi.fn();
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, rerender } = render(
       <CardGrid aria-label="Cities" items={[]} emptyState={'No cities'} />,
     );
@@ -615,13 +610,7 @@ describe('CardGrid', () => {
   });
 
   it('UIC-CARD-5.2 UIC-COLLECTIONS-1.2 draws the loading item alone while an empty grid loads more', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container } = render(
       <CardGrid
         aria-label="Cities"
@@ -697,17 +686,7 @@ describe('CardGrid', () => {
   });
 
   it('UIC-CARD-5.2 asks for more cards only while none are loading', () => {
-    // An observer that reports the loader in view as soon as it watches it.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
-        observe() {
-          this.report([{ isIntersecting: true }]);
-        }
-        disconnect() {}
-      },
-    );
+    stubInView();
     const onLoadMore = vi.fn();
     const grid = (isLoading: boolean, count: number) => (
       <CardGrid

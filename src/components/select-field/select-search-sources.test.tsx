@@ -2,24 +2,13 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { recordIntersections } from '../../../test/observers.js';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
 
-type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
 type Page = Awaited<ReturnType<SelectFieldLoader>>;
-
-function stubObservers(): Observed[] {
-  const observers: Observed[] = [];
-  vi.stubGlobal('IntersectionObserver', function createObserver(callback: Observed) {
-    observers.push(callback);
-    return { observe() {}, disconnect() {} };
-  });
-  return observers;
-}
 
 const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
 const options = (labels: string[]) => labels.map((label) => ({ id: label, label }));
-const reachEnd = (observers: Observed[]) =>
-  act(() => observers.at(-1)?.([{ isIntersecting: true }]));
 
 /** A loader whose calls the test settles by `<name> <cursor or first>`. */
 function pendingLoader(name: string, pending: Map<string, (page: Page) => void>) {
@@ -56,7 +45,7 @@ async function open() {
 
 describe('SelectField searches of a new source', () => {
   it('UIC-SELECT-FIELD-5.4 searches a new search key from its first page, never with the old cursor', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const first = vi.fn<SelectFieldLoader>(async () => ({
       items: options(['from first']),
       cursor: 'first-next',
@@ -70,9 +59,9 @@ describe('SelectField searches of a new source', () => {
     await open();
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
     replace(second, 'second');
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['from second']));
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['from second', 'second more']));
     expect(first).toHaveBeenCalledTimes(1);
     expect(second.mock.calls.map(([query, , cursor]) => [query, cursor])).toEqual([
@@ -82,7 +71,7 @@ describe('SelectField searches of a new source', () => {
   });
 
   it('UIC-SELECT-FIELD-5.4 drops first and next pages of the old source that arrive late', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const pending = new Map<string, (page: Page) => void>();
     const first = pendingLoader('first', pending);
     const second = pendingLoader('second', pending);
@@ -91,7 +80,7 @@ describe('SelectField searches of a new source', () => {
     await act(async () =>
       pending.get('first first')?.({ items: options(['first one']), cursor: 'f2' }),
     );
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     expect(pending.has('first f2')).toBe(true);
     replace(second, 'second');
     await waitFor(() => expect(pending.has('second first')).toBe(true));
@@ -102,7 +91,7 @@ describe('SelectField searches of a new source', () => {
   });
 
   it('UIC-SELECT-FIELD-5.4 drops a first page still loading when the search key changes', async () => {
-    stubObservers();
+    recordIntersections();
     const pending = new Map<string, (page: Page) => void>();
     const first = pendingLoader('first', pending);
     const second = pendingLoader('second', pending);
@@ -118,7 +107,7 @@ describe('SelectField searches of a new source', () => {
   });
 
   it('UIC-SELECT-FIELD-5.4 stops paging when the loader is removed', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const first = vi.fn<SelectFieldLoader>(async () => ({
       items: options(['from first']),
       cursor: 'first-next',
@@ -127,12 +116,12 @@ describe('SelectField searches of a new source', () => {
     await open();
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
     replace(undefined);
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     expect(first).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-SELECT-FIELD-5.4 keeps paging a loader that is the same function each render', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const load = vi.fn<SelectFieldLoader>(async (_query, _signal, cursor) =>
       cursor === undefined
         ? { items: options(['one']), cursor: 'next' }
@@ -142,13 +131,13 @@ describe('SelectField searches of a new source', () => {
     await open();
     await waitFor(() => expect(optionLabels()).toEqual(['one']));
     replace(load);
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['one', 'two']));
     expect(load).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-SELECT-FIELD-5.4 UIC-SELECT-FIELD-5.5 keeps paging when the loader is a new function each render', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const calls: string[] = [];
     const makeLoader =
       (name: string): SelectFieldLoader =>
@@ -163,7 +152,7 @@ describe('SelectField searches of a new source', () => {
     await waitFor(() => expect(optionLabels()).toEqual(['a one']));
     replace(makeLoader('b'));
     replace(makeLoader('c'));
-    reachEnd(observers);
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(optionLabels()).toEqual(['a one', 'c two']));
     expect(calls).toEqual(['a first', 'c next']);
   });
@@ -204,7 +193,7 @@ describe('SelectField searches of a new source', () => {
   });
 
   it('UIC-SELECT-FIELD-5.5 searches the latest query again for a new search key', async () => {
-    stubObservers();
+    recordIntersections();
     const load = vi.fn<SelectFieldLoader>(async (query) => options([`found ${query}`]));
     const { replace } = renderField(load);
     await open();

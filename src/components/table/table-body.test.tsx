@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { recordIntersections } from '../../../test/observers.js';
+import { IntersectionObserverStub, recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
 
@@ -205,14 +205,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-12.2 UIC-TABLE-6.2 announces the loading message while loading first or more rows', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, rerender } = renderCities({
       loadingState: 'loadingMore',
       loadingMessage: 'Loading matching cities…',

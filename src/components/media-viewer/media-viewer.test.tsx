@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubViewportSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -35,21 +35,6 @@ function showLake(src: string) {
 
 function title() {
   return document.querySelector('.ui-dialog__title')?.textContent;
-}
-
-/** Reports the viewport's size, with no borders, padding or scrollbars, as a browser would. */
-function stubViewportSize(width: number, height: number) {
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
-  class ReportingObserver implements ResizeObserver {
-    constructor(readonly callback: ResizeObserverCallback) {}
-    observe(element: Element) {
-      this.callback([resizeEntry(element, { width, height })], this);
-    }
-    unobserve() {}
-    disconnect() {}
-  }
-  vi.stubGlobal('ResizeObserver', ReportingObserver);
 }
 
 /** Loads the shown image with its own size. */

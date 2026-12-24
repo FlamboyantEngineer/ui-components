@@ -1,18 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { recordIntersections } from '../../../test/observers.js';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
-
-type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
-
-function stubObservers(): Observed[] {
-  const observers: Observed[] = [];
-  vi.stubGlobal('IntersectionObserver', function createObserver(callback: Observed) {
-    observers.push(callback);
-    return { observe() {}, disconnect() {} };
-  });
-  return observers;
-}
 
 const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
 const options = (labels: string[]) => labels.map((label) => ({ id: label, label }));
@@ -25,7 +15,7 @@ function search(text: string) {
 
 describe('SelectField pages of replaced searches', () => {
   it('UIC-SELECT-FIELD-5.4 offers no next page after a replacing search fails', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const loadItems = vi.fn<SelectFieldLoader>(async (query, _signal, cursor) => {
       if (query === 'blue') throw new Error('offline');
@@ -39,7 +29,7 @@ describe('SelectField pages of replaced searches', () => {
     await waitFor(() => expect(optionLabels()).toContain('alpha first'));
     search('blue');
     expect(await screen.findByText('Search is unavailable.')).toBeInTheDocument();
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(loadItems.mock.calls.map(([query, , cursor]) => [query, cursor])).toEqual([
       ['alpha', undefined],
       ['blue', undefined],
@@ -47,7 +37,7 @@ describe('SelectField pages of replaced searches', () => {
   });
 
   it("UIC-SELECT-FIELD-5.4 keeps the current search's next page when a replaced page arrives late", async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const pending = new Map<string, (result: Awaited<ReturnType<SelectFieldLoader>>) => void>();
     const loadItems = vi.fn<SelectFieldLoader>(
@@ -63,13 +53,13 @@ describe('SelectField pages of replaced searches', () => {
     await act(async () =>
       pending.get('alpha first')?.({ items: options(['alpha first']), cursor: 'a2' }),
     );
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     search('blue');
     await waitFor(() => expect(pending.has('blue first')).toBe(true));
     await act(async () =>
       pending.get('blue first')?.({ items: options(['blue first']), cursor: 'b2' }),
     );
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     await waitFor(() => expect(pending.has('blue b2')).toBe(true));
     await act(async () => pending.get('alpha a2')?.({ items: options(['alpha second']) }));
     await act(async () => pending.get('blue b2')?.({ items: options(['blue second']) }));
@@ -77,7 +67,7 @@ describe('SelectField pages of replaced searches', () => {
   });
 
   it('UIC-SELECT-FIELD-5.4 says a failed next page and asks for it again on Retry', async () => {
-    const observers = stubObservers();
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     let isOffline = true;
     const loadItems = vi.fn<SelectFieldLoader>(async (_query, _signal, cursor) => {
@@ -89,7 +79,7 @@ describe('SelectField pages of replaced searches', () => {
     await user.click(screen.getByRole('button', { name: /Words$/ }));
     search('alpha');
     await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
-    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    act(() => intersections.reachEnd());
     expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
     isOffline = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));

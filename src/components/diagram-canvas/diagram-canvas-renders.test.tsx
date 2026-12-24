@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { stubViewportSize } from '../../../test/diagram-fixtures.js';
+import { stubViewportSize } from '../../../test/element-size.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';

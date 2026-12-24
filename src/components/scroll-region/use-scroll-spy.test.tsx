@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appendElement } from '../../../test/elements.js';
+import { recordResizes } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ScrollRegion } from './scroll-region.js';
@@ -177,23 +178,13 @@ describe('useScrollSpy', () => {
   });
 
   it('UIC-SCROLL-REGION-4.5 follows viewport resizes', () => {
-    const callbacks: Array<() => void> = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          callbacks.push(callback);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     Object.assign(sectionTops, { apples: 100, pears: 400, plums: 700 });
     render(<Contents ids={['apples', 'pears', 'plums']} />);
     const viewport = requireDefined(document.getElementById('chapters'));
     stubLayout(viewport);
     viewportBox.top = 400;
-    act(() => callbacks.forEach((callback) => callback()));
+    act(() => resizes.report());
     flushFrames();
     expect(toc()).toHaveTextContent('pears');
   });

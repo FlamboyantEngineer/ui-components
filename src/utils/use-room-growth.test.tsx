@@ -1,40 +1,24 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
+import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { useRoomGrowth } from './use-room-growth.js';
 
 /** Records the watched boxes; `report` gives those named by `data-box` their new widths. */
 function installBoxes() {
-  const observed = new Set<Element>();
-  const observers: ResizeObserverStub[] = [];
-  vi.stubGlobal(
-    'ResizeObserver',
-    class extends ResizeObserverStub {
-      constructor(callback: ResizeObserverCallback) {
-        super(callback);
-        observers.push(this);
-      }
-
-      override observe(target: Element): void {
-        observed.add(target);
-      }
-
-      override disconnect(): void {
-        observed.clear();
-      }
-    },
-  );
+  const { observers, watched } = recordResizes();
   const report = (widths: Partial<Record<string, number>>) => {
     const observer = requireDefined(observers.at(-1));
-    const entries = [...observed].flatMap((target) => {
+    const entries = watched().flatMap((target) => {
       const width = widths[target.getAttribute('data-box') ?? ''];
       return width === undefined ? [] : [resizeEntry(target, { width })];
     });
-    act(() => observer.callback(entries, observer));
+    act(() => {
+      observer.callback(entries, observer);
+    });
   };
-  return { observed, report };
+  return { watched, report };
 }
 
 function Fixture({ isActive, onGrow }: { isActive: boolean; onGrow: () => void }) {
@@ -74,8 +58,8 @@ describe('useRoomGrowth', () => {
   it('UIC-SEGMENTED-CHOICE-1.10 UIC-MESSAGE-COMPOSER-6.4 watches nothing while inactive', () => {
     const boxes = installBoxes();
     const { rerender } = render(<Fixture isActive onGrow={() => {}} />);
-    expect(boxes.observed.size).toBeGreaterThan(0);
+    expect(boxes.watched().length).toBeGreaterThan(0);
     rerender(<Fixture isActive={false} onGrow={() => {}} />);
-    expect(boxes.observed.size).toBe(0);
+    expect(boxes.watched().length).toBe(0);
   });
 });

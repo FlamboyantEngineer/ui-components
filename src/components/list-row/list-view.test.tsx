@@ -6,6 +6,7 @@ import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub, stubInView } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { CollectionMove, Selection } from '../../core/props.js';
@@ -664,17 +665,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 asks for more rows only while none are loading', () => {
-    // An observer that reports the loader in view as soon as it watches it.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
-        observe() {
-          this.report([{ isIntersecting: true }]);
-        }
-        disconnect() {}
-      },
-    );
+    stubInView();
     const onLoadMore = vi.fn();
     const list = (isLoading: boolean, count: number) => (
       <ListView
@@ -694,13 +685,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 shows a loading row while more rows load, and the empty state', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, unmount } = render(
       <ListView
         aria-label="Few"
@@ -722,13 +707,7 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.6 UIC-COLLECTIONS-1.2 shows the loading row in place of the empty state while loading', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     for (const loadingState of ['loading', 'loadingMore'] as const) {
       const { container, unmount } = render(
         <ListView

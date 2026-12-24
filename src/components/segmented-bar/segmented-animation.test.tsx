@@ -3,24 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedBar, type SegmentedBarShape } from './segmented-bar.js';
 
-class VisibilityObserver extends IntersectionObserverStub {
-  static instances: VisibilityObserver[] = [];
-  target: Element | null = null;
-  constructor(callback: IntersectionObserverCallback) {
-    super(callback);
-    VisibilityObserver.instances.push(this);
-  }
-  override observe(target: Element) {
-    this.target = target;
-  }
-  report(isIntersecting: boolean) {
-    if (this.target) this.callback([intersectionEntry(this.target, isIntersecting)], this);
-  }
-}
+let intersections: ReturnType<typeof recordIntersections>;
 
 const segments = [
   { id: 'first', label: 'First', value: 3 },
@@ -28,11 +15,9 @@ const segments = [
   { id: 'last', label: 'Last', value: 1 },
 ];
 
-function latestObserver() {
-  const observer = VisibilityObserver.instances.at(-1);
-  if (!observer) throw new Error('No visibility observer.');
-  return observer;
-}
+/** Reports whether the drawing is in view, as its observer would. */
+const setInView = (isIntersecting: boolean) =>
+  intersections.latest().report(requireDefined(intersections.observed.at(-1)), isIntersecting);
 
 function pendingAnimation() {
   const run = deferred();
@@ -47,8 +32,7 @@ function pendingAnimation() {
 }
 
 beforeEach(() => {
-  VisibilityObserver.instances = [];
-  vi.stubGlobal('IntersectionObserver', VisibilityObserver);
+  intersections = recordIntersections();
 });
 
 describe('SegmentedBar entry animation', () => {
@@ -60,7 +44,7 @@ describe('SegmentedBar entry animation', () => {
       'data-animation-state',
       'complete',
     );
-    expect(VisibilityObserver.instances).toHaveLength(0);
+    expect(intersections.observers).toHaveLength(0);
   });
 
   it.each<SegmentedBarShape>(['linear', 'donut', 'pie'])(
@@ -83,18 +67,18 @@ describe('SegmentedBar entry animation', () => {
       expect(bar).toHaveAttribute('data-animated', 'true');
       expect(drawing).toHaveAttribute('data-animation-state', 'waiting');
       expect(within(bar).getAllByRole('listitem')[0]).toHaveTextContent('First 3 37.5%');
-      act(() => latestObserver().report(false));
+      act(() => setInView(false));
       expect(drawing).toHaveAttribute('data-animation-state', 'waiting');
-      const observer = latestObserver();
-      act(() => observer.report(true));
+      const observer = intersections.latest();
+      act(() => observer.report(drawing, true));
       expect(drawing).toHaveAttribute('data-animation-state', 'running');
       expect(animation.read).toHaveBeenCalledWith({ subtree: true });
       await act(async () => animation.finish());
       expect(drawing).toHaveAttribute('data-animation-state', 'complete');
       rerender(view(2));
       act(() => {
-        observer.report(false);
-        observer.report(true);
+        observer.report(drawing, false);
+        observer.report(drawing, true);
       });
       expect(drawing).toHaveAttribute('data-animation-state', 'complete');
       expect(animation.read).toHaveBeenCalledTimes(1);
@@ -118,7 +102,7 @@ describe('SegmentedBar entry animation', () => {
     render(<SegmentedBar label="Parts" segments={segments} animated />);
     const bar = screen.getByRole('group', { name: 'Parts' });
     const drawing = requireDefined(bar.querySelector('[data-animation-state]'));
-    act(() => latestObserver().report(true));
+    act(() => setInView(true));
     expect(drawing).toHaveAttribute('data-animation-state', 'running');
     await act(async () => entry.resolve());
     expect(drawing).toHaveAttribute('data-animation-state', 'complete');
@@ -146,7 +130,7 @@ describe('SegmentedBar entry animation', () => {
     const { rerender } = render(
       <SegmentedBar key="observed" label="Parts" segments={segments} animated />,
     );
-    act(() => latestObserver().report(true));
+    act(() => setInView(true));
     expect(document.querySelector('[data-animation-state]')).toHaveAttribute(
       'data-animation-state',
       'complete',
@@ -162,7 +146,7 @@ describe('SegmentedBar entry animation', () => {
   it('UIC-SEGMENTED-BAR-4.1 finishes when CSS motion is cancelled', async () => {
     const animation = pendingAnimation();
     render(<SegmentedBar label="Parts" segments={segments} animated />);
-    act(() => latestObserver().report(true));
+    act(() => setInView(true));
     await act(async () => animation.cancel());
     expect(document.querySelector('[data-animation-state]')).toHaveAttribute(
       'data-animation-state',

@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { ResizeObserverStub } from '../../../test/observers.js';
+import { recordResizes } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -257,44 +257,22 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when the code block resizes', () => {
-    let resize!: ResizeObserverCallback;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     const { container } = render(<CodeBlock code="a long line" />);
     const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
-    act(() => resize([], new ResizeObserverStub(resize)));
+    act(() => resizes.report());
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
   it('UIC-CODE-BLOCK-1.3 leaves the first measurement to the resize observer', () => {
-    let resize!: ResizeObserverCallback;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const resizes = recordResizes();
     const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
     const { container } = render(<CodeBlock code="a long line" />);
     const pre = htmlElement(container.querySelector('pre'));
     expect(scrollWidth).not.toHaveBeenCalled();
     expect(pre).not.toHaveAttribute('data-overflowing');
-    act(() => resize([], new ResizeObserverStub(resize)));
+    act(() => resizes.report());
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 

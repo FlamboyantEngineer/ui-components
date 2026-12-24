@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { boxRect, rectList } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -21,31 +22,9 @@ let boxes: Map<string, { top: number; left: number; width?: number; height?: num
 let targetRects: Map<string, Array<{ top: number; left: number; width: number; height: number }>>;
 let cardHeight: number;
 
-class FakeResizeObserver {
-  static observers: FakeResizeObserver[] = [];
-  readonly elements = new Set<Element>();
-  constructor(readonly callback: ResizeObserverCallback) {
-    FakeResizeObserver.observers.push(this);
-  }
-  observe(element: Element) {
-    this.elements.add(element);
-  }
-  unobserve(element: Element) {
-    this.elements.delete(element);
-  }
-  disconnect() {
-    this.elements.clear();
-  }
-}
+let resizes: ReturnType<typeof recordResizes>;
 
-function resize(target?: Element) {
-  act(() => {
-    for (const observer of FakeResizeObserver.observers) {
-      if (target && !observer.elements.has(target)) continue;
-      observer.callback([], observer);
-    }
-  });
-}
+const resize = (target?: Element) => act(() => resizes.report(target));
 
 beforeEach(() => {
   boxes = new Map([
@@ -62,7 +41,7 @@ beforeEach(() => {
     ],
   ]);
   cardHeight = 40;
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  resizes = recordResizes();
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const box = boxes.get(this.getAttribute('data-box') ?? '') ?? { top: 0, left: 0 };
     return boxRect({ ...box, width: box.width ?? 0, height: box.height ?? 0 });
@@ -75,10 +54,6 @@ beforeEach(() => {
   ) {
     return this.classList.contains('ui-annotation-layer__card') ? cardHeight : 0;
   });
-});
-
-afterEach(() => {
-  FakeResizeObserver.observers = [];
 });
 
 const annotations: Annotation[] = [

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
 import { MinusGlyph, MoreGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
@@ -233,9 +234,7 @@ describe('Tree', () => {
   });
 
   it('UIC-TREE-2.2 offers expansion for children that are not loaded yet, with a loading row', async () => {
-    vi.stubGlobal('IntersectionObserver', function createObserver() {
-      return { observe() {}, disconnect() {} };
-    });
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
     const { container, rerender } = render(

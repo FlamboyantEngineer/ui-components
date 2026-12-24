@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resizeEntry, ResizeObserverStub } from '../../test/observers.js';
+import { recordResizes } from '../../test/observers.js';
 import { stubTextLayout } from '../../test/overflow-fixtures.js';
 import { type OverflowCollapseFrom, useOverflowItems } from './use-overflow-items.js';
 
@@ -214,24 +214,14 @@ describe('useOverflowItems without measuring hidden items again', () => {
       rerender: (items: readonly string[], first?: string) => view.rerender(draw(items, first)),
       resize: (width: number) => {
         room = width;
-        const entries = [resizeEntry(screen.getByRole('group', { name: 'Row' }))];
-        act(() => observers.forEach((observer) => observer.callback(entries, observer)));
+        act(() => resizes.report());
       },
     };
   }
 
-  let observers: ResizeObserverStub[] = [];
+  let resizes: ReturnType<typeof recordResizes>;
   beforeEach(() => {
-    observers = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class extends ResizeObserverStub {
-        constructor(callback: ResizeObserverCallback) {
-          super(callback);
-          observers.push(this);
-        }
-      },
-    );
+    resizes = recordResizes();
   });
 
   it('UIC-OVERFLOW-LIST-1.3 mounts only the items that come back as the room changes', () => {
