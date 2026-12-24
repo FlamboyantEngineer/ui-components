@@ -1,23 +1,7 @@
 // Asserts that rendered markup matches the hook tables in specs/ (specs/README.md#hooks).
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { isOneOf } from '../src/utils/is-one-of.js';
-
-const HOOK_KINDS = ['root', 'slot', 'attribute', 'state', 'property'] as const;
-export type HookKind = (typeof HOOK_KINDS)[number];
-
-export interface SpecHook {
-  hook: string;
-  kind: HookKind;
-  /** Allowed values for an attribute or state; `null` allows any value. */
-  values: string[] | null;
-}
-
-export interface SpecHooks {
-  name: string;
-  hooks: SpecHook[];
-}
+import { inject } from 'vitest';
+import type { SpecHook, SpecHooks } from './hook-table.js';
 
 export interface HookExpectations {
   /** Slots that must be rendered, by slot name (`icon`) or full class; `'all'` requires every declared slot. */
@@ -34,7 +18,8 @@ export interface HookExpectations {
 
 /** What the element checks share: class owners, exempt attributes, and the findings so far. */
 interface CheckContext {
-  owners: Map<string, SpecHooks>;
+  /** The spec declaring a class: the one under test, else the one that registers it. */
+  ownerOf: (token: string) => SpecHooks | undefined;
   callerAttributes: Set<string>;
   dataSlots: Readonly<Record<string, string | null>>;
   problems: string[];
@@ -47,15 +32,6 @@ const ignoredData = /^data-(rac|react-aria-[a-z-]+|testid|lab-[a-z-]+)$/;
 /** The shadcn/ui slot name attribute, declared in the Values column of root and slot rows. */
 const dataSlotAttribute = 'data-slot';
 
-// Vitest runs from the repository root.
-const specsDir = join(process.cwd(), 'specs');
-
-// Test files share their worker's globals but reset its modules (test/setup.ts), so the parsed
-// specs live on a global to be read once per worker rather than once per file.
-const registryKey = Symbol.for('ui-components.test.spec-hook-registry');
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the registry slot is this module's own global: only this module writes it, always with that map
-const registryHolder = globalThis as { [registryKey]?: Map<string, SpecHooks> };
-
 function isClassHook(entry: SpecHook): boolean {
   return entry.kind === 'root' || entry.kind === 'slot';
 }
@@ -66,11 +42,11 @@ function isClassHook(entry: SpecHook): boolean {
  * A class the test names in `dataSlots` takes that name instead of its declared ones.
  */
 function expectedDataSlots(hookClasses: string[], context: CheckContext): Set<string> {
-  const { owners, dataSlots } = context;
+  const { ownerOf, dataSlots } = context;
   const declared = (classes: string[]) =>
     classes.flatMap((token) => {
       if (Object.hasOwn(dataSlots, token)) return dataSlots[token] ?? [];
-      return (owners.get(token)?.hooks ?? [])
+      return (ownerOf(token)?.hooks ?? [])
         .filter((entry) => entry.hook === token && isClassHook(entry))
         .flatMap((entry) => entry.values ?? []);
     });
@@ -115,7 +91,7 @@ function findOwners(hookClasses: string[], context: CheckContext): Set<SpecHooks
   const specs = new Set<SpecHooks>();
   for (const token of hookClasses) {
     context.seen.add(token);
-    const owner = context.owners.get(token);
+    const owner = context.ownerOf(token);
     if (owner) specs.add(owner);
     else context.problems.push(`class ${token} is not declared in any spec`);
   }
@@ -175,45 +151,19 @@ function resolveRequiredSlots(target: SpecHooks, slots: HookExpectations['slots'
   );
 }
 
-/** Parses the table under `## Hooks` in a spec. */
-export function parseHookTable(name: string, markdown: string): SpecHooks {
-  const lines = markdown.split('\n');
-  const start = lines.indexOf('## Hooks');
-  if (start === -1) return { name, hooks: [] };
-  const hooks: SpecHook[] = [];
-  const rows = [];
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith('#')) break;
-    if (line.startsWith('|')) rows.push(line);
-  }
-  for (const row of rows.slice(2)) {
-    const [hookCell = '', kind = '', valuesCell = ''] = row
-      .split('|')
-      .slice(1, -1)
-      .map((cell) => cell.trim());
-    const hook = hookCell.match(/`([^`]+)`/)?.[1];
-    if (!hook) continue;
-    const values = [...valuesCell.matchAll(/`([^`]+)`/g)].flatMap((match) => match[1] ?? []);
-    if (!isOneOf(HOOK_KINDS, kind))
-      throw new Error(`${name}: ${hook} has an unknown hook kind "${kind}"`);
-    hooks.push({ hook, kind, values: values.length > 0 ? values : null });
-  }
-  return { name, hooks };
+/** Every spec's hook table, keyed by spec name (file name without `.md`). */
+export const specRegistry: ReadonlyMap<string, SpecHooks> = new Map(
+  inject('specHooks').map((spec) => [spec.name, spec]),
+);
+
+/** The spec declaring each root and slot class of `specs`; a later spec wins over an earlier one. */
+function classOwners(specs: Iterable<SpecHooks>): Map<string, SpecHooks> {
+  return new Map(
+    [...specs].flatMap((spec) => spec.hooks.filter(isClassHook).map(({ hook }) => [hook, spec])),
+  );
 }
 
-/** Every spec's hook table, keyed by spec name (file name without `.md`). */
-export function specRegistry(): Map<string, SpecHooks> {
-  const cached = registryHolder[registryKey];
-  if (cached) return cached;
-  const registry = new Map<string, SpecHooks>();
-  for (const file of readdirSync(specsDir)) {
-    if (!file.endsWith('.md') || file === 'README.md') continue;
-    const name = file.slice(0, -'.md'.length);
-    registry.set(name, parseHookTable(name, readFileSync(join(specsDir, file), 'utf8')));
-  }
-  registryHolder[registryKey] = registry;
-  return registry;
-}
+const registeredOwners = classOwners(specRegistry.values());
 
 /**
  * Fails unless the markup under `container` matches the spec:
@@ -228,17 +178,14 @@ export function expectHooksMatchSpec(
   spec: string | SpecHooks,
   expectations: HookExpectations = {},
 ): void {
-  const target = typeof spec === 'string' ? specRegistry().get(spec) : spec;
+  const target = typeof spec === 'string' ? specRegistry.get(spec) : spec;
   if (!target) throw new Error(`No spec named ${String(spec)} in specs/`);
 
-  const owners = new Map<string, SpecHooks>();
-  for (const entry of [...specRegistry().values(), target]) {
-    for (const { hook } of entry.hooks.filter(isClassHook)) owners.set(hook, entry);
-  }
+  const targetOwners = classOwners([target]);
   const callerAttributes = new Set(expectations.callerAttributes ?? []);
   const dataSlots = expectations.dataSlots ?? {};
   const context: CheckContext = {
-    owners,
+    ownerOf: (token) => targetOwners.get(token) ?? registeredOwners.get(token),
     callerAttributes,
     dataSlots,
     problems: [],

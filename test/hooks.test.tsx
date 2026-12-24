@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createHooks, measuredProperty } from '../src/core/hooks.js';
-import { expectHooksMatchSpec, parseHookTable, specRegistry } from './hooks.js';
+import { parseHookTable } from './hook-table.js';
+import { expectHooksMatchSpec, specRegistry } from './hooks.js';
 
 const spec = parseHookTable(
   'SAMPLE',
@@ -168,11 +169,11 @@ describe('expectHooksMatchSpec', () => {
     });
   });
 
-  it('UIC-HOOKS-4.1 parses the spec hook tables once per worker, across module resets', async () => {
-    const registry = specRegistry();
-    expect(registry.get('BUTTON')?.hooks.length).toBeGreaterThan(0);
+  it('UIC-HOOKS-4.1 takes the spec hook tables parsed once for the run, across module resets', async () => {
+    const button = specRegistry.get('BUTTON');
+    expect(button?.hooks.length).toBeGreaterThan(0);
     vi.resetModules();
     const reloaded = await import('./hooks.js');
-    expect(reloaded.specRegistry()).toBe(registry);
+    expect(reloaded.specRegistry.get('BUTTON')).toBe(button);
   });
 });
