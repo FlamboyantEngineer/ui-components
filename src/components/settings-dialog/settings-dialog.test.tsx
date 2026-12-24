@@ -7,6 +7,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
 import { SettingsDialog, type SettingsDialogProps } from './settings-dialog.js';
+import { createSettingsError } from './settings-error.js';
 import type { SettingsSection } from './settings-view.js';
 
 function Host(props: Partial<SettingsDialogProps<TestValues>>) {
@@ -107,6 +108,36 @@ describe('SettingsDialog', () => {
     await user.click(await screen.findByRole('button', { name: 'Open' }));
     const reopened = await screen.findByRole('dialog', { name: 'Settings' });
     expect(within(reopened).getByRole('checkbox', { name: 'Wireless' })).toBeChecked();
+  });
+
+  it('UIC-SETTINGS-DIALOG-4.3 shows a refused Save on the section it names and keeps the draft', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn((values: TestValues) => {
+      if (!values.wifi)
+        throw createSettingsError('motion', 'Reduced motion needs the wireless link.');
+    });
+    render(<Host applyMode="save" onSave={onSave} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    await user.click(wireless());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent('Reduced motion needs the wireless link.');
+    expect(alert.closest('.ui-settings-view__page-error')).not.toBeNull();
+    expect(within(dialog).getByRole('heading', { name: 'Motion' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(wifiValue()).toBe('true');
+    expect(dialog.querySelector('.ui-dialog__error')).toBeNull();
+    expectHooksMatchSpec(document.body, 'SETTINGS-DIALOG', { callerAttributes: ['data-setting'] });
+    // The draft stays: back on its page, the change is still there.
+    await user.click(within(dialog).getByRole('row', { name: 'Network' }));
+    expect(wireless()).not.toBeChecked();
+    // A change clears the refusal, and a Save the host accepts closes the dialog.
+    await user.click(nearby());
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(wireless());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onSave).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-SETTINGS-DIALOG-4.2 closes a clean dialog at once and stays open when Save fails', async () => {

@@ -51,6 +51,12 @@ export interface MessageComposerTrigger {
   getIcon?: ((token: Omit<MessageComposerToken, 'start' | 'end'>) => IconSource) | undefined;
   /** Names the list for assistive technology. Defaults to the provider's `suggestions`. */
   label?: string | undefined;
+  /**
+   * Inserts the chosen entry as a record reference (`kind` `reference`) labelled by its raw text,
+   * trigger character included, so a transcript's `getReference` resolves it, instead of a
+   * `trigger` token.
+   */
+  insertsReferences?: boolean | undefined;
 }
 
 /** An option in the list, with the pill it inserts. */
@@ -97,16 +103,21 @@ function matchByLabel(items: readonly RichCompletionItem[], query: string) {
   return rankByScore(items, ({ label }) => (query ? scoreCompletion(label, query) : 0));
 }
 
-/** A host trigger as a vocabulary: its entries become `trigger` tokens with their raw text. */
+/** A trigger's entry as a pill: a `trigger` token with its raw text, or a reference. */
+function toPill(trigger: MessageComposerTrigger, entry: MessageComposerSuggestion): PillAttributes {
+  const text = entry.text ?? `${trigger.character}${entry.label}`;
+  // A reference's label is its text in the message: the entry's raw text.
+  if (trigger.insertsReferences === true) return { kind: 'reference', id: entry.id, label: text };
+  return { kind: 'trigger', id: entry.id, label: entry.label, text, trigger: trigger.id };
+}
+
+/**
+ * A host trigger as a vocabulary: its entries become `trigger` tokens with their raw text, or
+ * references (UIC-MESSAGE-COMPOSER-4.16).
+ */
 export function toTriggerVocabulary(trigger: MessageComposerTrigger): Vocabulary {
   const toItem = (entry: MessageComposerSuggestion): RichCompletionItem => {
-    const pill: PillAttributes = {
-      kind: 'trigger',
-      id: entry.id,
-      label: entry.label,
-      text: entry.text ?? `${trigger.character}${entry.label}`,
-      trigger: trigger.id,
-    };
+    const pill = toPill(trigger, entry);
     if (entry.recordType !== undefined) pill.recordType = entry.recordType;
     return {
       id: `trigger:${trigger.id}:${entry.id}`,

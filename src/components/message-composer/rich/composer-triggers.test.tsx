@@ -172,6 +172,33 @@ describe('RichMessageComposer custom triggers', () => {
     ]);
   });
 
+  it('UIC-MESSAGE-COMPOSER-4.16 inserts an entry of a trigger that inserts references as a reference labelled by its raw text', async () => {
+    const getReference = vi.fn((reference: { id: string; label: string }) =>
+      reference.id === 'tool-sum'
+        ? { name: 'Shorten a text', href: '/tools/summarize' }
+        : undefined,
+    );
+    const { user, handle } = renderComposer({
+      triggers: [{ ...tools, insertsReferences: true }],
+      getReference,
+    });
+    await user.click(box());
+    await user.keyboard('Run $su');
+    await screen.findByRole('listbox', { name: 'Tools' });
+    await user.keyboard('{Enter}');
+    expect(handle.current?.getDraft()).toEqual({
+      text: 'Run $summarize ',
+      tokens: [{ kind: 'reference', id: 'tool-sum', label: '$summarize', start: 4, end: 14 }],
+    });
+    const pill = box().querySelector('.ui-message-composer__pill');
+    expect(pill).toHaveAttribute('data-kind', 'reference');
+    expect(within(box()).getByRole('link', { name: '$summarize Shorten a text' })).toHaveAttribute(
+      'href',
+      '/tools/summarize',
+    );
+    expect(getReference).toHaveBeenCalledWith({ id: 'tool-sum', label: '$summarize' });
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.13 reads a host token back from a stored message with its raw text', () => {
     const { handle } = renderComposer({
       defaultValue: {

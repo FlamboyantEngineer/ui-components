@@ -213,6 +213,22 @@ const fileTrigger: MessageComposerTrigger = {
   getIcon: () => DocumentGlyph,
 };
 
+const TASKS = [
+  { id: 'task-12', label: 'Order the oven parts', text: '&TASK-12' },
+  { id: 'task-14', label: 'Book the movers', text: '&TASK-14' },
+];
+
+/** `&` tasks, inserted as references: the chip keeps the trigger text and the message reads as one. */
+const taskTrigger: MessageComposerTrigger = {
+  id: 'tasks',
+  character: '&',
+  label: 'Tasks',
+  insertsReferences: true,
+  getCompletions: (query) =>
+    TASKS.filter((task) => task.label.toLowerCase().includes(query.toLowerCase())),
+  getIcon: () => DocumentGlyph,
+};
+
 /** `$` tools from a list, `#` files from a slow source, and `@` mentions, in one draft. */
 function TriggerComposer() {
   const [sent, setSent] = useState<MessageComposerMessage | null>(null);
@@ -220,7 +236,7 @@ function TriggerComposer() {
     <div data-lab-triggers>
       <RichMessageComposer
         aria-label="Message with tools and files"
-        placeholder="Type $ for tools, # for files, @ for people"
+        placeholder="Type $ for tools, # for files, & for tasks, @ for people"
         mentions={people}
         triggers={triggers}
         onSubmit={(message) => {
@@ -232,7 +248,7 @@ function TriggerComposer() {
   );
 }
 
-const triggers = [toolTrigger, fileTrigger];
+const triggers = [toolTrigger, fileTrigger, taskTrigger];
 
 export function RangeComposerSections() {
   return (
@@ -245,7 +261,7 @@ export function RangeComposerSections() {
       </LabSection>
       <LabSection
         title="Host triggers"
-        description="$ opens the host's tools, with icons, and inserts them as tokens that keep their raw text ($search) while the chip shows the label; # searches files from a slow source that shows Loading for the current query only, ignores answers that come back out of order, cancels its search when Escape or a click outside closes the list, shows a failure for the query fail and No results for no match; @ still mentions people."
+        description="$ opens the host's tools, with icons, and inserts them as tokens that keep their raw text ($search) while the chip shows the label; # searches files from a slow source that shows Loading for the current query only, ignores answers that come back out of order, cancels its search when Escape or a click outside closes the list, shows a failure for the query fail and No results for no match; & inserts tasks as references (&TASK-12), whose chip keeps the trigger text and which the sent message lists as references; @ still mentions people."
       >
         <TriggerComposer />
       </LabSection>

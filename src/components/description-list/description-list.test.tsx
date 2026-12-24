@@ -107,6 +107,30 @@ describe('DescriptionList', () => {
     }
   });
 
+  it('UIC-DESCRIPTION-LIST-1.6 keeps a truncated value whole in a truncation tooltip', () => {
+    const address = 'Rua Augusta 24, third floor, 1100-053 Lisbon, Portugal';
+    const { container } = render(
+      <DescriptionList aria-label="Contact">
+        <DescriptionRow label="Address" truncate>
+          {address}
+        </DescriptionRow>
+        <DescriptionRow label="City">Lisbon</DescriptionRow>
+        <DescriptionRow label="Floor" truncate>
+          {''}
+        </DescriptionRow>
+      </DescriptionList>,
+    );
+    const [truncated, plain, empty] = container.querySelectorAll('.ui-description-list__row');
+    expect(truncated).toHaveAttribute('data-truncate', 'true');
+    expect(plain).not.toHaveAttribute('data-truncate');
+    const value = htmlElement(truncated?.querySelector('.ui-description-list__value'));
+    expect(value.querySelector('.ui-truncation-tooltip')).toHaveTextContent(address);
+    expect(screen.getAllByRole('definition')[0]).toHaveTextContent(address);
+    expect(plain?.querySelector('.ui-truncation-tooltip')).toBeNull();
+    expect(empty?.querySelector('.ui-truncation-tooltip')).toBeNull();
+    expectHooksMatchSpec(container, 'DESCRIPTION-LIST');
+  });
+
   it('UIC-DESCRIPTION-LIST-1.4 publishes the columns a row spans, one by default', () => {
     const spans: DescriptionRowSpan[] = [2, 3, 4, 'full'];
     const { container } = render(

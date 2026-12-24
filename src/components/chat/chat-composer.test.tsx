@@ -284,6 +284,35 @@ describe('Chat composer', () => {
     });
   });
 
+  it('UIC-CHAT-3.10 UIC-MESSAGE-COMPOSER-4.16 sends a trigger entry as a reference the transcript resolves', async () => {
+    const trips = {
+      id: 'trips',
+      character: '#',
+      label: 'Trips',
+      insertsReferences: true,
+      getCompletions: () => [{ id: 'trip-uuid', label: 'TRIP-4' }],
+    };
+    const { user, rerenderWith, onSend } = renderChat({ getReference, triggers: [trips] });
+    await user.click(box());
+    await user.keyboard('Review #TR');
+    await screen.findByRole('listbox', { name: 'Trips' });
+    await user.keyboard('{Enter}{Enter}');
+    const sent = {
+      kind: 'reference',
+      id: 'trip-uuid',
+      label: '#TRIP-4',
+      start: 7,
+      end: 14,
+    } as const;
+    expect(onSend).toHaveBeenCalledWith({ text: 'Review #TRIP-4 ', tokens: [sent] });
+    const own = message('t1', 'sam');
+    own.parts = [{ type: 'text', text: 'Review #TRIP-4', tokens: [sent] }];
+    rerenderWith({ messages: [own], getReference, triggers: [trips] });
+    expect(
+      within(article('t1')).getByRole('link', { name: '#TRIP-4 Lisbon weekend' }),
+    ).toHaveAttribute('href', '/trips/4');
+  });
+
   it('UIC-CHAT-2.5 edits from the action and Escape leaves the edit', async () => {
     const own = message('o2', 'sam', { text: 'Bring tea' });
     const { user, onEdit, container } = renderChat({ messages: [own] });
