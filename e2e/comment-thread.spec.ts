@@ -2,6 +2,13 @@ import { cellSelector, expect, test } from './fixtures.js';
 
 const cell = (id: string) => `${cellSelector(id)} .ui-comment-thread`;
 
+/** Where the bar at a thread's start stands, and its color. */
+function readBar(thread: Element) {
+  const bar = getComputedStyle(thread, '::before');
+  const { width, left, top, bottom, backgroundColor } = bar;
+  return { width, left, top, bottom, backgroundColor };
+}
+
 test.describe('Comment Thread lab', () => {
   test('UIC-COMMENT-THREAD-1.1 UIC-COMMENT-THREAD-1.4 UIC-COMMENT-THREAD-1.6 draws each state', async ({
     page,
@@ -519,11 +526,6 @@ test.describe('Comment Thread reply time zones', () => {
       lab,
     }) => {
       await lab.open('comment-thread', { theme, section: 'States' });
-      const readBar = (thread: Element) => {
-        const bar = getComputedStyle(thread, '::before');
-        const { width, left, top, bottom, backgroundColor } = bar;
-        return { width, left, top, bottom, backgroundColor };
-      };
       const place = { width: '3px', left: '3px', top: '10px', bottom: '10px' };
       expect(await page.locator(cell('thread=open mode=interactive')).evaluate(readBar)).toEqual({
         ...place,
