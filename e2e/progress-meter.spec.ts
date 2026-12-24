@@ -6,7 +6,6 @@ const test = labTest('progress-bar');
 test.describe('Meter', () => {
   test('UIC-PROGRESS-BAR-21.1 UIC-PROGRESS-BAR-21.5 UIC-PROGRESS-BAR-22.1 draws named meters with 4, 6 and 8 pixel tracks', async ({
     page,
-    lab,
   }) => {
     const cells = matrix(page, 'progress-meter-cases').locator(
       'table[data-lab-matrix="value size"] td[data-lab-cell]',
@@ -24,7 +23,6 @@ test.describe('Meter', () => {
       const track = await cell.locator('.ui-meter__track').boundingBox();
       expect(track?.height).toBe(height);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-21.2 UIC-PROGRESS-BAR-21.3 fills to the value and words it', async ({

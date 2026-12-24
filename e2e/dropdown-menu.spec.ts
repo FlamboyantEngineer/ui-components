@@ -27,7 +27,6 @@ test.describe('Dropdown Menu lab', () => {
     await expect(noCaret.locator('.ui-dropdown-menu__caret')).toHaveCount(0);
     const disabled = matrixCell(page, 'state=disabled size=md').locator('.ui-dropdown-menu');
     await expect(disabled).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-DROPDOWN-MENU-1.2 draws an icon-only trigger named by its label', async ({
@@ -115,7 +114,6 @@ test.describe('Dropdown Menu lab', () => {
 
   test('UIC-DROPDOWN-MENU-1.1 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('dropdown-menu', { theme: 'dark' });
-    await lab.expectAccessible();
     await labSection(page, 'Actions').getByRole('button', { name: 'Edit' }).click();
     await expect(menuPopovers(page)).toHaveCount(1);
     await lab.expectAccessible('.ui-menu-popover');

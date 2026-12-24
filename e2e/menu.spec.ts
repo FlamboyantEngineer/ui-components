@@ -415,7 +415,6 @@ test.describe('Menu lab', () => {
 
   test('UIC-MENU-2.1 UIC-MENU-2.3 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('menu', { theme: 'dark' });
-    await lab.expectAccessible();
     await labSection(page, 'Composed with JSX')
       .getByRole('button', { name: 'Edit actions' })
       .click();

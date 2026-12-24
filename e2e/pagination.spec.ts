@@ -61,7 +61,6 @@ test.describe('Pagination lab', () => {
       '12',
     ]);
     await expect(middle.locator('.ui-pagination__ellipsis')).toHaveCount(2);
-    await lab.expectAccessible();
   });
 
   test('UIC-PAGINATION-1.2 shows one page for a single page or none, and the nearest page as the count shrinks', async ({

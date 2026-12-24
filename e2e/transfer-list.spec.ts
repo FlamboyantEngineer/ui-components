@@ -25,7 +25,6 @@ test.describe('Transfer List lab', () => {
     ]);
     const list = cell('resting').getByRole('grid', { name: 'Available' });
     await expect(list).toHaveCSS('height', '220px');
-    await lab.expectAccessible();
   });
 
   test('UIC-TRANSFER-LIST-2.1 UIC-TRANSFER-LIST-2.2 UIC-TRANSFER-LIST-2.3 moves by button, double click and Enter', async ({

@@ -270,7 +270,6 @@ test.describe('Context Menu lab', () => {
 
   test('UIC-CONTEXT-MENU-1.6 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('context-menu', { theme: 'dark' });
-    await lab.expectAccessible();
     await matrixCell(page, 'target=focusable size=md')
       .locator('[data-lab-target]')
       .click({ button: 'right' });

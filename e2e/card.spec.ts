@@ -76,7 +76,6 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-1.1 UIC-CARD-1.2 UIC-CARD-1.3 names titled cards as regions with header parts', async ({
     page,
-    lab,
   }) => {
     const region = page.getByRole('region', { name: 'Notifications (actions)', exact: true });
     await expect(region).toBeVisible();
@@ -93,7 +92,6 @@ test.describe('Card lab', () => {
     await expect(
       page.getByRole('region', { name: 'Card without header' }).locator('header'),
     ).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-CARD-1.4 names a card by the slotted title of its custom header', async ({
@@ -216,7 +214,6 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-4.1 UIC-CARD-4.2 draws edge-to-edge media and a loading skeleton', async ({
     page,
-    lab,
   }) => {
     const card = matrixCell(page, 'media=cover content=loading').locator('.ui-card');
     await expect(card).toHaveAttribute('aria-busy', 'true');
@@ -232,7 +229,6 @@ test.describe('Card lab', () => {
     await expect(
       matrixCell(page, 'media=none content=loaded').locator('.ui-card__body'),
     ).toHaveText('Open on weekends from April to October.');
-    await lab.expectAccessible();
   });
 
   test('UIC-CARD-5.1 UIC-CARD-5.3 navigates, selects and opens cards in a grid by keyboard', async ({

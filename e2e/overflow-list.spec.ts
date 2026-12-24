@@ -244,7 +244,6 @@ test('UIC-OVERFLOW-LIST-1.5 keeps the item with the higher priority in an Overfl
   await expect(row.locator('[data-lab-position="5"]')).toHaveText('Fig');
   await expect(row.getByText('Banana', { exact: true })).toHaveCount(0);
   await expect(row.getByRole('button', { name: /more/ })).toBeVisible();
-  await lab.expectAccessible();
 });
 
 test('UIC-OVERFLOW-LIST-1.5 UIC-OVERFLOW-LIST-1.6 keeps priorities and a minimum in a host row, with the indicator placed or nested', async ({

@@ -51,7 +51,6 @@ test.describe('Relative Date Field lab', () => {
     lab,
   }) => {
     await lab.open('relative-date-field', { theme: 'dark' });
-    await lab.expectAccessible();
     await labField(page, 'custom')
       .getByRole('button', { name: /Follow up$/ })
       .click();

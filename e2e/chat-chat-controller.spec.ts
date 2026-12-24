@@ -17,7 +17,7 @@ async function sendMessage(page: Page, text: string) {
   await input.press('Enter');
 }
 test.describe('Chat Controller lab', () => {
-  test('UIC-CHAT-15.1 renders the conversation, the log and the reducer matrix accessibly', async ({
+  test('UIC-CHAT-15.1 renders the conversation, the log and the reducer matrix', async ({
     page,
     lab,
   }) => {
@@ -32,7 +32,6 @@ test.describe('Chat Controller lab', () => {
     await expect(
       matrixCell(matrix(page, 'chat-controller'), 'ending=finish events=end'),
     ).toContainText('Black bean chili takes an hour.');
-    await lab.expectAccessible();
   });
   test('UIC-CHAT-15.1 expires a saved follow-up on reset and accepts a new one', async ({
     page,

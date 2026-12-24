@@ -5,7 +5,6 @@ const test = labTest('problem-list');
 test.describe('Problem List lab', () => {
   test('UIC-PROBLEM-LIST-1.1 UIC-PROBLEM-LIST-2.1 counts problems by severity in every content', async ({
     page,
-    lab,
   }) => {
     const cell = (content: string, target: string) =>
       matrixCell(page, `content=${content} target=${target}`).locator(`.ui-problem-list`);
@@ -15,7 +14,6 @@ test.describe('Problem List lab', () => {
     await expect(cell('warnings', 'jump')).toHaveAttribute('data-severity', 'warning');
     await expect(cell('errors', 'plain').getByRole('button')).toHaveCount(0);
     await expect(cell('errors', 'jump').getByRole('button')).toHaveCount(2);
-    await lab.expectAccessible();
   });
 
   test('UIC-PROBLEM-LIST-1.3 UIC-PROBLEM-LIST-1.4 collects a form fields problems and jumps to them', async ({

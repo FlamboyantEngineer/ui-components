@@ -236,7 +236,6 @@ test.describe('Drawer lab', () => {
     lab,
   }) => {
     await lab.open('drawer', { theme: 'dark' });
-    await lab.expectAccessible();
     const output = page.locator('[data-lab-output="controlled"]');
     await page.locator('[data-lab-open="controlled"]').click();
     const cities = page.getByRole('dialog', { name: 'Cities' });

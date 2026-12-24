@@ -14,7 +14,6 @@ function passage(page: Page): Locator {
 test.describe('Find Bar lab', () => {
   test('UIC-FIND-BAR-1.2 UIC-FIND-BAR-2.1 draws each state with its count and its parts', async ({
     page,
-    lab,
   }) => {
     await expect(cell(page, 'empty', 'find').locator('.ui-find-bar__status')).toHaveText('');
     await expect(cell(page, 'matches', 'find').locator('.ui-find-bar__status')).toHaveText(
@@ -39,7 +38,6 @@ test.describe('Find Bar lab', () => {
     await expect(
       cell(page, 'matches', 'options').getByRole('button', { name: 'Find options' }),
     ).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-FIND-BAR-1.1 UIC-FIND-BAR-1.3 finds and steps with Enter, Shift+Enter and the buttons', async ({

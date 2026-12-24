@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labSection, matrixCell, test } from './fixtures.js';
+import { expect, matrixCell, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 /** Where an element's top sits below the top of its transcript's viewport. */
@@ -538,16 +538,6 @@ const opacityOf = (locator: Locator) =>
   locator.evaluate((node) => Number(getComputedStyle(node).opacity));
 const teamMessage = (page: Page, id: string) => page.locator(`[data-lab-message="${id}"]`);
 test.describe('Chat Transcript lab: messages and conversation parts', () => {
-  const messageSections = [
-    'Message states',
-    'Delivery',
-    'Markers, quotes and slots',
-    'Grouped positions',
-    'Conversation parts',
-    'Group conversation',
-    'Days in a time zone',
-  ];
-
   test('UIC-CHAT-TRANSCRIPT-2.4 names a message by its author and shows the absolute time in a tooltip', async ({
     page,
     lab,
@@ -752,19 +742,6 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
       losAngeles.locator('[data-group-position="single"] .ui-chat-message__content'),
     ).toHaveText(['Still up?', 'The bus leaves at six.', 'Set an alarm.']);
   });
-
-  test('UIC-CHAT-TRANSCRIPT-5.6 passes axe on every message case and part in both themes', async ({
-    page,
-    lab,
-  }) => {
-    for (const theme of ['light', 'dark']) {
-      await lab.open('chat-transcript', { theme });
-      for (const title of messageSections) {
-        await expect(labSection(page, title)).toBeVisible();
-        await lab.expectAccessible(`[data-lab-section="${title}"]`);
-      }
-    }
-  });
 });
 
 const frameOf = (target: Locator) =>
@@ -905,7 +882,6 @@ test.describe('Chat Transcript lab: options', () => {
     await expect(overflow('2')).toHaveText('+3');
     await expect(overflow('default (3)')).toHaveText('+2');
     await expect(overflow('5')).toHaveCount(0);
-    await lab.expectAccessible('[data-lab-section="Read receipts limit"]');
   });
 
   test('UIC-CHAT-TRANSCRIPT-6.2 groups messages within maxGap', async ({ page, lab }) => {

@@ -2,7 +2,7 @@ import { expect, labTest, matrix, matrixCell } from './fixtures.js';
 
 const test = labTest('chat-sources');
 test.describe('Chat Sources lab', () => {
-  test('UIC-CHAT-36.1 UIC-CHAT-36.2 lists sources with their details', async ({ page, lab }) => {
+  test('UIC-CHAT-36.1 UIC-CHAT-36.2 lists sources with their details', async ({ page }) => {
     const full = matrixCell(matrix(page, 'chat-sources'), 'count=several details=full');
     const list = full.getByRole('list', { name: 'Sources (3)' });
     await expect(list.getByRole('listitem')).toHaveCount(3);
@@ -16,7 +16,6 @@ test.describe('Chat Sources lab', () => {
     const minimal = matrixCell(matrix(page, 'chat-sources'), 'count=one details=minimal');
     await expect(minimal.getByRole('list', { name: 'Sources (1)' })).toBeVisible();
     await expect(minimal.getByRole('link')).toHaveCount(0);
-    await lab.expectAccessible();
   });
   test('UIC-CHAT-37.1 UIC-CHAT-37.2 previews a citation by keyboard and closes it with Escape', async ({
     page,
@@ -63,7 +62,6 @@ test.describe('Chat Sources lab', () => {
   });
   test('UIC-CHAT-38.1 turns an answer’s markers into citations of its sources', async ({
     page,
-    lab,
   }) => {
     const answer = matrix(page, 'chat-sources').locator('[data-lab-demo="answer"]');
     await expect(answer.locator('.ui-markdown .ui-chat-citation')).toHaveCount(5);
@@ -74,7 +72,6 @@ test.describe('Chat Sources lab', () => {
     await expect(link.locator('a, button')).toHaveCount(0);
     await expect(answer.locator('label a, label button')).toHaveCount(0);
     await expect(answer.getByRole('checkbox', { name: 'Booked the train [2]' })).toBeChecked();
-    await lab.expectAccessible('[data-lab-demo="answer"]');
   });
   test('UIC-CHAT-36.4 keeps an answer’s sources collapsed until the trigger opens them', async ({
     page,

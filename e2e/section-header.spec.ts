@@ -1,5 +1,5 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, familySelector, test } from './fixtures.js';
+import { expect, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 test.describe('Section Header lab', () => {
@@ -256,6 +256,5 @@ test.describe('Section Header lab', () => {
     ] as const) {
       await expect(demo.getByRole('heading', { name, level })).toBeVisible();
     }
-    await lab.expectAccessible(familySelector('section-header-host-cases'));
   });
 });

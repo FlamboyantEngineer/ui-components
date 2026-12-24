@@ -54,7 +54,6 @@ test.describe('Form Layout lab', () => {
     await expect(
       matrixCell(page, 'state=empty').locator('.ui-form-layout-designer__canvas'),
     ).toHaveAttribute('data-empty', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-FORM-LAYOUT-3.3 moves, removes and announces with the keyboard', async ({

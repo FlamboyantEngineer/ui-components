@@ -75,13 +75,15 @@ test.describe('Checkbox lab', () => {
     await expect(labOutput(page, 'Value')).toHaveText('inherited');
   });
 
-  test('UIC-CHECKBOX-1.3 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-CHECKBOX-1.3 fills a ticked box with the accent color in the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('checkbox', { theme: 'dark' });
     await expect(cell(page, 'resting', 'ticked').locator('.ui-checkbox__box')).toHaveCSS(
       'background-color',
       'rgb(31, 111, 235)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-CHECKBOX-1.1 draws a label of zero and is named by it', async ({ page, lab }) => {

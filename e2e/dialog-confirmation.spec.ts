@@ -80,7 +80,6 @@ test.describe('Dialog confirmation helpers', () => {
 
   test('UIC-DIALOG-21.4 passes an accessibility check in the dark theme', async ({ page, lab }) => {
     await lab.open('dialog', { theme: 'dark' });
-    await lab.expectAccessible();
     await matrixCell(page, 'tone=danger size=md focus=cancel', {
       family: 'modal-confirmation-cases',
     })

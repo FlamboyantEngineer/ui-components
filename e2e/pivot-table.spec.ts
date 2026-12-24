@@ -38,7 +38,6 @@ test.describe('Pivot Table lab', () => {
 
   test('UIC-PIVOT-TABLE-2.1 UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 UIC-PIVOT-TABLE-2.4 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (layout: string) => matrixCell(page, `layout=${layout}`);
     const basic = cell('rows and columns');
@@ -54,7 +53,6 @@ test.describe('Pivot Table lab', () => {
     await expect(rowHeaders(cell('no row fields'))).toHaveText(['Total']);
     await expect(cell('no row fields').getByRole('columnheader', { name: 'Q1' })).toBeVisible();
     await expect(cell('empty').getByText('No results')).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-PIVOT-TABLE-2.5 UIC-PIVOT-TABLE-2.6 expands groups and sorts by a column', async ({

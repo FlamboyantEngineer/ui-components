@@ -230,7 +230,6 @@ test.describe('Search Pane lab', () => {
 
   test('UIC-SEARCH-PANE-4.2 UIC-SEARCH-PANE-5.2 draws snippets on one line and keeps the match in a narrow row', async ({
     page,
-    lab,
   }) => {
     const gallery = labDemo(page, 'snippets');
     for (const name of ['multiline', 'long-context', 'inside-word', 'long-word', 'unicode']) {
@@ -263,7 +262,6 @@ test.describe('Search Pane lab', () => {
       expect(leadBox.width).toBeLessThan(30);
       expect(nearBox.width).toBeGreaterThan(10);
     }).toPass({ timeout: 10_000 });
-    await lab.expectAccessible('[data-lab-demo="snippets"]');
   });
 
   test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page }) => {

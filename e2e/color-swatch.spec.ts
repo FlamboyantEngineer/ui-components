@@ -7,7 +7,6 @@ const test = labTest('color-swatch');
 test.describe('Color Swatch lab', () => {
   test('UIC-COLOR-SWATCH-1.1 UIC-COLOR-SWATCH-1.3 fills five sizes with the color', async ({
     page,
-    lab,
   }) => {
     for (const [size, pixels] of [
       ['xs', 12],
@@ -26,7 +25,6 @@ test.describe('Color Swatch lab', () => {
       'dark grayish cyan blue',
     );
     await expect(page.locator('[data-lab-swatch="given"]')).toHaveAccessibleName('Signal red');
-    await lab.expectAccessible();
   });
 
   test('UIC-COLOR-SWATCH-1.2 draws an empty swatch as a checkerboard named No color', async ({

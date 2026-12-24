@@ -24,7 +24,6 @@ test('UIC-PROGRESS-BAR-3.1 draws a circular meter with threshold styling', async
   await expect(meter).toHaveAttribute('data-tone', 'success');
   await expect(meter.locator('.ui-meter__ring')).toHaveCSS('width', '24px');
   await expect(meter.locator('.ui-meter__fill')).toHaveAttribute('stroke-dashoffset', '40');
-  await lab.expectAccessible();
 });
 
 test('UIC-SEGMENTED-BAR-3.1 shows the same shares in linear, donut and pie shapes', async ({
@@ -54,7 +53,6 @@ test('UIC-SEGMENTED-BAR-3.1 shows the same shares in linear, donut and pie shape
       );
     }
   }
-  await lab.expectAccessible();
 });
 
 test('UIC-STEPS-4.1 finishes the last step and allows returning to it', async ({ page, lab }) => {

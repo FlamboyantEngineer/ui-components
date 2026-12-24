@@ -184,7 +184,6 @@ test.describe('Diagram Canvas lab', () => {
       'Leads to',
     );
     await expect(resting.locator('.ui-diagram-canvas__viewport')).toHaveCSS('overflow', 'hidden');
-    await lab.expectAccessible();
   });
 
   test('UIC-DIAGRAM-CANVAS-3.1 UIC-DIAGRAM-CANVAS-3.2 UIC-DIAGRAM-CANVAS-3.3 pans, zooms and fits', async ({

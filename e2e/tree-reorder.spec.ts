@@ -11,7 +11,6 @@ const order = (tree: Locator) =>
 test.describe('Tree reordering', () => {
   test('UIC-TREE-REORDER-1.1 offers drag affordances only on rows that can move', async ({
     page,
-    lab,
   }) => {
     const tree = page.locator('[data-lab-reorder="siblings"]');
     await expect(tree.getByRole('row', { name: 'Lisbon.pdf' })).toHaveAttribute(
@@ -24,7 +23,6 @@ test.describe('Tree reordering', () => {
     ).toBeDisabled();
     await expect(tree.getByRole('button', { name: 'Drag Lisbon.pdf' })).toBeEnabled();
     await expect(matrixCell(page, 'variant=default size=sm').locator('[draggable]')).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-TREE-REORDER-1.1 keeps the rows mounted when reordering turns off and on', async ({

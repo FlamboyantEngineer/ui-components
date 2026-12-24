@@ -7,7 +7,6 @@ const test = labTest('list-row');
 test.describe('List Row lab', () => {
   test('UIC-LIST-ROW-1.1 UIC-LIST-ROW-2.1 UIC-LIST-ROW-2.2 keeps native roles and one link per link row', async ({
     page,
-    lab,
   }) => {
     const link = matrixCell(page, 'kind=link state=default');
     await expect(link.getByRole('list')).toHaveCount(1);
@@ -20,7 +19,6 @@ test.describe('List Row lab', () => {
     const trailing = matrixCell(page, 'content=trailing kind=link');
     await expect(trailing.locator('a button, a a')).toHaveCount(0);
     await expect(trailing.locator('.ui-list-row__trailing').getByRole('button')).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-LIST-ROW-1.2 UIC-LIST-ROW-1.3 moves between rows by keyboard and keeps one tab stop', async ({

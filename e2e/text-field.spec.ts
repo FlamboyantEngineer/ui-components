@@ -118,13 +118,15 @@ test.describe('Text Field lab', () => {
     await expect(dirty).not.toHaveAttribute('data-dirty');
   });
 
-  test('UIC-TEXT-FIELD-1.3 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-TEXT-FIELD-1.3 frames an invalid field in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('text-field', { theme: 'dark' });
     await expect(cell(page, 'single', 'invalid').locator('.ui-text-field__input')).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-TEXT-FIELD-3.1 frames adornments with the input as one box', async ({ page, lab }) => {

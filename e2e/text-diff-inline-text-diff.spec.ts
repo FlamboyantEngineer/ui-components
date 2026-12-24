@@ -1,4 +1,4 @@
-import { cellSelector, expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, matrix, matrixCell, test } from './fixtures.js';
 
 test.describe('Inline Text Diff lab', () => {
   test('UIC-TEXT-DIFF-5.1 shows a struck removed run and an added run in the sentence', async ({
@@ -55,12 +55,6 @@ test.describe('Inline Text Diff lab', () => {
     await live.getByLabel('After').fill('The quick blue fox');
     await expect(live.getByRole('deletion')).toHaveText('rown');
     await expect(live.getByRole('insertion')).toHaveText('lue');
-    await lab.expectAccessible();
-  });
-
-  test('UIC-TEXT-DIFF-5.1 keeps readable runs in the dark theme', async ({ page, lab }) => {
-    await lab.open('text-diff', { theme: 'dark' });
-    await expect(page.locator('.ui-inline-text-diff__added').first()).toBeVisible();
     await lab.expectAccessible();
   });
 });
@@ -142,6 +136,5 @@ test.describe('Inline Text Diff cases', () => {
         .locator('[data-lab-demo="final-sources"]')
         .getByRole('deletion'),
     ).toHaveText(['red apple', 'red apples']);
-    await lab.expectAccessible(familySelector('inline-text-diff-cases'));
   });
 });

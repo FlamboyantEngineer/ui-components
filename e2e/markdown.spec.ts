@@ -29,7 +29,6 @@ test.describe('Markdown lab', () => {
     await expect(
       matrixCell(page, 'content=text text=small').locator('.ui-markdown p').first(),
     ).toHaveCSS('font-size', '12px');
-    await lab.expectAccessible();
   });
 
   test('UIC-MARKDOWN-1.5 UIC-MARKDOWN-1.6 continues only an open paragraph lazily', async ({

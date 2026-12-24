@@ -137,11 +137,6 @@ test.describe('Redline Compare lab', () => {
     await expect(page).toHaveURL(/#setup$/);
   });
 
-  test('UIC-REDLINE-COMPARE-4.1 passes axe', async ({ page, lab }) => {
-    await expect(page.getByRole('group', { name: /^Pump maintenance/ })).toBeVisible();
-    await lab.expectAccessible();
-  });
-
   test('UIC-REDLINE-COMPARE-2.4 UIC-REDLINE-COMPARE-3.1 UIC-PORTAL-1.8 moves focus to rows inside a shadow root', async ({
     page,
   }) => {

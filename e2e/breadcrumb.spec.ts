@@ -295,6 +295,5 @@ test.describe('Breadcrumb lab', () => {
     const collapsed = trail('slash glyph', 'overflow', 'rtl');
     await expect(collapsed.locator('.ui-breadcrumb__overflow')).toHaveCount(1);
     await expect(collapsed.locator('.ui-breadcrumb__separator').first()).toBeVisible();
-    await lab.expectAccessible();
   });
 });

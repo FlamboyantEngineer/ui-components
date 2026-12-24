@@ -142,25 +142,6 @@ test("UIC-CHAT-TRANSCRIPT-1.2 keeps the reader's place while they type scrolled 
 });
 
 test.describe('Chat lab', () => {
-  // The lab has over thirty sections at over a second of axe each, so every fourth section runs
-  // in its own test, which keeps each well inside the time limit as sections are added.
-  const parts = 4;
-  for (let part = 0; part < parts; part += 1) {
-    test(`UIC-CHAT-1.2 UIC-CHAT-6.1 passes axe in every section (part ${part + 1} of ${parts})`, async ({
-      page,
-      lab,
-    }) => {
-      test.slow();
-      await lab.open('chat');
-      const titles = await page
-        .locator('[data-lab-section]')
-        .evaluateAll((sections) => sections.map((entry) => entry.getAttribute('data-lab-section')));
-      expect(titles.length).toBeGreaterThan(parts);
-      const mine = titles.filter((_, index) => index % parts === part);
-      for (const title of mine) await lab.expectAccessible(`[data-lab-section="${title}"]`);
-    });
-  }
-
   test('UIC-CHAT-1.7 follows the keyboard model from the composer to a message and back', async ({
     page,
     lab,
@@ -372,7 +353,6 @@ test.describe('Chat lab', () => {
       'data-empty',
       'true',
     );
-    await lab.expectAccessible('[data-lab-section="Thinking"]');
   });
 
   test('UIC-CHAT-4.2 UIC-CHAT-1.5 builds a summary style and an icon style of thinking', async ({

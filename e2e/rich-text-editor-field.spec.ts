@@ -30,7 +30,6 @@ test.describe('Rich Text Editor field states, layouts and sizes', () => {
 
   test('UIC-RICH-TEXT-EDITOR-1.5 lays out the label, toolbar and document at each layout and size', async ({
     page,
-    lab,
   }) => {
     for (const layout of [
       'label-control',
@@ -47,7 +46,6 @@ test.describe('Rich Text Editor field states, layouts and sizes', () => {
     await expect(
       matrixCell(page, 'layout=control-only size=md').locator('.ui-field__label'),
     ).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-RICH-TEXT-EDITOR-8.1 UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-14.5 opens the slash menu of a document its dialog focused', async ({

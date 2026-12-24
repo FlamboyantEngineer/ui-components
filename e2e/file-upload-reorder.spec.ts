@@ -79,10 +79,4 @@ test.describe('File Upload lab reordering', () => {
     await page.keyboard.press('Alt+ArrowDown');
     await expect(labOutput(page, 'reorder-order')).toHaveText('1, 1, budget, notes');
   });
-
-  test('UIC-FILE-UPLOAD-3.10 passes axe with reorderable lists', async ({ page, lab }) => {
-    await lab.expectAccessible('[data-lab-demo="reorder-documents"]');
-    await lab.expectAccessible('[data-lab-demo="reorder-images"]');
-    await expect(page.getByRole('button', { name: 'Move Sunset.svg', exact: true })).toBeVisible();
-  });
 });

@@ -205,10 +205,6 @@ test.describe('Text Diff lab', () => {
     await scrollToTown('Porto 2');
     await expect.poll(() => isLevel('Porto 2')).toBeLessThan(2);
   });
-
-  test('is accessible', async ({ lab }) => {
-    await lab.expectAccessible();
-  });
 });
 
 test('UIC-TEXT-DIFF-1.6 UIC-TEXT-DIFF-2.2 UIC-PORTAL-1.8 moves focus to rows inside a shadow root', async ({

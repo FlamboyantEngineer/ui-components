@@ -20,7 +20,6 @@ test.describe('Character Grid lab', () => {
     const single = matrixCell(page, 'recent=none set=one');
     await expect(single.locator('.ui-character-grid__heading')).toHaveText(['Currency']);
     await expect(stored.locator('.ui-character-grid')).toHaveCSS('width', '300px');
-    await lab.expectAccessible();
   });
 
   test('UIC-CHARACTER-GRID-1.3 UIC-CHARACTER-GRID-1.2 UIC-CHARACTER-GRID-1.4 moves in two dimensions across sections and chooses', async ({

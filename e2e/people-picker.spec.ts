@@ -17,7 +17,6 @@ test.describe('People Picker lab', () => {
     await expect(
       matrixCell(page, 'state=invalid size=md').locator('.ui-field__message'),
     ).toHaveText('Choose someone on the team');
-    await lab.expectAccessible();
   });
 
   test('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 UIC-PEOPLE-PICKER-2.1 lists you and recent people, then searches', async ({

@@ -270,12 +270,8 @@ test.describe('Command Palette lab', () => {
     await expect(palette(page)).toHaveCount(0);
   });
 
-  test('UIC-COMMAND-PALETTE-3.1 passes axe in the dark theme, closed and open', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-COMMAND-PALETTE-3.1 passes axe in the dark theme when open', async ({ page, lab }) => {
     await lab.open('command-palette', { theme: 'dark' });
-    await lab.expectAccessible();
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toHaveCount(1);
     await lab.expectAccessible('.ui-command-palette');

@@ -6,7 +6,6 @@ const test = labTest('filter-bar');
 test.describe('Filter Bar lab', () => {
   test('UIC-FILTER-BAR-2.1 UIC-FILTER-BAR-4.1 reads every field type as a chip', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="type state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(6 * 2);
@@ -25,7 +24,6 @@ test.describe('Filter Bar lab', () => {
       await expect(chip(type, 'incomplete')).toHaveAttribute('data-incomplete', 'true');
     }
     await expect(page.getByRole('group', { name: 'number filter, incomplete' })).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-FILTER-BAR-2.2 completes a choice filter saved without its list', async ({ page }) => {

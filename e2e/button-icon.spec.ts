@@ -36,7 +36,7 @@ test.describe('Button icon-only content', () => {
     }
   });
 
-  test('UIC-BUTTON-11.3 shows pending and selected states accessibly', async ({ page, lab }) => {
+  test('UIC-BUTTON-11.3 shows pending and selected states', async ({ page, lab }) => {
     await lab.open('button');
     await expect(
       matrixCell(page, 'variant=ghost state=pending', { family: 'button-icon-cases' }).locator(
@@ -48,7 +48,6 @@ test.describe('Button icon-only content', () => {
         '.ui-button[data-content="icon"]',
       ),
     ).toHaveAttribute('aria-pressed', 'true');
-    await lab.expectAccessible();
   });
 
   for (const theme of ['light', 'dark']) {

@@ -271,7 +271,6 @@ test.describe('Segmented Choice lab', () => {
     expect((await count.boundingBox())?.x).toBeGreaterThan((label?.x ?? 0) + (label?.width ?? 0));
     const icons = page.getByRole('radiogroup', { name: 'Notes, icons, md' });
     await expect(icons.getByRole('radio', { name: 'Open, 3' })).toBeVisible();
-    await lab.expectAccessible('[data-lab-section="Counts"]');
   });
 
   test('UIC-SEGMENTED-CHOICE-2.6 holds a pick pending while it saves and reverts a failed save', async ({

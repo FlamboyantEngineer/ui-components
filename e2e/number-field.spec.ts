@@ -194,13 +194,15 @@ test.describe('Number Field lab', () => {
     await expect(labOutput(page, 'Saved')).toHaveText('2');
   });
 
-  test('UIC-NUMBER-FIELD-1.3 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-NUMBER-FIELD-1.3 frames an invalid field in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('number-field', { theme: 'dark' });
     await expect(cell(page, 'shown', 'invalid').locator('.ui-number-field__group')).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-NUMBER-FIELD-3.1 frames literal affixes and keeps the locale grouping', async ({
@@ -218,7 +220,6 @@ test.describe('Number Field lab', () => {
     expect(end?.x ?? 0).toBeGreaterThanOrEqual((box?.x ?? 0) + (box?.width ?? 0));
     await expect(rent.locator('.ui-number-field__end')).toHaveText('/mo');
     await expect(labField(page, 'lakh').getByRole('textbox')).toHaveValue('12,50,000');
-    await lab.expectAccessible();
   });
 
   test('UIC-NUMBER-FIELD-3.2 steps by larger and smaller amounts with Shift and Alt', async ({

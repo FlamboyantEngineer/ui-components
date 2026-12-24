@@ -5,7 +5,6 @@ const test = labTest('segmented-bar');
 test.describe('Segmented Bar lab', () => {
   test('UIC-SEGMENTED-BAR-1.1 UIC-SEGMENTED-BAR-1.6 UIC-SEGMENTED-BAR-2.1 draws named groups with 4 to 24 pixel tracks', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="legend size"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 6);
@@ -29,7 +28,6 @@ test.describe('Segmented Bar lab', () => {
         /Skipped\s*8\s*13\.3%/,
       ]);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-SEGMENTED-BAR-1.2 UIC-SEGMENTED-BAR-1.4 sizes segments by share and shows or hides the legend', async ({

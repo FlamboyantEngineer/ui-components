@@ -326,13 +326,15 @@ test.describe('Field lab', () => {
     await expect(handle.locator('.ui-field__message')).toHaveText('ada is taken.');
   });
 
-  test('UIC-FIELD-3.2 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-FIELD-3.2 draws an invalid message in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('field', { theme: 'dark' });
     await expect(cell(page, 'invalid', 'label-control').locator('.ui-field__message')).toHaveCSS(
       'color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-FIELD-3.7 UIC-FIELD-1.9 shows a required field message when its mode allows', async ({

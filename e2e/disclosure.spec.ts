@@ -5,7 +5,6 @@ const test = labTest('disclosure');
 test.describe('Disclosure lab', () => {
   test('UIC-DISCLOSURE-1.1 UIC-DISCLOSURE-1.4 UIC-DISCLOSURE-4.1 draws titled triggers with the indicator at either end', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="indicator state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 3);
@@ -32,7 +31,6 @@ test.describe('Disclosure lab', () => {
       'data-glyph',
       'chevron-up',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-DISCLOSURE-1.2 opens and closes the panel with its measured height', async ({

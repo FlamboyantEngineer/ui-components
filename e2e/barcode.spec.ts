@@ -22,7 +22,6 @@ test.describe('Barcode lab', () => {
       await expect(shown).toHaveAccessibleName(`${name} barcode: ${text}`);
       expect((await hidden.locator('svg').boundingBox())?.width).toBe(modules * 2);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-BARCODE-2.1 keeps whole-pixel bars and the quiet zones when drawn', async ({

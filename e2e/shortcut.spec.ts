@@ -47,7 +47,7 @@ test.describe('Shortcut lab', () => {
     ).toHaveText(/^⌃⌥⇧⌘K/);
   });
 
-  test('UIC-SHORTCUT-2.2 reads words instead of symbols', async ({ page, lab }) => {
+  test('UIC-SHORTCUT-2.2 reads words instead of symbols', async ({ page }) => {
     const readable = matrixCell(page, 'text=readable platform=mac');
     const snapshot = await readable.ariaSnapshot();
     expect(snapshot).toContain('Shift Command K');
@@ -57,8 +57,6 @@ test.describe('Shortcut lab', () => {
     await expect(
       matrixCell(page, 'text=decorative platform=mac').locator('.ui-shortcut__text'),
     ).toHaveCount(0);
-
-    await lab.expectAccessible();
   });
 
   test('UIC-SHORTCUT-3.1 lays a key legend out on one metadata line', async ({ page }) => {
@@ -163,7 +161,6 @@ test.describe('Shortcut lab', () => {
 
 test("UIC-SHORTCUT-1.4 UIC-SHORTCUT-1.6 names keys and joins steps in the host's words, and pairs text with aria-keyshortcuts", async ({
   page,
-  lab,
 }) => {
   await expect(
     page.locator('[data-lab-section="Translated key names"] [data-lab-call]'),
@@ -179,7 +176,6 @@ test("UIC-SHORTCUT-1.4 UIC-SHORTCUT-1.6 names keys and joins steps in the host's
   await expect(row('Ctrl++ windows').locator('[data-lab-output="aria"]')).toHaveText(
     'Control+Plus',
   );
-  await lab.expectAccessible();
 });
 
 test('UIC-SHORTCUT-4.1 UIC-SHORTCUT-4.3 UIC-SHORTCUT-4.4 answers in the focused scope, runs sequences and leaves fields alone', async ({

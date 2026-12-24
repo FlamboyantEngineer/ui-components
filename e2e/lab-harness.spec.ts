@@ -383,11 +383,6 @@ test.describe('lab harness', () => {
     ).toHaveCount(1);
   });
 
-  test('UIC-LABS-3.3 the provider lab is accessible', async ({ lab }) => {
-    await lab.open('provider');
-    await lab.expectAccessible();
-  });
-
   test('UIC-LABS-3.3 reports a deliberate accessibility violation', async ({ page, lab }) => {
     await lab.open(plainLab);
     await page.locator('#lab-root').evaluate((root) => {

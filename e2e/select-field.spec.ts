@@ -280,7 +280,6 @@ test.describe('Select Field lab', () => {
     lab,
   }) => {
     await lab.open('select-field', { theme: 'dark', section: 'Chips' });
-    await lab.expectAccessible();
     await field(page, 'multiple').getByRole('button', { name: '2 selected Basket' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await lab.expectAccessible('.ui-select-field__popover');

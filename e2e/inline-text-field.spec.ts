@@ -3,7 +3,7 @@ import { expect, labTest } from './fixtures.js';
 const test = labTest('inline-text-field');
 
 test.describe('Inline Text Field lab', () => {
-  test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page, lab }) => {
+  test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page }) => {
     const empty = page.getByRole('textbox', { name: 'Caption empty editable' });
     await expect(empty).toHaveAttribute('placeholder', 'Add a caption');
     await expect(empty).not.toBeFocused();
@@ -11,7 +11,6 @@ test.describe('Inline Text Field lab', () => {
       'readonly',
       '',
     );
-    await lab.expectAccessible('[data-lab-demo="document"]');
   });
 
   test('UIC-INLINE-TEXT-FIELD-1.2 UIC-INLINE-TEXT-FIELD-1.3 UIC-INLINE-TEXT-FIELD-1.5 edits a caption inside an editable document', async ({

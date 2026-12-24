@@ -9,7 +9,6 @@ const plain = (text: string) => text.replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 test.describe('Calendar View day and agenda lab', () => {
   test('UIC-CALENDAR-VIEW-1.7 UIC-CALENDAR-VIEW-1.4 draws one day on the time grid with overlaps side by side', async ({
     page,
-    lab,
   }) => {
     const calendar = demo(page);
     const grid = calendar.getByRole('grid', { name: 'Wednesday, March 18, 2026' });
@@ -24,7 +23,6 @@ test.describe('Calendar View day and agenda lab', () => {
     expect(review.x).toBeGreaterThanOrEqual(lunch.x + lunch.width - 1);
     expect(lunch.width).toBeGreaterThan(day.width * 0.4);
     expect(day.width).toBeGreaterThan(700);
-    await lab.expectAccessible();
   });
 
   test('UIC-CALENDAR-VIEW-1.3 UIC-CALENDAR-VIEW-4.2 moves by a day from the toolbar and the keyboard', async ({

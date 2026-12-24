@@ -214,9 +214,11 @@ test.describe('Combobox lab', () => {
     await expect(list).toBeHidden();
   });
 
-  test('UIC-COMBOBOX-1.3 stays accessible in the dark theme', async ({ page, lab }) => {
+  test('UIC-COMBOBOX-1.3 stays accessible in the dark theme with the list open', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('combobox', { theme: 'dark' });
-    await lab.expectAccessible();
     await labSection(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('listbox')).toBeVisible();

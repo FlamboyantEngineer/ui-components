@@ -95,13 +95,15 @@ test.describe('Switch lab', () => {
     ).toHaveAttribute('data-indeterminate', 'true');
   });
 
-  test('UIC-SWITCH-1.1 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-SWITCH-1.1 fills a track that is on with the accent color in the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('switch', { theme: 'dark' });
     await expect(cell(page, 'resting', 'on').locator('.ui-switch__track')).toHaveCSS(
       'background-color',
       'rgb(31, 111, 235)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-SWITCH-1.1 keeps its thumb circular during mouse presses and the slide', async ({

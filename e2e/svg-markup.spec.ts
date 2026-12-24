@@ -156,7 +156,6 @@ test.describe('SVG Markup lab', () => {
     await expect(
       matrixCell(page, 'naming=decorative placement=standalone').locator('svg'),
     ).toHaveAttribute('aria-hidden', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-SVG-MARKUP-1.2 UIC-SVG-MARKUP-2.4 drops unsafe content and renders nothing without a drawing', async ({

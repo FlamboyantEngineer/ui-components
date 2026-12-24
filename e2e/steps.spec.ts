@@ -122,9 +122,8 @@ test.describe('Steps lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-STEPS-3.1 names each list and passes axe', async ({ page, lab }) => {
+  test('UIC-STEPS-3.1 names each list', async ({ page }) => {
     await expect(page.getByRole('list', { name: 'Steps' }).first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Step error' })).toContainText('Has errors');
-    await lab.expectAccessible();
   });
 });

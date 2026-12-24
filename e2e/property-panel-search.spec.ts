@@ -73,7 +73,6 @@ test.describe('Property Panel search lab', () => {
   });
 
   test('UIC-PROPERTY-PANEL-5.1 passes axe', async ({ page, lab }) => {
-    await lab.expectAccessible();
     await panel(page).getByRole('searchbox').fill('zinc');
     await lab.expectAccessible();
   });

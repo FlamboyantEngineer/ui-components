@@ -226,7 +226,6 @@ test.describe('Date Time Field lab', () => {
     lab,
   }) => {
     await lab.open('date-time-field', { theme: 'dark' });
-    await lab.expectAccessible();
     await labField(page, 'range')
       .getByRole('button', { name: /Calendar/ })
       .click();

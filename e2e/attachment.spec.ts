@@ -15,9 +15,8 @@ async function settledViewer(page: Page) {
 }
 
 test.describe('Chat Attachment lab', () => {
-  test('UIC-ATTACHMENT-1.1 UIC-ATTACHMENT-1.2 UIC-ATTACHMENT-1.3 UIC-ATTACHMENT-1.6 shows every kind as a thumbnail or a chip, accessibly', async ({
+  test('UIC-ATTACHMENT-1.1 UIC-ATTACHMENT-1.2 UIC-ATTACHMENT-1.3 UIC-ATTACHMENT-1.6 shows every kind as a thumbnail or a chip', async ({
     page,
-    lab,
   }) => {
     const image = cell(page, 'complete', 'no', 'image').locator('.ui-attachment');
     await expect(image).toHaveAttribute('data-display', 'thumbnail');
@@ -41,7 +40,6 @@ test.describe('Chat Attachment lab', () => {
       'data-glyph',
       'file-image',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-ATTACHMENT-1.4 UIC-ATTACHMENT-1.5 UIC-ATTACHMENT-1.7 shows progress, errors and the remove button', async ({

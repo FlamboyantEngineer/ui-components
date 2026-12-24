@@ -222,11 +222,6 @@ test.describe('Outline lab', () => {
     await page.keyboard.press('w');
     await expect(outline.getByRole('link', { name: 'I Welcome' })).toBeFocused();
   });
-
-  test('UIC-OUTLINE-5.1 passes axe', async ({ page, lab }) => {
-    await expect(page.locator('#lab-root .ui-outline').first()).toBeVisible();
-    await lab.expectAccessible();
-  });
 });
 
 test('UIC-OUTLINE-4.2 starts from seeded sections and toggles them independently', async ({

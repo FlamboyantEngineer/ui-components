@@ -38,7 +38,6 @@ test.describe('Prose Table lab', () => {
 
   test('UIC-PROSE-TABLE-2.1 UIC-PROSE-TABLE-2.2 UIC-PROSE-TABLE-2.3 UIC-PROSE-TABLE-2.4 draws a caption, row headers, aligned columns and a footer', async ({
     page,
-    lab,
   }) => {
     const cell = matrixCell(page, 'caption=with caption footer=with footer');
     const table = cell.getByRole('table', { name: 'Crates picked this week' });
@@ -52,7 +51,6 @@ test.describe('Prose Table lab', () => {
     await expect(
       page.locator(`${cellSelector('caption=without footer=without')} :is(caption, tfoot)`),
     ).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-PROSE-TABLE-2.5 keeps a sticky header in view inside a scroll region', async ({

@@ -45,7 +45,6 @@ test.describe('Select Field tree choices lab', () => {
     await expect(
       cell('state=disabled layout=label-control').getByRole('button').first(),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-SELECT-FIELD-9.2 UIC-SELECT-FIELD-9.3 UIC-SELECT-FIELD-10.1 searches, chooses from the keyboard and clears', async ({

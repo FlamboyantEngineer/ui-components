@@ -138,7 +138,6 @@ test.describe('File Upload lab', () => {
       'true',
     );
     await expect(cell(page, 'listed', 'button').locator('.ui-file-upload__file')).toHaveCount(4);
-    await lab.expectAccessible();
   });
 
   test('UIC-FILE-UPLOAD-1.3 UIC-FILE-UPLOAD-3.1 UIC-FILE-UPLOAD-3.4 lists chosen files as the host uploads them', async ({

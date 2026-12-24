@@ -104,7 +104,6 @@ test.describe('Message Composer lab', () => {
     await expect(richCell(page, 'code block', 'ready').locator('pre')).toHaveText(
       'const total = items.length;\n```',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-MESSAGE-COMPOSER-1.1 UIC-MESSAGE-COMPOSER-1.2 sends on Enter, breaks lines with Shift+Enter and grows', async ({

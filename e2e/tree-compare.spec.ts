@@ -270,9 +270,4 @@ test.describe('Tree Compare lab', () => {
     await expect(first).toHaveAttribute('aria-expanded', 'true');
     await expect(demo.getByRole('row', { name: 'Node 1', exact: true })).toBeVisible();
   });
-
-  test('UIC-TREE-COMPARE-6.1 passes axe', async ({ page, lab }) => {
-    await expect(page.getByRole('treegrid', { name: /^Specification/ })).toBeVisible();
-    await lab.expectAccessible();
-  });
 });

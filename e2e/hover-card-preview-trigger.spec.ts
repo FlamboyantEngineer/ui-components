@@ -147,7 +147,6 @@ test.describe('Preview Trigger lab', () => {
     lab,
   }) => {
     await lab.open('hover-card', { theme: 'dark' });
-    await lab.expectAccessible();
     const strip = matrix(page, 'preview-trigger').locator('[data-lab-strip="cards"]');
     await strip.getByRole('button', { name: 'Sam Okafor, Idle' }).click();
     const card = page.getByRole('dialog', { name: 'Sam Okafor' });

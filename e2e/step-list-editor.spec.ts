@@ -11,7 +11,6 @@ const stepOrder = async (demo: Locator) =>
 test.describe('Step List Editor lab', () => {
   test('UIC-STEP-LIST-EDITOR-1.1 UIC-STEP-LIST-EDITOR-1.2 UIC-STEP-LIST-EDITOR-3.1 UIC-STEP-LIST-EDITOR-3.2 draws numbered steps, dirty marks and read-only lists', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(4);
@@ -29,7 +28,6 @@ test.describe('Step List Editor lab', () => {
     const readOnly = page.getByRole('group', { name: 'Steps, read-only' });
     await expect(readOnly.getByRole('button')).toHaveCount(0);
     await expect(readOnly.getByRole('textbox').first()).toHaveAttribute('readonly', '');
-    await lab.expectAccessible();
   });
 
   test('UIC-STEP-LIST-EDITOR-1.3 UIC-STEP-LIST-EDITOR-2.1 UIC-STEP-LIST-EDITOR-3.1 edits, adds, duplicates and deletes steps', async ({

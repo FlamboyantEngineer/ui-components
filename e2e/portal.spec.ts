@@ -35,7 +35,6 @@ test.describe('Portal lab', () => {
       expect(box?.x).toBeCloseTo(stage?.x ?? -1, 0);
       expect(box?.y).toBeCloseTo(stage?.y ?? -1, 0);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PORTAL-2.2 keeps later layers on top whatever the mount order', async ({

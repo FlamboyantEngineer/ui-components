@@ -5,7 +5,6 @@ const test = labTest('projection');
 test.describe('Projection lab', () => {
   test('UIC-PROJECTION-1.1 UIC-PROJECTION-1.3 UIC-PROJECTION-1.4 renders the latest declaration or the fallback', async ({
     page,
-    lab,
   }) => {
     const outlet = (declarations: string, fallback: string) =>
       page.locator(
@@ -20,7 +19,6 @@ test.describe('Projection lab', () => {
     await expect(outlet('one', 'with fallback')).toHaveText('Toolbar: Crop');
     await expect(outlet('two', 'without fallback')).toHaveText('Toolbar: Rotate');
     await expect(origin('two', 'without fallback')).toBeEmpty();
-    await lab.expectAccessible();
   });
 
   test('UIC-PROJECTION-1.2 keeps the declaring page state and works from the keyboard', async ({

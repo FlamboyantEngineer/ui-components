@@ -342,7 +342,6 @@ test.describe('Dialog lab', () => {
     const settled = () =>
       expect(page.locator('.ui-dialog[data-entering], .ui-dialog[data-exiting]')).toHaveCount(0);
     await lab.open('dialog', { theme: 'dark' });
-    await lab.expectAccessible();
     await matrixCell(page, 'state=error tone=danger', { family: 'modal-main' })
       .locator('button')
       .click();

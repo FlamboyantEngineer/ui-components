@@ -234,7 +234,6 @@ test.describe('Unsaved Changes Guard lab', () => {
     for (const theme of ['light', 'dark']) {
       await lab.open('unsaved-changes-guard', { theme });
       await expect(page.locator('#lab-root .ui-button').first()).toBeVisible();
-      await lab.expectAccessible();
       await matrixCell(page, 'save=can save label=labelled')
         .getByRole('button', { name: 'Leave' })
         .click();

@@ -120,7 +120,6 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-1.4 UIC-MINI-APP-3.1 UIC-MINI-APP-3.2 shows each outcome on its own instance', async ({
     page,
-    lab,
   }) => {
     const ready = matrixCell(page, 'outcome=ready');
     await expect(ready.locator('.ui-mini-app')).toHaveAttribute('data-status', 'ready');
@@ -149,7 +148,6 @@ test.describe('Mini App lab', () => {
     await expect(wandered.locator('[data-lab-output="error"]')).toHaveText(
       'navigation: The mini-app frame loaded another document.',
     );
-    await lab.expectAccessible('[data-lab-matrix]');
   });
 
   test('UIC-MINI-APP-2.3 UIC-MINI-APP-4.2 probes the engineering chart from its sliders', async ({

@@ -21,7 +21,6 @@ test.describe('Select Field native lab', () => {
       `${familySelector('native')} ${cellSelector('state=disabled layout=label-control')} select`,
     );
     await expect(disabled).toBeDisabled();
-    await lab.expectAccessible(familySelector('native'));
   });
 
   test('UIC-SELECT-FIELD-14.3 keeps the choice while sources change and falls back to the placeholder', async ({

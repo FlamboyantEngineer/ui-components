@@ -170,7 +170,7 @@ Verification: `e2e/lab-harness.spec.ts`
 
 ### UIC-LABS-3.4 - Accessible in both themes
 
-Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load serves the styled sweeps of a lab: it switches the stylesheet, the theme and the reader's preferences in place. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) rather than reloading their lab dark only to scan it again; a lint restriction keeps such a reload out.
+Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load serves the styled sweeps of a lab: it switches the stylesheet, the theme and the reader's preferences in place. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) and scan only what they opened or changed; a lint restriction keeps a scan of a lab just opened out.
 
 Implementation: `labs/reference/base.css`, `eslint.config.js`
 Verification: `e2e/accessibility.spec.ts`, `test/lint-rules.test.ts`

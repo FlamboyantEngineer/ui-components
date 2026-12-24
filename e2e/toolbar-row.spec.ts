@@ -113,7 +113,6 @@ test.describe('Toolbar Row lab', () => {
 
   test('UIC-TOOLBAR-ROW-1.4 UIC-SCROLL-STRIP-2.1 draws no fades when opted out, and the chevrons on the canvas without them', async ({
     page,
-    lab,
   }) => {
     const plain = page.locator(cell('Toolbar edge fades', 'fades=off')).locator('.ui-toolbar-row');
     await expect(plain).toHaveAttribute('data-overflow-end', 'true');
@@ -121,7 +120,6 @@ test.describe('Toolbar Row lab', () => {
     const chevron = plain.locator('.ui-toolbar-row__scroll-button[data-edge="end"]');
     await expect(chevron).toBeVisible();
     await expect(chevron).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await lab.expectAccessible('[data-lab-section="Toolbar edge fades"]');
   });
 
   test('UIC-TOOLBAR-ROW-1.4 UIC-SCROLL-STRIP-2.1 draws the scroll buttons as ghost chevrons over the fades', async ({

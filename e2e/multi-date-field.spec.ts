@@ -4,10 +4,6 @@ import { boxOf } from './rects.js';
 const test = labTest('multi-date-field');
 
 test.describe('Multi Date Field lab', () => {
-  test('UIC-MULTI-DATE-FIELD-1.1 renders its states accessibly', async ({ lab }) => {
-    await lab.expectAccessible();
-  });
-
   test('UIC-MULTI-DATE-FIELD-1.3 toggles days by pointer and keyboard across months', async ({
     page,
   }) => {

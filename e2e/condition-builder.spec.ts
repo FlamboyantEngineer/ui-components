@@ -6,7 +6,6 @@ const test = labTest('condition-builder');
 test.describe('Condition Builder lab', () => {
   test('UIC-CONDITION-BUILDER-1.2 UIC-CONDITION-BUILDER-1.6 UIC-CONDITION-BUILDER-3.1 draws groups, rules and messages', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(4);
@@ -24,7 +23,6 @@ test.describe('Condition Builder lab', () => {
     );
     const depth = page.locator('[data-lab-demo="depth"]');
     await expect(depth.getByRole('button', { name: 'Add group' })).toHaveCount(1);
-    await lab.expectAccessible();
   });
 
   test('UIC-CONDITION-BUILDER-1.3 UIC-CONDITION-BUILDER-1.4 UIC-CONDITION-BUILDER-2.1 UIC-CONDITION-BUILDER-2.2 edits the tree that narrows the list', async ({

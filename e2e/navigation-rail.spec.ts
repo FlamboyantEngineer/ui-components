@@ -183,12 +183,6 @@ test.describe('Navigation Rail lab', () => {
     );
   });
 
-  test('UIC-NAVIGATION-RAIL-3.1 passes axe', async ({ page, lab }) => {
-    await lab.open('navigation-rail');
-    await expect(page.locator('#lab-root .ui-navigation-rail').first()).toBeAttached();
-    await lab.expectAccessible();
-  });
-
   test('UIC-NAVIGATION-RAIL-2.5 keeps a toggle and a disclosure in a group panel on their own state', async ({
     page,
     lab,

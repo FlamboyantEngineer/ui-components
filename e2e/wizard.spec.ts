@@ -230,9 +230,8 @@ test.describe('Wizard lab', () => {
     await expect(demo.locator('[data-lab-result]')).toHaveText('Created Hermes');
   });
 
-  test('passes axe, with a modal open', async ({ page, lab }) => {
+  test('passes axe with a modal open', async ({ page, lab }) => {
     await lab.open('wizard');
-    await lab.expectAccessible();
     await page
       .locator('[data-lab-demo="modal"]')
       .getByRole('button', { name: 'New project' })

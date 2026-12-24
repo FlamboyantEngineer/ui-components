@@ -23,7 +23,6 @@ const shortEvents = [
 test.describe('Calendar View lab', () => {
   test('UIC-CALENDAR-VIEW-1.1 UIC-CALENDAR-VIEW-1.2 UIC-CALENDAR-VIEW-1.4 UIC-CALENDAR-VIEW-4.1 shows each view with today marked', async ({
     page,
-    lab,
   }) => {
     const month = matrixCell(page, 'state=events view=month');
     await expect(month.getByRole('grid', { name: 'March 2026' })).toBeVisible();
@@ -46,7 +45,6 @@ test.describe('Calendar View lab', () => {
     );
     await expect(week.locator('.ui-calendar-view__hour')).toHaveCount(24);
     await expect(week.locator('.ui-calendar-view__views')).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-CALENDAR-VIEW-2.3 UIC-CALENDAR-VIEW-2.5 draws bars across days and timed events on the time grid', async ({

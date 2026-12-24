@@ -39,7 +39,6 @@ test.describe('Badge lab', () => {
     await expect(quiet).not.toHaveAttribute('role');
     await expect(quiet.locator('.ui-badge__dot')).toBeVisible();
     expect(await page.locator('#lab-root .ui-badge[tabindex]').count()).toBe(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-BADGE-2.2 pulses the dot of a pending status, still with reduced motion', async ({
@@ -155,7 +154,6 @@ test.describe('Badge lab', () => {
       expect((await dot.boundingBox())?.width).toBe(width);
       await expect(dot.locator('.ui-badge__accessible-label')).toHaveText('Sold out marker');
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-BADGE-3.4 UIC-BADGE-4.1 hides a count at zero and pins a dot to its host', async ({

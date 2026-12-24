@@ -42,7 +42,6 @@ test.describe('Select Field icon choices lab', () => {
     lab,
   }) => {
     await lab.open('select-field', { theme: 'dark', section: 'Icon choices: Picking' });
-    await lab.expectAccessible();
     await field(page, 'symbol').getByRole('button', { name: 'Square Symbol' }).click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await lab.expectAccessible('.ui-select-field__popover');

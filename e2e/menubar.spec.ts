@@ -250,7 +250,6 @@ test.describe('Menubar lab', () => {
 
   test('UIC-MENUBAR-1.1 passes axe in the dark theme with a menu open', async ({ page, lab }) => {
     await lab.open('menubar', { theme: 'dark' });
-    await lab.expectAccessible();
     await top(page, 'View').click();
     await lab.expectAccessible('.ui-menu-popover');
   });

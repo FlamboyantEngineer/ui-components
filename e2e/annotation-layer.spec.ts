@@ -214,10 +214,6 @@ test.describe('Annotation Layer lab', () => {
     }
   });
 
-  test('is accessible', async ({ lab }) => {
-    await lab.expectAccessible();
-  });
-
   test('UIC-ANNOTATION-LAYER-1.2 UIC-PORTAL-1.8 anchors to targets inside its own shadow root', async ({
     page,
   }) => {

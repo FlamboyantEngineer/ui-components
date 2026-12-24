@@ -311,13 +311,15 @@ test.describe('Pin Input lab', () => {
     await expect.poll(() => readValues(pin)).toEqual(['', '', '', '']);
   });
 
-  test('UIC-PIN-INPUT-1.2 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-PIN-INPUT-1.2 frames invalid cells in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('pin-input', { theme: 'dark' });
     await expect(cells(cell(page, 'invalid')).first()).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
   test('UIC-PIN-INPUT-2.3 UIC-PIN-INPUT-1.3 keeps the cells left to right in a right-to-left page', async ({
     page,

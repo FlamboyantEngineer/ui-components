@@ -291,7 +291,6 @@ test.describe('Chat Model Picker lab', () => {
       lab,
     }) => {
       await lab.open('chat-model-picker', theme === 'dark' ? { theme } : {});
-      await lab.expectAccessible();
       await picker(cell(page, 'with efforts')).click();
       const popover = page.locator('.ui-menu-popover');
       await expect(popover).toBeVisible();

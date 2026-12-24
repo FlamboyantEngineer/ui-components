@@ -5,7 +5,6 @@ const test = labTest('expression-field');
 test.describe('Expression Field lab', () => {
   test('UIC-EXPRESSION-FIELD-1.1 UIC-EXPRESSION-FIELD-2.1 UIC-EXPRESSION-FIELD-2.2 draws every result state', async ({
     page,
-    lab,
   }) => {
     const statuses = ['ready', 'pending', 'invalid', 'unavailable'];
     for (const status of statuses) {
@@ -27,7 +26,6 @@ test.describe('Expression Field lab', () => {
     const box = await page.getByRole('textbox', { name: 'Expression, ready' }).boundingBox();
     expect(box?.height).toBeLessThan(40);
     await expect(page.getByRole('textbox', { name: 'Expression, disabled' })).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-EXPRESSION-FIELD-1.3 UIC-EXPRESSION-FIELD-2.2 evaluates with a mock host without touching the draft', async ({

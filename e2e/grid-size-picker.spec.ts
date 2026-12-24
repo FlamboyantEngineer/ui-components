@@ -28,7 +28,6 @@ test.describe('Grid Size Picker lab', () => {
     await expect(
       cell('state=enabled bounds=default').locator('.ui-grid-size-picker__readout'),
     ).toHaveText('1 × 1');
-    await lab.expectAccessible();
   });
 
   test('UIC-GRID-SIZE-PICKER-1.2 UIC-GRID-SIZE-PICKER-1.3 UIC-GRID-SIZE-PICKER-1.4 previews, grows and chooses by pointer', async ({

@@ -3,16 +3,12 @@ import { boxOf } from './rects.js';
 
 const test = labTest('message');
 
-test('UIC-MESSAGE-1.1 exposes named articles, busy state and footer actions', async ({
-  page,
-  lab,
-}) => {
+test('UIC-MESSAGE-1.1 exposes named articles, busy state and footer actions', async ({ page }) => {
   const complete = page.getByRole('article', { name: 'start complete message' });
   const streaming = page.getByRole('article', { name: 'end streaming message' });
   await expect(complete.getByRole('button', { name: 'Copy reply' })).toBeVisible();
   await expect(streaming).toHaveAttribute('aria-busy', 'true');
   await expect(streaming).toHaveAttribute('data-align', 'end');
-  await lab.expectAccessible();
 });
 
 test('UIC-MESSAGE-1.2 sets the avatar beside the content on the message side', async ({

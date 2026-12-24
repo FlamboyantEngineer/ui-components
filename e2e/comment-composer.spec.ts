@@ -149,11 +149,6 @@ test.describe('Comment Composer lab', () => {
     await expect(page.locator('[data-lab-output="status"]')).toHaveText('idle');
     await expect(box).toHaveValue('Composing');
   });
-
-  test('UIC-COMMENT-COMPOSER-1.7 passes axe', async ({ lab }) => {
-    await lab.open('comment-composer');
-    await lab.expectAccessible();
-  });
 });
 
 test.describe('Comment Composer host cases', () => {

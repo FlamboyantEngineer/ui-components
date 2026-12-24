@@ -91,7 +91,6 @@ test.describe('Timeline lab', () => {
 
   test('UIC-TIMELINE-1.1 UIC-TIMELINE-1.3 UIC-TIMELINE-1.5 lays out every zoom level on the scale', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="scale mode"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 4);
@@ -115,7 +114,6 @@ test.describe('Timeline lab', () => {
       .getByRole('button', { name: 'Chopping' })
       .locator('.ui-timeline__progress');
     expect(Math.round((await progress.boundingBox())?.width ?? 0)).toBe(5 * 16 - 1);
-    await lab.expectAccessible();
   });
 
   test('UIC-TIMELINE-1.7 UIC-TIMELINE-1.8 UIC-TIMELINE-4.2 draws connectors, today and descriptions', async ({

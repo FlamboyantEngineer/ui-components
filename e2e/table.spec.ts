@@ -868,7 +868,6 @@ test.describe('Table lab', () => {
     await expect(
       grid.locator('.ui-table__group-row .ui-table__aggregate-cell:last-child'),
     ).toHaveText(['20', '40', '10', '30']);
-    await lab.expectAccessible('[data-lab="grouping-typed"]');
   });
 
   test('UIC-TABLE-13.1 UIC-TABLE-13.4 retains numeric collapse across peer changes, filtering and paging', async ({
@@ -935,7 +934,6 @@ test.describe('Table lab', () => {
     await expect(labels.nth(1)).toContainText('May 1, 2024');
     await expect(grid.locator('.ui-table__group-count')).toHaveText(['1', '2', '1']);
     await expect(grid.getByRole('row', { name: /^Unreadable crate/ })).toBeVisible();
-    await lab.expectAccessible('[data-lab="grouping-dates"]');
   });
 
   test('UIC-TABLE-13.4 collapses and expands groups in a virtualized table', async ({

@@ -86,7 +86,6 @@ test.describe('Chart lab', () => {
     const table = page.locator('[data-lab-demo="all-hidden"]').getByRole('table');
     await expect(table.getByRole('row')).toHaveCount(9);
     await expect(table.getByRole('row').nth(1)).toHaveText('0104');
-    await lab.expectAccessible('[data-lab-demo="all-hidden"]');
   });
 
   test('UIC-CHART-4.3 moves between unevenly sampled series by x', async ({ page, lab }) => {
@@ -218,7 +217,6 @@ test.describe('Chart lab', () => {
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty.locator('.ui-chart__empty')).toHaveText('No data');
     await expect(labDemo(page, 'custom').locator('.ui-chart__summary')).toBeVisible();
-    await lab.expectAccessible();
   });
 });
 

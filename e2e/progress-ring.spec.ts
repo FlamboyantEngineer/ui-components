@@ -51,10 +51,7 @@ test.describe('ProgressBar circular shape', () => {
     expect(stroke).toBe('4px');
   });
 
-  test('UIC-PROGRESS-BAR-11.5 shows labels and value text beside the ring', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-PROGRESS-BAR-11.5 shows labels and value text beside the ring', async ({ page }) => {
     await expect(
       matrixCell(page, 'option=value label', { family: 'progress-ring-cases' }).locator(
         '.ui-progress-bar__value',
@@ -68,7 +65,6 @@ test.describe('ProgressBar circular shape', () => {
         },
       ),
     ).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-11.7 colors each status and marks a full ring complete', async ({
