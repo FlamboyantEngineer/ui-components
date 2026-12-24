@@ -120,7 +120,9 @@ describe('CalendarView event drags', () => {
       this: Element,
     ) {
       const index = Array.from<Element>(screen.queryAllByRole('gridcell')).indexOf(this);
-      return index < 0 ? boxRect({}) : boxRect({ left: index * 100, width: 100, height: 100 });
+      return index < 0
+        ? boxRect({})
+        : boxRect({ top: 0, left: index * 100, width: 100, height: 100 });
     });
     const onEventChange = vi.fn();
     render(<Calendar onEventChange={onEventChange} />);
