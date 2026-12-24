@@ -89,16 +89,24 @@ export function checkAwaitedTargets(engine: ChatEngineContext) {
   }
 }
 
+/** How long streamed text waits for a frame, in milliseconds: a background tab draws none. */
+const frameTimeout = 250;
+
 /**
- * Runs `flush` on the next animation frame or, where there are no frames (the server, a hidden
- * test environment), after the current task. Returns its cancel.
+ * Runs `flush` on the next animation frame, or after `frameTimeout` where none comes, as in a
+ * background tab; where there are no frames at all (the server), after the current task. `flush`
+ * calls the returned cancel, which withdraws whichever of the two has not come.
  */
 function scheduleFlush(flush: () => void): () => void {
   // The controller owns no element, so it paces its writes with the script's own window.
   /* eslint-disable no-restricted-globals -- the controller owns no element, so it paces writes with the script's window */
   if (typeof requestAnimationFrame === 'function') {
     const frame = requestAnimationFrame(flush);
-    return () => cancelAnimationFrame(frame);
+    const timer = setTimeout(flush, frameTimeout);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }
   /* eslint-enable no-restricted-globals */
   const timer = setTimeout(flush, 0);
@@ -157,7 +165,7 @@ function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, i
 
 /**
  * Reduces an event into the run's pending reply. Text, reasoning and tool events wait for the
- * next frame, so a burst of deltas notifies the conversation's readers once; an approval request
+ * next frame (`scheduleFlush`), so a burst of deltas notifies the conversation's readers once; an approval request
  * or a question is written at once, since the reply then waits for the reader.
  */
 function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEvent) {
@@ -186,10 +194,7 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
   } else if (event.type === 'tool-result' && run.awaited.get(event.id) === 'approval') {
     throw new Error(engine.getConfig().failureText);
   } else {
-    run.cancelFlush ??= scheduleFlush(() => {
-      run.cancelFlush = undefined;
-      flushRun(engine, run);
-    });
+    run.cancelFlush ??= scheduleFlush(() => flushRun(engine, run));
   }
 }
 

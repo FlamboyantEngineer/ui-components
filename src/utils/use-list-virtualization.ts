@@ -3,12 +3,9 @@
 // Counting a list's rows for automatic virtualization (specs/LIST-ROW.md, UIC-LIST-ROW-3.6).
 
 import { useMemo } from 'react';
-import {
-  AUTOMATIC_VIRTUALIZATION_COUNT,
-  shouldVirtualize,
-} from '../../utils/automatic-virtualization.js';
-import { HELD_ITEM_LIMIT, useHeldVirtualization } from '../../utils/use-held-virtualization.js';
-import { useServerLimit } from '../../utils/use-server-limit.js';
+import { AUTOMATIC_VIRTUALIZATION_COUNT, shouldVirtualize } from './automatic-virtualization.js';
+import { HELD_ITEM_LIMIT, useHeldVirtualization } from './use-held-virtualization.js';
+import { useServerLimit } from './use-server-limit.js';
 
 /**
  * Whether `items` can be read more than once: an array, a Set or another collection, not a

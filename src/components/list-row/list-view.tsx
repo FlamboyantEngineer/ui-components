@@ -49,6 +49,7 @@ import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { useListVirtualization } from '../../utils/use-list-virtualization.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import {
@@ -58,7 +59,6 @@ import {
 import { Checkbox } from '../checkbox/checkbox.js';
 import { armHandleDrag, DragHandle, yieldDragToControl } from '../drag-handle/drag-handle.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
-import { useListVirtualization } from './list-view-count.js';
 import { ListViewLoader } from './list-view-loader.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */

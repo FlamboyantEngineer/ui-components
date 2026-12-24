@@ -7,6 +7,7 @@ import {
 } from '../../src/components/chat/index.js';
 import { Menu, MenuItem } from '../../src/components/menu/menu.js';
 import { Switch } from '../../src/components/switch/switch.js';
+import { ChatListLongCases } from './chat-list-long-cases.js';
 import {
   getNow,
   historyConversations,
@@ -352,6 +353,7 @@ export function ChatListCases() {
           render={({ shape, state }) => <LoadingCell shape={shape} state={state} />}
         />
       </LabSection>
+      <ChatListLongCases />
       <LabSection
         title="A slow host"
         description="Reload the history to replace the rows with placeholders while the host retains the old data. Load more keeps the existing rows visible and adds placeholders until the promise settles."

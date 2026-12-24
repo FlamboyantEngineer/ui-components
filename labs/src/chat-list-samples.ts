@@ -132,3 +132,11 @@ export const rowKinds = {
   } as ChatConversation,
   activity: { id: 'activity', title: 'Tuning a ukulele', activity: 'Typing' } as ChatConversation,
 };
+
+/** More conversations than a page draws at once, every third with a last message. */
+export const longConversations: ChatConversation[] = Array.from({ length: 300 }, (_, index) => ({
+  id: `long-${index + 1}`,
+  title: `Trip ${index + 1}`,
+  lastMessage: index % 3 === 0 ? 'Sounds good to me.' : undefined,
+  time: minutesAgo(60 * (1 + index)),
+}));

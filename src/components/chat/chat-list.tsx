@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -13,9 +14,9 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
-import { GridList } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
+import { useListVirtualization } from '../../utils/use-list-virtualization.js';
 import type { AttributionProps } from '../attribution/attribution.js';
 import {
   ContextMenu,
@@ -24,16 +25,11 @@ import {
 } from '../context-menu/context-menu.js';
 import type { LoadMoreProps } from '../load-more/load-more.js';
 import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
-import { TextMatchProvider } from '../text-match/text-match.js';
+import { ConversationBody } from './chat-list-grid.js';
 import { ListFooter, useListLoadMore } from './chat-list-load-more.js';
 import { type ChatListMenu, openRowMenu } from './chat-list-menu.js';
-import {
-  type ChatListLoadingRows,
-  ListEmptyState,
-  ListHeader,
-  ListHeading,
-} from './chat-list-parts.js';
-import { type ChatConversation, ChatListRow, listHooks } from './chat-list-row.js';
+import { type ChatListLoadingRows, ListHeader, ListHeading } from './chat-list-parts.js';
+import { type ChatConversation, listHooks } from './chat-list-row.js';
 import { chatMatchOptions } from './chat-model.js';
 import { useConversationSelection } from './use-conversation-selection.js';
 
@@ -92,10 +88,17 @@ export interface ChatListProps
 const noConversations: readonly ChatConversation[] = [];
 const allowEveryRow = () => true;
 
-/** The search text and its setter. The text searches only while its field shows: a hidden field could not clear it. */
-function useSearchText(showSearch: boolean) {
+/**
+ * The search text and what takes it as it is typed. The text searches only while its field shows: a
+ * hidden field could not clear it.
+ */
+function useSearchText(showSearch: boolean, onSearchChange: ChatListProps['onSearchChange']) {
   const [typed, setTyped] = useState('');
-  return [showSearch ? typed : '', setTyped] as const;
+  const onSearch = (value: string) => {
+    setTyped(value);
+    onSearchChange?.(value);
+  };
+  return [showSearch ? typed : '', onSearch] as const;
 }
 
 /** The conversations the search keeps: all of them while the host searches or the text is blank. */
@@ -164,63 +167,27 @@ function useConversationMenu(
   };
 }
 
-interface ConversationGridProps extends AriaLabellingProps {
-  query: string;
-  items: readonly ChatConversation[];
-  selection: ReturnType<typeof useConversationSelection>;
-  menu: ReturnType<typeof useConversationMenu>;
-  isLoading: boolean;
-  loadingRows: ChatListLoadingRows;
-  emptyState: ReactNode;
-  timeOptions: Pick<ChatListProps, 'fallbackAfterDays' | 'getNow' | 'timeZone'>;
-}
-
-/** The grid list of rows, marking the search text, or what stands in for them. */
-function ConversationGrid({
-  query,
-  items,
-  selection,
-  menu,
-  isLoading,
-  loadingRows,
-  emptyState,
-  timeOptions,
-  ...labelling
-}: ConversationGridProps) {
-  const { fallbackAfterDays, getNow, timeZone } = timeOptions;
-  return (
-    <TextMatchProvider query={query} ignoreAccents>
-      <GridList
-        {...labelling}
-        className={listHooks.slotClass('list')}
-        items={items}
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={selection.selectedKeys}
-        onSelectionChange={selection.select}
-        dependencies={[menu.hasMenu, menu.openKey, fallbackAfterDays, getNow, timeZone]}
-        renderEmptyState={() => (
-          <ListEmptyState
-            isLoading={isLoading}
-            loadingRows={loadingRows}
-            isSearching={query.trim() !== ''}
-            emptyState={emptyState}
-          />
-        )}
-      >
-        {(conversation) => (
-          <ChatListRow
-            conversation={conversation}
-            menu={menu.hasMenu?.(conversation) ? menu.target : undefined}
-            isMenuOpen={menu.openKey === conversation.id}
-            fallbackAfterDays={fallbackAfterDays}
-            getNow={getNow}
-            timeZone={timeZone}
-          />
-        )}
-      </GridList>
-    </TextMatchProvider>
-  );
+/**
+ * The rows to draw and whether only those in view are, as every long list decides it. While focus is
+ * in an open row menu, a list that crosses the threshold keeps the rows it has, so the menu keeps
+ * its row; focus in the search field or on Load more, beside the rows, holds nothing.
+ */
+function useConversationRows(conversations: readonly ChatConversation[]) {
+  const { items, isVirtualized, onFocusCapture } = useListVirtualization({
+    items: conversations,
+    getSectionItems: undefined,
+    stickyHeaders: false,
+    virtualized: undefined,
+  });
+  return {
+    items,
+    isVirtualized,
+    onFocusCapture: (event: FocusEvent<HTMLElement>) => {
+      const isBeside =
+        event.currentTarget.contains(event.target) && !event.target.closest('[role="grid"]');
+      if (!isBeside) onFocusCapture(event);
+    },
+  };
 }
 
 /** The root's state attributes: loading, loading more and its rows' shape, more to load, edge fades. */
@@ -250,7 +217,8 @@ function listState({
  * A list of conversations to open: a New chat row, an optional search field and heading, a React Aria
  * grid list of rows with an icon or avatar, title, marks, activity, time, last message and unread
  * count, then a Load more row. One conversation is selected at a time; arrow keys move between rows,
- * and each row's context menu holds the host's commands for it. Memoized: a parent render with the
+ * and each row's context menu holds the host's commands for it. Above 100 conversations only the
+ * rows in view are drawn. Memoized: a parent render with the
  * same props, `conversations` holding the same objects, draws no row.
  */
 export const ChatList = memoizeCollection(function ChatList({
@@ -281,7 +249,7 @@ export const ChatList = memoizeCollection(function ChatList({
   const isLoading = loadingState === 'loading';
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);
-  const [query, setQuery] = useSearchText(showSearch);
+  const [query, onSearch] = useSearchText(showSearch, onSearchChange);
   const items = isLoading ? noConversations : conversations;
   const shown = useShownConversations(items, query, onSearchChange !== undefined);
   const selection = useConversationSelection(selectedKey, onSelectionChange);
@@ -291,6 +259,7 @@ export const ChatList = memoizeCollection(function ChatList({
     loadingState === 'loadingMore',
     shown,
   );
+  const rows = useConversationRows(shown);
   const labelledBy = ariaLabelledby ?? (hasHeading && !ariaLabel ? headingId : undefined);
   return (
     <div
@@ -301,34 +270,28 @@ export const ChatList = memoizeCollection(function ChatList({
         data: listState({ isLoading, isLoadingMore, loadingRows, onLoadMore, showEdgeFades }),
       })}
       onKeyDown={menu.onKeyDown}
+      onFocusCapture={rows.onFocusCapture}
     >
-      <ListHeader
-        query={query}
-        onSearch={(value) => {
-          setQuery(value);
-          onSearchChange?.(value);
-        }}
-        onNew={onNew}
-        showSearch={showSearch}
+      <ListHeader query={query} onSearch={onSearch} onNew={onNew} showSearch={showSearch} />
+      <ConversationBody
+        heading={<ListHeading id={headingId} heading={heading} />}
+        footer={
+          isLoading ? null : (
+            <ListFooter
+              {...loadMore}
+              onLoadMoreError={onLoadMoreError}
+              isLoadingMore={isLoadingMore}
+              shape={loadingRows}
+            />
+          )
+        }
+        {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
+        items={rows.items ?? shown}
+        isVirtualized={rows.isVirtualized}
+        aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
+        aria-labelledby={labelledBy}
+        timeOptions={{ fallbackAfterDays, getNow, timeZone }}
       />
-      <div {...listHooks.slot('body')}>
-        <ListHeading id={headingId} heading={heading} />
-        <ConversationGrid
-          {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
-          items={shown}
-          aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
-          aria-labelledby={labelledBy}
-          timeOptions={{ fallbackAfterDays, getNow, timeZone }}
-        />
-        {isLoading ? null : (
-          <ListFooter
-            {...loadMore}
-            onLoadMoreError={onLoadMoreError}
-            isLoadingMore={isLoadingMore}
-            shape={loadingRows}
-          />
-        )}
-      </div>
       {menu.element}
     </div>
   );

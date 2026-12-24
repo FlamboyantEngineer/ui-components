@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { memo, type ReactNode, type RefObject, useRef, useState } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useFocusWithin, useHover } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -8,7 +8,7 @@ import { mergeProps } from '../../utils/merge-props.js';
 import { TOOLTIP_DELAY } from '../../utils/overlay-defaults.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import type { AvatarIdentity, AvatarProps } from '../avatar/avatar.js';
-import { Message, MessageAvatar, MessageContent } from '../message/message.js';
+import { MessageAvatar, MessageContent } from '../message/message.js';
 import { RelativeTime, type RelativeTimeProps } from '../relative-time/relative-time.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
 import { useMessageIdentity } from './chat-message-identity.js';
@@ -18,6 +18,7 @@ import {
   ChatMessageHeader,
   chatMessageHooks as hooks,
 } from './chat-message-parts.js';
+import { ChatMessageRoot } from './chat-message-root.js';
 import type { ChatQuoteData } from './chat-quote.js';
 
 /** `sent` by the reader, `received` from someone else (a person or an assistant), or a `system` notice. */
@@ -311,8 +312,9 @@ function ChatMessageMain({
  * author's avatar and name at the start of a group and a relative time (each unless hidden), the content
  * in a bubble or plain, its quote, markers, delivery, error, reactions, readers and actions. A
  * streaming message is busy (`aria-busy`) so assistive technology reads it once it completes.
+ * Memoized: a parent render with the same props draws nothing.
  */
-export function ChatMessage({
+export const ChatMessage = memo(function ChatMessage({
   origin = 'received',
   author,
   showAvatar,
@@ -357,16 +359,12 @@ export function ChatMessage({
     focusWithin: isFocusWithin,
     avatarHidden: display.avatarHidden,
     collapseFooterTime,
-    streamingCaret: showsCaret({
-      streamingCaret: rest.streamingCaret,
-      status: displayStatus,
-      origin,
-      isDeleted,
-    }),
+    streamingCaret: showsCaret({ ...rest, status: displayStatus, origin, isDeleted }),
   };
   return (
-    <Message
-      {...mergeProps(own, interactionProps, identity.transcript)}
+    <ChatMessageRoot
+      {...mergeProps(own, interactionProps)}
+      registration={identity.registration}
       id={identity.domId}
       {...hooks.root({ className, data })}
       align={origin === 'sent' ? 'end' : 'start'}
@@ -389,6 +387,6 @@ export function ChatMessage({
         isOpen={isHovered || isFocusWithin}
         anchor={bodyRef}
       />
-    </Message>
+    </ChatMessageRoot>
   );
-}
+});

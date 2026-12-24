@@ -51,6 +51,8 @@ function createFocusHold() {
   // React has recorded a focus move inside the collection by the time it reaches the document.
   const onFocusIn = () => {
     if (focused && !isFocused(focused)) leave();
+    // An item of the collection holds nothing, so a mode that waited for a control can follow now.
+    else if (!isControl) notify?.();
   };
   const onFocusOut = (event: FocusEvent) => {
     if (event.relatedTarget !== null) return;

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createTestSend,
@@ -61,6 +61,26 @@ describe('useChatController stream coalescing', () => {
         status: 'streaming',
       },
     ]);
+  });
+
+  it('UIC-CHAT-12.1 writes streamed text without a frame, as in a background tab, once per wait', async () => {
+    const { result, at, renders } = renderCounted();
+    act(() => result.current.send({ text: 'Soak the beans?' }));
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    const rendersBefore = renders.count;
+    at().push(...deltas(5));
+    await deliver();
+    await waitFor(() =>
+      expect(result.current.messages[1]?.parts[0]).toMatchObject({ text: '0 1 2 3 4 ' }),
+    );
+    expect(renders.count - rendersBefore).toBe(1);
+    expect(result.current.isPending).toBe(true);
+    // The next text waits again, rather than on the write that is over.
+    at().push({ type: 'text-delta', text: 'done' });
+    await waitFor(() =>
+      expect(result.current.messages[1]?.parts[0]).toMatchObject({ text: '0 1 2 3 4 done' }),
+    );
+    expect(renders.count - rendersBefore).toBe(2);
   });
 
   it.each(['stop', 'steer', 'sendNow'] as const)(

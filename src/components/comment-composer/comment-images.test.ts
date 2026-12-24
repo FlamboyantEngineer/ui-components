@@ -13,6 +13,7 @@ import {
   serializeCommentImage,
   toPendingImageSource,
 } from './comment-images.js';
+import { parseMentions } from './comment-mentions.js';
 
 describe('comment image tokens', () => {
   it('UIC-COMMENT-COMPOSER-3.1 writes an image with its alt text, size and source', () => {
@@ -70,6 +71,16 @@ describe('comment image tokens', () => {
       { kind: 'text', text: '`![a](asset:1)` and ' },
       { kind: 'image', text: '![b](asset:2)', source: 'asset:2', alt: 'b' },
     ]);
+  });
+
+  it('UIC-COMMENT-COMPOSER-3.1 reads code spans as mentions do, across a line break but no blank line', () => {
+    const quoted = '`one\n![cat](a) @[Ana](1)\n`';
+    expect(parseCommentImages(quoted)).toEqual([{ kind: 'text', text: quoted }]);
+    expect(parseMentions(quoted)).toEqual([{ kind: 'text', text: quoted }]);
+    // A blank line ends the paragraph, and the code span that never closed in it.
+    const open = '`one\n\n![cat](a) @[Ana](1)\n`';
+    expect(parseCommentImages(open).map(({ kind }) => kind)).toEqual(['text', 'image', 'text']);
+    expect(parseMentions(open).map(({ kind }) => kind)).toEqual(['text', 'mention', 'text']);
   });
 
   it('UIC-COMMENT-COMPOSER-3.1 splits text into runs that join back into it', () => {

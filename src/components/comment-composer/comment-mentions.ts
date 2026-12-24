@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import type { CommentImages } from './comment-images.js';
+import { scanTokens, splitTokens } from './comment-scan.js';
 
 /**
  * What a mention names: a `person` (the default), a `group` of people, an `assistant`, or a kind of
@@ -162,24 +163,6 @@ export function serializeMention(
   return `@${prefix}[${escapeMentionPart(candidate.name, ']')}](${escapeMentionPart(candidate.id, ')')})`;
 }
 
-/** Track the paragraph at each closing run so an unmatched backtick cannot span a blank line. */
-function indexCodeFences(text: string) {
-  const fences = new Map<number, { end: number; paragraph: number }[]>();
-  let paragraph = 0;
-  for (const { 0: run, index } of text.matchAll(/`+|(?:\r\n|\r(?!\n)|\n)[ \t]*[\r\n]/g)) {
-    const end = index + run.length;
-    if (run[0] !== '`') {
-      paragraph = end;
-      continue;
-    }
-    const ends = fences.get(run.length);
-    if (ends) ends.push({ end, paragraph });
-    else fences.set(run.length, [{ end, paragraph }]);
-  }
-  for (const ends of fences.values()) ends.reverse();
-  return fences;
-}
-
 /** Malformed tokens and unfinished openers stay literal even where Markdown would read links. */
 export function readMention(text: string, at: number): CommentTextSegment | null {
   openerPattern.lastIndex = at;
@@ -195,44 +178,14 @@ export function readMention(text: string, at: number): CommentTextSegment | null
   return { kind: 'mention', text: raw, id: id.value, name: name.value, mentionKind: kind };
 }
 
-/** Walk quoted spans and complete tokens once. Only unquoted text can start a lookup. */
-function* scanMentions(text: string) {
-  let fences: ReturnType<typeof indexCodeFences> | undefined;
-  let at = 0;
-  while (at < text.length) {
-    const char = text[at];
-    if (char === '\\') {
-      yield { start: at, end: at + 2 };
-      at += 2;
-      continue;
-    }
-    if (char === '`') {
-      let runEnd = at + 1;
-      while (text[runEnd] === '`') runEnd += 1;
-      fences ??= indexCodeFences(text);
-      const ends = fences.get(runEnd - at);
-      let close = ends?.pop();
-      while (close && close.end <= runEnd) close = ends?.pop();
-      const end = close && close.paragraph <= at ? close.end : runEnd;
-      if (end !== runEnd) yield { start: at, end };
-      at = end;
-      continue;
-    }
-    const mention = char === '@' ? readMention(text, at) : null;
-    if (!mention) {
-      at += 1;
-      continue;
-    }
-    const end = at + mention.text.length;
-    yield { start: at, end, mention };
-    at = end;
-  }
-}
+/** The mention token at `at`, or the text of a malformed one, which stays plain. */
+const readMentionAt = (text: string, at: number) =>
+  text[at] === '@' ? readMention(text, at) : null;
 
 /** Apply the default parser's quoting rules to a prospective mention before asking the source. */
 export function canMentionAt(text: string, offset: number): boolean {
   if (!text.includes('`') && !text.includes('\\')) return true;
-  for (const span of scanMentions(text)) {
+  for (const span of scanTokens(text, readMentionAt)) {
     if (span.start > offset) break;
     if (offset < span.end) return false;
   }
@@ -245,14 +198,5 @@ export function canMentionAt(text: string, offset: number): boolean {
  * quoted literally; the runs always join back into the text.
  */
 export function parseMentions(text: string): CommentTextSegment[] {
-  const segments: CommentTextSegment[] = [];
-  let plain = 0;
-  for (const { start, end, mention } of scanMentions(text)) {
-    if (mention?.kind !== 'mention') continue;
-    if (start > plain) segments.push({ kind: 'text', text: text.slice(plain, start) });
-    segments.push(mention);
-    plain = end;
-  }
-  if (plain < text.length) segments.push({ kind: 'text', text: text.slice(plain) });
-  return segments;
+  return splitTokens(text, readMentionAt);
 }
