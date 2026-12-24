@@ -25,33 +25,64 @@ export function preventPrimaryActionButtonDefault(event: KeyboardEvent<HTMLEleme
   if (passedButtonKeys.has(event.nativeEvent)) event.preventDefault();
 }
 
-/** What an element that leaves modified Enter to a dialog takes keys through. */
+/** A DOM element's key handlers. */
 interface KeyedProps {
+  onKeyDownCapture?: KeyboardEventHandler<HTMLElement> | undefined;
   onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined;
 }
 
-/** The `render` to spread over a React Aria element's props, when it needs one. */
-interface PrimaryKeysRender<P, S> {
-  render?: (props: P, state: S) => ReactElement;
+/**
+ * An element's props inside a dialog, where its own key handlers skip the dialog's modified Enter,
+ * so it neither acts on it nor consumes it; the caller's own handler, `onPassed`, still hears it.
+ * Outside a dialog, the props as they are.
+ */
+export function keepPrimaryKeys<P extends KeyedProps>(
+  props: P,
+  isBoundary: boolean,
+  onPassed?: KeyboardEventHandler<HTMLElement>,
+): P {
+  if (!isBoundary) return props;
+  const { onKeyDownCapture, onKeyDown } = props;
+  return {
+    ...props,
+    onKeyDownCapture(event: KeyboardEvent<HTMLElement>) {
+      if (!passPrimaryActionKey(event)) onKeyDownCapture?.(event);
+    },
+    onKeyDown(event: KeyboardEvent<HTMLElement>) {
+      if (!passPrimaryActionKey(event)) onKeyDown?.(event);
+      // An element without a handler takes no keys now: it is disabled.
+      else if (onKeyDown) onPassed?.(event);
+    },
+  };
+}
+
+/** A key event as React Aria hands it to a caller's handler. */
+type HandlerKeyEvent = KeyboardEvent<HTMLElement> & { continuePropagation: () => void };
+
+/** What a caller sets on a React Aria element: its `render` and its own key handler. */
+interface CallerProps<P, S> {
+  render?: ((props: P, state: S) => ReactElement) | undefined;
+  onKeyDown?: ((event: HandlerKeyEvent) => void) | undefined;
 }
 
 /**
  * The React Aria `render` of an element that is pressed with Enter, leaving a dialog's modified
- * Enter to the dialog's shortcut: the element's own key handler skips it, so it neither acts nor
- * consumes it. Outside a dialog, the caller's own `render`, when it has one.
+ * Enter to the dialog's shortcut: the element's own key handler skips it, while the caller's
+ * `onKeyDown` hears it as it does any key. Outside a dialog, the caller's own `render`, when it has
+ * one.
  */
 export function usePrimaryKeysRender<P extends KeyedProps, S>(
-  render: ((props: P, state: S) => ReactElement) | undefined,
+  { render, onKeyDown }: CallerProps<P, S>,
   draw: (props: P) => ReactElement,
-): PrimaryKeysRender<P, S> {
+): Pick<CallerProps<P, S>, 'render'> {
   const isBoundary = useContext(PrimaryActionKeysContext);
   if (!isBoundary) return render ? { render } : {};
+  // The passed key goes on to the dialog by itself, so continuing asks for nothing more.
+  const onPassed = (event: KeyboardEvent<HTMLElement>) =>
+    onKeyDown?.(Object.assign(event, { continuePropagation: () => {} }));
   return {
     render: (props, state) => {
-      const onKeyDown: KeyboardEventHandler<HTMLElement> = (event) => {
-        if (!passPrimaryActionKey(event)) props.onKeyDown?.(event);
-      };
-      const keyed = { ...props, onKeyDown };
+      const keyed = keepPrimaryKeys(props, isBoundary, onPassed);
       return render ? render(keyed, state) : draw(keyed);
     },
   };

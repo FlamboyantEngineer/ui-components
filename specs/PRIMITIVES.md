@@ -101,7 +101,7 @@ Verification: `e2e/overlay-placement.spec.ts`
 
 ### UIC-PRIMITIVES-3.6 - Control+Enter in a dialog
 
-Inside a dialog, the building blocks React Aria presses with Enter (`Button`, `ToggleButton`, `Group` and `DateInput` around date segments, `GridListItem`, and a table's `Row`, `Cell` and `Column`) shall leave Enter pressed with Control or Command to the dialog's primary action ([UIC-DIALOG-6.1](DIALOG.md#uic-dialog-61---controlenter)): they neither act on it nor consume it. Outside a dialog they take it as React Aria does.
+Inside a dialog, the building blocks React Aria presses with Enter (`Button`, `ToggleButton`, `Group` and `DateInput` around date segments, `GridListItem`, and a table's `Row`, `Cell` and `Column`) shall leave Enter pressed with Control or Command to the dialog's primary action ([UIC-DIALOG-6.1](DIALOG.md#uic-dialog-61---controlenter)): they neither act on it nor consume it, while the caller's own `onKeyDown` on them hears it as any other key. Outside a dialog they take it as React Aria does.
 
 Implementation: `src/primitives/actions.ts`, `src/primitives/collections.ts`, `src/primitives/dates.ts`, `src/utils/primary-action-keys.tsx`
 Verification: `src/components/dialog/dialog-control-shortcuts.test.tsx`

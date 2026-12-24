@@ -20,7 +20,6 @@ import { Spinner } from '../progress-bar/progress-bar.js';
 import { useDetectedPlatform } from '../shortcut/shortcut.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { type ButtonActionProps, useButtonAction } from './button-action.js';
-import { usePrimaryActionKeys } from './button-primary-keys.js';
 import {
   type ButtonCommandOptions,
   type ButtonStateProps,
@@ -282,7 +281,7 @@ export function Button({
   const isDisabled = useInheritedDisabled(given);
   const newTab = useNewTab({ ...given, isExternal, endIcon }, { ...presentation, isDisabled });
   const keys = toBubblingKeyHandlers(given);
-  const rest = usePrimaryActionKeys({ ...given, ...keys, target: newTab.target });
+  const rest = { ...given, ...keys, target: newTab.target };
   const own = { ...rest, isDisabled };
   const selection = useButtonSelection(own);
   const { isBusy, ...action } = useButtonAction({ ...own, ...selection, onError, pendingDelay });

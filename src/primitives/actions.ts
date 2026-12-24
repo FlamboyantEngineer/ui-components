@@ -53,18 +53,18 @@ export const Link = AriaLink;
 
 /** React Aria's `Button`, which leaves a dialog's Control+Enter to the dialog (UIC-PRIMITIVES-3.6). */
 export function Button(props: ComponentProps<typeof AriaButton>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (button) => createElement('button', button));
+  const keys = usePrimaryKeysRender(props, (button) => createElement('button', button));
   return createElement(AriaButton, { ...props, ...keys });
 }
 
 /** React Aria's `ToggleButton`, which leaves a dialog's Control+Enter to the dialog. */
 export function ToggleButton(props: ComponentProps<typeof AriaToggleButton>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (button) => createElement('button', button));
+  const keys = usePrimaryKeysRender(props, (button) => createElement('button', button));
   return createElement(AriaToggleButton, { ...props, ...keys });
 }
 
 /** React Aria's `Group`: a date picker's group leaves a dialog's Control+Enter to the dialog. */
 export function Group(props: ComponentProps<typeof AriaGroup>): ReactElement {
-  const keys = usePrimaryKeysRender(props.render, (group) => createElement('div', group));
+  const keys = usePrimaryKeysRender(props, (group) => createElement('div', group));
   return createElement(AriaGroup, { ...props, ...keys });
 }
