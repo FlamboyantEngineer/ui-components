@@ -11,7 +11,7 @@ import {
   timelineStrings,
 } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
-import { ChartFrame, type ChartProps } from './chart.js';
+import { ChartEmpty, ChartFrame, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { eventChartHooks as hooks } from './chart-hooks.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
@@ -237,7 +237,7 @@ export function EventChart({
           <span>{label}</span>
         </>
       ) : (
-        strings.noData
+        <ChartEmpty />
       )}
     </ChartFrame>
   );

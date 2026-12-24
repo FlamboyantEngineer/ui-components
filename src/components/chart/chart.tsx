@@ -94,6 +94,12 @@ function ChartDrawing({
   );
 }
 
+/** What a chart shows in place of its drawing while it draws no value. */
+export function ChartEmpty() {
+  const strings = useText(contentStrings);
+  return <p {...hooks.slot('empty')}>{strings.noData}</p>;
+}
+
 interface ChartFrameProps extends ChartProps {
   /** The drawing takes the frame's measured width, so it must never hold the frame at that width. */
   followsWidth?: boolean | undefined;

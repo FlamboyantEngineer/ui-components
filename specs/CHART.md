@@ -105,7 +105,7 @@ Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/l
 Each drawn value shall be an image (`role="img"`) named by the provider's `chartValue` string from its series' label, its category or x value and its formatted value (`Apples, March: 42`), or, in a donut, by `donutSegment` (`Apples: 60, 50%`). Values are formatted for the locale with `formatOptions`. The drawing (`ui-chart__plot`) is an SVG group.
 
 Implementation: `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/donut-chart.tsx`
-Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `e2e/chart.spec.ts`
+Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `src/components/chart/event-chart.test.tsx`, `src/components/chart/linked-line-chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-4.3 - Keyboard
 
@@ -127,10 +127,10 @@ Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/l
 
 ### UIC-CHART-4.5 - Generated summary and no data
 
-Unless the caller gives a `summary`, a bar or line chart shall be summarised by the provider's `chartSummary` string from the number of drawn series and values and the lowest and highest drawn values (`2 series, 12 values, from 3 to 48`), and a donut by `donutSummary` from its total and its largest drawn segment with its share. A chart with no drawn value passes `isEmpty` to its `Chart` frame, which publishes `data-empty` on its root over any caller attribute of that name, draws no plot, and shows the provider's `noData` string in a `ui-chart__empty` slot, which is also its summary.
+Unless the caller gives a `summary`, a bar or line chart shall be summarised by the provider's `chartSummary` string from the number of drawn series and values and the lowest and highest drawn values (`2 series, 12 values, from 3 to 48`), and a donut by `donutSummary` from its total and its largest drawn segment with its share. A chart with no drawn value passes `isEmpty` to its `Chart` frame, which publishes `data-empty` on its root over any caller attribute of that name, draws no plot, and shows the provider's `noData` string in a `ui-chart__empty` slot, which is also its summary where the chart writes one from its values. Every chart of the family does so, the event chart and the linked line chart included.
 
-Implementation: `src/components/chart/chart-summary.ts`, `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/donut-chart.tsx`, `src/core/strings/dashboard.ts`
-Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `e2e/chart.spec.ts`
+Implementation: `src/components/chart/chart.tsx`, `src/components/chart/chart-summary.ts`, `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/donut-chart.tsx`, `src/core/strings/dashboard.ts`
+Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `src/components/chart/event-chart.test.tsx`, `src/components/chart/linked-line-chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-4.6 - Size
 
