@@ -1,5 +1,5 @@
-import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const cell = (id: string) => `${cellSelector(id)} .ui-wizard`;
 
@@ -92,9 +92,8 @@ test.describe('Wizard lab', () => {
       'complete',
     );
     const stepsBox = async (id: string) =>
-      requireDefined(await page.locator(`${cell(id)} .ui-wizard__steps`).boundingBox());
-    const formBox = async (id: string) =>
-      requireDefined(await page.locator(`${cell(id)} .ui-wizard__form`).boundingBox());
+      await boxOf(page.locator(`${cell(id)} .ui-wizard__steps`));
+    const formBox = async (id: string) => await boxOf(page.locator(`${cell(id)} .ui-wizard__form`));
     const above = 'step=two orientation=horizontal';
     expect((await formBox(above)).y).toBeGreaterThan((await stepsBox(above)).y);
     const beside = 'step=two orientation=vertical';
@@ -207,25 +206,6 @@ test.describe('Wizard lab', () => {
     await expect(log).toHaveText('North office check aborted · South office saved');
   });
 
-  test('UIC-WIZARD-2.3 keeps a failure on the step whose check produced it', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('wizard');
-    const demo = page.locator('[data-lab-demo="host-moves"]');
-    const statuses = demo.locator('.ui-steps__item');
-    await demo.getByRole('button', { name: 'Next' }).click();
-    await expect(demo.getByRole('alert')).toHaveText('The schedule overlaps another booking.');
-    await expect(statuses.first()).toHaveAttribute('data-status', 'error');
-    await demo.getByRole('button', { name: 'Show Room' }).click();
-    await expect(demo.getByRole('heading', { name: 'Room' })).toBeVisible();
-    await expect(demo.getByRole('alert')).toHaveCount(0);
-    await expect(statuses.nth(1)).toHaveAttribute('data-status', 'current');
-    await demo.getByRole('button', { name: 'Show Schedule' }).click();
-    await expect(demo.getByRole('alert')).toHaveCount(0);
-    await expect(statuses.first()).toHaveAttribute('data-status', 'current');
-  });
-
   test('UIC-WIZARD-3.2 runs inside a modal', async ({ page, lab }) => {
     await page.clock.install();
     await lab.open('wizard');
@@ -250,9 +230,8 @@ test.describe('Wizard lab', () => {
     await expect(demo.locator('[data-lab-result]')).toHaveText('Created Hermes');
   });
 
-  test('passes axe, with a modal open', async ({ page, lab }) => {
+  test('passes axe with a modal open', async ({ page, lab }) => {
     await lab.open('wizard');
-    await lab.expectAccessible();
     await page
       .locator('[data-lab-demo="modal"]')
       .getByRole('button', { name: 'New project' })

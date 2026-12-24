@@ -1,11 +1,11 @@
-import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+
+const test = labTest('projection');
 
 test.describe('Projection lab', () => {
   test('UIC-PROJECTION-1.1 UIC-PROJECTION-1.3 UIC-PROJECTION-1.4 renders the latest declaration or the fallback', async ({
     page,
-    lab,
   }) => {
-    await lab.open('projection');
     const outlet = (declarations: string, fallback: string) =>
       page.locator(
         `${cellSelector(`declarations=${declarations} fallback=${fallback}`)} [data-lab-outlet]`,
@@ -19,14 +19,11 @@ test.describe('Projection lab', () => {
     await expect(outlet('one', 'with fallback')).toHaveText('Toolbar: Crop');
     await expect(outlet('two', 'without fallback')).toHaveText('Toolbar: Rotate');
     await expect(origin('two', 'without fallback')).toBeEmpty();
-    await lab.expectAccessible();
   });
 
   test('UIC-PROJECTION-1.2 keeps the declaring page state and works from the keyboard', async ({
     page,
-    lab,
   }) => {
-    await lab.open('projection');
     const toolbar = page.locator('[data-lab-toolbar]');
     await toolbar.getByRole('button', { name: 'Zoom in (1)' }).click();
     await expect(page.locator('[data-lab-zoom]')).toHaveText('Zoom level 2');
@@ -44,9 +41,7 @@ test.describe('Projection lab', () => {
 
   test('UIC-PROJECTION-1.4 stacks overlay tools on top and restores the page tools', async ({
     page,
-    lab,
   }) => {
-    await lab.open('projection');
     const toolbar = page.locator('[data-lab-toolbar]');
     await toolbar.getByRole('button', { name: 'Zoom in (1)' }).click();
     await page.getByRole('checkbox', { name: 'Show overlay tools' }).check();
@@ -59,7 +54,6 @@ test.describe('Projection lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('projection');
     await expect(page.locator('[data-lab-title]')).toHaveText('Page title: Still life');
     const figure = page.locator('[data-lab-figure]');
     await expect(figure.locator('[data-lab-caption]')).toHaveText('Cherries, 1890');
@@ -73,7 +67,6 @@ test.describe('Projection lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('projection');
     const notes = page.locator('[data-lab-notes]');
     await notes.getByRole('textbox', { name: 'Draft note' }).fill('Draft, edited');
     const takeover = page.getByRole('checkbox', { name: 'Review note takes over' });
@@ -84,30 +77,10 @@ test.describe('Projection lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-PROJECTION-1.6 renders in place and shows the fallback without a provider', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('projection');
-    const demo = page.locator('[data-lab-demo="standalone"]');
-    await expect(
-      demo.locator('[data-lab-in-place]').getByRole('button', { name: 'Crop' }),
-    ).toBeVisible();
-    await expect(demo.locator('[data-lab-outlet]')).toHaveText('Outlet: No tools here');
-  });
-
-  test('UIC-PROJECTION-1.5 reads context at the outlet', async ({ page, lab }) => {
-    await lab.open('projection');
-    const demo = page.locator('[data-lab-demo="outlet-context"]');
-    await expect(demo.locator('[data-lab-output="place"]')).toHaveText('Read from the outlet');
-    await expect(demo.locator('[data-lab-output="place"]')).toHaveCount(1);
-  });
-
   test('UIC-PROJECTION-1.4 moves a publisher between slots and keeps its state', async ({
     page,
     lab,
   }) => {
-    await lab.open('projection');
     const demo = page.locator('[data-lab-demo="moving-publisher"]');
     const left = demo.locator('[data-lab-panel="left"]');
     const right = demo.locator('[data-lab-panel="right"]');

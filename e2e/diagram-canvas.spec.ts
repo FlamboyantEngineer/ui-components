@@ -1,13 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 function plant(page: Page): Locator {
   return page.locator('[data-lab-field="plant"]');
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 function part(page: Page, name: string): Locator {
@@ -15,7 +11,7 @@ function part(page: Page, name: string): Locator {
 }
 
 async function centreOf(locator: Locator) {
-  const box = requireDefined(await locator.boundingBox());
+  const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -23,7 +19,7 @@ async function centreOf(locator: Locator) {
 async function viewportBox(page: Page) {
   const viewport = plant(page).locator('.ui-diagram-canvas__viewport');
   await viewport.scrollIntoViewIfNeeded();
-  return requireDefined(await viewport.boundingBox());
+  return await boxOf(viewport);
 }
 
 /**
@@ -88,15 +84,15 @@ async function expectSharpZoom(page: Page, lab: { open(name: string): Promise<vo
   const sample = page.locator('[data-lab-sample="native"]');
   // Whole and fractional zooms: wheel steps zoom around the pointer by a factor per pixel.
   for (const delta of [-300, 100, -600]) {
-    const before = (await output(page, 'zoom').textContent()) ?? '';
+    const before = (await labOutput(page, 'zoom').textContent()) ?? '';
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, delta);
     await page.keyboard.up('Control');
-    await expect(output(page, 'zoom')).not.toHaveText(before);
+    await expect(labOutput(page, 'zoom')).not.toHaveText(before);
     // The wheel may land over more than one frame, and the browser draws the zoomed label again a
     // frame or more after the zoom shows, so each attempt reads the zoom it compares against.
     await expect(async () => {
-      const zoom = (await output(page, 'zoom').textContent()) ?? '';
+      const zoom = (await labOutput(page, 'zoom').textContent()) ?? '';
       await setSample(Number.parseInt(zoom, 10) / 100);
       const [zoomed, reference] = [await halfTones(label), await halfTones(sample)];
       expect(zoomed, zoom).toBeLessThan(reference * 1.15 + 0.03);
@@ -188,7 +184,6 @@ test.describe('Diagram Canvas lab', () => {
       'Leads to',
     );
     await expect(resting.locator('.ui-diagram-canvas__viewport')).toHaveCSS('overflow', 'hidden');
-    await lab.expectAccessible();
   });
 
   test('UIC-DIAGRAM-CANVAS-3.1 UIC-DIAGRAM-CANVAS-3.2 UIC-DIAGRAM-CANVAS-3.3 pans, zooms and fits', async ({
@@ -198,24 +193,21 @@ test.describe('Diagram Canvas lab', () => {
     await lab.open('diagram-canvas');
     const box = await viewportBox(page);
     const content = plant(page).locator('.ui-diagram-canvas__content');
-    await expect(output(page, 'zoom')).toHaveText('100%');
+    await expect(labOutput(page, 'zoom')).toHaveText('100%');
     const before = await content.evaluate((node) => node.style.transform);
-    await page.mouse.move(box.x + 40, box.y + 30);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 140, box.y + 60, { steps: 5 });
-    await page.mouse.up();
+    await drag(page, { x: box.x + 40, y: box.y + 30 }, { x: box.x + 140, y: box.y + 60 }, 5);
     await expect.poll(() => content.evaluate((node) => node.style.transform)).not.toBe(before);
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -300);
     await page.keyboard.up('Control');
-    await expect(output(page, 'zoom')).toHaveText('200%');
+    await expect(labOutput(page, 'zoom')).toHaveText('200%');
     await plant(page).getByRole('button', { name: 'Zoom out' }).click();
-    await expect(output(page, 'zoom')).toHaveText('150%');
+    await expect(labOutput(page, 'zoom')).toHaveText('150%');
     await plant(page).getByRole('button', { name: 'Fit to view' }).click();
-    await expect(output(page, 'zoom')).toHaveText('100%');
+    await expect(labOutput(page, 'zoom')).toHaveText('100%');
     await part(page, 'Pump').focus();
     await page.keyboard.press('-');
-    await expect(output(page, 'zoom')).toHaveText('75%');
+    await expect(labOutput(page, 'zoom')).toHaveText('75%');
   });
 
   for (const scale of [1, 2]) {
@@ -237,7 +229,7 @@ test.describe('Diagram Canvas lab', () => {
     await lab.open('diagram-canvas');
     const log = page.locator('[data-lab-field="log"]');
     await log.scrollIntoViewIfNeeded();
-    const view = output(page, 'log-view');
+    const view = labOutput(page, 'log-view');
     await expect(view).toHaveText('0,0 at 100%');
     const entries = log.getByRole('textbox', { name: 'Log entries' });
     const centre = await centreOf(entries);
@@ -284,7 +276,7 @@ test.describe('Diagram Canvas lab', () => {
       }, position);
       const centre = await centreOf(entries);
       await page.mouse.move(centre.x, centre.y);
-      const view = output(page, 'log-view');
+      const view = labOutput(page, 'log-view');
       await expect(view).toHaveText('0,0 at 100%');
       await page.mouse.wheel(delta, 0);
       await expect(async () => {
@@ -309,10 +301,8 @@ test.describe('Diagram Canvas lab', () => {
       ['back', 'Return'],
       ['drop', 'Lower'],
     ] as const) {
-      const labelBox = requireDefined(await canvas.getByText(label, { exact: true }).boundingBox());
-      const partBox = requireDefined(
-        await canvas.getByRole('group', { name: part, exact: true }).boundingBox(),
-      );
+      const labelBox = await boxOf(canvas.getByText(label, { exact: true }));
+      const partBox = await boxOf(canvas.getByRole('group', { name: part, exact: true }));
       const middle = { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 };
       const isInside =
         middle.x > partBox.x &&
@@ -336,7 +326,7 @@ test.describe('Diagram Canvas lab', () => {
       await expect(states).toHaveAttribute('data-routing', routing);
       const centres = new Set<string>();
       for (const label of labels) {
-        const box = requireDefined(await states.getByText(label, { exact: true }).boundingBox());
+        const box = await boxOf(states.getByText(label, { exact: true }));
         centres.add(`${Math.round(box.x + box.width / 2)},${Math.round(box.y + box.height / 2)}`);
       }
       expect(centres.size).toBe(labels.length);
@@ -354,10 +344,10 @@ test.describe('Diagram Canvas lab', () => {
     await expect(minimap.locator('.ui-diagram-canvas__minimap-node')).toHaveCount(5);
     const content = plant(page).locator('.ui-diagram-canvas__content');
     const before = await content.evaluate((node) => node.style.transform);
-    const box = requireDefined(await minimap.boundingBox());
+    const box = await boxOf(minimap);
     await page.mouse.click(box.x + 8, box.y + 8);
     await expect.poll(() => content.evaluate((node) => node.style.transform)).not.toBe(before);
-    await expect(output(page, 'zoom')).toHaveText('100%');
+    await expect(labOutput(page, 'zoom')).toHaveText('100%');
   });
 
   test('UIC-DIAGRAM-CANVAS-4.1 UIC-DIAGRAM-CANVAS-4.2 selects by click, Shift-click and marquee', async ({
@@ -367,9 +357,9 @@ test.describe('Diagram Canvas lab', () => {
     await lab.open('diagram-canvas');
     const box = await viewportBox(page);
     await part(page, 'Pump').click();
-    await expect(output(page, 'selection')).toHaveText('pump');
+    await expect(labOutput(page, 'selection')).toHaveText('pump');
     await part(page, 'Filter').click({ modifiers: ['ControlOrMeta'] });
-    await expect(output(page, 'selection')).toHaveText('pump, filter');
+    await expect(labOutput(page, 'selection')).toHaveText('pump, filter');
     const source = await centreOf(part(page, 'Source tank'));
     const pump = await centreOf(part(page, 'Pump'));
     await page.keyboard.down('Shift');
@@ -379,9 +369,9 @@ test.describe('Diagram Canvas lab', () => {
     await expect(plant(page).locator('.ui-diagram-canvas__marquee')).toBeVisible();
     await page.mouse.up();
     await page.keyboard.up('Shift');
-    await expect(output(page, 'selection')).toHaveText('source, pump');
+    await expect(labOutput(page, 'selection')).toHaveText('source, pump');
     await page.mouse.click(box.x + 20, box.y + box.height - 20);
-    await expect(output(page, 'selection')).toHaveText('none');
+    await expect(labOutput(page, 'selection')).toHaveText('none');
   });
 
   test('UIC-DIAGRAM-CANVAS-4.2 starts a marquee at the pointer inside a wide border', async ({
@@ -400,9 +390,7 @@ test.describe('Diagram Canvas lab', () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 40, y + 40);
-    const marquee = requireDefined(
-      await viewport.locator('.ui-diagram-canvas__marquee').boundingBox(),
-    );
+    const marquee = await boxOf(viewport.locator('.ui-diagram-canvas__marquee'));
     expect(Math.abs(marquee.x - x)).toBeLessThanOrEqual(1);
     expect(Math.abs(marquee.y - y)).toBeLessThanOrEqual(1);
     await page.mouse.up();
@@ -423,12 +411,12 @@ test.describe('Diagram Canvas lab', () => {
     await expect(pump).toHaveAttribute('data-moving', 'true');
     await page.mouse.move(start.x + 33, start.y + 26, { steps: 4 });
     await page.mouse.up();
-    await expect(output(page, 'nodes')).toContainText('Pump 270,150;');
+    await expect(labOutput(page, 'nodes')).toContainText('Pump 270,150;');
     await expect(pump).not.toHaveAttribute('data-moving');
     await pump.focus();
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Shift+ArrowUp');
-    await expect(output(page, 'nodes')).toContainText('Pump 260,100;');
+    await expect(labOutput(page, 'nodes')).toContainText('Pump 260,100;');
     await expect(plant(page).locator('.ui-diagram-canvas__status')).toHaveText('Pump moved');
   });
 
@@ -470,7 +458,7 @@ test.describe('Diagram Canvas lab', () => {
     const pump = part(page, 'Pump');
     await pump.click();
     await part(page, 'Filter').click({ modifiers: ['ControlOrMeta'] });
-    const before = await output(page, 'nodes').textContent();
+    const before = await labOutput(page, 'nodes').textContent();
     await page.getByRole('button', { name: 'Remove selected in 2 seconds' }).click();
     const start = await centreOf(pump);
     await page.mouse.move(start.x, start.y);
@@ -481,7 +469,7 @@ test.describe('Diagram Canvas lab', () => {
     await expect(plant(page).locator('[data-moving]')).toHaveCount(0);
     await page.mouse.up();
     const kept = (before ?? '').split('; ').filter((entry) => !/^(Pump|Filter) /.test(entry));
-    await expect(output(page, 'nodes')).toHaveText(kept.join('; '));
+    await expect(labOutput(page, 'nodes')).toHaveText(kept.join('; '));
   });
 
   test('UIC-DIAGRAM-CANVAS-4.3 leaves presses and text selection to controls inside nodes', async ({
@@ -491,17 +479,19 @@ test.describe('Diagram Canvas lab', () => {
     await lab.open('diagram-canvas');
     const notes = page.locator('[data-lab-field="notes"]');
     await notes.scrollIntoViewIfNeeded();
-    const positions = output(page, 'note-nodes');
+    const positions = labOutput(page, 'note-nodes');
     await expect(positions).toHaveText('Intake 20,20; Outlet 320,60');
     await notes.getByRole('button', { name: 'Flag Intake' }).click();
-    await expect(output(page, 'flagged')).toHaveText('Intake');
+    await expect(labOutput(page, 'flagged')).toHaveText('Intake');
 
     const field = notes.getByRole('textbox', { name: 'Intake note' });
-    const box = requireDefined(await field.boundingBox());
-    await page.mouse.move(box.x + 4, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 74, box.y + box.height / 2, { steps: 6 });
-    await page.mouse.up();
+    const box = await boxOf(field);
+    await drag(
+      page,
+      { x: box.x + 4, y: box.y + box.height / 2 },
+      { x: box.x + 74, y: box.y + box.height / 2 },
+      6,
+    );
     const selected = await field.evaluate(
       (input: HTMLInputElement) => (input.selectionEnd ?? 0) - (input.selectionStart ?? 0),
     );
@@ -510,10 +500,7 @@ test.describe('Diagram Canvas lab', () => {
 
     const title = notes.getByText('Intake', { exact: true });
     const start = await centreOf(title);
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(start.x + 40, start.y + 20, { steps: 4 });
-    await page.mouse.up();
+    await drag(page, start, { x: start.x + 40, y: start.y + 20 }, 4);
     await expect(positions).not.toHaveText('Intake 20,20; Outlet 320,60');
     await expect(positions).toContainText('Outlet 320,60');
   });
@@ -533,7 +520,7 @@ test.describe('Diagram Canvas lab', () => {
     await expect(plant(page).locator('.ui-diagram-canvas__connection-preview')).toHaveCount(1);
     await expect(plant(page)).toHaveAttribute('data-connecting', 'true');
     await page.mouse.up();
-    await expect(output(page, 'edges')).toContainText('source→filter');
+    await expect(labOutput(page, 'edges')).toContainText('source→filter');
     await plant(page).getByRole('button', { name: 'Bypass valve, outlet' }).focus();
     await page.keyboard.press('Enter');
     await expect(plant(page).locator('.ui-diagram-canvas__status')).toContainText(
@@ -541,7 +528,7 @@ test.describe('Diagram Canvas lab', () => {
     );
     await part(page, 'Filter').focus();
     await page.keyboard.press('Enter');
-    await expect(output(page, 'edges')).toContainText('bypass→filter');
+    await expect(labOutput(page, 'edges')).toContainText('bypass→filter');
     await expect(plant(page).locator('.ui-diagram-canvas__status')).toHaveText(
       'Connected Bypass valve to Filter',
     );
@@ -554,13 +541,13 @@ test.describe('Diagram Canvas lab', () => {
     await lab.open('diagram-canvas');
     const box = await viewportBox(page);
     await plant(page).getByRole('button', { name: 'Pump', exact: true }).click();
-    await expect(output(page, 'nodes')).toContainText('Pump 1');
+    await expect(labOutput(page, 'nodes')).toContainText('Pump 1');
     await plant(page)
       .getByRole('button', { name: 'Tank', exact: true })
       .dragTo(plant(page).locator('.ui-diagram-canvas__viewport'), {
         targetPosition: { x: 100, y: box.height - 60 },
       });
-    await expect(output(page, 'nodes')).toContainText('Tank 2');
+    await expect(labOutput(page, 'nodes')).toContainText('Tank 2');
     await expect(part(page, 'Tank 2')).toBeVisible();
   });
 
@@ -576,7 +563,7 @@ test.describe('Diagram Canvas lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(modules.getByRole('group', { name: 'Checker' })).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(output(page, 'module')).toHaveText('checker');
+    await expect(labOutput(page, 'module')).toHaveText('checker');
     await modules.getByRole('radio', { name: 'Outline' }).click();
     const outline = modules.getByRole('list', { name: 'Outline' });
     await outline.getByRole('button', { name: 'Report' }).first().click();
@@ -612,10 +599,7 @@ for (const scale of [1.5, 0.5]) {
     expect(Math.abs(moved.x - start.x - 40 * scale)).toBeLessThanOrEqual(1);
     expect(Math.abs(moved.y - start.y - 20 * scale)).toBeLessThanOrEqual(1);
     // A pan from an empty corner carries the nodes with the pointer.
-    await page.mouse.move(box.x + 6, box.y + 6);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 66, box.y + 36, { steps: 5 });
-    await page.mouse.up();
+    await drag(page, { x: box.x + 6, y: box.y + 6 }, { x: box.x + 66, y: box.y + 36 }, 5);
     const panned = await centreOf(pump);
     expect(Math.abs(panned.x - moved.x - 60)).toBeLessThanOrEqual(1);
     expect(Math.abs(panned.y - moved.y - 30)).toBeLessThanOrEqual(1);
@@ -630,21 +614,21 @@ test.describe('Diagram Canvas lab, host-owned cases', () => {
     await lab.open('diagram-canvas');
     const demo = page.locator('[data-lab-demo="grid"]');
     const canvas = demo.locator('[data-lab-field="grid"]');
-    await expect(output(page, 'grid-viewport')).toHaveText('60,90 at 150%');
+    await expect(labOutput(page, 'grid-viewport')).toHaveText('60,90 at 150%');
     const mixer = canvas.getByRole('group', { name: 'Mixer', exact: true });
     await mixer.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');
-    await expect(output(page, 'grid-nodes')).toContainText('Mixer 1,1;');
+    await expect(labOutput(page, 'grid-nodes')).toContainText('Mixer 1,1;');
     await demo.getByRole('radio', { name: '25 pixels' }).click();
     await mixer.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(output(page, 'grid-nodes')).toContainText('Mixer 25,0;');
+    await expect(labOutput(page, 'grid-nodes')).toContainText('Mixer 25,0;');
     await demo.getByRole('radio', { name: '10 pixels (default)' }).click();
     await mixer.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(output(page, 'grid-nodes')).toContainText('Mixer 40,0;');
-    await expect(output(page, 'grid-viewport')).toHaveText('60,90 at 150%');
+    await expect(labOutput(page, 'grid-nodes')).toContainText('Mixer 40,0;');
+    await expect(labOutput(page, 'grid-viewport')).toHaveText('60,90 at 150%');
   });
 
   test('UIC-DIAGRAM-CANVAS-4.1 UIC-DIAGRAM-CANVAS-6.4 follows a selection and view owned by the host', async ({
@@ -655,22 +639,22 @@ test.describe('Diagram Canvas lab, host-owned cases', () => {
     const demo = page.locator('[data-lab-demo="controlled"]');
     const canvas = demo.locator('[data-lab-field="controlled"]');
     const node = (name: string) => canvas.getByRole('group', { name, exact: true });
-    await expect(output(page, 'controlled-selection')).toHaveText('heater');
+    await expect(labOutput(page, 'controlled-selection')).toHaveText('heater');
     await expect(canvas.locator('.ui-diagram-canvas__node[data-selected]')).toHaveCount(1);
     await demo.getByRole('button', { name: 'Select Heater and Cooler' }).click();
-    await expect(output(page, 'controlled-selection')).toHaveText('heater, cooler');
+    await expect(labOutput(page, 'controlled-selection')).toHaveText('heater, cooler');
     await expect(canvas.locator('.ui-diagram-canvas__node[data-selected]')).toHaveCount(2);
     await node('Mixer').click();
-    await expect(output(page, 'controlled-selection')).toHaveText('mixer');
+    await expect(labOutput(page, 'controlled-selection')).toHaveText('mixer');
     await demo.getByRole('button', { name: 'Show the outline' }).click();
-    await expect(output(page, 'controlled-view')).toHaveText('outline');
+    await expect(labOutput(page, 'controlled-view')).toHaveText('outline');
     const selectedItems = canvas.locator('.ui-diagram-canvas__outline-item[data-selected]');
     await expect(selectedItems).toHaveCount(1);
     await expect(selectedItems).toContainText('Mixer');
     await demo.getByRole('button', { name: 'Clear selection' }).click();
     await expect(selectedItems).toHaveCount(0);
     await canvas.getByRole('radio', { name: 'Diagram' }).click();
-    await expect(output(page, 'controlled-view')).toHaveText('canvas');
+    await expect(labOutput(page, 'controlled-view')).toHaveText('canvas');
     await lab.expectAccessible('[data-lab-demo="controlled"]');
   });
 
@@ -681,8 +665,8 @@ test.describe('Diagram Canvas lab, host-owned cases', () => {
     await lab.open('diagram-canvas');
     const demo = page.locator('[data-lab-demo="route"]');
     const paths = async () => [
-      await output(page, 'route-forth').textContent(),
-      await output(page, 'route-back').textContent(),
+      await labOutput(page, 'route-forth').textContent(),
+      await labOutput(page, 'route-back').textContent(),
     ];
     for (const route of ['straight', 'orthogonal', 'bezier']) {
       await demo.getByRole('radio', { name: route }).click();

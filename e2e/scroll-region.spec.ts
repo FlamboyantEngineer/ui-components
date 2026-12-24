@@ -1,11 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
+import { boxOf, drag } from './rects.js';
 
 function metrics(viewport: Locator) {
   return viewport.evaluate((node) => ({
@@ -72,8 +67,8 @@ test.describe('Scroll Region lab', () => {
     expect(await viewport.evaluate((node: HTMLElement) => node.offsetWidth)).toBe(
       geometry.clientWidth,
     );
-    const track = await box(cell.locator('.ui-scroll-region__track'));
-    const thumb = await box(cell.locator('.ui-scroll-region__thumb'));
+    const track = await boxOf(cell.locator('.ui-scroll-region__track'));
+    const thumb = await boxOf(cell.locator('.ui-scroll-region__thumb'));
     const expected = Math.max(24, (track.height * geometry.clientHeight) / geometry.scrollHeight);
     expect(Math.abs(thumb.height - expected)).toBeLessThan(1);
     expect(thumb.y).toBe(track.y);
@@ -97,14 +92,14 @@ test.describe('Scroll Region lab', () => {
       .poll(async () => (await metrics(viewport)).scrollTop)
       .toBe(scrollHeight - clientHeight);
     await expect(thumb).toHaveAttribute('aria-valuenow', String(scrollHeight - clientHeight));
-    const track = await box(
+    const track = await boxOf(
       page.locator(
         '[data-lab-region="overlay"] .ui-scroll-region__track[data-orientation="vertical"]',
       ),
     );
     await expect
       .poll(async () => {
-        const rect = await box(thumb);
+        const rect = await boxOf(thumb);
         return Math.abs(rect.y + rect.height - (track.y + track.height)) < 1;
       })
       .toBe(true);
@@ -124,16 +119,13 @@ test.describe('Scroll Region lab', () => {
     const viewport = region.locator('.ui-scroll-region__viewport');
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
-    const track = await box(
+    const track = await boxOf(
       region.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
     );
-    const start = await box(thumb);
+    const start = await boxOf(thumb);
     const travel = track.height - start.height;
     const x = start.x + start.width / 2;
-    await page.mouse.move(x, start.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(x + 200, start.y + 4 + travel / 2, { steps: 5 });
-    await page.mouse.up();
+    await drag(page, { x, y: start.y + 4 }, { x: x + 200, y: start.y + 4 + travel / 2 }, 5);
     const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
     expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
   });
@@ -146,7 +138,7 @@ test.describe('Scroll Region lab', () => {
     await region.scrollIntoViewIfNeeded();
     // The thumb owns its touch-action, whatever the stylesheet says.
     await expect(thumb).toHaveCSS('touch-action', 'none');
-    const start = await box(thumb);
+    const start = await boxOf(thumb);
     const x = start.x + start.width / 2;
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
@@ -177,7 +169,7 @@ test.describe('Scroll Region lab', () => {
         }),
     );
     const before = await page.evaluate(() => window.scrollY);
-    const start = await box(thumb);
+    const start = await boxOf(thumb);
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.wheel(0, 40);
     await expect.poll(async () => (await metrics(viewport)).scrollTop).toBe(40);
@@ -227,10 +219,10 @@ test.describe('Scroll Region lab', () => {
     await expect(vertical).toHaveCount(1);
     const viewport = region.locator('.ui-scroll-region__viewport');
     await expect(async () => {
-      const track = await box(
+      const track = await boxOf(
         region.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
       );
-      const thumb = await box(vertical);
+      const thumb = await boxOf(vertical);
       const size = await metrics(viewport);
       expect(
         Math.abs(
@@ -245,8 +237,8 @@ test.describe('Scroll Region lab', () => {
     lab,
   }) => {
     await lab.open('scroll-region');
-    const header = await box(page.locator('[data-lab-region="header"] thead'));
-    const vertical = await box(
+    const header = await boxOf(page.locator('[data-lab-region="header"] thead'));
+    const vertical = await boxOf(
       page.locator(
         '[data-lab-region="header"] .ui-scroll-region__track[data-orientation="vertical"]',
       ),
@@ -254,11 +246,11 @@ test.describe('Scroll Region lab', () => {
     expect(vertical.y).toBeGreaterThanOrEqual(header.y + header.height);
 
     const lift = page.locator('[data-lab-region="lift"]');
-    const content = await box(lift.locator('ol'));
-    const horizontal = await box(
+    const content = await boxOf(lift.locator('ol'));
+    const horizontal = await boxOf(
       lift.locator('.ui-scroll-region__track[data-orientation="horizontal"]'),
     );
-    const region = await box(lift);
+    const region = await boxOf(lift);
     expect(Math.abs(horizontal.y + horizontal.height - (content.y + content.height))).toBeLessThan(
       4,
     );
@@ -286,10 +278,10 @@ test.describe('Scroll Region lab', () => {
       }
       await region.scrollIntoViewIfNeeded();
       await expect
-        .poll(async () => Math.abs((await inset()) - (await box(header)).height))
+        .poll(async () => Math.abs((await inset()) - (await boxOf(header)).height))
         .toBeLessThan(1);
-      const heading = await box(header);
-      const thumb = await box(vertical);
+      const heading = await boxOf(header);
+      const thumb = await boxOf(vertical);
       expect(heading.height).toBeGreaterThan(0);
       expect(thumb.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
       if (grouped) expect(heading.height).toBeGreaterThan(flatHeight + 16);
@@ -307,11 +299,11 @@ test.describe('Scroll Region lab', () => {
 
     await page.getByRole('button', { name: 'Remove city header inset', exact: true }).click();
     await expect.poll(inset).toBe(0);
-    const heading = await box(header);
-    expect((await box(vertical)).y).toBeLessThan(heading.y + heading.height);
+    const heading = await boxOf(header);
+    expect((await boxOf(vertical)).y).toBeLessThan(heading.y + heading.height);
     await page.getByRole('button', { name: 'Inset city header', exact: true }).click();
     await expect
-      .poll(async () => Math.abs((await inset()) - (await box(header)).height))
+      .poll(async () => Math.abs((await inset()) - (await boxOf(header)).height))
       .toBeLessThan(1);
   });
 
@@ -322,8 +314,8 @@ test.describe('Scroll Region lab', () => {
     await lab.open('scroll-region');
     const region = page.locator('[data-lab-region="sticky-prose"]');
     await region.scrollIntoViewIfNeeded();
-    const header = await box(region.locator('thead'));
-    const thumb = await box(
+    const header = await boxOf(region.locator('thead'));
+    const thumb = await boxOf(
       region.locator(
         '.ui-scroll-region__track[data-orientation="vertical"] .ui-scroll-region__thumb',
       ),
@@ -343,8 +335,8 @@ test.describe('Scroll Region lab', () => {
   }) => {
     await lab.open('scroll-region');
     const region = page.locator('[data-lab-region="rtl"]');
-    const track = await box(region.locator('.ui-scroll-region__track'));
-    const thumb = await box(region.locator('.ui-scroll-region__thumb'));
+    const track = await boxOf(region.locator('.ui-scroll-region__track'));
+    const thumb = await boxOf(region.locator('.ui-scroll-region__thumb'));
     expect(Math.round(thumb.x + thumb.width)).toBe(Math.round(track.x + track.width));
   });
 
@@ -359,7 +351,7 @@ test.describe('Scroll Region lab', () => {
       await expect(root).toHaveAttribute('data-overview', 'true');
       const overview = host.locator('.ui-scroll-region__overview');
       const viewport = host.locator('.ui-scroll-region__viewport');
-      expect((await box(overview)).height).toBe((await metrics(viewport)).clientHeight);
+      expect((await boxOf(overview)).height).toBe((await metrics(viewport)).clientHeight);
       const style = await overview.evaluate((node) => {
         const computed = getComputedStyle(node);
         return { image: computed.backgroundImage, pointer: computed.pointerEvents };
@@ -379,8 +371,8 @@ test.describe('Scroll Region lab', () => {
     const root = host.locator('.ui-scroll-region');
     await expect(root).toHaveAttribute('data-overview', 'true');
     await root.hover();
-    const overview = await box(host.locator('.ui-scroll-region__overview'));
-    const thumb = await box(
+    const overview = await boxOf(host.locator('.ui-scroll-region__overview'));
+    const thumb = await boxOf(
       host.locator(
         '.ui-scroll-region__track[data-orientation="vertical"] .ui-scroll-region__thumb',
       ),
@@ -474,11 +466,15 @@ test.describe('Scroll Region lab', () => {
     const host = page.locator('[data-lab-region="overlay"]');
     await host.scrollIntoViewIfNeeded();
     const viewport = host.locator('.ui-scroll-region__viewport');
-    const track = await box(host.locator('.ui-scroll-region__track[data-orientation="vertical"]'));
+    const track = await boxOf(
+      host.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
+    );
     const { clientHeight } = await metrics(viewport);
     await page.mouse.click(track.x + track.width / 2, track.y + track.height - 4);
     await expect.poll(async () => (await metrics(viewport)).scrollTop).toBe(clientHeight);
-    const thumb = await box(host.locator('.ui-scroll-region__thumb[aria-orientation="vertical"]'));
+    const thumb = await boxOf(
+      host.locator('.ui-scroll-region__thumb[aria-orientation="vertical"]'),
+    );
     await page.mouse.click(track.x + track.width / 2, thumb.y - 2);
     await expect.poll(async () => (await metrics(viewport)).scrollTop).toBe(0);
   });
@@ -668,19 +664,16 @@ for (const scale of [1.5, 0.5]) {
     const viewport = region.locator('.ui-scroll-region__viewport');
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
-    const track = await box(
+    const track = await boxOf(
       region.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
     );
-    const start = await box(thumb);
+    const start = await boxOf(thumb);
     const travel = track.height - start.height;
     const x = start.x + start.width / 2;
-    await page.mouse.move(x, start.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(x, start.y + 4 + travel / 2, { steps: 5 });
-    await page.mouse.up();
+    await drag(page, { x, y: start.y + 4 }, { x, y: start.y + 4 + travel / 2 }, 5);
     const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
     expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
-    const moved = await box(thumb);
+    const moved = await boxOf(thumb);
     expect(Math.abs(moved.y - (start.y + travel / 2))).toBeLessThanOrEqual(1.5);
   });
 }
@@ -734,7 +727,7 @@ test.describe('Scroll Region options', () => {
     const contained = (id: string) => page.locator(`[data-lab-containment="${id}"]`);
     await expect(contained('on on')).toHaveAttribute('data-fill', 'true');
     await expect(contained('on on')).toHaveAttribute('data-clip', 'true');
-    expect((await box(contained('on off'))).height).toBe(120);
+    expect((await boxOf(contained('on off'))).height).toBe(120);
 
     const columns = async (id: string) =>
       page.locator(`[data-lab-fit="${id}"] span`).evaluateAll((cells) => {

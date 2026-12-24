@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('questionnaire');
 
 const stepping = (page: Page) => page.getByRole('form', { name: 'stepping questionnaire' });
 
@@ -10,7 +12,6 @@ async function choose(page: Page, name: string) {
 }
 
 test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async ({ page, lab }) => {
-  await lab.open('questionnaire');
   const form = page.getByRole('form', { name: 'all at once questionnaire' });
   await expect(form.getByRole('radiogroup', { name: 'Which crossing suits you?' })).toBeVisible();
   await expect(form.getByRole('textbox', { name: 'A note for the crew' })).toBeVisible();
@@ -23,7 +24,6 @@ test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', asyn
   page,
   lab,
 }) => {
-  await lab.open('questionnaire');
   const form = stepping(page);
   await expect(form.getByRole('progressbar')).toHaveText('Question 1 of 3');
   await choose(page, 'Ferry');
@@ -36,9 +36,7 @@ test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', asyn
 
 test('UIC-QUESTIONNAIRE-1.3 UIC-QUESTIONNAIRE-2.1 UIC-QUESTIONNAIRE-2.3 answers, skips and submits', async ({
   page,
-  lab,
 }) => {
-  await lab.open('questionnaire');
   const form = stepping(page);
   await choose(page, 'Bridge');
   await form.getByRole('button', { name: 'Next' }).click();
@@ -53,7 +51,6 @@ test('UIC-QUESTIONNAIRE-1.3 UIC-QUESTIONNAIRE-2.1 UIC-QUESTIONNAIRE-2.3 answers,
 });
 
 test('UIC-QUESTIONNAIRE-2.2 stops at a required question and says why', async ({ page, lab }) => {
-  await lab.open('questionnaire');
   const form = stepping(page);
   await form.getByRole('button', { name: 'Next' }).click();
   const question = form.getByRole('group', { name: 'Which crossing suits you?' });
@@ -71,9 +68,7 @@ test('UIC-QUESTIONNAIRE-2.2 stops at a required question and says why', async ({
 
 test('UIC-QUESTIONNAIRE-2.2 UIC-QUESTIONNAIRE-2.3 advances and submits with a disabled required question', async ({
   page,
-  lab,
 }) => {
-  await lab.open('questionnaire');
   const label = 'Questionnaire with an unavailable question';
   const form = page.getByRole('form', { name: label });
   await expect(form.getByRole('radio', { name: 'Ferry' })).toBeDisabled();
@@ -91,9 +86,7 @@ test('UIC-QUESTIONNAIRE-2.2 UIC-QUESTIONNAIRE-2.3 advances and submits with a di
 
 test('UIC-QUESTIONNAIRE-2.2 follows the disabled state of an enclosing fieldset', async ({
   page,
-  lab,
 }) => {
-  await lab.open('questionnaire');
   const form = page.getByRole('form', { name: 'Survey in an enclosing fieldset' });
   const question = form.getByRole('group', { name: 'Which crossing suits you?' });
   const radio = question.getByRole('radio', { name: 'Ferry' });
@@ -115,9 +108,7 @@ test('UIC-QUESTIONNAIRE-2.2 follows the disabled state of an enclosing fieldset'
 
 test('UIC-QUESTIONNAIRE-2.3 a dialog form submits independently of the questionnaire', async ({
   page,
-  lab,
 }) => {
-  await lab.open('questionnaire');
   const form = page.getByRole('form', { name: 'Survey with a dialog' });
   await form.getByRole('button', { name: 'Open preferences' }).click();
   const dialog = page.getByRole('dialog', { name: 'Preferences' });

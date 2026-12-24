@@ -1,25 +1,18 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import type { Page } from '@playwright/test';
+import { expect, labDemo, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
+const test = labTest('drawer');
 
 /** Waits until no drawer is still sliding in, so keys and swipes reach a settled drawer. */
 const settled = (page: Page) => expect(page.locator('.ui-drawer[data-entering]')).toHaveCount(0);
 
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('not rendered');
-  return box;
-}
-
 test.describe('Drawer lab coverage', () => {
   test('UIC-DRAWER-1.1 UIC-DRAWER-2.2 opens on mount and guards outside presses', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drawer');
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-    const mount = demo(page, 'default-open');
+    const mount = labDemo(page, 'default-open');
     await mount.getByRole('button', { name: 'Mount the drawers' }).click();
     const welcome = page.getByRole('dialog', { name: 'Welcome' });
     await expect(welcome).toBeVisible();
@@ -31,7 +24,7 @@ test.describe('Drawer lab coverage', () => {
       'Events: drawer closed',
     );
 
-    const guarded = demo(page, 'guarded');
+    const guarded = labDemo(page, 'guarded');
     await guarded.getByRole('button', { name: 'Edit the label' }).click();
     const drawer = page.getByRole('dialog', { name: 'Label' });
     await settled(page);
@@ -51,11 +44,9 @@ test.describe('Drawer lab coverage', () => {
 
   test('UIC-DRAWER-1.2 keeps left and right physical while start and end follow a right-to-left page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('drawer');
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-    const sides = demo(page, 'physical');
+    const sides = labDemo(page, 'physical');
     for (const [position, side] of [
       ['left', 'left'],
       ['right', 'right'],
@@ -76,13 +67,9 @@ test.describe('Drawer lab coverage', () => {
     }
   });
 
-  test('UIC-DRAWER-2.3 dismisses only by a swipe in the chosen direction', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('drawer');
+  test('UIC-DRAWER-2.3 dismisses only by a swipe in the chosen direction', async ({ page }) => {
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-    const swipes = demo(page, 'swipe-directions');
+    const swipes = labDemo(page, 'swipe-directions');
     const output = swipes.locator('[data-lab-output="swipe-directions"]');
     const drawer = page.locator('[data-lab-drawer="swipe-direction"]');
     // A negative wheel delta drags the panel right or down.

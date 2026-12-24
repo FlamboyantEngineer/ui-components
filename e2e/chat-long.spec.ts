@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat', { section: 'Long conversation' });
 
 const long = (page: Page) => page.locator('[data-lab-demo="working-session"]');
 
 test.describe('Chat long conversation', () => {
   test('UIC-CHAT-1.7 mounts only the messages near the view and shows a time on hover', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat');
     const demo = long(page);
     await demo.scrollIntoViewIfNeeded();
     const transcript = demo.locator('.ui-chat-transcript');
@@ -22,9 +22,7 @@ test.describe('Chat long conversation', () => {
 
   test('UIC-CHAT-1.7 mounts older messages as the reader scrolls up and lets the newest go', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat');
     const demo = long(page);
     await demo.scrollIntoViewIfNeeded();
     const viewport = demo.locator('.ui-chat-transcript__log > .ui-scroll-region__viewport');

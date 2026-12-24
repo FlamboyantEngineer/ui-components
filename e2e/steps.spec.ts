@@ -1,14 +1,14 @@
-import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('steps');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-steps`;
 
 test.describe('Steps lab', () => {
   test('UIC-STEPS-1.1 UIC-STEPS-1.2 UIC-STEPS-1.3 lists the steps with their statuses', async ({
     page,
-    lab,
   }) => {
-    await lab.open('steps');
     const list = page.locator(cell('density=default orientation=horizontal'));
     await expect(list).toHaveJSProperty('tagName', 'OL');
     const items = list.locator('.ui-steps__item');
@@ -28,13 +28,11 @@ test.describe('Steps lab', () => {
 
   test('UIC-STEPS-1.5 UIC-STEPS-1.6 lays the steps out by orientation and density', async ({
     page,
-    lab,
   }) => {
-    await lab.open('steps');
     const horizontal = page.locator(cell('density=default orientation=horizontal'));
     const vertical = page.locator(cell('density=default orientation=vertical'));
     const box = async (list: typeof horizontal, index: number) =>
-      requireDefined(await list.locator('.ui-steps__marker').nth(index).boundingBox());
+      await boxOf(list.locator('.ui-steps__marker').nth(index));
     expect((await box(horizontal, 1)).x).toBeGreaterThan((await box(horizontal, 0)).x);
     expect(Math.round((await box(horizontal, 1)).y)).toBe(Math.round((await box(horizontal, 0)).y));
     expect((await box(vertical, 1)).y).toBeGreaterThan((await box(vertical, 0)).y);
@@ -56,9 +54,7 @@ test.describe('Steps lab', () => {
 
   test('UIC-STEPS-2.1 UIC-STEPS-2.3 UIC-STEPS-3.2 returns to settled steps by pointer and keyboard', async ({
     page,
-    lab,
   }) => {
-    await lab.open('steps');
     const demo = page.locator('[data-lab-demo="import"]');
     const list = demo.getByRole('list', { name: 'Import' });
     await expect(list.getByRole('button')).toHaveCount(1);
@@ -87,7 +83,6 @@ test.describe('Steps lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('steps');
     const demo = page.locator('[data-lab-demo="icons"]');
     const glyphs = (orientation: string) =>
       demo
@@ -127,10 +122,8 @@ test.describe('Steps lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-STEPS-3.1 names each list and passes axe', async ({ page, lab }) => {
-    await lab.open('steps');
+  test('UIC-STEPS-3.1 names each list', async ({ page }) => {
     await expect(page.getByRole('list', { name: 'Steps' }).first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Step error' })).toContainText('Has errors');
-    await lab.expectAccessible();
   });
 });

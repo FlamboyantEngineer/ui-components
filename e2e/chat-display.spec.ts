@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const display = (page: Page) => page.locator('[data-lab-demo="display"]');
 const background = (message: Locator) =>
@@ -13,7 +14,7 @@ test.describe('Chat message display', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Message display' });
     const demo = display(page);
     const question = demo.locator('article[data-message-id="display-1"]');
     const reply = demo.locator('article[data-message-id="display-2"]');
@@ -79,7 +80,7 @@ test.describe('Chat message display', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Message display' });
     const demo = display(page);
     const reply = demo.locator('article[data-message-id="display-2"]');
     const toolCalls = demo.locator('article[data-message-id="display-4"]');
@@ -158,12 +159,6 @@ test.describe('Chat message display', () => {
   });
 });
 
-const box = async (locator: Locator) => {
-  const bounds = await locator.boundingBox();
-  if (!bounds) throw new Error('not rendered');
-  return bounds;
-};
-
 test.describe('Plain reply width', () => {
   for (const theme of ['light', 'dark']) {
     test(`UIC-CHAT-TRANSCRIPT-2.13 fills the row with a plain reply and keeps its width as its activity opens (${theme})`, async ({
@@ -179,10 +174,10 @@ test.describe('Plain reply width', () => {
           const cell = (steps: string) =>
             matrixCell(section, `width=${width} avatar=${avatar} steps=${steps}`);
           for (const steps of ['collapsed', 'expanded', 'long output']) {
-            const feed = await box(cell(steps).locator('.ui-chat-transcript__feed'));
+            const feed = await boxOf(cell(steps).locator('.ui-chat-transcript__feed'));
             const reply = cell(steps).locator('article[data-message-id="reply"]');
-            const body = await box(reply.locator('.ui-chat-message__body'));
-            const sent = await box(cell(steps).locator('article[data-message-id="ask"]'));
+            const body = await boxOf(reply.locator('.ui-chat-message__body'));
+            const sent = await boxOf(cell(steps).locator('article[data-message-id="ask"]'));
             expect(body.x + body.width).toBeCloseTo(feed.x + feed.width, 0);
             expect(sent.x + sent.width).toBeCloseTo(feed.x + feed.width, 0);
             expect(sent.width).toBeLessThan(feed.width);
@@ -194,16 +189,16 @@ test.describe('Plain reply width', () => {
           const collapsed = cell('collapsed').locator('article[data-message-id="reply"]');
           const trigger = collapsed.getByRole('button', { name: /Read a file, ran a command/ });
           const text = collapsed.getByText('The map builds.');
-          const lineHeight = (await box(text)).height;
+          const lineHeight = (await boxOf(text)).height;
           const offset = async () => {
             const [body, feed] = await Promise.all([
-              box(collapsed.locator('.ui-chat-message__body')),
-              box(cell('collapsed').locator('.ui-chat-transcript__feed')),
+              boxOf(collapsed.locator('.ui-chat-message__body')),
+              boxOf(cell('collapsed').locator('.ui-chat-transcript__feed')),
             ]);
             return { start: body.x - feed.x, width: body.width };
           };
           const before = await offset();
-          expect((await box(trigger)).height).toBeLessThan(lineHeight * 1.5);
+          expect((await boxOf(trigger)).height).toBeLessThan(lineHeight * 1.5);
           await trigger.click();
           await expect(trigger).toHaveAttribute('aria-expanded', 'true');
           await collapsed.getByRole('button', { name: /^Build/ }).click();
@@ -221,10 +216,10 @@ test.describe('Plain reply width', () => {
             (viewport) => viewport.scrollWidth - viewport.clientWidth,
           );
           expect(overflow).toBeGreaterThan(0);
-          const message = await box(
+          const message = await boxOf(
             cell('long output').locator('article[data-message-id="reply"]'),
           );
-          const feed = await box(cell('long output').locator('.ui-chat-transcript__feed'));
+          const feed = await boxOf(cell('long output').locator('.ui-chat-transcript__feed'));
           expect(message.width).toBeCloseTo(feed.width, 0);
         }
       }
@@ -235,7 +230,7 @@ test.describe('Plain reply width', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Streaming caret' });
     const caret = async (option: string, reply: string) => {
       const message = page
         .locator(`[aria-label="Conversation (${option}, ${reply})"]`)
@@ -262,7 +257,7 @@ test.describe('Chat wide content', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Wide content' });
     const demo = page.locator('[data-lab-demo="wide-content"]');
     for (const bubble of [false, true]) {
       if (bubble) {

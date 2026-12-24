@@ -96,6 +96,16 @@ describe('word changes', () => {
       { kind: 'added', text: 'Porto' },
       { kind: 'text', text: ' on Monday' },
     ]);
+    expect(createInlineWordDiff('The quick brown fox', 'The slow red fox')).toEqual([
+      { kind: 'text', text: 'The ' },
+      { kind: 'removed', text: 'quick brown' },
+      { kind: 'added', text: 'slow red' },
+      { kind: 'text', text: ' fox' },
+    ]);
+    expect(createInlineWordDiff('Pack the crates.', 'Pack the crates. Label each one.')).toEqual([
+      { kind: 'text', text: 'Pack the crates.' },
+      { kind: 'added', text: ' Label each one.' },
+    ]);
     expect(createInlineWordDiff('', 'First value')).toEqual([
       { kind: 'added', text: 'First value' },
     ]);

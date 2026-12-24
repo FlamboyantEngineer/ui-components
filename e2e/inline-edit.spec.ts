@@ -1,4 +1,6 @@
-import { cellSelector, expect, test } from './fixtures.js';
+import { cellSelector, expect, labTest } from './fixtures.js';
+
+const test = labTest('inline-edit');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-inline-edit`;
 const field = (name: string) => `[data-lab-demo="recipe"] [data-lab-field="${name}"]`;
@@ -6,9 +8,7 @@ const field = (name: string) => `[data-lab-demo="recipe"] [data-lab-field="${nam
 test.describe('Inline Edit lab', () => {
   test('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.2 shows values and opens the editor in place', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-edit');
     const value = page.locator(cell('state=value buttons=without'));
     await expect(value.locator('.ui-inline-edit__value')).toHaveText('Seeded rye loaf');
     const empty = page.locator(cell('state=empty buttons=without'));
@@ -34,9 +34,7 @@ test.describe('Inline Edit lab', () => {
 
   test('UIC-INLINE-EDIT-1.3 UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.6 saves after a pending save', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-edit');
     const title = page.locator(field('title'));
     await title.getByRole('button', { name: /^Edit Title/ }).click();
     await page.keyboard.type('Wholegrain loaf');
@@ -61,8 +59,7 @@ test.describe('Inline Edit lab', () => {
     await expect(servings.locator('.ui-inline-edit__value')).toHaveText('1500 servings');
   });
 
-  test('UIC-INLINE-EDIT-1.6 keeps the editor open with a failed save', async ({ page, lab }) => {
-    await lab.open('inline-edit');
+  test('UIC-INLINE-EDIT-1.6 keeps the editor open with a failed save', async ({ page }) => {
     const title = page.locator(field('title'));
     await title.getByRole('button', { name: /^Edit Title/ }).click();
     await page.keyboard.press('Backspace');
@@ -78,9 +75,7 @@ test.describe('Inline Edit lab', () => {
 
   test('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.5 saves on leaving and a select saves its choice', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-edit');
     const notes = page.locator(field('notes'));
     await notes.getByRole('button', { name: /^Edit Notes/ }).click();
     await page.keyboard.press('Enter');
@@ -99,9 +94,7 @@ test.describe('Inline Edit lab', () => {
 
   test('UIC-INLINE-EDIT-1.6 saves a cleared choice queued behind a pending choice', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-edit');
     const cuisine = page.locator(field('cuisine'));
     await cuisine.getByRole('button', { name: /^Edit Cuisine/ }).click();
     await page.keyboard.press('Enter');
@@ -112,8 +105,7 @@ test.describe('Inline Edit lab', () => {
     await expect(cuisine).not.toHaveAttribute('data-pending');
   });
 
-  test('UIC-INLINE-EDIT-1.7 saves a date with the save button', async ({ page, lab }) => {
-    await lab.open('inline-edit');
+  test('UIC-INLINE-EDIT-1.7 saves a date with the save button', async ({ page }) => {
     const bakeOn = page.locator(field('bake-on'));
     await bakeOn.getByRole('button', { name: /^Edit Bake on/ }).click();
     const save = bakeOn.getByRole('button', { name: 'Save' });
@@ -123,8 +115,7 @@ test.describe('Inline Edit lab', () => {
     await expect(bakeOn.locator('.ui-inline-edit__value')).toHaveText('Jun 2, 2026');
   });
 
-  test('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page, lab }) => {
-    await lab.open('inline-edit');
+  test('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page }) => {
     const lockable = page.locator('[data-lab-field="lockable"]');
     await lockable.getByRole('button', { name: 'Lock in 1.5 seconds' }).click();
     await lockable.getByRole('button', { name: /^Edit Note/ }).click();
@@ -140,11 +131,7 @@ test.describe('Inline Edit lab', () => {
     await expect(lockable.locator('.ui-inline-edit__value')).toHaveText('Bake at dawn');
   });
 
-  test('UIC-INLINE-EDIT-1.2 focuses the first part Tab reaches when opening', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('inline-edit');
+  test('UIC-INLINE-EDIT-1.2 focuses the first part Tab reaches when opening', async ({ page }) => {
     const baker = page.locator('[data-lab-field="baker"]');
     await baker.getByRole('button', { name: /^Edit Baker/ }).click();
     const input = baker.getByRole('textbox', { name: 'Baker' });
@@ -161,7 +148,6 @@ test.describe('Inline Edit lab', () => {
   });
 
   test('UIC-INLINE-EDIT-2.1 names the read view and passes axe', async ({ page, lab }) => {
-    await lab.open('inline-edit');
     await expect(
       page.locator(field('title')).getByRole('button', { name: 'Edit Title Seeded rye loaf' }),
     ).toBeVisible();
@@ -169,11 +155,7 @@ test.describe('Inline Edit lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-INLINE-EDIT-1.6 keeps and saves text typed while a save runs', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('inline-edit');
+  test('UIC-INLINE-EDIT-1.6 keeps and saves text typed while a save runs', async ({ page }) => {
     const title = page.locator(field('title'));
     await title.getByRole('button').click();
     const input = title.getByRole('textbox');
@@ -190,9 +172,7 @@ test.describe('Inline Edit lab', () => {
 
 test('UIC-INLINE-EDIT-1.2 keeps the focus frame the same size from editing to the read view after Enter', async ({
   page,
-  lab,
 }) => {
-  await lab.open('inline-edit');
   const title = page.locator(field('title'));
   const read = title.locator('.ui-inline-edit__read');
   const frame = (locator: typeof read) =>
@@ -224,8 +204,7 @@ test('UIC-INLINE-EDIT-1.2 keeps the focus frame the same size from editing to th
   expect(editing.shadow).toBe('none');
 });
 
-test('UIC-INLINE-EDIT-1.1 hovers with a light fill and a small pencil', async ({ page, lab }) => {
-  await lab.open('inline-edit');
+test('UIC-INLINE-EDIT-1.1 hovers with a light fill and a small pencil', async ({ page }) => {
   const read = page.locator(field('title')).locator('.ui-inline-edit__read');
   await read.hover();
   const icon = read.locator('.ui-inline-edit__icon');
@@ -242,9 +221,7 @@ test('UIC-INLINE-EDIT-1.1 hovers with a light fill and a small pencil', async ({
 test.describe('Inline Edit host cases', () => {
   test('UIC-INLINE-EDIT-1.2 UIC-INLINE-EDIT-1.5 follows a page that opens and closes the editor', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-edit');
     const demo = page.locator('[data-lab-demo="owned-editing"]');
     const log = demo.locator('[data-lab-output="editing-log"]');
     await demo.getByRole('button', { name: 'Edit from the page' }).click();
@@ -265,7 +242,6 @@ test.describe('Inline Edit host cases', () => {
     page,
     lab,
   }) => {
-    await lab.open('inline-edit');
     const demo = page.locator('[data-lab-demo="pending-editor"]');
     await demo.getByRole('button', { name: /^Edit Step/ }).click();
     const box = demo.getByRole('textbox', { name: 'Step' });

@@ -1,11 +1,12 @@
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('progress-bar');
 
 test.describe('Meter', () => {
   test('UIC-PROGRESS-BAR-21.1 UIC-PROGRESS-BAR-21.5 UIC-PROGRESS-BAR-22.1 draws named meters with 4, 6 and 8 pixel tracks', async ({
     page,
-    lab,
   }) => {
-    await lab.open('progress-bar');
     const cells = matrix(page, 'progress-meter-cases').locator(
       'table[data-lab-matrix="value size"] td[data-lab-cell]',
     );
@@ -22,14 +23,11 @@ test.describe('Meter', () => {
       const track = await cell.locator('.ui-meter__track').boundingBox();
       expect(track?.height).toBe(height);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-21.2 UIC-PROGRESS-BAR-21.3 fills to the value and words it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('progress-bar');
     const partial = matrixCell(page, 'value=40 size=md', { family: 'progress-meter-cases' });
     const track = await partial.locator('.ui-meter__track').boundingBox();
     const fill = await partial.locator('.ui-meter__fill').boundingBox();
@@ -49,9 +47,7 @@ test.describe('Meter', () => {
 
   test('UIC-PROGRESS-BAR-21.6 UIC-PROGRESS-BAR-21.7 colors each tone and judges thresholds', async ({
     page,
-    lab,
   }) => {
-    await lab.open('progress-bar');
     const fillColor = (cell: string) =>
       matrixCell(page, cell, { family: 'progress-meter-cases' })
         .locator(`.ui-meter__fill`)
@@ -79,7 +75,6 @@ test.describe('Meter', () => {
     page,
     lab,
   }) => {
-    await lab.open('progress-bar');
     const capacity = matrix(page, 'progress-meter-cases').locator('[data-lab-demo="capacity"]');
     const meter = capacity.getByRole('meter', { name: 'Shared storage' });
     await expect(meter).toHaveAccessibleDescription(
@@ -88,9 +83,8 @@ test.describe('Meter', () => {
     await expect(meter).toHaveAttribute('aria-valuetext', '92 GB');
     await expect(meter).toHaveAttribute('data-tone', 'warning');
     const rtl = matrix(page, 'progress-meter-cases').locator('[data-lab-demo="meter-rtl"]');
-    const track = await rtl.locator('.ui-meter__track').boundingBox();
-    const fill = await rtl.locator('.ui-meter__fill').boundingBox();
-    if (!track || !fill) throw new Error('Missing meter geometry');
+    const track = await boxOf(rtl.locator('.ui-meter__track'));
+    const fill = await boxOf(rtl.locator('.ui-meter__fill'));
     expect(Math.round(fill.x + fill.width)).toBe(Math.round(track.x + track.width));
     await lab.expectAccessible();
   });
@@ -99,7 +93,6 @@ test.describe('Meter', () => {
     page,
     lab,
   }) => {
-    await lab.open('progress-bar');
     const demo = matrix(page, 'progress-meter-cases').locator('[data-lab-demo="disk"]');
     const meter = demo.getByRole('meter', { name: 'Disk used' });
     const use = demo.getByRole('button', { name: 'Use 10 GB' });

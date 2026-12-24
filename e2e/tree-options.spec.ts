@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('tree');
 
 test.describe('Tree lab, options', () => {
   test('UIC-TREE-6.1 matches the filter with the caller matcher', async ({ page, lab }) => {
-    await lab.open('tree');
     const area = page.locator('[data-lab-demo="caller-filter"]');
     const tree = area.getByRole('treegrid');
     const names = () =>
@@ -29,7 +30,6 @@ test.describe('Tree lab, options', () => {
   });
 
   test('UIC-TREE-3.2 keeps one row selected with disallowEmptySelection', async ({ page, lab }) => {
-    await lab.open('tree');
     const area = page.locator('[data-lab-demo="required-selection"]');
     const tree = area.getByRole('treegrid');
     const selected = area.locator('[data-lab-output="required-selected"]');
@@ -48,7 +48,6 @@ test.describe('Tree lab, options', () => {
   });
 
   test('UIC-TREE-4.5 lays out a virtualized tree at its rowHeight', async ({ page, lab }) => {
-    await lab.open('tree');
     const tree = page.locator('[data-lab-tree="tall-rows"]');
     const first = tree.getByRole('row', { name: 'Bin 1', exact: true });
     const next = tree.getByRole('row', { name: 'Bin 1 slot 1', exact: true });
@@ -69,9 +68,7 @@ test.describe('Tree lab, options', () => {
 
   test('UIC-TREE-4.5 scrolls a tree in the height its container bounds, drawn in full and virtualized', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const panel = page.locator('[data-lab-demo="long-panel"]');
     await panel.scrollIntoViewIfNeeded();
     const tree = panel.getByRole('treegrid');
@@ -94,9 +91,7 @@ test.describe('Tree lab, options', () => {
 
   test('UIC-TREE-4.5 keeps a heading in view while a tree with checkboxes alone scrolls', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const demo = page.locator('[data-lab-demo="headed-panel"]');
     await demo.scrollIntoViewIfNeeded();
     const tree = demo.getByRole('treegrid');
@@ -124,9 +119,7 @@ test.describe('Tree lab, options', () => {
 
   test('UIC-TREE-4.5 virtualizes a tree of more than 100 rows by itself at its drawn heights', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const root = page.locator('[data-lab-demo="auto-virtualized"]');
     const tree = root.getByRole('treegrid', { name: 'Storage bins, 132 rows' });
     const heights = () =>
@@ -155,9 +148,7 @@ test.describe('Tree lab, options', () => {
 
   test('UIC-TREE-4.5 gives wrapped labels their height while it draws only the rows in view', async ({
     page,
-    lab,
   }) => {
-    await lab.open('tree');
     const root = page.locator('[data-lab-demo="auto-virtualized"]');
     const tree = root.getByRole('treegrid', { name: 'Storage bins, 132 rows' });
     const long = tree.getByRole('row', { name: /^Bin 1 slot 7,/ });

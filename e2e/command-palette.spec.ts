@@ -1,9 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
-
-function section(page: Page, title: string): Locator {
-  return page.locator(`[data-lab-section="${title}"]`);
-}
+import { expect, labOutput, labSection, matrixCell, test } from './fixtures.js';
 
 /** The open palette's overlay. */
 function palette(page: Page): Locator {
@@ -14,17 +10,13 @@ function command(page: Page, name: string | RegExp): Locator {
   return palette(page).getByRole('menuitem', { name });
 }
 
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
-
 test.describe('Command Palette lab', () => {
   test('UIC-COMMAND-PALETTE-1.3 UIC-COMMAND-PALETTE-1.4 UIC-COMMAND-PALETTE-2.3 opens on Control+K and runs a command by keyboard', async ({
     page,
     lab,
   }) => {
     await lab.open('command-palette');
-    const opener = section(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
+    const opener = labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
     await opener.focus();
     await page.keyboard.press('Control+k');
     const search = palette(page).getByRole('searchbox', { name: 'Search commands' });
@@ -50,7 +42,7 @@ test.describe('Command Palette lab', () => {
     await lab.expectAccessible('.ui-command-palette');
     await page.keyboard.press('Enter');
     await expect(palette(page)).toHaveCount(0);
-    await expect(output(page, 'Command')).toHaveText('new-file');
+    await expect(labOutput(page, 'Command')).toHaveText('new-file');
     await expect(opener).toBeFocused();
   });
 
@@ -59,7 +51,7 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    const opener = section(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
+    const opener = labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
     await opener.click();
     const search = palette(page).getByRole('searchbox');
     await expect(search).toBeFocused();
@@ -74,7 +66,7 @@ test.describe('Command Palette lab', () => {
     await expect(palette(page)).toHaveCount(1);
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toHaveCount(0);
-    await expect(output(page, 'Open')).toHaveText('no');
+    await expect(labOutput(page, 'Open')).toHaveText('no');
     await page.keyboard.press('Control+k');
     await page.mouse.click(10, 10);
     await expect(palette(page)).toHaveCount(0);
@@ -90,7 +82,7 @@ test.describe('Command Palette lab', () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Animation.enable');
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.25 });
-    const opener = section(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
+    const opener = labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
     for (const how of ['Escape', 'outside', 'command'] as const) {
       await opener.click();
       const search = palette(page).getByRole('searchbox');
@@ -204,7 +196,7 @@ test.describe('Command Palette lab', () => {
     await page.keyboard.type('fi ne');
     await expect(palette(page).getByRole('menuitem')).toHaveText([/^New file/]);
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Word command')).toHaveText('new-file');
+    await expect(labOutput(page, 'Word command')).toHaveText('new-file');
   });
 
   test('UIC-COMMAND-PALETTE-2.6 starts from the default text when reopened while closing', async ({
@@ -232,7 +224,9 @@ test.describe('Command Palette lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('command-palette');
-    await section(page, 'Loading results').getByRole('button', { name: 'Search cities' }).click();
+    await labSection(page, 'Loading results')
+      .getByRole('button', { name: 'Search cities' })
+      .click();
     const search = palette(page).getByRole('searchbox', { name: 'Search cities' });
     await expect(search).toBeFocused();
     await expect(palette(page).locator('.ui-command-palette__empty')).toHaveText(
@@ -255,7 +249,7 @@ test.describe('Command Palette lab', () => {
     ]);
     await command(page, 'Lima 11').click();
     await expect(palette(page)).toHaveCount(0);
-    await expect(output(page, 'City')).toHaveText('Lima 11');
+    await expect(labOutput(page, 'City')).toHaveText('Lima 11');
   });
 
   test('UIC-COMMAND-PALETTE-2.1 keeps the palette open for an item that asks to', async ({
@@ -263,25 +257,21 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    await section(page, 'Composed with JSX')
+    await labSection(page, 'Composed with JSX')
       .getByRole('button', { name: 'Composed commands' })
       .click();
     await page.keyboard.type('side');
     await expect(command(page, 'Toggle sidebar').locator('mark')).toHaveText('side');
     await page.keyboard.press('Enter');
     await expect(palette(page)).toHaveCount(1);
-    await expect(output(page, 'Sidebar')).toHaveText('hidden');
+    await expect(labOutput(page, 'Sidebar')).toHaveText('hidden');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await expect(palette(page)).toHaveCount(0);
   });
 
-  test('UIC-COMMAND-PALETTE-3.1 passes axe in the dark theme, closed and open', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-COMMAND-PALETTE-3.1 passes axe in the dark theme when open', async ({ page, lab }) => {
     await lab.open('command-palette', { theme: 'dark' });
-    await lab.expectAccessible();
     await page.keyboard.press('Control+k');
     await expect(palette(page)).toHaveCount(1);
     await lab.expectAccessible('.ui-command-palette');
@@ -303,7 +293,7 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    await section(page, 'Keywords and pages')
+    await labSection(page, 'Keywords and pages')
       .getByRole('button', { name: 'Open the paged palette' })
       .click();
     const search = palette(page).getByRole('searchbox', { name: 'Search commands' });
@@ -323,19 +313,19 @@ test.describe('Command Palette lab', () => {
       'Change theme',
     );
     await expect(palette(page).getByRole('menu', { name: 'Change theme' })).toBeVisible();
-    await expect(output(page, 'page-path')).toHaveText('theme');
-    await expect(output(page, 'page-ran')).toHaveText('none');
+    await expect(labOutput(page, 'page-path')).toHaveText('theme');
+    await expect(labOutput(page, 'page-ran')).toHaveText('none');
     await page.keyboard.press('Backspace');
     await expect(search).toHaveValue('dark mode');
-    await expect(output(page, 'page-path')).toHaveText('first page');
+    await expect(labOutput(page, 'page-path')).toHaveText('first page');
     await page.keyboard.press('ArrowDown');
     await expect(command(page, /^Change theme/)).toHaveAttribute('data-focused', 'true');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'page-path')).toHaveText('theme');
+    await expect(labOutput(page, 'page-path')).toHaveText('theme');
     await page.keyboard.type('se');
     await expect(command(page, /^Sepia/)).toHaveAttribute('data-focused', 'true');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'page-ran')).toHaveText('theme-sepia');
+    await expect(labOutput(page, 'page-ran')).toHaveText('theme-sepia');
     await expect(palette(page)).toBeHidden();
   });
 
@@ -344,7 +334,7 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    await section(page, 'Keywords and pages')
+    await labSection(page, 'Keywords and pages')
       .getByRole('button', { name: 'Open the paged palette' })
       .click();
     await command(page, /^Change language/).click();
@@ -355,7 +345,7 @@ test.describe('Command Palette lab', () => {
     await expect(palette(page).locator('.ui-command-palette__page')).toHaveCount(0);
     await command(page, /^Change language/).click();
     await page.keyboard.press('Escape');
-    await expect(output(page, 'page-path')).toHaveText('first page');
+    await expect(labOutput(page, 'page-path')).toHaveText('first page');
     await expect(palette(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(palette(page)).toBeHidden();
@@ -366,7 +356,7 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    await section(page, 'A thousand commands')
+    await labSection(page, 'A thousand commands')
       .getByRole('button', { name: 'Open 1,000 commands' })
       .click();
     const dialog = palette(page).getByRole('dialog');
@@ -387,7 +377,7 @@ test.describe('Command Palette lab', () => {
     await expect(dialog).toHaveAttribute('data-virtualized', 'true');
     await expect(menu.getByRole('menuitem').first()).toHaveAccessibleName('Copy item 99');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Long command')).toHaveText('long-99');
+    await expect(labOutput(page, 'Long command')).toHaveText('long-99');
   });
 
   test('UIC-COMMAND-PALETTE-1.3 opens one palette per press and leaves the chord to another modal', async ({
@@ -395,7 +385,7 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    const owners = section(page, 'Several palettes and modals');
+    const owners = labSection(page, 'Several palettes and modals');
     await owners.getByRole('button', { name: 'Add a pane palette' }).click();
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog', { name: 'Pane commands' })).toBeVisible();

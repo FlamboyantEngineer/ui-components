@@ -16,10 +16,17 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { formatTestListLine, planShards, recordDurations } from './lib/lab-shards.mjs';
+import {
+  formatTestListLine,
+  planShards,
+  recordDurations,
+  untimedFiles,
+} from './lib/lab-shards.mjs';
 import { root } from './lib/root.mjs';
 
 const DURATIONS = join(root, 'scripts/lab-durations.json');
+/** More files without a time than this make the shards uneven enough to ask for a new record. */
+const MAX_UNTIMED_FILES = 10;
 
 /** The tests of one project, as the file relative to the test directory and the title path. */
 function listTests(project, testList) {
@@ -49,7 +56,14 @@ function plan(options) {
     throw new Error(`--shard ${options.shard} --shards ${options.shards} names no shard`);
   }
   const durations = JSON.parse(readFileSync(DURATIONS, 'utf8'));
-  const shards = planShards(listTests(options.project), durations, count);
+  const tests = listTests(options.project);
+  const untimed = untimedFiles(tests, durations);
+  if (untimed.length > MAX_UNTIMED_FILES) {
+    console.warn(
+      `warning: scripts/lab-durations.json has no time for ${untimed.length} files; record it again (UIC-LABS-1.7)`,
+    );
+  }
+  const shards = planShards(tests, durations, count);
   // The shard number was checked against the count above.
   const lines = (shards[shard - 1]?.tests ?? []).map((test) =>
     formatTestListLine(options.project, test),

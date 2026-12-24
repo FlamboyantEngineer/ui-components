@@ -29,6 +29,7 @@ describe('formatBytes', () => {
   it('UIC-FORMAT-BYTES-1.2 writes decimals the way the locale does', () => {
     expect(formatBytes(1536, 'de-DE')).toBe('1,5 KB');
     expect(formatBytes(1536, 'en-GB')).toBe('1.5 KB');
+    expect(formatBytes(5 * 1024 ** 2, 'fr-FR')).toMatch(/^5,0\sMB$/);
   });
 
   it('UIC-FORMAT-BYTES-1.3 reads sizes that are not finite and positive as zero', () => {

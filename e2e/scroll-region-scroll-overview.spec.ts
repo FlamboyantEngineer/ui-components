@@ -1,23 +1,17 @@
-import type { Locator } from '@playwright/test';
-import { expect, matrix, test } from './fixtures.js';
+import { expect, labTest, matrix } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
-async function box(locator: Locator) {
-  const result = await locator.boundingBox();
-  if (!result) throw new Error('element has no box');
-  return result;
-}
+const test = labTest('scroll-region');
 
 test.describe('Scroll Overview lab', () => {
   test('UIC-SCROLL-REGION-5.1 UIC-SCROLL-REGION-5.2 marks elements and follows a new one', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const steps = demo.getByRole('region', { name: 'Steps' });
     await expect(strip).toHaveAttribute('aria-hidden', 'true');
-    expect((await box(strip)).height).toBe(await steps.evaluate((node) => node.clientHeight));
+    expect((await boxOf(strip)).height).toBe(await steps.evaluate((node) => node.clientHeight));
     const image = () => strip.evaluate((node) => getComputedStyle(node).backgroundImage);
     await expect.poll(image).toMatch(/^linear-gradient/);
     const before = await image();
@@ -25,8 +19,7 @@ test.describe('Scroll Overview lab', () => {
     await expect.poll(image).not.toBe(before);
   });
 
-  test('UIC-SCROLL-REGION-5.3 scrolls to a pressed marker', async ({ page, lab }) => {
-    await lab.open('scroll-region');
+  test('UIC-SCROLL-REGION-5.3 scrolls to a pressed marker', async ({ page }) => {
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const steps = demo.getByRole('region', { name: 'Steps' });
@@ -45,16 +38,14 @@ test.describe('Scroll Overview lab', () => {
 
   test('UIC-SCROLL-REGION-5.3 UIC-SCROLL-REGION-5.4 pages toward a press on the track without pressable markers', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const strip = matrix(page, 'scroll-overview').locator(
       '[data-lab-demo="layers"] .ui-scroll-overview',
     );
     const region = page.getByRole('region', { name: 'Layered steps' });
     await expect(strip).not.toHaveAttribute('data-interactive');
     await expect(strip).toHaveCSS('background-image', /color-mix|linear-gradient/);
-    const height = (await box(strip)).height;
+    const height = (await boxOf(strip)).height;
     await strip.click({ position: { x: 4, y: height - 4 } });
     await expect
       .poll(() => region.evaluate((node) => node.scrollTop))
@@ -65,7 +56,6 @@ test.describe('Scroll Overview lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('scroll-region');
     const demo = matrix(page, 'scroll-overview').locator('[data-lab-demo="elements"]');
     const strip = demo.locator('.ui-scroll-overview');
     const thumb = strip.locator('.ui-scroll-overview__thumb');
@@ -76,8 +66,8 @@ test.describe('Scroll Overview lab', () => {
     expect(
       await steps.evaluate((node) => node.getBoundingClientRect().width - node.clientWidth),
     ).toBe(0);
-    const track = await box(strip);
-    const start = await box(thumb);
+    const track = await boxOf(strip);
+    const start = await boxOf(thumb);
     expect(start.y).toBe(track.y);
     expect(start.height / track.height).toBeCloseTo(
       await steps.evaluate((node) => node.clientHeight / node.scrollHeight),
@@ -89,16 +79,18 @@ test.describe('Scroll Overview lab', () => {
     });
     await expect
       .poll(async () => {
-        const moved = await box(thumb);
+        const moved = await boxOf(thumb);
         return Math.round(moved.y + moved.height);
       })
       .toBe(Math.round(track.y + track.height));
     // Dragging the thumb back up scrolls the list to the top, and its click pages nowhere.
-    const end = await box(thumb);
-    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, track.y - 20, { steps: 5 });
-    await page.mouse.up();
+    const end = await boxOf(thumb);
+    await drag(
+      page,
+      { x: end.x + end.width / 2, y: end.y + end.height / 2 },
+      { x: end.x + end.width / 2, y: track.y - 20 },
+      5,
+    );
     await expect.poll(() => steps.evaluate((node) => node.scrollTop)).toBe(0);
     await expect(demo.locator('[data-lab-jumped]')).toHaveText('none');
     await lab.expectAccessible('[data-lab-section="Element markers"]');
@@ -106,16 +98,14 @@ test.describe('Scroll Overview lab', () => {
 
   test('UIC-SCROLL-REGION-5.4 scrolls the container, not the page, with the wheel over the track', async ({
     page,
-    lab,
   }) => {
-    await lab.open('scroll-region');
     const strip = matrix(page, 'scroll-overview').locator(
       '[data-lab-demo="layers"] .ui-scroll-overview',
     );
     const region = page.getByRole('region', { name: 'Layered steps' });
     await expect(strip).toHaveAttribute('data-scrollable', 'true');
     await strip.scrollIntoViewIfNeeded();
-    const track = await box(strip);
+    const track = await boxOf(strip);
     const pageTop = await page.evaluate(() => window.scrollY);
     await page.mouse.move(track.x + track.width / 2, track.y + track.height - 4);
     await page.mouse.wheel(0, 60);

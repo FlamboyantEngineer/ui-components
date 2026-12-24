@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const editor = (page: Page, cell: string) => page.locator(`[data-lab-editor="${cell}"]`);
 
@@ -264,8 +265,7 @@ test.describe('Completion List lab', () => {
     await input.focus();
     const london = page.getByRole('option', { name: 'London', exact: true });
     await expect(london).toBeVisible();
-    const bounds = await london.boundingBox();
-    if (!bounds) throw new Error('The second completion has no bounds.');
+    const bounds = await boxOf(london);
     await input.press('Escape');
     await expect(london).toBeHidden();
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -295,8 +295,7 @@ test.describe('Completion List lab', () => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }),
     );
-    const reopened = await london.boundingBox();
-    if (!reopened) throw new Error('The reopened second completion has no bounds.');
+    const reopened = await boxOf(london);
     // A reader's pointer moves more than once; a busy browser may take the list's first move as
     // the stationary pointer it waits past. Each try leaves the option and comes back to a point
     // inside it, so the option sees a fresh enter and moves over it, and the pointer never drifts

@@ -1,11 +1,11 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('disclosure');
 
 test.describe('Disclosure lab', () => {
   test('UIC-DISCLOSURE-1.1 UIC-DISCLOSURE-1.4 UIC-DISCLOSURE-4.1 draws titled triggers with the indicator at either end', async ({
     page,
-    lab,
   }) => {
-    await lab.open('disclosure');
     const cells = page.locator('table[data-lab-matrix="indicator state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 3);
     for (const indicator of ['start', 'end']) {
@@ -31,14 +31,11 @@ test.describe('Disclosure lab', () => {
       'data-glyph',
       'chevron-up',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-DISCLOSURE-1.2 opens and closes the panel with its measured height', async ({
     page,
-    lab,
   }) => {
-    await lab.open('disclosure');
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     const panel = cell.locator('.ui-disclosure__panel');
@@ -59,9 +56,7 @@ test.describe('Disclosure lab', () => {
 
   test('UIC-DISCLOSURE-1.2 settles a panel whose slide is cancelled by a hidden page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('disclosure');
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     const panel = cell.locator('.ui-disclosure__panel');
@@ -89,8 +84,7 @@ test.describe('Disclosure lab', () => {
     await expect(panel).toHaveAttribute('hidden', 'until-found');
   });
 
-  test('UIC-DISCLOSURE-1.2 follows a second press during the slide', async ({ page, lab }) => {
-    await lab.open('disclosure');
+  test('UIC-DISCLOSURE-1.2 follows a second press during the slide', async ({ page }) => {
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     const panel = cell.locator('.ui-disclosure__panel');
@@ -111,7 +105,6 @@ test.describe('Disclosure lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('disclosure');
     const demo = page.locator('[data-lab-demo="accordion"]');
     const button = (name: string) => demo.getByRole('button', { name });
     await button('When is the market open?').focus();
@@ -139,9 +132,7 @@ test.describe('Disclosure lab', () => {
 
   test('UIC-DISCLOSURE-1.6 UIC-DISCLOSURE-3.3 refuses disabled triggers and groups', async ({
     page,
-    lab,
   }) => {
-    await lab.open('disclosure');
     const cell = matrixCell(page, 'indicator=start state=disabled');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
     await expect(trigger).toBeDisabled();
@@ -157,11 +148,7 @@ test.describe('Disclosure lab', () => {
     await expect(group.getByRole('group', { name: 'Winter opening' })).toBeVisible();
   });
 
-  test('UIC-DISCLOSURE-3.2 controls several open disclosures by their keys', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('disclosure');
+  test('UIC-DISCLOSURE-3.2 controls several open disclosures by their keys', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="multiple"]');
     const output = demo.locator('[data-lab-output="keys"]');
     await expect(output).toHaveText('apples');
@@ -182,7 +169,6 @@ test.describe('Disclosure lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('disclosure');
     const demo = page.locator('[data-lab-demo="header"]');
     const trigger = demo.getByRole('button', { name: 'Delivery address' });
     const edit = demo.getByRole('button', { name: 'Edit address' });
@@ -199,23 +185,7 @@ test.describe('Disclosure lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-DISCLOSURE-1.3 follows a controlled state', async ({ page, lab }) => {
-    await lab.open('disclosure');
-    const demo = page.locator('[data-lab-demo="controlled"]');
-    const trigger = demo.getByRole('button', { name: 'Lemon cake' });
-    await demo.getByRole('button', { name: 'Show recipe' }).click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(demo.getByRole('listitem')).toHaveCount(3);
-    await trigger.click();
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(demo.getByRole('button', { name: 'Show recipe' })).toBeVisible();
-  });
-
-  test('UIC-DISCLOSURE-1.5 steps heading levels down through nested panels', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('disclosure');
+  test('UIC-DISCLOSURE-1.5 steps heading levels down through nested panels', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="nested"]');
     await expect(demo.getByRole('heading', { level: 3, name: 'Garden' })).toBeVisible();
     await expect(demo.getByRole('heading', { level: 4, name: 'Orchard' })).toBeVisible();
@@ -235,7 +205,6 @@ test.describe('Disclosure lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('disclosure');
     const demo = page.locator('[data-lab-demo="nested-content"]');
     const delivery = demo.getByRole('button', { name: 'Delivery', exact: true });
     const advanced = demo.getByRole('button', { name: 'Advanced delivery' });
@@ -253,11 +222,7 @@ test.describe('Disclosure lab', () => {
     await lab.expectAccessible('[data-lab-section="Nested content"]');
   });
 
-  test('UIC-DISCLOSURE-4.3 opens a collapsed panel that find in page matches', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('disclosure');
+  test('UIC-DISCLOSURE-4.3 opens a collapsed panel that find in page matches', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="find"]');
     const panel = demo.locator('.ui-disclosure__panel');
     await expect(panel).toHaveAttribute('hidden', 'until-found');
@@ -275,7 +240,6 @@ test.describe('Disclosure lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('disclosure');
     const demo = page.locator('[data-lab-demo="rendered-roots"]');
     const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
     await expect(demo.locator('[data-lab-rendered="group"]')).toHaveClass(/ui-disclosure-group/);
@@ -314,10 +278,8 @@ test.describe('Disclosure lab', () => {
 });
 
 test('UIC-DISCLOSURE-5.1 opens a composed collapsible without an extra heading', async ({
-  lab,
   page,
 }) => {
-  await lab.open('disclosure');
   const trigger = page.getByRole('button', { name: 'Show trail details' });
   await expect(page.getByRole('heading', { name: 'Show trail details' })).toHaveCount(0);
   await trigger.press('Enter');

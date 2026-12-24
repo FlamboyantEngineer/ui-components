@@ -1,11 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, labTest, matrixCell } from './fixtures.js';
 import { labelOf } from './label-of.js';
+import { boxOf } from './rects.js';
 
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+const test = labTest('form');
 
 function mode(page: Page, name: string): Locator {
   return matrixCell(page, `mode=${name}`);
@@ -16,7 +14,6 @@ test.describe('Form lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('form');
     const booking = page.locator('[data-lab-form="booking"]');
     const name = booking.getByRole('textbox', { name: 'Name' });
     await expect(booking).toHaveClass(/ui-form/);
@@ -27,7 +24,7 @@ test.describe('Form lab', () => {
     await expect(booking.getByRole('group', { name: 'Courses' })).toHaveAccessibleDescription(
       'A value is required.',
     );
-    await expect(output(page, 'Booking')).toHaveText('none');
+    await expect(labOutput(page, 'Booking')).toHaveText('none');
     await name.fill('Ada');
     await booking.getByRole('button', { name: 'Book' }).click();
     const guests = booking.getByRole('textbox', { name: 'Guests' });
@@ -39,11 +36,11 @@ test.describe('Form lab', () => {
     await expect(rules).not.toBeChecked();
     await expect(rules).not.toBeChecked({ indeterminate: true });
     await booking.getByRole('button', { name: 'Book' }).click();
-    await expect(output(page, 'Booking')).toHaveText('none');
+    await expect(labOutput(page, 'Booking')).toHaveText('none');
     await expect(rules).toBeFocused();
     await booking.getByText('Accept the house rules', { exact: true }).click();
     await booking.getByRole('button', { name: 'Book' }).click();
-    await expect(output(page, 'Booking')).toHaveText(
+    await expect(labOutput(page, 'Booking')).toHaveText(
       'name=Ada, guests=3, courses=main, rules=true',
     );
     await lab.expectAccessible();
@@ -51,9 +48,7 @@ test.describe('Form lab', () => {
 
   test('UIC-FIELD-2.6 UIC-FORM-1.2 resets a submitted form and saves past a read-only error', async ({
     page,
-    lab,
   }) => {
-    await lab.open('form');
     const stock = page.locator('[data-lab-form="stock"]');
     const shelf = stock.getByRole('textbox', { name: 'Shelf' });
     await stock.getByRole('button', { name: 'Save' }).click();
@@ -61,26 +56,22 @@ test.describe('Form lab', () => {
     await expect(shelf).toBeFocused();
     await shelf.fill('Top');
     await shelf.press('Tab');
-    await expect(output(page, 'Shelf commit')).toHaveText('Top');
+    await expect(labOutput(page, 'Shelf commit')).toHaveText('Top');
     await stock.getByRole('button', { name: 'Reset' }).click();
     await expect(shelf).toHaveValue('');
     await expect(shelf).not.toHaveAttribute('aria-invalid');
     await expect(stock.locator('.ui-field').first()).not.toHaveAttribute('data-touched');
-    await expect(output(page, 'Shelf commit')).toHaveText('empty');
+    await expect(labOutput(page, 'Shelf commit')).toHaveText('empty');
     await shelf.fill('Top');
     await stock.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Stock check')).toHaveText('shelf=Top, code=');
+    await expect(labOutput(page, 'Stock check')).toHaveText('shelf=Top, code=');
     await expect(stock.getByRole('textbox', { name: 'Code' })).toHaveAttribute(
       'aria-invalid',
       'true',
     );
   });
 
-  test('UIC-FORM-1.4 shows a required field message in each validation mode', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('form');
+  test('UIC-FORM-1.4 shows a required field message in each validation mode', async ({ page }) => {
     await expect(mode(page, 'immediate').getByRole('textbox')).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -108,27 +99,24 @@ test.describe('Form lab', () => {
     await expect(submit).toBeFocused();
   });
 
-  test('UIC-FORM-1.3 shows a server error until the value changes', async ({ page, lab }) => {
-    await lab.open('form');
+  test('UIC-FORM-1.3 shows a server error until the value changes', async ({ page }) => {
     const field = page.locator('[data-lab-field="username"]');
     const username = field.getByRole('textbox', { name: 'Username' });
     await username.fill('ada');
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(output(page, 'Sign up')).toHaveText('rejected');
+    await expect(labOutput(page, 'Sign up')).toHaveText('rejected');
     await expect(username).toHaveAttribute('aria-invalid', 'true');
     await expect(field.locator('.ui-field__message')).toHaveText('This username is taken.');
     await username.press('End');
     await username.pressSequentially('x');
     await expect(username).not.toHaveAttribute('aria-invalid');
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(output(page, 'Sign up')).toHaveText('created adax');
+    await expect(labOutput(page, 'Sign up')).toHaveText('created adax');
   });
 
   test('UIC-FORM-1.5 blocks a native submit through the field custom validity', async ({
     page,
-    lab,
   }) => {
-    await lab.open('form');
     const field = page.locator('[data-lab-field="email"]');
     const email = field.getByRole('textbox', { name: 'Email' });
     expect(await email.evaluate((input: HTMLInputElement) => input.validationMessage)).toBe(
@@ -137,29 +125,27 @@ test.describe('Form lab', () => {
     await page.getByRole('button', { name: 'Subscribe' }).click();
     await expect(email).toBeFocused();
     await expect(field).toHaveAttribute('data-validation', 'invalid');
-    await expect(output(page, 'Newsletter')).toHaveText('none');
+    await expect(labOutput(page, 'Newsletter')).toHaveText('none');
     await email.fill('ada');
     expect(await email.evaluate((input: HTMLInputElement) => input.validity.typeMismatch)).toBe(
       true,
     );
     await page.getByRole('button', { name: 'Subscribe' }).click();
-    await expect(output(page, 'Newsletter')).toHaveText('none');
+    await expect(labOutput(page, 'Newsletter')).toHaveText('none');
     await email.fill('ada@example.com');
     await page.getByRole('button', { name: 'Subscribe' }).click();
-    await expect(output(page, 'Newsletter')).toHaveText('email=ada@example.com');
+    await expect(labOutput(page, 'Newsletter')).toHaveText('email=ada@example.com');
   });
 
   test('UIC-FORM-1.5 retains focus on the first invalid field in a mixed native form', async ({
     page,
-    lab,
   }) => {
-    await lab.open('form');
     const form = page.getByRole('form', { name: 'Schedule a visit' });
     const firstDateSegment = form.getByRole('spinbutton').first();
     const submit = form.getByRole('button', { name: 'Schedule' });
     await submit.click();
     await expect(firstDateSegment).toBeFocused();
-    await expect(output(page, 'Visit')).toHaveText('none');
+    await expect(labOutput(page, 'Visit')).toHaveText('none');
     await page.keyboard.type('04122026');
     await submit.click();
     await expect(form.getByRole('textbox', { name: 'Contact name' })).toBeFocused();
@@ -169,11 +155,10 @@ test.describe('Form lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('form');
     const address = page.getByRole('group', { name: 'Delivery address' });
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(address.getByRole('textbox', { name: 'Street' })).toBeFocused();
-    await expect(output(page, 'Delivery')).toHaveText('none');
+    await expect(labOutput(page, 'Delivery')).toHaveText('none');
     await page.getByText('Pick up in store').click();
     await expect(address).toHaveAttribute('data-disabled', 'true');
     await expect(address.getByRole('textbox', { name: 'Street' })).toBeDisabled();
@@ -183,11 +168,11 @@ test.describe('Form lab', () => {
     const menu = address.getByRole('button', { name: 'Address actions' });
     await expect(menu).toBeDisabled();
     await menu.scrollIntoViewIfNeeded();
-    const box = requireDefined(await menu.boundingBox());
+    const box = await boxOf(menu);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(output(page, 'Delivery')).toHaveText('nothing');
+    await expect(labOutput(page, 'Delivery')).toHaveText('nothing');
     await lab.expectAccessible();
   });
 
@@ -195,11 +180,10 @@ test.describe('Form lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('form');
     const record = page.locator('[data-lab-form="external-save"]');
     const save = record.getByRole('button', { name: 'Save' });
-    const saved = output(page, 'Saved');
-    const blocking = output(page, 'Blocking');
+    const saved = labOutput(page, 'Saved');
+    const blocking = labOutput(page, 'Blocking');
     const day = record.locator('.ui-date-time-field').nth(0);
     const stay = record.locator('.ui-date-time-field').nth(1);
     await expect(blocking).toHaveText('nothing');
@@ -254,9 +238,7 @@ test.describe('Form lab', () => {
 
   test('UIC-FIELD-2.6 keeps edits through a cancelled native reset and restores them otherwise', async ({
     page,
-    lab,
   }) => {
-    await lab.open('form');
     const form = page.getByRole('form', { name: 'Pantry' });
     const shelf = form.getByRole('textbox', { name: 'Shelf' });
     const jars = form.getByRole('textbox', { name: 'Jars' });
@@ -295,9 +277,7 @@ test.describe('Form lab', () => {
 
   test('UIC-FORM-1.8 keeps the forms and fields of overlays out of the page form', async ({
     page,
-    lab,
   }) => {
-    await lab.open('form');
     const form = page.getByRole('form', { name: 'Page' });
     await form.getByRole('button', { name: 'Rename' }).click();
     const dialog = page.getByRole('dialog', { name: 'Rename' });
@@ -323,7 +303,6 @@ test.describe('Form lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('form');
     const section = page.locator('[data-lab-section="Owned by another form"]');
     const note = section.getByRole('textbox', { name: 'Note' });
     const sealed = section.getByRole('checkbox', { name: 'Sealed' });
@@ -343,7 +322,6 @@ test.describe('Form lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('form');
     const host = page.locator('[data-lab-demo="shadow-form"]');
     const fruit = host.getByRole('textbox', { name: 'Fruit' });
     const output = host.locator('[data-lab-output="Shadow form"]');
@@ -373,7 +351,6 @@ test('UIC-FORM-2.2 reports each validity change and focuses a chosen blocker', a
   page,
   lab,
 }) => {
-  await lab.open('form');
   const demo = page.locator('[data-lab-demo="blocker-log"]');
   const log = demo.locator('[data-lab-output="validity-log"] li');
   await expect(log).toHaveText(['Name invalid, Handle pending']);
@@ -398,9 +375,7 @@ test('UIC-FORM-2.2 reports each validity change and focuses a chosen blocker', a
 
 test('UIC-FORM-2.2 UIC-FIELD-3.8 retries the prefilled value before Save is available', async ({
   page,
-  lab,
 }) => {
-  await lab.open('form');
   const form = page.getByRole('form', { name: 'Retry before saving' });
   const save = form.getByRole('button', { name: 'Save' });
   const retry = form.getByRole('button', { name: 'Retry validation for Handle' });
@@ -410,5 +385,5 @@ test('UIC-FORM-2.2 UIC-FIELD-3.8 retries the prefilled value before Save is avai
   await expect(form.getByRole('textbox', { name: 'Handle' })).toBeFocused();
   await expect(save).toBeEnabled();
   await save.click();
-  await expect(output(page, 'Saved handle')).toHaveText('Ada');
+  await expect(labOutput(page, 'Saved handle')).toHaveText('Ada');
 });

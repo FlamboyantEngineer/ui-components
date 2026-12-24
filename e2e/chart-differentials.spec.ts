@@ -1,11 +1,12 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-CHART-15.4 follows a moving cursor before pointer release and drags a Y handle independently on a narrow plot', async ({
   page,
   lab,
 }) => {
   await page.setViewportSize({ width: 390, height: 820 });
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const lane = chart.getByRole('region', { name: 'Voltage' });
   const b = lane.getByRole('slider', { name: 'B', exact: true });
@@ -24,8 +25,7 @@ test('UIC-CHART-15.4 follows a moving cursor before pointer release and drags a 
       .locator('.ui-linked-line-chart__delta-band[data-axis="y"]'),
   ).toHaveCount(0);
   await b.scrollIntoViewIfNeeded();
-  const line = await b.locator('line').boundingBox();
-  if (!line) throw new Error('Expected a visible cursor');
+  const line = await boxOf(b.locator('line'));
   const y = line.y + line.height / 2;
   await page.mouse.move(line.x, y);
   await page.mouse.down();
@@ -42,8 +42,7 @@ test('UIC-CHART-15.4 follows a moving cursor before pointer release and drags a 
   const base = lane.getByRole('slider', { name: 'Voltage excursion · Start' });
   const peak = lane.getByRole('slider', { name: 'Voltage excursion · End' });
   await base.scrollIntoViewIfNeeded();
-  const diamond = await base.locator('path').boundingBox();
-  if (!diamond) throw new Error('Expected a visible endpoint');
+  const diamond = await boxOf(base.locator('path'));
   await page.mouse.move(diamond.x + diamond.width / 2, diamond.y + diamond.height / 2);
   await page.mouse.down();
   await page.mouse.move(diamond.x + diamond.width / 2, diamond.y - 18, { steps: 4 });
@@ -65,7 +64,7 @@ test('UIC-CHART-15.4 creates, binds, releases and removes a differential pair wi
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   const chart = page.getByRole('figure', { name: 'Captured signals' });
   const lane = chart.getByRole('region', { name: 'Voltage' });
   const menu = (name: string) => page.getByRole('menuitem', { name, exact: true });
@@ -98,30 +97,26 @@ test('UIC-CHART-15.4 drags a free X endpoint across a snapped cutoff on a logari
   page,
   lab,
 }) => {
-  await lab.open('chart');
+  await lab.open('chart', { section: 'Measurement showcase' });
   await page.getByRole('tab', { name: 'Frequency response' }).click();
   const chart = page.getByRole('figure', { name: 'Frequency response' });
   const magnitude = chart.getByRole('region', { name: 'Magnitude' });
   const phase = chart.getByRole('region', { name: 'Phase' });
   const start = magnitude.getByRole('slider', { name: 'Frequency span · Start' });
   await start.scrollIntoViewIfNeeded();
-  const handle = await start.locator('path').boundingBox();
-  const cutoff = await magnitude
-    .getByRole('slider', { name: 'Frequency span · End' })
-    .locator('path')
-    .boundingBox();
-  if (!handle || !cutoff) throw new Error('Expected both frequency endpoints');
+  const handle = await boxOf(start.locator('path'));
+  const cutoff = await boxOf(
+    magnitude.getByRole('slider', { name: 'Frequency span · End' }).locator('path'),
+  );
   const y = handle.y + handle.height / 2;
   await page.mouse.move(handle.x + handle.width / 2, y);
   await page.mouse.down();
   await page.mouse.move(cutoff.x + cutoff.width / 2 + 24, y, { steps: 4 });
   const value = await start.getAttribute('data-coordinate');
   expect(Number(value)).toBeGreaterThan(1000);
-  const band = await magnitude.locator('.ui-linked-line-chart__delta-band').boundingBox();
-  if (!band) throw new Error('Expected the interval beyond the cutoff');
+  const band = await boxOf(magnitude.locator('.ui-linked-line-chart__delta-band'));
   expect(band.x).toBeCloseTo(cutoff.x + cutoff.width / 2, 0);
-  const movedHandle = await start.locator('path').boundingBox();
-  if (!movedHandle) throw new Error('Expected the moved frequency endpoint');
+  const movedHandle = await boxOf(start.locator('path'));
   expect(band.x + band.width).toBeCloseTo(movedHandle.x + movedHandle.width / 2, 1);
   await expect(phase.getByRole('slider', { name: 'Frequency span · Start' })).toHaveAttribute(
     'data-coordinate',

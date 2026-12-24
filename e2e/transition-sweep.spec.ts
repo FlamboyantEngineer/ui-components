@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('button');
 
 declare global {
   interface Window {
@@ -9,9 +11,7 @@ declare global {
 
 test('UIC-PRIMITIVES-3.2 frees a screen that left while its button changed color', async ({
   page,
-  lab,
 }) => {
-  await lab.open('button');
   const session = await page.context().newCDPSession(page);
   // Five screens, each taken away while two properties of its button are changing.
   await page.evaluate(async () => {

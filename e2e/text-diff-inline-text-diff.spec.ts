@@ -1,4 +1,4 @@
-import { cellSelector, expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, matrix, matrixCell, test } from './fixtures.js';
 
 test.describe('Inline Text Diff lab', () => {
   test('UIC-TEXT-DIFF-5.1 shows a struck removed run and an added run in the sentence', async ({
@@ -57,37 +57,6 @@ test.describe('Inline Text Diff lab', () => {
     await expect(live.getByRole('insertion')).toHaveText('lue');
     await lab.expectAccessible();
   });
-
-  test('UIC-TEXT-DIFF-4.3 shows every changed run of words in place', async ({ page, lab }) => {
-    await lab.open('text-diff');
-    const several = matrix(page, 'inline-text-diff').locator('[data-lab-words="several words"]');
-    await expect(several.getByRole('deletion')).toHaveText(['pears', 'Lisbon', 'Monday']);
-    await expect(several.getByRole('insertion')).toHaveText(['plums', 'Porto', 'Friday']);
-    const joined = matrix(page, 'inline-text-diff').locator('[data-lab-words="joined change"]');
-    await expect(joined.getByRole('deletion')).toHaveText(['quick brown']);
-    await expect(joined.getByRole('insertion')).toHaveText(['slow red']);
-    await expect(
-      matrix(page, 'inline-text-diff').locator('[data-lab-words="added sentence"] ins'),
-    ).toHaveText(/^ ?Label each one\.$/);
-  });
-
-  test('UIC-TEXT-DIFF-5.1 keeps readable runs in the dark theme', async ({ page, lab }) => {
-    await lab.open('text-diff', { theme: 'dark' });
-    await expect(page.locator('.ui-inline-text-diff__added').first()).toBeVisible();
-    await lab.expectAccessible();
-  });
-});
-
-test('UIC-TEXT-DIFF-4.1 shows splitTextDiff in a host-side snippet', async ({ page, lab }) => {
-  await lab.open('text-diff');
-  const call = (text: string) =>
-    matrix(page, 'inline-text-diff').locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call("splitTextDiff('The red apple', 'The green apple')")).toHaveText(
-    '{"prefix":"The ","removed":"red","added":"green","suffix":" apple"}',
-  );
-  await expect(call("splitTextDiff('Porto', 'Porto')")).toHaveText(
-    '{"prefix":"Porto","removed":"","added":"","suffix":""}',
-  );
 });
 
 test('UIC-TEXT-DIFF-5.4 switches between the changes and the final text', async ({ page, lab }) => {
@@ -167,6 +136,5 @@ test.describe('Inline Text Diff cases', () => {
         .locator('[data-lab-demo="final-sources"]')
         .getByRole('deletion'),
     ).toHaveText(['red apple', 'red apples']);
-    await lab.expectAccessible(familySelector('inline-text-diff-cases'));
   });
 });

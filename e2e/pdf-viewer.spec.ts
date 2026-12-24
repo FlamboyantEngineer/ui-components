@@ -1,30 +1,38 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, type LabFixture, matrixCell, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 
 const pageWidthAt100 = 420 * (96 / 72);
 
-type LabOpener = { open(name: string): Promise<void> };
+/** The lab section that holds each case. */
+const caseSections = {
+  accents: 'Accents and whole words',
+  annotated: 'Overlays and context menu',
+  annotations: 'Annotations switched off',
+  bytes: 'Bytes source, sidebar and destinations',
+  'failing-page': 'A page that fails to draw',
+  find: 'Caller-owned find',
+  projected: 'Toolbar elsewhere',
+  reader: 'Reader',
+  reading: 'Following the reader',
+  rtl: 'Right-to-left page',
+  'viewport-height': 'Tall and short viewports',
+} as const;
 
-/** Opens the lab and waits until the case's first page shows its text. */
-async function openCase(page: Page, lab: LabOpener, name: string) {
-  await lab.open('pdf-viewer');
-  const root = page.locator(`[data-lab-case="${name}"]`);
-  // The lab opens a dozen documents at once, each with its own engine worker.
+type CaseName = keyof typeof caseSections;
+
+/** Opens the lab on the sections of the named cases and waits until the first case shows its text. */
+async function openCase(page: Page, lab: LabFixture, ...names: [CaseName, ...CaseName[]]) {
+  await lab.open('pdf-viewer', { section: names.map((name) => caseSections[name]) });
+  const root = page.locator(`[data-lab-case="${names[0]}"]`);
   await expect(
     root.locator('.ui-pdf-viewer__text-layer [role="presentation"]').first(),
   ).toBeVisible({ timeout: 30_000 });
   return root;
 }
 
-function openReader(page: Page, lab: LabOpener) {
+function openReader(page: Page, lab: LabFixture) {
   return openCase(page, lab, 'reader');
-}
-
-function box(locator: Locator) {
-  return locator.boundingBox().then((value) => {
-    if (!value) throw new Error('element has no box');
-    return value;
-  });
 }
 
 function expectNear(actual: number, expected: number, tolerance = 1.5) {
@@ -58,11 +66,13 @@ function countScrollPageReads(document: Locator) {
 /** Selects a text run with the pointer, from its first to its last character. */
 async function selectRun(page: Page, run: Locator) {
   await run.scrollIntoViewIfNeeded();
-  const bounds = await box(run);
-  await page.mouse.move(bounds.x + 1, bounds.y + bounds.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(bounds.x + bounds.width - 1, bounds.y + bounds.height / 2, { steps: 10 });
-  await page.mouse.up();
+  const bounds = await boxOf(run);
+  await drag(
+    page,
+    { x: bounds.x + 1, y: bounds.y + bounds.height / 2 },
+    { x: bounds.x + bounds.width - 1, y: bounds.y + bounds.height / 2 },
+    10,
+  );
   return bounds;
 }
 
@@ -75,7 +85,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    const reader = await openReader(page, lab);
+    const reader = await openCase(page, lab, 'reader', 'bytes');
     await expect(reader.locator('.ui-pdf-viewer__page')).toHaveCount(3);
     const first = reader.locator('.ui-pdf-viewer__page').first();
     const canvasWidth = await first
@@ -83,8 +93,8 @@ test.describe('PDF Viewer lab', () => {
       .evaluate((canvas: HTMLCanvasElement) => canvas.width);
     expect(canvasWidth).toBeGreaterThan(0);
     const title = first.locator('[role="presentation"]', { hasText: 'Seasonal Report' });
-    const pageBox = await box(first);
-    const titleBox = await box(title);
+    const pageBox = await boxOf(first);
+    const titleBox = await boxOf(title);
     expect(titleBox.x).toBeGreaterThan(pageBox.x);
     expect(titleBox.y).toBeGreaterThan(pageBox.y);
     expect(titleBox.x + titleBox.width).toBeLessThan(pageBox.x + pageBox.width);
@@ -100,7 +110,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'States' });
     const loading = matrixCell(page, 'state=loading').locator('.ui-pdf-viewer');
     await expect(loading.getByRole('document')).toHaveAttribute('aria-busy', 'true');
     await expect(loading.locator('.ui-loading-overlay')).toBeVisible();
@@ -126,7 +136,7 @@ test.describe('PDF Viewer lab', () => {
     await expect(status).toHaveText('1 of 4');
     const current = reader.locator('.ui-pdf-viewer__match[data-current]');
     await expect(current).toHaveText('harvest');
-    const word = await box(current);
+    const word = await boxOf(current);
     expect(word.width).toBeGreaterThan(20);
     expect(word.height).toBeGreaterThan(8);
 
@@ -134,8 +144,8 @@ test.describe('PDF Viewer lab', () => {
     await field.press('Enter');
     await expect(status).toHaveText('3 of 4');
     await expect(reader.getByLabel('Page', { exact: true })).toHaveValue('2');
-    const scroller = await box(reader.locator('.ui-pdf-viewer__scroller'));
-    const match = await box(current);
+    const scroller = await boxOf(reader.locator('.ui-pdf-viewer__scroller'));
+    const match = await boxOf(current);
     expect(match.y).toBeGreaterThan(scroller.y);
     expect(match.y + match.height).toBeLessThan(scroller.y + scroller.height);
     await field.press('Shift+Enter');
@@ -215,7 +225,7 @@ test.describe('PDF Viewer lab', () => {
     const scroller = reader.locator('.ui-pdf-viewer__scroller');
     const first = reader.locator('.ui-pdf-viewer__page').first();
     const column = await scroller.evaluate((element) => element.clientWidth - 24);
-    expect((await box(first)).width).toBeCloseTo(column, 0);
+    expect((await boxOf(first)).width).toBeCloseTo(column, 0);
     const fitted = Number(await reader.locator('[data-lab-output="zoom"]').textContent());
     await expect(reader.getByRole('button', { name: 'Fit page width' })).toHaveAttribute(
       'aria-pressed',
@@ -227,14 +237,14 @@ test.describe('PDF Viewer lab', () => {
     const next = Math.floor(fitted / 25) * 25 + 25;
     await expect(reader.locator('[data-lab-output="zoom"]')).toHaveText(String(next));
     await expect(reader.locator('.ui-zoom-control__value')).toHaveText(`${next}%`);
-    expect((await box(first)).width).toBeCloseTo((pageWidthAt100 * next) / 100, 0);
+    expect((await boxOf(first)).width).toBeCloseTo((pageWidthAt100 * next) / 100, 0);
     await expect(reader.getByLabel('Page', { exact: true })).toHaveValue('2');
-    const second = await box(reader.locator('.ui-pdf-viewer__page').nth(1));
-    expect(Math.abs(second.y - (await box(scroller)).y)).toBeLessThan(20);
+    const second = await boxOf(reader.locator('.ui-pdf-viewer__page').nth(1));
+    expect(Math.abs(second.y - (await boxOf(scroller)).y)).toBeLessThan(20);
 
     await reader.getByRole('button', { name: 'Fit whole page' }).click();
     const height = await scroller.evaluate((element) => element.clientHeight - 24);
-    expect((await box(first)).height).toBeLessThanOrEqual(height + 1);
+    expect((await boxOf(first)).height).toBeLessThanOrEqual(height + 1);
     await expect(reader.getByLabel('Page', { exact: true })).toHaveValue('2');
   });
 
@@ -262,7 +272,7 @@ test.describe('PDF Viewer lab', () => {
     const scroller = reader.locator('.ui-pdf-viewer__scroller');
     const pages = reader.locator('.ui-pdf-viewer__page');
     const offsetInScroller = async (target: Locator) =>
-      (await box(target)).y - (await box(scroller)).y;
+      (await boxOf(target)).y - (await boxOf(scroller)).y;
     const restingTop = await offsetInScroller(pages.first());
     await expect(reader.locator('.ui-pdf-viewer__page-total')).toHaveText('of 3');
     await expect(reader.getByRole('button', { name: 'Previous page' })).toBeDisabled();
@@ -343,19 +353,19 @@ test.describe('PDF Viewer lab', () => {
     await expect(mark).toBeVisible();
     await expect(annotated.locator('[data-lab-output="viewports"]')).toContainText('3');
 
-    const scroller = await box(annotated.locator('.ui-pdf-viewer__scroller'));
-    const firstPage = await box(annotated.locator('.ui-pdf-viewer__page').first());
+    const scroller = await boxOf(annotated.locator('.ui-pdf-viewer__scroller'));
+    const firstPage = await boxOf(annotated.locator('.ui-pdf-viewer__page').first());
     expect(firstPage.y).toBeLessThan(scroller.y);
-    expectNear((await box(mark)).y - scroller.y, 12);
+    expectNear((await boxOf(mark)).y - scroller.y, 12);
 
     const expectOnPage = async () => {
-      const pageBox = await box(third);
-      const markBox = await box(mark);
+      const pageBox = await boxOf(third);
+      const markBox = await boxOf(mark);
       const scale = pageBox.width / 420;
       expectNear(markBox.x - pageBox.x, 44 * scale);
       expectNear(markBox.y - pageBox.y, 56 * scale);
       expectNear(markBox.width, 92 * scale);
-      const heading = await box(third.locator('[role="presentation"]', { hasText: 'Markets' }));
+      const heading = await boxOf(third.locator('[role="presentation"]', { hasText: 'Markets' }));
       expect(heading.x).toBeGreaterThan(markBox.x);
       expect(heading.y + heading.height / 2).toBeLessThan(markBox.y + markBox.height);
       expect(heading.y + heading.height / 2).toBeGreaterThan(markBox.y);
@@ -365,14 +375,14 @@ test.describe('PDF Viewer lab', () => {
     await annotated.getByRole('button', { name: 'Zoom out' }).click();
     await expectOnPage();
     // A narrower column moves the pages, and the marks with them.
-    const pageX = (await box(third)).x;
+    const pageX = (await boxOf(third)).x;
     await annotated
       .locator('> div')
       .first()
       .evaluate((frame: HTMLElement) => {
         frame.style.maxWidth = '520px';
       });
-    await expect.poll(async () => (await box(third)).x).toBeLessThan(pageX - 10);
+    await expect.poll(async () => (await boxOf(third)).x).toBeLessThan(pageX - 10);
     await expectOnPage();
   });
 
@@ -384,7 +394,7 @@ test.describe('PDF Viewer lab', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const annotated = await openCase(page, lab, 'annotated');
     const first = annotated.locator('.ui-pdf-viewer__page').first();
-    const blank = await box(first);
+    const blank = await boxOf(first);
     const prevented = await first.evaluate(
       (element, point) =>
         !element.dispatchEvent(
@@ -411,7 +421,7 @@ test.describe('PDF Viewer lab', () => {
     await page.mouse.click(lineBox.x + 20, lineBox.y + lineBox.height / 2, { button: 'right' });
     await menu.getByRole('menuitem', { name: 'Mark selection' }).click();
     const mark = annotated.locator('[data-lab-mark="mark-1"]');
-    const markBox = await box(mark);
+    const markBox = await boxOf(mark);
     expectNear(markBox.x, lineBox.x, 3);
     expectNear(markBox.y, lineBox.y, 3);
     expectNear(markBox.width, lineBox.width, 6);
@@ -505,7 +515,7 @@ test.describe('PDF Viewer lab', () => {
     const toolbar = band.getByRole('toolbar', { name: 'Report beside its contents controls' });
     await expect(toolbar).toBeVisible();
     await expect(projected.locator('.ui-pdf-viewer .ui-pdf-viewer__toolbar')).toHaveCount(0);
-    expectNear((await box(toolbar)).x, (await box(projected)).x);
+    expectNear((await boxOf(toolbar)).x, (await boxOf(projected)).x);
     const leading = toolbar.locator('.ui-pdf-viewer__leading-actions').getByRole('button');
     await expect(leading).toHaveText('Hide contents');
 
@@ -535,9 +545,9 @@ test.describe('PDF Viewer lab', () => {
     await expect(output).toHaveText('1');
 
     const firstPage = projected.locator('.ui-pdf-viewer__page').first();
-    const before = (await box(firstPage)).width;
+    const before = (await boxOf(firstPage)).width;
     await toolbar.getByRole('button', { name: 'Zoom in' }).click();
-    await expect.poll(async () => (await box(firstPage)).width).toBeGreaterThan(before);
+    await expect.poll(async () => (await boxOf(firstPage)).width).toBeGreaterThan(before);
     await leading.click();
     await expect(projected.getByRole('navigation', { name: 'Contents' })).toHaveCount(0);
     await expect(leading).toHaveText('Show contents');
@@ -547,7 +557,6 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // Other demos on the lab load the same document without the caller headers.
     const samples: (string | undefined)[] = [];
     page.on('request', (sent) => {
       if (sent.url().endsWith('seasonal-report.pdf')) samples.push(sent.headers()['x-lab-sample']);
@@ -560,9 +569,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'States' });
     const cell = matrixCell(page, 'state=locked');
     const field = cell.getByLabel('Password');
     await expect(field).toBeVisible({ timeout: 30_000 });
@@ -593,8 +600,8 @@ test.describe('PDF Viewer lab', () => {
 
     const markets = first.getByRole('link', { name: 'See the markets on page 3.' });
     const line = first.locator('[role="presentation"]', { hasText: 'See the markets' });
-    const linkBox = await box(markets);
-    const lineBox = await box(line);
+    const linkBox = await boxOf(markets);
+    const lineBox = await boxOf(line);
     expect(linkBox.x).toBeLessThanOrEqual(lineBox.x + 1);
     expect(linkBox.x + linkBox.width).toBeGreaterThanOrEqual(lineBox.x + lineBox.width - 2);
     expect(lineBox.y + lineBox.height / 2).toBeGreaterThan(linkBox.y);
@@ -657,9 +664,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
-    const reader = await openReader(page, lab);
+    const reader = await openCase(page, lab, 'reader', 'find');
     const status = reader.locator('.ui-find-bar__status');
     await reader.getByRole('searchbox', { name: 'Find in document' }).fill('pear');
     await expect(status).toHaveText('1 of 2');
@@ -677,7 +682,7 @@ test.describe('PDF Viewer lab', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 
-    // The lab is already open: the caller's find controls are in another case.
+    // The caller's find controls are in another case.
     const find = page.locator('[data-lab-case="find"]');
     await find.getByRole('searchbox', { name: 'Find everywhere' }).fill('Pear');
     await expect(find.locator('[data-lab-output="matches"]')).toHaveText('1 of 2');
@@ -700,8 +705,8 @@ test.describe('PDF Viewer lab', () => {
         await panel.evaluate((element, toEnd) => {
           element.scrollTop = toEnd ? element.scrollHeight : 0;
         }, end);
-        const tabBox = await box(tab);
-        expect((await box(panel)).y).toBeGreaterThanOrEqual(tabBox.y + tabBox.height - 1);
+        const tabBox = await boxOf(tab);
+        expect((await boxOf(panel)).y).toBeGreaterThanOrEqual(tabBox.y + tabBox.height - 1);
         expect(
           await tab.evaluate((element) => {
             const rect = element.getBoundingClientRect();
@@ -723,26 +728,30 @@ test.describe('PDF Viewer lab', () => {
     const separator = reader.getByRole('separator', { name: 'Sidebar' });
     const field = reader.getByLabel('Page', { exact: true });
     const currentPage = await field.inputValue();
-    const initial = (await box(sidebar)).width;
+    const initial = (await boxOf(sidebar)).width;
     await separator.focus();
     await separator.press('ArrowRight');
-    await expect(async () => expect((await box(sidebar)).width).toBeGreaterThan(initial)).toPass();
-    await expect(field).toHaveValue(currentPage);
-    const start = (await box(sidebar)).width;
-    const grip = await box(separator);
-    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(grip.x + grip.width / 2 + 40, grip.y + grip.height / 2, { steps: 8 });
-    await page.mouse.up();
     await expect(async () =>
-      expect((await box(sidebar)).width).toBeGreaterThan(start + 30),
+      expect((await boxOf(sidebar)).width).toBeGreaterThan(initial),
     ).toPass();
-    const remembered = (await box(sidebar)).width;
+    await expect(field).toHaveValue(currentPage);
+    const start = (await boxOf(sidebar)).width;
+    const grip = await boxOf(separator);
+    await drag(
+      page,
+      { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 },
+      { x: grip.x + grip.width / 2 + 40, y: grip.y + grip.height / 2 },
+      8,
+    );
+    await expect(async () =>
+      expect((await boxOf(sidebar)).width).toBeGreaterThan(start + 30),
+    ).toPass();
+    const remembered = (await boxOf(sidebar)).width;
     const toggle = reader.getByRole('button', { name: 'Sidebar', exact: true });
     await toggle.click();
     await expect(separator).toHaveCount(0);
     await toggle.click();
-    await expect(async () => expectNear((await box(sidebar)).width, remembered)).toPass();
+    await expect(async () => expectNear((await boxOf(sidebar)).width, remembered)).toPass();
     await separator.focus();
     await separator.press('Home');
     await expect(separator).toHaveAttribute(
@@ -777,8 +786,6 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
     const reader = await openCase(page, lab, 'bytes');
     const field = reader.getByLabel('Page', { exact: true });
     await expect(field).toHaveValue('2');
@@ -797,8 +804,8 @@ test.describe('PDF Viewer lab', () => {
     // The destination's top, 47 points down the page, lands where a page top lands.
     const scroller = reader.locator('.ui-pdf-viewer__scroller');
     const third = reader.locator('.ui-pdf-viewer__page').nth(2);
-    const scale = (await box(third)).width / 420;
-    expectNear((await box(scroller)).y + 12 - (await box(third)).y, 47 * scale, 2);
+    const scale = (await boxOf(third)).width / 420;
+    expectNear((await boxOf(scroller)).y + 12 - (await boxOf(third)).y, 47 * scale, 2);
 
     // The caller's page, asked for while a destination is still being looked up, wins.
     // Both presses land in one script, a task apart, well within the engine worker's round trip.
@@ -838,10 +845,10 @@ test.describe('PDF Viewer lab', () => {
 
     const toggle = reader.getByRole('button', { name: 'Sidebar' });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    const width = (await box(scroller)).width;
+    const width = (await boxOf(scroller)).width;
     await toggle.click();
     await expect(reader.locator('.ui-pdf-viewer__sidebar')).toHaveCount(0);
-    await expect.poll(async () => (await box(scroller)).width).toBeGreaterThan(width + 100);
+    await expect.poll(async () => (await boxOf(scroller)).width).toBeGreaterThan(width + 100);
   });
 
   test('UIC-PDF-VIEWER-9.1 UIC-PDF-VIEWER-9.2 UIC-PDF-VIEWER-9.3 UIC-PDF-VIEWER-9.4 rotates, prints and saves from the menu', async ({
@@ -859,15 +866,21 @@ test.describe('PDF Viewer lab', () => {
     await expect(page.getByRole('menu', { name: 'More options' })).toBeVisible();
     await page.keyboard.press('Escape');
     await choose('Rotate clockwise');
-    await expect.poll(async () => (await box(first)).width > (await box(first)).height).toBe(true);
-    const pageBox = await box(first);
-    const title = await box(first.locator('[role="presentation"]', { hasText: 'Seasonal Report' }));
+    await expect
+      .poll(async () => (await boxOf(first)).width > (await boxOf(first)).height)
+      .toBe(true);
+    const pageBox = await boxOf(first);
+    const title = await boxOf(
+      first.locator('[role="presentation"]', { hasText: 'Seasonal Report' }),
+    );
     // The title now reads downwards near the right edge of the turned page.
     expect(title.height).toBeGreaterThan(title.width);
     expect(title.x).toBeGreaterThan(pageBox.x + pageBox.width / 2);
     expect(title.y + title.height).toBeLessThan(pageBox.y + pageBox.height);
     await choose('Rotate counterclockwise');
-    await expect.poll(async () => (await box(first)).height > (await box(first)).width).toBe(true);
+    await expect
+      .poll(async () => (await boxOf(first)).height > (await boxOf(first)).width)
+      .toBe(true);
 
     const download = page.waitForEvent('download');
     await choose('Download');
@@ -969,11 +982,11 @@ test.describe('PDF Viewer lab', () => {
     const pins = reading.locator('[data-lab-pin]');
     await reading.locator('.ui-pdf-viewer').scrollIntoViewIfNeeded();
     const clickAndCheck = async (count: number) => {
-      const bounds = await box(first);
+      const bounds = await boxOf(first);
       const spot = { x: bounds.x + bounds.width * 0.7, y: bounds.y + bounds.height * 0.3 };
       await page.mouse.click(spot.x, spot.y);
       await expect(pins).toHaveCount(count);
-      const pin = await box(pins.last());
+      const pin = await boxOf(pins.last());
       expectNear(pin.x + pin.width / 2, spot.x, 2);
       expectNear(pin.y + pin.height / 2, spot.y, 2);
     };
@@ -1016,7 +1029,7 @@ test.describe('PDF Viewer lab', () => {
       (element, offset) => {
         element.scrollTop += offset;
       },
-      (await box(second)).y - (await box(scroller)).y + 150,
+      (await boxOf(second)).y - (await boxOf(scroller)).y + 150,
     );
     const scale = await reading
       .locator('.ui-pdf-viewer')
@@ -1045,7 +1058,7 @@ test.describe('PDF Viewer lab', () => {
       const fitted = Number(await zoom.textContent());
       const scroller = reader.locator('.ui-pdf-viewer__scroller');
       await scroller.scrollIntoViewIfNeeded();
-      const area = await box(scroller);
+      const area = await boxOf(scroller);
       const x = area.x + area.width / 2;
       const y = area.y + area.height / 2;
       const session = await page.context().newCDPSession(page);
@@ -1069,8 +1082,6 @@ test.describe('PDF Viewer lab', () => {
   });
 
   test('UIC-PDF-VIEWER-6.1 is accessible with matches highlighted', async ({ page, lab }) => {
-    // A dozen documents open at once, each with its own engine worker, before axe runs.
-    test.slow();
     const reader = await openReader(page, lab);
     await reader.getByRole('searchbox').fill('harvest');
     await expect(reader.locator('.ui-find-bar__status')).toHaveText('1 of 4');
@@ -1092,7 +1103,7 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }, testInfo) => {
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'Long document' });
     const long = page.locator('[data-lab-case="long"]');
     await long.scrollIntoViewIfNeeded();
     const started = Date.now();
@@ -1191,7 +1202,7 @@ test.describe('PDF Viewer lab', () => {
 
   test('UIC-PDF-VIEWER-1.1 opens a URL made by a same-origin frame', async ({ page, lab }) => {
     test.slow();
-    await lab.open('pdf-viewer');
+    await lab.open('pdf-viewer', { section: 'URL from another window' });
     const root = page.locator('[data-lab-case="frame-url"]');
     const open = root.getByRole('button', { name: 'Open a URL from a frame' });
     await open.click();

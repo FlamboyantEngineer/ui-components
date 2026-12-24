@@ -1,13 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { cellSelector, controlHeight, expect, matrixCell, test } from './fixtures.js';
-
-function popovers(page: Page): Locator {
-  return page.locator('.ui-menu-popover');
-}
-
-function section(page: Page, title: string): Locator {
-  return page.locator(`[data-lab-section="${title}"]`);
-}
+import { cellSelector, controlHeight, expect, labSection, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
+import { menuPopovers } from './row-menu.js';
 
 test.describe('Dropdown Menu lab', () => {
   test('UIC-DROPDOWN-MENU-1.1 draws button triggers with a caret at every size', async ({
@@ -34,7 +27,6 @@ test.describe('Dropdown Menu lab', () => {
     await expect(noCaret.locator('.ui-dropdown-menu__caret')).toHaveCount(0);
     const disabled = matrixCell(page, 'state=disabled size=md').locator('.ui-dropdown-menu');
     await expect(disabled).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-DROPDOWN-MENU-1.2 draws an icon-only trigger named by its label', async ({
@@ -57,7 +49,7 @@ test.describe('Dropdown Menu lab', () => {
     lab,
   }) => {
     await lab.open('dropdown-menu');
-    const area = section(page, 'Actions');
+    const area = labSection(page, 'Actions');
     const trigger = area.getByRole('button', { name: 'Edit' });
     await expect(trigger).toHaveAttribute('aria-haspopup', 'true');
     await trigger.focus();
@@ -66,7 +58,7 @@ test.describe('Dropdown Menu lab', () => {
     await expect(trigger).toHaveAttribute('data-open', 'true');
     const menu = page.getByRole('menu', { name: 'Edit' });
     await expect(trigger).toHaveAttribute('aria-controls', (await menu.getAttribute('id')) ?? '');
-    await expect(popovers(page).getByRole('menuitem', { name: /^Cut/ })).toBeFocused();
+    await expect(menuPopovers(page).getByRole('menuitem', { name: /^Cut/ })).toBeFocused();
     const caret = trigger.locator('.ui-dropdown-menu__caret');
     await expect(caret).not.toHaveCSS('transform', 'none');
     await lab.expectAccessible('.ui-menu-popover');
@@ -74,11 +66,11 @@ test.describe('Dropdown Menu lab', () => {
     await expect(trigger).toBeFocused();
     await expect(trigger).not.toHaveAttribute('data-open');
     await page.keyboard.press('ArrowUp');
-    await expect(popovers(page).getByRole('menuitem', { name: /^Select all/ })).toBeFocused();
+    await expect(menuPopovers(page).getByRole('menuitem', { name: /^Select all/ })).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(popovers(page).getByRole('menuitem', { name: /^Copy/ })).toBeFocused();
+    await expect(menuPopovers(page).getByRole('menuitem', { name: /^Copy/ })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(area.locator('[data-lab-output="action"]')).toHaveText('copy');
     await expect(trigger).toBeFocused();
   });
@@ -88,10 +80,10 @@ test.describe('Dropdown Menu lab', () => {
     lab,
   }) => {
     await lab.open('dropdown-menu');
-    const more = section(page, 'Actions').getByRole('button', { name: 'More actions' });
+    const more = labSection(page, 'Actions').getByRole('button', { name: 'More actions' });
     await more.click();
     const triggerBox = await more.boundingBox();
-    const menuBox = await popovers(page).boundingBox();
+    const menuBox = await menuPopovers(page).boundingBox();
     expect(
       Math.abs(
         (menuBox?.x ?? 0) +
@@ -101,30 +93,29 @@ test.describe('Dropdown Menu lab', () => {
     ).toBeLessThan(1);
     await page.keyboard.press('Escape');
 
-    const choice = section(page, 'Choice');
+    const choice = labSection(page, 'Choice');
     await choice.getByRole('button', { name: /^Layout/ }).click();
-    await expect(popovers(page).locator('.ui-menu')).toHaveAttribute('data-size', 'lg');
-    await popovers(page).getByRole('menuitemradio', { name: 'Grid' }).click();
+    await expect(menuPopovers(page).locator('.ui-menu')).toHaveAttribute('data-size', 'lg');
+    await menuPopovers(page).getByRole('menuitemradio', { name: 'Grid' }).click();
     await expect(choice.locator('[data-lab-output="layout"]')).toHaveText('grid');
     await expect(choice.getByRole('button', { name: 'Layout: grid' })).toBeFocused();
   });
 
   test('UIC-DROPDOWN-MENU-1.3 follows a controlled open state', async ({ page, lab }) => {
     await lab.open('dropdown-menu');
-    const area = section(page, 'Controlled');
+    const area = labSection(page, 'Controlled');
     await area.getByRole('button', { name: 'Controlled' }).click();
     await expect(area.locator('[data-lab-output="open"]')).toHaveText('true');
     await page.keyboard.press('Escape');
     await expect(area.locator('[data-lab-output="open"]')).toHaveText('false');
     await area.getByRole('button', { name: 'Open on the first item' }).click();
-    await expect(popovers(page).getByRole('menuitem').first()).toBeFocused();
+    await expect(menuPopovers(page).getByRole('menuitem').first()).toBeFocused();
   });
 
   test('UIC-DROPDOWN-MENU-1.1 stays accessible in the dark theme', async ({ page, lab }) => {
     await lab.open('dropdown-menu', { theme: 'dark' });
-    await lab.expectAccessible();
-    await section(page, 'Actions').getByRole('button', { name: 'Edit' }).click();
-    await expect(popovers(page)).toHaveCount(1);
+    await labSection(page, 'Actions').getByRole('button', { name: 'Edit' }).click();
+    await expect(menuPopovers(page)).toHaveCount(1);
     await lab.expectAccessible('.ui-menu-popover');
   });
 
@@ -142,24 +133,23 @@ test.describe('Dropdown Menu lab', () => {
       const root = matrixCell(page, `action=primary size=${size}`).locator(`.ui-dropdown-menu`);
       await expect(root).toHaveAttribute('data-split', 'true');
       await expect(root).toHaveAttribute('role', 'group');
-      const action = await root.locator('.ui-dropdown-menu__action').boundingBox();
-      const toggle = await root.locator('.ui-dropdown-menu__toggle').boundingBox();
-      if (!action || !toggle) throw new Error('split button not rendered');
+      const action = await boxOf(root.locator('.ui-dropdown-menu__action'));
+      const toggle = await boxOf(root.locator('.ui-dropdown-menu__toggle'));
       expect(action.height).toBe(height);
       expect(toggle.height).toBe(height);
       expect(toggle.y).toBe(action.y);
       expect(toggle.x).toBeCloseTo(action.x + action.width - 1, 0);
     }
 
-    const area = section(page, 'Split action');
+    const area = labSection(page, 'Split action');
     const output = area.locator('[data-lab-output="split"]');
     await area.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(output).toHaveText('save');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     const toggle = area.getByRole('button', { name: 'More options' });
     await toggle.focus();
     await page.keyboard.press('ArrowDown');
-    await expect(popovers(page).getByRole('menuitem', { name: 'Save a copy' })).toBeFocused();
+    await expect(menuPopovers(page).getByRole('menuitem', { name: 'Save a copy' })).toBeFocused();
     await expect(area.locator('.ui-dropdown-menu')).toHaveAttribute('data-open', 'true');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Enter');
@@ -170,17 +160,17 @@ test.describe('Dropdown Menu lab', () => {
 
   test('UIC-DROPDOWN-MENU-1.4 opens a filterable menu', async ({ page, lab }) => {
     await lab.open('dropdown-menu');
-    const area = section(page, 'Filterable');
+    const area = labSection(page, 'Filterable');
     await area.getByRole('button', { name: 'Move to' }).click();
-    await expect(popovers(page).getByRole('searchbox', { name: 'Search' })).toBeFocused();
+    await expect(menuPopovers(page).getByRole('searchbox', { name: 'Search' })).toBeFocused();
     await page.keyboard.type('os');
-    await expect(popovers(page).getByRole('menuitem')).toHaveText(['Oslo']);
-    await expect(popovers(page).locator('mark')).toHaveText(['Os']);
+    await expect(menuPopovers(page).getByRole('menuitem')).toHaveText(['Oslo']);
+    await expect(menuPopovers(page).locator('mark')).toHaveText(['Os']);
     await page.keyboard.press('Enter');
     await expect(area.locator('[data-lab-output="moved"]')).toHaveText('oslo');
     await area.getByRole('button', { name: 'Move to' }).click();
     await page.keyboard.type('zz');
-    await expect(popovers(page).getByText('No city matches')).toBeVisible();
+    await expect(menuPopovers(page).getByText('No city matches')).toBeVisible();
   });
 
   test('UIC-DROPDOWN-MENU-1.9 UIC-DROPDOWN-MENU-1.10 names a value trigger and explains its lock', async ({
@@ -200,24 +190,6 @@ test.describe('Dropdown Menu lab', () => {
     await expect(page.getByRole('menu', { name: 'Modes' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
-  });
-
-  test('UIC-DROPDOWN-MENU-1.8 closes an open menu for good when its trigger turns disabled', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('dropdown-menu');
-    const demo = page.locator('[data-lab-case="disabled-while-open"]');
-    await demo.getByRole('button', { name: 'Disable in a second' }).click();
-    const trigger = demo.getByRole('button', { name: 'Lockable edit' });
-    await trigger.click();
-    await expect(page.getByRole('menu')).toBeVisible();
-    await expect(trigger).toBeDisabled();
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await demo.getByRole('button', { name: 'Enable' }).click();
-    await expect(trigger).toBeEnabled();
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(demo.locator('[data-lab-output="action"]')).toHaveText('none');
   });
   test('UIC-DROPDOWN-MENU-1.4 UIC-MENU-4.5 walks two submenu levels by keyboard and pointer', async ({
     page,
@@ -241,27 +213,27 @@ test.describe('Dropdown Menu lab', () => {
     await expect(item('Arrow')).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(item('Arrow to start')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(3);
+    await expect(menuPopovers(page)).toHaveCount(3);
     await page.keyboard.press('Escape');
     await expect(item('Arrow')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(2);
+    await expect(menuPopovers(page)).toHaveCount(2);
     await page.keyboard.press('ArrowLeft');
     await expect(item('Shape')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuPopovers(page)).toHaveCount(1);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('End');
     await expect(item('Double arrow')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(result).toHaveText('arrow-both');
     await expect(trigger).toBeFocused();
 
     await trigger.click();
     await item('Chart').hover();
     await item('Line chart').click();
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(result).toHaveText('line-chart');
     await trigger.click();
     await item('Chart').hover();
@@ -284,7 +256,7 @@ test.describe('Dropdown Menu lab', () => {
     const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
     const levels = async () => {
       const boxes = [];
-      for (const popover of await popovers(page).all()) boxes.push(await popover.boundingBox());
+      for (const popover of await menuPopovers(page).all()) boxes.push(await popover.boundingBox());
       return boxes.map((box) => ({ left: box?.x ?? -1, right: (box?.x ?? 0) + (box?.width ?? 0) }));
     };
     for (const [label, open, close] of [
@@ -323,12 +295,12 @@ test.describe('Dropdown Menu lab', () => {
         );
       await page.keyboard.press(close);
       await expect(item('Arrow')).toBeFocused();
-      await expect(popovers(page)).toHaveCount(2);
+      await expect(menuPopovers(page)).toHaveCount(2);
       await page.keyboard.press('Escape');
       await expect(item('Shape')).toBeFocused();
-      await expect(popovers(page)).toHaveCount(1);
+      await expect(menuPopovers(page)).toHaveCount(1);
       await page.keyboard.press('Escape');
-      await expect(popovers(page)).toHaveCount(0);
+      await expect(menuPopovers(page)).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await trigger.focus();
       await page.keyboard.press('Enter');

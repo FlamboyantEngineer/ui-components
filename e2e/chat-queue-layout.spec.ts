@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 for (const theme of ['light', 'dark']) {
   for (const direction of ['ltr', 'rtl']) {
@@ -8,7 +9,7 @@ for (const theme of ['light', 'dark']) {
         lab,
       }) => {
         await page.setViewportSize({ width, height: 1000 });
-        await lab.open('chat', { theme });
+        await lab.open('chat', { theme, section: 'Native embedded conversation' });
         const demo = page.locator('[data-lab-demo="native-chat"]');
         await demo.evaluate((element, dir) => element.setAttribute('dir', dir), direction);
         await demo.scrollIntoViewIfNeeded();
@@ -46,7 +47,7 @@ for (const width of [720, 360]) {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Look' });
     const demo = page.locator(
       `[data-lab-demo="${width === 720 ? 'look-running' : 'look-narrow'}"]`,
     );
@@ -54,9 +55,8 @@ for (const width of [720, 360]) {
     const queue = demo.locator('.ui-chat__queue');
     const composer = demo.locator('.ui-chat__composer');
     await expect(demo.locator('.ui-chat__queue-text')).toHaveCount(3);
-    const frame = await queue.boundingBox();
-    const box = await composer.boundingBox();
-    if (!frame || !box) throw new Error('The queue and the composer must be measurable');
+    const frame = await boxOf(queue);
+    const box = await boxOf(composer);
     // Inset from the composer on both sides, by the same few pixels.
     const startInset = frame.x - box.x;
     const endInset = box.x + box.width - (frame.x + frame.width);

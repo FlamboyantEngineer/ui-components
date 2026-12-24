@@ -1,9 +1,10 @@
-import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('user-identity');
 
 test.describe('User Identity lab', () => {
-  test('UIC-USER-IDENTITY-1.3 sizes the avatar with the row', async ({ page, lab }) => {
-    await lab.open('user-identity');
+  test('UIC-USER-IDENTITY-1.3 sizes the avatar with the row', async ({ page }) => {
     for (const [size, pixels] of [
       ['xs', 20],
       ['sm', 24],
@@ -19,9 +20,7 @@ test.describe('User Identity lab', () => {
 
   test('UIC-USER-IDENTITY-1.1 UIC-USER-IDENTITY-1.3 truncates each line independently and keeps the text', async ({
     page,
-    lab,
   }) => {
-    await lab.open('user-identity');
     const long = matrixCell(page, 'text=long size=md');
     const name = long.locator('.ui-user-identity__name');
     const description = long.locator('.ui-user-identity__description');
@@ -39,7 +38,6 @@ test.describe('User Identity lab', () => {
   });
 
   test('UIC-USER-IDENTITY-1.5 adds no tab stop and passes axe', async ({ page, lab }) => {
-    await lab.open('user-identity');
     await expect(
       page.locator(
         '#lab-root .ui-user-identity :is([tabindex], [role]:not(.ui-user-identity__indicator, .ui-user-identity__badge-label), button, a)',
@@ -54,15 +52,11 @@ test.describe('User Identity lab', () => {
 
   test('UIC-USER-IDENTITY-1.7 badges the avatar corner and reads the status after the name', async ({
     page,
-    lab,
   }) => {
-    await lab.open('user-identity');
     for (const size of ['xs', 'sm', 'md', 'lg']) {
       const cell = matrixCell(page, `status=away size=${size}`);
-      const avatar = requireDefined(await cell.locator('.ui-user-identity__avatar').boundingBox());
-      const badge = requireDefined(
-        await cell.locator('.ui-user-identity__indicator').boundingBox(),
-      );
+      const avatar = await boxOf(cell.locator('.ui-user-identity__avatar'));
+      const badge = await boxOf(cell.locator('.ui-user-identity__indicator'));
       expect(badge.x).toBeGreaterThan(avatar.x + avatar.width / 2);
       expect(badge.x + badge.width).toBeLessThanOrEqual(avatar.x + avatar.width + 2);
       expect(badge.y).toBeGreaterThan(avatar.y + avatar.height / 2);

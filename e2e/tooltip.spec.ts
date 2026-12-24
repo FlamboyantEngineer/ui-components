@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /**
  * Scrolling closes an open hint, so bring a trigger into view and let the scroll events settle
@@ -87,8 +88,7 @@ test.describe('Tooltip lab', () => {
     await usePointer(page);
     // Scrolling closed the open hints; let React Aria's warm-up window after a close expire.
     await page.clock.runFor(1000);
-    const box = await trigger.boundingBox();
-    if (!box) throw new Error('trigger has no box');
+    const box = await boxOf(trigger);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     // The exact delay is covered by the unit tests; here the hint must not appear at once.
     expect(await hint.count()).toBe(0);

@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('markdown');
 
 test.describe('Markdown overrides by place', () => {
   test('UIC-MARKDOWN-2.8 draws a token by its place, hides a node with null and chains overrides', async ({
     page,
     lab,
   }) => {
-    await lab.open('markdown');
     const demo = page.locator('[data-lab-demo="placed-overrides"]');
     // A button in ordinary text; plain text inside the link and the task label.
     await expect(demo.locator('[data-lab-token="button"]')).toHaveCount(1);

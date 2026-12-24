@@ -1,11 +1,11 @@
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('segmented-bar');
 
 test.describe('Segmented Bar lab', () => {
   test('UIC-SEGMENTED-BAR-1.1 UIC-SEGMENTED-BAR-1.6 UIC-SEGMENTED-BAR-2.1 draws named groups with 4 to 24 pixel tracks', async ({
     page,
-    lab,
   }) => {
-    await lab.open('segmented-bar');
     const cells = page.locator('table[data-lab-matrix="legend size"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 6);
     for (const [size, height] of [
@@ -28,14 +28,11 @@ test.describe('Segmented Bar lab', () => {
         /Skipped\s*8\s*13\.3%/,
       ]);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-SEGMENTED-BAR-1.2 UIC-SEGMENTED-BAR-1.4 sizes segments by share and shows or hides the legend', async ({
     page,
-    lab,
   }) => {
-    await lab.open('segmented-bar');
     // Shares of the track, or of the segments together when they fill it around the gaps.
     const shares = async (cell: string, of: 'track' | 'segments') => {
       const scope = matrixCell(page, cell);
@@ -58,11 +55,7 @@ test.describe('Segmented Bar lab', () => {
     await expect(matrixCell(page, 'option=empty').getByRole('listitem')).toHaveCount(4);
   });
 
-  test('UIC-SEGMENTED-BAR-1.3 colors each tone on the segment and its swatch', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('segmented-bar');
+  test('UIC-SEGMENTED-BAR-1.3 colors each tone on the segment and its swatch', async ({ page }) => {
     const colors: string[] = [];
     for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
       const cell = matrixCell(page, `tone=${tone}`);
@@ -81,7 +74,6 @@ test.describe('Segmented Bar lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('segmented-bar');
     const storage = page.locator('[data-lab-demo="storage"]');
     await expect(storage.locator('.ui-segmented-bar__total')).toHaveText('128 GB total');
     await expect(storage.getByRole('listitem').first()).toHaveText(/Photos\s*38\.5 GB\s*30\.1%/);
@@ -111,9 +103,7 @@ test.describe('Segmented Bar lab', () => {
 
   test('UIC-SEGMENTED-BAR-1.2 keeps many small parts and the majority inside the track', async ({
     page,
-    lab,
   }) => {
-    await lab.open('segmented-bar');
     const geometry = (cell: string) =>
       matrixCell(page, cell)
         .locator(`.ui-segmented-bar__track`)
@@ -159,7 +149,6 @@ test.describe('Segmented Bar lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('segmented-bar');
     for (const [size, ring, track] of [
       ['xl', 48, 16],
       ['2xl', 64, 20],

@@ -1,14 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { expect, familySelector, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('property-panel');
 
 function cell(page: Page, id: string): Locator {
   return matrixCell(page, id);
-}
-
-async function box(locator: Locator) {
-  const result = await locator.boundingBox();
-  if (!result) throw new Error('element has no box');
-  return result;
 }
 
 const trigger = (area: Locator, title: string) =>
@@ -18,47 +15,43 @@ const borderOf = (locator: Locator) =>
 test.describe('Property Panel lab', () => {
   test('UIC-PROPERTY-PANEL-1.1 UIC-PROPERTY-PANEL-1.2 UIC-PROPERTY-PANEL-3.1 puts labels on a column or stacks them in a narrow responsive panel', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     await expect(page.getByRole('region', { name: 'Rows plain responsive wide' })).toBeVisible();
 
     const wide = cell(page, 'row=plain layout=responsive width=wide');
-    const wideLabel = await box(wide.locator('.ui-property-row__label'));
-    const wideControl = await box(wide.locator('.ui-property-row__control'));
+    const wideLabel = await boxOf(wide.locator('.ui-property-row__label'));
+    const wideControl = await boxOf(wide.locator('.ui-property-row__control'));
     // The label column is as wide as the label, so the control follows it after the gap.
     expect(wideLabel.width).toBeLessThan(60);
     expect(Math.round(wideControl.x - (wideLabel.x + wideLabel.width))).toBe(8);
 
     const stacked = cell(page, 'row=plain layout=responsive width=narrow');
-    const stackedLabel = await box(stacked.locator('.ui-property-row__label'));
-    const stackedControl = await box(stacked.locator('.ui-property-row__control'));
+    const stackedLabel = await boxOf(stacked.locator('.ui-property-row__label'));
+    const stackedControl = await boxOf(stacked.locator('.ui-property-row__control'));
     expect(stackedControl.y).toBeGreaterThanOrEqual(stackedLabel.y + stackedLabel.height - 1);
     expect(Math.round(stackedControl.x)).toBe(Math.round(stackedLabel.x));
 
     const inline = cell(page, 'row=plain layout=inline width=narrow');
-    const inlineLabel = await box(inline.locator('.ui-property-row__label'));
-    const inlineControl = await box(inline.locator('.ui-property-row__control'));
+    const inlineLabel = await boxOf(inline.locator('.ui-property-row__label'));
+    const inlineControl = await boxOf(inline.locator('.ui-property-row__control'));
     expect(inlineControl.x).toBeGreaterThan(inlineLabel.x + inlineLabel.width);
 
     const units = cell(page, 'row=unit and hint layout=responsive width=wide');
-    const unit = await box(units.locator('.ui-property-row__unit'));
-    const hint = await box(units.locator('.ui-property-row__hint'));
+    const unit = await boxOf(units.locator('.ui-property-row__unit'));
+    const hint = await boxOf(units.locator('.ui-property-row__hint'));
     expect(hint.y).toBeGreaterThan(unit.y);
   });
 
   test('UIC-PROPERTY-PANEL-3.2 UIC-PROPERTY-PANEL-3.3 focuses the control from its label and lays a wide row out over the full width', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const plain = cell(page, 'row=plain layout=inline width=wide');
     await plain.locator('label.ui-property-row__label').click();
     await expect(plain.getByRole('textbox', { name: 'Width' })).toBeFocused();
 
     const wide = cell(page, 'row=wide layout=inline width=wide');
-    const label = await box(wide.locator('.ui-property-row__label'));
-    const control = await box(wide.locator('.ui-property-row__control'));
+    const label = await boxOf(wide.locator('.ui-property-row__label'));
+    const control = await boxOf(wide.locator('.ui-property-row__control'));
     expect(control.y).toBeGreaterThanOrEqual(label.y + label.height - 1);
     expect(Math.round(control.x)).toBe(Math.round(label.x));
     expect(control.width).toBeGreaterThan(300);
@@ -69,7 +62,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const section = cell(page, 'section=actions layout=responsive');
     const trigger = section.getByRole('button', { name: /^Colors/ });
     const content = section.locator('.ui-property-section__content');
@@ -91,8 +83,7 @@ test.describe('Property Panel lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-PROPERTY-PANEL-2.4 remembers a section across reloads', async ({ page, lab }) => {
-    await lab.open('property-panel');
+  test('UIC-PROPERTY-PANEL-2.4 remembers a section across reloads', async ({ page }) => {
     const remembered = page.locator('[data-lab-remembered]');
     const trigger = remembered.getByRole('button', { name: /^Print/ });
     await expect(remembered.getByRole('heading', { level: 2, name: /^Print/ })).toBeVisible();
@@ -108,9 +99,7 @@ test.describe('Property Panel lab', () => {
 
   test('UIC-PROPERTY-PANEL-2.6 opens a card and keeps its action outside the trigger', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const card = cell(page, 'card=actions layout=inline');
     const trigger = card.getByRole('button', { name: 'Heading', exact: true });
     await card.getByRole('button', { name: /^Reset heading/ }).click();
@@ -122,9 +111,7 @@ test.describe('Property Panel lab', () => {
   });
   test('UIC-PROPERTY-PANEL-3.6 frames separate buttons one by one and a segmented run once', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const separate = cell(page, 'variant=separate layout=inline').locator(
       '.ui-property-icon-group',
     );
@@ -140,7 +127,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const accordion = page.locator('[data-lab-grouped="accordion"]');
     await expect(trigger(accordion, 'Page')).toHaveAttribute('aria-expanded', 'true');
     await trigger(accordion, 'Text').click();
@@ -165,7 +151,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const area = page.locator('[data-lab-switching]');
     const title = area.getByRole('textbox', { name: 'Title' });
     await title.fill('Draft title');
@@ -194,7 +179,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const form = page.locator('[data-lab-revealing]');
     const title = form.getByRole('textbox', { name: /^Title/ });
     await expect(title).toBeHidden();
@@ -218,7 +202,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="inherited-values"]');
     const size = demo.getByRole('textbox', { name: 'Size' });
     const reset = demo.getByRole('button', { name: 'Reset to inherited value' });
@@ -239,7 +222,6 @@ test.describe('Property Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const disabled = matrixCell(page, 'lock=disabled');
     await expect(disabled.locator('.ui-property-panel')).toHaveAttribute('data-disabled', 'true');
     await expect(disabled.getByRole('textbox', { name: 'Width' })).toBeDisabled();
@@ -262,9 +244,7 @@ test.describe('Property Panel lab', () => {
 
 test('UIC-PROPERTY-PANEL-3.1 sizes the label column to the longest label and lines the controls up', async ({
   page,
-  lab,
 }) => {
-  await lab.open('property-panel');
   // The wide searchable panel keeps its labels beside the controls.
   const section = matrixCell(page, 'layout=responsive width=wide')
     .locator('.ui-property-section__content:has(.ui-property-row)')
@@ -296,11 +276,7 @@ const style = (locator: Locator) =>
     const computed = getComputedStyle(node);
     return { color: computed.color, weight: computed.fontWeight, fill: computed.backgroundColor };
   });
-test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('property-panel');
+test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', async ({ page }) => {
   const count = page.locator('.ui-property-section__count').first();
   const title = page.locator('.ui-property-section__title').first();
   const [badge, heading] = [await style(count), await style(title)];
@@ -320,9 +296,7 @@ test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', as
 test.describe('Property Panel host cases', () => {
   test('UIC-PROPERTY-PANEL-2.1 UIC-PROPERTY-PANEL-2.6 lets the page own a section and a card', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="owned-disclosures"]');
     const colors = demo.getByRole('button', { name: /^Colors \d/ });
     const shadow = demo.getByRole('button', { name: /^Shadow/ });
@@ -350,7 +324,6 @@ test.describe('Property Panel host cases', () => {
     page,
     lab,
   }) => {
-    await lab.open('property-panel');
     const demo = page.locator('[data-lab-demo="hidden-section"]');
     const cache = demo.getByRole('textbox', { name: 'Cache size' });
     await cache.fill('256');
@@ -369,9 +342,7 @@ test.describe('Property Panel host cases', () => {
 
   test('UIC-PROPERTY-PANEL-1.1 keeps a usable width in a cell and a form that shrink to fit', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     const counted = matrixCell(page, { variant: 'subtle', count: '128' }).locator(
       '.ui-property-panel',
     );
@@ -384,16 +355,13 @@ test.describe('Property Panel host cases', () => {
 
   test('UIC-PROPERTY-PANEL-1.5 takes no edit from the composites of a locked panel', async ({
     page,
-    lab,
   }) => {
-    await lab.open('property-panel');
     for (const lock of ['disabled', 'read-only']) {
       const area = cell(page, `composites=${lock}`);
       // Pressed where it is drawn: Playwright waits for a disabled row to be enabled before it clicks.
       const row = area.getByRole('row', { name: 'Fig' });
       await row.scrollIntoViewIfNeeded();
-      const box = await row.boundingBox();
-      if (!box) throw new Error('The locked list draws no row.');
+      const box = await boxOf(row);
       await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
       await expect(area.getByRole('button', { name: 'Add rule' })).toBeDisabled();
       await expect(area.getByRole('button', { name: /^Remove Red/ })).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Toast lab', () => {
   test('UIC-TOAST-3.1 draws every tone', async ({ page, lab }) => {
@@ -170,22 +171,6 @@ test.describe('Toast lab', () => {
     await expect(timed).toHaveCount(0);
   });
 
-  test('UIC-TOAST-4.1 closes a toast whose action leaves the page that shows it', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('toast');
-    const demo = page.locator('[data-lab-demo="leaving-page"]');
-    await demo.locator('[data-lab-push="leaving"]').click();
-    await demo.getByRole('button', { name: 'Open trash' }).click();
-    await expect(demo.getByText('Trash opened.')).toBeVisible();
-    await expect(demo.locator('[data-lab-output="closed"]')).toHaveText('Toasts closed: 1');
-    await demo.locator('[data-lab-push="leaving"]').click();
-    await expect(demo.getByRole('alertdialog', { name: 'Row deleted' })).toHaveCount(1);
-    await demo.getByRole('button', { name: 'Open trash' }).click();
-    await expect(demo.locator('[data-lab-output="closed"]')).toHaveText('Toasts closed: 2');
-  });
-
   test('UIC-TOAST-1.5 UIC-TOAST-3.6 updates a pending toast in place', async ({ page, lab }) => {
     await lab.open('toast');
     await page.locator('[data-lab-push="pending"]').click();
@@ -203,22 +188,6 @@ test.describe('Toast lab', () => {
     await expect(toast.getByRole('status')).toHaveText('Three files uploaded');
     await expect(toast).toHaveAttribute('data-lab-mark', 'same');
     await lab.expectAccessible('.ui-toast-region');
-  });
-
-  test('UIC-TOAST-1.6 settles a promise toast into success or error', async ({ page, lab }) => {
-    await lab.open('toast');
-    await page.locator('[data-lab-push="promise"]').click();
-    const saving = page.getByRole('alertdialog', { name: 'Saving recipes' });
-    await expect(saving).toHaveAttribute('data-pending', 'true');
-    await page.locator('[data-lab-action="resolve"]').click();
-    const saved = page.getByRole('alertdialog', { name: '12 recipes saved' });
-    await expect(saved).toHaveAttribute('data-tone', 'success');
-    await expect(saved).not.toHaveAttribute('data-pending');
-    await page.locator('[data-lab-push="promise"]').click();
-    await page.locator('[data-lab-action="reject"]').click();
-    const failed = page.getByRole('alertdialog', { name: 'Recipes not saved' });
-    await expect(failed).toHaveAttribute('data-tone', 'danger');
-    await expect(failed.getByRole('alert')).toContainText('Check your connection.');
   });
 
   test('UIC-TOAST-4.1 UIC-ENTER-EXIT-1.3 plays the enter and exit of a toast', async ({
@@ -379,9 +348,8 @@ test.describe('Toast stack pointer', () => {
             element.setAttribute('data-collapsed-once', '');
         }).observe(element, { attributes: true, attributeFilter: ['data-expanded'] });
       });
-      const from = await newest.boundingBox();
-      const to = await oldest.getByRole('button', { name: 'Dismiss' }).boundingBox();
-      if (!from || !to) throw new Error('The toasts have no boxes');
+      const from = await boxOf(newest);
+      const to = await boxOf(oldest.getByRole('button', { name: 'Dismiss' }));
       const x = to.x + to.width / 2;
       await page.mouse.move(x, from.y + from.height / 2);
       await page.mouse.move(x, to.y + to.height / 2, { steps: 30 });

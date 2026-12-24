@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('tabs');
 
 test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the strip in place', async ({
   page,
-  lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="fill"]');
   const panel = demo.getByRole('tabpanel');
   const bar = demo.locator('.ui-tabs__bar');
@@ -13,10 +14,9 @@ test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the s
   await expect(panel).toHaveCSS('padding', '0px');
   await expect(panel).toHaveCSS('overflow', 'auto');
   await expect(async () => {
-    const root = await demo.locator('.ui-tabs').boundingBox();
-    const before = await bar.boundingBox();
-    const content = await panel.boundingBox();
-    if (!root || !before || !content) throw new Error('The tabs are hidden');
+    const root = await boxOf(demo.locator('.ui-tabs'));
+    const before = await boxOf(bar);
+    const content = await boxOf(panel);
     expect(root.height).toBe(200);
     expect(content.height + before.height).toBeCloseTo(root.height, 0);
     const offset = await panel.evaluate((element) => {
@@ -28,11 +28,7 @@ test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the s
   }).toPass();
 });
 
-test('UIC-TABS-2.8 closes a linked tab without navigating and focuses Add', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('tabs');
+test('UIC-TABS-2.8 closes a linked tab without navigating and focuses Add', async ({ page }) => {
   const demo = page.locator('[data-lab-demo="linked-tabs"]');
   const draft = demo.getByRole('tab', { name: 'Draft' });
   const add = demo.getByRole('button', { name: 'Add tab' });
@@ -52,7 +48,6 @@ test('UIC-TABS-3.12 closes overflow tabs and hands focus to the enabled successo
   page,
   lab,
 }) => {
-  await lab.open('tabs');
   const demo = page.locator('[data-lab-demo="fill"]');
   const north = demo.getByRole('tab', { name: 'North' });
   const output = demo.locator('[data-lab-output="removal"]');

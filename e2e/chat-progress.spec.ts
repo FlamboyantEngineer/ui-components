@@ -1,14 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, formatLabUrl, test, waitForLab } from './fixtures.js';
+import { expect, type LabFixture, test, waitForLab } from './fixtures.js';
 
 const demo = (page: Page) => page.locator('[data-lab-section="Slow host"]');
 const composer = (page: Page) => demo(page).getByRole('textbox', { name: 'Message' });
 const line = (page: Page) => demo(page).locator('.ui-chat__progress');
 
-/** Opens the Chat lab with the fake agent pausing `pause` milliseconds between chunks. */
-async function openSlowHost(page: Page, pause = 60) {
-  await page.goto(`${formatLabUrl('chat')}&pause=${pause}`);
-  await waitForLab(page);
+/** Opens the slow host with the fake agent pausing `pause` milliseconds between chunks. */
+async function openSlowHost(page: Page, lab: LabFixture, pause = 60) {
+  await lab.open('chat', { section: 'Slow host', pause });
   await demo(page).scrollIntoViewIfNeeded();
 }
 
@@ -21,8 +20,9 @@ async function choose(page: Page, label: string) {
 test.describe('Chat progress', () => {
   test('UIC-CHAT-3.13 UIC-MESSAGE-COMPOSER-3.9 shows a slow send in the line and the send button, then clears', async ({
     page,
+    lab,
   }) => {
-    await openSlowHost(page);
+    await openSlowHost(page, lab);
     await expect(line(page)).toBeEmpty();
     await expect(line(page)).toBeHidden();
     // A host that takes 6 s keeps the line up long enough to read under load; at 1.5 s an
@@ -46,8 +46,9 @@ test.describe('Chat progress', () => {
 
   test('UIC-CHAT-3.13 shows nothing for a host that answers within 400 ms, and the spinner on request', async ({
     page,
+    lab,
   }) => {
-    await openSlowHost(page);
+    await openSlowHost(page, lab);
     await choose(page, 'In 250 ms');
     await composer(page).click();
     await page.keyboard.type('Quick one');
@@ -67,8 +68,9 @@ test.describe('Chat progress', () => {
 
   test('UIC-CHAT-3.13 UIC-CHAT-3.4 reads Queuing while a reply runs and Steering for a slow steer', async ({
     page,
+    lab,
   }) => {
-    await openSlowHost(page, 120);
+    await openSlowHost(page, lab, 120);
     await composer(page).click();
     await page.keyboard.type('Plan a picnic');
     await page.keyboard.press('Enter');
@@ -88,8 +90,9 @@ test.describe('Chat progress', () => {
 
   test('UIC-CHAT-3.14 steers from the "+" menu option and keeps it after a reload', async ({
     page,
+    lab,
   }) => {
-    await openSlowHost(page, 120);
+    await openSlowHost(page, lab, 120);
     await choose(page, 'At once');
     await demo(page).getByRole('button', { name: 'Add and more' }).click();
     const steer = page.getByRole('menuitemcheckbox', { name: /^Steer automatically/ });

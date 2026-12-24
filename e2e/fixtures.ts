@@ -11,6 +11,10 @@ export interface OpenLabOptions {
   stylesheet?: string;
   theme?: string;
   themeAttribute?: string;
+  /** Draws only the lab sections with these titles, so a test of one section skips the others. */
+  section?: string | readonly string[];
+  /** Milliseconds the chat labs' fake agent waits between the chunks of a reply. */
+  pause?: number;
 }
 
 export interface LabFixture {
@@ -57,6 +61,10 @@ async function withoutRovingScrollers(
   return kept;
 }
 
+/** The space the section outline takes beside a lab's content (`labs/src/chrome/page-style.ts`). */
+const outlineColumn =
+  '@media (min-width: 960px) { #lab-outline + #lab-root { padding-inline-start: 272px; } }';
+
 /** The lab a page shows, from its file name. */
 function labName(page: Page): string {
   return new URL(page.url()).pathname.replace(/^.*\//, '').replace(/\.html$/, '');
@@ -73,7 +81,12 @@ export const test = base.extend<{ lab: LabFixture }>({
       errors,
       async open(name, options) {
         await page.goto(formatLabUrl(name, options));
+        // One section alone draws no outline; its column stays free, so the content keeps its width.
+        if (sectionTitles(options).length === 1) await page.addStyleTag({ content: outlineColumn });
         await waitForLab(page);
+        for (const title of sectionTitles(options)) {
+          await expect(page.locator(`[data-lab-section="${title}"]`)).toBeAttached();
+        }
       },
       async expectAccessible(selector = '#lab-root') {
         // Entrance fades temporarily lower contrast; inspect the settled drawing without waiting
@@ -131,11 +144,33 @@ export const test = base.extend<{ lab: LabFixture }>({
   },
 });
 
+/**
+ * A `test` whose every test starts on the open lab `name`, or on the named sections of it. A test
+ * that prepares the page before it loads (a clock, a viewport) takes `test` and opens its own lab.
+ */
+export function labTest(name: string, options?: Pick<OpenLabOptions, 'section'>) {
+  return test.extend<{ openedLab: undefined }>({
+    openedLab: [
+      async ({ lab }, use) => {
+        await lab.open(name, options);
+        await use(undefined);
+      },
+      { auto: true },
+    ],
+  });
+}
+
+function sectionTitles({ section = [] }: OpenLabOptions = {}): readonly string[] {
+  return typeof section === 'string' ? [section] : section;
+}
+
 export function formatLabUrl(name: string, options: OpenLabOptions = {}): string {
   const query = new URLSearchParams();
   query.set('stylesheet', options.stylesheet ?? 'reference');
   if (options.theme) query.set('theme', options.theme);
   if (options.themeAttribute) query.set('themeAttribute', options.themeAttribute);
+  if (options.pause !== undefined) query.set('pause', String(options.pause));
+  for (const title of sectionTitles(options)) query.append('section', title);
   return `${name}.html?${query.toString()}`;
 }
 
@@ -169,6 +204,26 @@ export async function waitForLab(page: Page): Promise<void> {
 
 /** Where a lab locator searches: the whole page or a part of it. */
 export type LabScope = Page | Locator;
+
+/** The lab's printed value marked `data-lab-output="<name>"`. */
+export function labOutput(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-output="${name}"]`);
+}
+
+/** The lab's field marked `data-lab-field="<name>"`. */
+export function labField(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-field="${name}"]`);
+}
+
+/** The lab's demo marked `data-lab-demo="<name>"`. */
+export function labDemo(scope: LabScope, name: string): Locator {
+  return scope.locator(`[data-lab-demo="${name}"]`);
+}
+
+/** The lab section titled `title`. */
+export function labSection(scope: LabScope, title: string): Locator {
+  return scope.locator(`[data-lab-section="${title}"]`);
+}
 
 /** A `StateMatrix` cell's address: its `axis=value` pairs in axis order, as text or as an object. */
 export type CellAddress = string | Readonly<Record<string, string>>;

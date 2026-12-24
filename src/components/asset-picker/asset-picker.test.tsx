@@ -81,6 +81,7 @@ describe('AssetPicker', () => {
     renderPicker({ loadItems: () => Promise.reject(new Error('offline')) });
     expect(await within(grid()).findByText('Search is unavailable.')).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Search is unavailable.');
+    expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled();
   });
 
   it('UIC-ASSET-PICKER-1.2 returns the chosen asset without placement policy', async () => {

@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, matrix, test } from './fixtures.js';
+import { expect, labOutput, matrix, test } from './fixtures.js';
 
 /** The truncation panel is portalled beside other families' controlled tooltips. */
 const tooltip = (page: Page) =>
   page.getByRole('tooltip').and(page.locator('.ui-truncation-tooltip__panel'));
 
-const output = (page: Page, name: string) =>
-  matrix(page, 'truncation-tooltip').locator(`[data-lab-output="${name}"]`);
+const output = (page: Page, name: string) => labOutput(matrix(page, 'truncation-tooltip'), name);
 const text = (page: Page, name: string) =>
   matrix(page, 'truncation-tooltip').locator(`[data-lab-text="${name}"]`);
 

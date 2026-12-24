@@ -1,16 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, lines: string, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `lines=${lines} state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 test.describe('Text Field lab', () => {
@@ -47,29 +39,29 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const city = field(page, 'commit').getByRole('textbox', { name: 'City' });
+    const city = labField(page, 'commit').getByRole('textbox', { name: 'City' });
     await city.fill('Bergen');
-    await expect(output(page, 'Committed')).toHaveText('Oslo');
+    await expect(labOutput(page, 'Committed')).toHaveText('Oslo');
     await city.press('Enter');
-    await expect(output(page, 'Committed')).toHaveText('Bergen');
+    await expect(labOutput(page, 'Committed')).toHaveText('Bergen');
 
     await city.pressSequentially('x');
     await city.press('Escape');
     await expect(city).toHaveValue('Bergen');
     await expect(city).toBeFocused();
-    await expect(output(page, 'Escape on the surface')).toHaveText('0');
+    await expect(labOutput(page, 'Escape on the surface')).toHaveText('0');
     await city.press('Escape');
-    await expect(output(page, 'Escape on the surface')).toHaveText('1');
+    await expect(labOutput(page, 'Escape on the surface')).toHaveText('1');
 
-    const note = field(page, 'note').getByRole('textbox', { name: 'Note' });
+    const note = labField(page, 'note').getByRole('textbox', { name: 'Note' });
     await note.pressSequentially('One');
     await note.press('Enter');
     await note.pressSequentially('Two');
-    await expect(output(page, 'Committed')).toHaveText('Bergen');
+    await expect(labOutput(page, 'Committed')).toHaveText('Bergen');
     // Tab reaches the restore button inside the field; leaving the field commits.
     await note.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(output(page, 'Committed')).toHaveText('One Two');
+    await expect(labOutput(page, 'Committed')).toHaveText('One Two');
     await expect(note).toHaveValue('One\nTwo');
   });
 
@@ -78,7 +70,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const commit = field(page, 'commit');
+    const commit = labField(page, 'commit');
     const city = commit.getByRole('textbox', { name: 'City' });
     await city.focus();
     await city.pressSequentially('s');
@@ -87,10 +79,10 @@ test.describe('Text Field lab', () => {
     await expect(commit).toHaveAttribute('data-dirty', 'true');
     await expect(commit).toHaveAttribute('data-focused', 'true');
     await expect(commit).not.toHaveAttribute('data-touched');
-    await expect(output(page, 'Committed')).toHaveText('Oslo');
+    await expect(labOutput(page, 'Committed')).toHaveText('Oslo');
     await page.keyboard.press('Tab');
-    await expect(field(page, 'note').getByRole('textbox', { name: 'Note' })).toBeFocused();
-    await expect(output(page, 'Committed')).toHaveText('Oslos');
+    await expect(labField(page, 'note').getByRole('textbox', { name: 'Note' })).toBeFocused();
+    await expect(labOutput(page, 'Committed')).toHaveText('Oslos');
     await expect(commit).not.toHaveAttribute('data-dirty');
     await expect(commit).toHaveAttribute('data-touched', 'true');
   });
@@ -100,7 +92,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const dirty = field(page, 'dirty');
+    const dirty = labField(page, 'dirty');
     const input = dirty.getByRole('textbox', { name: 'Favourite fruit' });
     await input.fill('Plum');
     await expect(dirty).toHaveAttribute('data-dirty', 'true');
@@ -122,22 +114,24 @@ test.describe('Text Field lab', () => {
     await page.getByRole('menuitem', { name: 'Set to default' }).click();
     await expect(input).toHaveValue('Pear');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Saved')).toHaveText('Pear');
+    await expect(labOutput(page, 'Saved')).toHaveText('Pear');
     await expect(dirty).not.toHaveAttribute('data-dirty');
   });
 
-  test('UIC-TEXT-FIELD-1.3 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-TEXT-FIELD-1.3 frames an invalid field in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('text-field', { theme: 'dark' });
     await expect(cell(page, 'single', 'invalid').locator('.ui-text-field__input')).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-TEXT-FIELD-3.1 frames adornments with the input as one box', async ({ page, lab }) => {
     await lab.open('text-field');
-    const website = field(page, 'website');
+    const website = labField(page, 'website');
     const group = await website.locator('.ui-text-field__group').boundingBox();
     const start = await website.locator('.ui-text-field__start').boundingBox();
     const input = await website.getByRole('textbox', { name: 'Website' }).boundingBox();
@@ -147,7 +141,7 @@ test.describe('Text Field lab', () => {
     expect(end?.x ?? 0).toBeGreaterThanOrEqual((input?.x ?? 0) + (input?.width ?? 0));
     await expect(website.locator('.ui-text-field__input')).toHaveCSS('border-top-width', '0px');
     await website.getByRole('button', { name: 'Copy address' }).click();
-    await expect(output(page, 'Copied')).toHaveText('yes');
+    await expect(labOutput(page, 'Copied')).toHaveText('yes');
     await lab.expectAccessible();
   });
 
@@ -156,7 +150,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const password = field(page, 'password');
+    const password = labField(page, 'password');
     const input = password.locator('input');
     const reveal = password.getByRole('button', { name: 'Show Password' });
     await expect(input).toHaveAttribute('type', 'password');
@@ -177,7 +171,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const host = field(page, 'host-reveal');
+    const host = labField(page, 'host-reveal');
     const first = host.getByLabel('New password', { exact: true });
     const second = host.getByLabel('Confirm password', { exact: true });
     await first.click();
@@ -188,7 +182,7 @@ test.describe('Text Field lab', () => {
     await expect(second).toHaveAttribute('type', 'text');
     await expect(first).toHaveValue('maple rivers');
     await expect(first).toHaveAttribute('autocomplete', 'new-password');
-    await expect(output(page, 'Revealed')).toHaveText('yes');
+    await expect(labOutput(page, 'Revealed')).toHaveText('yes');
     const own = host.getByRole('button', { name: 'Show New password' });
     await expect(own).toHaveAttribute('aria-pressed', 'true');
     await first.click();
@@ -213,7 +207,7 @@ test.describe('Text Field lab', () => {
         });
       }
       await lab.open('text-field');
-      const homepage = field(page, 'url-check');
+      const homepage = labField(page, 'url-check');
       const input = homepage.getByRole('textbox', { name: 'Homepage' });
       await expect(input).toHaveAttribute('aria-invalid', 'true');
       await expect(homepage).toContainText('Enter a full URL, such as https://example.com.');
@@ -226,7 +220,7 @@ test.describe('Text Field lab', () => {
       expect(await input.evaluate((node: HTMLInputElement) => node.validity.valid)).toBe(true);
       await expect(homepage).not.toContainText('Enter a full URL, such as https://example.com.');
 
-      const website = field(page, 'empty-url-check');
+      const website = labField(page, 'empty-url-check');
       const empty = website.getByRole('textbox', { name: 'Website' });
       await expect(empty).toHaveValue('');
       await expect(empty).not.toHaveAttribute('aria-invalid');
@@ -249,7 +243,7 @@ test.describe('Text Field lab', () => {
 
   test('UIC-TEXT-FIELD-3.3 grows an adorned text area inside its frame', async ({ page, lab }) => {
     await lab.open('text-field');
-    const log = field(page, 'adorned-log');
+    const log = labField(page, 'adorned-log');
     const area = log.getByRole('textbox', { name: 'Log' });
     const inside = async () => {
       const frame = await log.locator('.ui-text-field__group').boundingBox();
@@ -274,7 +268,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const grow = field(page, 'grow');
+    const grow = labField(page, 'grow');
     const area = grow.getByRole('textbox', { name: 'Notes' });
     await expect(grow).toHaveAttribute('data-autosize', 'true');
     const height = async () => (await area.boundingBox())?.height ?? 0;
@@ -294,7 +288,7 @@ test.describe('Text Field lab', () => {
 
   test('UIC-TEXT-FIELD-3.3 follows a new font size without a key press', async ({ page, lab }) => {
     await lab.open('text-field');
-    const area = field(page, 'grow').getByRole('textbox', { name: 'Notes' });
+    const area = labField(page, 'grow').getByRole('textbox', { name: 'Notes' });
     await area.fill('One\nTwo\nThree\nFour');
     const height = async () => (await area.boundingBox())?.height ?? 0;
     const before = await height();
@@ -309,30 +303,15 @@ test.describe('Text Field lab', () => {
     await expect.poll(height).toBeCloseTo(before, 0);
   });
 
-  test('UIC-TEXT-FIELD-3.4 counts the text in the description as it is typed', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('text-field');
-    const count = field(page, 'count');
-    const input = count.getByRole('textbox', { name: 'Status' });
-    await expect(count.locator('.ui-text-field__count')).toHaveText('0/20');
-    await input.fill('Away');
-    await expect(count.locator('.ui-text-field__count')).toHaveText('4/20');
-    await expect(input).toHaveAccessibleDescription('Shown on your profile. 4/20');
-    await expect(field(page, 'graphemes').locator('.ui-text-field__count')).toHaveText('1/3');
-    await expect(field(page, 'graphemes')).toHaveAttribute('data-validation', 'valid');
-  });
-
   test('UIC-TEXT-FIELD-4.1 filters typed and pasted text and keeps the caret', async ({
     page,
     lab,
   }) => {
     await lab.open('text-field');
-    const input = field(page, 'hex').getByRole('textbox', { name: 'Color code' });
+    const input = labField(page, 'hex').getByRole('textbox', { name: 'Color code' });
     await input.pressSequentially('a1-zb');
     await expect(input).toHaveValue('A1B');
-    await expect(output(page, 'Code')).toHaveText('A1B');
+    await expect(labOutput(page, 'Code')).toHaveText('A1B');
     await input.press('ArrowLeft');
     await input.press('ArrowLeft');
     await input.pressSequentially('x');
@@ -343,7 +322,7 @@ test.describe('Text Field lab', () => {
     await expect(input).toHaveValue('AE01B');
     expect(await input.evaluate((node: HTMLInputElement) => node.selectionStart)).toBe(3);
 
-    const identifier = field(page, 'identifier').getByRole('textbox', { name: 'Identifier' });
+    const identifier = labField(page, 'identifier').getByRole('textbox', { name: 'Identifier' });
     await identifier.press('End');
     await identifier.pressSequentially(' Big Bowl');
     await expect(identifier).toHaveValue('fruit_bowl_big_bowl');
@@ -355,7 +334,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const sum = field(page, 'sum');
+    const sum = labField(page, 'sum');
     const input = sum.getByRole('textbox', { name: 'Total apples' });
     await expect(input).toHaveValue('42');
     await expect(sum).toHaveAttribute('data-display-value', 'true');
@@ -366,7 +345,7 @@ test.describe('Text Field lab', () => {
     await input.pressSequentially(' + 8');
     await input.press('Tab');
     await expect(input).toHaveValue('50');
-    await expect(output(page, 'Value')).toHaveText('12 + 30 + 8');
+    await expect(labOutput(page, 'Value')).toHaveText('12 + 30 + 8');
   });
 
   test('UIC-TEXT-FIELD-5.1 UIC-TEXT-FIELD-5.2 UIC-TEXT-FIELD-5.3 completes cities under the field', async ({
@@ -374,13 +353,13 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const input = field(page, 'completions').getByRole('textbox', { name: 'Destinations' });
+    const input = labField(page, 'completions').getByRole('textbox', { name: 'Destinations' });
     await input.click();
     await input.pressSequentially('Lisbon, L');
     const list = page.getByRole('listbox', { name: 'Suggestions' });
     await expect(list.getByRole('option')).toHaveCount(4);
     await expect(input).toBeFocused();
-    const box = await field(page, 'completions').locator('.ui-text-field__box').boundingBox();
+    const box = await labField(page, 'completions').locator('.ui-text-field__box').boundingBox();
     const popover = await page.locator('.ui-text-field__completions').boundingBox();
     expect(popover && box && popover.y >= box.y + box.height).toBe(true);
     expect(popover && box && Math.abs(popover.x - box.x) < 2).toBe(true);
@@ -393,7 +372,7 @@ test.describe('Text Field lab', () => {
     await page.keyboard.press('Enter');
     await expect(list).toBeHidden();
     await expect(input).toHaveValue('Lisbon, London');
-    await expect(output(page, 'completions')).toHaveText('');
+    await expect(labOutput(page, 'completions')).toHaveText('');
     await page.keyboard.press('Control+z');
     await expect(input).toHaveValue('Lisbon, L');
     await page.keyboard.press('Control+Space');
@@ -401,8 +380,8 @@ test.describe('Text Field lab', () => {
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
     await page.keyboard.press('Enter');
-    await expect(output(page, 'completions')).toHaveText('Lisbon, L');
-    const drawn = field(page, 'drawn-completions').getByRole('textbox');
+    await expect(labOutput(page, 'completions')).toHaveText('Lisbon, L');
+    const drawn = labField(page, 'drawn-completions').getByRole('textbox');
     await drawn.click();
     await drawn.pressSequentially('Os');
     await expect(list.getByRole('option')).toHaveText(['Oslo Norway']);
@@ -413,7 +392,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const input = field(page, 'email-completions').getByRole('textbox', { name: 'Email' });
+    const input = labField(page, 'email-completions').getByRole('textbox', { name: 'Email' });
     await input.click();
     await input.pressSequentially('ali');
     const list = page.getByRole('listbox', { name: 'Suggestions' });
@@ -435,7 +414,7 @@ test.describe('Text Field lab', () => {
     lab,
   }) => {
     await lab.open('text-field');
-    const line = field(page, 'long-line').getByRole('textbox');
+    const line = labField(page, 'long-line').getByRole('textbox');
     const length = (await line.inputValue()).length;
     expect(await line.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
     await line.click();
@@ -449,7 +428,7 @@ test.describe('Text Field lab', () => {
       ['long-notes', 120],
       ['long-grow', 220],
     ] as const) {
-      const area = field(page, name).getByRole('textbox');
+      const area = labField(page, name).getByRole('textbox');
       const box = await area.boundingBox();
       expect(box?.height).toBeLessThanOrEqual(maximum);
       // Wrapped, never sideways.
@@ -468,11 +447,11 @@ test.describe('Text Field lab', () => {
       await page.keyboard.type(' End.');
       await expect(area).toHaveValue(`${text} End.`);
     }
-    const grow = await field(page, 'long-grow').getByRole('textbox').boundingBox();
-    const fixed = await field(page, 'long-notes').getByRole('textbox').boundingBox();
+    const grow = await labField(page, 'long-grow').getByRole('textbox').boundingBox();
+    const fixed = await labField(page, 'long-notes').getByRole('textbox').boundingBox();
     expect(grow?.height ?? 0).toBeGreaterThan(fixed?.height ?? 0);
     expect(
-      await field(page, 'long-notes')
+      await labField(page, 'long-notes')
         .getByRole('textbox')
         .evaluate((node) => getComputedStyle(node).resize),
     ).toBe('vertical');

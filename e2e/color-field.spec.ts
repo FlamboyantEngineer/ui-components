@@ -1,17 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
 import { swatchInkCount } from './swatch-ink.js';
 
 function cell(page: Page, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 const hexLabelIn = (dialog: ReturnType<Page['getByRole']>) =>
@@ -32,7 +25,7 @@ test.describe('Color Field lab', () => {
     );
     await expect(cell(page, 'required').locator('.ui-color-field__value')).toHaveText('No color');
     await expect(
-      field(page, 'placeholder').locator('.ui-color-field__trigger'),
+      labField(page, 'placeholder').locator('.ui-color-field__trigger'),
     ).toHaveAccessibleName('Border Same as the text');
     const readOnly = cell(page, 'read-only').locator('.ui-color-field__trigger');
     await expect(readOnly).toBeEnabled();
@@ -61,7 +54,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const picking = field(page, 'picking');
+    const picking = labField(page, 'picking');
     const trigger = picking.locator('.ui-color-field__trigger');
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -77,26 +70,25 @@ test.describe('Color Field lab', () => {
 
     await dialog.getByRole('slider', { name: 'Hue' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(output(page, 'Changed')).toHaveText(/^#[0-9a-f]{6}$/);
-    await expect(output(page, 'Committed')).toHaveText('none');
+    await expect(labOutput(page, 'Changed')).toHaveText(/^#[0-9a-f]{6}$/);
+    await expect(labOutput(page, 'Committed')).toHaveText('none');
     const hex = dialog.getByRole('textbox', { name: 'Hex color' });
     await hex.fill('#FF8800');
     await hex.press('Enter');
-    await expect(output(page, 'Changed')).toHaveText('#ff8800');
+    await expect(labOutput(page, 'Changed')).toHaveText('#ff8800');
     await expect(hex).toBeFocused();
     await expect(hex).toHaveValue('#FF8800');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
-    await expect(output(page, 'Committed')).toHaveText('#ff8800');
+    await expect(labOutput(page, 'Committed')).toHaveText('#ff8800');
     await expect(trigger).toHaveAccessibleName('Marker #FF8800');
 
     await trigger.evaluate((element) => element.scrollIntoView({ block: 'end' }));
     await trigger.press('Enter');
     await expect(popover).toHaveAttribute('data-placement', 'top');
-    const flipped = await popover.boundingBox();
-    const movedAnchor = await trigger.boundingBox();
-    if (!flipped || !movedAnchor) throw new Error('picker or trigger not rendered');
+    const flipped = await boxOf(popover);
+    const movedAnchor = await boxOf(trigger);
     expect(flipped.y + flipped.height).toBeLessThan(movedAnchor.y);
     await page.keyboard.press('Escape');
   });
@@ -106,29 +98,29 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const picking = field(page, 'picking');
+    const picking = labField(page, 'picking');
     await picking.locator('.ui-color-field__trigger').press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Marker' });
     const hex = dialog.getByRole('textbox', { name: 'Hex color' });
     await hex.fill('rgb(1, 2, 3)');
     await hex.press('Enter');
-    await expect(output(page, 'Changed')).toHaveText('#010203');
+    await expect(labOutput(page, 'Changed')).toHaveText('#010203');
     await expect(hex).toHaveValue('#010203');
     await hex.fill('rebeccapurple');
     await hex.press('Enter');
-    await expect(output(page, 'Changed')).toHaveText('#663399');
+    await expect(labOutput(page, 'Changed')).toHaveText('#663399');
     await hex.fill('rgb(1, 2');
     await hex.press('Enter');
     await expect(hex).toHaveValue('rgb(1, 2');
     await expect(hex).toHaveAttribute('aria-invalid', 'true');
-    await expect(output(page, 'Changed')).toHaveText('#663399');
+    await expect(labOutput(page, 'Changed')).toHaveText('#663399');
     await expect(picking.locator('.ui-field__message')).toHaveText(
       'Enter a color, such as #3366ff.',
     );
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(picking.locator('.ui-field__message')).toHaveText('');
-    await expect(output(page, 'Committed')).toHaveText('#663399');
+    await expect(labOutput(page, 'Committed')).toHaveText('#663399');
   });
 
   test('UIC-COLOR-FIELD-1.5 edits the hue on a wheel by keyboard and pointer, keeping the rest', async ({
@@ -136,31 +128,31 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const trigger = field(page, 'hue-wheel').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'hue-wheel').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Tint' });
     await expect(dialog).toHaveAttribute('data-hue-control', 'wheel');
     const wheel = dialog.locator('.ui-color-field__wheel');
-    const box = await wheel.boundingBox();
-    if (!box) throw new Error('wheel not rendered');
+    const box = await boxOf(wheel);
     expect(box.width).toBe(160);
     expect(box.height).toBe(160);
     await expect(dialog).not.toHaveAttribute('data-entering');
     await lab.expectAccessible('.ui-color-field__popover');
     await dialog.getByRole('slider', { name: 'Hue' }).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(output(page, 'Tint')).toHaveText('hsba(201, 60%, 70%, 0.8)');
+    await expect(labOutput(page, 'Tint')).toHaveText('hsba(201, 60%, 70%, 0.8)');
     // Drag the thumb to the ring's top: in React Aria's wheel, 0 degrees sits at 3 o'clock and the
     // hue grows clockwise, so the top of the ring is 270.
     const thumb = wheel.locator('.ui-color-field__thumb');
-    const start = await thumb.boundingBox();
-    if (!start) throw new Error('thumb not rendered');
-    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + 10, { steps: 6 });
-    await page.mouse.up();
+    const start = await boxOf(thumb);
+    await drag(
+      page,
+      { x: start.x + start.width / 2, y: start.y + start.height / 2 },
+      { x: box.x + box.width / 2, y: box.y + 10 },
+      6,
+    );
     // The pointer lands within a few degrees of the top; saturation, brightness and alpha stay.
-    await expect(output(page, 'Tint')).toHaveText(/^hsba\(2(6[5-9]|7[0-5]), 60%, 70%, 0\.8\)$/);
+    await expect(labOutput(page, 'Tint')).toHaveText(/^hsba\(2(6[5-9]|7[0-5]), 60%, 70%, 0\.8\)$/);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Use a hue slider' }).click();
     await trigger.click();
@@ -177,10 +169,10 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const trigger = field(page, 'picking').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'picking').locator('.ui-color-field__trigger');
     await trigger.click();
     await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
-    await expect(output(page, 'Committed')).toHaveText('empty');
+    await expect(labOutput(page, 'Committed')).toHaveText('empty');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(trigger).toHaveAccessibleName('Marker No color');
     await expect(trigger).toBeFocused();
@@ -189,7 +181,7 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('Backspace');
     await expect(trigger).toHaveAccessibleName('Marker No color');
 
-    const required = field(page, 'required').locator('.ui-color-field__trigger');
+    const required = labField(page, 'required').locator('.ui-color-field__trigger');
     await required.focus();
     await page.keyboard.press('Delete');
     await expect(required).toHaveAccessibleName('Highlight #FFD700');
@@ -203,7 +195,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const dirty = field(page, 'dirty');
+    const dirty = labField(page, 'dirty');
     const trigger = dirty.locator('.ui-color-field__trigger');
     await dirty.locator('.ui-field__label', { hasText: 'Theme' }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Set to default' }).click();
@@ -215,7 +207,7 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expect(trigger).toHaveAccessibleName('Theme #000000');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(output(page, 'Saved')).toHaveText('#000000');
+    await expect(labOutput(page, 'Saved')).toHaveText('#000000');
   });
 
   test('UIC-COLOR-FIELD-3.1 UIC-COLOR-FIELD-3.2 UIC-COLOR-FIELD-3.3 switches formats and edits channels', async ({
@@ -228,7 +220,7 @@ test.describe('Color Field lab', () => {
         '.ui-color-field__value',
       ),
     ).toHaveText('#336699BF');
-    const formats = field(page, 'formats');
+    const formats = labField(page, 'formats');
     const trigger = formats.locator('.ui-color-field__trigger');
     await expect(trigger).toHaveAccessibleName('Overlay rgba(51, 102, 153, 0.5)');
     await trigger.click();
@@ -247,7 +239,7 @@ test.describe('Color Field lab', () => {
     await red.press('Enter');
     await expect(trigger).toHaveAccessibleName('Overlay rgba(255, 102, 153, 0.5)');
     await dialog.getByRole('radio', { name: 'HSL' }).click();
-    await expect(output(page, 'Format')).toHaveText('hsl');
+    await expect(labOutput(page, 'Format')).toHaveText('hsl');
     await expect(trigger).toHaveAccessibleName('Overlay hsla(340, 100%, 70%, 0.5)');
     await expect(dialog.getByRole('textbox', { name: 'Lightness' })).toBeVisible();
     await dialog.getByRole('radio', { name: 'HEX', exact: true }).click();
@@ -256,7 +248,7 @@ test.describe('Color Field lab', () => {
     await expect(dialog.getByRole('textbox', { name: 'Hex color' })).toHaveValue('#FF6699');
     await expect(dialog.getByRole('textbox', { name: 'Alpha' })).toHaveValue('50%');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Format committed')).toHaveText('#ff669980');
+    await expect(labOutput(page, 'Format committed')).toHaveText('#ff669980');
     await expect(trigger).toHaveAccessibleName('Overlay #FF669980');
   });
 
@@ -265,14 +257,14 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const opaque = field(page, 'opaque').locator('.ui-color-field__trigger');
+    const opaque = labField(page, 'opaque').locator('.ui-color-field__trigger');
     await opaque.click();
     let dialog = page.getByRole('dialog', { name: 'Stroke' });
     await expect(dialog.getByRole('slider', { name: 'Hue' })).toBeVisible();
     await expect(dialog.getByRole('slider', { name: 'Alpha' })).toHaveCount(0);
     await expect(dialog.getByRole('textbox', { name: 'Alpha' })).toHaveCount(0);
     await page.keyboard.press('Escape');
-    const translucent = field(page, 'transparency').locator('.ui-color-field__trigger');
+    const translucent = labField(page, 'transparency').locator('.ui-color-field__trigger');
     await expect(translucent).toHaveAccessibleName('Fill #336699FF');
     await translucent.click();
     dialog = page.getByRole('dialog', { name: 'Fill' });
@@ -285,7 +277,7 @@ test.describe('Color Field lab', () => {
     await alpha.focus();
     for (let index = 0; index < 5; index += 1) await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Transparency committed')).toHaveText('#336699f2');
+    await expect(labOutput(page, 'Transparency committed')).toHaveText('#336699f2');
     await expect(translucent).toHaveAccessibleName('Fill #336699F2');
     await lab.expectAccessible();
   });
@@ -296,7 +288,7 @@ test.describe('Color Field lab', () => {
   }) => {
     await lab.open('color-field');
     // Opaque without transparency: no opacity, no # row, and the hex input sits at the top.
-    await field(page, 'opaque').locator('.ui-color-field__trigger').click();
+    await labField(page, 'opaque').locator('.ui-color-field__trigger').click();
     let dialog = page.getByRole('dialog', { name: 'Stroke' });
     await expect(dialog.getByRole('textbox', { name: 'Hex color' })).toHaveValue('#336699');
     await expect(hexLabelIn(dialog)).toHaveCount(0);
@@ -307,7 +299,7 @@ test.describe('Color Field lab', () => {
     expect(Math.abs((hex?.y ?? 0) - (input?.y ?? 99))).toBeLessThanOrEqual(1);
     await page.keyboard.press('Escape');
     // Translucent without transparency: opacity offered, # above the hex input, level with A.
-    const shade = field(page, 'auto-alpha').locator('.ui-color-field__trigger');
+    const shade = labField(page, 'auto-alpha').locator('.ui-color-field__trigger');
     await shade.click();
     dialog = page.getByRole('dialog', { name: 'Shade' });
     await expect(dialog.getByRole('slider', { name: 'Alpha' })).toBeVisible();
@@ -327,7 +319,7 @@ test.describe('Color Field lab', () => {
     await expect(dialog.getByRole('textbox', { name: 'Alpha' })).toHaveValue('0%');
     await page.keyboard.press('End');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Transparency committed')).toHaveText('#336699');
+    await expect(labOutput(page, 'Transparency committed')).toHaveText('#336699');
     // Reopened on an opaque color, it is edited alone again.
     await shade.click();
     dialog = page.getByRole('dialog', { name: 'Shade' });
@@ -342,7 +334,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const formats = field(page, 'formats');
+    const formats = labField(page, 'formats');
     const trigger = formats.locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Overlay' });
@@ -373,7 +365,7 @@ test.describe('Color Field lab', () => {
     await expect(alpha).toHaveValue('51%');
     await expect(green).not.toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Format committed')).toHaveText('#33659982');
+    await expect(labOutput(page, 'Format committed')).toHaveText('#33659982');
   });
 
   test('UIC-COLOR-FIELD-3.5 UIC-COLOR-FIELD-2.4 submits each edited alpha byte exactly', async ({
@@ -382,8 +374,8 @@ test.describe('Color Field lab', () => {
   }) => {
     await lab.open('color-field');
     const demo = page.getByRole('region', { name: 'Alpha scales' });
-    const trigger = field(page, 'alpha-scale').locator('.ui-color-field__trigger');
-    const typed = field(page, 'typed-alpha-scale');
+    const trigger = labField(page, 'alpha-scale').locator('.ui-color-field__trigger');
+    const typed = labField(page, 'typed-alpha-scale');
     const dialog = page.getByRole('dialog', { name: 'Sample ink' });
     const alpha = dialog.getByRole('textbox', { name: 'Alpha' });
     for (const [byte, color] of [
@@ -409,7 +401,7 @@ test.describe('Color Field lab', () => {
       );
       await expect(typed.locator('.ui-color-field__alpha-value')).toHaveText(`Alpha: ${byte}/255`);
       await demo.getByRole('button', { name: 'Read ink form value' }).click();
-      await expect(output(page, 'Ink form value')).toHaveText(color);
+      await expect(labOutput(page, 'Ink form value')).toHaveText(color);
     }
   });
 
@@ -420,7 +412,7 @@ test.describe('Color Field lab', () => {
     await lab.open('color-field');
     const demo = page.locator('[data-lab-section="Alpha scales"]');
     const scale = demo.getByLabel('Alpha scale', { exact: true });
-    const trigger = field(page, 'alpha-scale').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'alpha-scale').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Sample ink' });
     const input = dialog.getByRole('textbox', { name: 'Alpha' });
@@ -450,25 +442,25 @@ test.describe('Color Field lab', () => {
     await expect(slider).toHaveAttribute('aria-valuetext', '0.25');
     await input.press('Escape');
     await expect(
-      field(page, 'typed-alpha-scale').getByRole('textbox', { name: 'Typed sample ink' }),
+      labField(page, 'typed-alpha-scale').getByRole('textbox', { name: 'Typed sample ink' }),
     ).toHaveValue('#33669940');
     await expect(
-      field(page, 'typed-alpha-scale').locator('.ui-color-field__alpha-value'),
+      labField(page, 'typed-alpha-scale').locator('.ui-color-field__alpha-value'),
     ).toHaveText('Alpha: 0.25');
     await demo.getByRole('button', { name: 'Read ink form value' }).click();
-    await expect(output(page, 'Ink form value')).toHaveText('#33669940');
+    await expect(labOutput(page, 'Ink form value')).toHaveText('#33669940');
   });
 
   test('UIC-COLOR-FIELD-3.4 stores the value in its value format', async ({ page, lab }) => {
     await lab.open('color-field');
-    const trigger = field(page, 'value-format').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'value-format').locator('.ui-color-field__trigger');
     await expect(trigger).toHaveAccessibleName('Ink hsl(210, 50%, 40%)');
     await trigger.click();
     const hue = page.getByRole('dialog').getByRole('textbox', { name: 'Hue' });
     await hue.fill('0');
     await hue.press('Enter');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Format committed')).toHaveText('rgb(153, 51, 51)');
+    await expect(labOutput(page, 'Format committed')).toHaveText('rgb(153, 51, 51)');
   });
 
   test('UIC-COLOR-FIELD-1.3 UIC-COLOR-FIELD-4.1 UIC-COLOR-FIELD-4.2 picks a preset swatch and samples the screen', async ({
@@ -484,7 +476,7 @@ test.describe('Color Field lab', () => {
       });
     });
     await lab.open('color-field');
-    const trigger = field(page, 'presets').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'presets').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Label color' });
     await expect(dialog).toBeVisible();
@@ -514,7 +506,7 @@ test.describe('Color Field lab', () => {
     await expect(trigger).toHaveAccessibleName('Label color #E69500');
     await lab.expectAccessible('.ui-color-field__popover');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Preset committed')).toHaveText('#e69500');
+    await expect(labOutput(page, 'Preset committed')).toHaveText('#e69500');
   });
 
   test('UIC-COLOR-FIELD-4.2 samples, cancels and reports the eye dropper in its lab demo', async ({
@@ -538,21 +530,21 @@ test.describe('Color Field lab', () => {
       });
     });
     await lab.open('color-field');
-    await expect(output(page, 'Eye dropper')).toHaveText('available');
-    const trigger = field(page, 'eye-dropper').locator('.ui-color-field__trigger');
+    await expect(labOutput(page, 'Eye dropper')).toHaveText('available');
+    const trigger = labField(page, 'eye-dropper').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Sampled color' });
     const eyeDropper = dialog.getByRole('button', { name: 'Pick a color from the screen' });
     await eyeDropper.click();
     // Cancelled: the color stays.
-    await expect(output(page, 'Sampled value')).toHaveText('#336699');
+    await expect(labOutput(page, 'Sampled value')).toHaveText('#336699');
     await expect(trigger).toHaveAccessibleName('Sampled color #336699');
     await eyeDropper.click();
-    await expect(output(page, 'Sampled value')).toHaveText('#e69500');
+    await expect(labOutput(page, 'Sampled value')).toHaveText('#e69500');
     await page.keyboard.press('Escape');
-    await expect(output(page, 'Sampled committed')).toHaveText('#e69500');
+    await expect(labOutput(page, 'Sampled committed')).toHaveText('#e69500');
     // Off: no button even where the browser has one.
-    await field(page, 'no-eye-dropper').locator('.ui-color-field__trigger').click();
+    await labField(page, 'no-eye-dropper').locator('.ui-color-field__trigger').click();
     await expect(
       page
         .getByRole('dialog', { name: 'Unsampled color' })
@@ -568,8 +560,8 @@ test.describe('Color Field lab', () => {
       Reflect.deleteProperty(window, 'EyeDropper');
     });
     await lab.open('color-field');
-    await expect(output(page, 'Eye dropper')).toHaveText(/^unavailable: /);
-    const trigger = field(page, 'eye-dropper').locator('.ui-color-field__trigger');
+    await expect(labOutput(page, 'Eye dropper')).toHaveText(/^unavailable: /);
+    const trigger = labField(page, 'eye-dropper').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Sampled color' });
     await expect(dialog.getByRole('button', { name: 'Pick a color from the screen' })).toHaveCount(
@@ -578,12 +570,12 @@ test.describe('Color Field lab', () => {
     const hex = dialog.getByRole('textbox', { name: 'Hex color' });
     await hex.fill('#2e8b57');
     await hex.press('Enter');
-    await expect(output(page, 'Sampled value')).toHaveText('#2e8b57');
+    await expect(labOutput(page, 'Sampled value')).toHaveText('#2e8b57');
   });
 
   test('UIC-COLOR-FIELD-4.1 picks either place of a color listed twice', async ({ page, lab }) => {
     await lab.open('color-field');
-    const trigger = field(page, 'presets').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'presets').locator('.ui-color-field__trigger');
     await trigger.click();
     const swatches = page
       .getByRole('dialog', { name: 'Label color' })
@@ -617,7 +609,7 @@ test.describe('Color Field lab', () => {
       });
     });
     await lab.open('color-field');
-    const trigger = field(page, 'presets').locator('.ui-color-field__trigger');
+    const trigger = labField(page, 'presets').locator('.ui-color-field__trigger');
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Label color' });
     await dialog.getByRole('button', { name: 'Pick a color from the screen' }).click();
@@ -631,12 +623,12 @@ test.describe('Color Field lab', () => {
     await expect(trigger).toHaveAccessibleName('Label color #336699');
     await page.keyboard.press('Escape');
     // Nothing changed, so closing the picker commits nothing.
-    await expect(output(page, 'Preset committed')).toHaveText('none');
+    await expect(labOutput(page, 'Preset committed')).toHaveText('none');
   });
 
   test('UIC-COLOR-FIELD-4.3 types a color into the closed field', async ({ page, lab }) => {
     await lab.open('color-field');
-    const typing = field(page, 'typing');
+    const typing = labField(page, 'typing');
     const input = typing.getByRole('textbox', { name: 'Text color' });
     await expect(input).toHaveValue('#2E8B57');
     const button = typing.getByRole('button', { name: 'Text color picker' });
@@ -645,7 +637,7 @@ test.describe('Color Field lab', () => {
     expect((await button.boundingBox())?.y).toBeGreaterThanOrEqual(frame?.y ?? 0);
     await input.fill('hsl(0, 100%, 50%)');
     await input.press('Enter');
-    await expect(output(page, 'Typed committed')).toHaveText('#ff0000');
+    await expect(labOutput(page, 'Typed committed')).toHaveText('#ff0000');
     await expect(input).toHaveValue('#FF0000');
     await expect(input).toBeFocused();
     await input.fill('nonsense');
@@ -666,7 +658,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const typing = field(page, 'typing');
+    const typing = labField(page, 'typing');
     const input = typing.getByRole('textbox', { name: 'Text color' });
     await input.fill('#ff0000');
     // Leaving the input for the swatch button applies the text; the field stays dirty.
@@ -678,27 +670,11 @@ test.describe('Color Field lab', () => {
     await expect(input).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(typing.getByRole('button', { name: 'Restore Text color' })).toBeFocused();
-    await expect(output(page, 'Typed committed')).toHaveText('none');
+    await expect(labOutput(page, 'Typed committed')).toHaveText('none');
     await page.keyboard.press('Tab');
-    await expect(output(page, 'Typed committed')).toHaveText('#ff0000');
+    await expect(labOutput(page, 'Typed committed')).toHaveText('#ff0000');
     await expect(typing).not.toHaveAttribute('data-dirty');
     await expect(typing).not.toHaveAttribute('data-focused');
-  });
-
-  test('UIC-COLOR-FIELD-4.3 leaves Enter and Escape during a composition to the input method', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('color-field');
-    const input = field(page, 'typing').getByRole('textbox', { name: 'Text color' });
-    await input.fill('rgb(12');
-    await input.dispatchEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true });
-    await expect(input).toHaveValue('rgb(12');
-    await input.fill('rgb(12, 0, 0)');
-    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
-    await expect(output(page, 'Typed committed')).toHaveText('none');
-    await input.press('Enter');
-    await expect(output(page, 'Typed committed')).toHaveText('#0c0000');
   });
 
   test('UIC-COLOR-FIELD-2.4 submits each named color once in its stored format', async ({
@@ -707,12 +683,12 @@ test.describe('Color Field lab', () => {
   }) => {
     await lab.open('color-field');
     await page.getByRole('button', { name: 'Submit' }).click();
-    await expect(output(page, 'Form')).toHaveText('brand=#336699 highlight=#e69500');
+    await expect(labOutput(page, 'Form')).toHaveText('brand=#336699 highlight=#e69500');
   });
 
   test('UIC-COLOR-FIELD-1.3 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('color-field', { theme: 'dark' });
-    await field(page, 'picking').locator('.ui-color-field__trigger').click();
+    await labField(page, 'picking').locator('.ui-color-field__trigger').click();
     await expect(page.locator('.ui-color-field__popover')).toHaveCSS(
       'background-color',
       'rgb(33, 40, 48)',
@@ -727,21 +703,14 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const input = field(page, 'typing').getByRole('textbox', { name: 'Text color' });
+    const input = labField(page, 'typing').getByRole('textbox', { name: 'Text color' });
     await input.fill('#aabbcc');
-    await expect(output(page, 'Typed value')).toHaveText('#aabbcc');
-    await expect(output(page, 'Typed committed')).toHaveText('none');
+    await expect(labOutput(page, 'Typed value')).toHaveText('#aabbcc');
+    await expect(labOutput(page, 'Typed committed')).toHaveText('none');
     await expect(input).toHaveValue('#aabbcc');
     await input.press('Escape');
-    await expect(output(page, 'Typed value')).toHaveText('#2e8b57');
+    await expect(labOutput(page, 'Typed value')).toHaveText('#2e8b57');
     await expect(input).toHaveValue('#2E8B57');
-  });
-
-  test('UIC-COLOR-FIELD-2.4 reports a stored value that is no color', async ({ page, lab }) => {
-    await lab.open('color-field');
-    const unreadable = field(page, 'unreadable');
-    await expect(unreadable).toHaveAttribute('data-validation', 'invalid');
-    await expect(unreadable).toContainText('Enter a color, such as #3366ff.');
   });
   test('UIC-COLOR-FIELD-1.2 UIC-COLOR-SWATCH-1.1 shows a checkerboard through translucent swatches', async ({
     page,

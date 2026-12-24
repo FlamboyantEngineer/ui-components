@@ -613,12 +613,15 @@ describe('useChatController props', () => {
     expect(result.current.props.composer.onSendNow).toBe(onSendNow);
   });
 
-  it('UIC-CHAT-15.3 edits the conversation while the reply and queue carry on', async () => {
+  it('UIC-CHAT-15.3 edits the conversation while the reply, the queue and the uploads carry on', async () => {
     const { result, at, send } = renderController({
       initialMessages: [textMessage('m1', 'ana', 'Hello')],
+      upload: vi.fn<ChatUploadFunction>().mockResolvedValue({ url: 'pantry' }),
     });
     act(() => result.current.send({ text: 'First' }));
     act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.props.composer.onAttach?.([new File(['Beans'], 'pantry.txt')]));
+    await settle();
     act(() =>
       result.current.updateMessages((messages) => [textMessage('m0', 'ben', 'Older'), ...messages]),
     );
@@ -629,6 +632,8 @@ describe('useChatController props', () => {
       'helper',
     ]);
     expect(result.current.isPending).toBe(true);
+    expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second']);
+    expect(result.current.props.composer.attachments).toMatchObject([{ status: 'complete' }]);
     await push(at(), { type: 'text-delta', text: 'Soak.' }, { type: 'finish' });
     expect(result.current.messages[3]?.parts).toEqual([
       { type: 'text', text: 'Soak.', status: 'complete' },

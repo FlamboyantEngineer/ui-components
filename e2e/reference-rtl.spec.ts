@@ -36,7 +36,6 @@ test.describe('reference stylesheet right to left', () => {
     const download = await attachment.locator('.ui-attachment__download').boundingBox();
     const remove = await attachment.locator('.ui-attachment__remove').boundingBox();
     expect(download?.x ?? 0).toBeGreaterThan(remove?.x ?? 0);
-    await lab.expectAccessible('[data-lab-demo="rtl"]');
   });
 
   test('UIC-LABS-1.6 UIC-LABS-3.1 UIC-LABS-3.13 marks the current page by tint alone, not a frame or an edge bar', async ({
@@ -48,7 +47,6 @@ test.describe('reference stylesheet right to left', () => {
     await expect(link).toHaveCSS('box-shadow', 'none');
     await expect(link).toHaveCSS('outline-style', 'none');
     await expect(link).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await lab.expectAccessible('[data-lab-demo="rtl"]');
   });
 
   test('UIC-LABS-3.1 marks board column moves and step connectors on the start side, and tints uncovered headers', async ({

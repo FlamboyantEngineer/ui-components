@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('html-markup');
 
 test.describe('HTML Markup lab coverage', () => {
   test('UIC-HTML-MARKUP-1.1 UIC-HTML-MARKUP-1.7 shows the sanitizer node tree for edited markup under each policy', async ({
     page,
     lab,
   }) => {
-    await lab.open('html-markup');
     const demo = page.locator('[data-lab-demo="sanitizer"]');
     const tree = demo.locator('[data-lab-output="sanitized-tree"]');
     await expect(tree).toContainText('<p>');
@@ -25,9 +26,7 @@ test.describe('HTML Markup lab coverage', () => {
 
   test('UIC-HTML-MARKUP-2.3 UIC-HTML-MARKUP-1.7 hides an element when renderElement returns null and keeps trusted image attributes', async ({
     page,
-    lab,
   }) => {
-    await lab.open('html-markup');
     const hiding = page.locator('[data-lab-demo="hiding"]');
     await expect(hiding).not.toContainText('Internal');
     await expect(hiding.locator('.ui-badge')).toHaveText('@Ana');

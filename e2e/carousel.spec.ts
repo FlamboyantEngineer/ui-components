@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.js';
-import { viewportBoxes } from './rects.js';
+import { boxOf, drag, viewportBoxes } from './rects.js';
 
 test.describe('Carousel lab', () => {
   test('UIC-CAROUSEL-1.2 starts an uncontrolled carousel at its default index', async ({
@@ -64,8 +64,7 @@ test.describe('Carousel lab', () => {
       carousel.locator('.ui-carousel__pagination'),
     ];
     const bounds = async () => {
-      const origin = await carousel.boundingBox();
-      if (!origin) throw new Error('The carousel has no bounds.');
+      const origin = await boxOf(carousel);
       return Promise.all(
         parts.map(async (part) => {
           const box = await part.boundingBox();
@@ -281,8 +280,7 @@ test.describe('Carousel lab', () => {
     const viewport = carousel.locator('.ui-carousel__viewport');
     await viewport.scrollIntoViewIfNeeded();
     await expect(viewport).toHaveCSS('touch-action', 'pan-y pinch-zoom');
-    const box = await viewport.boundingBox();
-    if (!box) throw new Error('viewport not rendered');
+    const box = await boxOf(viewport);
     const y = box.y + box.height / 2;
     const output = page.locator('[data-lab-output="first-card"]');
     await page.mouse.move(box.x + box.width - 20, y);
@@ -293,10 +291,7 @@ test.describe('Carousel lab', () => {
     await page.mouse.up();
     await expect(output).toHaveText('Cedar');
     await expect(viewport).not.toHaveAttribute('data-swiping');
-    await page.mouse.move(box.x + 40, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 50, y + 80, { steps: 6 });
-    await page.mouse.up();
+    await drag(page, { x: box.x + 40, y }, { x: box.x + 50, y: y + 80 }, 6);
     await expect(output).toHaveText('Cedar');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });

@@ -86,12 +86,13 @@ describe('Markdown', () => {
   it('UIC-MARKDOWN-2.3 draws links through Link and the provider, opening absolute URLs in a new tab', () => {
     const { container } = render(
       <UiProvider renderLink={(props) => <a {...props} data-routed="true" />}>
-        <Markdown source="[Docs](/docs) and [Example](https://example.com) and <mail@example.com>" />
+        <Markdown source="[Docs](/docs 'Our docs') and [Example](https://example.com) and <mail@example.com>" />
       </UiProvider>,
     );
     const internal = screen.getByRole('link', { name: 'Docs' });
     expect(internal).toHaveClass('ui-link');
     expect(internal).toHaveAttribute('data-routed', 'true');
+    expect(internal).toHaveAttribute('title', 'Our docs');
     expect(internal).not.toHaveAttribute('target');
     const external = screen.getByRole('link', { name: /Example/ });
     expect(external).toHaveAttribute('target', '_blank');

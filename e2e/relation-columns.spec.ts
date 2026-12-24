@@ -1,7 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import type { Locator } from '@playwright/test';
+import { expect, labDemo, labTest, matrixCell } from './fixtures.js';
 
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
+const test = labTest('relation-columns');
+
 const column = (scope: Locator, name: string) => scope.getByRole('grid', { name, exact: true });
 
 const titles = (scope: Locator) =>
@@ -11,7 +12,6 @@ test.describe('Relation Columns lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('relation-columns');
     const cell = (path: string) => matrixCell(page, `path=${path} locale=en-US`);
     expect(await titles(cell('start'))).toEqual([
       'Upstream of Requirement 13: One-page payment',
@@ -54,10 +54,8 @@ test.describe('Relation Columns lab', () => {
 
   test('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.6 UIC-RELATION-COLUMNS-2.1 walks relations by keyboard and starts again from an item', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relation-columns');
-    const walk = demo(page, 'walk');
+    const walk = labDemo(page, 'walk');
     const output = walk.locator('[data-lab-output]');
     await column(walk, 'Item').getByRole('row').focus();
     await page.keyboard.press('ArrowRight');
@@ -88,10 +86,8 @@ test.describe('Relation Columns lab', () => {
 
   test('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.4 chooses items by pointer and trims the walk from the trail', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relation-columns');
-    const walk = demo(page, 'walk');
+    const walk = labDemo(page, 'walk');
     await column(walk, 'Downstream of Requirement 13: One-page payment')
       .getByRole('row', { name: /Design 5/ })
       .click();
@@ -114,9 +110,7 @@ test.describe('Relation Columns lab', () => {
 
   test('UIC-RELATION-COLUMNS-2.1 keeps horizontal arrows within the focused walk', async ({
     page,
-    lab,
   }) => {
-    await lab.open('relation-columns');
     const outer = page.getByRole('group', { name: 'Checkout trace', exact: true });
     const inner = page.getByRole('group', { name: 'Payment form trace', exact: true });
     await column(inner, 'Item').getByRole('row').focus();

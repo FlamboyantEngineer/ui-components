@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('chat', { section: 'Mentions from outside the chat' });
 
 const demo = (page: Page) => page.locator('[data-lab-demo="mentions"]');
 const box = (page: Page) => demo(page).getByRole('textbox', { name: 'Message' });
@@ -11,7 +13,6 @@ test.describe('Chat mentions from outside', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
     await box(page).click();
     await page.keyboard.type('Can  check it?');
     // Let the composer take the typed text first: on a slow runner an arrow press handled before
@@ -41,9 +42,7 @@ test.describe('Chat mentions from outside', () => {
 
   test('UIC-CHAT-3.11 refuses another conversation and a disabled composer, keeping each draft', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat');
     await demo(page).getByRole('button', { name: 'Mention map:B2:marker4' }).click();
     await demo(page).getByRole('button', { name: 'Mention Ada Lee in Markers' }).click();
     await expect(status(page)).toHaveText('Not inserted: other-conversation.');

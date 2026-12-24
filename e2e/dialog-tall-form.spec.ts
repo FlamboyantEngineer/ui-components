@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** The outer overlay's scroll state and the panel's box. */
 async function frame(page: Page) {
@@ -9,7 +10,7 @@ async function frame(page: Page) {
     top: node.scrollTop,
     room: node.scrollHeight - node.clientHeight,
   }));
-  const panel = requireDefined(await overlay.locator('.ui-dialog__panel').boundingBox());
+  const panel = await boxOf(overlay.locator('.ui-dialog__panel'));
   return { scroll, panel };
 }
 

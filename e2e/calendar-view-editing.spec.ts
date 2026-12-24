@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('calendar-view');
 
 const demo = (page: Page) => page.locator('[data-lab-demo="editing"]');
 const output = (page: Page) => demo(page).locator('[data-lab-output]');
@@ -17,7 +19,6 @@ test.describe('Calendar View event editing', () => {
     page,
     lab,
   }) => {
-    await lab.open('calendar-view');
     await event(page, 'Dentist').click({ button: 'right' });
     expect(await menuItems(page, 'Dentist actions')).toEqual(['Edit', 'Duplicate', 'Delete']);
     await lab.expectAccessible('[role="menu"]');

@@ -1,11 +1,13 @@
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf, drag } from './rects.js';
+
+const test = labTest('code-editor');
 
 test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scrollbar track', async ({
   page,
   lab,
 }) => {
-  await lab.open('code-editor');
   const field = page.locator('[data-lab-editor="overview"]');
   const input = field.getByRole('textbox', { name: 'Located diagnostics' });
   const track = field.locator('.ui-scroll-region__track[data-orientation="vertical"]');
@@ -32,12 +34,13 @@ test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scroll
   await expect.poll(() => input.evaluate((e) => e.scrollTop)).toBeGreaterThan(1000);
   await thumb.press('Home');
   await expect.poll(() => input.evaluate((e) => e.scrollTop)).toBe(0);
-  const box = await thumb.boundingBox();
-  if (!box) throw new Error('Scrollbar not rendered');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y + 80, { steps: 5 });
-  await page.mouse.up();
+  const box = await boxOf(thumb);
+  await drag(
+    page,
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    { x: box.x + box.width / 2, y: box.y + 80 },
+    5,
+  );
   await expect.poll(() => input.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   await input.fill('const fruit = "Pear";');
   await expect(marks).toHaveCount(0);
@@ -46,9 +49,7 @@ test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scroll
 
 test('UIC-CODE-EDITOR-12.3 remeasures wrapped diagnostic lines and excerpt positions after resizing', async ({
   page,
-  lab,
 }) => {
-  await lab.open('code-editor');
   const field = page.locator('[data-lab-editor="overview"]');
   const input = field.getByRole('textbox', { name: 'Located diagnostics' });
   const mark = field.locator('.ui-code-editor__scroll-marker').first();

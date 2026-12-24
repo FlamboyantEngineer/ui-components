@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('composition-workflows');
 
 test('UIC-COMPOSITION-WORKFLOWS-1.1 supports compact and wide host compositions', async ({
   page,
   lab,
 }) => {
-  await lab.open('composition-workflows');
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole('button', { name: 'Edit Item title' })).toBeVisible();
@@ -68,9 +69,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.1 supports compact and wide host compositions'
 
 test('UIC-COMPOSITION-WORKFLOWS-1.2 composes a menu, required comment and modal confirmation', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   await page.getByRole('button', { name: 'Change availability' }).click();
   await page.getByRole('menuitem', { name: /^Archive/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Archive item' });
@@ -84,9 +83,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.2 composes a menu, required comment and modal 
 
 test('UIC-COMPOSITION-WORKFLOWS-1.3 retains async errors, retry and trigger focus in generic modals', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   const trigger = page.getByRole('button', { name: 'Add signature' });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Sign sample item' });
@@ -103,9 +100,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.3 retains async errors, retry and trigger focu
 
 test('UIC-COMPOSITION-WORKFLOWS-1.4 rolls back failed counted filters and retries without custom layout rules', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   const choice = page.getByRole('radiogroup', { name: 'Show items' });
   await choice.getByRole('radio', { name: 'Flagged items, 0' }).click();
   await expect(
@@ -120,9 +115,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.4 rolls back failed counted filters and retrie
 
 test('UIC-COMPOSITION-WORKFLOWS-1.5 lets the host clear a selection with Escape and restores collection focus', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   await page.getByRole('button', { name: 'Remove selected', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('toolbar', { name: 'Selected item actions' })).toHaveCount(0);
@@ -131,9 +124,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.5 lets the host clear a selection with Escape 
 
 test('UIC-COMPOSITION-WORKFLOWS-1.6 composes reviewer outcome, quorum and reminder retry in host state', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   await expect(page.getByText('1 of 2 accepted', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Send reminder' }).click();
   await expect(
@@ -155,9 +146,7 @@ test('UIC-COMPOSITION-WORKFLOWS-1.6 composes reviewer outcome, quorum and remind
 
 test('UIC-COMPOSITION-WORKFLOWS-1.4 keeps long counted filters scrollable beside three contained actions at 320 and 720 pixels', async ({
   page,
-  lab,
 }) => {
-  await lab.open('composition-workflows');
   const demo = page.locator('[data-lab-section="Counted filters"]');
   const lead = demo.locator('.ui-action-row__lead');
   const choice = demo.getByRole('radiogroup', { name: 'Show items' });

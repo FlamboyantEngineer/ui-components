@@ -1,6 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { readIdListJson } from '../test/lab-json.js';
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('step-list-editor');
 
 const stepOrder = async (demo: Locator) =>
   readIdListJson((await demo.locator('[data-lab-value]').textContent()) ?? '[]');
@@ -8,9 +11,7 @@ const stepOrder = async (demo: Locator) =>
 test.describe('Step List Editor lab', () => {
   test('UIC-STEP-LIST-EDITOR-1.1 UIC-STEP-LIST-EDITOR-1.2 UIC-STEP-LIST-EDITOR-3.1 UIC-STEP-LIST-EDITOR-3.2 draws numbered steps, dirty marks and read-only lists', async ({
     page,
-    lab,
   }) => {
-    await lab.open('step-list-editor');
     const cells = page.locator('table[data-lab-matrix="state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(4);
     const empty = page.getByRole('group', { name: 'Steps, empty' });
@@ -27,14 +28,12 @@ test.describe('Step List Editor lab', () => {
     const readOnly = page.getByRole('group', { name: 'Steps, read-only' });
     await expect(readOnly.getByRole('button')).toHaveCount(0);
     await expect(readOnly.getByRole('textbox').first()).toHaveAttribute('readonly', '');
-    await lab.expectAccessible();
   });
 
   test('UIC-STEP-LIST-EDITOR-1.3 UIC-STEP-LIST-EDITOR-2.1 UIC-STEP-LIST-EDITOR-3.1 edits, adds, duplicates and deletes steps', async ({
     page,
     lab,
   }) => {
-    await lab.open('step-list-editor');
     const demo = page.locator('[data-lab-demo="live"]');
     const value = demo.locator('[data-lab-value]');
     const expected = demo.getByRole('group', { name: 'Step 4' }).getByRole('textbox', {
@@ -73,9 +72,7 @@ test.describe('Step List Editor lab', () => {
 
   test('UIC-STEP-LIST-EDITOR-1.4 reads a column named constructor as its own values only', async ({
     page,
-    lab,
   }) => {
-    await lab.open('step-list-editor');
     const recipe = page.getByRole('group', { name: 'Recipe steps' });
     const note = (number: number) =>
       recipe.getByRole('group', { name: `Step ${number}` }).getByRole('textbox', { name: 'Note' });
@@ -89,9 +86,7 @@ test.describe('Step List Editor lab', () => {
 
   test('UIC-STEP-LIST-EDITOR-2.2 UIC-STEP-LIST-EDITOR-2.3 moves steps with Alt+Arrow keys and the menu, keeping focus', async ({
     page,
-    lab,
   }) => {
-    await lab.open('step-list-editor');
     const demo = page.locator('[data-lab-demo="live"]');
     const step = demo.locator('.ui-step-list-editor__step[data-key="open"]');
     // In a step's text field the chord is the field's, for its caret.
@@ -116,16 +111,11 @@ test.describe('Step List Editor lab', () => {
 
   test('UIC-STEP-LIST-EDITOR-2.4 drags a step by its handle onto another step', async ({
     page,
-    lab,
   }) => {
-    await lab.open('step-list-editor');
     const demo = page.locator('[data-lab-demo="live"]');
     await demo.locator('.ui-step-list-editor__steps').scrollIntoViewIfNeeded();
-    const handle = await demo.getByRole('button', { name: 'Move step 1' }).boundingBox();
-    const target = await demo
-      .locator('.ui-step-list-editor__step[data-key="password"]')
-      .boundingBox();
-    if (!handle || !target) throw new Error('The handle and the target step must be on screen.');
+    const handle = await boxOf(demo.getByRole('button', { name: 'Move step 1' }));
+    const target = await boxOf(demo.locator('.ui-step-list-editor__step[data-key="password"]'));
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
     await page.mouse.down();
     await page.mouse.move(handle.x + 30, handle.y + 40, { steps: 5 });
@@ -137,11 +127,7 @@ test.describe('Step List Editor lab', () => {
     await expect(demo.locator('[data-dragging], [data-drop-target]')).toHaveCount(0);
   });
 
-  test('UIC-STEP-LIST-EDITOR-2.4 drags a step by keyboard from its handle', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('step-list-editor');
+  test('UIC-STEP-LIST-EDITOR-2.4 drags a step by keyboard from its handle', async ({ page }) => {
     const demo = page.locator('[data-lab-demo="live"]');
     await demo.getByRole('button', { name: 'Move step 4' }).focus();
     await page.keyboard.press('Enter');

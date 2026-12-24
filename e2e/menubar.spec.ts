@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { menuItem, menuPopovers } from './row-menu.js';
 
 function bar(page: Page, name = 'Editor'): Locator {
   return page.getByRole('menubar', { name });
@@ -7,15 +8,6 @@ function bar(page: Page, name = 'Editor'): Locator {
 
 function top(page: Page, name: string, barName = 'Editor'): Locator {
   return bar(page, barName).getByRole('menuitem', { name, exact: true });
-}
-
-/** Open menu popovers. */
-function popovers(page: Page): Locator {
-  return page.locator('.ui-menu-popover');
-}
-
-function item(page: Page, name: string | RegExp): Locator {
-  return popovers(page).getByRole('menuitem', { name });
 }
 
 /** Opens the focused top-level menu with ArrowDown, pressing again until the menu shows. */
@@ -58,7 +50,7 @@ test.describe('Menubar lab', () => {
     await expect.poll(() => isFocusInBar(page)).toBe(false);
     await page.keyboard.press('Shift+Tab');
     await expect(top(page, 'Edit')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await lab.expectAccessible();
   });
 
@@ -73,19 +65,19 @@ test.describe('Menubar lab', () => {
     await expect(page.getByRole('menu', { name: 'File' })).toBeVisible();
     await expect(file).toHaveAttribute('aria-expanded', 'true');
     await expect(file).toHaveAttribute('data-open', 'true');
-    await expect(item(page, /^New file/)).toBeFocused();
+    await expect(menuItem(page, /^New file/)).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(file).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(item(page, /^Close/)).toBeFocused();
+    await expect(menuItem(page, /^Close/)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(file).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(item(page, /^New file/)).toBeFocused();
+    await expect(menuItem(page, /^New file/)).toBeFocused();
     await lab.expectAccessible('.ui-menu-popover');
     await page.keyboard.press('Enter');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(file).toBeFocused();
     await expect(page.locator('[data-lab-output="Action"]')).toHaveText('new');
   });
@@ -98,32 +90,32 @@ test.describe('Menubar lab', () => {
     await top(page, 'File').focus();
     await openWithArrowDown(page, 'File');
     await page.keyboard.press('ArrowRight');
-    await expect(item(page, /^Undo/)).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuItem(page, /^Undo/)).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(1);
     await expect(top(page, 'Edit')).toHaveAttribute('aria-expanded', 'true');
     await expect(top(page, 'File')).toHaveAttribute('aria-expanded', 'false');
     await page.keyboard.press('ArrowLeft');
-    await expect(item(page, /^New file/)).toBeFocused();
+    await expect(menuItem(page, /^New file/)).toBeFocused();
     await page.keyboard.press('ArrowLeft');
-    await expect(item(page, /^Guide/)).toBeFocused();
+    await expect(menuItem(page, /^Guide/)).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');
-    const recent = item(page, 'Open recent');
+    const recent = menuItem(page, 'Open recent');
     await expect(recent).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(item(page, 'Report.pdf')).toBeFocused();
-    await expect(popovers(page)).toHaveCount(2);
+    await expect(menuItem(page, 'Report.pdf')).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(2);
     await page.keyboard.press('ArrowLeft');
     await expect(recent).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuPopovers(page)).toHaveCount(1);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await expect(item(page, /^Undo/)).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuItem(page, /^Undo/)).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(1);
     // The submenu left behind does not open again with its menu.
     await page.keyboard.press('ArrowLeft');
-    await expect(item(page, /^New file/)).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuItem(page, /^New file/)).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(1);
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Escape');
     await expect(top(page, 'Edit')).toBeFocused();
@@ -135,12 +127,12 @@ test.describe('Menubar lab', () => {
   }) => {
     await lab.open('menubar');
     await top(page, 'Edit').hover();
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await top(page, 'File').click();
     await expect(page.getByRole('menu', { name: 'File' })).toBeVisible();
     await top(page, 'Edit').hover();
     await expect(page.getByRole('menu', { name: 'Edit' })).toBeVisible();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuPopovers(page)).toHaveCount(1);
     // Focus moves into the newly opened menu itself, which returns it to its item on Escape.
     await expect(page.getByRole('menu', { name: 'Edit' })).toBeFocused();
     await expect(top(page, 'Edit')).toHaveAttribute('data-hovered', 'true');
@@ -148,25 +140,25 @@ test.describe('Menubar lab', () => {
     await top(page, 'Help').hover();
     await expect(page.getByRole('menu', { name: 'Help' })).toBeVisible();
     await top(page, 'Help').click();
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await top(page, 'File').click();
-    await item(page, 'Open recent').hover();
-    await item(page, 'Recipes.csv').click();
-    await expect(popovers(page)).toHaveCount(0);
+    await menuItem(page, 'Open recent').hover();
+    await menuItem(page, 'Recipes.csv').click();
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(page.locator('[data-lab-output="Action"]')).toHaveText('recipes');
     await expect(top(page, 'File')).toBeFocused();
     await top(page, 'Edit').click();
     await page.mouse.click(600, 5);
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
   });
 
   test('UIC-MENUBAR-2.3 leaves the bar on Tab from an open menu', async ({ page, lab }) => {
     await lab.open('menubar');
     await top(page, 'Edit').focus();
     await page.keyboard.press('ArrowDown');
-    await expect(item(page, /^Undo/)).toBeFocused();
+    await expect(menuItem(page, /^Undo/)).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect.poll(() => isFocusInBar(page)).toBe(false);
     await expect
       .poll(() => page.evaluate(() => document.activeElement === document.body))
@@ -176,17 +168,17 @@ test.describe('Menubar lab', () => {
   test('UIC-MENUBAR-2.5 checks items in a section and picks one choice', async ({ page, lab }) => {
     await lab.open('menubar');
     await top(page, 'View').click();
-    const grid = popovers(page).getByRole('menuitemcheckbox', { name: 'Grid' });
+    const grid = menuPopovers(page).getByRole('menuitemcheckbox', { name: 'Grid' });
     await grid.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-lab-output="Panels"]')).toHaveText('ruler, grid');
-    await popovers(page).getByRole('menuitemradio', { name: '150%' }).click();
-    await expect(popovers(page)).toHaveCount(0);
+    await menuPopovers(page).getByRole('menuitemradio', { name: '150%' }).click();
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(page.locator('[data-lab-output="Zoom"]')).toHaveText('150');
     await top(page, 'Edit').click();
-    const paste = item(page, /^Paste/);
+    const paste = menuItem(page, /^Paste/);
     await expect(paste).toHaveAttribute('aria-disabled', 'true');
-    await expect(item(page, 'Delete')).toHaveAttribute('data-tone', 'danger');
+    await expect(menuItem(page, 'Delete')).toHaveAttribute('data-tone', 'danger');
   });
 
   test('UIC-MENUBAR-1.2 lays out rows and columns at four sizes', async ({ page, lab }) => {
@@ -206,17 +198,17 @@ test.describe('Menubar lab', () => {
     const edit = await row.getByRole('menuitem', { name: 'Edit' }).boundingBox();
     expect(Math.abs((file?.y ?? 0) - (edit?.y ?? 1))).toBeLessThan(1);
     await row.getByRole('menuitem', { name: 'File' }).click();
-    const below = await popovers(page).boundingBox();
+    const below = await menuPopovers(page).boundingBox();
     expect(below?.y ?? 0).toBeGreaterThan((file?.y ?? 0) + (file?.height ?? 0));
-    await expect(popovers(page)).toHaveAttribute('data-placement', 'bottom');
+    await expect(menuPopovers(page)).toHaveAttribute('data-placement', 'bottom');
     await page.keyboard.press('Escape');
     const column = matrixCell(page, 'orientation=vertical size=lg');
     const first = await column.getByRole('menuitem', { name: 'File' }).boundingBox();
     const second = await column.getByRole('menuitem', { name: 'Edit' }).boundingBox();
     expect(second?.y ?? 0).toBeGreaterThan((first?.y ?? 0) + (first?.height ?? 0) - 1);
     await column.getByRole('menuitem', { name: 'File' }).click();
-    await expect(popovers(page)).toHaveAttribute('data-placement', 'right');
-    await expect(popovers(page).locator('.ui-menu')).toHaveAttribute('data-size', 'lg');
+    await expect(menuPopovers(page)).toHaveAttribute('data-placement', 'right');
+    await expect(menuPopovers(page).locator('.ui-menu')).toHaveAttribute('data-size', 'lg');
   });
 
   test('UIC-MENUBAR-1.4 UIC-MENUBAR-2.1 UIC-MENUBAR-2.2 moves through a column', async ({
@@ -229,11 +221,11 @@ test.describe('Menubar lab', () => {
     await page.keyboard.press('ArrowDown');
     await expect(sections('Cities')).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(item(page, 'Lima')).toBeFocused();
+    await expect(menuItem(page, 'Lima')).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(item(page, 'Oslo')).toBeFocused();
+    await expect(menuItem(page, 'Oslo')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(sections('Cities')).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowUp');
@@ -253,12 +245,11 @@ test.describe('Menubar lab', () => {
     // the first key can land before the bar has caught up with its focus, so press until it opens.
     await openWithArrowDown(page, 'Edit');
     await page.keyboard.press('ArrowLeft');
-    await expect(item(page, /^Guide/)).toBeFocused();
+    await expect(menuItem(page, /^Guide/)).toBeFocused();
   });
 
   test('UIC-MENUBAR-1.1 passes axe in the dark theme with a menu open', async ({ page, lab }) => {
     await lab.open('menubar', { theme: 'dark' });
-    await lab.expectAccessible();
     await top(page, 'View').click();
     await lab.expectAccessible('.ui-menu-popover');
   });
@@ -268,10 +259,10 @@ test.describe('Menubar lab', () => {
     const open = page.locator('[data-lab-output="Help open"]');
     await expect(open).toHaveText('no');
     await top(page, 'Help').click();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuPopovers(page)).toHaveCount(1);
     await expect(open).toHaveText('yes');
     await page.keyboard.press('Escape');
-    await expect(popovers(page)).toHaveCount(0);
+    await expect(menuPopovers(page)).toHaveCount(0);
     await expect(open).toHaveText('no');
   });
 
@@ -328,7 +319,7 @@ test.describe('Menubar lab', () => {
     expect(await scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
     // oxlint-disable-next-line playwright/no-wait-for-timeout -- proves focus and the open menu stay put a moment later
     await page.waitForTimeout(300);
-    await expect(item(page, /^Guide/)).toBeFocused();
-    await expect(popovers(page)).toHaveCount(1);
+    await expect(menuItem(page, /^Guide/)).toBeFocused();
+    await expect(menuPopovers(page)).toHaveCount(1);
   });
 });

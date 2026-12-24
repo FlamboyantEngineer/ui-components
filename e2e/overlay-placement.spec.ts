@@ -1,13 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 // What the primitives correct in every overlay React Aria places (specs/PRIMITIVES.md).
-
-async function box(locator: Locator) {
-  const rect = await locator.boundingBox();
-  if (!rect) throw new Error('Element is not visible');
-  return rect;
-}
 
 /** Zooms the whole page, as a desktop shell or a text size setting does. */
 async function zoomPage(page: Page, zoom: number) {
@@ -28,8 +23,8 @@ for (const zoom of [1.5, 0.8]) {
     const menu = page.locator('.ui-menu-popover');
     await expect(menu).toBeVisible();
     await expect(async () => {
-      const trigger = await box(button);
-      const surface = await box(menu);
+      const trigger = await boxOf(button);
+      const surface = await boxOf(menu);
       expect(Math.abs(surface.x - trigger.x)).toBeLessThan(3);
       const gap = surface.y - (trigger.y + trigger.height);
       expect(gap).toBeGreaterThanOrEqual(-1);
@@ -44,8 +39,8 @@ for (const zoom of [1.5, 0.8]) {
     const list = page.locator('.ui-select-field__popover');
     await expect(list).toBeVisible();
     await expect(async () => {
-      const trigger = await box(select);
-      const surface = await box(list);
+      const trigger = await boxOf(select);
+      const surface = await boxOf(list);
       expect(Math.abs(surface.x - trigger.x)).toBeLessThan(3);
       expect(surface.width).toBeGreaterThanOrEqual(trigger.width - 3);
       expect(surface.y - (trigger.y + trigger.height)).toBeLessThan(10);
@@ -57,9 +52,9 @@ for (const zoom of [1.5, 0.8]) {
 /** Expects `tooltip` above `trigger`, with it and its arrow on the trigger's middle. */
 async function expectCentredAbove(tooltip: Locator, trigger: Locator) {
   await expect(async () => {
-    const anchor = await box(trigger);
-    const surface = await box(tooltip);
-    const arrow = await box(tooltip.locator('.ui-tooltip__arrow'));
+    const anchor = await boxOf(trigger);
+    const surface = await boxOf(tooltip);
+    const arrow = await boxOf(tooltip.locator('.ui-tooltip__arrow'));
     const middle = anchor.x + anchor.width / 2;
     expect(Math.abs(surface.x + surface.width / 2 - middle)).toBeLessThan(3);
     expect(Math.abs(arrow.x + arrow.width / 2 - middle)).toBeLessThan(3);
@@ -100,7 +95,7 @@ test('UIC-PRIMITIVES-3.4 ignores a press on a menu or list that is fading out', 
   });
   await page.locator('#lab-root [role=menubar] [role=menuitem]:visible').first().click();
   const menu = page.locator('.ui-menu-popover');
-  const item = await box(menu.locator('[role=menuitem]:not([aria-disabled=true])').first());
+  const item = await boxOf(menu.locator('[role=menuitem]:not([aria-disabled=true])').first());
   const press = () => page.mouse.click(item.x + item.width / 2, item.y + item.height / 2);
   await press();
   await expect(menu).toHaveAttribute('data-exiting', 'true');
@@ -116,8 +111,8 @@ test('UIC-PRIMITIVES-3.4 ignores a press on a menu or list that is fading out', 
   await select.click();
   const list = page.locator('.ui-select-field__popover');
   const options = list.getByRole('option');
-  const first = await box(options.nth(0));
-  const second = await box(options.nth(1));
+  const first = await boxOf(options.nth(0));
+  const second = await boxOf(options.nth(1));
   await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
   await expect(list).toHaveAttribute('data-exiting', 'true');
   const chosen = await select.textContent();

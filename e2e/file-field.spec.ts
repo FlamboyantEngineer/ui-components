@@ -1,18 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labField, labTest, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('file-field');
 
 function cell(page: Page, state: string, layout: string): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
-}
-
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-async function box(locator: Locator) {
-  const bounds = await locator.boundingBox();
-  if (!bounds) throw new Error('The element has no box.');
-  return bounds;
 }
 
 test.describe('File Field lab', () => {
@@ -20,7 +13,6 @@ test.describe('File Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('file-field');
     const resting = cell(page, 'resting', 'label-control');
     const command = resting.getByRole('button', { name: 'Attachments Add files' });
     await expect(command).toBeVisible();
@@ -50,18 +42,17 @@ test.describe('File Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('file-field');
     for (const width of ['narrow', 'wide']) {
-      const removedField = field(page, `removed-${width}`);
+      const removedField = labField(page, `removed-${width}`);
       const group = removedField.getByRole('group', { name: 'Removed files' });
       const chips = group.locator('.ui-file-field__removed');
       await expect(chips).toHaveCount(3);
-      const fileBox = await box(removedField.locator('.ui-file-upload__file').last());
-      const groupBox = await box(group);
-      const fieldBox = await box(removedField);
+      const fileBox = await boxOf(removedField.locator('.ui-file-upload__file').last());
+      const groupBox = await boxOf(group);
+      const fieldBox = await boxOf(removedField);
       expect(groupBox.y).toBeGreaterThanOrEqual(fileBox.y + fileBox.height);
       for (const chip of await chips.all()) {
-        const chipBox = await box(chip);
+        const chipBox = await boxOf(chip);
         expect(Math.abs(chipBox.height - fileBox.height), width).toBeLessThanOrEqual(1);
         expect(Math.abs(chipBox.width - fileBox.width), width).toBeLessThanOrEqual(1);
         await expect(chip.locator('.ui-file-field__removed-size')).toBeVisible();
@@ -75,7 +66,7 @@ test.describe('File Field lab', () => {
       const long = chips.filter({ hasText: 'north pier' }).locator('del');
       expect(await long.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
     }
-    const wide = field(page, 'removed-wide');
+    const wide = labField(page, 'removed-wide');
     const notes = wide.locator('.ui-file-field__removed', { hasText: 'Notes.txt' });
     const download = notes.getByRole('link', { name: 'Download Notes.txt' });
     await expect(download).toHaveAttribute('download', 'Notes.txt');
@@ -83,7 +74,7 @@ test.describe('File Field lab', () => {
     await expect(
       wide.locator('.ui-file-field__removed', { hasText: 'north pier' }).getByRole('link'),
     ).toHaveCount(0);
-    const narrow = field(page, 'removed-narrow');
+    const narrow = labField(page, 'removed-narrow');
     await narrow.getByRole('button', { name: 'Restore Notes.txt' }).click();
     await expect(narrow.locator('.ui-file-upload__file')).toHaveCount(2);
     await expect(narrow.locator('.ui-file-field__removed')).toHaveCount(2);
@@ -92,35 +83,31 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-3.2 stacks untitled removed files right below the held files', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
-    const untitled = field(page, 'removed-wide-untitled');
+    const untitled = labField(page, 'removed-wide-untitled');
     const group = untitled.getByRole('group', { name: 'Removed files' });
     await expect(group).toHaveAttribute('data-hide-label', 'true');
     await expect(group.locator('.ui-file-field__removed-label')).toHaveCount(0);
-    const lastFile = await box(untitled.locator('.ui-file-upload__file').last());
-    const firstRemoved = await box(group.locator('.ui-file-field__removed').first());
+    const lastFile = await boxOf(untitled.locator('.ui-file-upload__file').last());
+    const firstRemoved = await boxOf(group.locator('.ui-file-field__removed').first());
     expect(firstRemoved.y - (lastFile.y + lastFile.height)).toBeLessThanOrEqual(8);
     expect(Math.abs(firstRemoved.width - lastFile.width)).toBeLessThanOrEqual(1);
 
-    const all = field(page, 'removed-narrow-untitled-all');
+    const all = labField(page, 'removed-narrow-untitled-all');
     await expect(all.locator('.ui-file-upload__file')).toHaveCount(0);
     await expect(all.locator('.ui-file-field__removed')).toHaveCount(4);
     await all.getByRole('button', { name: 'Restore Report.pdf' }).click();
     await expect(all.locator('.ui-file-upload__file')).toHaveCount(1);
     await expect(all.locator('.ui-file-field__removed')).toHaveCount(3);
     await expect(
-      field(page, 'removed-wide-all').locator('.ui-file-field__removed-label'),
+      labField(page, 'removed-wide-all').locator('.ui-file-field__removed-label'),
     ).toHaveText('Removed files');
   });
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-2.3 UIC-FILE-FIELD-2.4 uploads chosen files into the value', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
-    const target = field(page, 'uploads');
+    const target = labField(page, 'uploads');
     await target.locator('input[type="file"]').setInputFiles([
       { name: 'Plan.txt', mimeType: 'text/plain', buffer: Buffer.from('plan') },
       { name: 'fail-map.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') },
@@ -138,10 +125,8 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.4 UIC-FILE-FIELD-1.3 holds one dropped image and refuses others', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
-    const target = field(page, 'single');
+    const target = labField(page, 'single');
     await expect(target.locator('.ui-field__message')).toHaveText('A value is required.');
     await expect(target.locator('.ui-file-upload')).toHaveAttribute('data-invalid', 'true');
     const chooser = target.locator('input[type="file"]');
@@ -164,10 +149,8 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-UPLOAD-2.6 counts a file handed on before the owner lists it', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
-    const target = field(page, 'slow');
+    const target = labField(page, 'slow');
     const chooser = target.locator('input[type="file"]');
     await chooser.setInputFiles({
       name: 'One.txt',
@@ -191,10 +174,8 @@ test.describe('File Field lab', () => {
 
   test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 keeps an unlisted upload counted when committed files change', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
-    const target = field(page, 'committed-files-change');
+    const target = labField(page, 'committed-files-change');
     const chooser = target.locator('input[type="file"]');
     const demo = page.locator('[data-lab-demo="committed-files-change"]');
     const restore = demo.getByRole('button', { name: 'Restore Harbour.png' });
@@ -222,8 +203,7 @@ test.describe('File Field lab', () => {
   });
 
   test('UIC-FILE-FIELD-2.2 draws owner previews and actions', async ({ page, lab }) => {
-    await lab.open('file-field');
-    const target = field(page, 'media');
+    const target = labField(page, 'media');
     await expect(target.locator('.ui-file-upload__file-media video')).toHaveCount(1);
     await target
       .locator('.ui-file-upload__file')
@@ -238,9 +218,7 @@ test.describe('File Field lab', () => {
 test.describe('File Field lab, names', () => {
   test('UIC-FILE-FIELD-1.5 ties a read-only label to its file list, named by the label', async ({
     page,
-    lab,
   }) => {
-    await lab.open('file-field');
     const readOnly = cell(page, 'read-only', 'label-control');
     const list = readOnly.getByRole('list', { name: 'Attachments' });
     await expect(list).toBeVisible();

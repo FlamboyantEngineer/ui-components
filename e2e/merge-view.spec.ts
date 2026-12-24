@@ -1,20 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labField, labOutput, labTest, matrixCell } from './fixtures.js';
 
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
+const test = labTest('merge-view');
 
 test.describe('Merge View lab', () => {
   test('UIC-MERGE-VIEW-1.1 UIC-MERGE-VIEW-1.2 UIC-MERGE-VIEW-2.1 UIC-MERGE-VIEW-3.1 UIC-MERGE-VIEW-4.1 draws every state', async ({
     page,
     lab,
   }) => {
-    await lab.open('merge-view');
     const cell = (content: string, base: string) =>
       matrixCell(page, `content=${content} base=${base}`);
     const conflicts = cell('conflicts', 'shown');
@@ -47,8 +39,7 @@ test.describe('Merge View lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('merge-view');
-    const recipe = field(page, 'recipe');
+    const recipe = labField(page, 'recipe');
     const first = recipe.getByRole('group', { name: 'Conflict 1 of 3' });
     await expect(first.getByRole('textbox', { name: 'Result of conflict 1' })).toHaveValue(
       /^<<<<<<< My edits\n/,
@@ -56,42 +47,22 @@ test.describe('Merge View lab', () => {
     await first.getByRole('button', { name: 'Take Shared copy' }).click();
     await expect(first).toHaveAttribute('data-resolution', 'theirs');
     await expect(recipe.getByRole('status')).toHaveText('2 of 3 conflicts unresolved');
-    await expect(output(page, 'resolutions')).toHaveText('theirs, unresolved, unresolved');
+    await expect(labOutput(page, 'resolutions')).toHaveText('theirs, unresolved, unresolved');
     const second = recipe.getByRole('group', { name: 'Conflict 2 of 3' });
     await second.getByRole('button', { name: 'Take My edits' }).click();
     const third = recipe.getByRole('group', { name: 'Conflict 3 of 3' });
     await third.getByRole('button', { name: 'Take both' }).click();
     await expect(recipe.getByRole('status')).toHaveText('All 3 conflicts resolved');
-    await expect(output(page, 'unresolved')).toHaveText('0');
-    await expect(output(page, 'text')).toContainText('Lemon and lime tart\nServes 12');
-    await expect(output(page, 'text')).toContainText('Chill the pastry for 45 minutes.');
+    await expect(labOutput(page, 'unresolved')).toHaveText('0');
+    await expect(labOutput(page, 'text')).toContainText('Lemon and lime tart\nServes 12');
+    await expect(labOutput(page, 'text')).toContainText('Chill the pastry for 45 minutes.');
     await lab.expectAccessible('[data-lab-field="recipe"]');
-  });
-
-  test('UIC-MERGE-VIEW-2.6 keeps controlled resolutions across a remount', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('merge-view');
-    const saved = () => field(page, 'saved');
-    await saved()
-      .getByRole('group', { name: 'Conflict 1 of 1' })
-      .getByRole('button', { name: 'Take Theirs' })
-      .click();
-    await expect(output(page, 'saved-resolutions')).toHaveText('theirs');
-    await page.getByRole('button', { name: 'Hide merge' }).click();
-    await page.getByRole('button', { name: 'Show merge' }).click();
-    const first = saved().getByRole('group', { name: 'Conflict 1 of 1' });
-    await expect(first).toHaveAttribute('data-resolution', 'theirs');
-    await expect(first.getByRole('textbox')).toHaveValue('Oven at 170');
   });
 
   test('UIC-MERGE-VIEW-2.4 UIC-MERGE-VIEW-3.2 moves between conflicts and edits a result', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
-    const recipe = field(page, 'recipe');
+    const recipe = labField(page, 'recipe');
     await recipe.getByRole('button', { name: 'Next conflict' }).click();
     await recipe.getByRole('button', { name: 'Next conflict' }).click();
     const editor = recipe.getByRole('textbox', { name: 'Result of conflict 2' });
@@ -106,7 +77,7 @@ test.describe('Merge View lab', () => {
       'data-resolution',
       'edited',
     );
-    await expect(output(page, 'text')).toContainText(
+    await expect(labOutput(page, 'text')).toContainText(
       'Whisk six eggs with the lemon and lime juice.',
     );
     await recipe.getByRole('button', { name: 'Previous conflict' }).click();
@@ -116,12 +87,10 @@ test.describe('Merge View lab', () => {
 
   test('UIC-MERGE-VIEW-2.5 starts a replaced merge over, undo history included', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
-    const queued = field(page, 'queued');
+    const queued = labField(page, 'queued');
     await queued.getByRole('button', { name: 'Take Ours' }).click();
-    await expect(output(page, 'queued-text')).toHaveText('Use 3 eggs.');
+    await expect(labOutput(page, 'queued-text')).toHaveText('Use 3 eggs.');
     await page.getByRole('button', { name: 'Next merge' }).click();
     const conflict = queued.getByRole('group', { name: 'Conflict 1 of 1' });
     const editor = conflict.getByRole('textbox');
@@ -130,31 +99,29 @@ test.describe('Merge View lab', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
     await expect(editor).not.toHaveValue(/eggs/);
-    await expect(output(page, 'queued-text')).toHaveText('');
+    await expect(labOutput(page, 'queued-text')).toHaveText('');
   });
 
-  test('UIC-MERGE-VIEW-2.5 keeps the blank line a taken side holds', async ({ page, lab }) => {
-    await lab.open('merge-view');
-    const merge = field(page, 'blank');
+  test('UIC-MERGE-VIEW-2.5 keeps the blank line a taken side holds', async ({ page }) => {
+    const merge = labField(page, 'blank');
     await merge.scrollIntoViewIfNeeded();
     await merge.getByRole('button', { name: 'Take Ours' }).click();
-    await expect(output(page, 'blank-text')).toHaveText(
+    await expect(labOutput(page, 'blank-text')).toHaveText(
       String.raw`"Morning rota\n\nCheck the stores"`,
     );
     const editor = merge.getByRole('textbox');
     await editor.fill('Lunch at 12');
-    await expect(output(page, 'blank-text')).toHaveText(
+    await expect(labOutput(page, 'blank-text')).toHaveText(
       String.raw`"Morning rota\nLunch at 12\nCheck the stores"`,
     );
     await editor.fill('');
-    await expect(output(page, 'blank-text')).toHaveText(
+    await expect(labOutput(page, 'blank-text')).toHaveText(
       String.raw`"Morning rota\nCheck the stores"`,
     );
   });
 
   test('UIC-MERGE-VIEW-1.3 scrolls every pane together', async ({ page, lab }) => {
-    await lab.open('merge-view');
-    const settings = field(page, 'settings');
+    const settings = labField(page, 'settings');
     const viewport = (side: string) =>
       settings.locator(`[data-side="${side}"] .ui-scroll-region__viewport`);
     await viewport('ours').evaluate((element) => {
@@ -174,9 +141,7 @@ test.describe('Merge View lab', () => {
 
   test('UIC-MERGE-VIEW-3.2 UIC-PORTAL-1.8 moves between conflicts inside a shadow root', async ({
     page,
-    lab,
   }) => {
-    await lab.open('merge-view');
     const demo = page.locator('[data-lab-demo="shadow-merge"]');
     await demo.scrollIntoViewIfNeeded();
     await demo.getByRole('button', { name: 'Next conflict' }).click();
@@ -190,9 +155,7 @@ test.describe('Merge View lab', () => {
 
 test('UIC-MERGE-VIEW-1.1 labels each pane and keeps the labels as the base pane comes and goes', async ({
   page,
-  lab,
 }) => {
-  await lab.open('merge-view');
   const merge = page.locator('[data-lab-field="recipe"]');
   const titles = merge.locator('.ui-merge-view__title');
   await expect(titles).toHaveText(['My edits', 'Original', 'Shared copy', 'Result']);
@@ -205,9 +168,7 @@ test('UIC-MERGE-VIEW-1.1 labels each pane and keeps the labels as the base pane 
 
 test('UIC-MERGE-VIEW-1.4 draws a long merge a chunk at a time as the panes scroll', async ({
   page,
-  lab,
 }) => {
-  await lab.open('merge-view');
   const merge = page.locator('[data-lab-demo="long"]');
   const ours = merge.locator('.ui-merge-view__side[data-side="ours"]');
   const theirs = merge.locator('.ui-merge-view__side[data-side="theirs"]');

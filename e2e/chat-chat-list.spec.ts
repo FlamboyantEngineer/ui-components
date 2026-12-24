@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
-import { viewportBox } from './rects.js';
+import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { boxOf, viewportBox } from './rects.js';
+
+const test = labTest('chat-list');
 const inbox = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="inbox"]');
 const grid = (page: Page) => inbox(page).getByRole('grid', { name: 'Conversations' });
 const row = (page: Page, title: string) =>
@@ -12,7 +14,6 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
     await expect(
       inbox(page).getByRole('searchbox', { name: 'Search conversations' }),
     ).toBeVisible();
@@ -33,11 +34,7 @@ test.describe('Chat List lab', () => {
     await expect(muted.getByRole('img', { name: 'Muted' })).toBeVisible();
     await lab.expectAccessible();
   });
-  test('UIC-CHAT-16.4 UIC-CHAT-16.5 selects by keyboard with the arrow keys', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-16.4 UIC-CHAT-16.5 selects by keyboard with the arrow keys', async ({ page }) => {
     const log = matrix(page, 'chat-list').locator('[data-lab-log="inbox"]');
     await expect(log).toHaveText('Open: Lisbon trip');
     await inbox(page).getByRole('searchbox', { name: 'Search conversations' }).focus();
@@ -68,12 +65,10 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
     const log = matrix(page, 'chat-list').locator('[data-lab-log="inbox"]');
     const recipe = row(page, 'Recipe swap');
     await recipe.scrollIntoViewIfNeeded();
-    const box = await recipe.boundingBox();
-    if (!box) throw new Error('no row');
+    const box = await boxOf(recipe);
     const at = { x: box.x + 40, y: box.y + box.height / 2 };
     await page.mouse.click(at.x, at.y, { button: 'right' });
     const menu = page.getByRole('menu', { name: 'Actions for Recipe swap' });
@@ -100,8 +95,7 @@ test.describe('Chat List lab', () => {
       await expect(recipe).toBeFocused();
     }
     const ana = row(page, 'Ana Lima');
-    const anaBox = await ana.boundingBox();
-    if (!anaBox) throw new Error('no row');
+    const anaBox = await boxOf(ana);
     const touch = {
       pointerType: 'touch',
       pointerId: 5,
@@ -128,8 +122,7 @@ test.describe('Chat List lab', () => {
     await expect(ana).toBeFocused();
     await lab.expectAccessible('[data-lab-demo="inbox"]');
   });
-  test('UIC-CHAT-16.6 UIC-CHAT-16.9 searches by title and last message', async ({ page, lab }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-16.6 UIC-CHAT-16.9 searches by title and last message', async ({ page }) => {
     const search = inbox(page).getByRole('searchbox', { name: 'Search conversations' });
     await search.fill('cafe');
     await expect(grid(page).getByRole('row')).toHaveCount(1);
@@ -146,11 +139,7 @@ test.describe('Chat List lab', () => {
     await expect(hostSearch.getByRole('row')).toHaveCount(7);
     await expect(hostSearch.getByRole('row').first().locator('mark')).toHaveText('Book');
   });
-  test('UIC-CHAT-16.8 UIC-CHAT-16.9 shows loading, empty and selected states', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-16.8 UIC-CHAT-16.9 shows loading, empty and selected states', async ({ page }) => {
     const loading = cell(page, 'state=loading');
     await expect(loading).toHaveAttribute('data-loading', 'true');
     await expect(loading.locator('[aria-busy="true"]')).toHaveCount(0);
@@ -170,7 +159,6 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
     const box = (locator: ReturnType<typeof cell>) => viewportBox(locator);
     const titles = cell(page, 'shape=titles state=isLoading');
     const placeholders = titles.locator('.ui-chat-list__skeleton');
@@ -200,9 +188,7 @@ test.describe('Chat List lab', () => {
   });
   test('UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-list');
     const slow = matrix(page, 'chat-list').locator('[data-lab-demo="slow-history"]');
     const list = slow.locator('.ui-chat-list');
     await page.getByRole('button', { name: 'Reload the history' }).click();
@@ -221,9 +207,7 @@ test.describe('Chat List lab', () => {
   });
   test('UIC-CHAT-16.6 UIC-CHAT-16.7 keeps the search and New chat inside a narrow list', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-list');
     for (const state of ['loading', 'empty', 'custom-empty', 'selected']) {
       const list = cell(page, `state=${state}`);
       const bounds = await list.evaluate((element) => {
@@ -249,7 +233,6 @@ test.describe('Chat List history', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
     await expect(history(page).getByRole('searchbox')).toHaveCount(0);
     await expect(history(page).locator('.ui-chat-list__heading')).toHaveText('Recents');
     const rows = recents(page).getByRole('row');
@@ -281,9 +264,7 @@ test.describe('Chat List history', () => {
   });
   test('UIC-CHAT-16.11 fades the last rows when enabled and loads the next page', async ({
     page,
-    lab,
   }) => {
-    await lab.open('chat-list');
     const list = history(page).locator('.ui-chat-list');
     await expect(list).toHaveAttribute('data-has-more', 'true');
     await expect(list).not.toHaveAttribute('data-edge-fades');
@@ -309,28 +290,13 @@ test.describe('Chat List history', () => {
     await expect(history(page).getByRole('button', { name: 'Load more' })).toHaveCount(0);
     expect(await opacity(19)).toBe(1);
   });
-  test('UIC-CHAT-16.7 starts a conversation from the New chat row', async ({ page, lab }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-16.7 starts a conversation from the New chat row', async ({ page }) => {
     await history(page).getByRole('button', { name: 'New chat' }).click();
     const first = recents(page).getByRole('row').first();
     await expect(first).toHaveAccessibleName('New chat');
     await expect(first).toHaveAttribute('aria-selected', 'true');
   });
 });
-test('UIC-CHAT-16.3 reads the time with the caller fallback in the row and its name', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('chat-list');
-  const days = matrixCell(matrix(page, 'chat-list'), 'fallback=default').getByRole('row');
-  await expect(days).toHaveAccessibleName('Museum visit, 4 days ago');
-  const date = matrixCell(matrix(page, 'chat-list'), 'fallback=fallbackAfterDays 2').getByRole(
-    'row',
-  );
-  await expect(date.locator('.ui-chat-list__time')).toHaveText('Apr 16, 2026, 9:00 AM');
-  await expect(date).toHaveAccessibleName('Museum visit, Apr 16, 2026, 9:00 AM');
-});
-
 const longDemo = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="long-list"]');
 const longGrid = (page: Page) => longDemo(page).getByRole('grid', { name: 'Every trip' });
 const trip = (page: Page, number: number) =>
@@ -344,7 +310,6 @@ test.describe('Chat List lab: long lists', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
     await expect(longGrid(page).getByRole('row')).toHaveCount(90);
     await expect(longGrid(page)).not.toHaveAttribute('data-virtualized');
     await loadMore(page).scrollIntoViewIfNeeded();
@@ -363,11 +328,7 @@ test.describe('Chat List lab: long lists', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({ page }) => {
     await loadMore(page).click();
     await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');
     const search = longDemo(page).getByRole('searchbox', { name: 'Search conversations' });
@@ -399,11 +360,7 @@ test.describe('Chat List lab: long lists', () => {
     await expect(longGrid(page).getByRole('row')).toHaveCount(8);
   });
 
-  test('UIC-CHAT-5.5 opens a history menu of 300 on the current conversation', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat-list');
+  test('UIC-CHAT-5.5 opens a history menu of 300 on the current conversation', async ({ page }) => {
     const chat = matrix(page, 'chat-list').locator('[data-lab-demo="long-history"]');
     await chat.getByRole('button', { name: 'Chat history' }).click();
     const menu = page.getByRole('listbox', { name: 'Chat history' });

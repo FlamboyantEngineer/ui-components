@@ -1,13 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const section = (page: Page, name: string) => page.locator(`[data-lab="${name}"]`);
-
-async function box(locator: Locator) {
-  const found = await locator.boundingBox();
-  if (!found) throw new Error('no box');
-  return found;
-}
 
 async function scrollTo(root: Locator, top: number | 'end') {
   await root
@@ -20,13 +15,13 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
-    const group = await box(grid.getByRole('columnheader', { name: 'Range' }));
-    const low = await box(grid.getByRole('columnheader', { name: /^Low/ }));
-    const high = await box(grid.getByRole('columnheader', { name: /^High/ }));
-    const first = await box(grid.getByRole('row', { name: /Reading 1\b/ }).first());
+    const group = await boxOf(grid.getByRole('columnheader', { name: 'Range' }));
+    const low = await boxOf(grid.getByRole('columnheader', { name: /^Low/ }));
+    const high = await boxOf(grid.getByRole('columnheader', { name: /^High/ }));
+    const first = await boxOf(grid.getByRole('row', { name: /Reading 1\b/ }).first());
     expect(group.height).toBe(36);
     expect(low.y).toBeCloseTo(group.y + 36, 0);
     expect(low.x).toBeCloseTo(group.x, 0);
@@ -38,7 +33,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     const summary = grid.getByRole('row', { name: 'Summary' });
@@ -57,11 +52,11 @@ test.describe('Virtualized table layout', () => {
     await root.scrollIntoViewIfNeeded();
     await expect(grid.getByRole('rowheader', { name: 'Reading 2000' })).toBeInViewport();
     await expect(summary).toBeInViewport();
-    const last = await box(grid.getByRole('row', { name: /Reading 2000/ }));
-    const footer = await box(summary);
+    const last = await boxOf(grid.getByRole('row', { name: /Reading 2000/ }));
+    const footer = await boxOf(summary);
     expect(footer.y).toBeCloseTo(last.y + last.height, 0);
-    const name = await box(grid.getByRole('columnheader', { name: /^Name/ }));
-    const total = await box(summary.locator('.ui-table__footer-cell').nth(1));
+    const name = await boxOf(grid.getByRole('columnheader', { name: /^Name/ }));
+    const total = await boxOf(summary.locator('.ui-table__footer-cell').nth(1));
     expect(total.x).toBeCloseTo(name.x, 0);
     expect(total.width).toBeCloseTo(name.width, 0);
   });
@@ -70,7 +65,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const button = root.getByRole('button', { name: 'Filter name' });
     await button.click();
@@ -90,7 +85,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     const header = grid.getByRole('columnheader', { name: /^Name/ });
@@ -102,18 +97,18 @@ test.describe('Virtualized table layout', () => {
     await scrollTo(root, 'end');
     const summary = grid.getByRole('row', { name: 'Summary' });
     await expect(summary).toBeInViewport();
-    const name = await box(header);
-    const site = await box(grid.getByRole('columnheader', { name: /^Site/ }));
+    const name = await boxOf(header);
+    const site = await boxOf(grid.getByRole('columnheader', { name: /^Site/ }));
     const cells = summary.locator('.ui-table__footer-cell');
-    expect((await box(cells.nth(1))).width).toBeCloseTo(name.width, 0);
-    expect((await box(cells.nth(2))).x).toBeCloseTo(site.x, 0);
+    expect((await boxOf(cells.nth(1))).width).toBeCloseTo(name.width, 0);
+    expect((await boxOf(cells.nth(2))).x).toBeCloseTo(site.x, 0);
   });
 
   test('UIC-TABLE-12.1 UIC-TABLE-7.3 reaches the summary and the first row from the keyboard', async ({
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     await grid.getByRole('rowheader', { name: 'Reading 2', exact: true }).click();
@@ -131,7 +126,7 @@ test.describe('Virtualized table layout', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized groups and summary' });
     const root = section(page, 'virtualized-groups');
     const grid = root.getByRole('grid', { name: 'Readings, virtualized' });
     await grid.getByRole('columnheader', { name: /^High/ }).click();
@@ -175,11 +170,11 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await expect(root.locator('.ui-table')).toHaveAttribute('data-measured-rows', 'true');
-    const one = await box(notesRow(root, 'Note 1'));
-    const three = await box(notesRow(root, 'Note 3'));
+    const one = await boxOf(notesRow(root, 'Note 1'));
+    const three = await boxOf(notesRow(root, 'Note 3'));
     expect(three.height).toBeGreaterThan(one.height);
     expectStacked(await rowBoxes(root));
     for (const top of [4000, 15_000, 'end'] as const) {
@@ -188,13 +183,13 @@ test.describe('Virtualized measured rows', () => {
       expectStacked(await rowBoxes(root));
     }
     await expect(notesRow(root, 'Note 1000')).toBeVisible();
-    const last = await box(notesRow(root, 'Note 1000'));
-    const summary = await box(root.getByRole('row', { name: 'Summary' }));
+    const last = await boxOf(notesRow(root, 'Note 1000'));
+    const summary = await boxOf(root.getByRole('row', { name: 'Summary' }));
     expect(summary.y).toBeCloseTo(last.y + last.height, 0);
   });
 
   test('UIC-TABLE-7.5 UIC-TABLE-9.2 measures an opened detail row', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await root.getByRole('button', { name: 'Expand Note 2' }).click();
     const detail = root.getByText(/^Note 2 details/);
@@ -209,9 +204,9 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
-    const before = (await box(notesRow(root, 'Note 2'))).height;
+    const before = (await boxOf(notesRow(root, 'Note 2'))).height;
     const header = root.getByRole('columnheader', { name: /^Note/ });
     await header.focus();
     await page.keyboard.press('ArrowRight');
@@ -219,13 +214,13 @@ test.describe('Virtualized measured rows', () => {
     for (let step = 0; step < 60; step += 1) await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Enter');
     await expect
-      .poll(async () => (await box(notesRow(root, 'Note 2'))).height)
+      .poll(async () => (await boxOf(notesRow(root, 'Note 2'))).height)
       .toBeGreaterThan(before);
     expectStacked(await rowBoxes(root));
-    const resized = (await box(notesRow(root, 'Note 2'))).height;
+    const resized = (await boxOf(notesRow(root, 'Note 2'))).height;
     await page.getByRole('button', { name: 'Lengthen the notes' }).click();
     await expect
-      .poll(async () => (await box(notesRow(root, 'Note 2'))).height)
+      .poll(async () => (await boxOf(notesRow(root, 'Note 2'))).height)
       .toBeGreaterThan(resized);
     expectStacked(await rowBoxes(root));
   });
@@ -234,7 +229,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     const row = notesRow(root, 'Note 1');
     await expect(row).toBeVisible();
@@ -243,7 +238,7 @@ test.describe('Virtualized measured rows', () => {
       added.style.cssText = 'flex: none; width: 4px; height: 90px';
       cell.append(added);
     });
-    await expect.poll(async () => (await box(row)).height).toBeGreaterThanOrEqual(90);
+    await expect.poll(async () => (await boxOf(row)).height).toBeGreaterThanOrEqual(90);
     await expect(async () => expectStacked(await rowBoxes(root))).toPass();
   });
 
@@ -251,26 +246,28 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
-    const three = (await box(notesRow(root, 'Note 3'))).height;
+    const three = (await boxOf(notesRow(root, 'Note 3'))).height;
     for (const top of [2000, 12_000, 0] as const) {
       await scrollTo(root, top);
       await expect.poll(async () => (await rowBoxes(root)).length).toBeGreaterThan(3);
     }
     await expect(notesRow(root, 'Note 3')).toBeVisible();
-    expect((await box(notesRow(root, 'Note 3'))).height).toBe(three);
+    expect((await boxOf(notesRow(root, 'Note 3'))).height).toBe(three);
     expectStacked(await rowBoxes(root));
   });
 
   test('UIC-TABLE-7.5 switches between fixed and measured rows', async ({ page, lab }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await page.getByRole('button', { name: 'Use fixed rows' }).click();
     await expect(root.locator('.ui-table')).not.toHaveAttribute('data-measured-rows');
-    await expect.poll(async () => (await box(notesRow(root, 'Note 3'))).height).toBe(40);
+    await expect.poll(async () => (await boxOf(notesRow(root, 'Note 3'))).height).toBe(40);
     await page.getByRole('button', { name: 'Use measured rows' }).click();
-    await expect.poll(async () => (await box(notesRow(root, 'Note 3'))).height).toBeGreaterThan(40);
+    await expect
+      .poll(async () => (await boxOf(notesRow(root, 'Note 3'))).height)
+      .toBeGreaterThan(40);
     expectStacked(await rowBoxes(root));
   });
 
@@ -278,7 +275,7 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualized measured rows' });
     const root = section(page, 'virtualized-measured');
     await root.scrollIntoViewIfNeeded();
     await root.getByRole('gridcell', { name: 'One line' }).first().click();
@@ -296,13 +293,13 @@ test.describe('Virtualized measured rows', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Virtualizing by itself' });
     const root = section(page, 'auto-virtualized');
     const table = root.locator('.ui-table');
     const grid = root.getByRole('grid', { name: 'Readings, 300 rows' });
     await expect(table).toHaveAttribute('data-virtualized', 'true');
     expect(await grid.getByRole('row').count()).toBeLessThan(80);
-    const height = (await box(table)).height;
+    const height = (await boxOf(table)).height;
     // The table grows to its rows and the page scrolls it: far rows are drawn as they come into view.
     await grid.evaluate((node) => {
       const top = node.getBoundingClientRect().top + window.scrollY;
@@ -312,14 +309,14 @@ test.describe('Virtualized measured rows', () => {
     await root.getByRole('button', { name: 'Pin the Name column' }).click();
     await expect(table).not.toHaveAttribute('data-virtualized');
     await expect(grid.getByRole('row')).toHaveCount(302);
-    expect((await box(table)).height).toBe(height);
+    expect((await boxOf(table)).height).toBe(height);
   });
 
   test('UIC-TABLE-7.3 UIC-TABLE-9.2 gives details, tall cells and trailing content their height when it virtualizes by itself', async ({
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Details in a table that virtualizes by itself' });
     const root = section(page, 'auto-details');
     const grid = root.getByRole('treegrid', { name: 'Readings with details' });
     await expect(root.locator('.ui-table')).toHaveAttribute('data-measured-rows', 'true');
@@ -330,17 +327,17 @@ test.describe('Virtualized measured rows', () => {
     const detail = grid.locator('.ui-table__detail-cell').first();
     await expect(detail).toContainText('Details of Reading 1');
     await expect(async () => {
-      const [details, second] = [await box(detail), await box(reading(2))];
+      const [details, second] = [await boxOf(detail), await boxOf(reading(2))];
       expect(details.height).toBeGreaterThan(159);
       expect(second.y).toBeGreaterThan(details.y + details.height - 1.5);
     }).toPass();
-    const [tall, after] = [await box(reading(3)), await box(reading(4))];
+    const [tall, after] = [await boxOf(reading(3)), await boxOf(reading(4))];
     expect(tall.height).toBeGreaterThan(48);
     expect(after.y).toBeGreaterThan(tall.y + tall.height - 1.5);
     const trailing = grid.getByText('End of the readings');
     await expect(async () => {
       await scrollTo(root, 'end');
-      const [end, view] = [await box(trailing), await box(root.locator('.ui-table__scroll'))];
+      const [end, view] = [await boxOf(trailing), await boxOf(root.locator('.ui-table__scroll'))];
       expect(end.height).toBe(120);
       expect(end.y + end.height).toBeLessThan(view.y + view.height + 1);
     }).toPass();

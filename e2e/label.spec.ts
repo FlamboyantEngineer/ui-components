@@ -1,8 +1,9 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('label');
 
 test.describe('Label lab', () => {
-  test('UIC-LABEL-1.2 sizes the icon and gap', async ({ page, lab }) => {
-    await lab.open('label');
+  test('UIC-LABEL-1.2 sizes the icon and gap', async ({ page }) => {
     for (const [size, icon, gap] of [
       ['sm', 12, 4],
       ['md', 16, 8],
@@ -22,7 +23,6 @@ test.describe('Label lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('label');
     const truncated = page.locator(`${cellSelector('option=truncate size=md')} .ui-label__label`);
     const wrapped = matrixCell(page, 'option=default size=md').locator('.ui-label__label');
     const truncatedBox = await truncated.boundingBox();
@@ -33,8 +33,7 @@ test.describe('Label lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-LABEL-1.6 shows a cut label whole in a tooltip', async ({ page, lab }) => {
-    await lab.open('label');
+  test('UIC-LABEL-1.6 shows a cut label whole in a tooltip', async ({ page }) => {
     const truncated = page.locator(`${cellSelector('option=truncate size=md')} .ui-label__label`);
     await expect(truncated).toHaveClass(/ui-truncation-tooltip/);
     await truncated.hover();
@@ -45,11 +44,7 @@ test.describe('Label lab', () => {
       matrixCell(page, 'option=default size=md').locator('.ui-label__label'),
     ).not.toHaveClass(/ui-truncation-tooltip/);
   });
-  test('UIC-LABEL-1.3 hides a collapsible label when its own room is narrow', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('label');
+  test('UIC-LABEL-1.3 hides a collapsible label when its own room is narrow', async ({ page }) => {
     for (const placement of ['alone', 'in a row']) {
       for (const [room, isShown] of [
         ['96px', false],
@@ -70,7 +65,6 @@ test('UIC-LABEL-1.4 announces a changed label politely, assertively or not at al
   page,
   lab,
 }) => {
-  await lab.open('label');
   for (const mode of ['off', 'polite', 'assertive']) {
     const demo = page.locator(`[data-lab-live="${mode}"]`);
     const label = demo.locator('.ui-label');

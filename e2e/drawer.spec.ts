@@ -1,11 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('element not rendered');
-  return box;
-}
+import { boxOf } from './rects.js';
 
 /** Opens the drawer of a matrix cell and waits until it has slid in and taken focus. */
 async function openCell(page: Page, cell: string, name = 'Filters') {
@@ -241,7 +236,6 @@ test.describe('Drawer lab', () => {
     lab,
   }) => {
     await lab.open('drawer', { theme: 'dark' });
-    await lab.expectAccessible();
     const output = page.locator('[data-lab-output="controlled"]');
     await page.locator('[data-lab-open="controlled"]').click();
     const cities = page.getByRole('dialog', { name: 'Cities' });

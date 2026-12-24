@@ -1,31 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { pasteText } from './clipboard.js';
+import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, state: string, layout = 'label-control'): Locator {
   return matrixCell(page, `state=${state} layout=${layout}`);
 }
 
-function field(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-field="${name}"]`);
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
-}
-
 function cells(scope: Locator): Locator {
   return scope.locator('.ui-pin-input__cell');
-}
-
-/** Dispatches a paste of `text` at the element, as the browser does for a clipboard paste. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((node, value) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', value);
-    node.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 async function readValues(scope: Locator): Promise<string[]> {
@@ -71,26 +53,26 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await expect(cells(otp).first()).toHaveAttribute('autocomplete', 'one-time-code');
     await expect(cells(otp).nth(1)).toHaveAttribute('autocomplete', 'off');
     await expect(cells(otp).nth(5)).toHaveAttribute('enterkeyhint', 'done');
     await cells(otp).first().click();
     await page.keyboard.type('13579');
     await expect(cells(otp).nth(5)).toBeFocused();
-    await expect(output(page, 'Completed')).toHaveText('none');
+    await expect(labOutput(page, 'Completed')).toHaveText('none');
     await page.keyboard.type('1');
-    await expect(output(page, 'Completed')).toHaveText('135791');
+    await expect(labOutput(page, 'Completed')).toHaveText('135791');
     await expect(otp.locator('.ui-field__message')).toHaveText('That code is not right.');
     await expect(otp).toHaveAttribute('data-complete', 'true');
     await page.keyboard.type('1');
-    await expect(output(page, 'Completed')).toHaveText('135791');
+    await expect(labOutput(page, 'Completed')).toHaveText('135791');
     await page.keyboard.press('Backspace');
     await expect(cells(otp).nth(4)).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.type('0');
-    await expect(output(page, 'Completed')).toHaveText('135791, 135790');
-    await expect(output(page, 'Verified')).toHaveText('yes');
+    await expect(labOutput(page, 'Completed')).toHaveText('135791, 135790');
+    await expect(labOutput(page, 'Verified')).toHaveText('yes');
     await expect(otp.locator('.ui-field__message')).toHaveText('');
   });
 
@@ -99,17 +81,17 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('135790');
-    await expect(output(page, 'Completed')).toHaveText('135790');
+    await expect(labOutput(page, 'Completed')).toHaveText('135790');
     // Retyping a cell of a full code commits it without completing it.
     await cells(otp).nth(2).click();
     await page.keyboard.type('6');
     await expect(cells(otp).nth(2)).toHaveValue('6');
-    await expect(output(page, 'Completed')).toHaveText('135790');
+    await expect(labOutput(page, 'Completed')).toHaveText('135790');
     await page.keyboard.press('Enter');
-    await expect(output(page, 'Completed')).toHaveText('135790, 136790');
+    await expect(labOutput(page, 'Completed')).toHaveText('135790, 136790');
     await page.keyboard.press('ControlOrMeta+a');
     for (const one of await cells(otp).all())
       await expect(one).toHaveAttribute('data-selected', 'true');
@@ -124,7 +106,7 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('1');
     await cells(otp).first().click();
@@ -148,12 +130,12 @@ test.describe('Pin Input lab', () => {
   }) => {
     await lab.open('pin-input');
     const input = page.getByRole('group', { name: 'Single-digit code' }).getByRole('textbox');
-    const completed = output(page, 'Single digit completed');
+    const completed = labOutput(page, 'Single digit completed');
     await input.click();
     await page.keyboard.type('3');
     await expect(input).toHaveValue('3');
     await expect(completed).toHaveText('none');
-    await paste(input, '4');
+    await pasteText(input, '4');
     await expect(completed).toHaveText('4');
     await page.keyboard.type('5');
     await expect(input).toHaveValue('5');
@@ -167,7 +149,7 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('111111');
     // Autofill replaces a filled cell's text in one input event.
@@ -182,18 +164,18 @@ test.describe('Pin Input lab', () => {
         );
       });
     expect(await readValues(otp)).toEqual(['1', '3', '5', '7', '9', '0']);
-    await expect(output(page, 'Completed')).toHaveText('111111, 135790');
+    await expect(labOutput(page, 'Completed')).toHaveText('111111, 135790');
 
-    const capped = field(page, 'capped');
+    const capped = labField(page, 'capped');
     await cells(capped).first().click();
-    await paste(cells(capped).first(), '1234');
+    await pasteText(cells(capped).first(), '1234');
     expect(await readValues(capped)).toEqual(['1', '2', '3', '']);
     await expect(cells(capped).nth(3)).toBeFocused();
-    await expect(output(page, 'Commits')).toHaveText('none');
+    await expect(labOutput(page, 'Commits')).toHaveText('none');
     await page.keyboard.press('Shift+Tab');
-    await expect(output(page, 'Commits')).toHaveText('123');
+    await expect(labOutput(page, 'Commits')).toHaveText('123');
 
-    const imported = field(page, 'imported');
+    const imported = labField(page, 'imported');
     expect(await readValues(imported)).toEqual(['1', '2', 'x', '4']);
     await expect(imported.locator('.ui-field__message')).toHaveText(
       'Enter a value in the expected format.',
@@ -207,13 +189,13 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('12');
-    await paste(cells(otp).nth(2), '35-79-0-8');
+    await pasteText(cells(otp).nth(2), '35-79-0-8');
     expect(await readValues(otp)).toEqual(['1', '2', '3', '5', '7', '9']);
     await expect(cells(otp).nth(5)).toBeFocused();
-    await expect(output(page, 'Completed')).toHaveText('123579');
+    await expect(labOutput(page, 'Completed')).toHaveText('123579');
   });
 
   test('UIC-PIN-INPUT-2.2 UIC-PIN-INPUT-2.3 erases, moves and keeps one cell in the tab order', async ({
@@ -221,7 +203,7 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const otp = field(page, 'otp');
+    const otp = labField(page, 'otp');
     await cells(otp).nth(4).click();
     await expect(cells(otp).first()).toBeFocused();
     await page.keyboard.type('2468');
@@ -246,7 +228,7 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const door = field(page, 'dirty');
+    const door = labField(page, 'dirty');
     await cells(door).nth(1).click();
     await page.keyboard.press('Delete');
     expect(await readValues(door)).toEqual(['1', '5', '7', '']);
@@ -301,7 +283,7 @@ test.describe('Pin Input lab', () => {
     lab,
   }) => {
     await lab.open('pin-input');
-    const door = field(page, 'dirty');
+    const door = labField(page, 'dirty');
     await cells(door).nth(3).click();
     await page.keyboard.type('9');
     await expect(door).toHaveAttribute('data-dirty', 'true');
@@ -314,28 +296,30 @@ test.describe('Pin Input lab', () => {
     await page.getByRole('menuitem', { name: 'Clear' }).click();
     expect(await readValues(door)).toEqual(['', '', '', '']);
 
-    const pin = field(page, 'form');
+    const pin = labField(page, 'form');
     await cells(pin).first().click();
     await page.keyboard.type('42');
     await page.getByRole('button', { name: 'Unlock', exact: true }).click();
     await expect(pin.locator('.ui-field__message')).toHaveText('Use at least 4 characters.');
     await expect(cells(pin).first()).toBeFocused();
-    await expect(output(page, 'Submitted')).toHaveText('none');
+    await expect(labOutput(page, 'Submitted')).toHaveText('none');
     await page.keyboard.press('End');
     await page.keyboard.type('42');
     await page.getByRole('button', { name: 'Unlock', exact: true }).click();
-    await expect(output(page, 'Submitted')).toHaveText('4242');
+    await expect(labOutput(page, 'Submitted')).toHaveText('4242');
     await page.getByRole('button', { name: 'Reset' }).click();
     await expect.poll(() => readValues(pin)).toEqual(['', '', '', '']);
   });
 
-  test('UIC-PIN-INPUT-1.2 passes axe in the dark theme', async ({ page, lab }) => {
+  test('UIC-PIN-INPUT-1.2 frames invalid cells in the danger color of the dark theme', async ({
+    page,
+    lab,
+  }) => {
     await lab.open('pin-input', { theme: 'dark' });
     await expect(cells(cell(page, 'invalid')).first()).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
     );
-    await lab.expectAccessible();
   });
   test('UIC-PIN-INPUT-2.3 UIC-PIN-INPUT-1.3 keeps the cells left to right in a right-to-left page', async ({
     page,

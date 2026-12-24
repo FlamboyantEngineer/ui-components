@@ -9,7 +9,7 @@ test.describe('Chat lab host controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Host controls' });
     const answer = host(page).locator('article[data-message-id="host-answer"]');
     await answer.hover();
     await answer.getByRole('button', { name: 'Quote', exact: true }).click();
@@ -49,7 +49,7 @@ test.describe('Chat lab host controls', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 420, height: 900 });
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Host controls' });
     const frame = host(page).locator('.ui-chat__composer');
     const start = host(page).locator('.ui-message-composer__start');
     const end = host(page).locator('.ui-message-composer__end');
@@ -85,7 +85,7 @@ test.describe('Chat lab host controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Host controls' });
     await host(page).getByText('Refuse the next message', { exact: true }).click();
     const start = host(page).locator('.ui-message-composer__start');
     await expect(start.locator(':scope > *').first()).toHaveClass(
@@ -141,7 +141,7 @@ test.describe('Chat lab host controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat');
+    await lab.open('chat', { section: 'Records from a sidebar' });
     const section = page.locator('[data-lab-section="Records from a sidebar"]');
     const input = section.getByRole('textbox', { name: 'Message' });
     const pills = input.locator('.ui-message-composer__pill');

@@ -1,14 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
-
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
-const output = (page: Page, name: string) => page.locator(`[data-lab-output="${name}"]`);
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('not rendered');
-  return box;
-}
+import { expect, labOutput, labSection, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test.describe('Menu lab coverage', () => {
   test('UIC-MENU-1.4 UIC-MENU-1.1 link items route through the provider and rich labels take typeahead text', async ({
@@ -17,7 +8,7 @@ test.describe('Menu lab coverage', () => {
   }) => {
     await page.clock.install();
     await lab.open('menu');
-    const area = section(page, 'Links and rich labels');
+    const area = labSection(page, 'Links and rich labels');
     await area.getByRole('button', { name: 'Go to' }).click();
     const menu = page.getByRole('menu', { name: 'Go to' });
     await expect(menu).toBeVisible();
@@ -28,7 +19,7 @@ test.describe('Menu lab coverage', () => {
     await page.keyboard.type('r');
     await expect(menu.getByRole('menuitem', { name: 'Ripe this week' })).toBeFocused();
     await menu.getByRole('menuitem', { name: 'Plums page' }).click();
-    await expect(output(page, 'Route')).toHaveText('/orchard/plums');
+    await expect(labOutput(page, 'Route')).toHaveText('/orchard/plums');
     await expect(menu).toHaveCount(0);
   });
 
@@ -37,7 +28,7 @@ test.describe('Menu lab coverage', () => {
     lab,
   }) => {
     await lab.open('menu');
-    await section(page, 'Custom empty filtered state')
+    await labSection(page, 'Custom empty filtered state')
       .getByRole('button', { name: 'Find a crate' })
       .click();
     await page.keyboard.type('mango');
@@ -57,7 +48,7 @@ test.describe('Menu lab coverage', () => {
       'true',
     );
     await options.getByRole('menuitemcheckbox', { name: 'Show minimap' }).click();
-    await expect(output(page, 'Checked')).toHaveText('wrap, ruler, minimap');
+    await expect(labOutput(page, 'Checked')).toHaveText('wrap, ruler, minimap');
   });
 
   test('UIC-MENU-4.1 controlled and initially open triggers report open changes', async ({
@@ -65,20 +56,20 @@ test.describe('Menu lab coverage', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Controlled and initially open triggers');
+    const area = labSection(page, 'Controlled and initially open triggers');
     await area.getByRole('button', { name: 'Open from the host' }).click();
     const controlled = page.getByRole('menu', { name: 'Controlled fruit' });
     await expect(controlled).toBeVisible();
-    await expect(output(page, 'Controlled open')).toHaveText('true');
+    await expect(labOutput(page, 'Controlled open')).toHaveText('true');
     await page.keyboard.press('Escape');
     await expect(controlled).toHaveCount(0);
-    await expect(output(page, 'Controlled changes')).toHaveText('open, closed');
+    await expect(labOutput(page, 'Controlled changes')).toHaveText('open, closed');
 
     await area.getByRole('button', { name: 'Add the menu' }).click();
     await expect(page.getByRole('menu', { name: 'Fruit on mount' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu', { name: 'Fruit on mount' })).toHaveCount(0);
-    await expect(output(page, 'Mount changes')).toHaveText('closed');
+    await expect(labOutput(page, 'Mount changes')).toHaveText('closed');
   });
 
   test('UIC-MENU-4.3 the popover takes its placement, offsets and flipping', async ({
@@ -86,7 +77,7 @@ test.describe('Menu lab coverage', () => {
     lab,
   }) => {
     await lab.open('menu');
-    const area = section(page, 'Popover position');
+    const area = labSection(page, 'Popover position');
     const trigger = area.getByRole('button', { name: 'Placed fruit' });
     const popover = page.locator('[data-lab-popover="tuned"]');
     await page.evaluate(() => (document.body.style.paddingBottom = '100vh'));
@@ -130,7 +121,7 @@ test.describe('Menu lab coverage', () => {
     await expect(icon('Rename')).toHaveCount(1);
     await expect(icon('Remove')).toHaveCount(0);
     await expect(icon('Restore')).toHaveCount(1);
-    await expect(output(page, 'action-icons')).toHaveText(
+    await expect(labOutput(page, 'action-icons')).toHaveText(
       "copy: built-inrename: the host'sremove: removed by the hostrestore: built-in",
     );
   });

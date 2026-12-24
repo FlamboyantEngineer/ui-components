@@ -44,6 +44,15 @@ export function planShards(tests, durations, count) {
   return shards;
 }
 
+/**
+ * The files the durations hold no time for, once each.
+ * @param {LabTest[]} tests
+ * @param {Record<string, number>} durations
+ */
+export function untimedFiles(tests, durations) {
+  return [...new Set(tests.map((test) => test.file))].filter((file) => !(file in durations));
+}
+
 /** @param {{ file: string, titles?: string[] }} test */
 function describeTest(test) {
   return [test.file, ...(test.titles ?? [])].join(SEPARATOR);

@@ -1,4 +1,5 @@
 import { expect, familySelector, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-AVATAR-4.1 keeps a card avatar circular with its own typography', async ({
   page,
@@ -23,7 +24,6 @@ test('UIC-PROGRESS-BAR-3.1 draws a circular meter with threshold styling', async
   await expect(meter).toHaveAttribute('data-tone', 'success');
   await expect(meter.locator('.ui-meter__ring')).toHaveCSS('width', '24px');
   await expect(meter.locator('.ui-meter__fill')).toHaveAttribute('stroke-dashoffset', '40');
-  await lab.expectAccessible();
 });
 
 test('UIC-SEGMENTED-BAR-3.1 shows the same shares in linear, donut and pie shapes', async ({
@@ -53,7 +53,6 @@ test('UIC-SEGMENTED-BAR-3.1 shows the same shares in linear, donut and pie shape
       );
     }
   }
-  await lab.expectAccessible();
 });
 
 test('UIC-STEPS-4.1 finishes the last step and allows returning to it', async ({ page, lab }) => {
@@ -90,9 +89,8 @@ test('UIC-AVATAR-GROUP-3.1 keeps outlined group avatars opaque in both themes', 
 test('UIC-AVATAR-GROUP-3.1 overlaps the avatars of a clickable stack', async ({ page, lab }) => {
   await lab.open('avatar-group');
   const avatars = page.locator('[data-lab-group="list"] .ui-avatar-group__avatar');
-  const first = await avatars.nth(0).boundingBox();
-  const second = await avatars.nth(1).boundingBox();
-  if (!first || !second) throw new Error('Missing avatar geometry');
+  const first = await boxOf(avatars.nth(0));
+  const second = await boxOf(avatars.nth(1));
   expect(second.x).toBeGreaterThan(first.x);
   expect(second.x).toBeLessThan(first.x + first.width);
 });

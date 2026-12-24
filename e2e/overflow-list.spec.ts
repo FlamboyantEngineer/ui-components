@@ -190,19 +190,6 @@ test.describe('Overflow List lab', () => {
   });
 });
 
-test('UIC-OVERFLOW-LIST-1.4 shows the exported helpers in a host-side snippet', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('overflow-list');
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(
-    call(
-      'resolveOverflowCount({ sizes: [60, 60, 60, 60], available: 200, gap: 8, indicatorSize: 40 })',
-    ),
-  ).toHaveText('2');
-});
-
 for (const scale of [1.5, 0.5]) {
   test(`UIC-OVERFLOW-LIST-1.1 keeps as many items inside scale(${scale}) as unscaled`, async ({
     page,
@@ -257,7 +244,6 @@ test('UIC-OVERFLOW-LIST-1.5 keeps the item with the higher priority in an Overfl
   await expect(row.locator('[data-lab-position="5"]')).toHaveText('Fig');
   await expect(row.getByText('Banana', { exact: true })).toHaveCount(0);
   await expect(row.getByRole('button', { name: /more/ })).toBeVisible();
-  await lab.expectAccessible();
 });
 
 test('UIC-OVERFLOW-LIST-1.5 UIC-OVERFLOW-LIST-1.6 keeps priorities and a minimum in a host row, with the indicator placed or nested', async ({

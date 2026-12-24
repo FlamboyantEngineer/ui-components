@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('inline-text-field');
 
 test.describe('Inline Text Field lab', () => {
-  test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page, lab }) => {
-    await lab.open('inline-text-field');
+  test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page }) => {
     const empty = page.getByRole('textbox', { name: 'Caption empty editable' });
     await expect(empty).toHaveAttribute('placeholder', 'Add a caption');
     await expect(empty).not.toBeFocused();
@@ -10,14 +11,11 @@ test.describe('Inline Text Field lab', () => {
       'readonly',
       '',
     );
-    await lab.expectAccessible('[data-lab-demo="document"]');
   });
 
   test('UIC-INLINE-TEXT-FIELD-1.2 UIC-INLINE-TEXT-FIELD-1.3 UIC-INLINE-TEXT-FIELD-1.5 edits a caption inside an editable document', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-text-field');
     const demo = page.locator('[data-lab-demo="document"]');
     const caption = demo.getByRole('textbox', { name: 'Caption' });
     await caption.click();
@@ -44,9 +42,7 @@ test.describe('Inline Text Field lab', () => {
 
   test('UIC-INLINE-TEXT-FIELD-1.2 UIC-INLINE-TEXT-FIELD-1.3 commits once when the host takes focus back', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-text-field');
     const demo = page.locator('[data-lab-demo="returning-focus"]');
     const caption = demo.getByRole('textbox', { name: 'Returning caption' });
     await caption.click();

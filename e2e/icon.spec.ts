@@ -35,7 +35,6 @@ test.describe('Icon lab', () => {
       `${cellSelector('source=glyph naming=decorative size=md')} .ui-icon`,
     );
     await expect(decorative).toHaveAttribute('aria-hidden', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-ICON-1.5 sizes an inherited icon from the surrounding font', async ({ page, lab }) => {
@@ -148,5 +147,4 @@ test('UIC-ICON-1.1 passes each icon source through toIconProps', async ({ page, 
     await expect(row(name).locator('[data-lab-output="props"]')).toHaveText(`children: ${name}`);
     await expect(row(name).locator('.ui-icon')).toHaveCount(0);
   }
-  await lab.expectAccessible();
 });

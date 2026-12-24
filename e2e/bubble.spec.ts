@@ -1,4 +1,7 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
+
+const test = labTest('bubble');
 
 const variants = ['default', 'secondary', 'muted', 'tinted', 'outline', 'ghost', 'destructive'];
 
@@ -9,7 +12,6 @@ test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges'
   page,
   lab,
 }) => {
-  await lab.open('bubble');
   for (const variant of variants) {
     const start = page.getByRole('group', { name: `start ${variant} bubble` });
     const end = page.getByRole('group', { name: `end ${variant} bubble` });
@@ -25,16 +27,14 @@ test('UIC-BUBBLE-1.2 overlaps reactions on the chosen edge without covering the 
   page,
   lab,
 }) => {
-  await lab.open('bubble');
   for (const side of ['bottom', 'top']) {
     for (const align of ['start', 'end']) {
       const group = page.getByRole('group', { name: `${side} ${align} reactions` });
       const reactions = group.locator('.ui-bubble__reactions');
       const bubble = group.locator('.ui-bubble').nth(1);
-      const box = await reactions.boundingBox();
-      const frame = await bubble.boundingBox();
-      const text = await bubble.locator('.ui-bubble__content').boundingBox();
-      if (!box || !frame || !text) throw new Error('Expected laid-out reactions');
+      const box = await boxOf(reactions);
+      const frame = await boxOf(bubble);
+      const text = await boxOf(bubble.locator('.ui-bubble__content'));
       const edge = side === 'bottom' ? frame.y + frame.height : frame.y;
       expect(box.y).toBeLessThan(edge);
       expect(box.y + box.height).toBeGreaterThan(edge);

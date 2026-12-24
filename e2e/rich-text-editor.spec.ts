@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { readRichTextJson, readStringListJson } from '../test/lab-json.js';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 interface DragPlan {
   from: number;
@@ -16,10 +17,6 @@ function editor(page: Page, name: string): Locator {
 
 function content(page: Page, name: string): Locator {
   return editor(page, name).locator('.ui-rich-text-editor__content');
-}
-
-function output(page: Page, name: string): Locator {
-  return page.locator(`[data-lab-output="${name}"]`);
 }
 
 function formatToolbar(page: Page, name = 'full'): Locator {
@@ -67,7 +64,7 @@ async function pressEnd(page: Page) {
 
 /** The type names of the full editor's top-level blocks, from its JSON output. */
 async function blockTypes(page: Page): Promise<string[]> {
-  const json = readRichTextJson((await output(page, 'json').textContent()) ?? '{}');
+  const json = readRichTextJson((await labOutput(page, 'json').textContent()) ?? '{}');
   return (json.content ?? []).map((block) => block.type);
 }
 
@@ -75,14 +72,12 @@ async function blockTypes(page: Page): Promise<string[]> {
 async function dragBlock(page: Page, { from, to, edge, beforeDrop }: DragPlan): Promise<void> {
   const blocks = content(page, 'full').locator(':scope > *');
   await blocks.nth(from).hover();
-  const grip = await editor(page, 'full').locator('.ui-block-handle__grip').boundingBox();
-  if (!grip) throw new Error('no grip');
+  const grip = await boxOf(editor(page, 'full').locator('.ui-block-handle__grip'));
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
   await page.mouse.move(grip.x + 30, grip.y + 30, { steps: 3 });
   await beforeDrop?.();
-  const target = await blocks.nth(to).boundingBox();
-  if (!target) throw new Error('no target');
+  const target = await boxOf(blocks.nth(to));
   const y = edge === 'top' ? target.y + 3 : target.y + target.height - 3;
   await page.mouse.move(target.x + 40, y, { steps: 8 });
   // Playwright delivers a drag's moves late: one more move brings the last one in.
@@ -102,7 +97,7 @@ test.describe('Rich Text Editor lab', () => {
     lab,
   }) => {
     await lab.open('rich-text-editor');
-    const rendered = await output(page, 'extension-export').evaluate((node) => {
+    const rendered = await labOutput(page, 'extension-export').evaluate((node) => {
       const html = new DOMParser().parseFromString(node.textContent ?? '', 'text/html');
       return {
         breaks: html.querySelectorAll('br').length,
@@ -122,14 +117,14 @@ test.describe('Rich Text Editor lab', () => {
     await expect(box.locator('p')).toHaveAttribute('data-placeholder', 'Write the recipe…');
     await page.keyboard.type('Plums are sweet.');
     await expect(box.locator('p')).toHaveText('Plums are sweet.');
-    await expect(output(page, 'text')).toHaveText('Plums are sweet.');
+    await expect(labOutput(page, 'text')).toHaveText('Plums are sweet.');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Second line');
-    await expect(output(page, 'html')).toHaveText('<p>Plums are sweet.</p><p>Second line</p>');
+    await expect(labOutput(page, 'html')).toHaveText('<p>Plums are sweet.</p><p>Second line</p>');
     await page.keyboard.press('Control+Z');
-    await expect(output(page, 'text')).not.toContainText('Second line');
+    await expect(labOutput(page, 'text')).not.toContainText('Second line');
     await page.keyboard.press('Control+Shift+Z');
-    await expect(output(page, 'text')).toContainText('Second line');
+    await expect(labOutput(page, 'text')).toContainText('Second line');
     await lab.expectAccessible();
   });
 
@@ -428,8 +423,7 @@ test.describe('Rich Text Editor lab', () => {
     const start = await blockOrder(page);
     const blocks = content(page, 'full').locator(':scope > *');
     await blocks.nth(1).hover();
-    const grip = await editor(page, 'full').locator('.ui-block-handle__grip').boundingBox();
-    if (!grip) throw new Error('no grip');
+    const grip = await boxOf(editor(page, 'full').locator('.ui-block-handle__grip'));
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
     await page.mouse.move(grip.x + 30, grip.y + 120, { steps: 6 });
@@ -537,9 +531,8 @@ test.describe('Rich Text Editor lab', () => {
     const box = content(page, 'full');
     const handle = field.locator('.ui-block-handle');
     await field.scrollIntoViewIfNeeded();
-    const surface = await field.locator('.ui-rich-text-editor__surface').boundingBox();
-    const text = await box.boundingBox();
-    if (!surface || !text) throw new Error('no box');
+    const surface = await boxOf(field.locator('.ui-rich-text-editor__surface'));
+    const text = await boxOf(box);
     const gutterX = (surface.x + text.x) / 2;
     /** The handle's offset from a block's top, polled. */
     const offsetFrom = (block: Locator) => async () => {
@@ -547,8 +540,7 @@ test.describe('Rich Text Editor lab', () => {
       return handleBox && blockBox ? Math.abs(handleBox.y - blockBox.y) : Number.NaN;
     };
     const quote = box.locator('blockquote');
-    const quoteBox = await quote.boundingBox();
-    if (!quoteBox) throw new Error('no quote');
+    const quoteBox = await boxOf(quote);
     // From outside the editor straight into the gutter beside a later block, crossing no text.
     await page.mouse.move(surface.x - 40, quoteBox.y + quoteBox.height / 2);
     await expect(handle).toHaveCount(0);
@@ -558,8 +550,7 @@ test.describe('Rich Text Editor lab', () => {
     await expect(box).not.toBeFocused();
     // Down the gutter: a heading, then the list, each picked as the pointer reaches it.
     for (const block of [box.locator('h1'), box.locator('ul').first()]) {
-      const blockBox = await block.boundingBox();
-      if (!blockBox) throw new Error('no block');
+      const blockBox = await boxOf(block);
       await page.mouse.move(gutterX, blockBox.y + Math.min(8, blockBox.height / 2), { steps: 4 });
       await expect.poll(offsetFrom(block)).toBeLessThan(8);
     }
@@ -581,11 +572,10 @@ test.describe('Rich Text Editor lab', () => {
       const surfaceLocator = field.locator('.ui-rich-text-editor__surface');
       await field.scrollIntoViewIfNeeded();
       await surfaceLocator.evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
-      const surface = await surfaceLocator.boundingBox();
-      const text = await content(page, name).boundingBox();
+      const surface = await boxOf(surfaceLocator);
+      const text = await boxOf(content(page, name));
       const last = content(page, name).locator('p').last();
-      const lastBox = await last.boundingBox();
-      if (!surface || !text || !lastBox) throw new Error('no box');
+      const lastBox = await boxOf(last);
       await page.mouse.move(surface.x - 40, lastBox.y + lastBox.height - 4);
       await page.mouse.move((surface.x + text.x) / 2, lastBox.y + lastBox.height - 4, { steps: 3 });
       const handle = field.locator('.ui-block-handle');
@@ -668,7 +658,7 @@ test.describe('Rich Text Editor lab', () => {
     await tasks.nth(1).locator('.ui-checkbox').click();
     await expect(tasks.nth(1).getByRole('checkbox', { name: 'Done' })).toBeChecked();
     await expect(tasks.nth(1)).toHaveAttribute('data-checked', 'true');
-    await expect(output(page, 'html')).toContainText(
+    await expect(labOutput(page, 'html')).toContainText(
       'data-checked="true"><label><input type="checkbox" disabled="" checked=""></label><div><p>Bake',
     );
     const checkbox = tasks.nth(1).getByRole('checkbox', { name: 'Done' });
@@ -693,7 +683,7 @@ test.describe('Rich Text Editor lab', () => {
     await pressEnd(page);
     await page.keyboard.type(' now');
     await expect(item).toHaveText('Wash the fruit now');
-    await expect(output(page, 'custom-task-html')).toHaveText(
+    await expect(labOutput(page, 'custom-task-html')).toHaveText(
       '<ul data-type="taskList"><li data-task-custom="true"><p>Wash the fruit now</p></li></ul>',
     );
   });
@@ -719,7 +709,7 @@ test.describe('Rich Text Editor lab', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Bring cash');
     await expect(box.locator('aside')).toHaveCount(2);
-    await expect(output(page, 'custom-html')).toContainText(
+    await expect(labOutput(page, 'custom-html')).toContainText(
       '<aside data-callout="true"><p>Bring cash</p></aside>',
     );
   });
@@ -740,7 +730,7 @@ test.describe('Rich Text Editor lab', () => {
     await page.keyboard.type('!! ');
     await expect(box.getByRole('complementary', { name: 'Tip' })).toHaveCount(2);
     await page.keyboard.type('Store them cool');
-    await expect(output(page, 'extension-html')).toContainText(
+    await expect(labOutput(page, 'extension-html')).toContainText(
       '<aside data-tip="true"><p>Store them cool</p></aside>',
     );
   });
@@ -756,9 +746,9 @@ test.describe('Rich Text Editor lab', () => {
     await pressEnd(page);
     await page.keyboard.type(' Store cool.');
     await expect(note).toHaveText('Pears ripen off the tree. Store cool.');
-    await expect(output(page, 'engine-edits')).toHaveText('12');
+    await expect(labOutput(page, 'engine-edits')).toHaveText('12');
     await page.keyboard.type(' Then eat them.');
-    await expect(output(page, 'engine-length')).toHaveText('40');
+    await expect(labOutput(page, 'engine-length')).toHaveText('40');
     await expect(note).toHaveText('Pears ripen off the tree. Store cool. Th');
   });
 
@@ -771,10 +761,10 @@ test.describe('Rich Text Editor lab', () => {
     await box.locator('p').click();
     await pressEnd(page);
     await page.keyboard.type(' Early.');
-    await expect(output(page, 'changes')).toHaveText('7');
+    await expect(labOutput(page, 'changes')).toHaveText('7');
     await page.getByRole('button', { name: 'Load the recipe' }).click();
     await expect(box.locator('h1')).toHaveText('Orchard crumble');
-    await expect(output(page, 'changes')).toHaveText('7');
+    await expect(labOutput(page, 'changes')).toHaveText('7');
     await editor(page, 'controlled')
       .getByRole('button', { name: /Restore/ })
       .click();
@@ -794,7 +784,7 @@ test.describe('Rich Text Editor lab', () => {
     await first.click();
     await page.keyboard.type(' Picked.');
     await expect(first).toContainText('Picked.');
-    await expect(output(page, 'kept')).toHaveText('999 of 1000');
+    await expect(labOutput(page, 'kept')).toHaveText('999 of 1000');
     await expect(field).toHaveAttribute('data-dirty', 'true');
     await field.getByRole('button', { name: 'Restore Orchard log' }).click();
     await expect(first).not.toContainText('Picked.');
@@ -970,7 +960,7 @@ test.describe('Rich Text Editor lab', () => {
     const form = page.locator('form').filter({ has: editor(page, 'form') });
     const submittedText = async () => {
       await form.getByRole('button', { name: 'Submit' }).click();
-      const json = (await output(page, 'form').textContent()) ?? '';
+      const json = (await labOutput(page, 'form').textContent()) ?? '';
       const document = readRichTextJson(json);
       return (document.content ?? []).map((block) =>
         (block.content ?? []).map((run) => run.text ?? '').join(''),
@@ -997,7 +987,7 @@ test.describe('Rich Text Editor lab', () => {
     await page.keyboard.type(' Tomorrow');
     const text = 'Pick the pears on Friday. Tomorrow';
     await expect(box).toHaveText(text);
-    const snapshot = output(page, 'form-snapshot');
+    const snapshot = labOutput(page, 'form-snapshot');
     await expect(snapshot).toContainText(' on Friday. Tomorrow');
     const read = async () => {
       const entries = readStringListJson((await snapshot.textContent()) ?? '[]');
@@ -1034,10 +1024,10 @@ test.describe('Rich Text Editor lab', () => {
       'href',
       'https://example.com/pears',
     );
-    await expect(output(page, 'form-submits')).toHaveText('0');
+    await expect(labOutput(page, 'form-submits')).toHaveText('0');
     await form.getByRole('button', { name: 'Submit' }).click();
-    await expect(output(page, 'form-submits')).toHaveText('1');
-    await expect(output(page, 'form')).toContainText('https://example.com/pears');
+    await expect(labOutput(page, 'form-submits')).toHaveText('1');
+    await expect(labOutput(page, 'form')).toContainText('https://example.com/pears');
   });
 
   test('UIC-RICH-TEXT-EDITOR-4.2 keeps a replaced document attribute through later edits', async ({
@@ -1046,15 +1036,15 @@ test.describe('Rich Text Editor lab', () => {
   }) => {
     await lab.open('rich-text-editor');
     await page.getByRole('button', { name: 'Next edition' }).click();
-    await expect(output(page, 'custom-edition')).toHaveText('2');
+    await expect(labOutput(page, 'custom-edition')).toHaveText('2');
     await content(page, 'custom').locator('p').first().click();
     await pressEnd(page);
     await page.keyboard.type(' Today.');
     await expect(content(page, 'custom').locator('p').first()).toContainText('market. Today.');
-    await expect(output(page, 'custom-edition')).toHaveText('2');
+    await expect(labOutput(page, 'custom-edition')).toHaveText('2');
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
-    await expect(output(page, 'custom-edition')).toHaveText('1');
+    await expect(labOutput(page, 'custom-edition')).toHaveText('1');
   });
 
   test('UIC-RICH-TEXT-EDITOR-4.1 keeps a required editor of blank lines empty and its form blocked', async ({
@@ -1070,12 +1060,12 @@ test.describe('Rich Text Editor lab', () => {
     await expect(content(page, 'required').locator('ul')).toHaveCount(1);
     await expect(field).toHaveAttribute('data-validation', 'invalid');
     await send.click();
-    await expect(output(page, 'required-submits')).toHaveText('0');
+    await expect(labOutput(page, 'required-submits')).toHaveText('0');
     await content(page, 'required').click();
     await page.keyboard.type('Plums');
     await expect(field).toHaveAttribute('data-validation', 'valid');
     await send.click();
-    await expect(output(page, 'required-submits')).toHaveText('1');
+    await expect(labOutput(page, 'required-submits')).toHaveText('1');
   });
 
   test('UIC-RICH-TEXT-EDITOR-3.5 types at a caret moved while the editor commits a render', async ({

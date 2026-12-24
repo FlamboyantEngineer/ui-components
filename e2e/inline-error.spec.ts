@@ -1,11 +1,11 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('inline-error');
 
 test.describe('Inline Error lab', () => {
   test('UIC-INLINE-ERROR-1.3 flows suggested actions after the message and wraps them whole', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-error');
     for (const [width, wraps] of [
       ['280', true],
       ['480', false],
@@ -48,7 +48,6 @@ test.describe('Inline Error lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('inline-error');
     const demo = page.locator('[data-lab-demo="recovery"]');
     const alert = demo.getByRole('alert');
     await expect(alert).toHaveText(/Could not load the weather for Oslo/);
@@ -69,9 +68,7 @@ test.describe('Inline Error lab', () => {
 
   test('UIC-INLINE-ERROR-1.3 hands rejected and thrown retries to onRetryError and recovers', async ({
     page,
-    lab,
   }) => {
-    await lab.open('inline-error');
     const demo = page.locator('[data-lab-demo="recovery"]');
     const outcome = demo.getByRole('radiogroup', { name: 'Next retry' });
     const retry = demo.locator('.ui-inline-error').getByRole('button', { name: 'Retry' });
@@ -103,7 +100,6 @@ test.describe('Inline Error lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('inline-error');
     const cell = (tone: string, state: string) =>
       matrixCell(page, `tone=${tone} state=${state}`).locator(`.ui-inline-error`);
     const live = (tone: string, state: string) =>

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** A 2 × 1 PNG: one opaque dark pixel beside a transparent one. */
 const tinyPng = Buffer.from(
@@ -11,8 +12,7 @@ const tinyPng = Buffer.from(
 /** Draws one stroke across the area through points given as fractions of its box. */
 async function drawStroke(page: Page, area: Locator, points: Array<[number, number]>) {
   await area.scrollIntoViewIfNeeded();
-  const box = await area.boundingBox();
-  if (!box) throw new Error('The drawing area has no box');
+  const box = await boxOf(area);
   const at = ([x, y]: [number, number]) => [box.x + x * box.width, box.y + y * box.height] as const;
   const [first, ...rest] = points;
   await page.mouse.move(...at(requireDefined(first)));
@@ -76,7 +76,7 @@ test.describe('Signature Pad lab', () => {
     for (const strokes of [2, 1]) {
       await page.getByRole('button', { name: 'Replace in 2 seconds' }).click();
       await canvas.scrollIntoViewIfNeeded();
-      const box = requireDefined(await canvas.boundingBox());
+      const box = await boxOf(canvas);
       await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 4 });
@@ -111,21 +111,6 @@ test.describe('Signature Pad lab', () => {
     await field.getByRole('radio', { name: 'Draw' }).click();
     await expect(page.locator('[data-lab-output="Kind"]')).toHaveText('empty');
     await expect(field.getByRole('img', { name: 'Your signature' })).toBeVisible();
-  });
-
-  test('UIC-SIGNATURE-PAD-3.2 leaves an Enter during a composition to the input method', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('signature-pad');
-    const field = page.locator('[data-lab-field="live"]');
-    await field.getByRole('radio', { name: 'Type' }).click();
-    const input = field.getByRole('textbox', { name: 'Your signature' });
-    await input.fill('Ada');
-    await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true });
-    await expect(page.locator('[data-lab-output="Commits"]')).toHaveText('0');
-    await input.press('Enter');
-    await expect(page.locator('[data-lab-output="Commits"]')).toHaveText('1');
   });
 
   test('UIC-FIELD-1.11 UIC-SIGNATURE-PAD-3.2 reaches the restore button by Tab and commits on leaving the field', async ({

@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures.js';
+import { expect, labTest } from './fixtures.js';
+
+const test = labTest('time-zone-field');
 
 test('UIC-TIME-ZONE-FIELD-1.1 UIC-TIME-ZONE-FIELD-1.2 orders zones by offset at the reference month and finds them by name, id or offset', async ({
   page,
-  lab,
 }) => {
-  await lab.open('time-zone-field');
   const demo = page.locator('[data-lab-demo="supported"]');
   const trigger = demo.locator('.ui-select-field__trigger');
   await expect(trigger).toContainText('Australia/Lord Howe');
@@ -36,9 +36,7 @@ test('UIC-TIME-ZONE-FIELD-1.1 UIC-TIME-ZONE-FIELD-1.2 orders zones by offset at 
 
 test('UIC-TIME-ZONE-FIELD-1.2 lists every platform zone in a virtualized list and moves by keyboard', async ({
   page,
-  lab,
 }) => {
-  await lab.open('time-zone-field');
   const trigger = page.getByRole('button', { name: /Meeting zone$/ });
   await trigger.click();
   const options = page.getByRole('listbox').getByRole('option');

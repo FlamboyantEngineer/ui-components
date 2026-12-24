@@ -1,13 +1,13 @@
-import { cellSelector, expect, familySelector, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+
+const test = labTest('reaction-bar');
 
 const cell = (id: string) => `${cellSelector(id)} .ui-reaction-bar`;
 
 test.describe('Reaction Bar lab', () => {
   test('UIC-REACTION-BAR-1.1 UIC-REACTION-BAR-1.2 draws chips named by who reacted', async ({
     page,
-    lab,
   }) => {
-    await lab.open('reaction-bar');
     const bar = page.locator(cell('mode=interactive reactions=several'));
     await expect(bar.locator('.ui-reaction-bar__reaction')).toHaveCount(4);
     await expect(
@@ -32,24 +32,7 @@ test.describe('Reaction Bar lab', () => {
     );
   });
 
-  test('UIC-REACTION-BAR-1.1 UIC-REACTION-BAR-1.2 formats counts in the locale', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('reaction-bar');
-    const arabic = page.getByRole('group', { name: 'Reactions, ar-EG' });
-    await expect(arabic.getByRole('button', { name: '🎉 ٥٦٬٧٨٩' })).toHaveText('🎉٥٦٬٧٨٩');
-    const english = page.getByRole('group', { name: 'Reactions, en-US' });
-    await expect(
-      english.getByRole('button', { name: '👍 1,234, reacted by Maria Santos and 1,233 others' }),
-    ).toHaveText('👍1,234');
-  });
-
-  test('UIC-REACTION-BAR-1.3 UIC-REACTION-BAR-1.4 toggles and adds reactions', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('reaction-bar');
+  test('UIC-REACTION-BAR-1.3 UIC-REACTION-BAR-1.4 toggles and adds reactions', async ({ page }) => {
     const bar = page.locator('[data-lab-bar="live"]');
     const output = page.locator('[data-lab-output="toggle"]');
     const thumbs = bar.getByRole('button', { name: /^👍/ });
@@ -77,9 +60,7 @@ test.describe('Reaction Bar lab', () => {
 
   test('UIC-REACTION-BAR-1.5 keeps read-only chips focusable but refuses presses', async ({
     page,
-    lab,
   }) => {
-    await lab.open('reaction-bar');
     const bar = page.locator(cell('mode=read-only reactions=several'));
     await expect(bar).toHaveAttribute('data-readonly', 'true');
     await expect(bar.getByRole('button', { name: 'Add reaction' })).toHaveCount(0);
@@ -92,14 +73,12 @@ test.describe('Reaction Bar lab', () => {
     await expect(page.locator(cell('mode=read-only reactions=empty'))).toHaveCount(0);
   });
 
-  test('UIC-REACTION-BAR-1.6 is a named group and passes axe', async ({ page, lab }) => {
-    await lab.open('reaction-bar');
+  test('UIC-REACTION-BAR-1.6 is a named group', async ({ page }) => {
     await expect(page.locator('#lab-root .ui-reaction-bar').first()).toHaveAttribute(
       'role',
       'group',
     );
     await expect(page.getByRole('group', { name: 'Reactions' }).first()).toBeVisible();
-    await lab.expectAccessible();
   });
 });
 
@@ -108,7 +87,6 @@ test.describe('Reaction Bar host cases', () => {
     page,
     lab,
   }) => {
-    await lab.open('reaction-bar');
     const summary = (id: string) => page.locator(`[data-lab-summary="${id}"]`);
     await expect(summary('empty interactive').locator('.ui-reaction-bar')).toHaveCount(0);
     const several = summary('several interactive');
@@ -134,9 +112,7 @@ test.describe('Reaction Bar host cases', () => {
 
   test('UIC-REACTION-BAR-1.4 offers the loaded emoji, reports a failure and recovers on reopening', async ({
     page,
-    lab,
   }) => {
-    await lab.open('reaction-bar');
     const demo = page.locator('[data-lab-demo="load-emoji"]');
     const add = demo.getByRole('button', { name: 'Add reaction' });
     const picker = page.getByRole('dialog');

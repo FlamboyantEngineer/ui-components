@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** The box whose height each control of the control sizes lab takes from its size. */
 const boxes = {
@@ -233,10 +233,7 @@ test('UIC-DROPDOWN-MENU-1.4 opening a dropdown preserves page scrolling', async 
       width: document.documentElement.clientWidth,
     })),
   ).toEqual(before);
-  const gap = async () =>
-    Math.round(
-      requireDefined(await menu.boundingBox()).y - requireDefined(await trigger.boundingBox()).y,
-    );
+  const gap = async () => Math.round((await boxOf(menu)).y - (await boxOf(trigger)).y);
   const offset = await gap();
   const top = await page.evaluate(() => window.scrollY);
   await page.mouse.move(600, 500);
@@ -310,7 +307,7 @@ test('UIC-LABS-3.7 the people picker takes the scale at sm, md and lg', async ({
       const field = matrixCell(page, `content=${content} size=${size}`, {
         family: 'people-picker-sizes',
       }).locator('.ui-combobox__field');
-      expect(Math.round(requireDefined(await field.boundingBox()).height)).toBe(height);
+      expect(Math.round((await boxOf(field)).height)).toBe(height);
     }
   }
 });
@@ -323,7 +320,7 @@ test('UIC-LABS-3.7 PIN cells are a step larger than the scale and follow it', as
   const cell = (setting: string, size: string) =>
     page.locator(`[data-lab-pin-sample="${setting}"]`).nth(['xs', 'sm', 'md', 'lg'].indexOf(size));
   const firstBox = async (setting: string, size: string) =>
-    requireDefined(await cell(setting, size).locator('.ui-pin-input__cell').first().boundingBox());
+    await boxOf(cell(setting, size).locator('.ui-pin-input__cell').first());
   for (const [size, height] of [
     ['xs', 20],
     ['sm', 24],
@@ -338,7 +335,7 @@ test('UIC-LABS-3.7 PIN cells are a step larger than the scale and follow it', as
   const overridden = await firstBox('md at 40 pixels', 'md');
   expect([Math.round(overridden.width), Math.round(overridden.height)]).toEqual([44, 48]);
   const narrow = cell('narrow column', 'lg').locator('.ui-pin-input__cell');
-  const first = requireDefined(await narrow.first().boundingBox());
-  const last = requireDefined(await narrow.last().boundingBox());
+  const first = await boxOf(narrow.first());
+  const last = await boxOf(narrow.last());
   expect(last.y).toBeGreaterThan(first.y);
 });

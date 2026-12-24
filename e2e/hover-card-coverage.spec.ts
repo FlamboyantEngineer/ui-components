@@ -1,7 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
-
-const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
+import type { Locator } from '@playwright/test';
+import { expect, labDemo, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** Scrolls the link just below the lab's sticky header, near the top of the window. */
 async function toTop(link: Locator) {
@@ -12,12 +11,6 @@ async function toTop(link: Locator) {
   });
 }
 
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('not rendered');
-  return box;
-}
-
 test.describe('Hover Card lab coverage', () => {
   for (const action of ['Remove this preview', 'Close preview externally']) {
     test(`UIC-HOVER-CARD-1.2 UIC-HOVER-CARD-1.4 restores the delay after ${action}`, async ({
@@ -26,7 +19,7 @@ test.describe('Hover Card lab coverage', () => {
     }) => {
       await page.clock.install();
       await lab.open('hover-card');
-      const area = demo(page, 'hover-lifecycle');
+      const area = labDemo(page, 'hover-lifecycle');
       await area.getByRole('button', { name: 'Add lifecycle preview' }).click();
       await area.getByRole('link', { name: 'Kyoto' }).hover();
       const first = page.getByRole('dialog', { name: 'About Kyoto' });
@@ -61,7 +54,7 @@ test.describe('Hover Card lab coverage', () => {
     lab,
   }) => {
     await lab.open('hover-card');
-    const area = demo(page, 'hover-geometry');
+    const area = labDemo(page, 'hover-geometry');
     const link = area.getByRole('link', { name: 'Bergen' });
     const card = page.locator('[data-lab-card="tuned"]');
     await link.scrollIntoViewIfNeeded();
@@ -95,7 +88,7 @@ test.describe('Hover Card lab coverage', () => {
 
   test('UIC-HOVER-CARD-1.4 opens on mount with defaultOpen', async ({ page, lab }) => {
     await lab.open('hover-card');
-    const area = demo(page, 'hover-default-open');
+    const area = labDemo(page, 'hover-default-open');
     await area.getByRole('button', { name: 'Add the preview' }).click();
     await expect(page.locator('[data-lab-card="default-open"]')).toBeVisible();
     await page.keyboard.press('Escape');

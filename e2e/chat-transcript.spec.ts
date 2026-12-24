@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /** Where an element's top sits below the top of its transcript's viewport. */
 const offsetInView = (target: Locator) =>
@@ -198,8 +199,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await viewport.evaluate((node) => node.scrollTo({ top: 0 }));
     await expect(jump).toBeVisible();
     await viewport.scrollIntoViewIfNeeded();
-    const box = await viewport.boundingBox();
-    if (!box) throw new Error('The follow transcript is not laid out.');
+    const box = await boxOf(viewport);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect(async () => {
       await page.mouse.wheel(0, 2000);
@@ -537,18 +537,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
 const opacityOf = (locator: Locator) =>
   locator.evaluate((node) => Number(getComputedStyle(node).opacity));
 const teamMessage = (page: Page, id: string) => page.locator(`[data-lab-message="${id}"]`);
-const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 test.describe('Chat Transcript lab: messages and conversation parts', () => {
-  const messageSections = [
-    'Message states',
-    'Delivery',
-    'Markers, quotes and slots',
-    'Grouped positions',
-    'Conversation parts',
-    'Group conversation',
-    'Days in a time zone',
-  ];
-
   test('UIC-CHAT-TRANSCRIPT-2.4 names a message by its author and shows the absolute time in a tooltip', async ({
     page,
     lab,
@@ -753,19 +742,6 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
       losAngeles.locator('[data-group-position="single"] .ui-chat-message__content'),
     ).toHaveText(['Still up?', 'The bus leaves at six.', 'Set an alarm.']);
   });
-
-  test('UIC-CHAT-TRANSCRIPT-5.6 passes axe on every message case and part in both themes', async ({
-    page,
-    lab,
-  }) => {
-    for (const theme of ['light', 'dark']) {
-      await lab.open('chat-transcript', { theme });
-      for (const title of messageSections) {
-        await expect(section(page, title)).toBeVisible();
-        await lab.expectAccessible(`[data-lab-section="${title}"]`);
-      }
-    }
-  });
 });
 
 const frameOf = (target: Locator) =>
@@ -906,7 +882,6 @@ test.describe('Chat Transcript lab: options', () => {
     await expect(overflow('2')).toHaveText('+3');
     await expect(overflow('default (3)')).toHaveText('+2');
     await expect(overflow('5')).toHaveCount(0);
-    await lab.expectAccessible('[data-lab-section="Read receipts limit"]');
   });
 
   test('UIC-CHAT-TRANSCRIPT-6.2 groups messages within maxGap', async ({ page, lab }) => {

@@ -146,18 +146,21 @@ describe('library source lint rules', { timeout: 30_000 }, () => {
     expect(await ruleIds(internal, 'e2e/probe.spec.ts')).not.toContain('ui/component-imports');
   });
 
-  it('UIC-LABS-3.4 keeps component specs from reloading a lab dark for the scan the sweep runs', async () => {
-    const reload =
-      "  await lab.open('probe');\n  await lab.expectAccessible();\n  await lab.open('probe', { theme: 'dark' });\n  await lab.expectAccessible();";
-    expect(await ruleIds(specOpeningLab(reload), 'e2e/probe.spec.ts')).toContain(
-      'no-restricted-syntax',
-    );
+  it('UIC-LABS-3.4 keeps component specs from scanning a lab they have only opened', async () => {
+    const untouched =
+      "  await lab.open('probe');\n  await lab.expectAccessible();\n  await page.keyboard.press('Tab');";
+    const dark = "  await lab.open('probe', { theme: 'dark' });\n  await lab.expectAccessible();";
+    for (const body of [untouched, dark]) {
+      expect(await ruleIds(specOpeningLab(body), 'e2e/probe.spec.ts'), body).toContain(
+        'no-restricted-syntax',
+      );
+    }
     const scoped =
       "  await lab.open('probe', { theme: 'dark' });\n  await lab.expectAccessible('.ui-probe');";
     expect(await ruleIds(specOpeningLab(scoped), 'e2e/probe.spec.ts')).not.toContain(
       'no-restricted-syntax',
     );
-    expect(await ruleIds(specOpeningLab(reload), 'e2e/accessibility.spec.ts')).not.toContain(
+    expect(await ruleIds(specOpeningLab(dark), 'e2e/accessibility.spec.ts')).not.toContain(
       'no-restricted-syntax',
     );
   });

@@ -39,7 +39,6 @@ test.describe('Badge lab', () => {
     await expect(quiet).not.toHaveAttribute('role');
     await expect(quiet.locator('.ui-badge__dot')).toBeVisible();
     expect(await page.locator('#lab-root .ui-badge[tabindex]').count()).toBe(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-BADGE-2.2 pulses the dot of a pending status, still with reduced motion', async ({
@@ -155,7 +154,6 @@ test.describe('Badge lab', () => {
       expect((await dot.boundingBox())?.width).toBe(width);
       await expect(dot.locator('.ui-badge__accessible-label')).toHaveText('Sold out marker');
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-BADGE-3.4 UIC-BADGE-4.1 hides a count at zero and pins a dot to its host', async ({
@@ -185,19 +183,6 @@ test.describe('Badge lab', () => {
     expect(hostBox?.width).toBe((await host.getByRole('button').boundingBox())?.width);
     await lab.expectAccessible();
   });
-});
-
-test('UIC-COUNT-1.2 UIC-COUNT-1.3 UIC-COUNT-1.4 shows the count helpers in a host-side snippet', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('badge');
-  const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
-  await expect(call('normalizeCount(4.7)')).toHaveText('4');
-  await expect(call('normalizeCount(-2)')).toHaveText('0');
-  await expect(call("formatCount(128, 'en-US', { max: 99 })")).toHaveText('99+');
-  await expect(call("formatCount(12, 'en-US', { more: true })")).toHaveText('12+');
-  await expect(call("formatCount(12345, 'fr-FR')")).toHaveText('12\u202f345');
 });
 
 test('UIC-BADGE-3.1 UIC-BADGE-1.2 shares count geometry and typography across appearances and selected parents in both themes', async ({

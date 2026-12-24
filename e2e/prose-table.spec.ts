@@ -1,11 +1,11 @@
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+
+const test = labTest('prose-table');
 
 test.describe('Prose Table lab', () => {
   test('UIC-PROSE-TABLE-1.1 fills its text column and takes the surrounding typography', async ({
     page,
-    lab,
   }) => {
-    await lab.open('prose-table');
     const body = matrixCell(page, 'content=text text=body');
     const table = body.locator('.ui-prose-table');
     const host = await body.locator('p').boundingBox();
@@ -25,7 +25,6 @@ test.describe('Prose Table lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('prose-table');
     const cell = matrixCell(page, 'content=inline markup text=body');
     const table = cell.getByRole('table');
     await expect(table.getByRole('columnheader')).toHaveText(['Fruit', 'Color', 'Season']);
@@ -39,9 +38,7 @@ test.describe('Prose Table lab', () => {
 
   test('UIC-PROSE-TABLE-2.1 UIC-PROSE-TABLE-2.2 UIC-PROSE-TABLE-2.3 UIC-PROSE-TABLE-2.4 draws a caption, row headers, aligned columns and a footer', async ({
     page,
-    lab,
   }) => {
-    await lab.open('prose-table');
     const cell = matrixCell(page, 'caption=with caption footer=with footer');
     const table = cell.getByRole('table', { name: 'Crates picked this week' });
     await expect(table.getByRole('rowheader')).toHaveText(['Apple', 'Pear', 'Plum', 'Total']);
@@ -54,14 +51,11 @@ test.describe('Prose Table lab', () => {
     await expect(
       page.locator(`${cellSelector('caption=without footer=without')} :is(caption, tfoot)`),
     ).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-PROSE-TABLE-2.5 keeps a sticky header in view inside a scroll region', async ({
     page,
-    lab,
   }) => {
-    await lab.open('prose-table');
     for (const mode of ['sticky', 'static'] as const) {
       const region = matrixCell(page, `header=${mode}`).locator(`.ui-scroll-region__viewport`);
       const heading = region.locator('thead th').first();

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /**
  * Whether the focused row lies clear of the sticky header and the rows pinned at the top, which
@@ -64,7 +65,7 @@ test.describe('Table covered edges', () => {
       lab,
     }) => {
       test.slow();
-      await lab.open('table');
+      await lab.open('table', { section: name });
       expect(await sweepUp(page, name)).toEqual([]);
     });
   }
@@ -73,7 +74,7 @@ test.describe('Table covered edges', () => {
     page,
     lab,
   }) => {
-    await lab.open('table');
+    await lab.open('table', { section: 'Pinned rows' });
     const scroller = page.locator('[data-lab-section="Pinned rows"] .ui-table__scroll').first();
     const covered = await scroller.evaluate((element) => {
       const grid = element.querySelector('.ui-table__grid');
@@ -97,15 +98,14 @@ test.describe('Table covered edges', () => {
       page,
       lab,
     }) => {
-      await lab.open('table');
+      await lab.open('table', { section: 'Resizing' });
       const header = page
         .locator('[data-lab="resize"]')
         .getByRole('columnheader', { name: /^Name/ });
       const resizer = header.locator('.ui-table__resizer');
       await resizer.scrollIntoViewIfNeeded();
       await expect(resizer).toHaveCSS('touch-action', 'none');
-      const box = await resizer.boundingBox();
-      if (!box) throw new Error('The Name column must draw a resizer');
+      const box = await boxOf(resizer);
       const before = (await header.boundingBox())?.width ?? 0;
       const y = box.y + box.height / 2;
       const session = await page.context().newCDPSession(page);

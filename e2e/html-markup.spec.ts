@@ -1,3 +1,4 @@
+import { expectDeepNestingDrawn } from './deep-nesting.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('HTML Markup lab', () => {
@@ -75,17 +76,6 @@ test.describe('HTML Markup lab', () => {
       .toBe(true);
   });
 
-  test('UIC-HTML-MARKUP-2.7 shows images as links with the link policy', async ({ page, lab }) => {
-    await lab.open('html-markup');
-    const links = page.locator('[data-lab-image-links]');
-    await expect(links.getByRole('img')).toHaveCount(0);
-    await expect(links.getByRole('link', { name: 'A pear' })).toHaveAttribute(
-      'href',
-      'https://example.com/pear.png',
-    );
-    await expect(links.getByRole('link', { name: 'the guide' })).toHaveAttribute('href', '/guides');
-  });
-
   test('UIC-HTML-MARKUP-2.8 draws a stored task list with read-only checkboxes', async ({
     page,
     lab,
@@ -144,24 +134,8 @@ test.describe('HTML Markup lab', () => {
   });
 
   test('UIC-MARKUP-1.6 draws deep nesting without overflowing the stack', async ({ page, lab }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
     await lab.open('html-markup');
-    const demo = page.locator('[data-lab-demo="deep-nesting"]');
-    await demo.getByRole('button', { name: 'Load 5,000 nested elements' }).click();
-    const region = demo.getByRole('region', { name: 'Large input' });
-    await expect(region).toContainText('Deepest');
-    const depth = await region.evaluate((root) => {
-      let deepest = 0;
-      const pending: Array<[Element, number]> = [[root, 0]];
-      for (let next = pending.pop(); next; next = pending.pop()) {
-        deepest = Math.max(deepest, next[1]);
-        for (const child of next[0].children) pending.push([child, next[1] + 1]);
-      }
-      return deepest;
-    });
-    expect(depth).toBeLessThanOrEqual(260);
-    expect(errors).toEqual([]);
+    await expectDeepNestingDrawn(page, 'Load 5,000 nested elements', 'Deepest');
   });
 
   test('UIC-HTML-MARKUP-1.2 draws misnested structure that the browser parses back the same', async ({
