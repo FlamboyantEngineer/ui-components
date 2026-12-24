@@ -11,11 +11,8 @@ import ts from 'typescript';
 export const ROOTLESS = new Map([
   ['CardTitleAction', "makes its children the card's action"],
   ['ChatMessageActionsMenu', 'attaches a context menu to its target element'],
-  ['ContextMenuSub', 'pairs a context menu item with its submenu'],
   ['DialogHost', "renders the controller's dialogs"],
   ['DialogTrigger', 'pairs its trigger child with a dialog'],
-  ['DropdownMenuRoot', 'pairs its trigger child with the dropdown menu'],
-  ['DropdownMenuSub', 'pairs a dropdown menu item with its submenu'],
   ['DrawerTrigger', 'pairs its trigger child with a drawer'],
   ['FieldMenus', 'provides menu settings to fields without rendering a DOM element'],
   ['FieldRestorePlace', "renders the field's restore button, whose element is the button's own"],

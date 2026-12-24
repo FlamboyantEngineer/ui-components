@@ -1,7 +1,7 @@
 'use client';
 
 // Stacking: each toast measures itself, so it knows its place in the stack and the height of the
-// newer toasts in front of it; regions and lists also hand their swipe settings down.
+// newer toasts in front of it; a region also hands its swipe settings down.
 
 import {
   createContext,
@@ -63,12 +63,12 @@ const ToastStackContext = createContext<ToastStackValue>({
 export const ToastStackProvider = ToastStackContext;
 
 /**
- * The stack a region or list provides: its swipe settings, its toasts' measured heights and whether
+ * The stack a region provides: its swipe settings, its toasts' measured heights and whether
  * their timers are paused.
  */
 export function useToastStack(
   { swipeDirection = 'end', swipeThreshold = defaultSwipeThreshold }: ToastStackSettings,
-  isPaused = false,
+  isPaused: boolean,
 ): ToastStackValue {
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
   const report = useCallback((key: string, height: number | undefined) => {
