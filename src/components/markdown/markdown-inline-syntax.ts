@@ -191,12 +191,13 @@ export function readLinkTarget(text: string, at: number): LinkTarget | null {
 
 /** CommonMark's longest link label, in characters (code points). */
 const maxLabelLength = 999;
+const fittingLabel = new RegExp(`^.{0,${maxLabelLength}}$`, 'su');
 
 /** Whether the label `text[start, end)` is within CommonMark's limit. */
 export function fitsLinkLabel(text: string, start: number, end: number): boolean {
   const units = end - start;
   if (units <= maxLabelLength) return true;
-  return units <= maxLabelLength * 2 && [...text.slice(start, end)].length <= maxLabelLength;
+  return units <= maxLabelLength * 2 && fittingLabel.test(text.slice(start, end));
 }
 
 /** A link label `[label]` opening at `at`: its raw text and end. */

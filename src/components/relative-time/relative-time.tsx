@@ -12,6 +12,7 @@ import {
   formatStableTime,
   type RelativeTimePrecision,
   type RelativeTimeStyle,
+  type RelativeTimeText,
   type RelativeTimeUnitStyle,
 } from '../../utils/relative-time.js';
 import { TimeWithTooltip } from './relative-time-tooltip.js';
@@ -84,6 +85,22 @@ type RelativeTimeTextOptions = Pick<
   | 'capitalize'
 >;
 
+interface RelativeTimeReading {
+  /** The time against the clock; null without a readable value, on the server and while hydrating. */
+  reading: RelativeTimeText | null;
+  /** The words to show. */
+  words: string | undefined;
+}
+
+/** A relative time's words, starting with a capital when asked; an absolute time as written. */
+function toShownWords(
+  { isRelative, relative }: RelativeTimeText,
+  locale: string,
+  isCapitalized: boolean,
+) {
+  return isRelative && isCapitalized ? capitalizeText(relative, locale) : relative;
+}
+
 /**
  * The words of a time, kept current on the shared clock, with what they were read from. The server
  * and hydration read the stable absolute text, without the reading; a missing or unreadable value
@@ -92,7 +109,7 @@ type RelativeTimeTextOptions = Pick<
 export function useRelativeTimeText(
   value: string | null | undefined,
   options: RelativeTimeTextOptions,
-) {
+): RelativeTimeReading {
   const { locale } = useLocale();
   const { getNow, timeZone, capitalize = true, fallbackAfterDays = 7, ...format } = options;
   const now = useNow(getNow);
@@ -102,12 +119,9 @@ export function useRelativeTimeText(
       ? describeRelativeTime(value, { ...format, now, locale, fallbackAfterDays, timeZone: zone })
       : null;
   useClockTick(reading?.nextChange ?? null, now?.getTime() ?? 0);
+  if (reading) return { reading, words: toShownWords(reading, locale, capitalize) };
   const stable = value && !now ? formatStableTime(value, locale, format) : null;
-  const words =
-    reading?.isRelative && capitalize
-      ? capitalizeText(reading.relative, locale)
-      : (reading?.relative ?? stable ?? undefined);
-  return { reading, words };
+  return { reading, words: stable ?? undefined };
 }
 
 /** The live timestamp: the words against `getNow()`, kept current on the shared clock. */

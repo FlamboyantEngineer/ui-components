@@ -62,9 +62,9 @@ export function useCardRequest<Kind extends string>(
     let result: CallbackResult;
     try {
       result = action();
-    } catch (reason) {
-      setStored({ ...request, failure: { kind, reason } });
-      throw reason;
+    } catch (error) {
+      setStored({ ...request, failure: { kind, reason: error } });
+      throw error;
     }
     if (!isThenable(result)) {
       setStored(null);
@@ -79,7 +79,7 @@ export function useCardRequest<Kind extends string>(
     result.then(
       () => settle(null),
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; the card reads it into a message.
-      (reason: unknown) => settle({ ...request, failure: { kind, reason } }),
+      (error: unknown) => settle({ ...request, failure: { kind, reason: error } }),
     );
     return result;
   };

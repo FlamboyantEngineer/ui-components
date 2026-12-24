@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  type KeyboardEvent,
-  memo,
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-} from 'react';
+import { type KeyboardEvent, memo, type ReactNode, useId, useMemo } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -30,15 +22,11 @@ import {
   useChatComposerHandle,
 } from './chat-composer-handle.js';
 import { type ChatComposerHint, useChatComposerHint } from './chat-composer-hint.js';
+import { useLiveTargets } from './chat-composer-targets.js';
 import type { ChatQueuedMessage, ChatQueueOperation } from './chat-controller.js';
 import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
-import {
-  type ChatParticipantIndex,
-  isOwnText,
-  toComposerTokens,
-  toMessageText,
-} from './chat-model.js';
+import type { ChatParticipantIndex } from './chat-model.js';
 import { ChatModelPicker, type ChatModelPickerProps } from './chat-model-picker.js';
 import type { ChatTextFormat } from './chat-part.js';
 import type { ChatMessageData } from './chat-parts.js';
@@ -161,63 +149,6 @@ export interface ChatComposerProps {
   isAssistantChat: boolean;
   /** How the conversation's text parts are written, for the words of the quoted message. */
   textFormat: ChatTextFormat | undefined;
-}
-
-function findEditTarget({
-  state,
-  options,
-  edited,
-  currentUserId,
-  isAssistantChat,
-}: ChatComposerProps) {
-  const { editing } = state;
-  if (!options.onSend || !editing) return undefined;
-  if (editing.kind === 'queued') return options.queue?.find((entry) => entry.id === editing.id);
-  return !isAssistantChat && edited && isOwnText(edited, currentUserId) ? edited : undefined;
-}
-
-/** A session starts from the target once. Polling may invalidate it, but cannot overwrite edits. */
-function useEditValue(props: ChatComposerProps) {
-  const target = findEditTarget(props);
-  const { session } = props.state;
-  const [held, setHeld] = useState<{
-    session: number;
-    value: NonNullable<RichMessageComposerProps['editValue']>;
-  } | null>(null);
-  if (!target) {
-    if (held) setHeld(null);
-    return undefined;
-  }
-  if (held?.session === session) return held.value;
-  const value =
-    'parts' in target
-      ? toMessageText(target)
-      : { text: target.text, tokens: toComposerTokens(target.tokens ?? []) };
-  setHeld({ session, value });
-  return value;
-}
-
-/** Drop stale targets before dispatch and forget them even if they return on the next poll. */
-function useLiveTargets(props: ChatComposerProps) {
-  const editValue = useEditValue(props);
-  const { state, replied, options } = props;
-  const isEditGone = state.editing !== null && editValue === undefined;
-  const isReplyGone =
-    state.replyingId !== null && (!options.onSend || !replied || replied.isDeleted);
-  const { cancelEdit, cancelReply } = state;
-  useEffect(() => {
-    if (isEditGone) cancelEdit();
-  }, [isEditGone, cancelEdit]);
-  useEffect(() => {
-    if (isReplyGone) cancelReply();
-  }, [isReplyGone, cancelReply]);
-  if (!isEditGone && !isReplyGone) return { editValue, props, reply: replied };
-  const live = {
-    ...state,
-    editing: isEditGone ? null : state.editing,
-    replyingId: isReplyGone ? null : state.replyingId,
-  };
-  return { editValue, props: { ...props, state: live }, reply: undefined };
 }
 
 /** The people `@` mentions: every participant but the reader. */

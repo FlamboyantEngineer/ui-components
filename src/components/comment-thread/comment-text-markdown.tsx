@@ -2,6 +2,7 @@
 
 import { createElement, type ReactNode, useMemo } from 'react';
 import { useMathRenderer } from '../../core/provider.js';
+import { MathText } from '../../utils/math-text.js';
 import { isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
 import { Link } from '../link/link.js';
 import { Markdown, MarkdownCodeFrame, renderMarkdownInlines } from '../markdown/markdown.js';
@@ -10,7 +11,6 @@ import { parseMarkdownInlines } from '../markdown/markdown-inlines.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { parseMarkdownBlocks } from '../markdown/parse-markdown.js';
 import { splitCommentMath } from './comment-math.js';
-import { MathText } from '../../utils/math-text.js';
 import type { CommentTextProps } from './comment-text.js';
 import { commentTextHooks as hooks } from './comment-text-hooks.js';
 import { CommentGalleryScope, CommentImage, renderCommentParts } from './comment-text-images.js';

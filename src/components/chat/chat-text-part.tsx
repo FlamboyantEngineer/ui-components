@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import { MathText } from '../../utils/math-text.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isSameArray, useStableArray } from '../../utils/use-stable-array.js';
@@ -14,7 +15,6 @@ import {
   type MessageReferenceResolver,
 } from '../message-composer/message-composer.js';
 import { TextMatch } from '../text-match/text-match.js';
-import { MathText } from '../../utils/math-text.js';
 import type {
   ChatCodePart,
   ChatPart,

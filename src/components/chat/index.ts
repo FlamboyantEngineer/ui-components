@@ -1,3 +1,4 @@
+export * from './activity.js';
 export type {
   ChatComposerConfig,
   ChatComposerContent,
@@ -17,7 +18,6 @@ export { Chat, ChatHeader } from './chat.js';
 export type { ChatMessageText } from './chat-model.js';
 export type { ChatReaction, ChatReactionChange } from './chat-reactions.js';
 export { setChatReaction } from './chat-reactions.js';
-export * from './activity.js';
 export * from './controller.js';
 export * from './list.js';
 export * from './message-actions.js';

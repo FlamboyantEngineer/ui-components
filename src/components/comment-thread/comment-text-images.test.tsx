@@ -84,7 +84,7 @@ describe('CommentText images', () => {
         String.raw`use \@[Ana](1) and \![cat](asset:1) here`,
       ].join('\n');
       const { container } = render(<CommentText format="plain" images={given} text={text} />);
-      expect(container.textContent).toBe(text);
+      expect(container).toHaveTextContent(text.replaceAll('\n', ' '));
       expect(container.querySelector('.ui-comment-text__mention')).toBeNull();
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     },

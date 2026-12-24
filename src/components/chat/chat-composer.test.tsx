@@ -22,6 +22,8 @@ installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana' } as const;
+const imageFile = (name: string) => ({ id: name, name, mediaType: 'image/png' });
+const quoteIn = (id: string) => within(article(id)).getByRole('button', { name: /^Quote from/ });
 
 const getReference = (reference: { id: string }) =>
   reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
@@ -182,9 +184,8 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-2.4 quotes the words of a Markdown message, plain text as written, and the names of files', async () => {
     const plan = '# Plan\n\nI will bring **snacks** and [a map](https://example.com/x).';
-    const file = (name: string) => ({ id: name, name, mediaType: 'image/png' });
     const files = message('files', 'ana', {
-      parts: [{ type: 'files', attachments: [file('map.png'), file('gate.png')] }],
+      parts: [{ type: 'files', attachments: [imageFile('map.png'), imageFile('gate.png')] }],
     });
     const { user, container } = renderChat({
       messages: [
@@ -196,8 +197,6 @@ describe('Chat composer', () => {
         message('to-files', 'ben', { replyTo: 'files' }),
       ],
     });
-    const quoteIn = (id: string) =>
-      within(article(id)).getByRole('button', { name: /^Quote from/ });
     expect(quoteIn('to-plan')).toHaveAccessibleName(
       'Quote from Ana Lopez: Plan I will bring snacks and a map.',
     );

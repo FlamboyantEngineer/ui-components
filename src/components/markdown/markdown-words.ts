@@ -30,13 +30,18 @@ function readOwnWords(node: MarkdownNode): string {
   }
 }
 
+/** The nodes to read after a node's own words, which hold a table's cells already. */
+function listUnreadChildren(node: MarkdownNode): readonly MarkdownNode[] | undefined {
+  return 'children' in node ? node.children : undefined;
+}
+
 /**
  * The words of Markdown nodes on one line: their text, code and image alt text, a space between
  * blocks and table cells.
  */
 export function readMarkdownWords(nodes: readonly MarkdownNode[]): string {
   const words: string[] = [];
-  const childNodes = (node: MarkdownNode) => ('children' in node ? node.children : undefined);
-  for (const node of walkTree<MarkdownNode>(nodes, childNodes)) words.push(readOwnWords(node));
+  for (const node of walkTree<MarkdownNode>(nodes, listUnreadChildren))
+    words.push(readOwnWords(node));
   return words.join('').replaceAll(/\s+/g, ' ').trim();
 }

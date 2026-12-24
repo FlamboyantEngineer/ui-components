@@ -54,8 +54,13 @@ export interface ChatMessageOptions
   thinkingUntil?: ChatThinkingUntil | undefined;
 }
 
+/** One stay in a conversation, told from the next by its identity. */
+interface ChatVisit {
+  conversationId: string | undefined;
+}
+
 /** The visit of a callback that belongs to the chat, whatever conversation it shows. */
-const everyVisit = {};
+const everyVisit: ChatVisit = { conversationId: undefined };
 
 /**
  * `callback` while it is given, as one function that calls the latest render's, so a callback
@@ -64,9 +69,9 @@ const everyVisit = {};
  */
 function useVisitCallback<Args extends unknown[], Result>(
   callback: ((...args: Args) => Result) | undefined,
-  visit: object,
+  visit: ChatVisit,
 ): ((...args: Args) => Result | undefined) | undefined {
-  const latest = useRef<{ visit: object; callback: typeof callback } | null>(null);
+  const latest = useRef<{ visit: ChatVisit; callback: typeof callback } | null>(null);
   useLayoutEffect(() => {
     latest.current = { visit, callback };
     return () => {
@@ -85,7 +90,7 @@ function useVisitCallback<Args extends unknown[], Result>(
 function useCommandHandlers(
   options: ChatMessageOptions,
   { startEdit, startReply }: ChatState,
-  visit: object,
+  visit: ChatVisit,
 ): ChatCommandHandlers {
   const composer = options.composer?.isDisabled ? undefined : options.composer;
   const edit = useCallback((id: string) => startEdit({ kind: 'message', id }), [startEdit]);
@@ -134,7 +139,7 @@ function useSameNode(node: ReactNode): ReactNode {
 }
 
 /** The part options, each callback present while the chat's is and calling the latest render's. */
-function usePartOptions(options: ChatMessageOptions, visit: object): ChatPartOptions {
+function usePartOptions(options: ChatMessageOptions, visit: ChatVisit): ChatPartOptions {
   const { textFormat, math, renderMath, expandsActivity, questionAnsweredMark } = options;
   return useShallowStable({
     onApprove: useVisitCallback(options.onApprove, visit),
@@ -168,7 +173,7 @@ export function useMessageContext(
   }: { participants: ChatParticipantIndex; isAssistantChat: boolean },
 ): ChatMessageContext {
   const { conversationId, currentUserId, thinkingText, thinkingUntil = 'text' } = options;
-  const visit = useMemo(() => ({ conversationId }), [conversationId]);
+  const visit = useMemo<ChatVisit>(() => ({ conversationId }), [conversationId]);
   return useShallowStable({
     handlers: useCommandHandlers(options, state, visit),
     allowsCopy: options.allowsCopy,
