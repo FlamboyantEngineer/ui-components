@@ -2,7 +2,6 @@
 // layout, a starting filter, selection modes and constraints, and a tree column that is not first.
 
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import {

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button, type ButtonVariant } from '../../src/components/button/button.js';
 import { CopyButton } from '../../src/components/copy-button/copy-button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';

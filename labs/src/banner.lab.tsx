@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-
 import { Banner } from '../../src/components/banner/banner.js';
 import { Button } from '../../src/components/button/button.js';
 import { RestoreGlyph } from '../../src/core/glyphs.js';

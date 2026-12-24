@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   Combobox,
@@ -26,7 +25,7 @@ import { LongDescribed, PagesPastHundred } from './combobox-long-cases.js';
 import { NarrowRows } from './combobox-narrow-cases.js';
 import { ChangeReasons } from './combobox-reason-cases.js';
 import { LabForm, MountOnDemand } from './lab-form.js';
-import { LabOutput, LabReadout } from './lab-output.js';
+import { LabOutput, LabReadout, useLabLog } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -241,10 +240,10 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
 function RemoteSearch() {
   const [filters, setFilters] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Key | null>(null);
-  const [searches, setSearches] = useState<string[]>([]);
+  const searches = useLabLog('searches', { label: 'Searches' });
   const loadItems = useCallback<ComboboxLoader>(
     async (query, signal) => {
-      setSearches((previous) => [...previous, query]);
+      searches.add(query);
       await delay(400, signal);
       if (query === 'offline') throw new Error('The server is unreachable.');
       return findCities(query).filter(
@@ -279,7 +278,7 @@ function RemoteSearch() {
         onChange={setChosen}
       />
       <LabReadout name="remote" label="Chosen" value={chosen === null ? 'none' : String(chosen)} />
-      <LabReadout name="searches" label="Searches" value={searches.join(', ') || 'none'} />
+      {searches.output}
     </>
   );
 }
@@ -450,7 +449,7 @@ function OpeningRule({
   trigger: (typeof triggers)[number];
   emptyList: (typeof emptyLists)[number];
 }) {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog(`Opened ${trigger} ${emptyList}`, { limit: 4 });
   return (
     <>
       <Combobox
@@ -458,27 +457,25 @@ function OpeningRule({
         defaultItems={fruit}
         menuTrigger={trigger}
         allowsEmptyCollection={emptyList === 'shown'}
-        onOpenChange={(isOpen) =>
-          setChanges((list) => [...list.slice(-3), isOpen ? 'open' : 'closed'])
-        }
+        onOpenChange={(isOpen) => changes.add(isOpen ? 'open' : 'closed')}
       />
-      <LabOutput name={`Opened ${trigger} ${emptyList}`}>{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </>
   );
 }
 
 /** A list open from its first render, uncontrolled: the reader closes it like any other. */
 function InitiallyOpen() {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Opened at first');
   return (
     <MountOnDemand label="an initially open combobox">
       <Combobox
         aria-label="Fruit, open at first"
         defaultItems={fruit}
         defaultOpen
-        onOpenChange={(isOpen) => setChanges((list) => [...list, isOpen ? 'open' : 'closed'])}
+        onOpenChange={(isOpen) => changes.add(isOpen ? 'open' : 'closed')}
       />
-      <LabOutput name="Opened at first">{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </MountOnDemand>
   );
 }

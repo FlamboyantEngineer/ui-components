@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-
+import { useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Carousel, type CarouselPagination } from '../../src/components/carousel/carousel.js';
 import { Icon } from '../../src/components/icon/icon.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ChevronRightGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabReadout } from './lab-output.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 interface City {
   name: string;
@@ -166,9 +165,9 @@ function HostChanges() {
 function StartingSlide() {
   const [start, setStart] = useState(2);
   const [mount, setMount] = useState(0);
-  const [moves, setMoves] = useState<string[]>([]);
+  const moves = useLabLog('moves', { label: 'Moves since the start' });
   const remount = () => {
-    setMoves([]);
+    moves.clear();
     setMount((count) => count + 1);
   };
   return (
@@ -191,11 +190,11 @@ function StartingSlide() {
         key={`${start}-${mount}`}
         aria-label="Cities from a chosen start"
         defaultIndex={start}
-        onIndexChange={(at) => setMoves((all) => [...all, cities[at]?.name ?? String(at)])}
+        onIndexChange={(at) => moves.add(cities[at]?.name ?? String(at))}
       >
         {citySlides()}
       </Carousel>
-      <LabReadout name="moves" label="Moves since the start" value={moves.join(', ') || 'none'} />
+      {moves.output}
     </div>
   );
 }
@@ -268,16 +267,15 @@ function MountedNote({ name, onMount }: { name: string; onMount: (name: string) 
 }
 
 function DeferredSlides() {
-  const [mounted, setMounted] = useState<string[]>([]);
-  const onMount = useCallback((name: string) => setMounted((list) => [...list, name]), []);
+  const mounted = useLabLog('mounted', { label: 'Mounted' });
   return (
     <div>
       <Carousel aria-label="Notes" mountSlides="visited" data-lab-carousel="deferred">
         {cities.map((city) => (
-          <MountedNote key={city.name} name={city.name} onMount={onMount} />
+          <MountedNote key={city.name} name={city.name} onMount={mounted.add} />
         ))}
       </Carousel>
-      <LabReadout name="mounted" label="Mounted" value={mounted.join(', ') || 'none'} />
+      {mounted.output}
     </div>
   );
 }

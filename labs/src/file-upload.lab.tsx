@@ -1,5 +1,4 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   type FileRejection,

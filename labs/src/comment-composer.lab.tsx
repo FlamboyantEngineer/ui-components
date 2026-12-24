@@ -1,5 +1,4 @@
 import { Activity, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { Switch } from '../../src/components/switch/switch.js';

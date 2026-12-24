@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-
 import { Button } from '../../src/components/button/button.js';
 import { Link } from '../../src/components/link/link.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';

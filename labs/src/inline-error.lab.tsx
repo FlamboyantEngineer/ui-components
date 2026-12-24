@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { InlineError } from '../../src/components/inline-error/inline-error.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';

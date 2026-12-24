@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { LabReadout } from './lab-output.js';

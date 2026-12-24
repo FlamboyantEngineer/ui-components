@@ -1,5 +1,4 @@
 import { type KeyboardEvent, useState } from 'react';
-
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
 import { FolderGlyph } from '../../src/core/glyphs.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';

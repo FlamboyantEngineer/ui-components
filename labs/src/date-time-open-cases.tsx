@@ -7,7 +7,7 @@ import {
 } from '../../src/components/date-time-field/date-time-field.js';
 import { MountOnDemand } from './lab-form.js';
 import { useHostOpen } from './lab-open-state.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 type PopupMode = 'date' | 'date-time';
 
@@ -41,7 +41,7 @@ function HostOpen({ mode }: { mode: PopupMode }) {
 
 /** A popup open from its first render, uncontrolled; the reader closes it as usual. */
 function InitiallyOpen({ mode }: { mode: PopupMode }) {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog(`Open at first ${mode}`);
   return (
     <MountOnDemand label={`an initially open ${mode} field`}>
       <DateTimeField
@@ -49,9 +49,9 @@ function InitiallyOpen({ mode }: { mode: PopupMode }) {
         mode={mode}
         defaultValue={firstValues[mode]}
         defaultOpen
-        onOpenChange={(next) => setChanges((list) => [...list, next ? 'open' : 'close'])}
+        onOpenChange={(next) => changes.add(next ? 'open' : 'close')}
       />
-      <LabOutput name={`Open at first ${mode}`}>{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </MountOnDemand>
   );
 }

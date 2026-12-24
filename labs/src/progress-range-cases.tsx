@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Meter, ProgressBar, resolveMeterTone } from '../../src/components/progress-bar/index.js';
 import { LabSection, namesOf, StateMatrix } from './chrome/index.js';

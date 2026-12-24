@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import {
@@ -18,7 +17,7 @@ import {
   resolveOverlayGeometry,
 } from '../../src/utils/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabOutput, LabReadout } from './lab-output.js';
+import { LabOutput, LabReadout, useLabLog } from './lab-output.js';
 import { PopoverCoverageSections } from './popover-coverage-cases.js';
 
 const placements = ['top', 'bottom', 'start', 'end'] as const;
@@ -172,11 +171,11 @@ function dismissalProps(dismissal: (typeof dismissals)[number]): Partial<Popover
 
 function RepeatablePopover({ label }: { label: string }) {
   const [isOpen, setOpen] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog(`${label}-changes`, { empty: 'No changes' });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const change = (next: boolean) => {
     setOpen(next);
-    setChanges((previous) => [...previous, next ? 'open' : 'closed']);
+    changes.add(next ? 'open' : 'closed');
   };
   return (
     <div>
@@ -192,7 +191,7 @@ function RepeatablePopover({ label }: { label: string }) {
           <input aria-label={`${label} value`} />
         </Popover>
       </PopoverTrigger>
-      <LabOutput name={`${label}-changes`}>{changes.join(', ') || 'No changes'}</LabOutput>
+      {changes.output}
     </div>
   );
 }

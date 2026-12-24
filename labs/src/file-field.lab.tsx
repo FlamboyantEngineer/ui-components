@@ -16,7 +16,7 @@ import {
   type SampleValues,
   useLabFieldState,
 } from './field-states.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 /** A small square thumbnail in one color, as a data URL. */
 function swatch(color: string): string {
@@ -179,7 +179,7 @@ function refuseCopies(file: File): Promise<string | null> {
 function Uploading(props: Partial<FileFieldProps> & { lab: string; initial: FileFieldItem[] }) {
   const { lab, initial, ...rest } = props;
   const storage = useSimulatedStorage(initial);
-  const [received, setReceived] = useState<string[]>([]);
+  const received = useLabLog(`${lab}-received`, { separator: ' | ' });
   return (
     <div style={{ width: 420 }}>
       <FileField
@@ -188,7 +188,7 @@ function Uploading(props: Partial<FileFieldProps> & { lab: string; initial: File
         onChange={storage.setValue}
         uploads={storage.uploads}
         onSelect={(files) => {
-          setReceived((names) => [...names, ...files.map((file) => file.name)]);
+          received.add(...files.map((file) => file.name));
           storage.select(files);
         }}
         onUploadRemove={storage.removeUpload}
@@ -196,7 +196,7 @@ function Uploading(props: Partial<FileFieldProps> & { lab: string; initial: File
         {...rest}
       />
       <LabOutput name={`${lab}-value`}>{formatFiles(storage.value)}</LabOutput>
-      <LabOutput name={`${lab}-received`}>{received.join(' | ') || 'none'}</LabOutput>
+      {received.output}
     </div>
   );
 }
@@ -266,7 +266,7 @@ const heldReport = [report];
 /** Changing the committed value updates the row markers while the accepted upload is unlisted. */
 function CommittedFilesChange() {
   const [committed, setCommitted] = useState([report, harbour]);
-  const [received, setReceived] = useState<string[]>([]);
+  const received = useLabLog('committed-change-received', { separator: ' | ' });
   return (
     <div style={{ width: 420 }} data-lab-demo="committed-files-change">
       <FileField
@@ -276,11 +276,11 @@ function CommittedFilesChange() {
         maxFiles={2}
         value={heldReport}
         committedValue={committed}
-        onSelect={(files) => setReceived((names) => [...names, ...files.map((file) => file.name)])}
+        onSelect={(files) => received.add(...files.map((file) => file.name))}
         data-lab-field="committed-files-change"
       />
       <Button onPress={() => setCommitted([harbour])}>Mark report as uncommitted</Button>
-      <LabOutput name="committed-change-received">{received.join(' | ') || 'none'}</LabOutput>
+      {received.output}
     </div>
   );
 }

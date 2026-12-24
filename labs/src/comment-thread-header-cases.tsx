@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { CommentComposer } from '../../src/components/comment-composer/comment-composer.js';
 import { CommentThread, CommentThreadReply } from '../../src/components/comment-thread/index.js';

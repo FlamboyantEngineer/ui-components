@@ -1,5 +1,4 @@
 import { type CSSProperties, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { ContextMenu, ContextMenuTrigger } from '../../src/components/context-menu/context-menu.js';
 import { useMenuController } from '../../src/components/context-menu/index.js';

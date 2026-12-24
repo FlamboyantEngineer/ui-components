@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Disclosure, DisclosurePanel } from '../../src/components/disclosure/disclosure.js';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';

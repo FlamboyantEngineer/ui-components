@@ -1,5 +1,4 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import {

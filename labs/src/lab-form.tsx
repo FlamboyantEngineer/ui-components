@@ -43,13 +43,22 @@ export function LabForm({
   );
 }
 
-/** Mounts its content on demand, so a control's `autoFocus` can be seen taking focus as it mounts. */
-export function MountOnDemand({ label, children }: { label: string; children: ReactNode }) {
+/** Mounts its content on demand, so an `autoFocus` or a `defaultOpen` can be seen acting as it mounts. */
+export function MountOnDemand({
+  label,
+  children,
+}: {
+  /** What the button mounts, or both of the button's captions. */
+  label: string | { mount: string; remove: string };
+  children: ReactNode;
+}) {
   const [isMounted, setMounted] = useState(false);
+  const { mount, remove } =
+    typeof label === 'string' ? { mount: `Mount ${label}`, remove: `Remove ${label}` } : label;
   return (
     <>
       <Button onPress={() => setMounted((current) => !current)}>
-        {isMounted ? `Remove ${label}` : `Mount ${label}`}
+        {isMounted ? remove : mount}
       </Button>
       {isMounted ? children : null}
     </>

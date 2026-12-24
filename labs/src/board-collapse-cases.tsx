@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Board, type BoardColumn, type BoardLane } from '../../src/components/board/index.js';
 import { Button } from '../../src/components/button/button.js';
 import { CalendarGlyph, CheckGlyph, EditGlyph, FolderGlyph } from '../../src/core/glyphs.js';

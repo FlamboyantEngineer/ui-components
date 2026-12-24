@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Barcode, type BarcodeFormat, encodeBarcode } from '../../src/components/barcode/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { TextField } from '../../src/components/text-field/text-field.js';

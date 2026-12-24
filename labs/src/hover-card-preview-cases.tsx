@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { AvatarGroup } from '../../src/components/avatar-group/avatar-group.js';
 import { Button } from '../../src/components/button/button.js';

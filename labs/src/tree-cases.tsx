@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from '../../src/components/tree/tree.js';
 import type { Key, Selection } from '../../src/core/props.js';

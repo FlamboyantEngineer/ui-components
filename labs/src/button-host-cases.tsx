@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button, runPendingAction } from '../../src/components/button/button.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection } from './chrome/index.js';

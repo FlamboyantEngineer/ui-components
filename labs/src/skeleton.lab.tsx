@@ -1,5 +1,4 @@
 import { type CSSProperties, useState } from 'react';
-
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Button } from '../../src/components/button/button.js';
 import { Skeleton, SkeletonText } from '../../src/components/skeleton/skeleton.js';

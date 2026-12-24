@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-
 import { Icon } from '../../src/components/icon/icon.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/components/tabs/tabs.js';

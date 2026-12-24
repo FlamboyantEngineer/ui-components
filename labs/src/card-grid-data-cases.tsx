@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Card, CardGrid, CardGridItem } from '../../src/components/card/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';

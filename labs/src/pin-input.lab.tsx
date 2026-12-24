@@ -12,7 +12,7 @@ import {
   type SampleValues,
   useLabFieldState,
 } from './field-states.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 const types = ['numeric', 'alphanumeric', 'alphabetic'] as const satisfies readonly PinInputType[];
 const looks = ['plain', 'masked', 'placeholder'] as const;
@@ -54,10 +54,10 @@ function Sample({
 
 /** The server accepts 135790; any other complete code shows its error until the code changes. */
 function OneTimeCode() {
-  const [completions, setCompletions] = useState<string[]>([]);
+  const completions = useLabLog('Completed');
   const [rejected, setRejected] = useState<string | null>(null);
   const verify = (code: string) => {
-    setCompletions((current) => [...current, code]);
+    completions.add(code);
     setRejected(code === '135790' ? null : code);
   };
   return (
@@ -75,10 +75,10 @@ function OneTimeCode() {
         showRestoreButton
         data-lab-field="otp"
       />
-      <LabOutput name="Completed">
-        {completions.length > 0 ? completions.join(', ') : 'none'}
+      {completions.output}
+      <LabOutput name="Verified">
+        {completions.entries.at(-1) === '135790' ? 'yes' : 'no'}
       </LabOutput>
-      <LabOutput name="Verified">{completions.at(-1) === '135790' ? 'yes' : 'no'}</LabOutput>
     </>
   );
 }
@@ -121,7 +121,7 @@ function DirtyAndRestore() {
 /** The caller keeps three digits at most, so a pasted four-digit code never completes or commits. */
 function CallerShaped() {
   const [value, setValue] = useState('');
-  const [commits, setCommits] = useState<string[]>([]);
+  const commits = useLabLog('Commits');
   return (
     <>
       <PinInput
@@ -130,10 +130,10 @@ function CallerShaped() {
         length={4}
         value={value}
         onChange={(next) => setValue(next.slice(0, 3))}
-        onCommit={(next) => setCommits((current) => [...current, next])}
+        onCommit={(next) => commits.add(next)}
         data-lab-field="capped"
       />
-      <LabOutput name="Commits">{commits.length > 0 ? commits.join(', ') : 'none'}</LabOutput>
+      {commits.output}
       <PinInput
         label="Imported code"
         description="A supplied code with a letter and extra digits stays invalid until edited."

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Dialog, type DialogProps, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import { Portal, PortalHost } from '../../src/components/portal/portal.js';
@@ -16,7 +15,7 @@ import { DialogFocusCases } from './dialog-focus-cases.js';
 import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
-import { LabReadout } from './lab-output.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 /** A save the lab holds until the reader finishes or fails it. */
 interface PendingRequest {
@@ -98,13 +97,13 @@ function SaveForm() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [request, setRequest] = useState<PendingRequest | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
+  const saved = useLabLog('saved', { label: 'Saved' });
   return (
     <div>
       <Button size="sm" data-lab-open="save" onPress={() => setOpen(true)}>
         Add a city
       </Button>
-      <LabReadout name="saved" label="Saved" value={saved.join(', ') || 'none'} />
+      {saved.output}
       <Dialog
         isOpen={open}
         onOpenChange={(next) => {
@@ -149,7 +148,7 @@ function SaveForm() {
             } finally {
               setRequest(null);
             }
-            setSaved((list) => [...list, name.trim()]);
+            saved.add(name.trim());
             setName('');
             close();
           },

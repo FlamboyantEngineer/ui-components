@@ -1,7 +1,6 @@
 // The message composer's "+" menu: two categories of neutral sample items, on a plain composer and
 // on a rich composer whose menu leads with a search field. The Chat lab's host controls reuse it.
 import { useState } from 'react';
-
 import {
   MessageComposer,
   MessageComposerEmojiButton,

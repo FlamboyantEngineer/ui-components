@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button, type ButtonVariant } from '../../src/components/button/button.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../../src/components/menu/menu.js';

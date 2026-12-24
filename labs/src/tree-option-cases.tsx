@@ -2,7 +2,6 @@
 // matcher, selection that may not become empty, and a virtualized tree with a row height of its own.
 
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Tree, type TreeHandle, type TreeProps } from '../../src/components/tree/index.js';

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { SelectField } from '../../src/components/select-field/select-field.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';

@@ -8,6 +8,7 @@ import { type MenuEntry, MenuItem, MenuSection } from '../../src/components/menu
 import { Switch } from '../../src/components/switch/switch.js';
 import type { Selection } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
+import { MountOnDemand } from './lab-form.js';
 
 const describeSelection = (keys: Selection) =>
   keys === 'all' ? 'all' : [...keys].map(String).sort().join(', ') || 'none';
@@ -50,21 +51,17 @@ const shareEntries: MenuEntry[] = [
 
 /** A menu mounted on demand that opens as it mounts. */
 function OpenOnMount() {
-  const [isMounted, setMounted] = useState(false);
   const [action, setAction] = useState('none');
   return (
     <div data-lab-demo="default-open">
-      <Button size="sm" variant="secondary" onPress={() => setMounted((mounted) => !mounted)}>
-        {isMounted ? 'Remove the share menu' : 'Add the share menu'}
-      </Button>{' '}
-      {isMounted ? (
+      <MountOnDemand label={{ mount: 'Add the share menu', remove: 'Remove the share menu' }}>
         <DropdownMenu
           label="Share"
           defaultOpen
           items={shareEntries}
           onAction={(key) => setAction(String(key))}
         />
-      ) : null}
+      </MountOnDemand>
       <p data-lab-output="default-open">Last action: {action}</p>
     </div>
   );

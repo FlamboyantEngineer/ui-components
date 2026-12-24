@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import {
   ChatModelPicker,
   type ChatModelPickerPart,
@@ -20,7 +19,7 @@ import {
   labSteppedModels,
 } from './chat-model-samples.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
-import { LabReadout } from './lab-output.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 
 const states = ['with efforts', 'without efforts', 'model without effort', 'disabled'] as const;
 
@@ -94,9 +93,12 @@ function SteppedSliderDemo({ demo, models, efforts }: SteppedSliderDemoProps) {
 function ControlledDemo() {
   const [model, setModel] = useState('swift');
   const [effort, setEffort] = useState('low');
-  const [reports, setReports] = useState<string[]>([]);
+  const { add: report, output } = useLabLog('reported', {
+    label: 'Reported',
+    limit: 4,
+    empty: 'nothing yet',
+  });
   const [decline, setDecline] = useState(false);
-  const report = (line: string) => setReports((lines) => [...lines.slice(-3), line]);
   return (
     <Stack space="sm" align="start" data-lab-demo="controlled">
       <Switch isSelected={decline} onChange={setDecline}>
@@ -118,7 +120,7 @@ function ControlledDemo() {
       />
       <LabReadout name="model" label="Model" value={model} />
       <LabReadout name="effort" label="Effort" value={effort} />
-      <LabReadout name="reported" label="Reported" value={reports.join(', ') || 'nothing yet'} />
+      {output}
     </Stack>
   );
 }

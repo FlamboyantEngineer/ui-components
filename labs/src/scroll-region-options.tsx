@@ -1,5 +1,4 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-
 import { ScrollRegion } from '../../src/components/scroll-region/scroll-region.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { LabSection, namesOf, readChoice, StateMatrix } from './chrome/index.js';

@@ -1,5 +1,4 @@
 import { type CSSProperties, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { ProseTable } from '../../src/components/prose-table/prose-table.js';
 import { resolveScrollSpy, useScrollSpy } from '../../src/components/scroll-region/index.js';

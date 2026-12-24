@@ -1,5 +1,4 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   type HeadingLevel,

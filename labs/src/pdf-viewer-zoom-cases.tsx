@@ -3,7 +3,6 @@
 // inline.
 
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { PdfViewer, type PdfZoom } from '../../src/components/pdf-viewer/index.js';
 import { LabReadout } from './lab-output.js';

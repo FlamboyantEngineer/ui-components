@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   MiniApp,
@@ -8,7 +7,7 @@ import {
   type MiniAppState,
 } from '../../src/components/mini-app/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
-import { LabReadout } from './lab-output.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 import { bodeSource, projectileSource } from './mini-app-plot-samples.js';
 import { calculatorSource, chartSource, outcomeSources, tallySource } from './mini-app-samples.js';
 
@@ -46,14 +45,14 @@ function CalculatorDemo() {
 function MovedDemo() {
   const [isFirst, setIsFirst] = useState(true);
   const [starts, setStarts] = useState(0);
-  const [errors, setErrors] = useState<string[]>([]);
+  const errors = useLabLog('errors', { label: 'Errors' });
   const app = (
     <MiniApp
       key="app"
       title="Moved tally"
       source={tallySource}
       onReady={() => setStarts((count) => count + 1)}
-      onError={(error) => setErrors((list) => [...list, error.kind])}
+      onError={(error) => errors.add(error.kind)}
     />
   );
   const note = <p key="note">A note the list keeps beside the tally.</p>;
@@ -62,7 +61,7 @@ function MovedDemo() {
       <Button onPress={() => setIsFirst((first) => !first)}>Swap order</Button>
       <div>{isFirst ? [app, note] : [note, app]}</div>
       <LabReadout name="starts" label="Starts" value={starts} />
-      <LabReadout name="errors" label="Errors" value={errors.join(', ') || 'none'} />
+      {errors.output}
     </div>
   );
 }

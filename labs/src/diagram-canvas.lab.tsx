@@ -1,5 +1,4 @@
 import { type CSSProperties, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   DiagramCanvas,

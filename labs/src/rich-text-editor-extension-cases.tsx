@@ -2,7 +2,6 @@ import type { NodeViewComponentProps } from '@handlewithcare/react-prosemirror';
 import { inputRules, wrappingInputRule } from 'prosemirror-inputrules';
 import { Plugin } from 'prosemirror-state';
 import { useState } from 'react';
-
 import {
   createRichTextSchema,
   type RichTextDocument,

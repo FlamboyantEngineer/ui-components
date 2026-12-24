@@ -10,15 +10,15 @@ import {
   PropertySection,
 } from '../../src/components/property-panel/property-panel.js';
 import { LabSection } from './chrome/index.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 import { TextSetting } from './property-text-setting.js';
 
 function OwnedDisclosures() {
   const [isColorsOpen, setColorsOpen] = useState(true);
   const [isShadowOpen, setShadowOpen] = useState(false);
-  const [requests, setRequests] = useState<string[]>([]);
+  const requests = useLabLog('requests');
   const report = (part: string) => (isOpen: boolean) => {
-    setRequests((previous) => [...previous, `${part}: ${isOpen ? 'open' : 'close'}`]);
+    requests.add(`${part}: ${isOpen ? 'open' : 'close'}`);
   };
   return (
     <div data-lab-demo="owned-disclosures" style={{ width: 440 }}>
@@ -32,7 +32,7 @@ function OwnedDisclosures() {
       </p>
       <LabOutput name="colors">{isColorsOpen ? 'open' : 'closed'}</LabOutput>
       <LabOutput name="shadow">{isShadowOpen ? 'open' : 'closed'}</LabOutput>
-      <LabOutput name="requests">{requests.join(', ') || 'none'}</LabOutput>
+      {requests.output}
       <PropertyPanel aria-label="Owned disclosures">
         <PropertySection
           title="Colors"

@@ -1,7 +1,6 @@
 // The Chat lab's presets: a standard chat between people and an assistant chat, side by side.
 
 import { useEffect } from 'react';
-
 import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
 import { DockPanel, DockPanelPane } from '../../src/components/dock-panel/dock-panel.js';
 import { Grid, Stack } from '../../src/components/layout/layout.js';

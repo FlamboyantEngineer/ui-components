@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { encodeQr } from '../../src/components/qr-code/index.js';
 import { QrCode } from '../../src/components/qr-code/qr-code.js';
 import { TextField } from '../../src/components/text-field/text-field.js';

@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from 'react';
-
 import {
   Avatar,
   AvatarBadge,

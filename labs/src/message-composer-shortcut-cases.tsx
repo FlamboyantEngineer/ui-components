@@ -1,7 +1,6 @@
 // The MessageComposer lab's shortcuts: chords the reader types in, by state, with a log of what each key did.
 
 import { useState } from 'react';
-
 import { Cluster, Stack } from '../../src/components/layout/layout.js';
 import {
   MessageComposer,

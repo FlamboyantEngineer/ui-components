@@ -3,7 +3,6 @@
 // drops its label, and the same row at narrower widths, where the controls shrink to their icons.
 // Lab-only layout is inline.
 import { useEffect, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { ChatModelPicker } from '../../src/components/chat/index.js';
 import {

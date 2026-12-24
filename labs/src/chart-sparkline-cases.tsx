@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-
 import { Sparkline } from '../../src/components/chart/index.js';
 import { createLinearScale } from '../../src/utils/linear-scale.js';
 import { createTimeScale } from '../../src/utils/time-scale.js';

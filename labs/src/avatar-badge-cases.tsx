@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Card } from '../../src/components/card/card.js';
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';

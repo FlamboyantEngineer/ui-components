@@ -8,7 +8,7 @@ import { UiProvider } from '../../src/core/provider.js';
 import { namesOf, StateMatrix } from './chrome/index.js';
 import { MountOnDemand } from './lab-form.js';
 import { useHostOpen } from './lab-open-state.js';
-import { LabOutput } from './lab-output.js';
+import { LabOutput, useLabLog } from './lab-output.js';
 
 /** 23:30 UTC on 20 April 2026: still the 20th in New York, already the 21st in Tokyo. */
 const nearMidnight = () => new Date(Date.UTC(2026, 3, 20, 23, 30));
@@ -106,15 +106,15 @@ export function HostOpen() {
 
 /** Presets open from the first render, uncontrolled; the reader closes them as usual. */
 export function InitiallyOpen() {
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('Open at first');
   return (
     <MountOnDemand label="an initially open due date">
       <RelativeDateField
         label="Open at first"
         defaultOpen
-        onOpenChange={(next) => setChanges((list) => [...list, next ? 'open' : 'close'])}
+        onOpenChange={(next) => changes.add(next ? 'open' : 'close')}
       />
-      <LabOutput name="Open at first">{changes.join(', ') || 'none'}</LabOutput>
+      {changes.output}
     </MountOnDemand>
   );
 }

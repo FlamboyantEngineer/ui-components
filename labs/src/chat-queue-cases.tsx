@@ -1,7 +1,6 @@
 // The Chat lab's send shortcuts and queue: a slow assistant, the chords by state, and what each key does.
 
 import { useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Chat, type ChatSendFunction, useChatController } from '../../src/components/chat/index.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';

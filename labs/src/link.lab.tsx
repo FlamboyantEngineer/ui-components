@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import { Link, type LinkProps, type LinkRenderState } from '../../src/components/link/link.js';
 import { UiProvider } from '../../src/core/provider.js';

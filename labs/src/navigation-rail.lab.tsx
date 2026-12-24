@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import { Avatar } from '../../src/components/avatar/avatar.js';
 import { Disclosure } from '../../src/components/disclosure/disclosure.js';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
@@ -14,7 +13,7 @@ import { useShortcut } from '../../src/components/shortcut/shortcut.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { FolderGlyph, UsersGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
-import { LabReadout } from './lab-output.js';
+import { LabReadout, useLabLog } from './lab-output.js';
 import {
   type KitchenPage,
   kitchenPages,
@@ -155,7 +154,7 @@ function BoundedRail() {
   const [range, setRange] = useState<Bounds>('narrow');
   const [width, setWidth] = useState<number | null>(null);
   const [isListsOpen, setListsOpen] = useState(false);
-  const [changes, setChanges] = useState<string[]>([]);
+  const changes = useLabLog('group', { label: 'Group changes' });
   const [minWidth, maxWidth] = bounds[range];
   return (
     <div data-lab-demo="bounded">
@@ -195,7 +194,7 @@ function BoundedRail() {
               isExpanded={isListsOpen}
               onExpandedChange={(isOpen) => {
                 setListsOpen(isOpen);
-                setChanges((current) => [...current, `onExpandedChange(${String(isOpen)})`]);
+                changes.add(`onExpandedChange(${String(isOpen)})`);
               }}
             >
               <NavigationRailItem label="Groceries" href="#groceries" />
@@ -210,7 +209,7 @@ function BoundedRail() {
             label="Committed width"
             value={width === null ? 'none yet (starts at 200px)' : `${width}px`}
           />
-          <LabReadout name="group" label="Group changes" value={changes.join(', ') || 'none'} />
+          {changes.output}
         </div>
       </div>
     </div>

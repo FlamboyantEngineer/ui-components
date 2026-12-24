@@ -4,7 +4,6 @@
 // oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
-
 import { Button } from '../../src/components/button/button.js';
 import {
   findBoxAtPoint,
