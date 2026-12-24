@@ -8,6 +8,7 @@ export type {
   TableEditHistoryOptions,
 } from './table-edit-history.js';
 export { useTableEditHistory } from './table-edit-history.js';
+export type { TableEditAnswer } from './table-edit-refusal.js';
 export type { TableCsvSource } from './table-export.js';
 export { formatTableCsv } from './table-export.js';
 export type { TableColumnFilter, TableColumnFilterValue, TableFilter } from './table-filters.js';
