@@ -17,7 +17,6 @@ import {
   Autocomplete,
   AutocompleteStateContext,
   Input,
-  ListLayout,
   Menu as AriaMenu,
   MenuContext,
   MenuLoadMoreItem,
@@ -26,7 +25,6 @@ import {
   SubmenuTrigger as AriaSubmenuTrigger,
   useFilter,
   useSlottedContext,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { isFocused } from '../../utils/composed-focus.js';
@@ -42,6 +40,7 @@ import { type MenuSize, MenuSizeContext } from './menu-context.js';
 import { renderMenuChildren } from './menu-entries.js';
 import { menuHooks as hooks } from './menu-hooks.js';
 import type { MenuItemProps, MenuItemRenderState, MenuSectionProps } from './menu-item.js';
+import { MenuVirtualizer, useMenuVirtualization } from './menu-virtualizer.js';
 
 export { MenuTrigger, type MenuTriggerProps } from './menu-trigger.js';
 
@@ -94,10 +93,12 @@ export interface MenuProps
   isFilterable?: boolean | undefined;
   /** Marks the text typed in the enclosing search field (its own, or a command palette's) in the labels. */
   highlightMatches?: boolean | undefined;
-  /** Renders only the rows in view of the scroll container, for long menus. */
+  /**
+   * Renders only the rows in view of the scroll container. Defaults to doing so for more than 100
+   * `items` as the menu opens; `false` always renders every row, `true` always virtualizes (a menu
+   * given as children too).
+   */
   virtualized?: boolean | undefined;
-  /** The height of every row of a virtualized menu, in pixels. Defaults to 24, 28 or 32 by `size`. */
-  rowHeight?: number | undefined;
   /** Called when the end of the menu scrolls into view while nothing loads (`loadingState`). */
   onLoadMore?: (() => void) | undefined;
   /**
@@ -117,8 +118,6 @@ export interface SubmenuTriggerProps {
 const MenuActionContext = createContext<MenuProps['onAction']>(undefined);
 
 const noItems: readonly MenuEntry[] = [];
-
-const defaultRowHeights: Record<MenuSize, number> = { sm: 24, md: 28, lg: 32 };
 
 /** The loading sentinel: React Aria calls `onLoadMore` as it scrolls into view and shows the row while loading. */
 function MenuLoader({ onLoadMore, loadingState }: Pick<MenuProps, 'onLoadMore' | 'loadingState'>) {
@@ -187,23 +186,6 @@ function useEmptyState({ emptyState, loadingState, isFilterable }: MenuProps) {
   return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
 }
 
-/** Renders only the rows in view (React Aria `Virtualizer` with a list layout). */
-function MenuVirtualizer({
-  rowHeight,
-  children,
-}: {
-  rowHeight: number | undefined;
-  children: ReactElement;
-}) {
-  const size = useContext(MenuSizeContext);
-  const height = rowHeight ?? defaultRowHeights[size];
-  return (
-    <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: height, loaderHeight: height }}>
-      {children}
-    </Virtualizer>
-  );
-}
-
 /**
  * React Aria follows the next or previous surviving entry when a focused item leaves. If none
  * survived, focus falls back to the menu. Try the new entries once that move has settled.
@@ -237,8 +219,8 @@ function useMenuEntryFocus() {
 /**
  * A list of actions or options (React Aria `Menu`), standalone or in a `MenuPopover`. A submenu's
  * `Menu` without its own `onAction` reports to the menu that opens it. It can lead with a search
- * field that filters its items, mark the typed text in their labels, render only the rows in view,
- * and end with a sentinel that loads more of them.
+ * field that filters its items, mark the typed text in their labels, draw only the rows in view of a
+ * long list, and end with a sentinel that loads more of them.
  */
 export function Menu(props: MenuProps) {
   const namedHooks = useDataSlotHooks(hooks);
@@ -254,13 +236,18 @@ export function Menu(props: MenuProps) {
     onSelectionChange,
     isFilterable,
     highlightMatches = false,
-    virtualized = false,
-    rowHeight,
+    virtualized,
     onLoadMore,
     loadingState,
     ...rest
   } = props;
-  const ref = useMergedRefs(rest.ref, useMenuEntryFocus());
+  const { isVirtualized, ref: rowsRef } = useMenuVirtualization({
+    virtualized,
+    children,
+    items: suppliedItems,
+    onLoadMore,
+  });
+  const ref = useMergedRefs(rest.ref, useMenuEntryFocus(), rowsRef);
   const inheritedSize = useContext(MenuSizeContext);
   const inheritedAction = useContext(MenuActionContext);
   const resolvedSize = size ?? inheritedSize;
@@ -284,7 +271,11 @@ export function Menu(props: MenuProps) {
     <AriaMenu
       {...rest}
       ref={ref}
-      {...namedHooks.root({ className, props: rest, data: { size: resolvedSize, virtualized } })}
+      {...namedHooks.root({
+        className,
+        props: rest,
+        data: { size: resolvedSize, virtualized: isVirtualized },
+      })}
       onAction={action && ((key) => action(fromCollectionKey(key)))}
       {...toCollectionSelectionProps({ ...selection, disabledKeys })}
       renderEmptyState={renderEmptyState}
@@ -295,7 +286,7 @@ export function Menu(props: MenuProps) {
       ) : null}
     </AriaMenu>
   );
-  if (virtualized) menu = <MenuVirtualizer rowHeight={rowHeight}>{menu}</MenuVirtualizer>;
+  if (isVirtualized) menu = <MenuVirtualizer>{menu}</MenuVirtualizer>;
   // An explicit `aria-label` names the menu instead of the trigger that would label it. The provider
   // is always there, so a label that comes or goes keeps the menu mounted.
   let context = labelling;

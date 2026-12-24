@@ -68,7 +68,6 @@ const menuPropNames = [
   'emptyState',
   'highlightMatches',
   'virtualized',
-  'rowHeight',
   'onLoadMore',
   'loadingState',
   'autoFocus',

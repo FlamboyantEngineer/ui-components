@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactElement, useLayoutEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useLayoutEffect, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { OpenStateProps } from '../../core/events.js';
@@ -14,16 +14,13 @@ import {
   Autocomplete,
   Dialog,
   Input,
-  ListLayout,
   MenuContext,
   Modal as AriaModal,
   ModalOverlay,
   SearchField,
   useFilter,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
-import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { useOpener } from '../../utils/use-opener.js';
@@ -90,9 +87,6 @@ export interface CommandPaletteProps
    */
   virtualized?: boolean | undefined;
 }
-
-/** A row's height before it is measured, in pixels; rows and headings then measure themselves. */
-const estimatedRowHeight = 32;
 
 type CommandPaletteDialogProps = Omit<
   CommandPaletteProps,
@@ -210,42 +204,18 @@ function CommandList({
   const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
   const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
-  const ref = useHighlightKeptInView(isVirtualized);
-  const list = (
-    <Menu
-      {...menu}
-      ref={ref}
-      aria-label={pages.pages.at(-1)?.label}
-      items={pages.menuItems}
-      onAction={pages.onAction}
-      highlightMatches
-      emptyState={emptyElement}
-    />
-  );
   return (
     <DataSlotNames names={commandSlotNames}>
-      {isVirtualized ? <CommandListVirtualizer>{list}</CommandListVirtualizer> : list}
+      <Menu
+        {...menu}
+        aria-label={pages.pages.at(-1)?.label}
+        items={pages.menuItems}
+        onAction={pages.onAction}
+        highlightMatches
+        emptyState={emptyElement}
+        virtualized={isVirtualized}
+      />
     </DataSlotNames>
-  );
-}
-
-/**
- * Renders only the commands in view (React Aria `Virtualizer` with a list layout). Rows, section
- * headings and separators measure themselves, so commands with descriptions and every stylesheet's
- * row height fit.
- */
-function CommandListVirtualizer({ children }: { children: ReactElement }) {
-  return (
-    <Virtualizer
-      layout={ListLayout}
-      layoutOptions={{
-        estimatedRowHeight,
-        estimatedHeadingHeight: estimatedRowHeight,
-        loaderHeight: estimatedRowHeight,
-      }}
-    >
-      {children}
-    </Virtualizer>
   );
 }
 

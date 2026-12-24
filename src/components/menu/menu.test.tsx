@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
 import { recordIntersections } from '../../../test/observers.js';
@@ -420,7 +421,7 @@ describe('Menu', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it('UIC-COLLECTIONS-1.1 UIC-COLLECTIONS-1.2 UIC-COLLECTIONS-1.4 renders virtualized and loads more from props', async () => {
+  it('UIC-COLLECTIONS-1.1 UIC-COLLECTIONS-1.2 renders virtualized and loads more from props', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
     const reportInView = stubIntersections();
@@ -430,15 +431,7 @@ describe('Menu', () => {
     }));
     const onLoadMore = vi.fn();
     const user = userEvent.setup();
-    render(
-      <Menu
-        aria-label="Cities"
-        items={cities}
-        virtualized
-        rowHeight={25}
-        onLoadMore={onLoadMore}
-      />,
-    );
+    render(<Menu aria-label="Cities" items={cities} virtualized onLoadMore={onLoadMore} />);
     const rows = screen.getAllByRole('menuitem');
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(20);
@@ -453,22 +446,6 @@ describe('Menu', () => {
     reportInView();
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  it('UIC-COLLECTIONS-1.4 sizes virtualized rows by the menu size unless rowHeight is given', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(112);
-    const entries: MenuEntry[] = Array.from({ length: 100 }, (_, index) => ({
-      id: index,
-      label: `City ${index}`,
-    }));
-    const { unmount } = render(<Menu aria-label="Cities" items={entries} virtualized size="md" />);
-    const md = screen.getAllByRole('menuitem').length;
-    unmount();
-    render(<Menu aria-label="Cities" items={entries} virtualized size="md" rowHeight={56} />);
-    const tall = screen.getAllByRole('menuitem').length;
-    expect(tall).toBeLessThan(md);
     vi.restoreAllMocks();
   });
 
@@ -640,23 +617,60 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Lima' })).toHaveTextContent('Lima');
   });
 
-  it('UIC-MENU-5.3 renders a long data menu virtualized, reaching every item by keyboard', async () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
-    const user = userEvent.setup();
-    const entries: MenuEntry[] = Array.from({ length: 1000 }, (_, index) => ({
-      id: index,
-      label: `City ${index}`,
-    }));
-    render(<Menu aria-label="Cities" items={entries} virtualized rowHeight={25} />);
-    expect(screen.getByRole('menu')).toHaveAttribute('data-virtualized', 'true');
-    const rows = screen.getAllByRole('menuitem');
-    expect(rows.length).toBeLessThan(20);
-    expect(rows[0]).toHaveAttribute('aria-setsize', '1000');
-    await user.tab();
-    await user.keyboard('{End}');
-    expect(screen.getByRole('menuitem', { name: 'City 999' })).toHaveFocus();
-    vi.restoreAllMocks();
+  describe('UIC-MENU-5.3 a menu of more than 100 entries', () => {
+    const cities = (count: number): MenuEntry[] =>
+      Array.from({ length: count }, (_, index) => ({ id: index, label: `City ${index}` }));
+
+    beforeEach(() => {
+      stubElementSize(200, 100);
+    });
+
+    it('draws only the rows in view, and Home, End, arrows and typing reach every one', async () => {
+      const user = userEvent.setup();
+      const items: MenuEntry[] = [
+        { type: 'section', id: 'near', title: 'Near', items: cities(60) },
+        ...cities(1000).slice(60),
+        { id: 'zurich', label: 'Zurich' },
+      ];
+      render(<Menu aria-label="Cities" items={items} />);
+      expect(screen.getByRole('menu')).toHaveAttribute('data-virtualized', 'true');
+      expect(screen.getAllByRole('menuitem').length).toBeLessThan(40);
+      await user.tab();
+      await user.keyboard('{End}');
+      expect(screen.getByRole('menuitem', { name: 'Zurich' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('menuitem', { name: 'City 999' })).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(screen.getByRole('menuitem', { name: 'City 0' })).toHaveFocus();
+      await user.keyboard('zur');
+      expect(screen.getByRole('menuitem', { name: 'Zurich' })).toHaveFocus();
+    });
+
+    it('draws every row of 100 entries, of children, and where the host says so', () => {
+      const { rerender } = render(<Menu key="data" aria-label="Cities" items={cities(100)} />);
+      expect(screen.getAllByRole('menuitem')).toHaveLength(100);
+      expect(screen.getByRole('menu')).not.toHaveAttribute('data-virtualized');
+      rerender(
+        <Menu key="children" aria-label="Cities">
+          {cities(101).map(({ id }) => (
+            <MenuItem key={id} id={id}>
+              {`City ${id}`}
+            </MenuItem>
+          ))}
+        </Menu>,
+      );
+      expect(screen.getAllByRole('menuitem')).toHaveLength(101);
+      rerender(<Menu key="told" aria-label="Cities" items={cities(101)} virtualized={false} />);
+      expect(screen.getAllByRole('menuitem')).toHaveLength(101);
+    });
+
+    it('keeps the list it opened with as entries come and go', () => {
+      const { rerender } = render(<Menu aria-label="Cities" items={cities(90)} />);
+      const menu = screen.getByRole('menu');
+      rerender(<Menu aria-label="Cities" items={cities(120)} />);
+      expect(screen.getByRole('menu')).toBe(menu);
+      expect(menu).not.toHaveAttribute('data-virtualized');
+    });
   });
 
   describe('presentation changes', () => {

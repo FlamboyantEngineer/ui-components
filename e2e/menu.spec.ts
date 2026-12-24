@@ -515,10 +515,17 @@ test.describe('Menu lab', () => {
     await expect(item(page, /^Quito 5000$/)).toHaveAttribute('aria-posinset', '5000');
     expect(await menu.getByRole('menuitem').count()).toBeLessThan(100);
     await expect(menu).toHaveAttribute('data-virtualized', 'true');
+    // The last row shows whole, though the rows before it were measured after the jump.
+    await expect(item(page, /^Quito 5000$/)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Home');
+    await expect(item(page, /^Paris 1$/)).toBeFocused();
+    await page.keyboard.type('Lima 40');
+    await expect(item(page, /^Lima 40/)).toBeFocused();
+    await expect(item(page, /^Lima 40/)).toBeInViewport({ ratio: 1 });
     await lab.expectAccessible('.ui-menu-popover');
   });
 
-  test('UIC-MENU-5.3 sizes virtualized rows from rowHeight and loads more as they scroll', async ({
+  test('UIC-MENU-5.3 UIC-COLLECTIONS-1.4 lets virtualized rows measure themselves and loads more as they scroll', async ({
     page,
     lab,
   }) => {
@@ -527,8 +534,17 @@ test.describe('Menu lab', () => {
     await area.getByRole('button', { name: 'Tall rows' }).click();
     const first = item(page, /^Paris 1$/);
     await expect(first).toBeVisible();
-    const second = await item(page, /^Lima 2$/).boundingBox();
-    expect((second?.y ?? 0) - ((await first.boundingBox())?.y ?? 0)).toBe(40);
+    await expect(async () => {
+      const boxes = await Promise.all(
+        [/^Paris 1$/, /^Lima 2$/, /^Oslo 3$/].map((name) => item(page, name).boundingBox()),
+      );
+      const [tall, short, next] = boxes;
+      if (!tall || !short || !next) throw new Error('A row is not drawn');
+      // The described row is taller, and each row starts where the one before it ends.
+      expect(tall.height).toBeGreaterThan(short.height + 8);
+      expect(short.y).toBeCloseTo(tall.y + tall.height, 0);
+      expect(next.y).toBeCloseTo(short.y + short.height, 0);
+    }).toPass();
     await expect(first).toHaveAttribute('aria-setsize', '200');
     await first.focus();
     await page.keyboard.press('End');

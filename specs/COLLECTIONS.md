@@ -6,7 +6,7 @@ The contract every library collection component (menus, list boxes, list views, 
 
 ### UIC-COLLECTIONS-1.1 - Virtualized rendering
 
-A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. [Menu](MENU.md#uic-menu-53---virtualized-menu) does so.
+A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. A [Menu](MENU.md#uic-menu-53---virtualized-menu) of more than 100 data entries does so by itself.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`
@@ -27,10 +27,10 @@ Verification: `src/components/load-more/load-more.test.tsx`, `e2e/load-more.spec
 
 ### UIC-COLLECTIONS-1.4 - Layout options
 
-The geometry a virtualized layout needs shall be plain props with documented defaults: `rowHeight`, the height of every row in pixels, for a list or table layout with fixed rows (its default follows the component's `size`), or rows the layout measures itself where the component says so. A component that can lay its items out in more than one way takes a `layout` option naming them (for example `grid` or `waterfall`) rather than a building block's layout class.
+The geometry a virtualized layout needs shall be plain props with documented defaults: `rowHeight`, the height of every row in pixels, for a list or table layout with fixed rows (its default follows the component's `size`), or rows the layout measures itself where the component says so, as a menu's. A component that can lay its items out in more than one way takes a `layout` option naming them (for example `grid` or `waterfall`) rather than a building block's layout class.
 
-Implementation: `src/components/menu/menu.tsx`
-Verification: `src/components/menu/menu.test.tsx`
+Implementation: `src/components/menu/menu-virtualizer.tsx`
+Verification: `e2e/menu.spec.ts`
 
 ### UIC-COLLECTIONS-1.5 - Collections outside the building blocks
 
