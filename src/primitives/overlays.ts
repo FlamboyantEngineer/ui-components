@@ -44,12 +44,7 @@ export {
   usePreviewTrigger,
   useTooltipTrigger,
 } from 'react-aria';
-export type {
-  Placement,
-  QueuedToast,
-  ToastState,
-  TooltipTriggerState,
-} from 'react-aria-components';
+export type { Placement, QueuedToast, TooltipTriggerState } from 'react-aria-components';
 export {
   Dialog,
   DialogContext,

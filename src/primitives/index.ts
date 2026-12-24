@@ -277,7 +277,6 @@ export {
   SheetContent,
   SheetOverlay,
   SheetTrigger,
-  type ToastState,
   Tooltip,
   TooltipContext,
   TooltipTrigger,
