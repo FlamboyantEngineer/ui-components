@@ -1,11 +1,10 @@
 'use client';
 
 import { type KeyboardEvent, type Ref, useId, useMemo, useState } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isFromWithin } from '../../utils/is-element.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { type FieldState, flattenPickerItems } from '../field/field.js';
 import type { SelectFieldOptionRenderer } from './select-option.js';
@@ -167,24 +166,23 @@ export function useSelectActions(
   model: SelectModel,
   isFilterable: boolean,
 ) {
-  const [open, setOwnOpen] = useControllableState(
-    config.isOpen,
-    Boolean(config.defaultOpen),
-    config.onOpenChange,
-  );
   const [filterText, setFilterText] = useState('');
-  const isOpen = !state.isReadOnly && !state.isDisabled && open;
-  const setOpen = (next: boolean) => {
-    if (!next || (!state.isReadOnly && !state.isDisabled)) setOwnOpen(next);
-  };
+  const isLocked = state.isReadOnly || state.isDisabled;
   const changeFilter = (text: string) => {
     setFilterText(text);
     model.search?.search(text);
   };
-  useCloseWhenLocked(open, state.isReadOnly || state.isDisabled, () => {
-    changeFilter('');
-    setOwnOpen(false);
-  });
+  const { isOpen, changeOpen } = useLockedOpenState(
+    {
+      isOpen: config.isOpen,
+      defaultOpen: config.defaultOpen,
+      onOpenChange: (next) => {
+        if (!next) changeFilter('');
+        config.onOpenChange?.(next);
+      },
+    },
+    isLocked,
+  );
   const commitKeys = (next: readonly Key[]) => {
     const ordered = orderSelectKeys(next, model.known).filter((key) => key !== model.empty?.id);
     // A multiple select never grows past `maxValues`; a removal is always taken.
@@ -202,17 +200,13 @@ export function useSelectActions(
     filterText,
     changeFilter,
     commitKeys,
-    changeOpen: (next: boolean) => {
-      if (!next) changeFilter('');
-      setOpen(next);
-    },
+    changeOpen,
     seedFilter: (event: KeyboardEvent<HTMLElement>) => {
-      const isEditable = !state.isReadOnly && !state.isDisabled;
-      if (!isFilterable || isOpen || !isEditable || !isSeedKey(event)) return;
+      if (!isFilterable || isOpen || isLocked || !isSeedKey(event)) return;
       event.preventDefault();
       event.stopPropagation();
       changeFilter(event.key);
-      setOpen(true);
+      changeOpen(true);
     },
   };
 }
