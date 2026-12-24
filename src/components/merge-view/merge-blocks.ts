@@ -124,7 +124,7 @@ export function getConflictText(
 }
 
 /** The three texts a merge view merges. */
-export interface MergeTexts {
+interface MergeTexts {
   base: string;
   ours: string;
   theirs: string;
