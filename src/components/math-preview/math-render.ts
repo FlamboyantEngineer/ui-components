@@ -15,11 +15,15 @@ export type { MathRender, MathRenderer, MathRenderOptions } from '../../core/mat
 /** Where a preview stands: nothing to show, typesetting, typeset, or refused. */
 export type MathPreviewStatus = 'empty' | 'pending' | 'ready' | 'invalid';
 
-interface Typeset {
-  /** The typesetting request that produced this answer. */
-  generation: number;
+/** A renderer's answer: the math it typeset, or why it refused the source. */
+interface TypesetAnswer {
   math: ReactNode;
   message: string | null;
+}
+
+interface Typeset extends TypesetAnswer {
+  /** The typesetting request that produced this answer. */
+  generation: number;
 }
 
 /** What a preview shows: its status, the math, why it failed, and whether the math is older. */
@@ -45,6 +49,30 @@ export function useProviderRenderer(renderer: MathRenderer): MathRenderer | null
 }
 
 /**
+ * Asks `renderer` for the math and passes its markup through the allow-list. A renderer that throws
+ * or rejects refuses the source with its reason, so the promise never rejects for it.
+ */
+export function typesetMath(
+  renderer: MathRenderer,
+  source: string,
+  displayMode: boolean,
+): Promise<TypesetAnswer> {
+  return Promise.resolve()
+    .then(() => renderer(source, { displayMode }))
+    .then(
+      (answer) =>
+        answer.ok
+          ? { math: renderMathMarkup(answer.mathml), message: null }
+          : { math: null, message: answer.message },
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
+      (error: unknown) => ({
+        math: null,
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
+}
+
+/**
  * The preview of `source`: typeset by `renderer`, latest source wins. While a newer source is
  * typesetting, or the same source with another renderer of the provider, the last typeset math stays
  * shown and marked stale, and an answer for an older request, or one after unmounting, is dropped.
@@ -66,28 +94,9 @@ export function useMathRender(options: {
   useEffect(() => {
     if (isEmpty || isTooLong) return undefined;
     let isCurrent = true;
-    Promise.resolve()
-      .then(() => rendererRef.current(source, { displayMode: display === 'display' }))
-      .then(
-        (answer) => {
-          if (!isCurrent) return;
-          setTypeset(
-            answer.ok
-              ? { generation, math: renderMathMarkup(answer.mathml), message: null }
-              : { generation, math: null, message: answer.message },
-          );
-        },
-        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
-        (error: unknown) => {
-          if (isCurrent) {
-            setTypeset({
-              generation,
-              math: null,
-              message: error instanceof Error ? error.message : String(error),
-            });
-          }
-        },
-      );
+    void typesetMath(rendererRef.current, source, display === 'display').then((answer) => {
+      if (isCurrent) setTypeset({ generation, ...answer });
+    });
     return () => {
       isCurrent = false;
     };

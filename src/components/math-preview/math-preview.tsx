@@ -1,11 +1,8 @@
 'use client';
 
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useMathRenderer, useText } from '../../core/provider.js';
 import { codeStrings, contentStrings } from '../../core/strings/index.js';
-import { isOverflowing } from '../../utils/is-overflowing.js';
-import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { renderKatexMath } from './katex-renderer.js';
 import { DEFAULT_MATH_MAX_LENGTH } from './math-markup.js';
 import { mathPreviewHooks as hooks } from './math-preview-hooks.js';
@@ -15,6 +12,7 @@ import {
   type MathRenderer,
   useMathRender,
 } from './math-render.js';
+import { MathSlot } from './math-slot.js';
 
 export interface MathPreviewProps extends RefProps<HTMLSpanElement>, BaseProps {
   /** The LaTeX source to typeset. */
@@ -30,28 +28,10 @@ export interface MathPreviewProps extends RefProps<HTMLSpanElement>, BaseProps {
   maxLength?: number | undefined;
 }
 
-/**
- * The typeset math. Math wider than its box scrolls inside it (in the reference sheet), so while it
- * does the box takes keyboard focus and publishes `data-overflowing`: the reader can scroll it with
- * the arrow keys.
- */
-function MathSlot({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [isCut, setCut] = useState(false);
-  const measure = useCallback(() => {
-    setCut(ref.current !== null && isOverflowing(ref.current, 'horizontal'));
-  }, []);
-  useResizeObserver([ref], measure);
-  useLayoutEffect(measure, [measure, children]);
-  return (
-    <span
-      ref={ref}
-      {...hooks.slot('math', { overflowing: isCut })}
-      tabIndex={isCut ? 0 : undefined}
-    >
-      {children}
-    </span>
-  );
+/** The caller's renderer, else the provider's, else KaTeX, loaded the first time it is needed. */
+export function usePreviewRenderer(renderer: MathRenderer | undefined): MathRenderer {
+  const providerRenderer = useMathRenderer();
+  return renderer ?? providerRenderer ?? renderKatexMath;
 }
 
 /** The typeset math, or what stands in for it: typesetting, or why the source does not typeset. */
@@ -99,14 +79,17 @@ export function MathPreview({
   ref,
   source,
   display = 'inline',
-  renderer: rendererProp,
+  renderer,
   maxLength = DEFAULT_MATH_MAX_LENGTH,
   className,
   ...rest
 }: MathPreviewProps) {
-  const providerRenderer = useMathRenderer();
-  const renderer = rendererProp ?? providerRenderer ?? renderKatexMath;
-  const preview = useMathRender({ source, display, renderer, maxLength });
+  const preview = useMathRender({
+    source,
+    display,
+    renderer: usePreviewRenderer(renderer),
+    maxLength,
+  });
   return (
     <span
       ref={ref}
