@@ -7,7 +7,7 @@ import { Button } from '../button/button.js';
 import { Table } from './table.js';
 import { useTableEditHistory } from './table-edit-history.js';
 import type { TableEditAnswer } from './table-edit-refusal.js';
-import type { TableColumn } from './table-rows.js';
+import type { TableCellValue, TableColumn } from './table-rows.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 
 interface Item {
@@ -17,10 +17,16 @@ interface Item {
 
 const columns: TableColumn<Item>[] = [{ id: 'name', header: 'Name', allowsEditing: true }];
 
-type Answer = (value: unknown, apply: () => void) => TableEditAnswer;
+type Answer = (value: TableCellValue, apply: () => void) => TableEditAnswer;
 
 /** One editable cell holding Apple, whose host answers each report through `answer`. */
-function Sheet({ answer, onReport }: { answer: Answer; onReport?: (value: unknown) => void }) {
+function Sheet({
+  answer,
+  onReport,
+}: {
+  answer: Answer;
+  onReport?: (value: TableCellValue) => void;
+}) {
   const [rows, setRows] = useState<Item[]>([{ id: 'a', name: 'Apple' }]);
   const history = useTableEditHistory();
   const change = (edits: readonly TableCellEdit<Item>[]) => {
@@ -68,14 +74,14 @@ const refusing =
 
 /** A host that applies or refuses each report only when the test settles it, in any order. */
 function createLateHost() {
-  const reports: { value: unknown; settle: (isAccepted: boolean) => void }[] = [];
-  const answer: Answer = (value, apply) =>
+  const reports: { settle: (isAccepted: boolean) => void }[] = [];
+  const answer: Answer = (_value, apply) =>
     new Promise<boolean>((resolve) => {
       const settle = (isAccepted: boolean) => {
         if (isAccepted) apply();
         resolve(isAccepted);
       };
-      reports.push({ value, settle });
+      reports.push({ settle });
     });
   const settle = (index: number, isAccepted: boolean) =>
     act(async () => {

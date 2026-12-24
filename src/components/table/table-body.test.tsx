@@ -32,6 +32,7 @@ function renderCities(props: Partial<TableProps<City>> = {}) {
   );
 }
 
+const selectAll = () => screen.getByRole('checkbox', { name: 'Select All' });
 const stateRow = (container: HTMLElement) =>
   container.querySelector<HTMLElement>('.ui-table__state-row');
 
@@ -53,8 +54,6 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expect(container.querySelector('.ui-table__state-cell')).toHaveAttribute('colspan', '4');
     expectHooksMatchSpec(container, 'TABLE', { slots: ['state-row', 'state-cell'] });
   });
-
-  const selectAll = () => screen.getByRole('checkbox', { name: 'Select All' });
 
   it.each<[string, Partial<TableProps<City>>]>([
     ['an empty', { rows: [] }],

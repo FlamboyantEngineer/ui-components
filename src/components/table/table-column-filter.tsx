@@ -62,16 +62,18 @@ function LoadedFilterField<T extends TableRow>({
   const [hasFailed, setFailed] = useState(false);
   // Where the field appears, noted while the notice it replaces still holds focus.
   const handover = useRef<HTMLElement | null>(null);
-  const load = useCallback(async () => {
-    try {
-      const field = await loadField();
-      const notice = noticeRef.current;
-      if (notice && containsFocus(notice)) handover.current = notice.parentElement;
-      setField(() => field);
-    } catch {
-      setFailed(true);
-    }
-  }, [noticeRef]);
+  const load = useCallback(
+    () =>
+      loadField().then(
+        (field) => {
+          const notice = noticeRef.current;
+          if (notice && containsFocus(notice)) handover.current = notice.parentElement;
+          setField(() => field);
+        },
+        () => setFailed(true),
+      ),
+    [noticeRef],
+  );
   useEffect(() => {
     if (!Field) void load();
   }, [Field, load]);

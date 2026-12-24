@@ -63,10 +63,11 @@ function withdrawChange(
   const neighbor = isUndo
     ? changes.slice(0, index).findLast(isSameCell)
     : changes.slice(index + 1).find(isSameCell);
-  return changes
-    .filter((change) => change !== refused)
-    .map((change) => (change === neighbor ? rebase(change, refused, isUndo) : change))
-    .filter((change) => !isSameCellValue(change.before, change.after));
+  return changes.flatMap((change) => {
+    if (change === refused) return [];
+    const rebased = change === neighbor ? rebase(change, refused, isUndo) : change;
+    return isSameCellValue(rebased.before, rebased.after) ? [] : [rebased];
+  });
 }
 
 /**
@@ -87,8 +88,9 @@ export function withdrawChanges(
   if (left === timeline) return stacks;
   const byId = new Map(left.map((change) => [change.id, change]));
   const keep = (entries: readonly RecordedEntry[]) =>
-    entries
-      .map((entry) => entry.flatMap((change) => byId.get(change.id) ?? []))
-      .filter((entry) => entry.length > 0);
+    entries.flatMap((entry) => {
+      const kept = entry.flatMap((change) => byId.get(change.id) ?? []);
+      return kept.length > 0 ? [kept] : [];
+    });
   return { past: keep(stacks.past), future: keep(stacks.future) };
 }
