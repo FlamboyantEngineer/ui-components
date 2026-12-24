@@ -74,8 +74,12 @@ test('UIC-TOOLBAR-ROW-1.4 reveals focused actions again after a press released o
   await page.mouse.move(1, 1);
   await page.mouse.up();
   await expect(lastAction).toHaveText('None');
+  // Focus clears an action of the fade that covers it, so the fade has to be drawn first.
+  const fade = demo.locator('.ui-toolbar-row__fade[data-edge="start"]');
   await action('Undo').focus();
+  await expect(fade).toBeHidden();
   await placeAtEdge(action('Redo'), 'start');
+  await expect(fade).toBeVisible();
   await action('Redo').focus();
   await expect.poll(() => readScroll(strip)).toBe(0);
 });
