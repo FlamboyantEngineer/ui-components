@@ -33,14 +33,14 @@ test.describe('Skeleton lab', () => {
 
   test('UIC-SKELETON-1.3 animates only placeholders that allow it', async ({ page, lab }) => {
     await lab.open('skeleton');
-    const animation = (value: string) =>
-      matrixCell(page, `shape=rectangle animation=${value}`)
-        .locator(`.ui-skeleton`)
-        .evaluate((node) => getComputedStyle(node).animationName);
-    expect(await animation('animated')).toBe('ref-skeleton-pulse');
-    expect(await animation('still')).toBe('none');
+    const skeleton = (value: string) =>
+      matrixCell(page, `shape=rectangle animation=${value}`).locator('.ui-skeleton');
+    await expect(skeleton('animated')).toHaveCSS('animation-name', 'ref-skeleton-pulse');
+    await expect(skeleton('still')).toHaveCSS('animation-name', 'none');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(async () => expect(await animation('animated')).toBe('none')).toPass();
+    // The base part stops every animation by its duration, so the placeholder keeps its opacity.
+    await expect(skeleton('animated')).toHaveCSS('animation-duration', '0s');
+    await expect(skeleton('animated')).toHaveCSS('opacity', '1');
   });
 
   test('UIC-SKELETON-3.1 draws text lines with a shorter last line, animated or still', async ({
