@@ -178,6 +178,115 @@ describe('NumberField units', () => {
     expect(onCommit).toHaveBeenLastCalledWith(50);
   });
 
+  it.each([
+    ['typed', 'Enter', '\u20135'],
+    ['typed', 'Tab', '\u20125 mm'],
+    ['pasted', 'blur', '\uff0d5'],
+    ['pasted', 'Enter', '\u2013 0.5 cm'],
+  ])(
+    'UIC-NUMBER-FIELD-3.4 reads the dash of a %s quantity as a minus on %s (%s)',
+    async (entry, action, text) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(
+        <form aria-label="Part">
+          <NumberField
+            label="Offset"
+            name="offset"
+            defaultValue={10}
+            units={lengths}
+            onCommit={onCommit}
+          />
+          <button type="button">Continue</button>
+        </form>,
+      );
+      const input = screen.getByRole('spinbutton', { name: 'Offset' });
+      await user.clear(input);
+      if (entry === 'typed') await user.type(input, text);
+      else await user.paste(text);
+      expect(input).toHaveValue(text);
+      expect(input).not.toHaveAttribute('aria-invalid');
+      if (action === 'Enter') await user.keyboard('{Enter}');
+      if (action === 'Tab') await user.tab();
+      if (action === 'blur') await user.click(screen.getByRole('button', { name: 'Continue' }));
+      expect(input).toHaveValue('-5');
+      expect(input).toHaveAttribute('aria-valuetext', '-5 mm');
+      expect(input).not.toHaveAttribute('aria-invalid');
+      expect(new FormData(screen.getByRole('form')).get('offset')).toBe('-5');
+      expect(onCommit).toHaveBeenLastCalledWith(-5);
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-3.4 steps from a quantity typed with a dash', async () => {
+    const user = userEvent.setup();
+    render(<NumberField label="Offset" units={lengths} />);
+    const input = screen.getByRole('spinbutton', { name: 'Offset' });
+    await user.type(input, '\u20135{ArrowUp}');
+    expect(input).toHaveValue('-4');
+  });
+
+  it('UIC-NUMBER-FIELD-3.4 reads a dash before Arabic digits and keeps the minus the locale writes', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiProvider locale="ar-EG">
+        <NumberField label="Offset" units={lengths} onChange={onChange} />
+      </UiProvider>,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Offset' });
+    await user.type(input, '\u2013١٫٥ cm{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(-15);
+    const written = new Intl.NumberFormat('ar-EG').format(-15);
+    expect(input).toHaveValue(written);
+    await user.clear(input);
+    await user.paste(new Intl.NumberFormat('ar-EG').format(-20));
+    await user.keyboard('{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith(-20);
+  });
+
+  it('UIC-NUMBER-FIELD-3.4 keeps a range unreadable and its value unchanged', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(<NumberField label="Offset" defaultValue={10} units={lengths} onCommit={onCommit} />);
+    const input = screen.getByRole('spinbutton', { name: 'Offset' });
+    await user.clear(input);
+    await user.type(input, '5\u20137{Enter}');
+    expect(input).toHaveValue('5\u20137');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription('Enter a number in mm, cm, or m.');
+    expect(input).toHaveAttribute('aria-valuenow', '10');
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it.each(['-', '\u2013'])(
+    'UIC-NUMBER-FIELD-2.2 UIC-NUMBER-FIELD-3.4 holds a quantity below minValue, typed with %s, to the range',
+    async (minus) => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <NumberField label="Snapped" defaultValue={10} minValue={0} units={lengths} />
+          <NumberField
+            label="Validated"
+            defaultValue={10}
+            minValue={0}
+            units={lengths}
+            commitBehavior="validate"
+          />
+        </>,
+      );
+      const snapped = screen.getByRole('spinbutton', { name: 'Snapped' });
+      await user.clear(snapped);
+      await user.type(snapped, `${minus}5{Enter}`);
+      expect(snapped).toHaveValue('0');
+      expect(snapped).not.toHaveAttribute('aria-invalid');
+      const validated = screen.getByRole('spinbutton', { name: 'Validated' });
+      await user.clear(validated);
+      await user.type(validated, `${minus}5{Enter}`);
+      expect(validated).toHaveValue('-5');
+      expect(validated).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
   it('UIC-NUMBER-FIELD-3.4 steps, snaps, restores and follows the locale', async () => {
     const user = userEvent.setup();
     const { container } = render(

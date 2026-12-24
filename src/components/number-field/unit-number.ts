@@ -1,7 +1,7 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
 import { getNumberFormat } from '../../utils/intl-format.js';
-import { bidiMarks, readLocaleSigns } from './locale-signs.js';
+import { bidiMarks, readLocaleSigns, toAsciiMinus } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */
@@ -126,7 +126,7 @@ const plainNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
  * `1 234,5`, `١٢٫٥`, `25%`, `١٫٢أس٤`), as a number; `NaN` when it is none. The locale's grouping is
  * ignored, its decimal sign, minus sign, digits and exponent signs read alongside ASCII ones, and the signs the format adds
  * (a percent or currency sign) dropped; a percent format reads the number as hundredths. The minus
- * sign (U+2212) counts as a hyphen. Grouping no locale writes (`1.5` in German) is unreadable
+ * signs people type (`toAsciiMinus`) count as a hyphen. Grouping no locale writes (`1.5` in German) is unreadable
  * (`hasMalformedGrouping`). Accounting parentheses enclose a negative magnitude when the
  * format uses them; unmatched parentheses or a second leading sign are unreadable.
  */
@@ -150,7 +150,7 @@ export function parseLocaleNumber(
       .filter((character) => !isGroupSign(character, groupSign))
       .join('');
   }
-  plain = plain.replaceAll(minus, '-').replaceAll('\u2212', '-').replace(decimal, '.');
+  plain = toAsciiMinus(plain.replaceAll(minus, '-')).replace(decimal, '.');
   let sign = 1;
   if (/[()]/.test(plain)) {
     if (!accounting || !/^\([^()]*\)$/.test(plain)) return Number.NaN;

@@ -109,6 +109,25 @@ function TypedLength() {
   );
 }
 
+/** A quantity below zero, whose minus sign a reader may type as a dash. */
+function TypedOffset() {
+  const [committed, setCommitted] = useState<number | null>(10);
+  return (
+    <>
+      <NumberField
+        label="Offset"
+        defaultValue={10}
+        units={lengths}
+        endAdornmentPlacement="value"
+        onCommit={setCommitted}
+        description="Type –5 or –0.5 cm with an en dash, or paste －5 with a full-width minus: each reads as minus five millimetres when you press Enter or leave the field. A range such as 5–7 is no number and stays."
+        data-lab-field="units-offset"
+      />
+      <LabOutput name="Offset committed">{committed === null ? 'empty' : committed}</LabOutput>
+    </>
+  );
+}
+
 function FormattedQuantities() {
   const [length, setLength] = useState<number | null>(1.5);
   const [amount, setAmount] = useState<number | null>(-1);
@@ -176,6 +195,7 @@ export function NumberFieldUnitsSection() {
       description="Quantities in other units, localized digits and decimal separators, percentages and negative accounting amounts read back as typed."
     >
       <TypedLength />
+      <TypedOffset />
       <FormattedQuantities />
       <UiProvider locale="ar-EG">
         <NumberField

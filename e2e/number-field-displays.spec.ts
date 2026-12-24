@@ -230,6 +230,30 @@ test.describe('Number Field typed units', () => {
     await expect(output).toHaveText('2.5');
   });
 
+  test('UIC-NUMBER-FIELD-3.4 reads a dash typed as the sign as a minus, and refuses a range', async ({
+    page,
+  }) => {
+    const input = page.getByRole('spinbutton', { name: 'Offset' });
+    const output = page.locator('[data-lab-output="Offset committed"]');
+    await input.fill('');
+    await input.pressSequentially('\u20135');
+    await expect(input).toHaveValue('\u20135');
+    await input.press('Tab');
+    await expect(input).toHaveValue('-5');
+    await expect(output).toHaveText('-5');
+    await input.fill('');
+    await page.keyboard.insertText('\uff0d0.7 cm');
+    await input.press('Enter');
+    await expect(input).toHaveValue('-7');
+    await expect(output).toHaveText('-7');
+    await input.fill('');
+    await input.pressSequentially('5\u20137');
+    await input.press('Enter');
+    await expect(input).toHaveValue('5\u20137');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(output).toHaveText('-7');
+  });
+
   test('UIC-NUMBER-FIELD-3.4 converts 5cm to 50 mm, keeps a wrong unit and restores', async ({
     page,
     lab,

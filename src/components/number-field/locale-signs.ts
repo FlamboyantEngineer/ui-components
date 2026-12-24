@@ -8,6 +8,20 @@ import { getNumberFormat } from '../../utils/intl-format.js';
  */
 export const bidiMarks = '؜‎‏';
 
+/**
+ * The characters people type for a minus beside the hyphen-minus: the minus sign, the figure dash,
+ * the en dash, the small hyphen-minus and the full-width hyphen-minus.
+ */
+const minusSigns = /[\u2212\u2012\u2013\ufe63\uff0d]/g;
+
+/**
+ * Text with every character that stands for a minus written as a hyphen-minus. It does not say which
+ * of them are signs: the reader refuses one out of place (`5–7`) as it refuses that hyphen.
+ */
+export function toAsciiMinus(text: string): string {
+  return text.replaceAll(minusSigns, '-');
+}
+
 /** A locale's decimal and grouping signs and its digits. */
 export interface LocaleSigns {
   decimal: string;
