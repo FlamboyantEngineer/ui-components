@@ -14,6 +14,7 @@ import { Separator } from '../separator/separator.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { MarkdownCodeFrame } from './markdown-code-frame.js';
 import { markdownHooks as hooks } from './markdown-hooks.js';
+import { resolveMarkdownHref } from './markdown-href.js';
 import type {
   MarkdownBlock,
   MarkdownImage,
@@ -179,36 +180,6 @@ function isInline(node: MarkdownNode): node is MarkdownInline {
   return inlineTypes.has(node.type);
 }
 
-/** The fragment percent-decoded once, or as written when its escapes are malformed. */
-function decodeFragment(fragment: string): string {
-  try {
-    return decodeURIComponent(fragment);
-  } catch {
-    return fragment;
-  }
-}
-
-/**
- * The heading id a fragment names: as written or percent-decoded once, compared as is and with
- * the accents folded the way heading slugs fold them.
- */
-function findHeadingId(fragment: string, ids: ReadonlySet<string>): string | undefined {
-  for (const candidate of new Set([fragment, decodeFragment(fragment)])) {
-    const folded = candidate.normalize('NFKD').replaceAll(/\p{M}/gu, '');
-    if (ids.has(candidate)) return candidate;
-    if (ids.has(folded)) return folded;
-  }
-  return undefined;
-}
-
-/** A link to a heading of the document follows the heading's prefixed id. */
-function resolveHref(href: string, context: RenderContext): string {
-  const { headingIdPrefix } = context;
-  if (headingIdPrefix === undefined || !href.startsWith('#')) return href;
-  const id = findHeadingId(href.slice(1), context.headingIds);
-  return id === undefined ? href : `#${headingIdPrefix}${id}`;
-}
-
 /**
  * An image: loaded from its source, or with the `link` policy a link to the source named by its
  * text (the address where it has none), as plain text inside another link.
@@ -263,7 +234,7 @@ function renderInline(
       if (isInteractive) return children;
       return (
         <Link
-          href={resolveHref(node.href, context)}
+          href={resolveMarkdownHref(node.href, context)}
           isExternal={isExternalUrl(node.href)}
           title={node.title || undefined}
         >
@@ -297,6 +268,22 @@ export function renderTableRow(
       content: renderMarkdownNodes(cell, context),
     })),
   };
+}
+
+function renderTable(
+  node: MarkdownTable,
+  drawTable: DrawTable | undefined,
+  context: RenderContext,
+) {
+  const { header, rows } = drawTable?.(node) ?? {
+    header: renderTableHeader(node, context),
+    rows: node.rows.map((row, index) => renderTableRow(row, index, context)),
+  };
+  return (
+    <MarkdownTableFrame>
+      <ProseTable header={header} rows={rows} />
+    </MarkdownTableFrame>
+  );
 }
 
 /** A task item: a read-only checkbox labelled by the item's first paragraph, then the rest. */
@@ -342,17 +329,8 @@ function renderBlock(
       return <ol start={node.start === 1 ? undefined : node.start}>{children}</ol>;
     case 'listItem':
       return node.checked === null ? <li>{children}</li> : renderTask(node, node.checked, children);
-    case 'table': {
-      const { header, rows } = drawTable?.(node) ?? {
-        header: renderTableHeader(node, context),
-        rows: node.rows.map((row, index) => renderTableRow(row, index, context)),
-      };
-      return (
-        <MarkdownTableFrame>
-          <ProseTable header={header} rows={rows} />
-        </MarkdownTableFrame>
-      );
-    }
+    case 'table':
+      return renderTable(node, drawTable, context);
     case 'thematicBreak':
       return <Separator />;
   }

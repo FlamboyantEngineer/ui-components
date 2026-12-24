@@ -83,7 +83,9 @@ describe('MathPreview', () => {
       const math = container.querySelector('.ui-math-preview__math');
       expect(math).not.toHaveAttribute('tabindex');
       width.mockReturnValue(400);
-      act(() => fonts.dispatchEvent(new Event('loadingdone')));
+      act(() => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+      });
       expect(math).toHaveAttribute('tabindex', '0');
     } finally {
       for (const spy of spies) spy.mockRestore();

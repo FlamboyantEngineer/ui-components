@@ -64,6 +64,9 @@ function MirrorHarness({ onOpenChange }: Pick<CompletionListProps, 'onOpenChange
   );
 }
 
+/** The stand-ins of the options away from the view. */
+const windows = () => document.querySelectorAll('.ui-completion-list__window');
+
 describe('CompletionList', () => {
   it('UIC-COMPLETION-LIST-1.2 keeps numeric and text keys distinct through reordering', async () => {
     const items = [
@@ -289,7 +292,6 @@ describe('CompletionList', () => {
       id: index,
       label: `item${index}`,
     }));
-    const windows = () => document.querySelectorAll('.ui-completion-list__window');
 
     it('UIC-COMPLETION-LIST-1.7 draws the options near the view and the active one', async () => {
       const { observed, reportInView } = recordIntersections();

@@ -248,9 +248,9 @@ export { getCompletionOptionId } from './completion-option-id.js';
 export { isSameSource } from './completion-state.js';
 export type { CompletionInputAttributes, TextCompletions } from './text-completions.js';
 export { toCompletionInputAttributes, useTextCompletions } from './text-completions.js';
-export { useActiveOption } from './use-active-option.js';
 export type { CompletionTrigger } from './trigger-completions.js';
 export { createTriggerCompletions } from './trigger-completions.js';
+export { useActiveOption } from './use-active-option.js';
 export type {
   CompletionAnswer,
   CompletionContext,

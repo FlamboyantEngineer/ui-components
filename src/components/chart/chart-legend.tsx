@@ -123,6 +123,12 @@ export function ChartLegend({
   );
 }
 
+/** The series a chart hides, and its legend unless it draws none. */
+interface SeriesLegend {
+  hidden: ReadonlySet<Key>;
+  legend: ReactNode;
+}
+
 /**
  * The series a chart hides and the legend it draws by default or as `showLegend` asks. `options`
  * say how the legend's swatches look and what hears a highlighted entry.
@@ -131,7 +137,7 @@ export function useSeriesLegend(
   series: readonly ChartLegendItem[],
   { showLegend, ...hiddenProps }: ChartHiddenKeysProps & { showLegend: boolean | undefined },
   options?: Pick<ChartLegendProps, 'swatch' | 'onHighlight'>,
-): { hidden: ReadonlySet<Key>; legend: ReactNode } {
+): SeriesLegend {
   const [hidden, setHidden] = useHiddenKeys(hiddenProps);
   const isShown = showLegend ?? hasLegendByDefault(series, hidden);
   return {

@@ -95,11 +95,11 @@
   background: var(--ref-selected);
 }
 
-/* Matches away from the view stand in as their labels, each a line as tall as its option. */
+/* Matches away from the view stand in as their labels, a line each: an option's height and padding. */
 .ui-completion-list__window {
   grid-column: 2;
   color: var(--ref-muted);
-  line-height: var(--ref-control-height-xs);
+  line-height: calc(var(--ref-control-height-xs) + 4px);
   white-space: pre;
 }
 

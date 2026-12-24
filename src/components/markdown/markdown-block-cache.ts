@@ -1,6 +1,6 @@
 'use client';
 import { type ReactNode, useState } from 'react';
-import { type DrawnParts, drawBlockParts, type IsStale } from './markdown-block-parts.js';
+import { drawBlockParts, type DrawnParts, type IsStale } from './markdown-block-parts.js';
 import type { MarkdownBlock } from './markdown-nodes.js';
 import { type RenderContext, renderMarkdownBlock } from './markdown-render.js';
 import { holdsFragmentLink, signMarkdownNode } from './markdown-signature.js';

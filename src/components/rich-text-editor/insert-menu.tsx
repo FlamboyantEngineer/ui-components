@@ -54,7 +54,9 @@ export function InsertMenu({ items, className, ...rest }: InsertMenuProps) {
   const activeItem = menu.isOpen ? menu.matches[menu.activeIndex] : undefined;
   const activeKey = activeItem?.id;
   useEffect(() => {
-    setContentAttributes(toCompletionInputAttributes({ isOpen: menu.isOpen, activeKey }, listId));
+    setContentAttributes({
+      ...toCompletionInputAttributes({ isOpen: menu.isOpen, activeKey }, listId),
+    });
   }, [setContentAttributes, menu.isOpen, listId, activeKey]);
   useEffect(() => () => setContentAttributes({}), [setContentAttributes]);
   const label = rest['aria-labelledby']

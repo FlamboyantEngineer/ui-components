@@ -4,9 +4,12 @@
 // only that component's helpers, since its main module brings KaTeX (UIC-MATH-PREVIEW-1.5).
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { DEFAULT_MATH_MAX_LENGTH } from '../components/math-preview/math-markup.js';
+import {
+  DEFAULT_MATH_MAX_LENGTH,
+  renderMathMarkup,
+} from '../components/math-preview/math-markup.js';
 import { mathPreviewHooks as hooks } from '../components/math-preview/math-preview-hooks.js';
-import { typesetMath, useProviderRenderer } from '../components/math-preview/math-render.js';
+import { requestMath, useProviderRenderer } from '../components/math-preview/math-render.js';
 import { MathSlot } from '../components/math-preview/math-slot.js';
 import type { HookProps } from '../core/hooks.js';
 import type { MathRenderer } from '../core/math-renderer.js';
@@ -86,11 +89,14 @@ function useMathText({ source, display }: MathSpan, renderer: MathRenderer): Mat
     const asked = latest.current;
     if (isTooLong || keptMath.get(asked)?.has(key)) return undefined;
     let isCurrent = true;
-    void typesetMath(asked, source, display).then(({ math, message }) => {
-      if (message === null) keepMath(asked, key, math);
-      const state =
-        message === null ? readyMath(math) : { status: 'invalid' as const, math, message };
+    const settle = (state: MathTextState) => {
       if (isCurrent) setSettled({ key, service, state });
+    };
+    void requestMath(asked, source, display).then((answer) => {
+      if (!answer.ok) return settle({ status: 'invalid', math: null, message: answer.message });
+      const math = renderMathMarkup(answer.mathml);
+      keepMath(asked, key, math);
+      return settle(readyMath(math));
     });
     return () => {
       isCurrent = false;

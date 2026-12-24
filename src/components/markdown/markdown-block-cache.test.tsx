@@ -152,20 +152,21 @@ function createTextCounter() {
   return { drawn, renderNode };
 }
 
-describe('streamed lists and tables', () => {
-  const stream = (sources: readonly string[], props: { headingIdPrefix?: string } = {}) => {
-    const { drawn, renderNode } = createTextCounter();
-    const view = render(
-      <Markdown {...props} source={sources[0] ?? ''} isStreaming renderNode={renderNode} />,
-    );
-    const chunks = sources.slice(1).map((source) => {
-      drawn.length = 0;
-      view.rerender(<Markdown {...props} source={source} isStreaming renderNode={renderNode} />);
-      return [...drawn];
-    });
-    return { ...view, chunks, renderNode };
-  };
+/** Streams the sources one after another, listing the texts each one after the first draws. */
+function stream(sources: readonly string[], props: { headingIdPrefix?: string } = {}) {
+  const { drawn, renderNode } = createTextCounter();
+  const view = render(
+    <Markdown {...props} source={sources[0] ?? ''} isStreaming renderNode={renderNode} />,
+  );
+  const chunks = sources.slice(1).map((source) => {
+    drawn.length = 0;
+    view.rerender(<Markdown {...props} source={source} isStreaming renderNode={renderNode} />);
+    return [...drawn];
+  });
+  return { ...view, chunks, renderNode };
+}
 
+describe('streamed lists and tables', () => {
   it('UIC-MARKDOWN-2.12 draws only the items a chunk adds to or changes in a list', () => {
     const start = '- one\n- two\n- thr';
     const { chunks, container } = stream([start, `${start}ee`, `${start}ee\n- four`]);
@@ -191,14 +192,14 @@ describe('streamed lists and tables', () => {
   });
 
   it('UIC-MARKDOWN-2.12 draws only the rows a chunk adds to or changes in a table', () => {
-    const start = '| City | Days |\n| --- | ---: |\n| Porto | 2 |\n| Faro | 3 |';
-    const { chunks, renderNode, rerender } = stream([start, `${start}\n| Evora | 1 |`]);
+    const start = '| City | Days |\n| --- | ---: |\n| Porto | 2 |\n| Faro | 3 |\n';
+    const { chunks, renderNode, rerender } = stream([start, `${start}| Evora | 1 |\n`]);
     expect(chunks).toEqual([['Evora', '1']]);
     const [heading, porto] = screen.getAllByRole('row');
     expect(heading).toHaveTextContent('CityDays');
     expect(screen.getByRole('cell', { name: '1' })).toHaveAttribute('data-align', 'end');
     // Ending the stream keeps the drawn rows in place.
-    rerender(<Markdown source={`${start}\n| Evora | 1 |`} renderNode={renderNode} />);
+    rerender(<Markdown source={`${start}| Evora | 1 |\n`} renderNode={renderNode} />);
     expect(screen.getAllByRole('row')[1]).toBe(porto);
   });
 
@@ -217,7 +218,7 @@ describe('streamed lists and tables', () => {
       seen.push(`${node.children.length} items`);
       return <section aria-label="Steps">{children}</section>;
     };
-    const table = '| A |\n| --- |\n| 1 |';
+    const table = '| A |\n| --- |\n| 1 |\n';
     const { rerender } = render(
       <Markdown source={`- one\n- two`} isStreaming renderNode={renderNode} />,
     );
@@ -225,7 +226,7 @@ describe('streamed lists and tables', () => {
     expect(seen).toEqual(['2 items', '3 items']);
     expect(screen.getByRole('region', { name: 'Steps' })).toHaveTextContent('onetwothree');
     rerender(<Markdown source={table} isStreaming renderNode={renderNode} />);
-    rerender(<Markdown source={`${table}\n| 2 |`} isStreaming renderNode={renderNode} />);
+    rerender(<Markdown source={`${table}| 2 |\n`} isStreaming renderNode={renderNode} />);
     expect(screen.getByRole('paragraph')).toHaveTextContent('2 rows');
   });
 });
