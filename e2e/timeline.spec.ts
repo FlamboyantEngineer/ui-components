@@ -12,7 +12,7 @@ function readDonePart(item: Element) {
   const paint = (color: string) => {
     context.fillStyle = color;
     context.fillRect(0, 0, 1, 1);
-    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    return Array.from(context.getImageData(0, 0, 1, 1).data.subarray(0, 3));
   };
   const luminance = (color: string) => {
     const [red = 0, green = 0, blue = 0] = paint(color).map((channel) => {
