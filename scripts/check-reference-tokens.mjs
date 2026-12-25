@@ -263,7 +263,15 @@ for (const declaration of declarations) {
     );
   }
 }
+// A browser drops a pseudo-element inside these functions, so its part of the rule never applies.
+const pseudoElementInside = /:(?:is|where|not|has)\((?:[^()]|\([^()]*\))*::/;
 for (const { file, tree } of stylesheets) {
+  tree.walkRules((rule) => {
+    if (pseudoElementInside.test(cssSyntax(rule.selector)))
+      problems.push(
+        `labs/reference/${file}:${rule.positionBy().line}: a pseudo-element inside :is(), :where(), :not() or :has() never matches; give it a selector of its own`,
+      );
+  });
   tree.walkAtRules(/^(?:container|media)$/i, (rule) => {
     const params = cssSyntax(rule.params).trim();
     const at = `labs/reference/${file}:${rule.positionBy().line}`;

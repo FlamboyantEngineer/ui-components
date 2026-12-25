@@ -95,6 +95,21 @@ for (const [name, part] of drawn) {
   });
 }
 
+test('UIC-LABS-3.10 number-field draws the marks of its slider in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('number-field');
+  const mark = page.locator('#lab-root .ui-number-field__mark').first();
+  const [color, canvas] = await mark.evaluate((node) => [
+    getComputedStyle(node, '::before').backgroundColor,
+    getComputedStyle(document.body).backgroundColor,
+  ]);
+  expect(color).not.toBe(canvas);
+  expect(color).not.toBe('rgba(0, 0, 0, 0)');
+});
+
 for (const [name, track] of [
   ['progress-bar', '.ui-progress-bar__track'],
   ['progress-bar', '.ui-meter__track'],

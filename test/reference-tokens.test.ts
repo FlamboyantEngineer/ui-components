@@ -73,6 +73,16 @@ describe('reference token check', () => {
     expect(result.status).toBe(0);
   });
 
+  it('UIC-LABS-3.5 rejects a pseudo-element inside a selector function, where it never matches', () => {
+    const result = check({
+      'card.css': `:is(.ui-card, .ui-card:not([data-flush])::after) { color: var(--ref-text); }
+:is(.ui-card, .ui-tag)::after, .ui-card:not(.ui-tag)::before { color: var(--ref-text); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('card.css:1: a pseudo-element inside :is()');
+    expect(result.stderr).not.toContain('card.css:2:');
+  });
+
   it('UIC-LABS-3.5 rejects a z-index above the in-page scale', () => {
     const result = check({
       'card.css': `.ui-card__header { z-index: 4; }

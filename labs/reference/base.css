@@ -692,7 +692,6 @@
   /* Rules and handles drawn with a background, and the fills of tracks. */
   :is(
     .ui-switch:not([data-selected]) .ui-switch__thumb,
-    .ui-number-field__mark::before,
     .ui-separator:not([data-variant='dashed'], [data-variant='dotted'], [data-label-position]),
     .ui-separator[data-variant='wiggly'] > :is(.ui-separator__start-line, .ui-separator__end-line),
     .ui-stack__divider,
@@ -701,7 +700,8 @@
     .ui-pin-input__separator,
     .ui-resize-handle__grip,
     .ui-scroll-region__thumb
-  ) {
+  ),
+  .ui-number-field__mark::before {
     background: var(--ref-system-ink) !important;
   }
 
@@ -710,9 +710,9 @@
     div.ui-meter__fill,
     .ui-progress-bar__segment[data-state='complete'],
     .ui-number-field__fill,
-    .ui-tabs__indicator,
-    .ui-carousel__thumbnail[data-current]::after
-  ) {
+    .ui-tabs__indicator
+  ),
+  .ui-carousel__thumbnail[data-current]::after {
     background: var(--ref-system-selected) !important;
   }
 
