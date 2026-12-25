@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useState } from 'react';
 import { isOneOf } from './is-one-of.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
 import { createLruCache } from './lru-cache.js';
+import { observeSizes } from './observe-changes.js';
 import { useStableArray } from './use-stable-array.js';
 
 type TextContext = OffscreenCanvasRenderingContext2D;
@@ -166,6 +167,7 @@ function widestText(element: Element, texts: readonly string[]): number | null {
  * The width, in pixels, of the widest of `texts` in the font of `ref`'s element, measured on a
  * canvas once per set of texts, again when `fontKey` changes (a value that changes when the
  * element's font may have, such as a choice a stylesheet draws in its own font), again when the
+ * element changes size with another font (a new `size`, a larger root font), again when the
  * document's fonts are ready if they were still loading, and again whenever fonts finish loading
  * in the element's document later on. `null` where no canvas is available.
  */
@@ -181,16 +183,28 @@ export function useWidestTextWidth(
     const element = ref.current;
     if (!element) return undefined;
     let active = true;
+    let font = '';
+    const readFont = () => {
+      const view = element.ownerDocument.defaultView;
+      return view ? fontSignature(view.getComputedStyle(element)) : '';
+    };
     const measure = () => {
-      if (active) setWidth(widestText(element, lines));
+      if (!active) return;
+      font = readFont();
+      setWidth(widestText(element, lines));
     };
     measure();
     const fonts = element.ownerDocument.fonts as FontFaceSet | undefined;
     if (fonts && fonts.status !== 'loaded') void fonts.ready.then(measure);
     // A font that loads later, through a stylesheet or a FontFace added after mount, measures again.
     const stopListening = listenFontsLoaded(element, measure);
+    // A new font size changes the element's box; a box that only grew with its text keeps the width.
+    const stopObserving = observeSizes([element], () => {
+      if (readFont() !== font) measure();
+    });
     return () => {
       active = false;
+      stopObserving();
       stopListening();
     };
     // `fontKey` only marks when to measure again; the font itself is read from the element.
