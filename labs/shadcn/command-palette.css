@@ -71,6 +71,11 @@
   padding: 6px 8px;
 }
 
+/* A 16 pixel icon and the wider gap of these rows. */
+.ui-command-palette .ui-menu {
+  --ref-menu-inset: 24px;
+}
+
 .ui-command-palette .ui-menu-item {
   column-gap: 8px;
   min-height: var(--ref-control-height-md);

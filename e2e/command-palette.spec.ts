@@ -436,3 +436,22 @@ test('UIC-COMMAND-PALETTE-1.1 UIC-COMMAND-PALETTE-1.4 opens on mount with defaul
   await expect(demo.locator('[data-lab-output="ran"]')).toHaveText('scale');
   await expect(demo.locator('[data-lab-output="palette"]')).toHaveText('closed');
 });
+
+test('UIC-COMMAND-PALETTE-2.3 starts a description under its command', async ({ page, lab }) => {
+  for (const stylesheet of ['reference', 'shadcn']) {
+    await lab.open('command-palette', { stylesheet });
+    await labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' }).click();
+    const row = command(page, /^Open recent/);
+    const lefts = await row
+      .locator('.ui-menu-item__label, .ui-menu-item__description')
+      .evaluateAll((parts) =>
+        parts.map((part) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          return Math.round(range.getBoundingClientRect().left);
+        }),
+      );
+    expect(lefts).toHaveLength(2);
+    expect(lefts[1]).toBe(lefts[0]);
+  }
+});
