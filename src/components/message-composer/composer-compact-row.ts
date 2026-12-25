@@ -3,6 +3,7 @@
 // When the composer's row is too narrow for its controls' labels (UIC-MESSAGE-COMPOSER-6.4).
 
 import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { listenFontsLoaded } from '../../utils/listen-fonts-loaded.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useRoomGrowth } from '../../utils/use-room-growth.js';
@@ -20,7 +21,7 @@ function describeControls(row: HTMLElement): string {
  * Whether the row is compact: it becomes so when its content is wider than it, and stays so until it
  * is again as wide as the content was then, so dropping the labels cannot undo itself, or until its
  * controls say something else or a box around it grows without it (a composer as wide as its
- * content), which is measured with the labels before the browser paints.
+ * content) or fonts finish loading, which is measured with the labels before the browser paints.
  */
 export function useCompactRow(
   rowRef: RefObject<HTMLElement | null>,
@@ -58,8 +59,11 @@ export function useCompactRow(
     compactControls.current = describeControls(row);
     const changes = { characterData: true, childList: true, subtree: true };
     const stop = observeMutations([row], { ...changes, attributeFilter: ['aria-label'] }, measure);
+    // Labels that did not fit in the fallback font may fit in the one that arrives.
+    const stopFonts = listenFontsLoaded(row, () => setFullWidth(null));
     return () => {
       stop();
+      stopFonts();
       compactControls.current = null;
     };
   }, [isCompact, measure, rowRef]);
