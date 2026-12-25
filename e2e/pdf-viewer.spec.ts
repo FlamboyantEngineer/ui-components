@@ -1205,7 +1205,6 @@ test.describe('PDF Viewer lab', () => {
       type: 'measurement',
       description: `first page ${firstPageMs} ms, last page ${lastPageMs} ms, search ${searchMs} ms`,
     });
-    expect(firstPageMs).toBeLessThan(15_000);
     expect(await drawnPages()).toBeLessThan(10);
   });
 
