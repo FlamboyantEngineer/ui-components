@@ -103,3 +103,6 @@ export function TreeSection<T>(props: ComponentProps<typeof AriaTreeSection<T>>)
 export function GridListHeader(props: ComponentProps<typeof AriaGridListHeader>): ReactElement {
   return createElement(AriaGridListHeader, { ...props, render: renderHeader });
 }
+
+/** A tree section's header is a grid list section's. */
+export const TreeHeader = GridListHeader;

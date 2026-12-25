@@ -41,12 +41,6 @@ import { isHTMLElement } from '../utils/is-element.js';
 import { keepOwnDescriptions } from '../utils/own-descriptions.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 import { setRef } from '../utils/set-ref.js';
-export {
-  GridListHeader,
-  GridListSection,
-  GridListHeader as TreeHeader,
-  TreeSection,
-} from './own-names.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {

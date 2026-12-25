@@ -9,7 +9,6 @@ import { forwardRelease } from '../utils/forward-release.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 
 export {
-  ColorField,
   ColorPicker,
   ColorPickerStateContext,
   ColorSlider,

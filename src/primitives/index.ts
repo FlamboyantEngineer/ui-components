@@ -37,10 +37,8 @@ export {
   DefaultCollectionRenderer,
   GridLayout,
   GridList,
-  GridListHeader,
   GridListItem,
   GridListLoadMoreItem,
-  GridListSection,
   type ITableCollection,
   ItemNode,
   type Key,
@@ -76,14 +74,12 @@ export {
   TagGroup,
   TagList,
   Tree,
-  TreeHeader,
   TreeItem,
   TreeItemContent,
   type TreeItemContentRenderProps,
   type TreeItemRenderProps,
   TreeLoadMoreItem,
   type TreeLoadMoreItemRenderProps,
-  TreeSection,
   useDescription,
   useGridListItem,
   Virtualizer,
@@ -92,7 +88,6 @@ export {
 export { type Color, parseColor } from './color-values.js';
 export {
   ColorArea,
-  ColorField,
   ColorPicker,
   ColorPickerStateContext,
   ColorSlider,
@@ -261,7 +256,6 @@ export {
   useDisclosure,
 } from './navigation.js';
 export {
-  Dialog,
   DialogContext,
   DialogTrigger,
   Modal,
@@ -294,7 +288,8 @@ export {
   useOverlayPosition,
   useOverlayTrigger,
   useOverlayTriggerState,
-  useOwnWindowBlock,
   usePreviewTrigger,
   useTooltipTrigger,
 } from './overlays.js';
+export { Dialog, GridListHeader, GridListSection, TreeHeader, TreeSection } from './own-names.js';
+export { useOwnWindowBlock } from './window-block.js';

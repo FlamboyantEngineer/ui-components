@@ -43,8 +43,6 @@ import { settleCancelledAnimations } from '../utils/settle-animations.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 import { useOwnWindowBlock } from './window-block.js';
 
-export { Dialog } from './own-names.js';
-export { useOwnWindowBlock } from './window-block.js';
 export {
   UNSAFE_PortalProvider,
   useInteractOutside,
