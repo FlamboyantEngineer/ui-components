@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type RefObject,
   useContext,
   useEffect,
   useMemo,
@@ -91,6 +92,31 @@ function runExpansionEntry<T>(store: TreeRowStore<T>, key: Key): boolean {
   return true;
 }
 
+interface TreeRowMenuProps<T extends TreeItemData> {
+  actions: TreeRowActions<T>;
+  commands: ReturnType<typeof useExpansionCommands>;
+  targetRef: RefObject<HTMLDivElement | null>;
+}
+
+/** Drawn from the menu's first opening on, so its entries are read only then. */
+function TreeRowMenu<T extends TreeItemData>({
+  actions,
+  commands,
+  targetRef,
+}: TreeRowMenuProps<T>) {
+  const { item, itemMenu, onItemMenuAction, store } = actions;
+  const strings = useText(commonStrings);
+  return (
+    <Menu
+      items={withExpansionEntries(readItemMenuEntries(itemMenu, item), commands, strings)}
+      onAction={(key) => {
+        const node = targetRef.current;
+        if (!runExpansionEntry(store, key) && node) onItemMenuAction?.(key, item, node);
+      }}
+    />
+  );
+}
+
 function TreeMenuRow<T extends TreeItemData>({
   actions,
   row,
@@ -98,14 +124,15 @@ function TreeMenuRow<T extends TreeItemData>({
   actions: TreeRowActions<T>;
   row: RowProps;
 }) {
-  const { item, itemMenu, onItemMenuAction, store } = actions;
+  const { item, itemMenu, store } = actions;
   const isBoundary = useContext(PrimaryActionKeysContext);
   const controller = useMenuController();
   const targetRef = useRef<HTMLDivElement>(null);
   const strings = useText(commonStrings);
   const commands = useExpansionCommands(store);
-  const entries = withExpansionEntries(readItemMenuEntries(itemMenu, item), commands, strings);
-  const isDisabled = row['aria-disabled'] === true || entries.length === 0;
+  const isDisabled =
+    row['aria-disabled'] === true ||
+    (commands === null && readItemMenuEntries(itemMenu, item).length === 0);
   useEffect(() => {
     if (isDisabled) controller.close();
   }, [isDisabled, controller]);
@@ -144,13 +171,7 @@ function TreeMenuRow<T extends TreeItemData>({
       <div {...keepPrimaryKeys(rowProps, isBoundary)} />
       {isDisabled ? null : (
         <ContextMenu controller={controller} triggerRef={targetRef} aria-label={strings.rowActions}>
-          <Menu
-            items={entries}
-            onAction={(key) => {
-              const node = targetRef.current;
-              if (!runExpansionEntry(store, key) && node) onItemMenuAction?.(key, item, node);
-            }}
-          />
+          <TreeRowMenu {...{ actions, commands, targetRef }} />
         </ContextMenu>
       )}
     </>

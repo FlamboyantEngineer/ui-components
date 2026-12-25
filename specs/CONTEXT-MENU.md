@@ -80,7 +80,7 @@ Verification: `src/components/context-menu/menu-controller.test.ts`
 
 ### UIC-CONTEXT-MENU-2.2 - Controlled menu
 
-`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: at a point anchor, or at an element anchor's bottom start corner, as [UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits) places them, or against an element anchor with `placement` (a `Placement`) when one is given. Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close.
+`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: at a point anchor, or at an element anchor's bottom start corner, as [UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits) places them, or against an element anchor with `placement` (a `Placement`) when one is given. Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close. The menu mounts when it first opens and stays mounted, so a closed menu on every row of a long list costs next to nothing.
 
 Implementation: `src/components/context-menu/context-menu.tsx`, `src/components/context-menu/menu-state.ts`
 Verification: `src/components/context-menu/context-menu.test.tsx`, `e2e/context-menu.spec.ts`

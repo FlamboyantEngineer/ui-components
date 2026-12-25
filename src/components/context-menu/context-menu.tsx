@@ -10,6 +10,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { BaseProps, Key, Placement, RefProps } from '../../core/props.js';
@@ -129,11 +130,10 @@ function useContextMenuTrigger({ isDisabled, opensInsideText, own }: ContextMenu
   return { controller, targetRef, targetProps };
 }
 
-/**
- * A menu opened, moved and closed through a `MenuController`, at a viewport point or against an
- * element. Focus enters the first item on open and returns where it was on close.
- */
-export function ContextMenu({
+type OpenedContextMenuProps = ContextMenuProps & Required<Pick<ContextMenuProps, 'triggerRef'>>;
+
+/** The menu itself, mounted from its first opening on. */
+function OpenedContextMenu({
   controller,
   children,
   layer = 'context-menu',
@@ -143,11 +143,10 @@ export function ContextMenu({
   triggerRef,
   'aria-label': ariaLabel,
   ...rest
-}: ContextMenuProps) {
+}: OpenedContextMenuProps) {
   const strings = useText(commonStrings);
   const label = ariaLabel ?? strings.contextMenu;
   const { isOpen, anchor, items } = useMenuControllerState(controller);
-  const fallbackRef = useRef<HTMLSpanElement>(null);
   // What React Aria reads for submenus and to close a whole menu tree.
   const state = useMenuTriggerState({
     isOpen,
@@ -162,36 +161,52 @@ export function ContextMenu({
     anchor,
     placement,
     pointPlacement,
-    owner: triggerRef ?? fallbackRef,
+    owner: triggerRef,
   });
-  useCloseOnSecondaryPress(isOpen, close, triggerRef ?? fallbackRef);
+  useCloseOnSecondaryPress(isOpen, close, triggerRef);
   const menuDefaults = useMemo(
     () => ({ onClose: close, autoFocus: 'first' as const, 'aria-label': label }),
     [close, label],
   );
   return (
+    <RootMenuTriggerStateContext value={state}>
+      <MenuOverlay
+        {...rest}
+        {...anchorProps}
+        aria-label={label}
+        layer={layer}
+        isNonModal={isNonModal}
+        isOpen={isOpen}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <DataSlotNames names={contextMenuSlotNames}>
+          <MenuContext value={menuDefaults}>{children ?? <Menu items={items ?? []} />}</MenuContext>
+        </DataSlotNames>
+      </MenuOverlay>
+    </RootMenuTriggerStateContext>
+  );
+}
+
+/**
+ * A menu opened, moved and closed through a `MenuController`, at a viewport point or against an
+ * element. Focus enters the first item on open and returns where it was on close.
+ */
+export function ContextMenu({ triggerRef, ...menu }: ContextMenuProps) {
+  const { isOpen } = useMenuControllerState(menu.controller);
+  // The menu mounts when it first opens and stays for its closing animation and later opens, so a
+  // menu that is never opened, as one of each row of a tree is, costs next to nothing.
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  const markerRef = useRef<HTMLSpanElement>(null);
+  return (
     <>
-      {triggerRef ? null : <span ref={fallbackRef} hidden />}
-      <RootMenuTriggerStateContext value={state}>
-        <MenuOverlay
-          {...rest}
-          {...anchorProps}
-          aria-label={label}
-          layer={layer}
-          isNonModal={isNonModal}
-          isOpen={isOpen}
-          onOpenChange={(open) => {
-            if (!open) close();
-          }}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          <DataSlotNames names={contextMenuSlotNames}>
-            <MenuContext value={menuDefaults}>
-              {children ?? <Menu items={items ?? []} />}
-            </MenuContext>
-          </DataSlotNames>
-        </MenuOverlay>
-      </RootMenuTriggerStateContext>
+      {triggerRef ? null : <span ref={markerRef} hidden />}
+      {hasOpened || isOpen ? (
+        <OpenedContextMenu {...menu} triggerRef={triggerRef ?? markerRef} />
+      ) : null}
     </>
   );
 }
