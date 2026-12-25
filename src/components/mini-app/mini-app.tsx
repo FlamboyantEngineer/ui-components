@@ -6,6 +6,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { mediaStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { EmbeddedFrame } from '../layout/layout.js';
 import {
   createMiniAppDocument,
@@ -67,6 +68,7 @@ function MiniAppSession({
   onError,
   readyTimeout,
   className,
+  ref,
   ...rest
 }: MiniAppSessionProps) {
   const strings = useText(mediaStrings);
@@ -75,13 +77,15 @@ function MiniAppSession({
   const [document] = useState(() =>
     createMiniAppDocument({ source, title, locale, allowedOrigins, initialState }),
   );
-  const { status, error, height, focusVisible, frameRef, onLoad } = useMiniAppSession({
-    readyTimeout,
-    capabilities,
-    onReady,
-    onError,
-    onStateChange,
-  });
+  const { status, error, height, focusVisible, rootRef, frameRef, frameKey, onLoad } =
+    useMiniAppSession({
+      readyTimeout,
+      capabilities,
+      onReady,
+      onError,
+      onStateChange,
+    });
+  const mergedRef = useMergedRefs(ref, rootRef);
   const message =
     status === 'loading'
       ? strings.miniAppLoading(title)
@@ -89,10 +93,15 @@ function MiniAppSession({
         ? strings.miniAppFailed(title)
         : '';
   return (
-    <div {...rest} {...hooks.root({ className, data: { status, error: error?.kind } })}>
+    <div
+      ref={mergedRef}
+      {...rest}
+      {...hooks.root({ className, data: { status, error: error?.kind } })}
+    >
       {/* A frame that navigated runs a document the host never vetted: it goes, not just hides. */}
-      {error?.kind === 'navigation' ? null : (
+      {frameKey === 0 || error?.kind === 'navigation' ? null : (
         <EmbeddedFrame
+          key={frameKey}
           title={title}
           srcDoc={document}
           sandbox="allow-scripts allow-forms"

@@ -5,6 +5,7 @@ import { startTimer } from '../../utils/start-timer.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { MiniAppState } from './mini-app-document.js';
 import { isMiniAppState } from './mini-app-state.js';
+import { isPosted, useBridgePort } from './use-bridge-port.js';
 import { useFrameLoads } from './use-frame-loads.js';
 
 /** Where a mini-app stands: starting, running, or stopped by an error. */
@@ -47,21 +48,6 @@ type FrameMessage =
   | { type: 'call'; id: number; name: string; args: unknown };
 
 const invalidStateMessage = 'The mini-app saved a state that is not a JSON value; it was dropped.';
-
-/** The fields of a posted message the bridge reads, each checked before use. */
-interface PostedFields {
-  type?: unknown;
-  height?: unknown;
-  value?: unknown;
-  message?: unknown;
-  visible?: unknown;
-  id?: unknown;
-  name?: unknown;
-  args?: unknown;
-}
-
-const isPosted = (value: unknown): value is PostedFields =>
-  typeof value === 'object' && value !== null;
 
 /** The message a frame posted, or `undefined` when it is not one the bridge sends. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
@@ -181,55 +167,9 @@ function useFrameScrollCap({ frameRef, port, contentHeightRef, height }: FrameSc
   }, [frameRef, port, contentHeightRef, height]);
 }
 
-/** Closes the frame's channel when the session unmounts. */
-function useClosePortOnUnmount(portRef: RefObject<MessagePort | null>) {
-  useEffect(
-    () => () => {
-      portRef.current?.close();
-      portRef.current = null;
-    },
-    [portRef],
-  );
-}
-
-interface BridgePortOptions {
-  frameRef: RefObject<HTMLIFrameElement | null>;
-  portRef: RefObject<MessagePort | null>;
-  /** Called with the port taken. */
-  onConnect: (port: MessagePort) => void;
-  /** Reads what arrives on the port taken. */
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
-  onPortMessage: RefObject<(port: MessagePort, data: unknown) => void>;
-}
-
 /**
- * Takes the port the frame's bridge opens: the first `ui-mini-app:connect` message with a port from
- * the frame's window. The bridge is the first script of the vetted document, so its message is posted
- * before any of the mini-app's code runs, and before any document the frame navigates to could post
- * one; messages from one window arrive in the order they were posted, so a later document never
- * reaches the channel. It listens from the commit that inserts the frame, before its document runs.
- */
-function useBridgePort({ frameRef, portRef, onConnect, onPortMessage }: BridgePortOptions) {
-  useLayoutEffect(() => {
-    const frame = frameRef.current;
-    const owner = frame?.ownerDocument.defaultView;
-    if (!frame || !owner) return undefined;
-    const onMessage = (event: MessageEvent) => {
-      if (portRef.current || event.source !== frame.contentWindow) return;
-      const port = event.ports[0];
-      if (!port || !isPosted(event.data) || event.data.type !== 'ui-mini-app:connect') return;
-      port.onmessage = (message) => onPortMessage.current(port, message.data);
-      portRef.current = port;
-      onConnect(port);
-    };
-    owner.addEventListener('message', onMessage);
-    return () => owner.removeEventListener('message', onMessage);
-  }, [frameRef, portRef, onConnect, onPortMessage]);
-}
-
-/**
- * Calls `onTimeout` `readyTimeout` milliseconds after the commit that inserts the frame, and again
- * after each start of a moved frame. The time runs from that commit, as the channel does: the bridge
+ * Calls `onTimeout` `readyTimeout` milliseconds after the session starts, and again
+ * after each start of a moved frame. The time runs from a layout effect: the bridge
  * can say `ready` before passive effects run, and a timer started then would give it longer.
  */
 function useReadyTimeout(readyTimeout: number, start: number, onTimeout: () => void) {
@@ -240,6 +180,29 @@ function useReadyTimeout(readyTimeout: number, start: number, onTimeout: () => v
   );
 }
 
+/** The session's status: `settle` moves it on, `fail` stops it for good and closes its channel. */
+function useSessionStatus(
+  portRef: RefObject<MessagePort | null>,
+  onError: RefObject<(error: MiniAppError) => void>,
+) {
+  const [status, setStatus] = useState<MiniAppStatus>('loading');
+  const [error, setError] = useState<MiniAppError>();
+  const statusRef = useRef<MiniAppStatus>('loading');
+  const settle = (next: MiniAppStatus) => {
+    statusRef.current = next;
+    setStatus(next);
+  };
+  const fail = (next: MiniAppError) => {
+    if (statusRef.current === 'error') return;
+    settle('error');
+    setError(next);
+    portRef.current?.close();
+    portRef.current = null;
+    onError.current(next);
+  };
+  return { status, error, statusRef, settle, fail };
+}
+
 /**
  * The lifecycle of one mini-app frame: it takes the channel its bridge opens, settles
  * `loading` into `ready` or `error`, follows the height and keyboard focus the frame reports, answers
@@ -247,35 +210,25 @@ function useReadyTimeout(readyTimeout: number, start: number, onTimeout: () => v
  */
 export function useMiniAppSession(options: MiniAppSessionOptions) {
   const latest = useLatest(options);
-  const [status, setStatus] = useState<MiniAppStatus>('loading');
-  const [error, setError] = useState<MiniAppError>();
   const [height, setHeight] = useState<number>();
   const [focusVisible, setFocusVisible] = useState(false);
-  const statusRef = useRef<MiniAppStatus>('loading');
   const portRef = useRef<MessagePort>(null);
   /** The session's channel as state, so what is kept per session follows a restart. */
   const [port, setPort] = useState<MessagePort | null>(null);
   /** Counts the starts, so the ready timer runs again for each. */
   const [start, setStart] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const contentHeightRef = useRef(0);
 
-  const fail = (next: MiniAppError) => {
-    if (statusRef.current === 'error') return;
-    statusRef.current = 'error';
-    setStatus('error');
-    setError(next);
-    portRef.current?.close();
-    portRef.current = null;
-    latest.current.onError?.(next);
-  };
+  const onError = useLatest((next: MiniAppError) => options.onError?.(next));
+  const { status, error, statusRef, settle, fail } = useSessionStatus(portRef, onError);
 
   const receive = (port: MessagePort, message: FrameMessage) => {
     switch (message.type) {
       case 'ready':
         if (statusRef.current !== 'loading') return;
-        statusRef.current = 'ready';
-        setStatus('ready');
+        settle('ready');
         latest.current.onReady?.();
         return;
       case 'resize':
@@ -284,11 +237,11 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
         return;
       case 'state':
         if (isMiniAppState(message.value)) latest.current.onStateChange?.(message.value);
-        else latest.current.onError?.({ kind: 'script', message: invalidStateMessage });
+        else onError.current({ kind: 'script', message: invalidStateMessage });
         return;
       case 'error':
         if (statusRef.current === 'loading') fail({ kind: 'script', message: message.message });
-        else latest.current.onError?.({ kind: 'script', message: message.message });
+        else onError.current({ kind: 'script', message: message.message });
         return;
       case 'focus':
         setFocusVisible(message.visible);
@@ -304,20 +257,26 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
     const read = readFrameMessage(data);
     if (read) receive(port, read);
   });
-  useBridgePort({ frameRef, portRef, onConnect: setPort, onPortMessage });
+  const frameKey = useBridgePort({
+    rootRef,
+    frameRef,
+    portRef,
+    isLoading: () => statusRef.current === 'loading',
+    onConnect: setPort,
+    onPortMessage,
+  });
 
   // A moved frame loads its vetted document again: the session starts over on a new channel, which
   // the reloaded bridge opens before the mini-app's code runs, and waits for `ready` again. The new
   // document starts unfocused and unable to scroll, so the per-session state starts over with it.
-  const onLoad = useFrameLoads(frameRef, {
+  const onLoad = useFrameLoads(frameRef, frameKey, {
     onRestart: () => {
       if (statusRef.current === 'error') return false;
       portRef.current?.close();
       portRef.current = null;
       setPort(null);
       setFocusVisible(false);
-      statusRef.current = 'loading';
-      setStatus('loading');
+      settle('loading');
       setStart((count) => count + 1);
       return true;
     },
@@ -335,7 +294,5 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
 
   useFrameScrollCap({ frameRef, port, contentHeightRef, height });
 
-  useClosePortOnUnmount(portRef);
-
-  return { status, error, height, focusVisible, frameRef, onLoad };
+  return { status, error, height, focusVisible, rootRef, frameRef, frameKey, onLoad };
 }
