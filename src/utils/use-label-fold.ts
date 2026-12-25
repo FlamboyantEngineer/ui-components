@@ -37,35 +37,31 @@ export function useLabelFold(
   ref: RefObject<HTMLElement | null>,
   options: LabelFoldOptions,
 ): LabelFold {
-  const { isActive, findBox } = options;
+  const { isActive, measureNeed, measureRoom, describe, findBox } = options;
   // The width the labels needed when they folded; null while they show.
   const [needed, setNeeded] = useState<number | null>(null);
   const isFolded = needed !== null;
   /** What the element said once its labels were folded; null while they show. */
   const foldedLabels = useRef<string | null>(null);
-  const latest = useLatest({ ...options, needed });
   const showLabels = useCallback(() => setNeeded(null), []);
-  const measure = useCallback(() => {
-    const { current: element } = ref;
-    const now = latest.current;
-    if (!element || !now.isActive) return;
-    if (now.needed === null) {
-      const need = now.measureNeed(element);
-      if (need > now.measureRoom(element) + tolerance) setNeeded(need);
+  const decideRef = useLatest(() => {
+    const element = ref.current;
+    if (!element || !isActive) return;
+    const room = measureRoom(element) + tolerance;
+    if (needed === null) {
+      foldedLabels.current = null;
+      const need = measureNeed(element);
+      if (need > room) setNeeded(need);
       return;
     }
-    const isChanged =
-      foldedLabels.current !== null && foldedLabels.current !== now.describe(element);
-    if (isChanged || now.measureRoom(element) + tolerance >= now.needed) showLabels();
-  }, [ref, latest, showLabels]);
+    const labels = describe(element);
+    foldedLabels.current ??= labels;
+    if (foldedLabels.current !== labels || room >= needed) showLabels();
+  });
+  const measure = useCallback(() => decideRef.current(), [decideRef]);
 
-  // Measured at mount, and at once when the labels come back.
-  useLayoutEffect(() => {
-    if (isFolded && ref.current) foldedLabels.current ??= latest.current.describe(ref.current);
-    if (isFolded) return;
-    foldedLabels.current = null;
-    measure();
-  }, [isFolded, isActive, latest, measure, ref]);
+  // At mount, once the labels fold, and at once when they come back.
+  useLayoutEffect(measure, [isFolded, isActive, measure]);
   // Every label's width changes with the font it is drawn in.
   useLayoutEffect(() => {
     const element = ref.current;

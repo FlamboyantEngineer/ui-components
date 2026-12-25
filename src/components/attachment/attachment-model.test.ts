@@ -9,9 +9,9 @@ import {
 import { DocumentGlyph } from '../../core/glyphs.js';
 import {
   getAttachmentGlyph,
-  listAttachmentImages,
   getAttachmentKind,
   getImageSize,
+  listAttachmentImages,
   resolveAttachmentStatus,
   toAttachmentUrl,
 } from './attachment-model.js';
