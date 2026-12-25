@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -13,6 +14,7 @@ import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import {
   ClearPressResponder,
+  trackWindowInput,
   UNSAFE_PortalProvider as AriaPortalProvider,
 } from '../../primitives/index.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
@@ -89,6 +91,9 @@ export function PortalContainerProvider({
     }),
     [parent, container, layerZIndex],
   );
+  useEffect(() => {
+    if (container) trackWindowInput(container);
+  }, [container]);
   const provided = <PortalContext value={value}>{children}</PortalContext>;
   if (container === undefined) return provided;
   // Any element, an iframe's body too, or `null`, which React Aria renders nothing into. No realm's

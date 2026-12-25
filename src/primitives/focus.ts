@@ -2,6 +2,9 @@
 
 // Focus containment, restoration and programmatic focus movement.
 
+import { addWindowFocusTracking } from 'react-aria/private/interactions/useFocusVisible';
+import { getOwnerDocument } from '../utils/owner-window.js';
+
 export {
   FocusScope,
   useFocusable,
@@ -17,3 +20,13 @@ export {
   getInteractionModality,
   setInteractionModality,
 } from 'react-aria/private/interactions/useFocusVisible';
+
+/**
+ * Has React Aria hear the keys and presses of `element`'s window, which it needs to tell keyboard
+ * from pointer focus there. It listens in the script's own window by itself, and stops in another
+ * one when that window unloads.
+ */
+export function trackWindowInput(element: Element): void {
+  const owner = getOwnerDocument(element);
+  if (owner !== document) addWindowFocusTracking(owner.body);
+}

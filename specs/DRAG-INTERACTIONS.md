@@ -88,3 +88,10 @@ While an item is dragged with the keyboard or a screen reader, everything but th
 
 Implementation: `src/primitives/drag-and-drop.ts`
 Verification: `src/utils/use-collection-drag-and-drop.test.tsx`
+
+### UIC-DRAG-INTERACTIONS-3.2 - Keyboard drags in another window
+
+A keyboard drag started in a same-origin frame or a popup window shall hear the keys of that window: the arrow keys move it, Enter drops it and Escape cancels it there as they do in the page, and the page is reachable again once it ended. React Aria 3.53 hears the keys on the script's document only; the primitives hand it those of the window the drag started in until it does.
+
+Implementation: `src/primitives/drag-and-drop.ts`
+Verification: `e2e/portal-window.spec.ts`

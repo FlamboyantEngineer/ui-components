@@ -218,6 +218,7 @@ export {
   FocusScope,
   getInteractionModality,
   setInteractionModality,
+  trackWindowInput,
   useFocusable,
   useFocusManager,
   useFocusRing,
