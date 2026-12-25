@@ -938,6 +938,8 @@
 .ui-combobox[data-readonly] .ui-combobox__field,
 .ui-date-time-field[data-readonly] .ui-date-time-field__group,
 .ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-input[readonly]:not(:disabled, .ui-input-group__control),
+.ui-input-group:has(> .ui-input-group__control[readonly]:not(:disabled)),
 .ui-number-field[data-readonly] .ui-number-field__group,
 .ui-number-field[data-readonly] .ui-number-field__endpoint,
 .ui-pin-input__group[data-readonly] .ui-pin-input__cell,
@@ -945,7 +947,8 @@
 .ui-search-field[data-readonly] .ui-search-field__group,
 .ui-select-field[data-readonly] .ui-select-field__chip-frame,
 .ui-text-field[data-readonly] .ui-text-field__input,
-.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed],
+.ui-textarea[readonly]:not(:disabled, .ui-input-group__control) {
   border-style: dashed;
   background: var(--ref-field-fill-inactive);
 }

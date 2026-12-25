@@ -37,6 +37,10 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
+.ui-input-group:has(> .ui-input-group__control[readonly]:not(:disabled)) {
+  background: var(--ref-field-fill-inactive);
+}
+
 .ui-input-group:is([data-disabled], :has(> .ui-input-group__control[data-disabled])) {
   background: color-mix(in oklab, var(--input) 50%, transparent);
   opacity: 0.5;

@@ -27,6 +27,10 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
+.ui-textarea[readonly]:not(:disabled, .ui-input-group__control) {
+  background: var(--ref-field-fill-inactive);
+}
+
 .ui-textarea[data-disabled] {
   background: color-mix(in oklab, var(--input) 50%, transparent);
   color: inherit;

@@ -1,4 +1,4 @@
-import { expect, labTest } from './fixtures.js';
+import { expect, labTest, matrixCell } from './fixtures.js';
 
 const test = labTest('textarea');
 
@@ -16,3 +16,17 @@ test('UIC-TEXTAREA-1.1 supports native multiline editing and states', async ({ p
     'true',
   );
 });
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-TEXTAREA-1.1 UIC-LABS-3.8 dashes a read-only textarea on the inactive fill (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('textarea', { stylesheet });
+    const box = (state: string) => matrixCell(page, `state=${state}`).locator('.ui-textarea');
+    await expect(box('read-only')).toHaveCSS('border-top-style', 'dashed');
+    const resting = await box('default').evaluate((node) => getComputedStyle(node).backgroundColor);
+    await expect(box('read-only')).not.toHaveCSS('background-color', resting);
+    await expect(box('disabled')).toHaveCSS('border-top-style', 'solid');
+  });
+}
