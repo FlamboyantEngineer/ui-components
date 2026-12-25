@@ -256,4 +256,23 @@ test.describe('Inline Edit host cases', () => {
     await expect(demo.locator('.ui-inline-edit__value')).toHaveText('Proof overnight');
     await lab.expectAccessible('[data-lab-demo="pending-editor"]');
   });
+
+  test('UIC-INLINE-EDIT-1.8 draws a disabled value muted', async ({ page }) => {
+    const read = (state: string) =>
+      page.locator(cell(`state=${state} buttons=without`)).getByRole('button');
+    await expect(read('value')).toHaveCSS('color', 'rgb(31, 35, 40)');
+    await expect(read('disabled')).toHaveCSS('color', 'rgb(89, 99, 110)');
+    await expect(read('value').locator('.ui-inline-edit__icon')).toHaveCSS('opacity', '0');
+  });
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('UIC-INLINE-EDIT-1.1 shows the edit glyph at rest', async ({ page }) => {
+      const icon = page
+        .locator(cell('state=value buttons=without'))
+        .locator('.ui-inline-edit__icon');
+      await expect(icon).toHaveCSS('opacity', '0.6');
+    });
+  });
 });
