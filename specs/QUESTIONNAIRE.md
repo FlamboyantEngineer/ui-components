@@ -34,7 +34,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`
 
 ### UIC-QUESTIONNAIRE-1.5 - Read-only
 
-With `isReadOnly` the form shall publish `data-read-only` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions, but a read-only form never submits: Submit is unavailable (`aria-disabled`, staying focusable, so a host that makes the form read-only while its request runs keeps focus on it), and Enter on the last question (or in a form that shows every question) does not call `onSubmit`.
+With `isReadOnly` the form shall publish `data-readonly` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions, but a read-only form never submits: Submit is unavailable (`aria-disabled`, staying focusable, so a host that makes the form read-only while its request runs keeps focus on it), and Enter on the last question (or in a form that shows every question) does not call `onSubmit`.
 
 Implementation: `src/components/questionnaire/questionnaire.tsx`, `src/components/questionnaire/questionnaire-answers.tsx`
 Verification: `src/components/questionnaire/questionnaire.test.tsx`
@@ -81,7 +81,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questi
 | `ui-questionnaire__next`        | slot      | `questionnaire-next`                | On to the next question.             |
 | `ui-questionnaire__submit`      | slot      | `questionnaire-submit`              | Submits the answers.                 |
 | `data-stepping`                 | state     | `true`                              | Questions show one at a time.        |
-| `data-read-only`                | state     | `true`                              | The answers cannot be changed.       |
+| `data-readonly`                 | state     | `true`                              | The answers cannot be changed.       |
 | `data-status`                   | state     | `unanswered`, `answered`, `skipped` | A question's answer.                 |
 | `data-current`                  | state     | `true`                              | The question shown while stepping.   |
 | `data-required`                 | state     | `true`                              | The question needs an answer.        |

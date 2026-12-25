@@ -572,7 +572,7 @@ it('UIC-QUESTIONNAIRE-1.5 shows the answers read-only and never submits them', a
   const onSubmit = vi.fn();
   render(<KeptAnswer answers={{ note: ['Kept note'] }} isReadOnly onSubmit={onSubmit} />);
   const form = screen.getByRole('form', { name: 'Note' });
-  expect(form).toHaveAttribute('data-read-only', 'true');
+  expect(form).toHaveAttribute('data-readonly', 'true');
   expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
   const submit = screen.getByRole('button', { name: 'Submit' });
   expect(submit).toHaveAttribute('aria-disabled', 'true');

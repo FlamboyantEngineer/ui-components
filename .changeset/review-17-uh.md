@@ -11,3 +11,5 @@ While the check of a `Wizard` step runs, a `FileUpload` or `FileField` in the st
 A required `Switch` and a required `CodeEditor` publish `data-required` on their roots.
 
 A required question of a `Questionnaire` carries `aria-required` on its radio group or input, so a screen reader announces it before Next refuses it.
+
+`Questionnaire`, `FormLayoutDesigner` and the results of a `SearchPane` that cannot be replaced publish `data-readonly`, as every other component does, where they published `data-read-only`. A stylesheet that reads the old name needs the new one.

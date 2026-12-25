@@ -87,7 +87,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.6 - Locked, read-only, disabled and independent designers
 
-A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-read-only`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
+A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-readonly`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
 
 Implementation: `src/components/form-layout/form-layout-designer.tsx`, `src/components/form-layout/form-layout-designer-node.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`
@@ -126,5 +126,5 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`
 | `data-position`                         | attribute | `before`, `after`      | On a designer node: where a drop over it lands.           |
 | `data-drop-target`                      | state     | `true`                 | On an end slot: a drop over it lands there.               |
 | `data-empty`                            | state     | `true`                 | On the canvas: the layout has no nodes.                   |
-| `data-read-only`                        | state     | `true`                 | On the designer: it refuses edits.                        |
+| `data-readonly`                         | state     | `true`                 | On the designer: it refuses edits.                        |
 | `data-disabled`                         | state     | `true`                 | On the designer: it is disabled.                          |

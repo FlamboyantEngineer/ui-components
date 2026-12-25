@@ -362,7 +362,7 @@ describe('FormLayoutDesigner', () => {
       </>,
     );
     const [locked, off, free] = container.querySelectorAll('.ui-form-layout-designer');
-    expect(locked).toHaveAttribute('data-read-only', 'true');
+    expect(locked).toHaveAttribute('data-readonly', 'true');
     expect(off).toHaveAttribute('data-disabled', 'true');
     expect(within(htmlElement(locked)).queryByRole('button')).not.toBeInTheDocument();
     expect(

@@ -501,7 +501,7 @@ describe('SearchPane', () => {
     handleRef.current?.focusReplacement();
     expect(screen.queryByRole('textbox', { name: 'Replace with' })).not.toBeInTheDocument();
     expect(container.querySelector('.ui-search-pane__result-read-only')).toBeNull();
-    expect(container.querySelector('[data-read-only]')).toBeNull();
+    expect(container.querySelector('[data-readonly]')).toBeNull();
   });
 
   it('UIC-SEARCH-PANE-3.2 shows and hides the replace controls from its toggle', async () => {
@@ -700,9 +700,9 @@ describe('SearchPane', () => {
     };
     const { container, rerender } = render(pane({ ...props, defaultCurrentKey: 'r2' }));
     const rows = within(list()).getAllByRole('option');
-    expect(rows[1]).toHaveAttribute('data-read-only', 'true');
+    expect(rows[1]).toHaveAttribute('data-readonly', 'true');
     expect(rows[1]).toHaveTextContent('Can’t be replaced');
-    expect(rows[0]).not.toHaveAttribute('data-read-only');
+    expect(rows[0]).not.toHaveAttribute('data-readonly');
     expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Replace all' })).toBeEnabled();
     await user.click(screen.getByRole('textbox', { name: 'Replace with' }));

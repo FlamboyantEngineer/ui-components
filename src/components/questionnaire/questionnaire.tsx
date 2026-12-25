@@ -103,7 +103,7 @@ export function Questionnaire({
   return (
     <form
       {...rest}
-      {...hooks.root({ className, data: { stepping: items !== undefined, readOnly: isReadOnly } })}
+      {...hooks.root({ className, data: { stepping: items !== undefined, readonly: isReadOnly } })}
       ref={refs}
       noValidate
       onSubmit={questionnaire.onSubmit}

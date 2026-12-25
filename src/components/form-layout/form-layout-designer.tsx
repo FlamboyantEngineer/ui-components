@@ -92,7 +92,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
         {...hooks.root({
           className,
           props,
-          data: { readOnly: props.isReadOnly, disabled: props.isDisabled },
+          data: { readonly: props.isReadOnly, disabled: props.isDisabled },
         })}
       >
         {palette.length > 0 && model.isEditable ? (
