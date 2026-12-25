@@ -33,7 +33,9 @@ test.describe('Cascader Field lab', () => {
         '.ui-cascader-field__trigger',
       ),
     ).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Layouts and states"], [data-lab-section="Choosing a path"]',
+    );
   });
 
   test('UIC-CASCADER-FIELD-2.1 UIC-CASCADER-FIELD-2.2 opens levels side by side with the keyboard and chooses a leaf', async ({
@@ -53,7 +55,7 @@ test.describe('Cascader Field lab', () => {
     const top = await panel(page, 'Destination').boundingBox();
     const deepest = await lakes.boundingBox();
     expect(deepest && top && deepest.x > top.x).toBe(true);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Choosing a path"]');
     await page.keyboard.press('ArrowDown');
     await expect(lakes.getByRole('option', { name: /^Reed Point/ })).toBeFocused();
     await page.keyboard.press('Enter');

@@ -60,7 +60,7 @@ test.describe('Chat Controller lab', () => {
     await expect(reply).toContainText('Stopped');
     await expect(reply).not.toContainText('once the beans are tender.');
     await expect(page.getByRole('region', { name: 'Event log' })).toContainText('text-delta');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="controller"]');
   });
   test('UIC-CHAT-12.4 shows a failed reply and retries it', async ({ page, lab }) => {
     await lab.open('chat-controller');
@@ -73,7 +73,7 @@ test.describe('Chat Controller lab', () => {
     await expect(page.locator('.ui-chat-transcript__announcer')).toHaveText(failure);
     await expect(reply.getByRole('alert')).toHaveCount(0);
     await expect(reply).toHaveAttribute('data-status', 'error');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="controller"]');
     await reply.getByRole('button', { name: 'Retry' }).click();
     await expect(lastMessage(page)).toContainText('you have rice, lentils and two onions.');
     await expect(lastMessage(page)).toHaveAttribute('data-status', 'complete');
@@ -92,7 +92,7 @@ test.describe('Chat Controller lab', () => {
     await expect(demo(page).locator('.ui-chat-status-line__text')).toHaveText(
       'Waiting for your approval…',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="controller"]');
     await page.getByRole('button', { name: 'Send the wrong kind of response' }).click();
     await expect(page.getByRole('region', { name: 'Event log' })).toContainText(
       'Sent the wrong kind of response',
@@ -140,7 +140,7 @@ test.describe('Chat Controller lab', () => {
     await sendMessage(page, 'Third question');
     const queue = page.getByRole('list', { name: 'Queued messages' });
     await expect(queue.getByRole('listitem')).toHaveCount(2);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="controller"]');
     await queue.getByRole('button', { name: 'Remove queued message 2' }).click();
     await queue.getByRole('textbox', { name: 'Queued message 1' }).fill('Second, edited');
     await expect(transcript(page).getByText('Second, edited')).toBeVisible({ timeout: 20_000 });

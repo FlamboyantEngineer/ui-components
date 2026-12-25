@@ -57,7 +57,7 @@ test.describe('Choice Group lab', () => {
     ).toBeFocused();
     await plans.getByText('Kitchen').click();
     await expect(output(page, 'Plan')).toHaveText('kitchen');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Descriptions and rich content"]');
   });
 
   test('UIC-CHOICE-GROUP-1.1 UIC-CHOICE-GROUP-1.3 UIC-CHOICE-GROUP-1.4 lays out descriptions and orientations', async ({

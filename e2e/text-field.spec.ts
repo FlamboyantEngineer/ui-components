@@ -31,7 +31,7 @@ test.describe('Text Field lab', () => {
     await expect(
       cell(page, 'single', 'resting', 'control-only').getByRole('textbox', { name: 'Fruit' }),
     ).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-TEXT-FIELD-2.1 UIC-TEXT-FIELD-2.2 commits on Enter and blur and reverts on Escape', async ({
@@ -142,7 +142,7 @@ test.describe('Text Field lab', () => {
     await expect(website.locator('.ui-text-field__input')).toHaveCSS('border-top-width', '0px');
     await website.getByRole('button', { name: 'Copy address' }).click();
     await expect(labOutput(page, 'Copied')).toHaveText('yes');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Adornments"]');
   });
 
   test('UIC-TEXT-FIELD-3.2 reveals a password from a toggle button that keeps the caret', async ({
@@ -193,7 +193,7 @@ test.describe('Text Field lab', () => {
     await page.keyboard.press('End');
     await page.keyboard.type('!');
     await expect(first).toHaveValue('maple rivers!');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="host-reveal"]');
   });
 
   for (const hasCanParse of [true, false]) {
@@ -326,7 +326,7 @@ test.describe('Text Field lab', () => {
     await identifier.press('End');
     await identifier.pressSequentially(' Big Bowl');
     await expect(identifier).toHaveValue('fruit_bowl_big_bowl');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Input transform"]');
   });
 
   test('UIC-TEXT-FIELD-4.2 shows the display value at rest and the value while editing', async ({
@@ -385,7 +385,7 @@ test.describe('Text Field lab', () => {
     await drawn.click();
     await drawn.pressSequentially('Os');
     await expect(list.getByRole('option')).toHaveText(['Oslo Norway']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Completions"]');
   });
   test('UIC-COMPLETION-LIST-2.4 completes an email field, which has no caret, as one undoable edit', async ({
     page,

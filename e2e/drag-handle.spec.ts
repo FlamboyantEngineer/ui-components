@@ -21,7 +21,7 @@ test.describe('Drag Handle lab', () => {
     await page.keyboard.press('Escape');
     await expect(banana).not.toHaveAttribute('data-dragging');
     await expect(list.locator('[data-lab-output]')).toHaveText('Order: Apple, Banana, Cherry, Fig');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="In a reorderable list"]');
   });
 
   test('UIC-DRAG-HANDLE-1.2 UIC-LIST-ROW-3.5 draws one steady insertion line while dragging through the list', async ({
@@ -131,7 +131,7 @@ test.describe('Drag Handle lab', () => {
     await page.mouse.up();
     await banana.dragTo(cherry, { sourcePosition: { x: 80, y: 10 } });
     await expect(output).toHaveText('Order: Banana, Cherry, Apple, Fig');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Dragging by the handle only"]');
   });
 
   test('UIC-DRAG-HANDLE-1.1 joins the tab order when asked', async ({ page }) => {

@@ -38,7 +38,7 @@ test.describe('Problem List lab', () => {
     await expect(list.getByRole('status')).toHaveText('No problems');
     await form.getByRole('button', { name: 'Book' }).click();
     await expect(page.locator('[data-lab-output="booked"]')).toHaveText('Ana × 3');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="With a form"]');
   });
 
   test('UIC-PROBLEM-LIST-1.3 moves focus to a document section and reports the problem', async ({

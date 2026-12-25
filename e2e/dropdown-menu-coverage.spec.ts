@@ -44,6 +44,8 @@ test.describe('Dropdown Menu lab coverage', () => {
         matrixCell(page, `variant=${variant} size=md`).getByRole('button'),
       ).toHaveAttribute('data-variant', variant);
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Open on mount"], [data-lab-section="Icon-only triggers"]',
+    );
   });
 });

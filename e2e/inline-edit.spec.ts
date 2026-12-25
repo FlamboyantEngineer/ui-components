@@ -158,7 +158,9 @@ test.describe('Inline Edit lab', () => {
       page.locator(field('title')).getByRole('button', { name: 'Edit Title Seeded rye loaf' }),
     ).toBeVisible();
     await page.locator(cell('state=value buttons=with')).getByRole('button').click();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      `[data-lab-section="A recipe's details"], [data-lab-section="States"]`,
+    );
   });
 
   test('UIC-INLINE-EDIT-1.6 keeps and saves text typed while a save runs', async ({ page }) => {

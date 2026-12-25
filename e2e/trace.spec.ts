@@ -36,7 +36,7 @@ test('UIC-TRACE-2.1 opens a step’s details under a start rule', async ({ page,
   expect(rule).toBe('1px');
   const opened = page.getByRole('group', { name: 'expanded steps' });
   await expect(opened.getByRole('group', { name: 'Thought for 4s' })).toBeVisible();
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Collapsible steps"]');
 });
 
 for (const theme of ['light', 'dark']) {

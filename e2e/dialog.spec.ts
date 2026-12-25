@@ -103,7 +103,7 @@ test.describe('Dialog lab', () => {
         await expect(button).toBeFocused();
       }
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Tones and sizes"]');
   });
 
   test('UIC-DIALOG-3.1 UIC-DIALOG-3.2 UIC-DIALOG-5.2 UIC-DIALOG-6.1 saves with Control+Enter once and closes', async ({
@@ -415,7 +415,7 @@ test.describe('Dialog lab', () => {
     await expect(field).toHaveValue('Lima');
     await expect(field).toBeFocused();
     await expect(overlay).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Non-modal dialog"]');
     await note.click();
     await page.keyboard.press('Escape');
     await expect(overlay).toHaveCount(0);

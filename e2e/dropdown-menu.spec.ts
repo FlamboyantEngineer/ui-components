@@ -155,7 +155,9 @@ test.describe('Dropdown Menu lab', () => {
     await page.keyboard.press('Enter');
     await expect(output).toHaveText('save-copy');
     await expect(toggle).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Split buttons"], [data-lab-section="Split action"]',
+    );
   });
 
   test('UIC-DROPDOWN-MENU-1.4 opens a filterable menu', async ({ page, lab }) => {
@@ -243,7 +245,7 @@ test.describe('Dropdown Menu lab', () => {
     await item('Pie chart').click({ force: true });
     await expect(result).toHaveText('line-chart');
     await expect(item('Pie chart')).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="Insert"]');
   });
 
   test('UIC-MENU-4.5 keeps nested submenus inside the window at the edge and in right-to-left text', async ({

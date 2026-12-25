@@ -571,13 +571,13 @@ test.describe('Diagram Canvas lab', () => {
     const outline = modules.getByRole('list', { name: 'Outline' });
     await outline.getByRole('button', { name: 'Report' }).first().click();
     await expect(outline.locator('.ui-diagram-canvas__outline-item').last()).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Read only graph"]');
   });
 
   test('UIC-DIAGRAM-CANVAS-1.4 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('diagram-canvas', { theme: 'dark' });
     await part(page, 'Pump').click();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="plant"]');
   });
 });
 

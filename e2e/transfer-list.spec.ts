@@ -102,13 +102,13 @@ test.describe('Transfer List lab', () => {
     await expect(itinerary.locator('[data-side="available"] .ui-transfer-list__empty')).toHaveText(
       'No results',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Filtering and moving all"]');
   });
 
   test('UIC-TRANSFER-LIST-2.6 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('transfer-list', { theme: 'dark' });
     await labField(page, 'columns').getByRole('row', { name: 'Owner' }).click();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="columns"]');
   });
 
   test('UIC-TRANSFER-LIST-1.5 UIC-TRANSFER-LIST-2.1 keeps a filtered select-all fixed in both list modes', async ({

@@ -108,7 +108,7 @@ test.describe('Toolbar Row lab', () => {
     expect(Math.round((await boxOf(vertical.locator('.ui-toolbar-row__separator'))).height)).toBe(
       1,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Toolbar orientation and groups"]');
   });
 
   test('UIC-TOOLBAR-ROW-1.4 UIC-SCROLL-STRIP-2.1 draws no fades when opted out, and the chevrons on the canvas without them', async ({

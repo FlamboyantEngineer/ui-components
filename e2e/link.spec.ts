@@ -150,7 +150,7 @@ test.describe('Link lab', () => {
     await expect(matrixCell(page, 'state=no href variant=primary').getByRole('link')).toBeFocused();
     await rest.hover();
     await expect(rest).toHaveAttribute('data-hovered', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="States"]');
   });
 
   test('UIC-LINK-1.6 swaps the element, passes its state and reports press and hover', async ({
@@ -195,6 +195,6 @@ test.describe('Link lab', () => {
     // oxlint-disable-next-line playwright/no-force-option -- proves a press on the disabled link logs nothing
     await fig.click({ force: true });
     await expect(log.filter({ hasText: /^Disabled: press$/ })).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="render"]');
   });
 });

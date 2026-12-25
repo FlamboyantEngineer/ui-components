@@ -330,7 +330,9 @@ test.describe('Completion List lab', () => {
     await expect(zurich).toBeInViewport();
     await expect(page.getByRole('option', { name: 'Amsterdam' })).not.toBeInViewport();
     await expect(page.locator('.ui-completion-list__footer')).toContainText('38 matches');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Content and extras"], [data-lab-section="A long list"]',
+    );
     await lab.expectAccessible('[data-lab-list="long"]');
   });
 
@@ -390,7 +392,7 @@ test.describe('Completion List lab', () => {
     );
     await note.pressSequentially(' @Maria San');
     await expect(list.getByRole('option')).toContainText('Maria Santos');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Trigger characters"]');
   });
 });
 

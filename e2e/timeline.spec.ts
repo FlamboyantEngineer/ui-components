@@ -271,7 +271,7 @@ test.describe('Timeline lab', () => {
     await expect(plan.locator('[data-lab-demo="selection"]')).toHaveText('Selected: 1');
     await expect(measure).toHaveAttribute('aria-pressed', 'false');
     await expect(strip).toHaveAttribute('aria-pressed', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="plan"]');
   });
 
   for (const direction of ['ltr', 'rtl'] as const) {

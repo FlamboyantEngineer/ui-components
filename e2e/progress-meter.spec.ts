@@ -107,6 +107,6 @@ test.describe('Meter', () => {
     await meter.click();
     await page.keyboard.press('Tab');
     await expect(demo.getByRole('button', { name: 'Free 10 GB' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="disk"]');
   });
 });

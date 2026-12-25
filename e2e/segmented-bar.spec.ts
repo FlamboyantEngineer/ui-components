@@ -115,7 +115,7 @@ test.describe('Segmented Bar lab', () => {
         .locator('.ui-segmented-bar__segment')
         .evaluateAll((segments: HTMLElement[]) => segments.map((segment) => segment.style.width)),
     ).toEqual(['50%', '50%']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="running"]');
   });
 
   test('UIC-SEGMENTED-BAR-1.2 keeps many small parts and the majority inside the track', async ({

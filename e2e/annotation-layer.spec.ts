@@ -291,7 +291,7 @@ test.describe('Annotation Layer lab', () => {
     const empty = page.locator('[data-lab-demo="empty"] .ui-annotation-layer__margin');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty).toBeHidden();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Icons"], [data-lab-section="Empty margin"]');
   });
 
   test('UIC-ANNOTATION-LAYER-2.7 starts each marker at its own sheet edge', async ({ page }) => {

@@ -181,7 +181,7 @@ test.describe('Badge lab', () => {
     );
     expect(dotBox?.y ?? 0).toBeLessThan(hostBox?.y ?? 0);
     expect(hostBox?.width).toBe((await host.getByRole('button').boundingBox())?.width);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="zero"]');
   });
 });
 

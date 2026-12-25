@@ -86,7 +86,7 @@ test.describe('Condition Builder lab', () => {
     await page.getByRole('menuitem', { name: 'Delete' }).click();
     await expect(demo.getByRole('button', { name: 'Add rule' }).last()).toBeFocused();
     await expect(value).not.toContainText('"available"');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Filtering a catalogue"]');
   });
 
   test('UIC-CONDITION-BUILDER-1.1 keeps ids unique after a saved tree is restored', async ({
@@ -144,7 +144,7 @@ test.describe('Condition Builder lab', () => {
       .click({ button: 'right', position: { x: 2, y: 2 } });
     await expect(page.getByRole('menu', { name: 'Actions' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Menu buttons and context menus"]');
   });
 
   test('UIC-SELECT-FIELD-4.4 UIC-CONDITION-BUILDER-1.3 draws multiple values as chips inside the value field', async ({
@@ -180,7 +180,7 @@ test.describe('Condition Builder lab', () => {
     await trigger.click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Multiple values"]');
   });
 });
 

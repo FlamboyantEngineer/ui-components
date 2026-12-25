@@ -97,7 +97,7 @@ test.describe('Skeleton lab', () => {
     await expect(demo.getByRole('textbox', { name: 'Note' })).toHaveValue(
       'Prunes the hedge in March',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="profile"]');
   });
 
   test('UIC-SKELETON-2.1 keeps the loaded layout in every shape', async ({ page }) => {

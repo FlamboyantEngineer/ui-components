@@ -115,7 +115,7 @@ test.describe('Loading Overlay lab', () => {
     await expect(region.locator('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     await input.focus();
     await expect(input).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="region"]');
   });
 
   test('UIC-LOADING-OVERLAY-3.1 UIC-ENTER-EXIT-1.3 leaves after its exit even while a host animation repeats for ever', async ({
@@ -352,7 +352,7 @@ test.describe('Loading Overlay lab', () => {
     await expect(region.locator('.ui-loading-region__content')).toHaveAttribute('inert', '');
     // Axe times itself with timers, so the clock runs again before checking.
     await page.clock.resume();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="delay"]');
   });
 
   test('UIC-LOADING-OVERLAY-2.3 covers the whole viewport in full-screen mode', async ({

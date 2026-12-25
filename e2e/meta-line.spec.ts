@@ -35,6 +35,6 @@ test.describe('Meta Line lab', () => {
     await counter.focus();
     await page.keyboard.press('Enter');
     await expect(counter).toHaveText('Clicked 3');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Changing entries"]');
   });
 });

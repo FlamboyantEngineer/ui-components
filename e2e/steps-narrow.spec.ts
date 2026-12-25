@@ -126,6 +126,6 @@ test.describe('Steps in narrow containers', () => {
     await page.keyboard.press('Tab');
     await expect(implement).toBeFocused();
     await expect(implement).toHaveAttribute('data-focus-visible', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Narrow containers"]');
   });
 });

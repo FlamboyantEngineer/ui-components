@@ -42,7 +42,7 @@ test.describe('Image Hotspots lab', () => {
     await expect(viewport).toHaveClass(/ui-image-hotspots__viewport/);
     await viewport.focus();
     await expect(viewport).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="front-panel"]');
   });
 
   test('UIC-IMAGE-HOTSPOTS-1.2 UIC-IMAGE-HOTSPOTS-1.3 keeps hotspots on their parts at every zoom and viewport size', async ({

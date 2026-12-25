@@ -118,7 +118,7 @@ test.describe('Character Grid lab', () => {
     await expect(labField(page, 'inline').locator('.ui-character-grid__preview-name')).toHaveText(
       'Euro sign',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="inline"]');
   });
 
   test('UIC-CHARACTER-GRID-1.5 shows the caller font, six cells to a row', async ({

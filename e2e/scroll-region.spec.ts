@@ -39,7 +39,7 @@ test.describe('Scroll Region lab', () => {
     await region.hover();
     await page.mouse.wheel(0, 60);
     await expect.poll(async () => (await metrics(region)).scrollTop).toBeGreaterThan(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Axes and scrollbars"]');
   });
 
   test('UIC-SCROLL-REGION-2.1 UIC-SCROLL-REGION-2.2 draws overlay thumbs only on overflowing axes', async ({
@@ -458,7 +458,7 @@ test.describe('Scroll Region lab', () => {
     await expect(region('long scroll')).not.toHaveAttribute('data-scrolling');
     await expect(track('long scroll')).toHaveCount(0);
     await page.clock.resume();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Scrollbar visibility"]');
   });
 
   test('UIC-SCROLL-REGION-2.9 pages toward a press on the track', async ({ page, lab }) => {

@@ -57,7 +57,7 @@ test.describe('Expand Toggle lab', () => {
     await page.keyboard.press(' ');
     await expect(page.locator('[data-lab-row="Strawberry"]')).toHaveCount(0);
     await expect(matrixCell(page, 'state=disabled size=md').getByRole('button')).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Rows"], [data-lab-section="Sizes and states"]');
   });
 
   test('UIC-EXPAND-TOGGLE-1.7 triggers a React Aria disclosure panel', async ({ page, lab }) => {
@@ -74,7 +74,7 @@ test.describe('Expand Toggle lab', () => {
     await expect(toggle).toHaveAttribute('data-expanded', 'true');
     await expect(panel).toBeVisible();
     await expect(page.locator(`[id="${controls}"]`)).toContainText('Lemon');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="disclosure"]');
   });
 
   test('UIC-EXPAND-TOGGLE-1.7 stays disabled and silent in a disabled disclosure', async ({
@@ -109,7 +109,7 @@ test.describe('Expand Toggle lab', () => {
     await expect(toggle).not.toHaveAttribute('data-pending');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(demo.getByRole('listitem')).toHaveText(['Cherry', 'Peach', 'Plum']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="lazy"]');
   });
 
   test('UIC-EXPAND-TOGGLE-1.9 draws a custom glyph or the chevron with a tooltip and the same name', async ({

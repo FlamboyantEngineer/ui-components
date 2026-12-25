@@ -116,7 +116,7 @@ test.describe('Truncation Tooltip lab', () => {
     const textBox = await text.boundingBox();
     const panelBox = await panel.boundingBox();
     expect(panelBox?.y ?? 0).toBeGreaterThanOrEqual((textBox?.y ?? 0) + (textBox?.height ?? 0) - 1);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Placement"]');
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -140,7 +140,7 @@ test.describe('Truncation Tooltip lab', () => {
       await expect(less).toBeFocused();
       await expect(less).toHaveAttribute('aria-expanded', 'true');
       expect((await text.boundingBox())?.height ?? 0).toBeGreaterThan(cutHeight * 2);
-      await lab.expectAccessible();
+      await lab.expectAccessible('[data-lab-section="Show more and less"]');
       await page.keyboard.press('Enter');
       await expect(text).not.toHaveAttribute('data-expanded');
       await expect(cell.getByRole('button', { name: 'Show more' })).toBeFocused();

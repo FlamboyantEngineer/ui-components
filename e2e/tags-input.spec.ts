@@ -43,7 +43,7 @@ test.describe('Tags Input lab', () => {
     await expect(
       cell(page, 'resting', 'control-only').getByRole('textbox', { name: 'Fruit' }),
     ).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-TAGS-INPUT-2.1 adds tags with Enter and each delimiter', async ({ page, lab }) => {

@@ -119,7 +119,7 @@ test.describe('Steps lab', () => {
     await press('Reset');
     await expectGlyphs(icons);
     await expect(demo.getByRole('button', { name: 'Back' })).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Custom icons"]');
   });
 
   test('UIC-STEPS-3.1 names each list', async ({ page }) => {

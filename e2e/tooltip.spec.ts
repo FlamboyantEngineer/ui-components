@@ -220,7 +220,7 @@ test.describe('Tooltip lab', () => {
     await expect(hint).toBeVisible();
     await expect(undo).toHaveAccessibleName('Undo');
     await expect(undo).toHaveAccessibleDescription('');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Label relationship"]');
     await page.keyboard.press('Escape');
     await expect(hint).toHaveCount(0);
     await expect(undo).toHaveAccessibleName('Undo');

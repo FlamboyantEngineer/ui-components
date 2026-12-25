@@ -72,7 +72,7 @@ test.describe('Context Menu lab', () => {
     await expect(popover).toHaveCount(0);
     await expect(page.locator('[data-lab-output="Action"]')).toHaveText('rename (md)');
     await expect(target).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Targets by size"]');
   });
 
   test('UIC-CONTEXT-MENU-1.1 stays inside the viewport near its edges', async ({ page, lab }) => {

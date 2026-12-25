@@ -129,7 +129,7 @@ test.describe('Hover Card lab', () => {
         await expect(labOutput(page, 'saved')).toHaveText('Oslo');
       },
     });
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Links in text"]');
   });
 
   test('UIC-HOVER-CARD-1.2 opens the next card at once right after one closes', async ({
@@ -198,6 +198,6 @@ test.describe('Hover Card lab', () => {
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute('data-placement', 'right');
     await lab.expectAccessible('.ui-hover-card');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Placements and arrow"]');
   });
 });

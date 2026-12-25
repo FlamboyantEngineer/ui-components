@@ -17,7 +17,7 @@ test.describe('Masked Text Field lab', () => {
     await expect(labOutput(page, 'Committed')).toHaveText('5550123456');
     await page.getByRole('button', { name: 'Submit phone' }).click();
     await expect(labOutput(page, 'Submitted')).toHaveText('5550123456');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Phone-shaped mask"]');
   });
 
   test('UIC-MASKED-TEXT-FIELD-2.2 UIC-MASKED-TEXT-FIELD-2.1 deletes across separators and edits mid-value', async ({

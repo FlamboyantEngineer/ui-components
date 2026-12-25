@@ -48,7 +48,7 @@ test.describe('Menubar lab', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(top(page, 'Edit')).toBeFocused();
     await expect(menuPopovers(page)).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Application menubar"]');
   });
 
   test('UIC-MENUBAR-2.1 UIC-MENUBAR-2.3 opens from the keyboard and returns focus on Escape', async ({

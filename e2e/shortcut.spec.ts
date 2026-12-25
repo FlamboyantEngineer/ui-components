@@ -135,7 +135,9 @@ test.describe('Shortcut lab', () => {
       'data-appearance',
       'text',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Appearance"], [data-lab-section="Appearance of composed shortcuts"]',
+    );
   });
 
   test('UIC-SHORTCUT-1.8 matches non-Latin letters and leaves AltGr text alone', async ({

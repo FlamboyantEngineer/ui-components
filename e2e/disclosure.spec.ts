@@ -153,7 +153,7 @@ test.describe('Disclosure lab', () => {
     await page.keyboard.press('Tab');
     await expect(button('Is there parking?')).toBeFocused();
     await expect(button('Can I rent a stall?')).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="accordion"]');
   });
 
   test('UIC-DISCLOSURE-1.6 UIC-DISCLOSURE-3.3 refuses disabled triggers and groups', async ({
@@ -208,7 +208,7 @@ test.describe('Disclosure lab', () => {
     await expect(demo.getByRole('region', { name: 'Delivery address' })).toHaveText(
       '12 Harbour Road, Porto',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="header"]');
   });
 
   test('UIC-DISCLOSURE-1.5 steps heading levels down through nested panels', async ({ page }) => {

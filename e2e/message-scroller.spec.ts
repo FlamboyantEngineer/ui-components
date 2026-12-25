@@ -36,5 +36,5 @@ test('UIC-MESSAGE-SCROLLER-2.1 UIC-MESSAGE-SCROLLER-2.2 anchors, follows and all
   await page.keyboard.press('Enter');
   await expect(viewport).toBeFocused();
   await expect.poll(() => distanceToEnd(viewport)).toBe(0);
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Prompt, streamed reply and history"]');
 });

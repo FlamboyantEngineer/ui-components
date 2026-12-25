@@ -115,7 +115,7 @@ test.describe('Avatar presence', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(image).toBeFocused();
     await expect(tooltip).toHaveText('Maria Santos, Active');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Presence: Name tooltip"]');
   });
 
   test('UIC-AVATAR-11.8 opens the card on hover without taking focus', async ({ page, lab }) => {

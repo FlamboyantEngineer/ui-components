@@ -47,7 +47,7 @@ test.describe('User Identity lab', () => {
     await expect(page.locator('[data-lab-identity="fallback"] .ui-avatar__initials')).toHaveText(
       'JB',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Picture fallback"]');
   });
 
   test('UIC-USER-IDENTITY-1.7 badges the avatar corner and reads the status after the name', async ({

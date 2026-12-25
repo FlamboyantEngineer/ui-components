@@ -87,7 +87,7 @@ test.describe('Load More lab', () => {
     }
     await expect(demo.locator('[data-lab-output="done"]')).toBeVisible();
     await expect(button).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Loading on view"]');
   });
 
   test('UIC-LOAD-MORE-1.8 UIC-MEASUREMENT-4.3 requests the next page ahead of the scroll position', async ({

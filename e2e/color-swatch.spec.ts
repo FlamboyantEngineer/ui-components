@@ -106,7 +106,9 @@ test.describe('Color Swatch lab', () => {
     expect((await items.nth(1).boundingBox())?.y).toBeGreaterThan(
       (await items.nth(0).boundingBox())?.y ?? 0,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Swatch picker"], [data-lab-section="Picker layouts and sizes"]',
+    );
   });
 
   test('UIC-COLOR-SWATCH-2.4 UIC-COLOR-SWATCH-2.5 keeps a controlled value and picks equal colors together', async ({

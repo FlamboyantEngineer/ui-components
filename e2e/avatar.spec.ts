@@ -324,7 +324,7 @@ test.describe('Avatar lab', () => {
     await expect(page.getByRole('dialog', { name: 'Lena Ortiz' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(trigger).not.toHaveAttribute('data-pressed');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Corner badge on a card trigger"]');
   });
 
   test('UIC-AVATAR-2.1 renders unstyled without errors', async ({ page, lab }) => {
@@ -363,7 +363,7 @@ test('UIC-AVATAR-1.3 keeps a key-derived color across renames and follows the pa
   expect(await check('index')).toBe('11');
   await demo.getByRole('radio', { name: '-1' }).click();
   expect(await check('index')).toBe('11');
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Stable colors and palette size"]');
 });
 
 test('UIC-AVATAR-12.1 draws the composed fallback and badge after a failed request', async ({

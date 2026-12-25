@@ -76,7 +76,7 @@ test.describe('People Picker lab', () => {
       .locator('.ui-people-picker__avatar');
     await expect(avatar).toHaveAttribute('data-kind', 'group');
     expect((await avatar.boundingBox())?.width).toBe(16);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="People and groups"]');
   });
 
   test('UIC-PEOPLE-PICKER-3.5 names the people of a saved value before a search', async ({

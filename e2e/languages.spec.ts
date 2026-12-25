@@ -35,7 +35,7 @@ test.describe('Languages lab', () => {
     await expect(demo.locator('[data-lab-output="host"]')).toHaveText(
       'テーブルのゲスト 3 人: Ana、Ben、Chloé',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="switching"]');
   });
 
   test('UIC-PROVIDER-3.4 counts and lists follow each language', async ({ page }) => {

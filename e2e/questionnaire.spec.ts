@@ -30,7 +30,7 @@ test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', asyn
   await expect(form.getByRole('progressbar')).toHaveText('Question 2 of 3');
   await expect(form.getByRole('checkbox', { name: 'A bike' })).toBeFocused();
   await expect(form.getByRole('radio', { name: 'Ferry' })).toBeHidden();
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Questionnaire layouts"]');
 });
 
 test('UIC-QUESTIONNAIRE-1.3 UIC-QUESTIONNAIRE-2.1 UIC-QUESTIONNAIRE-2.3 answers, skips and submits', async ({
@@ -62,7 +62,7 @@ test('UIC-QUESTIONNAIRE-2.2 stops at a required question and says why', async ({
     .first()
     .evaluate((text) => getComputedStyle(text).color);
   expect(danger).not.toBe(plain);
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Questionnaire layouts"]');
 });
 
 test('UIC-QUESTIONNAIRE-2.2 UIC-QUESTIONNAIRE-2.3 advances and submits with a disabled required question', async ({

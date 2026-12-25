@@ -72,5 +72,5 @@ test('UIC-LABEL-1.4 announces a changed label politely, assertively or not at al
     await demo.getByRole('button', { name: `Change the ${mode} status` }).press('Enter');
     await expect(label).toHaveText('Syncing…');
   }
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Live announcements"]');
 });

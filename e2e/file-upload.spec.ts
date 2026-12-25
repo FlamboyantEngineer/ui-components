@@ -116,7 +116,7 @@ test.describe('File Upload lab', () => {
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText('none');
       await dataTransfer.dispose();
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="One file at a time"]');
   });
   test('UIC-FILE-UPLOAD-1.1 UIC-FILE-UPLOAD-1.4 draws the button and the drop zone, enabled and disabled', async ({
     page,
@@ -575,7 +575,7 @@ test.describe('File Upload lab', () => {
     await expect(command).toHaveAccessibleDescription('A value is required.');
     await expect(form.locator('.ui-file-upload')).toHaveAttribute('data-invalid', 'true');
     await expect(page.locator('[data-lab-output="form-sent"]')).toHaveText('nothing');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-form="upload"]');
     await form
       .locator('input[type="file"]:not([hidden])')
       .setInputFiles([

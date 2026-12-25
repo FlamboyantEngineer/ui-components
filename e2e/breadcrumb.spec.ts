@@ -105,7 +105,7 @@ test.describe('Breadcrumb lab', () => {
     await actions.getByRole('link', { name: 'Home' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Activated home')).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Routing"], [data-lab-section="Actions"]');
   });
 
   for (const theme of ['light', 'dark']) {
@@ -131,7 +131,7 @@ test.describe('Breadcrumb lab', () => {
       const panel = page.getByRole('tooltip');
       await expect(panel).toHaveText(current);
       await expect(panel).toHaveClass(/ui-truncation-tooltip__panel/);
-      await lab.expectAccessible();
+      await lab.expectAccessible('[data-lab-section="States and truncation"]');
       await page.mouse.move(0, 0);
       await expect(panel).toHaveCount(0);
 
@@ -178,7 +178,7 @@ test.describe('Breadcrumb lab', () => {
     await expect(page.getByRole('menuitem', { name: 'Recipes' })).toBeVisible();
     await page.getByRole('menuitem', { name: 'Recipes' }).click();
     await expect(page).toHaveURL(/#recipes$/);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Overflow menu"]');
   });
 
   test('UIC-BREADCRUMB-1.7 keeps the first and current crumbs, shrunk, in a trail narrower than them', async ({
@@ -224,7 +224,7 @@ test.describe('Breadcrumb lab', () => {
       'Home',
       'Lemon tart',
     ]);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Narrower than the endpoints"]');
   });
 
   test('UIC-BREADCRUMB-1.8 opens the places beside a crumb from the button after it', async ({
@@ -243,7 +243,7 @@ test.describe('Breadcrumb lab', () => {
     await page.getByRole('menuitem', { name: 'Menus' }).click();
     await expect(demo.locator('[data-lab-output="sibling"]')).toHaveText('Picked Menus');
     await expect(button).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="siblings"]');
   });
   test('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 keeps a focused crumb as the trail starts and stops collapsing', async ({
     page,

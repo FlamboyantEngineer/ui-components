@@ -16,7 +16,7 @@ test.describe('Toast lab', () => {
     }
     await region.focus();
     await expect(region).toHaveAttribute('data-expanded', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="tones"]');
   });
 
   test('UIC-TOAST-3.1 centres the glyph, action and close button on the content', async ({

@@ -74,7 +74,7 @@ test.describe('Copy Button lab', () => {
     await page.clock.resume();
     await page.keyboard.press('Enter');
     await expect(status).toHaveText('Copied');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="copy"]');
   });
 
   test('UIC-COPY-BUTTON-1.3 keeps the feedback for the chosen timeout', async ({

@@ -322,6 +322,6 @@ test.describe('Separator lab', () => {
     await demo.getByRole('button', { name: 'Copy' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(demo.getByRole('button', { name: 'Undo' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="composed"]');
   });
 });

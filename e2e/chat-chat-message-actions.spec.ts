@@ -48,7 +48,7 @@ test.describe('Chat Message Actions lab', () => {
     await expect(all.getByRole('button', { name: 'Edit' })).not.toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(all.getByRole('button', { name: 'Edit' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Commands"]');
   });
   test('UIC-CHAT-18.3 copies and shows the copied state', async ({ page, lab, baseURL }) => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {

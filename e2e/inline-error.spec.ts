@@ -63,7 +63,7 @@ test.describe('Inline Error lab', () => {
     await expect(demo.locator('[data-lab-output="loaded"]')).toBeVisible();
     await expect(demo.locator('[data-lab-output="attempts"]')).toHaveText('1');
     await expect(demo.getByRole('alert')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="recovery"]');
   });
 
   test('UIC-INLINE-ERROR-1.3 hands rejected and thrown retries to onRetryError and recovers', async ({

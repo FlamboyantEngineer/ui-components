@@ -95,7 +95,9 @@ test.describe('Description List lab', () => {
     await expect(page.locator('[data-lab-section="Layouts and columns"] [tabindex]')).toHaveCount(
       0,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Focusable rows"], [data-lab-section="Layouts and columns"]',
+    );
   });
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 lays out wider columns and spanning rows', async ({

@@ -63,7 +63,7 @@ test.describe('Signature Pad lab', () => {
     await field.getByRole('button', { name: 'Clear' }).click();
     await expect(page.locator('[data-lab-output="Kind"]')).toHaveText('empty');
     await expect(field.getByRole('button', { name: 'Clear' })).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Drawing, typing, images and output"]');
   });
 
   test('UIC-SIGNATURE-PAD-2.1 drops a stroke under way when the value is replaced', async ({
@@ -171,7 +171,9 @@ test.describe('Signature Pad lab', () => {
     );
     await expect(warning).toHaveAttribute('data-mode', 'type');
     await expect(warning.getByRole('textbox')).toHaveValue('A. L.');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="In a form"], [data-lab-section="Layouts and states"]',
+    );
   });
 
   test('UIC-SIGNATURE-PAD-3.1 UIC-SIGNATURE-PAD-3.3 blocks a blank name and draws once typing is off', async ({

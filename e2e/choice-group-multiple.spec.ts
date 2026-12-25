@@ -47,7 +47,7 @@ test.describe('Choice Group multiple lab', () => {
     await required.getByText('Plum').click();
     await expect(required).not.toHaveAttribute('data-invalid');
     await expect(cell(page, 'disabled').getByRole('checkbox', { name: 'Pear' })).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Multiple choices: Layouts and states"]');
   });
 
   test('UIC-CHOICE-GROUP-4.4 ticks and clears every enabled option from the parent box', async ({

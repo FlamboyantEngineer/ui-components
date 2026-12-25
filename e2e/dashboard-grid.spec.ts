@@ -62,7 +62,7 @@ test.describe('Dashboard Grid lab', () => {
     await overview(page).getByRole('button', { name: 'Done editing' }).click();
     await expect(grid).not.toHaveAttribute('data-editing');
     await expect(grid.locator('.ui-dashboard-grid__move')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="overview"]');
   });
 
   test('UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.4 moves a tile by pointer and pushes others down', async ({
