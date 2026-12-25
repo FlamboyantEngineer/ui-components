@@ -80,7 +80,6 @@ test('UIC-LABS-3.7 every control takes the height of its size, not of its conten
   const missing = cells.filter(({ height }) => height === null).map(({ address }) => address);
   expect(missing, 'cells without their control').toEqual([]);
   expect(offSize(cells), 'controls off their size').toEqual([]);
-  await lab.expectAccessible();
 });
 
 test('UIC-LABS-3.7 overriding the control scale moves every control of that size', async ({

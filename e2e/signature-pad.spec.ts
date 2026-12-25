@@ -205,7 +205,6 @@ test.describe('Signature Pad lab', () => {
       return { stroke: getComputedStyle(node).stroke, text: getComputedStyle(pad).color };
     });
     expect(colors.stroke).toBe(colors.text);
-    await lab.expectAccessible();
   });
 
   test('UIC-SIGNATURE-PAD-4.1 UIC-SIGNATURE-PAD-4.2 UIC-SIGNATURE-PAD-4.3 uploads and pastes an image, refuses other files and leaves no hidden image', async ({

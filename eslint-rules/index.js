@@ -372,6 +372,79 @@ const componentImports = {
   },
 };
 
+/** Playwright calls that change what the page shows, or run code in it that can. */
+const PAGE_ACTION =
+  /^(?:click|dblclick|press|pressSequentially|type|insertText|fill|clear|hover|focus|blur|tap|check|uncheck|setChecked|selectOption|setInputFiles|dispatchEvent|drag(?:To|AndDrop)|move|down|up|wheel|scrollIntoViewIfNeeded|setViewportSize|emulateMedia|addStyleTag|addInitScript|route|install|pauseAt|runFor|fastForward|evaluate(?:All|Handle)?)$/;
+
+function isCallOn(node, object, method) {
+  const { callee } = node;
+  return (
+    callee.type === 'MemberExpression' &&
+    callee.object.type === 'Identifier' &&
+    callee.object.name === object &&
+    propertyName(callee.property) === method
+  );
+}
+
+/** The callback of the `test(…)` call around `node`, or null outside a test. */
+function enclosingTest(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    const isFunction = /Function/.test(current.type) && current.parent?.type === 'CallExpression';
+    if (isFunction && /^(?:test|bareTest)$/.test(current.parent.callee.name ?? '')) return current;
+  }
+  return null;
+}
+
+/** The accessibility sweep scans every lab in both themes, so a test scans only what it changed. */
+const noUntouchedLabScan = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Forbid scanning a whole lab before the test has changed it.' },
+    messages: {
+      untouched:
+        'The accessibility sweep already scans every lab as it opens, in both themes; scan only what the test changed (UIC-LABS-3.4).',
+    },
+    schema: [],
+  },
+  create(context) {
+    /** Where each test's first change to the page is, by the test's callback. */
+    const firstChange = new Map();
+    const scans = [];
+    const { sourceCode } = context;
+    // A helper of the spec file can do anything; the shared ones in other modules measure.
+    const isOwnHelper = (node) => {
+      if (node.callee.type !== 'Identifier' || node.parent.type !== 'AwaitExpression') return false;
+      for (let scope = sourceCode.getScope(node); scope; scope = scope.upper) {
+        const variable = scope.set.get(node.callee.name);
+        if (variable) return variable.defs.some(({ type }) => type !== 'ImportBinding');
+      }
+      return false;
+    };
+    return {
+      CallExpression(node) {
+        const isScan = isCallOn(node, 'lab', 'expectAccessible');
+        if (isScan && node.arguments.length > 0) return;
+        const isChange =
+          (node.callee.type === 'MemberExpression' &&
+            PAGE_ACTION.test(propertyName(node.callee.property) ?? '')) ||
+          isOwnHelper(node);
+        if (!isScan && !isChange) return;
+        const body = enclosingTest(node);
+        if (!body) return;
+        if (isScan) scans.push({ node, body });
+        else firstChange.set(body, Math.min(firstChange.get(body) ?? Infinity, node.range[0]));
+      },
+      'Program:exit'() {
+        for (const { node, body } of scans) {
+          if ((firstChange.get(body) ?? Infinity) > node.range[0]) {
+            context.report({ node, messageId: 'untouched' });
+          }
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'ui-local' },
   rules: {
@@ -379,5 +452,6 @@ export default {
     'no-static-inline-style': noStaticInlineStyle,
     'hook-class-names': hookClassNames,
     'component-imports': componentImports,
+    'no-untouched-lab-scan': noUntouchedLabScan,
   },
 };

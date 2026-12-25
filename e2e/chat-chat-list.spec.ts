@@ -32,7 +32,6 @@ test.describe('Chat List lab', () => {
     const muted = cell(page, 'kind=group state=muted-unread');
     await expect(muted.getByRole('row')).toHaveAttribute('data-unread', 'true');
     await expect(muted.getByRole('img', { name: 'Muted' })).toBeVisible();
-    await lab.expectAccessible();
   });
   test('UIC-CHAT-16.4 UIC-CHAT-16.5 selects by keyboard with the arrow keys', async ({
     page,
@@ -197,7 +196,6 @@ test.describe('Chat List lab', () => {
     const spinner = await box(loadMore.locator('.ui-button__spinner'));
     expect(spinner.left).toBeGreaterThanOrEqual(label.right);
     await expect(loadMore.locator('.ui-button__label')).toHaveCSS('opacity', '1');
-    await lab.expectAccessible();
   });
   test('UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads', async ({
     page,

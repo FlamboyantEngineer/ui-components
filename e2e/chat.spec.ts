@@ -849,7 +849,6 @@ test.describe('Chat lab', () => {
         }),
       ).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
       await expect(tab.getByText('Ask about trains, weather or where to eat.')).toBeVisible();
-      await lab.expectAccessible('[data-lab-demo="tab"]');
     }
   });
 
@@ -894,7 +893,6 @@ test.describe('Chat lab, everything in one chat', () => {
         .first()
         .evaluate((viewport) => viewport.scrollBy(0, -400));
       await expect(message(chat, 'all-3').locator('.ui-attachment__preview')).toHaveCount(2);
-      await lab.expectAccessible('[data-lab-section="Everything in one chat"]');
     }
   });
 

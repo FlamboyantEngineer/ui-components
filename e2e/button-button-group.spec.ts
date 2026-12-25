@@ -21,7 +21,6 @@ test.describe('Button Group lab', () => {
     expect(await gapBetween('attached')).toBeCloseTo(-1, 0);
     const group = page.getByRole('group', { name: 'Alignment attached horizontal' });
     await expect(group).toHaveAttribute('data-attached', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-BUTTON-22.1 UIC-BUTTON-22.3 stacks a vertical group and keeps every tab stop', async ({

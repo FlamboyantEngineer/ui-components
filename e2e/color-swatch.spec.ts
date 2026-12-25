@@ -125,7 +125,7 @@ test.describe('Color Swatch lab', () => {
     await page.getByRole('button', { name: 'Clear' }).click();
     await expect(selected).toHaveCount(0);
   });
-  test('UIC-COLOR-SWATCH-3.1 draws the color as a bar under the glyph', async ({ page, lab }) => {
+  test('UIC-COLOR-SWATCH-3.1 draws the color as a bar under the glyph', async ({ page }) => {
     for (const size of ['sm', 'md', 'lg']) {
       const button = matrixCell(page, `command=text color=#cc3300 size=${size}`).getByRole(
         'button',
@@ -150,7 +150,6 @@ test.describe('Color Swatch lab', () => {
     await expect(empty.getByRole('button', { name: 'Fill color' })).toHaveAccessibleDescription(
       'No color',
     );
-    await lab.expectAccessible('table[data-lab-matrix="command color size"]');
   });
 
   test('UIC-COLOR-SWATCH-3.1 UIC-COLOR-SWATCH-3.2 follows the picked color and applies it', async ({

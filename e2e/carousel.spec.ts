@@ -208,10 +208,7 @@ test.describe('Carousel lab', () => {
     await expect(current).toContainText('Quito');
   });
 
-  test('UIC-CAROUSEL-3.4 starts stopped for reduced motion and passes axe', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-CAROUSEL-3.4 starts stopped for reduced motion', async ({ page, lab }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await lab.open('carousel');
     const carousel = page.locator('[data-lab-carousel="autoplay"]');
@@ -222,7 +219,6 @@ test.describe('Carousel lab', () => {
     await expect(page.locator('[data-lab-carousel="single"] .ui-carousel__controls')).toHaveCount(
       0,
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-CAROUSEL-3.1 keeps requesting moves while the controlled index is held', async ({

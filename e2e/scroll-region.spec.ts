@@ -742,6 +742,5 @@ test.describe('Scroll Region options', () => {
         align,
       );
     }
-    await lab.expectAccessible();
   });
 });

@@ -144,7 +144,6 @@ test.describe('Message Composer references in running text', () => {
       expect(lines).toBeGreaterThan(2);
       expect(Math.abs(height - lines * line)).toBeLessThan(1);
     }
-    await lab.expectAccessible('[data-lab-section="References in running text"]');
   });
 
   test('UIC-MESSAGE-COMPOSER-10.6 opens a reference links menu from its button and as its context menu', async ({
@@ -199,7 +198,6 @@ test.describe('Message Composer link references', () => {
     await expect(
       linkDemo(page).getByRole('link', { name: 'PLAN-7 Day plan', exact: true }),
     ).toHaveCount(3);
-    await lab.expectAccessible('[data-lab-section="References as links"]');
   });
 
   test('UIC-MESSAGE-COMPOSER-10.7 opens the links menu on a click, a right-click and Enter', async ({

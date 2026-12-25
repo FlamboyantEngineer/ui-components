@@ -227,7 +227,6 @@ test.describe('Dashboard Grid lab', () => {
 
   test('UIC-DASHBOARD-GRID-3.1 reflows a narrow grid onto one column, read only', async ({
     page,
-    lab,
   }) => {
     const wide = matrixCell(page, 'mode=editing width=wide').locator('.ui-dashboard-grid');
     await expect(wide).not.toHaveAttribute('data-reflowed');
@@ -248,7 +247,6 @@ test.describe('Dashboard Grid lab', () => {
     );
     expect(tracks).toHaveLength(2);
     for (const track of tracks) expect(track).toBeGreaterThanOrEqual(100);
-    await lab.expectAccessible();
   });
 
   bareTest(

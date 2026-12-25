@@ -192,7 +192,6 @@ test.describe('Dock Panel lab', () => {
         await expect(launcher).not.toHaveAttribute('aria-hidden');
       }
     }
-    await lab.expectAccessible();
   });
 
   for (const stylesheet of ['reference', 'shadcn']) {

@@ -168,7 +168,6 @@ test.describe('Plain reply width', () => {
       await lab.open('chat-transcript', { section: 'Plain reply width', theme });
       const section = page.locator('[data-lab-section="Plain reply width"]');
       await section.scrollIntoViewIfNeeded();
-      await lab.expectAccessible('[data-lab-section="Plain reply width"]');
       for (const width of ['narrow', 'wide']) {
         for (const avatar of ['shown', 'hidden']) {
           const cell = (steps: string) =>

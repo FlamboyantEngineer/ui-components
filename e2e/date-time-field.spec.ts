@@ -87,7 +87,6 @@ test.describe('Date Time Field lab', () => {
     await expect(
       cell(page, 'disabled', 'date').getByRole('button', { name: /Calendar/ }),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-DATE-TIME-FIELD-1.3 UIC-DATE-TIME-FIELD-2.1 UIC-DATE-TIME-FIELD-2.2 picks from the calendar and clears', async ({

@@ -23,7 +23,6 @@ test.describe('Section Header lab', () => {
     const title = page.locator('[data-lab-section-header="title 420"]');
     await expect(title.locator('.ui-section-header__description')).toHaveCount(0);
     await expect(title.locator('.ui-section-header__actions')).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-SECTION-HEADER-1.3 names each section by its title only', async ({ page, lab }) => {
@@ -110,7 +109,6 @@ test.describe('Section Header lab', () => {
       const narrowCard = await metrics('card 220');
       expect(narrowCard.besideText).toBe(false);
       expect(narrowCard.actionsBelow).toBe(true);
-      await lab.expectAccessible();
     });
   }
 

@@ -31,7 +31,6 @@ test.describe('Combobox lab', () => {
     await expect(cell(page, 'default', 'resting', 'md').getByRole('combobox')).toHaveAccessibleName(
       'default resting md',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-COMBOBOX-8.3 submits a typed city and commits it on Enter', async ({ page, lab }) => {

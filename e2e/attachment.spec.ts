@@ -311,7 +311,6 @@ test.describe('Chat Attachment lab', () => {
 
 test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each size', async ({
   page,
-  lab,
 }) => {
   const sides = async (name: string) => {
     const attachment = page.getByRole('group', { name });
@@ -327,7 +326,6 @@ test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each
   expect(small.media.width).toBeLessThan(beside.media.width);
   const failed = page.getByRole('group', { name: 'horizontal md error attachment' });
   await expect(failed).toHaveAttribute('data-status', 'error');
-  await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
 
 test('UIC-ATTACHMENT-3.2 scrolls a row of composed attachments sideways', async ({ page }) => {

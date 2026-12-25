@@ -30,7 +30,6 @@ test.describe('Code Editor JSON mode lab', () => {
     const only = cell(page, 'resting', 'control-only');
     await expect(only.locator('.ui-field__label')).toHaveCount(0);
     await expect(only.getByRole('textbox', { name: 'Basket' })).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-CODE-EDITOR-9.1 reports where the text stops parsing and clears once fixed', async ({

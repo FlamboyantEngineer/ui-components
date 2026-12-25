@@ -121,7 +121,6 @@ test.describe('Card lab', () => {
         (node) => `${getComputedStyle(node).fontSize} ${getComputedStyle(node).fontWeight}`,
       );
     expect(await font(slotted)).toBe(await font(own));
-    await lab.expectAccessible();
   });
 
   test('UIC-CARD-2.3 UIC-LABS-3.13 fills the chosen card without an accent frame', async ({

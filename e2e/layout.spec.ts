@@ -27,7 +27,6 @@ test.describe('Layout lab', () => {
     }
     const start = page.locator(`${cell('Stack', 'space=2xl align=start')} .ui-stack > *`);
     expect((await boxOf(start.nth(0))).width).toBeLessThan((await boxOf(start.nth(2))).width + 40);
-    await lab.expectAccessible();
   });
 
   test('UIC-LAYOUT-2.2 distributes, wraps and aligns cluster items', async ({ page, lab }) => {
@@ -257,7 +256,6 @@ test.describe('Layout lab', () => {
     expect(
       await terms.evaluate((node) => [...node.children].map((child) => child.tagName)),
     ).toEqual(['DT', 'DD']);
-    await lab.expectAccessible();
   });
 
   test('UIC-LAYOUT-2.1 UIC-LAYOUT-2.2 aligns grid cells, pads the grid and spaces inline fields and status bars', async ({

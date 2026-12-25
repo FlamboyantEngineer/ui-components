@@ -114,7 +114,6 @@ test.describe('Four Side Property Strip lab', () => {
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.4 orders flow-relative sides by the reading direction', async ({
     page,
-    lab,
   }) => {
     const xOf = (direction: string, name: string) =>
       page
@@ -125,7 +124,6 @@ test.describe('Four Side Property Strip lab', () => {
     expect(await xOf('rtl', 'inline-start')).toBeGreaterThan(await xOf('rtl', 'inline-end'));
     expect(await xOf('ltr', 'inline-start')).toBeLessThan(await xOf('ltr', 'inline-end'));
     await expect(rtl.locator('[data-side="inline-start"]')).toHaveCount(1);
-    await lab.expectAccessible();
   });
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 brackets the linked controls below them in either direction', async ({
     page,

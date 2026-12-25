@@ -54,7 +54,6 @@ test.describe('Split View lab', () => {
     await expect(
       page.getByRole('separator', { name: 'Resize vertical split from 50%' }),
     ).toHaveAttribute('aria-orientation', 'horizontal');
-    await lab.expectAccessible();
   });
 
   test('UIC-SPLIT-VIEW-3.2 resizes by keyboard within the bounds', async ({ page, lab }) => {

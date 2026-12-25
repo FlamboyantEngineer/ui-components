@@ -793,7 +793,6 @@ test.describe('Chat Transcript lab: frame', () => {
           await bubble.last().evaluate((node) => getComputedStyle(node).backgroundColor),
         ).not.toBe(panelBackground);
       }
-      await lab.expectAccessible('[data-lab-section="Frame"]');
     }
     const embedded = transcriptNamed(page, 'embedded-wide');
     const viewport = embedded.locator('.ui-scroll-region__viewport');

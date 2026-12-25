@@ -1105,6 +1105,7 @@ test.describe('PDF Viewer lab', () => {
         .locator('[data-lab-case="reader"] .ui-pdf-viewer__text-layer [role="presentation"]')
         .first(),
     ).toBeVisible();
+    // eslint-disable-next-line ui/no-untouched-lab-scan -- the sweep can scan before the pages have drawn
     await lab.expectAccessible();
   });
 

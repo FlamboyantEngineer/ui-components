@@ -309,7 +309,6 @@ test.describe('Boolean Field lab', () => {
     await expect(
       matrixCell(page, 'variant=toggle-button state=disabled size=lg').getByRole('button'),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 });
 

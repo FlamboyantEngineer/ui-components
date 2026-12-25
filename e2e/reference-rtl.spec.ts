@@ -70,7 +70,6 @@ test.describe('reference stylesheet right to left', () => {
       .first();
     await expect(uncovered).toHaveCSS('box-shadow', 'none');
     await expect(uncovered).toHaveCSS('font-weight', '600');
-    await lab.expectAccessible('[data-lab-demo="rtl"]');
 
     await lab.open('steps');
     const connector = page.locator('[data-lab-demo="rtl"] .ui-steps__connector').first();

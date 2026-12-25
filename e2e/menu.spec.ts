@@ -111,7 +111,6 @@ test.describe('Menu lab', () => {
     const shortcut = matrixCell(page, 'item=shortcut size=md').locator('.ui-menu-item');
     await expect(shortcut.locator('.ui-menu-item__shortcut')).toBeVisible();
     await expect(shortcut).toHaveAccessibleName(/^Undo\s*Control Z$/);
-    await lab.expectAccessible();
   });
 
   test('UIC-MENU-2.3 UIC-MENU-2.4 UIC-MENU-3.3 draws tone, disabled, pending and checked items', async ({

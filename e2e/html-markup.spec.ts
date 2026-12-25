@@ -151,7 +151,6 @@ test.describe('HTML Markup lab', () => {
       return copy.innerHTML === element.innerHTML;
     });
     expect(reparsed).toBe(true);
-    await lab.expectAccessible('[data-lab-misnested]');
   });
 
   test('UIC-HTML-MARKUP-1.2 UIC-HTML-MARKUP-1.3 UIC-HTML-MARKUP-2.1 preserves structure after removing scope boundaries', async ({
@@ -176,7 +175,5 @@ test.describe('HTML Markup lab', () => {
         }),
       ).toBe(true);
     }
-    await lab.expectAccessible('[data-lab-removed-scope]');
-    await lab.expectAccessible('[data-lab-removed-list]');
   });
 });

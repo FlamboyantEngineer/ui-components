@@ -98,7 +98,6 @@ test.describe('Inline Error lab', () => {
 
   test('UIC-INLINE-ERROR-2.1 UIC-INLINE-ERROR-2.2 draws tones and pending checks with their urgency', async ({
     page,
-    lab,
   }) => {
     const cell = (tone: string, state: string) =>
       matrixCell(page, `tone=${tone} state=${state}`).locator(`.ui-inline-error`);
@@ -127,7 +126,6 @@ test.describe('Inline Error lab', () => {
     const spinner = pending.locator('.ui-inline-error__spinner');
     await expect(spinner).toBeVisible();
     expect(await spinner.evaluate((node) => getComputedStyle(node).width)).toBe('16px');
-    await lab.expectAccessible();
   });
 });
 

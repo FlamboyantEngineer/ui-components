@@ -56,7 +56,6 @@ test.describe('Overflow List lab', () => {
         await expectInsideRow(row);
       }
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-OVERFLOW-LIST-1.3 solves again as the frame resizes and lists the rest in a menu', async ({

@@ -32,7 +32,6 @@ test.describe('Copy Button lab', () => {
         (['xs', 'sm', 'md', 'lg'] as const).map((size) => controlHeight(page, size)),
       ),
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-COPY-BUTTON-1.1 UIC-COPY-BUTTON-1.3 copies by keyboard, confirms and announces for the timeout', async ({

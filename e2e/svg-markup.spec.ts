@@ -87,7 +87,6 @@ test.describe('SVG Markup lab', () => {
       const stop = svg.locator('stop').first();
       expect(await stop.evaluate((element) => getComputedStyle(element).stopColor)).toBe(color);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-SVG-MARKUP-1.4 starts animations from the drawing only, whatever the ID', async ({

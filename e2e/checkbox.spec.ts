@@ -30,7 +30,6 @@ test.describe('Checkbox lab', () => {
       'rgb(207, 34, 46)',
     );
     await expect(page.getByRole('checkbox', { name: 'Select the Apple row' })).toBeChecked();
-    await lab.expectAccessible();
   });
 
   test('UIC-CHECKBOX-1.2 toggles from the label and Space, and not while locked', async ({

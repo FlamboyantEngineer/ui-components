@@ -272,7 +272,6 @@ test.describe('Select Field lab', () => {
     await expect(
       modeCell(page, 'dirty', 'multiple').locator('.ui-select-field__removed del'),
     ).toHaveText('Pear');
-    await lab.expectAccessible();
   });
 
   test('UIC-SELECT-FIELD-1.3 passes axe in the dark theme, with the list open', async ({

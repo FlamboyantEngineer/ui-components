@@ -22,7 +22,6 @@ test.describe('Switch lab', () => {
     expect(onThumb.x - onTrack.x - (offThumb.x - offTrack.x)).toBe(12);
     await expect(cell(page, 'resting', 'on').getByRole('switch')).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Show the grid' })).toBeChecked();
-    await lab.expectAccessible();
   });
 
   test('UIC-SWITCH-1.2 flips from the label and Space, and not while locked', async ({

@@ -176,7 +176,6 @@ test.describe('Table lab', () => {
     await expect(medium.getByRole('row')).toHaveCount(4);
     expect(await appleRowHeight(medium)).toBe(40);
     expect(await appleRowHeight(small)).toBe(32);
-    await lab.expectAccessible();
   });
 
   test('UIC-TABLE-2.1 UIC-TABLE-2.5 sorts by pointer and keyboard and filters rows', async ({

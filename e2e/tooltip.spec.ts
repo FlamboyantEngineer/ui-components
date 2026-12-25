@@ -183,7 +183,6 @@ test.describe('Tooltip lab', () => {
       info.evaluate((node) => getComputedStyle(node).backgroundColor),
     ]);
     expect(defaultBackground).not.toBe(infoBackground);
-    await lab.expectAccessible();
   });
 
   test('UIC-BUTTON-1.6 UIC-BUTTON-11.5 explains pending and focusable disabled buttons', async ({

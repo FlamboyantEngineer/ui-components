@@ -164,7 +164,6 @@ test.describe('Segmented Bar lab', () => {
   });
   test('UIC-SEGMENTED-BAR-1.6 UIC-SEGMENTED-BAR-3.1 draws the figure sizes in every shape and data case', async ({
     page,
-    lab,
   }) => {
     for (const [size, ring, track] of [
       ['xl', 48, 16],
@@ -201,6 +200,5 @@ test.describe('Segmented Bar lab', () => {
         Number.parseFloat(await label.evaluate((node) => getComputedStyle(node).fontSize)),
       ).toBeGreaterThanOrEqual(16);
     }
-    await lab.expectAccessible();
   });
 });

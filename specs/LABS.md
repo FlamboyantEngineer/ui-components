@@ -170,9 +170,9 @@ Verification: `e2e/lab-harness.spec.ts`
 
 ### UIC-LABS-3.4 - Accessible in both themes
 
-Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load serves the styled sweeps of a lab: it switches the stylesheet, the theme and the reader's preferences in place. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) and scan only what they opened or changed; a lint restriction keeps a scan of a lab just opened out.
+Every lab shall pass axe with the reference stylesheet in its light theme and in `?theme=dark`, to catch automated accessibility regressions and reference-palette contrast failures in either theme. One page load serves the styled sweeps of a lab: it switches the stylesheet, the theme and the reader's preferences in place. Component specs leave that scan to the sweep (`e2e/accessibility.spec.ts`) and scan only what they opened or changed; the `ui/no-untouched-lab-scan` lint rule rejects a scan of the whole lab before the test has pressed, typed, moved or run anything in the page.
 
-Implementation: `labs/reference/base.css`, `eslint.config.js`
+Implementation: `labs/reference/base.css`, `eslint.config.js`, `eslint-rules/index.js`
 Verification: `e2e/accessibility.spec.ts`, `test/lint-rules.test.ts`
 
 ### UIC-LABS-3.5 - One token set

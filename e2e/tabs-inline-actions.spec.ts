@@ -49,7 +49,6 @@ async function checkOwnership(demo: Locator) {
 
 test('UIC-TABS-3.11 ordinary actions keep DOM order, keyboard and actual tab ownership', async ({
   page,
-  lab,
 }) => {
   const demo = page.locator('[data-lab-demo="inline-action-scroll"]');
   await checkOwnership(demo);
@@ -62,7 +61,6 @@ test('UIC-TABS-3.11 ordinary actions keep DOM order, keyboard and actual tab own
       ),
     );
   expect(order).toEqual(['Inbox', 'Drafts', 'Add item', 'Archive', 'Settings']);
-  await lab.expectAccessible('[data-lab-demo="inline-action-scroll"]');
   const inbox = demo.getByRole('tab', { name: 'Inbox', exact: true });
   await inbox.focus();
   await page.keyboard.press('ArrowRight');

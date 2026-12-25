@@ -26,6 +26,7 @@ test.describe('Math Preview lab', () => {
       .first()
       .boundingBox();
     expect(inline?.height).toBeLessThan(40);
+    // eslint-disable-next-line ui/no-untouched-lab-scan -- the sweep can scan before the formulas are typeset
     await lab.expectAccessible();
   });
 

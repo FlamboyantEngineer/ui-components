@@ -12,7 +12,6 @@ function stateOf(scope: Locator, name: string): Locator {
 test.describe('State Machine View lab', () => {
   test('UIC-STATE-MACHINE-VIEW-1.1 UIC-STATE-MACHINE-VIEW-1.2 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (state: string, orientation: string) =>
       matrixCell(page, `state=${state} orientation=${orientation}`);
@@ -33,7 +32,6 @@ test.describe('State Machine View lab', () => {
     expect(requireDefined(open).y).toBeGreaterThan(
       requireDefined(closed).y + requireDefined(closed).height,
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 moves the current state', async ({ page, lab }) => {

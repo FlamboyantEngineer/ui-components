@@ -11,13 +11,12 @@ async function choose(page: Page, name: string) {
   await page.keyboard.press('Space');
 }
 
-test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async ({ page, lab }) => {
+test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async ({ page }) => {
   const form = page.getByRole('form', { name: 'all at once questionnaire' });
   await expect(form.getByRole('radiogroup', { name: 'Which crossing suits you?' })).toBeVisible();
   await expect(form.getByRole('textbox', { name: 'A note for the crew' })).toBeVisible();
   const option = form.locator('.ui-questionnaire__choice').first();
   expect(await option.evaluate((choice) => getComputedStyle(choice).borderTopWidth)).toBe('1px');
-  await lab.expectAccessible();
 });
 
 test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', async ({

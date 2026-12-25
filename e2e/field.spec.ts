@@ -114,7 +114,6 @@ test.describe('Field lab', () => {
     const resting = cell(page, 'resting', 'label-control').locator('.ui-field__message');
     const invalid = cell(page, 'invalid', 'label-control').locator('.ui-field__message');
     expect((await boxOf(resting)).height).toBe((await boxOf(invalid)).height);
-    await lab.expectAccessible();
   });
 
   test('UIC-FIELD-1.4 UIC-FIELD-1.6 shows the help on hover and describes the control with the decoration', async ({

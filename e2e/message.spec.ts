@@ -11,10 +11,7 @@ test('UIC-MESSAGE-1.1 exposes named articles, busy state and footer actions', as
   await expect(streaming).toHaveAttribute('data-align', 'end');
 });
 
-test('UIC-MESSAGE-1.2 sets the avatar beside the content on the message side', async ({
-  page,
-  lab,
-}) => {
+test('UIC-MESSAGE-1.2 sets the avatar beside the content on the message side', async ({ page }) => {
   for (const align of ['start', 'end']) {
     const message = page.getByRole('article', { name: `${align} first message with avatar` });
     const avatar = await boxOf(message.locator('.ui-message__avatar'));
@@ -27,5 +24,4 @@ test('UIC-MESSAGE-1.2 sets the avatar beside the content on the message side', a
     const bareFrame = await bare.boundingBox();
     expect(bareContent?.width).toBeCloseTo(bareFrame?.width ?? 0, 0);
   }
-  await lab.expectAccessible();
 });
