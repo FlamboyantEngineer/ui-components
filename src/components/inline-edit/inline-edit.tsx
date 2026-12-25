@@ -8,6 +8,7 @@ import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, viewStrings } from '../../core/strings/index.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { Button } from '../button/button.js';
 import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -177,7 +178,7 @@ function InlineEditRead({
       isDisabled={isDisabled}
       onPress={open}
       onKeyDown={(event) => {
-        if (event.key === 'F2') open();
+        if (event.key === 'F2' && isFreeEditKey(event.nativeEvent)) open();
         else event.continuePropagation();
       }}
     >

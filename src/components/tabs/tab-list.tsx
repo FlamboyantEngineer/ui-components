@@ -172,6 +172,7 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
       onReorderKey?.(event);
       const key = focusedKey();
       if (!rename || event.key !== 'F2' || key === null) return;
+      if (!isFreeEditKey(event.nativeEvent)) return;
       event.preventDefault();
       rename.start(key);
     };

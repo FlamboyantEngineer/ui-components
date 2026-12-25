@@ -75,6 +75,16 @@ function queuedSaves() {
 }
 
 describe('InlineEdit', { timeout: 15_000 }, () => {
+  it('UIC-INLINE-EDIT-1.1 leaves F2 with a modifier to the system', async () => {
+    const user = userEvent.setup();
+    render(<Saved label="Title" />);
+    await user.tab();
+    await user.keyboard('{Control>}{F2}{/Control}{Alt>}{F2}{/Alt}');
+    expect(read()).toHaveFocus();
+    await user.keyboard('{F2}');
+    expect(textbox()).toHaveFocus();
+  });
+
   it('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.9 shows the value in a read view button', () => {
     const { container, rerender } = render(
       <InlineEdit

@@ -14,6 +14,7 @@ import { commonStrings, viewStrings } from '../../core/strings/index.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { FieldIssue } from '../field/field.js';
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
@@ -179,7 +180,8 @@ export function useTagEditorControl(options: {
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target;
     if (!isElement(target)) return;
-    const isEditKey = event.key === 'Enter' || event.key === 'F2';
+    const isEditKey =
+      event.key === 'Enter' || (event.key === 'F2' && isFreeEditKey(event.nativeEvent));
     if (!isEditKey || !target.matches('[role="row"]') || !open(target)) {
       onTagKeyDownCapture(event);
       return;

@@ -195,6 +195,9 @@ describe('ColorField', () => {
     );
     expect(new FormData(form()).getAll('accent')).toEqual(['#336699']);
     trigger().focus();
+    // A chord is the browser's or the system's.
+    await user.keyboard('{Alt>}{Backspace}{/Alt}{Control>}{Delete}{/Control}');
+    expect(new FormData(form()).getAll('accent')).toEqual(['#336699']);
     await user.keyboard('{Backspace}');
     expect(new FormData(form()).getAll('accent')).toEqual(['']);
     unmount();

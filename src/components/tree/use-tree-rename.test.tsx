@@ -32,6 +32,9 @@ describe('Tree renaming', () => {
     const { container } = render(<FoodTree onRename={onRename} />);
     await userEvent.tab();
     expect(row('Fruit')).toHaveFocus();
+    // A chord is the system's or a screen reader's.
+    await userEvent.keyboard('{Control>}{F2}{/Control}{Alt>}{F2}{/Alt}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     await userEvent.keyboard('{F2}');
     const field = screen.getByRole('textbox', { name: 'Rename Fruit' });
     expect(field).toHaveFocus();
