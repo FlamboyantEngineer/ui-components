@@ -1,5 +1,7 @@
 // Matching completions against the text typed before the caret: prefixes, then word starts.
 
+import { composeCluster, toSearchable } from '../text-match/match-ranges.js';
+
 /** A completion a text control or an editor offers. */
 export interface Completion {
   /** The text shown and matched, and inserted unless `insertText` says otherwise. */
@@ -14,6 +16,7 @@ export interface Completion {
   insertText?: string | undefined;
 }
 
+const asciiText = /^[\0-\u007F]*$/;
 const wordSeparator = /[\s._\-/:]/;
 
 function isWordStart(label: string, index: number): boolean {
@@ -24,6 +27,20 @@ function isWordStart(label: string, index: number): boolean {
     wordSeparator.test(previous) ||
     (character !== character.toLowerCase() && previous === previous.toLowerCase())
   );
+}
+
+/** A label as it is matched, and for each of its code units the place in the label it came from. */
+interface FoldedLabel {
+  text: string;
+  /** Absent while every code unit kept its place. */
+  starts?: readonly number[];
+}
+
+/** `label` without case or accents, whatever its composition. */
+function foldLabel(label: string): FoldedLabel {
+  // A vocabulary can hold thousands of words, nearly all of them ASCII.
+  if (asciiText.test(label)) return { text: label.toLowerCase() };
+  return toSearchable(label, (cluster) => composeCluster(cluster, true).toLowerCase());
 }
 
 /** How many characters `query` skips in `lower` as a subsequence from `first`; `null` if it is not one. */
@@ -43,26 +60,28 @@ function measureGapsFrom(lower: string, query: string, first: number): number | 
  * The fewest characters `query` skips in `label` as a subsequence starting at a word, trying every
  * word that starts with its first character; `null` if it is no such subsequence.
  */
-function measureGaps(label: string, query: string): number | null {
-  const lower = label.toLowerCase();
+function measureGaps(label: string, { text, starts }: FoldedLabel, query: string): number | null {
   let best: number | null = null;
-  for (let index = 0; index < lower.length && best !== 0; index += 1) {
-    if (lower[index] !== query[0] || !isWordStart(label, index)) continue;
-    const gaps = measureGapsFrom(lower, query, index);
+  for (let index = 0; index < text.length && best !== 0; index += 1) {
+    if (text[index] !== query[0] || !isWordStart(label, starts?.[index] ?? index)) continue;
+    const gaps = measureGapsFrom(text, query, index);
     if (gaps !== null && (best === null || gaps < best)) best = gaps;
   }
   return best;
 }
 
 /**
- * How well `label` matches `query`, ignoring case: 0 when it starts with it, 1 when a word in it
+ * How well `label` matches `query`, ignoring case, composition and accents: 0 when it starts with it, 1 when a word in it
  * does, more for a scattered match whose characters start at a word; `null` for no match.
  */
 export function scoreCompletion(label: string, query: string): number | null {
-  const lower = label.toLowerCase();
-  const needle = query.toLowerCase();
-  if (lower.startsWith(needle)) return 0;
-  const gaps = measureGaps(label, needle);
+  return scoreFolded(label, foldLabel(query).text);
+}
+
+function scoreFolded(label: string, needle: string): number | null {
+  const folded = foldLabel(label);
+  if (folded.text.startsWith(needle)) return 0;
+  const gaps = measureGaps(label, folded, needle);
   return gaps === null ? null : 1 + gaps;
 }
 
@@ -84,7 +103,8 @@ export function rankByScore<T>(items: readonly T[], score: (item: T) => number |
  */
 export function matchCompletions(completions: readonly Completion[], query: string): Completion[] {
   if (!query) return [...completions];
+  const needle = foldLabel(query).text;
   return rankByScore(completions, ({ label }) =>
-    label === query ? null : scoreCompletion(label, query),
+    label === query ? null : scoreFolded(label, needle),
   );
 }

@@ -11,3 +11,5 @@ A picture in a chat reply shows as a link to its source instead of loading on it
 An image `Attachment` whose thumbnail fails to load shows the file itself, and becomes a chip only when both fail. A picture sent through the chat controller therefore stays a picture after a reload, where its local preview is gone.
 
 Every search that ignores accents finds letters with a stroke and `ß` by the letters a reader without those keys types: `lodz` finds Łódź and `strasse` finds Hauptstraße in tables, trees, filters, people, chats, pickers and `PdfViewer`, and the match is marked.
+
+Completion lists ignore accents and the way an accent is written: `@jose` offers José in the message composer, and so do the completions of text fields, the code editor and the insert menu of the rich text editor.

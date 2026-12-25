@@ -82,3 +82,25 @@ describe('completion matching', () => {
     });
   });
 });
+
+describe('Completions across accents', () => {
+  it.each([
+    ['José', 'jose', 0],
+    ['Jose\u0301', 'josé', 0],
+    ['Müller', 'muller', 0],
+    ['Ångström', 'angstrom', 0],
+    ['Έλλη', 'ελλ', 0],
+    ['Łódź', 'lodz', 0],
+    ['Jose', 'josé', 0],
+    ['Ana Mu\u0308ller', 'mul', 1],
+    ['Große Straße', 'str', 1],
+  ])('UIC-COMPLETION-LIST-2.1 finds %s by %s', (label, query, score) => {
+    expect(scoreCompletion(label, query)).toBe(score);
+  });
+
+  it('UIC-COMPLETION-LIST-2.1 leaves out only the label that equals the query', () => {
+    const people = [{ label: 'José' }, { label: 'Jose' }, { label: 'Ana' }];
+    expect(matchCompletions(people, 'jose').map(({ label }) => label)).toEqual(['José', 'Jose']);
+    expect(matchCompletions(people, 'Jose').map(({ label }) => label)).toEqual(['José']);
+  });
+});

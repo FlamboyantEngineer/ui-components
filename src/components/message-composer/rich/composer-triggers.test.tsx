@@ -346,4 +346,16 @@ describe('RichMessageComposer custom triggers', () => {
     await user.click(await screen.findByRole('option', { name: 'apple.txt' }));
     expect(box().querySelector('.ui-message-composer__pill')).toHaveTextContent('apple.txt');
   });
+
+  it.each([
+    ['José', 'jose'],
+    ['Müller', 'mull'],
+  ])('UIC-MESSAGE-COMPOSER-4.4 offers %s for @%s', async (name, query) => {
+    const mentions = ['José', 'Müller', 'Ana'].map((label) => ({ id: label, label }));
+    const { user } = renderComposer({ mentions });
+    await user.click(box());
+    await user.keyboard(`@${query}`);
+    expect(await screen.findByRole('option', { name })).toBeVisible();
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
 });
