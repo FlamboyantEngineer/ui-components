@@ -846,7 +846,8 @@ it('UIC-SELECT-FIELD-9.2 closes only a row menu with Escape, then the popover', 
   await screen.findByRole('menu');
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-  expect(row('Europe')).toHaveFocus();
+  // Focus returns a frame after the menu left.
+  await waitFor(() => expect(row('Europe')).toHaveFocus());
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('treegrid')).not.toBeInTheDocument());
   expect(trigger(/Place/)).toHaveFocus();
