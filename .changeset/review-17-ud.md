@@ -15,3 +15,5 @@ Screen readers now read status messages they used to skip because the message ar
 `SearchSnippet`: takes its direction from its text, so its parts keep their order on a page that reads the other way.
 
 `useShortcut` and `CommandPalette`: a chord held down keeps its repeats from the browser, so Ctrl+S no longer opens the Save page dialog, nor Ctrl+K the address bar, after the shortcut ran.
+
+`LinkedLineChart`: the position editor reads and opens with numbers in the reader's locale (`0,75`, `1.240` in German), and deleting a cursor or a differential hands focus to the next mark instead of dropping it to the page. Delete held down removes one mark.
