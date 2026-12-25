@@ -12,7 +12,7 @@ import {
 } from './chat-parts-conversation.js';
 import { FailedRun, failedRunParts } from './chat-parts-failure.js';
 import { ChatMathCases, ChatMathPlayground, ChatMathStream } from './chat-parts-math.js';
-import { ActivityExpansion, AnsweredMarks } from './chat-parts-options.js';
+import { ActivityExpansion, AnsweredMarks, ReplyImages } from './chat-parts-options.js';
 import {
   bookingCall,
   linesText,
@@ -160,6 +160,12 @@ export function ChatPartsCases() {
             </div>
           )}
         />
+      </LabSection>
+      <LabSection
+        title="Images"
+        description="A reply repeats what the model read, so an image in it could send the conversation to a server just by showing. By default (images=link) nothing loads: each image is a link named by its text. The switch passes images=show, which loads it, for a host that trusts or proxies its images."
+      >
+        <ReplyImages />
       </LabSection>
       <LabSection
         title="Math"

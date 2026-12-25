@@ -2,7 +2,8 @@
 
 // A question's text as Markdown: its title, the blocks after it, and its words.
 
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, use } from 'react';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import {
   Markdown,
   type MarkdownDocument,
@@ -10,6 +11,19 @@ import {
   readMarkdownWords,
   renderMarkdownInlines,
 } from '../markdown/markdown.js';
+
+/** How the images in a card's texts show: as links, unless the host lets them load. */
+export const QuestionImagesContext = createContext<MarkupImagePolicy>('link');
+
+/** Blocks of a card's text, their images by the card's policy. */
+export function QuestionMarkdown({ source }: { source: string | MarkdownDocument }) {
+  return <Markdown source={source} images={use(QuestionImagesContext)} />;
+}
+
+/** Inline elements of a card's text, their images by the card's policy. */
+function QuestionInlines({ nodes }: { nodes: Parameters<typeof renderMarkdownInlines>[0] }) {
+  return renderMarkdownInlines(nodes, undefined, use(QuestionImagesContext));
+}
 
 /** A question read as Markdown. */
 interface QuestionText {
@@ -34,13 +48,13 @@ export function readQuestionText(question: string): QuestionText {
   const [first, ...rest] = document.children;
   if (first?.type !== 'paragraph' && first?.type !== 'heading') {
     return {
-      title: <Markdown source={document} />,
+      title: <QuestionMarkdown source={document} />,
       body: null,
       words: readMarkdownWords(document.children),
     };
   }
   return {
-    title: renderMarkdownInlines(first.children),
+    title: <QuestionInlines nodes={first.children} />,
     body: rest.length > 0 ? { type: 'document', children: rest } : null,
     words: readMarkdownWords(first.children),
   };
@@ -54,8 +68,8 @@ export function renderOptionDescription(description: string): ReactNode {
   const document = parseMarkdown(description);
   const [first, ...rest] = document.children;
   return first?.type === 'paragraph' && rest.length === 0 ? (
-    renderMarkdownInlines(first.children)
+    <QuestionInlines nodes={first.children} />
   ) : (
-    <Markdown source={document} />
+    <QuestionMarkdown source={document} />
   );
 }

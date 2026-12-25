@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { ChatComposerConfig } from './chat.js';
@@ -22,13 +23,18 @@ import type { ChatState } from './use-chat-state.js';
 /** The chat props every message reads. */
 export interface ChatMessageOptions
   extends
-    ChatPartOptions,
+    Omit<ChatPartOptions, 'images'>,
     Pick<ChatPartsProps, 'toolRenderers' | 'toolGroupLabels' | 'renderPart' | 'getReference'>,
     Pick<ChatComposerOptions, 'conversationId'>,
     ChatEmojiOptions {
   currentUserId: string;
   composer?: ChatComposerConfig | undefined;
   getNow?: (() => Date) | undefined;
+  /**
+   * How images in the messages show: `link` (the default) loads nothing, each image a link to its
+   * source; `show` loads them, for a host that trusts or proxies its images.
+   */
+  messageImages?: MarkupImagePolicy | undefined;
   onRetry?: ((messageId: string) => void) | undefined;
   /** Offer Copy for completed messages with text. Defaults to whether `onCopy` is supplied. */
   allowsCopy?: boolean | undefined;
@@ -151,6 +157,7 @@ function usePartOptions(options: ChatMessageOptions, visit: ChatVisit): ChatPart
     textFormat,
     math,
     renderMath,
+    images: options.messageImages,
     expandsActivity,
     questionAnsweredMark,
     // Compared by what it holds, so a map written inline keeps the messages.

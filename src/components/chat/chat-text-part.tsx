@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { MathText } from '../../utils/math-text.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -42,6 +43,8 @@ interface ChatTextPartViewProps {
   renderMath: MathRenderer | undefined;
   /** The message's Markdown overrides, stable across renders. */
   renderNode: MarkdownRenderNode;
+  /** Whether the text's images load or show as links. */
+  images: MarkupImagePolicy;
   /** How a record reference's chip shows its record. */
   getReference?: MessageReferenceResolver | undefined;
 }
@@ -210,6 +213,7 @@ function MarkdownText({
   math,
   renderMath,
   renderNode,
+  images,
   getReference,
 }: Omit<ChatTextPartViewProps, 'format'>) {
   const partTokens = usePartTokens(part.text, part.tokens, math);
@@ -227,6 +231,7 @@ function MarkdownText({
       source={written.source}
       isStreaming={part.status === 'streaming'}
       renderNode={nodeRenderer}
+      images={images}
       className={hooks.slotClass('text')}
       data-format="markdown"
     />

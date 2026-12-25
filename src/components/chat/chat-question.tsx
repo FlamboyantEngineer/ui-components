@@ -6,6 +6,7 @@ import { useText } from '../../core/provider.js';
 import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -19,7 +20,7 @@ import {
 } from './chat-question-model.js';
 import { PendingQuestions, type QuestionRequestKind } from './chat-question-pending.js';
 import { QuestionDismissal, QuestionSummary } from './chat-question-summary.js';
-import { readQuestionText } from './chat-question-text.js';
+import { QuestionImagesContext, readQuestionText } from './chat-question-text.js';
 import { useRetainedStateReset } from './use-retained-state.js';
 
 export type {
@@ -48,6 +49,11 @@ export interface ChatQuestionProps extends RefProps<HTMLDivElement>, BaseProps, 
    * label; `style` draws nothing, leaving the tab's `data-answered` to the stylesheet.
    */
   answeredMark?: ChatQuestionAnsweredMark | undefined;
+  /**
+   * How images in the questions, descriptions and previews show: `link` (the default) loads
+   * nothing, each image a link to its source; `show` loads them.
+   */
+  images?: MarkupImagePolicy | undefined;
 }
 
 /**
@@ -101,6 +107,7 @@ export function ChatQuestion({
   onSubmit,
   onDismiss,
   answeredMark = 'icon',
+  images = 'link',
   className,
   ...rest
 }: ChatQuestionProps) {
@@ -145,20 +152,22 @@ export function ChatQuestion({
       aria-label={name}
       tabIndex={isPending ? undefined : -1}
     >
-      {isPending ? (
-        <PendingQuestions
-          key={stateKey}
-          retainKey={stateKey}
-          questions={questions}
-          running={request.running}
-          failure={failure && toErrorMessage(failure.reason, failed[failure.kind])}
-          answeredMark={answeredMark}
-          onSubmit={onSubmit && ((given) => send('submit', () => onSubmit(given)))}
-          onDismiss={onDismiss && (() => send('dismiss', onDismiss))}
-        />
-      ) : null}
-      {status === 'answered' ? <QuestionSummary questions={questions} answers={answers} /> : null}
-      {status === 'dismissed' ? <QuestionDismissal title={title} /> : null}
+      <QuestionImagesContext value={images}>
+        {isPending ? (
+          <PendingQuestions
+            key={stateKey}
+            retainKey={stateKey}
+            questions={questions}
+            running={request.running}
+            failure={failure && toErrorMessage(failure.reason, failed[failure.kind])}
+            answeredMark={answeredMark}
+            onSubmit={onSubmit && ((given) => send('submit', () => onSubmit(given)))}
+            onDismiss={onDismiss && (() => send('dismiss', onDismiss))}
+          />
+        ) : null}
+        {status === 'answered' ? <QuestionSummary questions={questions} answers={answers} /> : null}
+        {status === 'dismissed' ? <QuestionDismissal title={title} /> : null}
+      </QuestionImagesContext>
       {isPending ? (
         <VisuallyHidden as="span" className={hooks.slotClass('announcement')} role="status">
           {isAnnounced ? name : null}

@@ -5,6 +5,7 @@ import type { GlyphComponent } from '../../core/glyphs.js';
 import type { MathRenderer } from '../../core/math-renderer.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useMathRenderer } from '../../core/provider.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { readOwn } from '../../utils/read-own.js';
 import type { MessageReferenceResolver } from '../message-composer/message-composer.js';
 import { StepsDisclosure } from './chat-activity.js';
@@ -121,6 +122,13 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
    * its source.
    */
   renderMath?: MathRenderer | undefined;
+  /**
+   * How images in text, reasoning and questions show. `link` (the default) loads nothing: each
+   * image is a link to its source, since a reply repeats what the model read and an image's address
+   * can carry the conversation to its server. `show` loads them, for a host that trusts or proxies
+   * its images.
+   */
+  images?: MarkupImagePolicy | undefined;
   /** Reasoning and groups of steps open on their own while they run; without it they stay closed. Defaults to `true`. */
   expandsActivity?: boolean | undefined;
   /** Renderers by tool name, which replace the body or the whole card of that tool's calls. */
@@ -243,6 +251,7 @@ export function ChatParts({
   textFormat = 'markdown',
   math = true,
   renderMath,
+  images = 'link',
   expandedParts,
   onExpandedPartsChange,
   className,
@@ -261,6 +270,7 @@ export function ChatParts({
     math,
     renderMath: renderMath ?? providedMath,
     renderNode,
+    images,
     toDomId: (partId) => toPartDomId(scope, messageId, partId),
     toStateKey: (partId) => JSON.stringify([messageId ?? null, partId]),
     expansion,
