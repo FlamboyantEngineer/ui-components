@@ -13,7 +13,8 @@
   align-items: center;
   gap: 8px;
   min-height: var(--ref-control-height-sm);
-  padding: 2px 4px 2px 12px;
+  padding-block: 2px;
+  padding-inline: 12px 4px;
   border-bottom: 1px solid var(--ref-border);
 }
 
