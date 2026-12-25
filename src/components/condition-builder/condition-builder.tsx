@@ -7,6 +7,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, queryStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { MoveStatus, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -94,12 +95,34 @@ function useNodeFocusRequest(rootRef: RefObject<HTMLElement | null>) {
   );
 }
 
+/** The nodes' moves among their siblings, for the region that announces them. */
+function useNodeMoves(tree: ConditionGroup) {
+  const strings = useText(queryStrings);
+  const moves = useMoveWatch((id) => {
+    const siblings = findParentGroup(String(id), tree)?.rules ?? [];
+    return toMovePlace(
+      siblings.findIndex((node) => node.id === id),
+      siblings.length,
+    );
+  });
+  const noteNodeMove = (id: string) => {
+    const place = moves.readPlace(id);
+    if (!place) return;
+    // A rule is called by its number, so by the one it has before the move.
+    const isGroup = findConditionNode(tree, id)?.type === 'group';
+    noteMove(moves, id, isGroup ? strings.conditionGroup : strings.conditionRule(place.position));
+  };
+  return { moves, noteNodeMove };
+}
+
 function useBuilderActions(options: {
   tree: ConditionGroup;
   setTree: (tree: ConditionGroup) => void;
   fields: readonly FilterField[];
   elementId: (id: string, part?: 'add') => string;
   rootRef: RefObject<HTMLElement | null>;
+  /** Notes a move of a node for its announcement. */
+  noteNodeMove: (id: string) => void;
 }): ConditionBuilderActions {
   const { elementId } = options;
   // The actions read the current tree and fields when they run, so they stay the same object.
@@ -134,6 +157,7 @@ function useBuilderActions(options: {
         if (parent) requestFocus({ elementId: elementId(parent.id, 'add') });
       },
       move: (id, delta) => {
+        latest.current.noteNodeMove(id);
         edit((tree) => moveConditionNode(tree, id, delta));
         requestFocus({
           elementId: elementId(id),
@@ -208,7 +232,9 @@ export function ConditionBuilder({
   );
   const { isDisabled, isReadOnly, isLocked } = useScopedLock({ isReadOnly: ownReadOnly });
   const scope = useReadOnlyScope(ownReadOnly);
-  const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
+  const { moves, noteNodeMove } = useNodeMoves(tree);
+  const options = { tree, setTree, fields, elementId, rootRef, noteNodeMove };
+  const actions = useBuilderActions(options);
   useNodeFocusRecovery({
     rootRef,
     tree,
@@ -245,6 +271,7 @@ export function ConditionBuilder({
           <ConditionGroupView group={tree} depth={1} />
         </FieldScopeContext>
       </ConditionBuilderContext>
+      {isLocked ? null : <MoveStatus {...moves} />}
     </div>
   );
 }

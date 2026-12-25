@@ -21,6 +21,7 @@ import {
 } from '../../core/strings/index.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
+import { isRemovalKey } from '../../utils/is-free-edit-key.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
@@ -97,6 +98,7 @@ function useNodePointer(id: Key, controller: RefObject<DiagramController>, isEdi
     resetKey: isEditing,
     // The preview lives in the canvas: a node removed or hidden mid-drag must not leave it behind.
     cancelsOnUnmount: true,
+    cancelsOnEscape: (active) => active.isDragging,
     onCancel: () => controller.current.moves.cancel(),
     onStart: (event) => {
       const { selection, moves, connect } = controller.current;
@@ -187,8 +189,9 @@ function useNodeKeys(node: DiagramNode, controller: RefObject<DiagramController>
     else if (event.key === ' ') selection.select(node.id, isToggleEvent(event));
     else if (event.key === 'Enter') isHandled = connect.complete(node.id);
     else if (event.key === 'Escape' && connect.connecting) connect.cancel();
-    else if ((event.key === 'Delete' || event.key === 'Backspace') && isEditing) remove();
-    else isHandled = false;
+    else if (isEditing && isRemovalKey(event.nativeEvent)) {
+      if (!event.repeat) remove();
+    } else isHandled = false;
     if (isHandled) event.preventDefault();
   };
 }

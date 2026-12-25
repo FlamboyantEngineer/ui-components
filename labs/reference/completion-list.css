@@ -94,7 +94,10 @@
   white-space: pre;
 }
 
-/* A kind is a small tag tinted by what it names, so kinds tell apart at a glance. */
+/*
+ * A kind is a small tag tinted by what it names, so kinds tell apart at a glance; its word takes the
+ * text color, since a category color is made for bars and lines and is too pale for small letters.
+ */
 .ui-completion-list__option[data-kind] {
   --ref-completion-list-kind: var(--ref-muted);
 }
@@ -135,7 +138,7 @@
   padding: 0 4px;
   border-radius: var(--ref-radius-xs);
   background: color-mix(in srgb, var(--ref-completion-list-kind) var(--ref-tint), transparent);
-  color: var(--ref-completion-list-kind);
+  color: var(--ref-text);
   font-size: var(--ref-font-size-2xs);
   font-weight: var(--ref-font-weight-medium);
   line-height: 1.5;

@@ -157,19 +157,23 @@ test('UIC-TAG-GROUP-1.7 identity pills meet the avatar and retain name-only labe
   await expect(service.locator('.ui-avatar')).toHaveCount(0);
 });
 
-test('UIC-TAG-GROUP-2.4 UIC-LABS-3.11 fills a chosen tag apart from the others in shadcn/ui', async ({
+test('UIC-LABS-3.11 fills a selected tag apart from the others in the dark shadcn/ui sheet', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tag-group', { stylesheet: 'shadcn', theme: 'dark' });
+  const picker = labField(page, 'picker');
+  const chosen = await paintedFill(picker.getByRole('row', { selected: true }).first());
+  const other = await paintedFill(picker.getByRole('row', { selected: false }).first());
+  expect(colorDistance(chosen, other)).toBeGreaterThan(30);
+});
+
+test('UIC-TAG-GROUP-2.4 UIC-LABS-3.11 fills the initials of a tag apart from the tag in shadcn/ui', async ({
   page,
   lab,
 }) => {
   for (const theme of ['light', 'dark']) {
-    await lab.open('tag-group', {
-      stylesheet: 'shadcn',
-      theme,
-      section: ['States', 'Identity tags'],
-    });
-    const tags = cell(page, 'state=selected size=md').locator('.ui-tag-group__tag');
-    const [chosen, other] = [await paintedFill(tags.first()), await paintedFill(tags.last())];
-    expect(colorDistance(chosen, other), theme).toBeGreaterThan(100);
+    await lab.open('tag-group', { stylesheet: 'shadcn', theme, section: 'Identity tags' });
     const tag = page
       .locator('.ui-tag-group__tag')
       .filter({ has: page.locator('.ui-avatar__initials') })

@@ -145,3 +145,18 @@
 .ui-rating-field[data-validation='invalid'] {
   --ref-rating-field-mark: var(--ref-danger);
 }
+
+/* On touch each radio is 24 pixels wide or more, whatever the glyph's size (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-rating-field__item {
+    grid-template-columns: var(--ref-rating-field-size);
+    grid-template-rows: var(--ref-rating-field-size);
+    place-content: center;
+    width: max(24px, var(--ref-rating-field-size));
+    height: max(24px, var(--ref-rating-field-size));
+  }
+
+  .ui-rating-field[data-step='half'] .ui-rating-field__item {
+    width: 48px;
+  }
+}

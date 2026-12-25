@@ -16,7 +16,13 @@ export interface PlotGesture {
   move: (x: number) => void;
 }
 
+/** Pixels a pointer travels before the press counts as a drag. */
+const dragThreshold = 4;
+
 interface ChartDrag {
+  press: { x: number; y: number };
+  /** The pointer has gone past the threshold: a drag by now, not a press. */
+  isMoved: boolean;
   start: number;
   /** Where the pointer was at the last pan. */
   last: number;
@@ -121,6 +127,8 @@ export function useViewportDrag(
       ownsPress.current = Boolean(plotDrag);
       setActive({ gesture: nameGesture(Boolean(plotDrag), mark, select), markId: mark?.id });
       return {
+        press: { x: event.clientX, y: event.clientY },
+        isMoved: false,
         start: event.clientX,
         last: event.clientX,
         axis: view.axis,
@@ -130,6 +138,8 @@ export function useViewportDrag(
       };
     },
     onMove: (event, state) => {
+      const { x, y } = state.press;
+      state.isMoved ||= Math.hypot(event.clientX - x, event.clientY - y) >= dragThreshold;
       // A controlled host can replace the marker list or the other cursor during a drag.
       if (state.plotDrag) movePlotDrag(event, state.plotDrag);
       else if (state.markTarget) moveGesture(startMark?.(state.markTarget), event, view);
@@ -141,12 +151,14 @@ export function useViewportDrag(
     },
     onEnd: (event, state, cancelled) => {
       finish(state);
-      if (!state.select || cancelled || Math.abs(event.clientX - state.start) < 4) return;
+      if (!state.select || cancelled || Math.abs(event.clientX - state.start) < dragThreshold)
+        return;
       const start = readPointerX(event.currentTarget, state.start, view);
       const end = readPointerX(event.currentTarget, event.clientX, view);
       view.change([Math.min(start, end), Math.max(start, end)]);
     },
     onCancel: finish,
+    cancelsOnEscape: (state) => state.isMoved,
   });
   return { selection, active, drag, ownsPress };
 }

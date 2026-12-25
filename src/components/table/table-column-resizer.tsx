@@ -229,6 +229,7 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
     resetKey: props.owner,
     onCancel: () => resize.cancel(),
     cancelsOnUnmount: true,
+    cancelsOnEscape: (state) => state.last !== null,
     onStart: (press) => ({
       x: press.clientX,
       from: resize.readWidth(),

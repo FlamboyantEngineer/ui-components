@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 import { colorDistance, paintedFill } from './painted-fill.js';
 import { boxOf } from './rects.js';
@@ -532,3 +533,24 @@ for (const theme of ['light', 'dark']) {
     await expect(week).toHaveCSS('box-shadow', /0px 0px 0px 2px inset$/);
   });
 }
+
+/** How light a grey fill shows, 0 to 255. */
+const lightness = async (part: Locator) => {
+  const [red] = await paintedFill(part);
+  return red;
+};
+
+test('UIC-LABS-3.11 draws the chosen segment lighter than the ground in the dark shadcn/ui sheet', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('condition-builder', { stylesheet: 'shadcn', theme: 'dark', section: 'States' });
+  const nested = page.getByRole('group', { name: 'Conditions, nested' });
+  const group = nested.getByRole('group', { name: 'Group' });
+  const frame = group.locator('.ui-segmented-choice').first();
+  const ground = await lightness(group.first());
+  const other = await lightness(frame);
+  const chosen = await lightness(frame.locator('.ui-segmented-choice__indicator'));
+  expect(other).toBeGreaterThan(ground);
+  expect(chosen - ground).toBeGreaterThan(other - ground + 10);
+});

@@ -157,7 +157,7 @@ export function useTimelineDrag({
     // An item that leaves the chart mid-drag (a switch to the table, a collapsed group, a removed row)
     // drops its draft, so the chart comes back to the source dates.
     cancelsOnUnmount: true,
-    cancelsOnEscape: isDragging,
+    cancelsOnEscape: () => isDragging,
     onCancel: (active) => {
       active.unlisten();
       setDragging(false);

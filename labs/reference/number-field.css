@@ -460,3 +460,12 @@
 .ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {
   inset-inline-end: calc(var(--ref-control-height) - 2px + var(--ref-field-restore-inset));
 }
+
+/* On touch the step buttons are 24 pixels wide or more (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {
+    inset-inline-end: calc(
+      max(24px, var(--ref-control-height) - 2px) + var(--ref-field-restore-inset)
+    );
+  }
+}

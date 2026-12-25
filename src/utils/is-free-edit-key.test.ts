@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type EditKey, isFreeEditKey } from './is-free-edit-key.js';
+import { type EditKey, isFreeEditKey, isRemovalKey } from './is-free-edit-key.js';
 
 const plain: EditKey = {
   isComposing: false,
@@ -20,4 +20,11 @@ describe('isFreeEditKey', () => {
     expect(isFreeEditKey({ ...plain, keyCode: 229 })).toBe(false);
     expect(isFreeEditKey({ ...plain, defaultPrevented: true })).toBe(false);
   });
+});
+
+it('UIC-TABS-2.8 UIC-DIAGRAM-CANVAS-4.5 takes Delete and Backspace without a chord to remove', () => {
+  expect(isRemovalKey({ ...plain, key: 'Delete' })).toBe(true);
+  expect(isRemovalKey({ ...plain, key: 'Backspace' })).toBe(true);
+  expect(isRemovalKey({ ...plain, key: 'Backspace', altKey: true })).toBe(false);
+  expect(isRemovalKey({ ...plain, key: 'x' })).toBe(false);
 });

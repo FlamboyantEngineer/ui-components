@@ -25,6 +25,7 @@ export { editingStrings } from './editing.js';
 export { fieldStrings } from './field.js';
 export { historyStrings } from './history.js';
 export { mediaStrings } from './media.js';
+export { moveStrings } from './move.js';
 export { pickerStrings } from './picker.js';
 export { planningStrings } from './planning.js';
 export { presentationStrings } from './presentation.js';

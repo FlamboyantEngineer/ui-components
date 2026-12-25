@@ -568,6 +568,11 @@ describe('ScrollRegion', () => {
     expect(fireEvent.wheel(vertical, { deltaY: 40 })).toBe(true);
     expect(fireEvent.wheel(vertical, { deltaY: -40 })).toBe(false);
     expect(viewport.scrollTop).toBe(160);
+    // A fractional position within the last pixel is the viewport's end too.
+    viewport.scrollTop = 199.2;
+    expect(fireEvent.wheel(vertical, { deltaY: 40 })).toBe(true);
+    viewport.scrollTop = 0.8;
+    expect(fireEvent.wheel(vertical, { deltaY: -40 })).toBe(true);
   });
 
   it.each([{ ctrlKey: true }, { metaKey: true }])(

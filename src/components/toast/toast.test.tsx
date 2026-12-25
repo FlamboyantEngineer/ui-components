@@ -1438,3 +1438,14 @@ describe('Toast close callbacks', () => {
     },
   );
 });
+
+it('UIC-TOAST-2.1 carries the description the caller names on the landmark', () => {
+  const queue = createToastQueue({ defaultTimeout: 0 });
+  render(<ToastRegion queue={queue} aria-describedby="hint" aria-details="more" />);
+  act(() => {
+    queue.add({ title: 'Saved' });
+  });
+  const region = screen.getByRole('region');
+  expect(region).toHaveAttribute('aria-describedby', 'hint');
+  expect(region).toHaveAttribute('aria-details', 'more');
+});

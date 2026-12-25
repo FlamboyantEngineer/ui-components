@@ -5,7 +5,8 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../../core/props.js';
 import { type TabListState, TabListStateContext } from '../../primitives/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
-import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { isFreeEditKey, isRemovalKey } from '../../utils/is-free-edit-key.js';
+import { MoveStatus } from '../../utils/move-status.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { TabsSharedContext } from './tab-actions.js';
@@ -106,7 +107,7 @@ function isTabKey(event: KeyboardEvent<HTMLElement>) {
  */
 function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions) {
   const { isDisabled } = useContext(TabsSharedContext);
-  const onReorderKey = useTabReorderKeys({ state, listRef, reorder });
+  const { onReorderKey, moves } = useTabReorderKeys({ state, listRef, reorder });
   const focusedKey = () => {
     const key = state?.selectionManager.focusedKey ?? null;
     return key === null || isDisabled || state?.selectionManager.isDisabled(key) ? null : key;
@@ -114,14 +115,12 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
   const handlers: ListKeyHandlers = {};
   if (removal) {
     handlers.onKeyDown = (event) => {
-      if (!isTabKey(event) || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
-      const key = focusedKey();
-      if (key === null) return;
       // A chord, such as Alt+Backspace or Shift+Delete, is the browser's or the system's.
-      if (!isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
-      if (!removal.canRemove(key)) return;
+      if (!isTabKey(event) || !isRemovalKey(event.nativeEvent) || event.shiftKey) return;
+      const key = focusedKey();
+      if (key === null || !removal.canRemove(key)) return;
       event.preventDefault();
-      removal.remove(key);
+      if (!event.repeat) removal.remove(key);
     };
   }
   if (rename || onReorderKey) {
@@ -135,7 +134,7 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
       rename.start(key);
     };
   }
-  return Object.keys(handlers).length > 0 ? handlers : null;
+  return { keys: Object.keys(handlers).length > 0 ? handlers : null, moves };
 }
 
 /**
@@ -167,7 +166,7 @@ export function TabsList({
     getMenuItems,
     menuIcons,
   });
-  const keys = useListKeys({ state, listRef, actions });
+  const { keys, moves } = useListKeys({ state, listRef, actions });
   return (
     <TabListBase
       {...rest}
@@ -179,6 +178,7 @@ export function TabsList({
           <>
             <TabRenameOverlay rename={actions.rename} state={state} listRef={listRef} />
             <TabMenuOverlay menu={actions.menu} state={state} />
+            {actions.reorder ? <MoveStatus {...moves} /> : null}
           </>
         ) : null
       }

@@ -50,6 +50,7 @@ export function DiagramPortView({
     isDisabled: !isEditing,
     // The connection lives in the canvas: a port removed mid-drag must not leave it in progress.
     cancelsOnUnmount: true,
+    cancelsOnEscape: (active) => active.isDragging,
     onCancel: () => connect().cancel(),
     onStart: (event) => {
       event.stopPropagation();

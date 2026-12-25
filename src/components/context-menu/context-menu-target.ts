@@ -17,7 +17,7 @@ import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { LONG_PRESS_DELAY } from '../../utils/overlay-defaults.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
+import { cancelPointer } from '../../utils/pointer-drag.js';
 import type { MenuController } from './menu-controller.js';
 
 /** The props a context menu target receives; its own values are called first. */
@@ -114,12 +114,7 @@ function hasMoved(press: PendingPress, event: PointerEvent) {
 function cancelHeldPress(held: RefObject<HeldPress | null>) {
   const press = held.current;
   held.current = null;
-  if (!press) return;
-  const { target, pointerId, pointerType } = press;
-  const view = getOwnerWindow(target);
-  target.dispatchEvent(
-    new view.PointerEvent('pointercancel', { pointerId, pointerType, bubbles: true }),
-  );
+  if (press) cancelPointer(press.target, press);
 }
 
 /** Opens the menu at a point, focusing a focusable target first so focus returns to it on close. */

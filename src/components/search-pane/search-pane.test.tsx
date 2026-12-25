@@ -749,3 +749,10 @@ describe('SearchPane', () => {
     expectHooksMatchSpec(container, 'SEARCH-PANE', { slots: ['show-earlier', 'show-later'] });
   });
 });
+
+it('UIC-SEARCH-PANE-1.1 carries the description the caller names', () => {
+  render(pane({ 'aria-describedby': 'hint', 'aria-details': 'more' }));
+  const landmark = screen.getByRole('search');
+  expect(landmark).toHaveAttribute('aria-describedby', 'hint');
+  expect(landmark).toHaveAttribute('aria-details', 'more');
+});

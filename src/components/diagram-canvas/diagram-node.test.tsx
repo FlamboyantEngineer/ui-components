@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
@@ -838,4 +838,17 @@ it('UIC-DIAGRAM-CANVAS-4.3 moves and selects no node for a drag in a popover its
   await release(user, words, { clientX: 180, clientY: 0 });
   expect(onNodesChange).not.toHaveBeenCalled();
   expect(onSelectionChange).not.toHaveBeenCalled();
+});
+
+it('UIC-DIAGRAM-CANVAS-4.5 removes one node for a held key, and none for a chord', async () => {
+  const user = userEvent.setup();
+  render(<EditableDiagram />);
+  act(() => node('Pump').focus());
+  await user.keyboard('{Control>}{Backspace}{/Control}{Alt>}{Backspace}{/Alt}');
+  expect(node('Pump')).toHaveFocus();
+  await user.keyboard('{Delete}');
+  await waitFor(() => expect(node('Valve')).toHaveFocus());
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event marks no held key as a repeat
+  expect(fireEvent.keyDown(node('Valve'), { key: 'Delete', repeat: true })).toBe(false);
+  expect(node('Valve')).toBeInTheDocument();
 });

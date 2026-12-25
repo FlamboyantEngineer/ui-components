@@ -9,7 +9,7 @@ import { usePointerDrag } from './use-pointer-drag.js';
 interface GestureProps {
   isDisabled?: boolean | undefined;
   resetKey?: unknown;
-  cancelsOnEscape?: boolean | undefined;
+  cancelsOnEscape?: (() => boolean) | undefined;
   onCancel?: ((state: { x: number }) => void) | undefined;
   onStart?: ((id: number) => void) | undefined;
   onMove: (delta: number) => void;
@@ -72,8 +72,8 @@ describe('usePointerDrag', () => {
     const onCancel = vi.fn();
     const onKeyDown = vi.fn();
     document.body.addEventListener('keydown', onKeyDown);
-    const gesture = (cancelsOnEscape: boolean) => (
-      <Gesture {...{ cancelsOnEscape, onMove, onEnd, onCancel }} />
+    const gesture = (isDragging: boolean) => (
+      <Gesture cancelsOnEscape={() => isDragging} {...{ onMove, onEnd, onCancel }} />
     );
     const { rerender } = render(gesture(false));
     const button = screen.getByRole('button', { name: 'Move' });

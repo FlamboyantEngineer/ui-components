@@ -58,11 +58,17 @@ function clearSelectionIn(element: HTMLElement) {
 export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOptions) {
   const [travel, setTravel] = useState(0);
   const [isSwiping, setSwiping] = useState(false);
+  const settle = () => {
+    setSwiping(false);
+    setTravel(0);
+  };
   const swipeProps = usePointerDrag<
     HTMLElement,
     { x: number; y: number; scale: ElementScale; isSwiping: boolean }
   >({
     capture: false,
+    cancelsOnEscape: (current) => current.isSwiping,
+    onCancel: settle,
     onStart: (event) => {
       clearSelectionIn(event.currentTarget);
       return {
@@ -86,11 +92,10 @@ export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOpt
     },
     onEnd: (event, current, isCancelled) => {
       if (!current.isSwiping) return;
-      setSwiping(false);
       swallowNextClick(event.currentTarget);
-      const distance = readTravel(direction, event, current);
-      if (!isCancelled && distance >= threshold) onDismiss();
-      else setTravel(0);
+      if (isCancelled || readTravel(direction, event, current) < threshold) return settle();
+      setSwiping(false);
+      onDismiss();
     },
   });
 

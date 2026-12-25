@@ -202,6 +202,10 @@ export function ToastRegion({
   const { isExpanded, isPaused, regionProps } = useStackExpanded(hasToasts);
   const stack = useToastStack({ swipeDirection, swipeThreshold }, isPaused);
   const zIndex = useLayerZIndex('toast');
+  const description = {
+    'aria-describedby': rest['aria-describedby'],
+    'aria-details': rest['aria-details'],
+  };
   return (
     // React Aria's own mark, so an open modal does not hide the announcer with the page around it.
     <Announcer data-live-announcer="true">
@@ -212,8 +216,9 @@ export function ToastRegion({
             queue={ariaQueue}
             {...regionHooks.root({ className, data: { expanded: isExpanded } })}
             style={{ zIndex }}
-            // React Aria's region forwards no focus handlers, so they join its props here.
-            render={(props) => <div {...mergeProps(props, regionProps)} />}
+            // React Aria's region forwards no focus handlers and no description, so they join its
+            // props here.
+            render={(props) => <div {...mergeProps(props, regionProps, description)} />}
           >
             <AriaToastList className={listHooks.className}>{renderToast}</AriaToastList>
           </AriaToastRegion>

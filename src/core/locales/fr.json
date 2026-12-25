@@ -798,5 +798,7 @@
   "chatComposerHint": "{shortcut} pour {action, select, queue {mettre en attente} steer {réorienter} save {enregistrer} other {envoyer}}",
   "chatReorderQueued": "Réordonner le message en attente {position}",
   "chatQueueActions": "Actions du message en attente {position}",
-  "chatSteer": "Réorienter"
+  "chatSteer": "Réorienter",
+  "itemMoved": "{name} déplacé en position {position} sur {count}",
+  "itemMovedInto": "{hasContainer, select, true {{name} déplacé dans {container}, position {position}} other {{name} déplacé au niveau supérieur, position {position}}}"
 }

@@ -92,6 +92,7 @@ describe('grouped row reordering', { timeout: 15_000 }, () => {
           topLevelRows: entries,
           groupKeys,
           isRowDisabled: () => false,
+          columns: [],
           reorder: { grouped: 'within-group', canMove: (row) => !row.isFixed, onMove },
         }),
       { initialProps: { groupKeys: groups } },

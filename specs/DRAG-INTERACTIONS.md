@@ -52,10 +52,10 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 
 ### UIC-DRAG-INTERACTIONS-1.7 - Escape
 
-While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items and dashboard tiles drag this way.
+While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. The release that follows it clicks nothing in the element. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items, dashboard tiles, a diagram's nodes, connections, marquee and pan, a chart's drags, a carousel's and a toast's swipe, a static table's column resizers and split separators drag this way.
 
 Implementation: `src/utils/use-pointer-drag.ts`
-Verification: `src/utils/use-pointer-drag.test.tsx`
+Verification: `src/utils/use-pointer-drag.test.tsx`, `src/utils/pointer-drag-escape.test.tsx`
 
 ## UIC-DRAG-INTERACTIONS-2 - Native drag and drop
 

@@ -6,6 +6,7 @@ import { containedListWidth } from '../../utils/contained-width.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { MeasuredListVirtualizer } from '../../utils/measured-list-virtualizer.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { MoveStatus } from '../../utils/move-status.js';
 import { keepPrimaryKeys, PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
@@ -133,13 +134,16 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   // Always drawn, so a filter starting or ending keeps the tree mounted; without one it passes through.
   const matched = <TreeTextMatch filterText={props.filterText}>{tree}</TreeTextMatch>;
   return (
-    <MeasuredListVirtualizer
-      layoutRef={root.layoutRef}
-      height={root.rowHeight}
-      isMeasured={root.data.measuredRows}
-    >
-      {matched}
-    </MeasuredListVirtualizer>
+    <>
+      <MeasuredListVirtualizer
+        layoutRef={root.layoutRef}
+        height={root.rowHeight}
+        isMeasured={root.data.measuredRows}
+      >
+        {matched}
+      </MeasuredListVirtualizer>
+      {reordering ? <MoveStatus {...model.moves} /> : null}
+    </>
   );
 }
 

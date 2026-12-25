@@ -74,6 +74,7 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
     capture: false,
     isDisabled: !isEnabled,
     resetKey: abandoned,
+    cancelsOnEscape: (start) => start.axis === 'horizontal',
     onStart: (event) =>
       startsOwnGesture(event.target, event.currentTarget)
         ? null

@@ -1,4 +1,6 @@
 import type { Orientation } from '../core/props.js';
+import { isNode } from './is-element.js';
+import { getOwnerWindow } from './owner-window.js';
 
 const armedElements = new WeakMap<Element, () => void>();
 
@@ -10,6 +12,17 @@ export function capturePointer(event: { currentTarget: Element; pointerId: numbe
 /** Releases a capture only while the element still owns it. */
 export function releasePointer(element: Element, pointerId: number): void {
   if (element.hasPointerCapture?.(pointerId)) element.releasePointerCapture(pointerId);
+}
+
+/** Ends the press of a pointer still down on `target`, for whatever handles it there, as cancelled. */
+export function cancelPointer(
+  target: EventTarget,
+  { pointerId, pointerType }: { pointerId: number; pointerType: string },
+): void {
+  const view = getOwnerWindow(isNode(target) ? target : null);
+  target.dispatchEvent(
+    new view.PointerEvent('pointercancel', { pointerId, pointerType, bubbles: true }),
+  );
 }
 
 const cancelClick = (event: Event) => {

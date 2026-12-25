@@ -6,6 +6,7 @@ import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, Orientation, RefProps } from '../../core/props.js';
 import { Group, Toolbar } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { splitLabelling } from '../../utils/split-labelling.js';
 import { renderCaretKeyScroller, renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
 import {
   type LayoutContainmentProps,
@@ -182,11 +183,10 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
   grow,
   fill,
   clip,
-  'aria-label': label,
-  'aria-labelledby': labelledBy,
   stripRef: callerStripRef,
-  ...rest
+  ...props
 }: ToolbarRowProps<T>) {
+  const { labelling, rest } = splitLabelling(props);
   const hasItems = items !== undefined && renderItem !== undefined;
   const overflow = resolveOverflow(requestedOverflow, orientation, hasItems);
   const isScroll = overflow === 'scroll';
@@ -228,8 +228,7 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
           orientation={orientation}
           stripRef={tools.stripRef}
           onScroll={isScroll ? scroll.syncOverflow : undefined}
-          aria-label={label}
-          aria-labelledby={labelledBy}
+          {...labelling}
         >
           <ToolbarRowContext value={context}>{tools.content ?? children}</ToolbarRowContext>
         </ToolbarRowStrip>

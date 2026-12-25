@@ -141,3 +141,10 @@ describe('FloatingToolbar', () => {
     expectHooksMatchSpec(htmlElement(root), 'FLOATING-TOOLBAR');
   });
 });
+
+it('UIC-FLOATING-TOOLBAR-1.2 describes its row as the caller asks', async () => {
+  render(<Host getTargetRect={targetInView} aria-describedby="hint" aria-details="more" />);
+  const toolbar = await screen.findByRole('toolbar', { name: 'Actions' });
+  expect(toolbar).toHaveAttribute('aria-describedby', 'hint');
+  expect(toolbar).toHaveAttribute('aria-details', 'more');
+});

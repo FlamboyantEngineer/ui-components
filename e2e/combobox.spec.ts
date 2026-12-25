@@ -790,3 +790,27 @@ test('UIC-COMBOBOX-1.1 UIC-LABS-3.5 writes its prompt in the muted color', async
     expect(prompt, name).toBe(muted);
   }
 });
+
+test('UIC-COMBOBOX-5.9 goes from the input into the list header and back with Tab', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('combobox');
+  const section = labSection(page, 'Filter in the list header');
+  const input = section.getByRole('combobox', { name: 'City by first letters' });
+  await input.click();
+  await page.keyboard.press('ArrowDown');
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible();
+  await page.keyboard.press('Tab');
+  const filter = page.getByRole('textbox', { name: 'Starts with' });
+  await expect(filter).toBeFocused();
+  await page.keyboard.type('P');
+  await expect(listbox.getByRole('option', { name: 'Paris' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(input).toBeFocused();
+  await expect(listbox).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(listbox).toHaveCount(0);
+  await expect(input).not.toBeFocused();
+});

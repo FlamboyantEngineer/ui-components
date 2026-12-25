@@ -25,12 +25,14 @@ export const findBarHooks = createHooks('find-bar', [
  */
 export const FindBarLandmarkContext = createContext(true);
 
-/** A search landmark's role and name: the caller's labelling, else `fallback`. */
+/** A search landmark's role, name (the caller's labelling, else `fallback`) and description. */
 export function searchLandmark(labelling: AriaLabellingProps, fallback: string) {
   const labelledBy = labelling['aria-labelledby'];
   return {
     role: 'search',
     'aria-label': labelling['aria-label'] ?? (labelledBy ? undefined : fallback),
     'aria-labelledby': labelledBy,
+    'aria-describedby': labelling['aria-describedby'],
+    'aria-details': labelling['aria-details'],
   } as const;
 }
