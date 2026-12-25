@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isChordPress, matchesChord, readCommandKey } from './shortcut-match.js';
+import { isChordPress, isCommandLetter, matchesChord, readCommandKey } from './shortcut-match.js';
 
 type Press = KeyboardEventInit & { altGraph?: boolean };
 
@@ -115,4 +115,22 @@ describe('readCommandKey', () => {
     expect(matchesChord(autofill, 'Ctrl+S')).toBe(false);
     expect(readCommandKey(autofill)).toBe('');
   });
+});
+
+it('UIC-CODE-EDITOR-7.1 UIC-SEARCH-PANE-1.4 reads a command letter with Ctrl or Command alone', () => {
+  const press = {
+    key: 'f',
+    code: 'KeyF',
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+  };
+  expect(isCommandLetter(press, 'f')).toBe(true);
+  expect(isCommandLetter({ ...press, ctrlKey: false, metaKey: true }, 'f')).toBe(true);
+  expect(isCommandLetter({ ...press, key: 'а' }, 'f')).toBe(true);
+  expect(isCommandLetter({ ...press, key: 'F', shiftKey: true }, 'f')).toBe(false);
+  expect(isCommandLetter({ ...press, altKey: true }, 'f')).toBe(false);
+  expect(isCommandLetter({ ...press, ctrlKey: false }, 'f')).toBe(false);
+  expect(isCommandLetter(press, 'h')).toBe(false);
 });

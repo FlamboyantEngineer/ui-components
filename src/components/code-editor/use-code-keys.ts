@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { getShortcutPlatform, readCommandKey } from '../shortcut/shortcut.js';
+import { getShortcutPlatform, isCommandLetter } from '../shortcut/shortcut.js';
 import {
   breakLine,
   type CodeEdit,
@@ -103,11 +103,9 @@ export function useCodeKeys(options: CodeKeysOptions) {
   };
 
   const handleShortcut = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
-    const key = readCommandKey(event);
-    const isCommand = (event.ctrlKey || event.metaKey) && !event.altKey;
     if (event.key === 'F8' && !hasModifier(event))
       return options.onProblem(event.shiftKey ? -1 : 1);
-    if (!isCommand || key !== 'f' || !options.onFind) return false;
+    if (!options.onFind || !isCommandLetter(event, 'f')) return false;
     options.onFind();
     return true;
   };

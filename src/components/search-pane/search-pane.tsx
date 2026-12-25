@@ -2,11 +2,11 @@
 
 import type { Ref } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { ChevronDownGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
+import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import {
   FindBar,
   FindBarLandmarkContext,
@@ -145,7 +145,7 @@ function ReplaceToggle({ isExpanded, onToggle }: { isExpanded: boolean; onToggle
   return (
     <Button
       className={hooks.slotClass('replace-toggle')}
-      icon={isExpanded ? ChevronDownGlyph : ChevronRightGlyph}
+      icon={useExpandGlyph(isExpanded)}
       label={strings.toggleReplace}
       size="sm"
       aria-expanded={isExpanded}

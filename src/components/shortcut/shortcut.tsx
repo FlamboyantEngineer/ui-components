@@ -162,7 +162,7 @@ export {
   type ShortcutSequence,
 } from './shortcut-format.js';
 export { formatAriaKeyShortcuts } from './shortcut-format.js';
-export { isChordPress, matchesChord, readCommandKey } from './shortcut-match.js';
+export { isChordPress, isCommandLetter, matchesChord, readCommandKey } from './shortcut-match.js';
 export type { ShortcutOptions, ShortcutScopeProps } from './shortcut-scope.js';
 export { ShortcutScope, useShortcut } from './shortcut-scope.js';
 export { useDetectedPlatform } from './use-detected-platform.js';
