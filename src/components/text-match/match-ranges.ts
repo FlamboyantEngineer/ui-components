@@ -1,5 +1,7 @@
 // Pure query matching for TextMatch: normalization, term splitting, ranges and whole-word rules.
 
+import { accentMarks } from '../../utils/fold-text.js';
+
 export interface TextMatchRange {
   start: number;
   end: number;
@@ -22,7 +24,6 @@ const wordPrefixMinLength = 3;
 /** Letters, digits and the combining marks that belong to them. */
 const wordCharacter = /^[\p{L}\p{N}\p{M}]/u;
 const separators = /[/_-]/g;
-const combiningMarks = /\p{M}/gu;
 const startsWithCombiningMark = /^\p{M}/u;
 /**
  * A character as matching sees it: a Hangul syllable written as conjoining jamo (leading consonant,
@@ -84,7 +85,7 @@ export function foldMatchCase(text: string): string {
 export function composeCluster(cluster: string, ignoreAccents: boolean): string {
   if (cluster.length === 1 && cluster <= '\u007F') return cluster;
   if (!ignoreAccents) return cluster.normalize('NFC');
-  const bare = cluster.normalize('NFD').replaceAll(combiningMarks, '');
+  const bare = cluster.normalize('NFD').replaceAll(accentMarks, '');
   // A lone character has nothing to compose with; the jamo of a decomposed syllable do.
   const base = bare.length === 1 ? bare : bare.normalize('NFC');
   return base === 'ı' ? 'i' : base;
