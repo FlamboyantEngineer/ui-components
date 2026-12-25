@@ -501,6 +501,27 @@ describe('TagGroup', () => {
     expect(screen.queryByRole('row', { name: 'Apple kg' })).not.toBeInTheDocument();
   });
 
+  it('UIC-TAG-GROUP-2.3 is no tab stop while every tag is disabled', async () => {
+    const user = userEvent.setup();
+    const group = (disabledKeys: string[], lastDisabled: boolean) => (
+      <>
+        <TagGroup aria-label="Basket" disabledKeys={disabledKeys}>
+          <Tag id="pear">Pear</Tag>
+          <Tag id="plum" isDisabled={lastDisabled}>
+            Plum
+          </Tag>
+        </TagGroup>
+        <button type="button">After</button>
+      </>
+    );
+    const { rerender } = render(group(['pear'], true));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    rerender(group(['pear'], false));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('row', { name: 'Plum' })).toHaveFocus();
+  });
+
   it('UIC-TAG-GROUP-2.3 leaves disabled tags out of focus and removal', () => {
     const { container } = render(
       <TagGroup aria-label="Basket" items={fruit} disabledKeys={['plum']} onRemove={() => {}}>
