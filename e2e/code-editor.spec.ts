@@ -1055,7 +1055,10 @@ test('UIC-CODE-EDITOR-1.10 draws the lines that come into view as the editor gro
     element.style.display = 'none';
   });
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
   expect(await lines.count()).toBe(drawn);
 });

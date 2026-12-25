@@ -8,6 +8,8 @@ const labels = (query: string, names: string[]) =>
     query,
   ).map(({ label }) => label);
 
+const query = (text: string) => findCompletionQuery(text, text.length);
+
 describe('completion matching', () => {
   it('UIC-CODE-EDITOR-4.1 ranks prefixes first, then scattered matches from a word start', () => {
     expect(scoreCompletion('fruit.apple', 'FRU')).toBe(0);
@@ -26,7 +28,6 @@ describe('completion matching', () => {
   });
 
   it('UIC-CODE-EDITOR-4.1 reads the whole word before the caret, in any alphabet', () => {
-    const query = (text: string) => findCompletionQuery(text, text.length);
     expect(query('let 9fruit.app')).toBe('fruit.app');
     expect(query('1.5')).toBe('');
     for (const word of ['grö', 'größe', 'naïve', 'nai\u0308ve', 'имя', '𐐀𐐁1']) {

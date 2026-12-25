@@ -120,7 +120,12 @@ describe('Table edits the host refuses', { timeout: 15_000 }, () => {
     render(<Sheet answer={saveInVain} />);
     await enter(user, 'Pear');
     // Node reports an unhandled rejection after the microtasks of a turn.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
     process.off('unhandledRejection', onUnhandled);
     expect(onFailed).toHaveBeenCalledOnce();
     expect(onUnhandled).not.toHaveBeenCalled();

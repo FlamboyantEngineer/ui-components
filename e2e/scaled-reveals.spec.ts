@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -6,6 +6,15 @@ import { boxOf } from './rects.js';
 // still brings its target fully inside its scroller.
 
 /** Draws `target` at half size from its top-left corner, as a zoomed preview or canvas does. */
+/** Lets the observers of a changed box measure it and draw. */
+const settleLayout = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+
 async function scaleDown(target: Locator) {
   await target.evaluate((element: HTMLElement) => {
     const style = element.style;
@@ -194,16 +203,16 @@ test.describe('Reveals under a scaled ancestor', () => {
     await expect(states.first()).toBeVisible();
     // A narrower box is measured again, at the scale it then has.
     const narrow = async (scale: number) => {
-      await demo.evaluate(async (element: HTMLElement, factor) => {
-        const settle = () =>
-          new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await demo.evaluate((element: HTMLElement, factor) => {
         element.style.transform = `scale(${factor})`;
         element.style.transformOrigin = '0 0';
         element.style.width = '';
-        await settle();
-        element.style.width = `${element.offsetWidth - 40}px`;
-        await settle();
       }, scale);
+      await settleLayout(page);
+      await demo.evaluate((element: HTMLElement) => {
+        element.style.width = `${element.offsetWidth - 40}px`;
+      });
+      await settleLayout(page);
       return widths();
     };
     const unscaled = await narrow(1);

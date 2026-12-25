@@ -76,6 +76,8 @@ function message(container: HTMLElement) {
   return requireDefined(container.querySelector('.ui-signature-pad__image-message'));
 }
 
+const refusal = () => screen.getByRole('status').textContent;
+
 function paste(target: Element, files: File[]) {
   const event = createEvent.paste(target);
   Object.assign(event, { clipboardData: { files } });
@@ -153,7 +155,6 @@ describe('SignaturePad image mode', () => {
 
   it('UIC-SIGNATURE-PAD-4.3 reads the same refusal out again', async () => {
     render(<SignaturePad label="Signature" modes={['image']} />);
-    const refusal = () => screen.getByRole('status').textContent;
     paste(screen.getByRole('img', { name: 'Signature' }), []);
     await waitFor(() => expect(refusal()).not.toBe(''));
     const first = refusal();

@@ -204,7 +204,7 @@ export function CompletionOptions({
     }
     return drawn;
   };
-  return runs.flatMap((run) => {
+  return runs.flatMap((run): ReactNode[] => {
     if (run.group === undefined) return drawRun(run);
     const headerId = `${listId}-group-${String(run.start)}`;
     return [

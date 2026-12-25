@@ -73,7 +73,7 @@ function readContrast(element: Element): number {
     const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
     const linear = [red, green, blue].map((value) => {
       const share = value / 255;
-      return share <= 0.040_45 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+      return share <= 0.04 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
     });
     return 0.2126 * (linear[0] ?? 0) + 0.7152 * (linear[1] ?? 0) + 0.0722 * (linear[2] ?? 0);
   };

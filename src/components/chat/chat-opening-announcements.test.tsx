@@ -4,6 +4,23 @@ import { expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
 import type { ChatPart, ChatToolCallPart } from './chat-parts.js';
 
+const thread = (parts: ChatPart[], statusText?: string) => (
+  <TestChat
+    participants={assistantPeople}
+    messages={[
+      message('start', 'sam'),
+      message('answer', 'helper', { status: 'streaming', parts, statusText }),
+    ]}
+    onApprove={vi.fn()}
+  />
+);
+
+/** Lets the announcer's pause between two messages pass, under fake timers. */
+const settle = () =>
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
+
 it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answer without controls', async () => {
   vi.useFakeTimers();
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -85,22 +102,8 @@ it('UIC-CHAT-10.2 UIC-CHAT-42.4 announces the status line and a decision outside
     status: 'approval-requested',
     approval: {},
   };
-  const thread = (parts: ChatPart[], statusText?: string) => (
-    <TestChat
-      participants={assistantPeople}
-      messages={[
-        message('start', 'sam'),
-        message('answer', 'helper', { status: 'streaming', parts, statusText }),
-      ]}
-      onApprove={vi.fn()}
-    />
-  );
   const { container, rerender } = render(thread([]));
   const announcement = container.querySelector('.ui-chat-transcript__announcer');
-  const settle = () =>
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
   expect(announcement).toHaveTextContent('Thinking…');
   settle();
   rerender(thread([], 'Searching trains…'));

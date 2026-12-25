@@ -19,12 +19,14 @@ interface HydrateOptions {
 function watchHydrationLog() {
   const { error } = console;
   const logged: string[] = [];
+  // oxlint-disable-next-line eslint/no-console -- reads what React logs, the only sign of such a mismatch, and passes it on
   console.error = (...values: unknown[]) => {
     const text = values.map(String).join(' ');
     if (/hydrat/i.test(text)) logged.push(text);
     error(...values);
   };
   return () => {
+    // oxlint-disable-next-line eslint/no-console -- puts the page's own back
     console.error = error;
     return logged;
   };

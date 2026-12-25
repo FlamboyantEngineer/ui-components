@@ -72,6 +72,9 @@ function renderTimeline(props: Partial<TimelineProps> = {}) {
   );
 }
 
+const allowing = (allowed: 'move' | 'resize') => (_item: TimelineItem, change: string) =>
+  change === allowed;
+
 const item = (name: string) => screen.getByRole('button', { name });
 
 /** Pointer capture as jsdom lacks it, recorded per element. */
@@ -1259,8 +1262,6 @@ describe('Timeline', () => {
   });
 
   it('UIC-TIMELINE-4.2 UIC-TIMELINE-2.3 describes only the keys canChangeItem allows', () => {
-    const allowing = (allowed: 'move' | 'resize') => (_item: TimelineItem, change: string) =>
-      change === allowed;
     const props = { rows, items, range: march, onItemChange: () => undefined };
     const { rerender } = render(<Timeline {...props} canChangeItem={allowing('move')} />);
     expect(item('Measure rooms')).toHaveAccessibleDescription(/complete\. Arrow keys move it$/);

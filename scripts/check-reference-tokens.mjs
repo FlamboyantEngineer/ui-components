@@ -190,7 +190,7 @@ for (const declaration of declarations) {
     declaration.setsType &&
     (property === 'height' || property === 'width') &&
     /^[\d.]+px$/.test(value) &&
-    (property === 'height' || parseFloat(value) < 100)
+    (property === 'height' || Number.parseFloat(value) < 100)
   ) {
     problems.push(
       `${where(declaration)}: ${property} "${value}" fixes the box of text in px; use rem, which grows with the font size`,

@@ -15,10 +15,15 @@ async function focusByKeyboard(page: Page, control: Locator) {
   await expect(control).toHaveAttribute('data-focus-visible', 'true');
 }
 
+/** The shadow an element, or a pseudo-element of it, is drawn with. */
+const ring = (part: Locator, pseudo?: string) =>
+  part.evaluate((node, name) => getComputedStyle(node, name).boxShadow, pseudo);
+
 /** The focus halo of the stylesheet as the browser writes it. */
 function readFocusHalo(control: Locator) {
   return control.evaluate((node) => {
-    const probe = node.appendChild(document.createElement('span'));
+    const probe = document.createElement('span');
+    node.append(probe);
     probe.style.boxShadow = 'var(--ref-focus-halo)';
     const halo = getComputedStyle(probe).boxShadow;
     probe.remove();
@@ -97,8 +102,6 @@ test.describe('Chat Attachment lab', () => {
         .filter({ has: page.locator('.ui-attachment__download') })
         .filter({ has: page.locator('.ui-attachment__remove') })
         .first();
-      const ring = (part: Locator, pseudo?: string) =>
-        part.evaluate((node, name) => getComputedStyle(node, name).boxShadow, pseudo);
       const picture = tile.locator('.ui-attachment__preview');
       expect(await ring(picture, '::after')).toBe('none');
       await focusByKeyboard(page, picture);

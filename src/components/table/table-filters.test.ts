@@ -30,6 +30,8 @@ const columns: TableColumn<Fruit>[] = [
 ];
 const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
 
+const day = (id: string, picked: string) => ({ id, picked: new Date(picked) });
+
 const inYear = (year: number) => {
   const date = new Date(2024, 4, 1, 23, 30);
   date.setFullYear(year);
@@ -170,7 +172,6 @@ describe('table filter helpers', () => {
   });
 
   it('UIC-TABLE-2.8 lists and filters dates by their day in the time zone', () => {
-    const day = (id: string, picked: string) => ({ id, picked: new Date(picked) });
     const rows = [
       day('a', '2026-03-01T09:00:00Z'),
       day('b', '2026-03-01T10:00:00Z'),
