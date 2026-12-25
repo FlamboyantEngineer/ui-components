@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { FilterGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -10,9 +10,11 @@ import {
   DialogTrigger,
   Provider,
 } from '../../primitives/index.js';
-import { containsFocus } from '../../utils/focus-target.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { listTabbables } from '../../utils/tabbable.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
+import { createModuleLoader, useLoadedModule } from '../../utils/use-loaded-module.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -23,23 +25,18 @@ import type { TableRow } from './table-rows.js';
 
 type FilterField = typeof TableFilterField;
 
-/** The filter fields once their code has loaded, so that every later dialog holds its field at once. */
-let loadedField: FilterField | null = null;
-
-/** Loads the fields, code only an opened filter needs; a failed load is tried again at the next call. */
-async function loadField(): Promise<FilterField> {
-  const module = await import('./table-filter-field.js');
-  loadedField = module.TableFilterField;
-  return loadedField;
-}
+/** The filter fields, code only an opened filter needs. */
+const fieldLoader = createModuleLoader<FilterField>(
+  async () => (await import('./table-filter-field.js')).TableFilterField,
+);
 
 /** Loads the fields once the pointer enters or focus reaches the filter button, ahead of its press. */
 function useLoadOnIntent(buttonRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const button = buttonRef.current;
-    if (!button || loadedField) return undefined;
+    if (!button || fieldLoader.loaded.get()) return undefined;
     // The dialog tries a failed load again and shows its failure.
-    const prepare = () => void loadField().catch(() => {});
+    const prepare = () => void fieldLoader.load().catch(() => {});
     button.addEventListener('pointerenter', prepare, { once: true });
     button.addEventListener('focus', prepare, { once: true });
     return () => {
@@ -58,34 +55,14 @@ function LoadedFilterField<T extends TableRow>({
   ...props
 }: TableColumnFilterProps<T> & { noticeRef: RefObject<HTMLDivElement | null> }) {
   const strings = useText(commonStrings, contentStrings);
-  const [Field, setField] = useState<FilterField | null>(() => loadedField);
-  const [hasFailed, setFailed] = useState(false);
-  // Where the field appears, noted while the notice it replaces still holds focus.
-  const handover = useRef<HTMLElement | null>(null);
-  const load = useCallback(
-    () =>
-      loadField().then(
-        (field) => {
-          const notice = noticeRef.current;
-          if (notice && containsFocus(notice)) handover.current = notice.parentElement;
-          setField(() => field);
-        },
-        () => setFailed(true),
-      ),
-    [noticeRef],
+  const { module: Field, hasFailed, load } = useLoadedModule(fieldLoader, true);
+  const handoverRef = useFocusHandover<HTMLDivElement>((dialog) =>
+    dialog ? listTabbables(dialog)[0] : null,
   );
-  useEffect(() => {
-    if (!Field) void load();
-  }, [Field, load]);
-  useLayoutEffect(() => {
-    if (!Field || !handover.current) return;
-    const [first] = listTabbables(handover.current);
-    handover.current = null;
-    first?.focus();
-  }, [Field]);
+  const ref = useMergedRefs(noticeRef, handoverRef);
   if (Field) return <Field {...props} />;
   return (
-    <div ref={noticeRef} tabIndex={-1}>
+    <div ref={ref} tabIndex={-1}>
       {hasFailed ? (
         <InlineError onRetry={load}>{strings.actionFailed}</InlineError>
       ) : (

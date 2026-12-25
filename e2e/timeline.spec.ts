@@ -486,6 +486,23 @@ test.describe('Timeline lab', () => {
     await lab.expectAccessible('[data-lab-demo="plan"]');
   });
 
+  test('UIC-TIMELINE-3.1 offers Retry when the table cannot be downloaded', async ({
+    page,
+    lab,
+  }) => {
+    const plan = page.locator('[data-lab-demo="plan"]');
+    await page.route('**/chunks/**', (route) => route.abort());
+    await plan.getByRole('radio', { name: 'Table' }).click();
+    await expect(plan.getByRole('alert')).toBeVisible();
+    await expect(plan.locator('.ui-timeline')).not.toHaveAttribute('aria-busy');
+    // The browser logs the download the test refused.
+    lab.errors.length = 0;
+    await page.unroute('**/chunks/**');
+    await plan.getByRole('button', { name: 'Retry' }).press('Enter');
+    await expect(plan.getByRole('grid', { name: 'Kitchen renovation' })).toBeVisible();
+    await expect(plan.locator('.ui-timeline__table :focus')).toHaveCount(1);
+  });
+
   test('UIC-TIMELINE-1.11 UIC-TIMELINE-2.2 runs time from the right edge in a right-to-left locale', async ({
     page,
     lab,
