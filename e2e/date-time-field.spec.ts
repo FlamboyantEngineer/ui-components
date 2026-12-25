@@ -537,3 +537,22 @@ test('UIC-FIELD-1.1 focuses the first segment by a press on the label', async ({
   await date.locator('.ui-field__label').first().click();
   await expect(date.getByRole('spinbutton').first()).toBeFocused();
 });
+
+test.describe('Date Time Field in Hebrew', () => {
+  test.use({ locale: 'he-IL' });
+
+  test('UIC-DATE-TIME-FIELD-1.1 UIC-LABS-3.1 keeps the order of a time and a date right to left', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('date-time-field', { section: 'Modes and states' });
+    await page.locator('html').evaluate((root) => root.setAttribute('dir', 'rtl'));
+    const left = async (scope: Locator, type: string) =>
+      (await boxOf(scope.locator(`[data-type="${type}"]`))).x;
+    const time = cell(page, 'resting', 'time');
+    expect(await left(time, 'hour')).toBeLessThan(await left(time, 'minute'));
+    const date = cell(page, 'resting', 'date');
+    expect(await left(date, 'day')).toBeLessThan(await left(date, 'month'));
+    expect(await left(date, 'month')).toBeLessThan(await left(date, 'year'));
+  });
+});
