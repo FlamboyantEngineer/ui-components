@@ -490,6 +490,9 @@
 :is(.ui-table__cell, .ui-table__footer-cell)[data-pinned] {
   background-color: var(--ref-canvas);
 }
+.ui-table__row[data-pinned] > .ui-table__cell[data-pinned] {
+  background-color: var(--ref-surface);
+}
 .ui-table__footer-cell[data-pinned] {
   background-color: var(--ref-surface);
 }
