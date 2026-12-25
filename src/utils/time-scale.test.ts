@@ -383,3 +383,34 @@ describe('floorToTimeUnit and addTimeUnits', () => {
     expect(addTimeUnits('2026-03-18', 'day', Number.NaN)).toBe('');
   });
 });
+
+describe('time scale labels in another calendar', () => {
+  it.each([
+    {
+      unit: 'year',
+      domain: ['2025-01-01', '2026-12-31'],
+      labels: ['2025-01-01 ۲۰۲۵', '2026-01-01 ۲۰۲۶'],
+    },
+    {
+      unit: 'month',
+      domain: ['2026-01-01', '2026-03-31'],
+      labels: ['2026-01-01 ژانویه ۲۰۲۶', '2026-02-01 فوریه ۲۰۲۶', '2026-03-01 مارس ۲۰۲۶'],
+    },
+  ] as const)('UIC-SCALES-2.3 names a $unit by the Gregorian one it starts', (sample) => {
+    const [from, to] = sample.domain;
+    const scale = createTimeScale({
+      domain: [from, to],
+      range: [0, 100],
+      locale: 'fa-IR',
+      timeZone: 'UTC',
+    });
+    const ticks = scale.ticks({ unit: sample.unit });
+    expect(ticks.map(({ value, label }) => `${value} ${label}`)).toEqual(sample.labels);
+  });
+
+  it('UIC-SCALES-2.3 keeps the years of a calendar that shares the months', () => {
+    const domain = ['2026-01-01', '2026-12-31'] as const;
+    const scale = createTimeScale({ domain, range: [0, 1], locale: 'th-TH', timeZone: 'UTC' });
+    expect(scale.ticks({ unit: 'year' }).map(({ label }) => label)).toEqual(['พ.ศ. 2569']);
+  });
+});

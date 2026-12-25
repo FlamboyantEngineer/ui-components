@@ -6,7 +6,7 @@ import { useCallback, useMemo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { getDateTimeFormat } from '../../utils/intl-format.js';
+import { getDateTimeFormat, gregorianMonthsCalendar } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 import type { ChartTable } from './chart.js';
 import {
@@ -32,13 +32,14 @@ interface HeatmapLegendItem {
   label: string;
 }
 
-/** A day's text as a date in the locale, read as the calendar day itself, not an instant. */
+/** A day's text as a Gregorian date in the locale's language, read as the calendar day itself, not an instant. */
 function useDayFormats() {
   const { locale } = useLocale();
   return useMemo(() => {
     const at = (date: string) => (toDayNumber(date) ?? 0) * 86_400_000;
-    const day = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-    const month = getDateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+    const calendar = gregorianMonthsCalendar(locale);
+    const day = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC', ...calendar });
+    const month = getDateTimeFormat(locale, { month: 'short', timeZone: 'UTC', ...calendar });
     const weekday = getDateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
     return {
       day: (date: string) => day.format(at(date)),

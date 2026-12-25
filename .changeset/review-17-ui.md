@@ -13,3 +13,5 @@ An image `Attachment` whose thumbnail fails to load shows the file itself, and b
 Every search that ignores accents finds letters with a stroke and `ß` by the letters a reader without those keys types: `lodz` finds Łódź and `strasse` finds Hauptstraße in tables, trees, filters, people, chats, pickers and `PdfViewer`, and the match is marked.
 
 Completion lists ignore accents and the way an accent is written: `@jose` offers José in the message composer, and so do the completions of text fields, the code editor and the insert menu of the rich text editor.
+
+`Timeline`, the time axis of a chart and `CalendarHeatmap` name their months, days and years in the Gregorian calendar they lay out, in the reader's language, where the locale's own calendar has other months: under `fa-IR` the month that starts on 1 March reads March, no longer Esfand.

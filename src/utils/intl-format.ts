@@ -70,6 +70,16 @@ export const getDateTimeFormat = createFormatCache<
   };
 });
 
+/**
+ * The calendar that names a Gregorian month, quarter or year: the locale's own while its months are
+ * the Gregorian ones, else the Gregorian calendar, so the month that starts on 1 March 2026 never
+ * takes the name of another calendar's month. Spread into the options of a date format.
+ */
+export function gregorianMonthsCalendar(locale: string): { calendar?: string } {
+  const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
+  return hasGregorianMonths(calendar) ? {} : { calendar: 'gregory' };
+}
+
 /** A shared `Intl.NumberFormat`. */
 export const getNumberFormat = createFormatCache<
   string | undefined,

@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { getDateFormatter } from '../../utils/intl-format.js';
+import { getDateFormatter, gregorianMonthsCalendar } from '../../utils/intl-format.js';
 import type { TimeScaleUnit } from '../../utils/time-scale.js';
 import {
   type TimelineAxis,
@@ -39,8 +39,9 @@ function useScaleLabel(
   const strings = useText(contentStrings, timelineStrings);
   const plan = timelineScales[scale];
   const { locale } = useLocale();
+  const calendar = gregorianMonthsCalendar(locale);
   const format = (cell: string) =>
-    getDateFormatter(locale, { ...labelFormats.get(cell), timeZone: 'UTC' });
+    getDateFormatter(locale, { ...labelFormats.get(cell), ...calendar, timeZone: 'UTC' });
   const major = format(`major:${plan.major}`);
   const minor = format(`minor:${plan.minor}`);
   return (date, unit, tier) => {

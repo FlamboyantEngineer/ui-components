@@ -1378,4 +1378,21 @@ describe('Timeline focus after a change by the host', () => {
     rerender(planBesideButton(items.filter((entry) => entry !== quote)));
     expect(item('Outside')).toHaveFocus();
   });
+
+  it('UIC-TIMELINE-1.3 names its months and days in the Gregorian calendar it lays out', () => {
+    const { container } = render(
+      <UiProvider locale="fa-IR">
+        <Timeline
+          aria-label="Kitchen plan"
+          rows={rows}
+          items={items}
+          range={{ start: '2026-03-01', end: '2026-03-03' }}
+          scale="day"
+          timeZone="UTC"
+        />
+      </UiProvider>,
+    );
+    const cells = [...container.querySelectorAll('.ui-timeline__scale-cell')];
+    expect(cells.map((cell) => cell.textContent)).toEqual(['مارس ۲۰۲۶', '۱', '۲', '۳']);
+  });
 });
