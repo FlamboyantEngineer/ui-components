@@ -153,3 +153,22 @@ test.describe('Step List Editor lab', () => {
     }
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-STEP-LIST-EDITOR-1.1 UIC-LABS-3.11 starts each title at its column, beside one-line rows, in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('step-list-editor', { stylesheet });
+    for (const list of await page.locator('.ui-step-list-editor').all()) {
+      const step = list.locator('.ui-step-list-editor__fields').first();
+      if ((await step.count()) === 0) continue;
+      const titles = await viewportBoxes(list.locator('.ui-step-list-editor__heading'));
+      const columns = await viewportBoxes(step.locator('.ui-step-list-editor__field'));
+      if (titles[0]?.width === 0) continue;
+      expect(titles.map(({ x }) => Math.round(x))).toEqual(columns.map(({ x }) => Math.round(x)));
+    }
+    const input = page.getByRole('textbox').first();
+    expect((await boxOf(input)).height).toBeLessThan(40);
+  });
+}
