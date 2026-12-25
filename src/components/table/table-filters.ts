@@ -2,6 +2,7 @@ import type { NumberBounds } from '../../core/props.js';
 import { readDay } from '../../utils/local-day.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
 import { createFoldedTextFilter, foldMatchText } from '../text-match/match-ranges.js';
+import { formatGroupValue } from './table-groups.js';
 import {
   getCellValue,
   getRowText,
@@ -70,15 +71,17 @@ function testDate({ start, end }: DateRangeValue, timeZone: string | undefined):
   };
 }
 
-function testSet(values: readonly string[]): CellTest {
+/** A `set` filter's value for a cell is its group's: its text, or a date's day in `timeZone`. */
+function testSet(values: readonly string[], timeZone: string | undefined): CellTest {
   const ticked = new Set(values);
-  return (value) => value !== null && value !== undefined && ticked.has(String(value));
+  return (value) =>
+    value !== null && value !== undefined && ticked.has(formatGroupValue(value, timeZone));
 }
 
 /** The test a column's filter value makes of a cell, or null when the value filters nothing. */
 function createCellTest(value: TableColumnFilterValue, timeZone?: string): CellTest | null {
   if (typeof value === 'string') return value.trim() ? testText(value) : null;
-  if (Array.isArray(value)) return value.length > 0 ? testSet(value) : null;
+  if (Array.isArray(value)) return value.length > 0 ? testSet(value, timeZone) : null;
   if (isDateRange(value)) return testDate(value, timeZone);
   if (isNumberRange(value))
     return isBound(value.min) || isBound(value.max) ? testNumber(value) : null;
@@ -168,18 +171,19 @@ export function filterTableRows<T extends TableRow>(
 
 /**
  * The values a `set` filter offers: its `options`, else the distinct values in the rows, sorted
- * naturally in `locale`. A table passes every row it holds, nested rows included.
+ * naturally in `locale`, with a date as its `YYYY-MM-DD` day in `timeZone`. A table passes every
+ * row it holds, nested rows included.
  */
 export function listFilterOptions<T extends TableRow>(
   rows: Iterable<T>,
   column: FilterColumn<T>,
-  locale: string,
+  { locale, timeZone }: { locale: string; timeZone?: string | undefined },
 ): readonly string[] {
   if (column.filter?.type === 'set' && column.filter.options) return column.filter.options;
   const values = new Set<string>();
   for (const row of rows) {
-    const value = getCellValue(row, column);
-    if (value !== null && value !== undefined && value !== '') values.add(String(value));
+    const value = formatGroupValue(getCellValue(row, column), timeZone);
+    if (value !== '') values.add(value);
   }
   const collator = getTextCollator(locale);
   return [...values].sort((left, right) => collator.compare(left, right));

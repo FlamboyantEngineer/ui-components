@@ -43,3 +43,5 @@ A `NavigationMenu` opens on hover again after its open item was removed.
 `TableHandle` reveal no longer answers `filtered` for a child of a pinned row while nothing filters.
 
 A `SplitView` pane with a `collapsedSize` is never drawn narrower than that rail.
+
+The set filter of a `Table` column of dates lists each day once, as the cells write it and in date order.
