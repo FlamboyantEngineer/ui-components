@@ -246,6 +246,15 @@
   box-shadow: 0 0 0 1px var(--ref-shadcn-hairline);
 }
 
+/* The highlighted row of a list or menu; a destructive row and a command palette tint it their way. */
+.ui-select-field__option[data-focused],
+.ui-combobox__option[data-focused],
+.ui-combobox__create[data-focused],
+.ui-menu-item:is([data-focused], [data-open]) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
 /* A chosen row keeps the room for its check at its end, where the check sits 8 pixels in. */
 .ui-select-field__option:has(> .ui-select-field__option-indicator),
 .ui-combobox__option:has(> .ui-combobox__option-indicator) {

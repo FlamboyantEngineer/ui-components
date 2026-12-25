@@ -94,9 +94,7 @@
 }
 
 .ui-select-field__option[data-focused] {
-  background: var(--accent);
   box-shadow: none;
-  color: var(--accent-foreground);
 }
 
 /* The selected option takes no fill: its check, 8 pixels inside the row's end, marks it. */

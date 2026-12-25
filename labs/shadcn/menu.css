@@ -67,11 +67,6 @@
   padding: 6px 8px;
 }
 
-.ui-menu-item:is([data-focused], [data-open]) {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
 .ui-menu-item[data-pressed] {
   background: var(--accent);
 }

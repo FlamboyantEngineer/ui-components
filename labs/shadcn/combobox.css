@@ -81,12 +81,6 @@
   border-radius: calc(var(--radius) * 0.8);
 }
 
-.ui-combobox__option[data-focused],
-.ui-combobox__create[data-focused] {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
 .ui-combobox__empty {
   justify-content: center;
 }
