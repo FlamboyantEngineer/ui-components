@@ -7,7 +7,7 @@ import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, planningStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
-import { getDateTimeFormat } from '../../utils/intl-format.js';
+import { getDateTimeFormat, hasGregorianMonths } from '../../utils/intl-format.js';
 import { Button } from '../button/button.js';
 import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import {
@@ -19,16 +19,13 @@ import {
   writePeriod,
 } from './period-values.js';
 
-/** Calendars whose months are the Gregorian months, whatever they number the years. */
-const gregorianMonthCalendars = new Set(['gregory', 'buddhist', 'japanese', 'roc', 'iso8601']);
-
 /**
  * The calendar periods are written in: the locale's own while its months are the Gregorian months
  * a period holds, else the Gregorian calendar, so `2026-03` never reads as another calendar's month.
  */
 function toPeriodCalendar(locale: string): { calendar?: string } {
   const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
-  return gregorianMonthCalendars.has(calendar) ? {} : { calendar: 'gregory' };
+  return hasGregorianMonths(calendar) ? {} : { calendar: 'gregory' };
 }
 
 /** The writers of a period in the locale: its full name, and its short text in the grid. */

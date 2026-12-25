@@ -12,7 +12,7 @@ import {
   toZoned,
   toZoneDate,
 } from '../../primitives/index.js';
-import { getDateTimeFormat } from '../../utils/intl-format.js';
+import { getDateTimeFormat, hasGregorianMonths } from '../../utils/intl-format.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 
 /** A shift of a day by whole days, weeks or months. */
@@ -54,13 +54,24 @@ function isCountedCalendar(name: string): name is CalendarSystem {
   return countedCalendars.some((counted) => counted === name);
 }
 
+function readLocaleCalendar(locale: string): string {
+  return getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions().calendar;
+}
+
 /**
  * The calendar a locale counts its months in (Persian in `fa-IR`), which month views lay out; the
- * Gregorian calendar where the date library does not count the locale's (Chinese, `islamic`).
+ * Gregorian calendar where the locale's has the same months, since an era of its years may begin
+ * inside one, and where the date library does not count the locale's (Chinese, `islamic`).
  */
 export function getLocaleCalendar(locale: string): CalendarSystem {
-  const { calendar } = getDateTimeFormat(locale, { timeZone: 'UTC' }).resolvedOptions();
-  return isCountedCalendar(calendar) ? calendar : 'gregory';
+  const calendar = readLocaleCalendar(locale);
+  return isCountedCalendar(calendar) && !hasGregorianMonths(calendar) ? calendar : 'gregory';
+}
+
+/** The calendar a locale writes the days of `getLocaleCalendar` in, with its own years and eras. */
+export function getWrittenCalendar(locale: string): string {
+  const calendar = readLocaleCalendar(locale);
+  return hasGregorianMonths(calendar) ? calendar : getLocaleCalendar(locale);
 }
 
 /** A `YYYY-MM-DD` day in `calendar`, for counting months there; `toString` writes it back. */

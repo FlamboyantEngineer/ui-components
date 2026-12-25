@@ -44,4 +44,16 @@ describe('CalendarView in calendars whose months are not the Gregorian ones', ()
   it('UIC-CALENDAR-VIEW-1.5 keeps Gregorian months in Thai, whose months are Gregorian', () => {
     expect(getMonthDays('2026-03-18', getLocaleCalendar('th-TH'))[0]).toBe('2026-03-01');
   });
+
+  it('UIC-CALENDAR-VIEW-1.5 shows a whole month when a Japanese era begins inside it', () => {
+    render(
+      <UiProvider locale="ja-JP-u-ca-japanese">
+        <CalendarView events={[]} timeZone="UTC" getNow={getNow} defaultDate="1989-01-10" />
+      </UiProvider>,
+    );
+    const january = daysInMonth();
+    expect([january[0], january.at(-1), january.length]).toEqual(['1989-01-01', '1989-01-31', 31]);
+    // The years stay the locale's own.
+    expect(screen.getByRole('grid')).toHaveAccessibleName(/平成/);
+  });
 });

@@ -8,7 +8,7 @@ import { getDateFormatter, normalizeIntlSpaces } from '../../utils/intl-format.j
 import {
   type CalendarPeriod,
   getDayStart,
-  getLocaleCalendar,
+  getWrittenCalendar,
   isRepeatedTime,
 } from './calendar-days.js';
 import type { PlacedEvent } from './calendar-layout.js';
@@ -37,8 +37,8 @@ export function useCalendarFormat(timeZone: string): CalendarFormat {
   const { locale } = useLocale();
   const { valueRange } = useText(commonStrings, contentStrings);
   return useMemo(() => {
-    // The calendar month views lay out in, so a title and day numbers name the days shown.
-    const calendar = getLocaleCalendar(locale);
+    // It has the months the views lay out, so a title and day numbers name the days shown.
+    const calendar = getWrittenCalendar(locale);
     const make = (options: Intl.DateTimeFormatOptions) =>
       getDateFormatter(locale, { timeZone, calendar, ...options });
     const month = make({ month: 'long', year: 'numeric' });

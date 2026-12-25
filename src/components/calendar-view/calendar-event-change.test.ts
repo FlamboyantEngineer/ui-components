@@ -151,11 +151,45 @@ describe('calendar event change', () => {
 
   it('UIC-CALENDAR-VIEW-6.2 keeps the original date text when a timed move lands at the same instant', () => {
     const zone = 'America/New_York';
-    // One hour back from 03:15 requests the skipped 02:15; it resolves forward to 03:15.
-    const skipped = place({ id: 'check', title: 'Check', start: '2026-03-08T07:15Z' }, zone);
-    expect(changeEvent(skipped, move(0, -60), zone)).toBeNull();
+    // A day on and a day's minutes back is the time it already has.
+    const same = place({ id: 'check', title: 'Check', start: '2026-03-08T07:15Z' }, zone);
+    expect(
+      changeEvent(same, { gesture: 'move', shift: { days: 1, minutes: -1440 } }, zone),
+    ).toBeNull();
     const last = place({ id: 'last', title: 'Last', start: '9999-12-31T12:00Z' });
     expect(changeEvent(last, move(1), 'UTC')).toBeNull();
+  });
+
+  it.each([
+    ['America/New_York', '2026-03-08T03:00', ['01:45', '01:30']],
+    ['Europe/Lisbon', '2026-03-29T02:00', ['00:45', '00:30']],
+    ['Australia/Lord_Howe', '2026-10-04T02:30', ['01:45', '01:30']],
+  ])(
+    'UIC-CALENDAR-VIEW-6.2 moves an event earlier past the hour the clocks skip in %s',
+    (zone, at, times) => {
+      for (const gesture of ['move', 'start'] as const) {
+        let event: CalendarViewEvent = { id: 'check', title: 'Check', start: at };
+        const seen = times.map(() => {
+          const next = changeEvent(
+            place(event, zone),
+            { gesture, shift: { days: 0, minutes: -15 } },
+            zone,
+          );
+          if (!next) throw new Error('nothing moved');
+          event = next;
+          return next.start.slice(11, 16);
+        });
+        expect(seen).toEqual(times);
+      }
+    },
+  );
+
+  it('UIC-CALENDAR-VIEW-6.2 resolves a skipped time in the direction of the move', () => {
+    const zone = 'America/New_York';
+    const next = place({ id: 'check', title: 'Check', start: '2026-03-09T02:30' }, zone);
+    expect(changeEvent(next, move(-1), zone)).toMatchObject({ start: '2026-03-08T01:30' });
+    const before = place({ id: 'check', title: 'Check', start: '2026-03-07T02:30' }, zone);
+    expect(changeEvent(before, move(1), zone)).toMatchObject({ start: '2026-03-08T03:30' });
   });
 
   it('UIC-CALENDAR-VIEW-6.2 reports no change when resizing cannot move the boundary', () => {
