@@ -6,6 +6,7 @@ import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
@@ -355,18 +356,12 @@ describe('Carousel', () => {
     const viewport = container.querySelector('.ui-carousel__viewport');
     expect(rootOf(container)).toHaveAttribute('data-rotating', 'true');
     expect(viewport).toHaveAttribute('aria-live', 'off');
-    act(() => {
-      vi.advanceTimersByTime(1999);
-    });
+    step(1999);
     expect(shown(container)).toBe('Lisbon');
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(shown(container)).toBe('Oslo');
     for (const city of ['Kyoto', 'Quito', 'Lisbon']) {
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       expect(shown(container)).toBe(city);
     }
     expectHooksMatchSpec(container, 'CAROUSEL', { slots: ['rotation'] });
@@ -388,28 +383,18 @@ describe('Carousel', () => {
       </Carousel>
     );
     const { container, rerender } = render(renderCarousel(0));
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(onIndexChange.mock.calls).toEqual([[1]]);
     expect(shown(container)).toBe('Lisbon');
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
 
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     rerender(renderCarousel(1));
-    act(() => {
-      vi.advanceTimersByTime(999);
-    });
+    step(999);
     expect(shown(container)).toBe('Oslo');
     expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(onIndexChange.mock.calls).toEqual([[1], [1], [2]]);
   });
 
@@ -429,26 +414,16 @@ describe('Carousel', () => {
         {slides()}
       </Carousel>,
     );
-    act(() => {
-      vi.advanceTimersByTime(10);
-    });
+    step(10);
     expect(onIndexChange).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(interval - 11);
-    });
+    step(interval - 11);
     expect(onIndexChange).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(onIndexChange.mock.calls).toEqual([[1]]);
-    act(() => {
-      vi.advanceTimersByTime(interval);
-    });
+    step(interval);
     expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
     unmount();
-    act(() => {
-      vi.advanceTimersByTime(interval);
-    });
+    step(interval);
     expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
   });
 
@@ -468,27 +443,19 @@ describe('Carousel', () => {
       'aria-live',
       'polite',
     );
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
+    step(3000);
     expect(shown(container)).toBe('Lisbon');
     await user.unhover(carousel);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(shown(container)).toBe('Oslo');
 
     act(() => screen.getByRole('button', { name: 'Next slide' }).focus());
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
+    step(3000);
     expect(shown(container)).toBe('Oslo');
     act(() => screen.getByRole('button', { name: 'Stop automatic slide show' }).focus());
     expect(carousel).toHaveAttribute('data-rotating', 'true');
     act(() => htmlElement(document.activeElement).blur());
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(shown(container)).toBe('Kyoto');
   });
 
@@ -510,18 +477,14 @@ describe('Carousel', () => {
     act(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
+    step(5000);
     expect(shown(container)).toBe('Lisbon');
     await user.click(start);
     await user.unhover(start);
     act(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(shown(container)).toBe('Oslo');
   });
 
@@ -534,9 +497,7 @@ describe('Carousel', () => {
       </Carousel>,
     );
     expect(screen.getByRole('button', { name: 'Start automatic slide show' })).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(20_000);
-    });
+    step(20_000);
     expect(shown(container)).toBe('Lisbon');
     expect(rootOf(container)).not.toHaveAttribute('data-rotating');
   });

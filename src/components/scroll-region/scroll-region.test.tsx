@@ -7,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { GridList, GridListItem } from '../../primitives/collections.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -941,17 +942,11 @@ describe('ScrollRegion', () => {
     expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
     fireEvent.scroll(requireDefined(document.getElementById('log')));
     expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(399);
-    });
+    step(399);
     fireEvent.scroll(requireDefined(document.getElementById('log')));
-    act(() => {
-      vi.advanceTimersByTime(399);
-    });
+    step(399);
     expect(container.querySelector('.ui-scroll-region__track')).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
   });
 
@@ -983,13 +978,9 @@ describe('ScrollRegion', () => {
     expect(track()).not.toBeNull();
     await user.unhover(root);
     expect(root).not.toHaveAttribute('data-hovering');
-    act(() => {
-      vi.advanceTimersByTime(599);
-    });
+    step(599);
     expect(track()).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(track()).toBeNull();
 
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
@@ -998,9 +989,7 @@ describe('ScrollRegion', () => {
     act(() => requireDefined(thumb('menu')).focus());
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
     fireEvent.pointerLeave(root, { pointerType: 'pen' });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(track()).not.toBeNull();
     act(() => requireDefined(thumb('menu')).blur());
     expect(track()).toBeNull();
@@ -1022,9 +1011,7 @@ describe('ScrollRegion', () => {
     fireEvent.scroll(viewport);
     flushFrames();
     act(() => requireDefined(thumb('log')).focus());
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(track()).not.toBeNull();
     geometry.scrollHeight = 80;
     resizeAll();
@@ -1032,9 +1019,7 @@ describe('ScrollRegion', () => {
     expect(viewport).toHaveFocus();
     geometry.scrollHeight = 300;
     resizeAll();
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(track()).toBeNull();
   });
 
@@ -1074,9 +1059,7 @@ describe('ScrollRegion', () => {
       expect(track).toHaveAttribute('data-entering', 'true');
       await act(async () => finish());
       expect(track).not.toHaveAttribute('data-entering');
-      act(() => {
-        vi.advanceTimersByTime(600);
-      });
+      step(600);
       expect(track).toHaveAttribute('data-exiting', 'true');
       expectHooksMatchSpec(container, 'SCROLL-REGION', { slots: ['viewport', 'track', 'thumb'] });
       await act(async () => finish());
@@ -1308,9 +1291,7 @@ describe('ScrollRegion', () => {
     const root = requireDefined(container.firstElementChild);
     fireEvent.scroll(requireDefined(document.getElementById('busy')));
     expect(root).toHaveAttribute('data-scrolling', 'true');
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+    step(200);
     expect(root).not.toHaveAttribute('data-scrolling');
     await user.hover(root);
     expect(root).toHaveAttribute('data-hovering', 'true');

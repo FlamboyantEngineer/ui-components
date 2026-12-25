@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -881,9 +882,7 @@ describe('Timeline', () => {
     const bar = item('Measure rooms');
     capturePointer(bar);
     await user.pointer({ keys: '[TouchA>]', target: bar, coords: { clientX: 100 } });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.getByRole('menuitem', { name: 'Details' })).toBeInTheDocument();
     await user.pointer([
       { pointerName: 'TouchA', target: bar, coords: { clientX: 200 } },

@@ -5,6 +5,7 @@ import { AnimationStub } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance, step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { SaveStatus } from './save-status.js';
 
@@ -87,9 +88,7 @@ describe('SaveStatus', () => {
     vi.useFakeTimers();
     render(<SaveStatus phase="saved" hideSavedAfter={0} />);
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
+    step(0);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
@@ -97,36 +96,26 @@ describe('SaveStatus', () => {
     vi.useFakeTimers();
     const { container, rerender } = render(<SaveStatus phase="saving" hideSavedAfter={2000} />);
     rerender(<SaveStatus phase="saved" hideSavedAfter={2000} />);
-    await act(async () => {
-      vi.advanceTimersByTime(1999);
-    });
+    await advance(1999);
     expect(label(container)).toHaveTextContent('Saved');
-    await act(async () => {
-      vi.advanceTimersByTime(1);
-    });
+    await advance(1);
     expect(label(container)).toBeNull();
     expect(rootOf(container)).toHaveAttribute('data-phase', 'saved');
     expect(rootOf(container)).not.toHaveAttribute('data-exiting');
     rerender(<SaveStatus phase="dirty" hideSavedAfter={2000} />);
     expect(label(container)).toHaveTextContent('Unsaved changes');
     rerender(<SaveStatus phase="saved" hideSavedAfter={2000} />);
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
+    await advance(1000);
     expect(label(container)).toHaveTextContent('Saved');
     rerender(<SaveStatus phase="saved" />);
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
+    await advance(5000);
     expect(label(container)).toHaveTextContent('Saved');
   });
 
   it('UIC-SAVE-STATUS-1.4 keeps the saved label for an infinite delay', () => {
     vi.useFakeTimers();
     render(<SaveStatus phase="saved" hideSavedAfter={Infinity} />);
-    act(() => {
-      vi.advanceTimersByTime(60_000);
-    });
+    step(60_000);
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
   });
 
@@ -154,9 +143,7 @@ describe('SaveStatus', () => {
     });
     expect(rootOf(container)).not.toHaveAttribute('data-entering');
     getAnimations.mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
-    await act(async () => {
-      vi.advanceTimersByTime(500);
-    });
+    await advance(500);
     expect(rootOf(container)).toHaveAttribute('data-exiting', 'true');
     expect(label(container)).toHaveTextContent('Saved');
     expectHooksMatchSpec(container, 'SAVE-STATUS');

@@ -4,6 +4,7 @@ import { cloneElement, createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import {
   getViewport,
   installTranscriptLayout,
@@ -262,13 +263,9 @@ describe('ChatTranscript keyboard', () => {
     const last = message('Third');
     act(() => last.focus());
     await user.keyboard('{PageDown}');
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     scrollViewport(getViewport(), 0);
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
+    step(150);
     expect(last).toHaveFocus();
   });
 
@@ -281,9 +278,7 @@ describe('ChatTranscript keyboard', () => {
     scrollViewport(getViewport(), 0);
     const composer = screen.getByRole('textbox', { name: 'Composer' });
     act(() => composer.focus());
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
+    step(150);
     expect(composer).toHaveFocus();
   });
 
@@ -305,13 +300,9 @@ describe('ChatTranscript keyboard', () => {
     act(() => last.focus());
     await user.keyboard('{PageUp}');
     scrollViewport(viewport, 120);
-    act(() => {
-      vi.advanceTimersByTime(149);
-    });
+    step(149);
     expect(last).toHaveFocus();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(within(feed).getByText('Message 4').closest('article')).toHaveFocus();
     expect(viewport.scrollTop).toBe(120);
   });

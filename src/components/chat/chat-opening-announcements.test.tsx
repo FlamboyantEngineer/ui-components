@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
+import { step } from '../../../test/timers.js';
 import type { ChatPart, ChatToolCallPart } from './chat-parts.js';
 
 const thread = (parts: ChatPart[], statusText?: string) => (
@@ -16,10 +17,7 @@ const thread = (parts: ChatPart[], statusText?: string) => (
 );
 
 /** Lets the announcer's pause between two messages pass, under fake timers. */
-const settle = () =>
-  act(() => {
-    vi.advanceTimersByTime(2000);
-  });
+const settle = () => step(2000);
 
 it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answer without controls', async () => {
   vi.useFakeTimers();
@@ -51,9 +49,7 @@ it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answe
   rerender(thread([]));
   expect(article('answer')).toHaveAttribute('aria-busy', 'true');
   expect(announcement).toHaveTextContent('Thinking…');
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+  step(1000);
   rerender(thread([request]));
   expect(article('answer')).not.toHaveAttribute('aria-busy');
   expect(announcement).toHaveTextContent(/^Allow “Check departures”\?$/);
@@ -61,9 +57,7 @@ it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answe
   expect(approve).toHaveBeenCalledTimes(1);
   rerender(thread([running]));
   expect(article('answer')).toHaveAttribute('aria-busy', 'true');
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+  step(1000);
   rerender(
     thread(
       [
@@ -73,9 +67,7 @@ it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answe
       'complete',
     ),
   );
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+  step(1000);
   expect(announcement).toHaveTextContent(
     /^New message from Trip helper: The next ferry leaves at noon\.$/,
   );

@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
 import { LoadingCard, LoadingOverlay, LoadingRegion } from './loading-overlay.js';
@@ -406,13 +407,9 @@ describe('LoadingOverlay presence', () => {
     expect(region).not.toHaveAttribute('data-loading');
     expect(content).not.toHaveAttribute('inert');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(299);
-    });
+    step(299);
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(region?.querySelector('.ui-loading-region__content')).toHaveAttribute(
       'aria-busy',
       'true',
@@ -431,25 +428,19 @@ describe('LoadingOverlay presence', () => {
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+    step(200);
     rerender(
       <LoadingRegion delay={300} label="Loading">
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
 
     rerender(<LoadingOverlay delay={300} label="Loading" />);
     expect(container.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(container.querySelector('.ui-loading-overlay')).not.toBeNull();
   });
 });

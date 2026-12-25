@@ -11,6 +11,13 @@ export async function advance(ms: number) {
   });
 }
 
+/** Lets `ms` pass on the fake clock at once, for a test that awaits nothing. */
+export function step(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
 /** Stops the clock and returns a user whose own pauses move it on. */
 export function useFakeClock() {
   vi.useFakeTimers();

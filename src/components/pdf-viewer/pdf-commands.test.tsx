@@ -7,6 +7,7 @@ import {
   renderViewer,
   type TestEngine,
 } from '../../../test/pdf-fixtures.js';
+import { step } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toPdfFileName } from './pdf-commands.js';
 import type { PdfRenderParams } from './pdf-engine.js';
@@ -77,9 +78,7 @@ describe('PdfViewer commands', () => {
     expect(engine.pdf.getData).toHaveBeenCalled();
     // The file's address is released once the download has had time to start.
     expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:page-1');
-    act(() => {
-      vi.advanceTimersByTime(40_000);
-    });
+    step(40_000);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
   });
 

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import type { SyntheticEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../../test/timers.js';
 import { Menu, MenuItem } from '../menu/menu.js';
 import { ContextMenuTrigger } from './context-menu.js';
 
@@ -23,9 +24,7 @@ function FileMenu({ label = 'File actions' }: { label?: string }) {
 /** Rests a touch on the target past the long-press delay, still down. */
 async function longTouch(user: UserEvent, target: Element) {
   await user.pointer({ keys: '[TouchA>]', target, coords: { clientX: 20, clientY: 20 } });
-  act(() => {
-    vi.advanceTimersByTime(600);
-  });
+  step(600);
 }
 
 describe('ContextMenuTrigger and requests a handler cancelled', () => {

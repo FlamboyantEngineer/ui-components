@@ -4,6 +4,7 @@ import { Activity, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import { Dialog } from '../dialog/dialog.js';
 import { type CodeDiagnostic, CodeEditor, type CodeEditorSurfaceProps } from './code-editor.js';
 
@@ -211,19 +212,13 @@ describe('CodeEditor problems and hover tips', () => {
     await user.pointer({ target: input(), coords: { clientX: 125, clientY: 5 } });
     expect(screen.getByRole('tooltip')).toHaveTextContent('basket: the chosen basket');
     await user.pointer({ target: input(), coords: { clientX: 25, clientY: 5 } });
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(tooltip()).not.toBeNull();
     await user.hover(htmlElement(tooltip()));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(tooltip()).not.toBeNull();
     await user.unhover(htmlElement(tooltip()));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(tooltip()).toBeNull();
   });
 

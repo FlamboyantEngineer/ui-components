@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from './button.js';
 import { runPendingAction } from './pending-action.js';
@@ -283,9 +284,7 @@ describe('Button', () => {
     expect(button).not.toHaveAttribute('aria-disabled');
     act(() => button.click());
     expect(onPress).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      vi.advanceTimersByTime(400);
-    });
+    await advance(400);
     expect(button).toHaveAttribute('data-pending', 'true');
     await act(async () => {
       task.resolve();
@@ -303,18 +302,14 @@ describe('Button', () => {
       </Button>,
     );
     const controlled = screen.getByRole('button', { name: 'Apply' });
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
+    await advance(200);
     expect(controlled).not.toHaveAttribute('data-pending');
     rerender(
       <Button pendingDelay={400} isPending={false}>
         Apply
       </Button>,
     );
-    await act(async () => {
-      vi.advanceTimersByTime(400);
-    });
+    await advance(400);
     expect(controlled).not.toHaveAttribute('data-pending');
   });
 });

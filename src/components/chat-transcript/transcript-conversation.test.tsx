@@ -1,5 +1,6 @@
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { step } from '../../../test/timers.js';
 import {
   installTranscriptLayout,
   uninstallTranscriptLayout,
@@ -33,10 +34,7 @@ function Conversation({
   );
 }
 
-const settle = () =>
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+const settle = () => step(1000);
 
 function callbacks() {
   return { onLoadOlder: vi.fn(), onRead: vi.fn<(id: string) => void>() };

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { CopyButton } from './copy-button.js';
 
@@ -33,9 +34,7 @@ describe('CopyButton', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Copied');
     expectHooksMatchSpec(container, 'COPY-BUTTON', { slots: 'all' });
 
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(root).not.toHaveAttribute('data-copied');
     expect(button.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'copy');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();

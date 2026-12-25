@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fieldOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
+import { step } from '../../../test/timers.js';
 import { Input } from '../../primitives/index.js';
 import { Field, type FieldStateOptions, useFieldState } from './field.js';
 
@@ -100,9 +101,7 @@ describe('Field focus', () => {
     await act(async () => input.focus());
     expect(field).toHaveAttribute('data-focused', 'true');
     dispatchFocus('focusout', input, after);
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
+    step(0);
     expect(field).not.toHaveAttribute('data-focused');
   });
 

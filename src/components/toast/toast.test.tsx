@@ -5,7 +5,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
-import { advance, useFakeClock } from '../../../test/timers.js';
+import { advance, step, useFakeClock } from '../../../test/timers.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -1026,20 +1026,14 @@ describe('Toast updates and motion', () => {
       const toast = screen.getByRole('alertdialog', { name: 'Row deleted' });
       pointer('pointerDown', toast, { clientX: 200, clientY: 10, pointerType: 'touch' });
       pointer('pointerMove', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
-      act(() => {
-        vi.advanceTimersByTime(5000);
-      });
+      step(5000);
       expect(toast).toHaveAttribute('data-swiping', 'true');
       expect(toast).not.toHaveAttribute('data-exiting');
       pointer('pointerUp', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
-      act(() => {
-        vi.advanceTimersByTime(999);
-      });
+      step(999);
       expect(toast).toBeInTheDocument();
       expect(toast).not.toHaveAttribute('data-exiting');
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
+      step(1);
       expect(screen.queryByRole('alertdialog', { name: 'Row deleted' })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -1055,13 +1049,9 @@ describe('Toast updates and motion', () => {
       act(() => {
         queue.add({ title: 'Long' });
       });
-      act(() => {
-        vi.advanceTimersByTime(timeout - 1);
-      });
+      step(timeout - 1);
       expect(screen.getByRole('alertdialog', { name: 'Long' })).toBeInTheDocument();
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
+      step(1);
       expect(screen.queryByRole('alertdialog', { name: 'Long' })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

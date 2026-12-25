@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { advance } from '../../../test/timers.js';
 import { InfoGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Label } from './label.js';
@@ -83,9 +84,7 @@ describe('Label', () => {
     Object.defineProperty(label, 'clientWidth', { configurable: true, value: 80 });
     Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 240 });
     await user.hover(label);
-    await act(async () => {
-      vi.advanceTimersByTime(500);
-    });
+    await advance(500);
     expect(document.querySelector('[role="tooltip"]')).toHaveTextContent(text);
     expectHooksMatchSpec(container, 'LABEL', { slots: ['icon', 'label'] });
   });

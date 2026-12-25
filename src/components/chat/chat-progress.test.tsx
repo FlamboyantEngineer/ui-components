@@ -5,6 +5,7 @@ import { article, renderChat, type TestChatProps } from '../../../test/chat-fixt
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { step } from '../../../test/timers.js';
 
 installEditorDom();
 
@@ -23,12 +24,6 @@ function setup(props: TestChatProps) {
 }
 
 /** Lets the host's wait pass the chat's delay. */
-function wait(milliseconds: number) {
-  act(() => {
-    vi.advanceTimersByTime(milliseconds);
-  });
-}
-
 /** Settles a promise the chat waits for, then lets React apply what follows. */
 async function settle(run: () => void) {
   await act(async () => {
@@ -55,10 +50,10 @@ describe('Chat progress', () => {
     expect(line()).toBeEmptyDOMElement();
     await user.type(box(), 'Lunch at noon?');
     await user.keyboard('{Enter}');
-    wait(300);
+    step(300);
     expect(line()).toBeEmptyDOMElement();
     expect(action()).not.toHaveAttribute('data-pending');
-    wait(100);
+    step(100);
     expect(line()).toHaveAttribute('data-action', 'send');
     expect(line().querySelector('.ui-chat__progress-label')).toHaveTextContent('Sending…');
     expect(line().querySelector('.ui-chat__progress-icon')).toHaveAttribute('data-glyph', 'clock');
@@ -75,9 +70,9 @@ describe('Chat progress', () => {
     const { user } = setup({ onSend: () => sending.promise });
     await user.type(box(), 'Lunch?');
     await user.keyboard('{Enter}');
-    wait(200);
+    step(200);
     await settle(sending.resolve);
-    wait(400);
+    step(400);
     expect(line()).toBeEmptyDOMElement();
     expect(action()).not.toHaveAttribute('data-pending');
   });
@@ -92,7 +87,7 @@ describe('Chat progress', () => {
     });
     await user.type(box(), 'And dessert?');
     await user.keyboard('{Enter}');
-    wait(400);
+    step(400);
     expect(line()).toHaveAttribute('data-action', 'queue');
     expect(line()).toHaveTextContent('Queuing…');
     expect(action()).toHaveAccessibleName(/^Send/);
@@ -127,7 +122,7 @@ describe('Chat progress', () => {
       tokens: [],
       replyTo: 'm1',
     });
-    wait(400);
+    step(400);
     expect(line()).toHaveAttribute('data-action', 'queue');
     expect(line()).toHaveTextContent('Queuing…');
     await settle(replying.resolve);
@@ -178,7 +173,7 @@ describe('Chat progress', () => {
     const remove = screen.getByRole('button', { name: 'Remove queued message 1' });
     expect(remove).toHaveFocus();
     // The composer's second focus, two frames after Edit, is for a menu that hands focus back.
-    wait(100);
+    step(100);
     expect(remove).toHaveFocus();
   });
 
@@ -247,7 +242,7 @@ describe('Chat progress', () => {
     expect(items[1]).not.toHaveAttribute('data-steering');
     expect(second).toBeDisabled();
     expect(first).not.toHaveAttribute('data-pending');
-    wait(400);
+    step(400);
     expect(first).toHaveAttribute('data-pending', 'true');
     expect(line()).toHaveAttribute('data-action', 'steer');
     expect(line()).toHaveTextContent('Steering…');
@@ -285,7 +280,7 @@ describe('Chat progress', () => {
     });
     const remove = screen.getByRole('button', { name: 'Remove queued message 1' });
     await user.click(remove);
-    wait(400);
+    step(400);
     expect(line()).toHaveTextContent('Removing…');
     expect(remove).toHaveAttribute('data-pending', 'true');
     await settle(removing.resolve);
@@ -297,7 +292,7 @@ describe('Chat progress', () => {
     const { user, rerenderWith } = setup({ onSend: () => sending.promise, progressIcon: true });
     await user.type(box(), 'Lunch?');
     await user.keyboard('{Enter}');
-    wait(400);
+    step(400);
     const icon = line().querySelector('.ui-chat__progress-icon');
     expect(icon).toHaveClass('ui-spinner');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
@@ -312,12 +307,12 @@ describe('Chat progress', () => {
     const { user, rerenderWith } = setup({ conversationId: 'a', onSend });
     await user.type(box(), 'Lunch?');
     await user.keyboard('{Enter}');
-    wait(400);
+    step(400);
     expect(line()).toHaveTextContent('Sending…');
     rerenderWith({ conversationId: 'b', onSend });
     expect(line()).toBeEmptyDOMElement();
     rerenderWith({ conversationId: 'a', onSend });
-    wait(400);
+    step(400);
     expect(line()).toHaveTextContent('Sending…');
     await settle(sending.resolve);
   });
@@ -334,7 +329,7 @@ describe('Chat progress', () => {
       [expect.objectContaining({ id: 'q1', text: 'First draft' })],
       { type: 'edit', id: 'q1', text: 'First draft', tokens: [], attachments: [] },
     );
-    wait(400);
+    step(400);
     expect(line()).toHaveTextContent('Saving…');
     expect(document.querySelector('.ui-chat__banner')).toHaveTextContent(
       'Editing a queued message',

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../../test/timers.js';
 import { Menu, MenuItem } from '../menu/menu.js';
 import { ContextMenuTrigger } from './context-menu.js';
 
@@ -98,9 +99,7 @@ describe('ContextMenuTrigger and keys pressed in a text control', () => {
         target: field,
         coords: { clientX: 20, clientY: 20 },
       });
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
+      step(500);
       expect(screen.getByRole('menu')).toBeInTheDocument();
     },
   );

@@ -1,10 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { message, people } from '../../../test/chat-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { step } from '../../../test/timers.js';
 import {
   installTranscriptLayout,
   uninstallTranscriptLayout,
@@ -36,9 +37,7 @@ it('UIC-CHAT-1.3 preserves message ids that also name transcript separators', ()
     />,
   );
   expect(screen.getAllByRole('article').map((item) => item.dataset.messageId)).toEqual(ids);
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+  step(1000);
   expect(onRead).toHaveBeenLastCalledWith('unread');
 });
 
@@ -71,9 +70,7 @@ it('UIC-CHAT-1.3 UIC-CHAT-2.2 UIC-CHAT-2.4 UIC-CHAT-5.3 UIC-CHAT-TRANSCRIPT-3.7 
       />
     </>,
   );
-  act(() => {
-    vi.advanceTimersByTime(1000);
-  });
+  step(1000);
   expect(firstRead).toHaveBeenLastCalledWith('reply');
   expect(secondRead).toHaveBeenLastCalledWith('reply');
   const first = screen.getByRole('feed', { name: 'First conversation' });

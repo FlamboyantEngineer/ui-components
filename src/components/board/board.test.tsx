@@ -15,6 +15,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { SortNoneGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -552,9 +553,7 @@ describe('Board', () => {
     await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
     const other = screen.getByRole('row', { name: 'Bake bread' });
     await user.click(other);
-    act(() => {
-      vi.advanceTimersByTime(16 * 5);
-    });
+    step(16 * 5);
     expect(other).toHaveFocus();
   });
 
