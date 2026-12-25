@@ -2,7 +2,7 @@ import { isShadowRoot } from './is-element.js';
 import { getOwnerDocument, getTreeRoot } from './owner-window.js';
 
 /** The text a reader has selected. */
-export interface TextSelection {
+interface TextSelection {
   range: Range;
   text: string;
   /** The selection began at the start of the range. */

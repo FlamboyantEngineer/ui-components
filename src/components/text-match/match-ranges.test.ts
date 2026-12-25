@@ -86,8 +86,8 @@ describe('Collection filters', () => {
   ])(
     'UIC-TEXT-MATCH-1.6 UIC-TEXT-MATCH-1.4 keeps the vowel signs of $script, which are no accents',
     ({ query, other }) => {
-      expect(createTextFilter(query)(query)).toBe(true);
-      expect(createTextFilter(query)(other)).toBe(false);
+      expect(createTextFilter(query)?.(query)).toBe(true);
+      expect(createTextFilter(query)?.(other)).toBe(false);
       expect(findTermRanges(other, [query], { ignoreAccents: true })).toEqual([]);
       expect(foldText(query)).not.toBe(foldText(other));
     },
@@ -97,8 +97,8 @@ describe('Collection filters', () => {
     expect(findTermRanges('กิน', ['ก'], { ignoreAccents: true })).toEqual([
       { start: 0, end: 2, term: 0 },
     ]);
-    expect(createTextFilter('มา')('ม้า')).toBe(true);
-    expect(createTextFilter('שלום')('שָׁלוֹם')).toBe(true);
+    expect(createTextFilter('มา')?.('ม้า')).toBe(true);
+    expect(createTextFilter('שלום')?.('שָׁלוֹם')).toBe(true);
     expect(foldText('ガ')).toBe(foldText('カ'));
   });
 

@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { pipeEdges, pipeNodes } from '../../test/diagram-fixtures.js';
 import { CascaderField } from '../components/cascader-field/cascader-field.js';
@@ -30,8 +31,16 @@ function watchPrevented() {
 
 const button = (name: string) => () => screen.getByRole('button', { name });
 
+interface Place {
+  drawn: ReactElement;
+  find: () => HTMLElement;
+  keys: readonly string[];
+  /** The modifiers it leaves to the browser; every one unless given. */
+  modifiers?: readonly string[];
+}
+
 /** Each place whose arrow keys move focus: what it draws and the element the keys are pressed on. */
-const places = {
+const places: Readonly<Record<string, Place>> = {
   'a toolbar': {
     drawn: (
       <ToolbarRow aria-label="Tools">

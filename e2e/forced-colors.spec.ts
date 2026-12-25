@@ -114,7 +114,7 @@ const panels: ReadonlyArray<
 > = [
   ['.ui-dialog__panel', 'portal', /^Loading dialog$/, loadingSection],
   ['.ui-menu-popover', 'portal', /^Loading menu$/, loadingSection],
-  ['.ui-select-field__popover', 'portal', /^Loading town/, loadingSection],
+  ['.ui-select-field__popover', 'portal', /Loading town/, loadingSection],
   ['.ui-popover', 'popover', /./, undefined],
 ];
 
@@ -145,7 +145,7 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
     await lab.open('tooltip', { stylesheet });
     await page.keyboard.press('Tab');
     await page.locator('#lab-root').getByRole('button').first().focus();
-    const tooltip = page.getByRole('tooltip');
+    const tooltip = page.getByRole('tooltip', { name: 'Save changes' });
     await expect(tooltip).toHaveCSS('border-top-style', 'solid');
     await expect(tooltip.locator('.ui-tooltip__arrow')).toBeHidden();
   });

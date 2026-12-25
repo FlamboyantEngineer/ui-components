@@ -61,10 +61,13 @@ export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
   const withShownWidths = (context: LayoutContext): LayoutContext => {
     const options = context.layoutOptions;
     const next = options && 'columnWidths' in options ? options.columnWidths : undefined;
-    if (isHidden()) hiddenWidths = next;
-    if (next !== undefined && widths !== undefined && next === hiddenWidths)
-      return { ...context, layoutOptions: { ...options, columnWidths: widths } };
-    widths = next;
+    // Before the first view there are none to keep: the scroller has yet to be measured.
+    if (next !== undefined && widths !== undefined) {
+      if (isHidden()) hiddenWidths = next;
+      if (next === hiddenWidths)
+        return { ...context, layoutOptions: { ...options, columnWidths: widths } };
+    }
+    if (!isHidden()) widths = next;
     return context;
   };
   const update = layout.update.bind(layout);

@@ -74,7 +74,7 @@ test.describe('Portal lab, in another window or a shadow root', () => {
     }) => {
       await lab.open('portal', { section });
       const app = find(page);
-      const status = app.getByRole('status');
+      const status = app.getByText(/^Command: /);
       const palette = app.getByRole('dialog');
       await app.getByRole('button', { name: 'Commands' }).click();
       await expect(palette.getByRole('searchbox')).toBeFocused();
@@ -247,14 +247,18 @@ test.describe('Portal lab, in another window or a shadow root', () => {
       const focused = overlay.locator(':focus');
       await expect(focused).toHaveCount(1);
       await page.keyboard.press(role === 'dialog' ? 'Tab' : 'ArrowDown');
-      const before = await focused.evaluate((element) => element.id);
+      // An item drawn anew has another id and keeps its key.
+      const readFocused = () =>
+        focused.evaluate((element) => element.getAttribute('data-key') ?? element.id);
+      const before = await readFocused();
       const status = page.getByText('Loading', { exact: true });
       await page.keyboard.press('F2');
       await expect(status).toBeVisible();
       await expect(overlay).toBeHidden();
       await expect(overlay).toBeVisible();
       await expect(status).toBeHidden();
-      await expect(overlay.locator(`[id="${before}"]`)).toBeFocused();
+      await expect(focused).toHaveCount(1);
+      expect(await readFocused()).toBe(before);
       await page.keyboard.press('Escape');
       await expect(overlay).toBeHidden();
       await expect(page.getByRole('button', { name })).toBeFocused();

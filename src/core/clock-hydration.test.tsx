@@ -16,9 +16,14 @@ const clientTime = new Date('2026-11-01T00:03:00Z');
 async function hydrateAcrossMidnight(element: ReactElement) {
   vi.useFakeTimers({ now: serverTime, toFake: ['Date'] });
   const errors = vi.spyOn(console, 'error');
-  const view = await hydrateServerHtml(<UiProvider locale="en-US">{element}</UiProvider>, {
-    onServer: () => vi.setSystemTime(clientTime),
-  });
+  const view = await hydrateServerHtml(
+    <UiProvider locale="en-US" timeZone="UTC">
+      {element}
+    </UiProvider>,
+    {
+      onServer: () => vi.setSystemTime(clientTime),
+    },
+  );
   expect(view.onRecoverableError).not.toHaveBeenCalled();
   expect(errors).not.toHaveBeenCalled();
   return view;
@@ -48,7 +53,7 @@ describe('Hydration-stable clock', () => {
   });
 
   it('UIC-PROVIDER-8.2 marks no day of an inline calendar as today until hydrated', async () => {
-    const field = <MultiDateField label="Days off" defaultValue={['2026-11-02']} timeZone="UTC" />;
+    const field = <MultiDateField label="Days off" defaultValue={['2026-11-02']} />;
     const { serverHtml, host } = await hydrateAcrossMidnight(field);
     expect(serverHtml).toContain('role="grid"');
     expect(serverHtml).not.toContain('data-today');
