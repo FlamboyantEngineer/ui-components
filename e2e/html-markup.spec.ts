@@ -180,3 +180,23 @@ test.describe('HTML Markup lab', () => {
     await lab.expectAccessible('[data-lab-removed-list]');
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-HTML-MARKUP-2.8 centers a task’s box on its first line in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('html-markup', { stylesheet, section: 'Content' });
+    const offset = await page
+      .locator('.ui-html-markup__task')
+      .first()
+      .evaluate((node) => {
+        const box = node.querySelector('.ui-checkbox')?.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node.lastElementChild ?? node);
+        const line = range.getClientRects()[0];
+        return box && line ? box.top + box.height / 2 - line.top - line.height / 2 : null;
+      });
+    expect(offset).toBeCloseTo(0, 0);
+  });
+}
