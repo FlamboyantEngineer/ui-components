@@ -173,7 +173,7 @@ function useTextEdits(entry: TagsInputEntry, slots: TagsInputSlots) {
  * The tags in the library's `TagGroup`. It renders again only when the tags or their state change,
  * not on each keystroke in the input, so typing stays fast with many tags.
  */
-const TagsInputTags = memo(function TagsInputTags({
+const TagsInputTags = /* @__PURE__ */ memo(function TagsInputTags({
   tags,
   label,
   isDisabled,

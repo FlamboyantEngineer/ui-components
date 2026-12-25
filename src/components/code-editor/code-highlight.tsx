@@ -58,7 +58,7 @@ function renderSegment(segment: CodeSegment | null, index: number, caretRef: Ref
  * line break. It renders again only when its tokens or its decorations change, so a key draws the
  * lines it edited and a caret move the lines whose bracket marks or caret marker moved.
  */
-const CodeHighlightLine = memo(function CodeHighlightLine({
+const CodeHighlightLine = /* @__PURE__ */ memo(function CodeHighlightLine({
   tokens,
   decorations,
   caretRef,
@@ -87,7 +87,7 @@ function sameChunk(previous: CodeChunkProps, next: CodeChunkProps): boolean {
  * browser one text node. It renders again only when its lines or their decorations change, so a
  * key draws again only the chunk it edited and the chunks whose bracket marks or caret moved.
  */
-const CodeHighlightChunk = memo(function CodeHighlightChunk({
+const CodeHighlightChunk = /* @__PURE__ */ memo(function CodeHighlightChunk({
   lines,
   isDrawn,
   decorations,
@@ -114,7 +114,7 @@ const CodeHighlightChunk = memo(function CodeHighlightChunk({
  * same extent. It renders again only when its lines, their decorations or the drawn chunks change,
  * not for every render of the editor, such as a hover tip moving.
  */
-export const CodeHighlight = memo(function CodeHighlight({
+export const CodeHighlight = /* @__PURE__ */ memo(function CodeHighlight({
   highlight,
   caretRef,
   highlightRef,
@@ -142,7 +142,7 @@ interface CodeGutterChunkProps {
 }
 
 /** The gutter rows of a drawn chunk: each a number and a hidden copy of its line. */
-const CodeGutterChunk = memo(function CodeGutterChunk({
+const CodeGutterChunk = /* @__PURE__ */ memo(function CodeGutterChunk({
   chunk,
   firstLineNumber,
   severities,
@@ -168,7 +168,7 @@ const CodeGutterChunk = memo(function CodeGutterChunk({
  * chunk is a block as tall as the copy measured it. It renders again only when its chunks, their
  * heights or the marks change, not when the caret moves or a hover tip shows.
  */
-export const CodeGutter = memo(function CodeGutter({
+export const CodeGutter = /* @__PURE__ */ memo(function CodeGutter({
   chunks,
   drawn,
   heights,

@@ -223,7 +223,7 @@ export function useHeldChartPoints(
 }
 
 /** A drawn value: one focusable, named element that renders again only when its own state changes. */
-const ChartMark = memo(function ChartMark({
+const ChartMark = /* @__PURE__ */ memo(function ChartMark({
   shape,
   isActive,
   isTabStop,

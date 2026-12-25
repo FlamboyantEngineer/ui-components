@@ -253,4 +253,4 @@ function PivotTableElement({
  * as a `Table`. An optional field chooser moves fields between rows, columns and values. It
  * renders again only when a prop changes.
  */
-export const PivotTable = memo(PivotTableElement);
+export const PivotTable = /* @__PURE__ */ memo(PivotTableElement);

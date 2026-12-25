@@ -77,7 +77,7 @@ interface RowLabelProps extends Pick<
 }
 
 /** One row's name, toggle and properties; it renders again only when what it shows changes. */
-const TimelineRowLabel = memo(function TimelineRowLabel({
+const TimelineRowLabel = /* @__PURE__ */ memo(function TimelineRowLabel({
   entry: { row, level, hasChildren, isExpanded },
   watch,
   labelId,
@@ -177,7 +177,7 @@ function TimelineRowList({
 }
 
 /** Gridlines at the starts of the scale's units and the today marker, behind the rows. */
-const TimelineGuides = memo(function TimelineGuides({
+const TimelineGuides = /* @__PURE__ */ memo(function TimelineGuides({
   axis,
   cells,
   today,

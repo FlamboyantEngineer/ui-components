@@ -89,6 +89,6 @@ function BooleanFieldContent({
  * unset.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const BooleanField = memo(BooleanFieldContent) as typeof BooleanFieldContent;
+export const BooleanField = /* @__PURE__ */ memo(BooleanFieldContent) as typeof BooleanFieldContent;
 
 export type { BooleanFieldVariant } from './boolean-controls.js';

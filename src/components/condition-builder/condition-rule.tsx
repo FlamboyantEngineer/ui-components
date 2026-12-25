@@ -23,7 +23,7 @@ interface ConditionRuleRowProps {
  * One rule: the field select, the operator and value of the field's type, the rule's menu and its
  * validation message. Choosing another field starts the rule over with that field's first operator.
  */
-export const ConditionRuleRow = memo(function ConditionRuleRow({
+export const ConditionRuleRow = /* @__PURE__ */ memo(function ConditionRuleRow({
   rule,
   index,
   count,

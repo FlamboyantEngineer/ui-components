@@ -314,7 +314,7 @@ function ChatMessageMain({
  * streaming message is busy (`aria-busy`) so assistive technology reads it once it completes.
  * Memoized: a parent render with the same props draws nothing.
  */
-export const ChatMessage = memo(function ChatMessage({
+export const ChatMessage = /* @__PURE__ */ memo(function ChatMessage({
   origin = 'received',
   author,
   showAvatar,

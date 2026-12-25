@@ -146,7 +146,7 @@ function useVisibleComments({ comments, visibleReplies, highlightedId }: Comment
   return { expanded, setExpanded, hidden, highlighted, onBusyChange };
 }
 
-export const CommentList = memo(function CommentList(props: CommentListProps) {
+export const CommentList = /* @__PURE__ */ memo(function CommentList(props: CommentListProps) {
   const { comments, firstMenu, highlightedId, isCollapsed } = props;
   const strings = useText(contentStrings);
   const { expanded, setExpanded, hidden, highlighted, onBusyChange } = useVisibleComments(props);

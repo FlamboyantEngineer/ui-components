@@ -81,7 +81,7 @@ function orderTicked(options: readonly FacetListOption[], ticked: readonly strin
  * One value's checkbox, named by its label with its count. Memoized: a tick still redraws each
  * checkbox, which reads the group's state, but no option draws again on its own account.
  */
-const FacetOption = memo(function FacetOption({
+const FacetOption = /* @__PURE__ */ memo(function FacetOption({
   option,
   format,
 }: {

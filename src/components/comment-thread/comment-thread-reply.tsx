@@ -237,7 +237,7 @@ function useThreadDefaults(own: Pick<ReplyProps, 'mentions' | 'images' | 'confir
   };
 }
 
-const Reply = memo(function Reply({
+const Reply = /* @__PURE__ */ memo(function Reply({
   author,
   time,
   isEdited = false,

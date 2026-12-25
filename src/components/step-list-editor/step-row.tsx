@@ -125,7 +125,7 @@ function StepMenu({ id, index, count, number, isDisabled, onAction }: StepMenuPr
  * editable. Alt+ArrowUp and Alt+ArrowDown anywhere in the step but its text fields move it. Drawn
  * again only when its own props change, so typing in one step leaves the others alone.
  */
-export const StepRow = memo(function StepRow(props: StepRowProps) {
+export const StepRow = /* @__PURE__ */ memo(function StepRow(props: StepRowProps) {
   const { step, number, columns, committed, isReadOnly, isDisabled, onChange, onStep } = props;
   const isLocked = isReadOnly || isDisabled;
   const strings = useText(commonStrings, contentStrings, editingStrings);

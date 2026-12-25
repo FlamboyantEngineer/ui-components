@@ -343,7 +343,9 @@ function DateTimeFieldContent<M extends DateTimeFieldMode = 'date'>(props: DateT
  * an unavailable date, stays on screen, invalid and uncommitted, until it is corrected.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const DateTimeField = memo(DateTimeFieldContent) as typeof DateTimeFieldContent;
+export const DateTimeField = /* @__PURE__ */ memo(
+  DateTimeFieldContent,
+) as typeof DateTimeFieldContent;
 
 export type {
   CalendarOptions,

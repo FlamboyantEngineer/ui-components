@@ -68,7 +68,7 @@ interface BarPlotProps {
  * The axes and the bars, each bar a focusable value with a tooltip. It skips a render while its
  * inputs are unchanged, as when the chart around it renders for its summary.
  */
-const BarPlot = memo(function BarPlot(props: BarPlotProps) {
+const BarPlot = /* @__PURE__ */ memo(function BarPlot(props: BarPlotProps) {
   const { geometry, width, height, categories, series, orientation, references } = props;
   const strings = useText(contentStrings, dashboardStrings);
   const { writeValue } = props;

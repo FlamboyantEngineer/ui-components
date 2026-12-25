@@ -45,7 +45,7 @@ function ChipIcon({ option }: { option: ChosenSelectOption }) {
  * A multiple select's choices as removable chips in a React Aria tag group: arrow keys move between
  * chips, Delete and Backspace remove one. Drawn again only when one of its props changes.
  */
-export const SelectChips = memo(function SelectChips({
+export const SelectChips = /* @__PURE__ */ memo(function SelectChips({
   label,
   chosen,
   added,

@@ -100,7 +100,7 @@ function RelationMark({ label, glyph }: { label: string; glyph: GlyphComponent |
   );
 }
 
-const RelationMatrixCell = memo(function RelationMatrixCell({
+const RelationMatrixCell = /* @__PURE__ */ memo(function RelationMatrixCell({
   relation,
   relatedLabel,
   row,
@@ -145,7 +145,7 @@ function rowStyle(context: RelationMatrixRowContext, rowIndex: number): CSSPrope
  * cell per rendered column, marked when its row and column items are related. It draws again only
  * when its own props change, such as focus entering or leaving it.
  */
-export const RelationMatrixRow = memo(function RelationMatrixRow({
+export const RelationMatrixRow = /* @__PURE__ */ memo(function RelationMatrixRow({
   row,
   rowIndex,
   relations,

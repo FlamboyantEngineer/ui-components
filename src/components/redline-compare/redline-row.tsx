@@ -120,7 +120,7 @@ function RedlineActions(props: {
  * cells side by side, its notes and, for a change, the accept and reject buttons. Memoized on the
  * row and plain values, so a step or a decision draws only the rows it changes.
  */
-export const RedlineRow = memo(function RedlineRow({
+export const RedlineRow = /* @__PURE__ */ memo(function RedlineRow({
   row,
   rowId,
   rowRef,

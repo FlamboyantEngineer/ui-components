@@ -202,7 +202,7 @@ function TextFieldContent(props: TextFieldProps) {
  * input's frame; a counter joins the description.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const TextField = memo(TextFieldContent) as typeof TextFieldContent;
+export const TextField = /* @__PURE__ */ memo(TextFieldContent) as typeof TextFieldContent;
 
 interface SubmittingTextFieldProps extends TextFieldProps {
   /**

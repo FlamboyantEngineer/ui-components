@@ -164,7 +164,7 @@ function readData(placed: PlacedEvent, continuesBefore: boolean, continuesAfter:
  * event's menu. A movable event drags to move; an event with start or end edges sits in a frame
  * with them; the preview of a dragged event is drawn without a button.
  */
-export const CalendarEventButton = memo(function CalendarEventButton(
+export const CalendarEventButton = /* @__PURE__ */ memo(function CalendarEventButton(
   props: CalendarEventButtonProps,
 ) {
   const { placed, time, context, style } = props;

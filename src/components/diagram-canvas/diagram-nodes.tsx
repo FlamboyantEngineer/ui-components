@@ -80,4 +80,4 @@ function DiagramNodesLayer<T>({
 
 /** The node layer renders again only when the nodes or their state change, never for a pan. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const DiagramNodes = memo(DiagramNodesLayer) as typeof DiagramNodesLayer;
+export const DiagramNodes = /* @__PURE__ */ memo(DiagramNodesLayer) as typeof DiagramNodesLayer;

@@ -45,7 +45,7 @@ interface FormatButtonProps {
 }
 
 /** One command's button, drawn again only when its own state changes, not on every key. */
-const FormatButton = memo(function FormatButton({
+const FormatButton = /* @__PURE__ */ memo(function FormatButton({
   item,
   isSelected,
   isDisabled,
@@ -101,7 +101,7 @@ interface BlockTypeFieldProps extends Pick<BlockTypeSelectProps, 'className' | '
 }
 
 /** The select itself, drawn again only when the block type at the selection changes. */
-const BlockTypeField = memo(function BlockTypeField({
+const BlockTypeField = /* @__PURE__ */ memo(function BlockTypeField({
   items,
   renderPreview,
   ...field

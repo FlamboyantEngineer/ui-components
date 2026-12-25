@@ -237,7 +237,7 @@ interface CardGridItemContentProps {
  * The item's content, offering its selection checkbox to the card it holds. Memoized: React Aria
  * draws every item again when one item of the grid changes, and the unchanged ones end here.
  */
-const CardGridItemContent = memo(function CardGridItemContent({
+const CardGridItemContent = /* @__PURE__ */ memo(function CardGridItemContent({
   hasCheckbox,
   isSelected,
   children,

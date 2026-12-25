@@ -86,7 +86,7 @@ function WeekGutter({ day }: Pick<CalendarWeekProps, 'day'>) {
  * One day of the week: its bars lane by lane in the all-day area, padded with spacers to the week's
  * lane count so the areas line up, then its timed events placed in the time grid.
  */
-const WeekDay = memo(function WeekDay({
+const WeekDay = /* @__PURE__ */ memo(function WeekDay({
   date,
   column,
   isFocused,

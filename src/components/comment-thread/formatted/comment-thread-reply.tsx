@@ -19,7 +19,7 @@ export type CommentThreadReplyProps = ReplyProps & {
   renderMath?: CommentTextProps['renderMath'];
 };
 
-const FormattedReply = memo(function FormattedReply({
+const FormattedReply = /* @__PURE__ */ memo(function FormattedReply({
   format,
   renderMentionCard,
   math,

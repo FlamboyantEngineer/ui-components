@@ -51,7 +51,7 @@ function useScaleLabel(
  * The time scale above the rows, pinned to the top of the viewport while the rows scroll: a row of
  * the larger unit (months or years) over a row of the scale's unit.
  */
-export const TimelineHeader = memo(function TimelineHeader({
+export const TimelineHeader = /* @__PURE__ */ memo(function TimelineHeader({
   axis,
   scale,
   cells,

@@ -1,11 +1,12 @@
 // @vitest-environment node
+import { globSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import { glyphPathEntries } from './glyph-paths.js';
 
-/** The built-in glyph paths a bundle of `contents` keeps, by export name. */
-async function retainedIcons(contents: string) {
-  const result = await build({
+/** The production bundle of `contents`, with the modules it is made of. */
+function bundle(contents: string) {
+  return build({
     stdin: { contents, resolveDir: process.cwd(), loader: 'ts' },
     bundle: true,
     write: false,
@@ -14,10 +15,46 @@ async function retainedIcons(contents: string) {
     platform: 'browser',
     external: ['react', 'react-dom', 'react/*', 'react-dom/*'],
     define: { 'process.env.NODE_ENV': '"production"' },
+    metafile: true,
   });
+}
+
+/** The built-in glyph paths a bundle of `contents` keeps, by export name. */
+async function retainedIcons(contents: string) {
+  const result = await bundle(contents);
   const output = result.outputFiles.map((file) => file.text).join('\n');
   return glyphPathEntries.filter(([, path]) => output.includes(path)).map(([name]) => name);
 }
+
+/** The library's modules that a bundle of `contents` holds code of. */
+async function retainedModules(contents: string) {
+  const { metafile } = await bundle(contents);
+  return Object.values(metafile.outputs).flatMap(({ inputs }) =>
+    Object.entries(inputs).flatMap(([path, { bytesInOutput }]) =>
+      bytesInOutput > 0 && path.startsWith('src/') ? [path] : [],
+    ),
+  );
+}
+
+describe('component tree shaking', () => {
+  it('UIC-HOOKS-3.1 marks every component memoized at the top of its module as removable', () => {
+    const unmarked = globSync('src/**/*.{ts,tsx}').filter(
+      (path) =>
+        !path.includes('.test.') &&
+        /^(?:export )?const .*= memo[(<]/m.test(readFileSync(path, 'utf8')),
+    );
+    expect(unmarked).toEqual([]);
+  });
+
+  it.each(['multi-date-field/index.ts', 'relative-date-field/index.ts'])(
+    'UIC-HOOKS-3.1 leaves the date-time field out of a bundle of %s',
+    async (entry) => {
+      const modules = await retainedModules(`export * from './src/components/${entry}'`);
+      expect(modules).toContain('src/components/date-time-field/calendar-grid.tsx');
+      expect(modules).not.toContain('src/components/date-time-field/date-time-pickers.tsx');
+    },
+  );
+});
 
 describe('icon tree shaking', () => {
   // Button draws the external-link glyph itself, after the label of a link that opens a new tab

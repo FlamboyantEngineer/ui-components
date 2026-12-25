@@ -302,6 +302,8 @@ function MaskedTextFieldContent({
  * Backspace and Delete next to a separator remove the nearest character past it.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const MaskedTextField = memo(MaskedTextFieldContent) as typeof MaskedTextFieldContent;
+export const MaskedTextField = /* @__PURE__ */ memo(
+  MaskedTextFieldContent,
+) as typeof MaskedTextFieldContent;
 
 export type { MaskToken } from './text-mask.js';

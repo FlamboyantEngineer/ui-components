@@ -161,7 +161,7 @@ interface CharacterSectionsProps extends Pick<
  * The grid list: one section per category, headed by its label, one cell per character. Every cell is
  * drawn, so the list is skipped while its props stay the same.
  */
-const CharacterSections = memo(function CharacterSections({
+const CharacterSections = /* @__PURE__ */ memo(function CharacterSections({
   sections,
   columns,
   gridRef,

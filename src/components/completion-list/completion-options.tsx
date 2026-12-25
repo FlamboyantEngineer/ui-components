@@ -40,7 +40,7 @@ interface CompletionOptionProps {
 }
 
 /** Skips its render while its own props stay, so moving the active option draws two options. */
-const CompletionOption = memo(function CompletionOption({
+const CompletionOption = /* @__PURE__ */ memo(function CompletionOption({
   ref,
   item,
   isActive,

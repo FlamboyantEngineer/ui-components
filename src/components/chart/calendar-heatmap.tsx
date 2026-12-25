@@ -147,7 +147,7 @@ function HeatmapLabels({
 }
 
 /** The days, each a focusable square named by its date and value. It skips unchanged renders. */
-const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
+const HeatmapPlot = /* @__PURE__ */ memo(function HeatmapPlot(props: HeatmapPlotProps) {
   const { geometry, formats, writeValue, renderTooltip } = props;
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);

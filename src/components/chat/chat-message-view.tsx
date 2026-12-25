@@ -155,7 +155,7 @@ function useAnnouncement(message: ChatMessageData, { parts }: ChatMessageContext
  * One message of a chat: its author, time, status, delivery and quote, its parts, reactions and
  * readers, and the commands the chat offers for it in an action bar and a context menu.
  */
-export const ChatMessageView = memo(function ChatMessageView({
+export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
   message,
   canRetry,
   groupPosition,

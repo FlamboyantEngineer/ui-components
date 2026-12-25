@@ -245,7 +245,7 @@ function useComposerActions(props: ChatComposerProps) {
  * The queue, acceptance progress and rich editor for this conversation. A streamed token changes
  * none of its props, so it does not draw again.
  */
-export const ChatComposer = memo(function ChatComposer(given: ChatComposerProps) {
+export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: ChatComposerProps) {
   const { editValue, props, reply } = useLiveTargets(given);
   const { options, state, isAssistantChat } = props;
   const { setComposer, cancelEdit } = state;

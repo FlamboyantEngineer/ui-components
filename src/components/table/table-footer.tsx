@@ -142,4 +142,4 @@ function TableFooterElement<T extends TableRow>(props: TableFooterProps<T>) {
  * as the header and the body are.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
-export const TableFooter = memo(TableFooterElement) as typeof TableFooterElement;
+export const TableFooter = /* @__PURE__ */ memo(TableFooterElement) as typeof TableFooterElement;

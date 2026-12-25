@@ -77,7 +77,7 @@ export function getPaginationItems(page: number, pageCount: number): PaginationI
  * focusable at either end, so focus is never lost while paging with the keyboard.
  * Memoized: a parent render with the same props renders nothing.
  */
-export const Pagination = memo(function Pagination({
+export const Pagination = /* @__PURE__ */ memo(function Pagination({
   ref,
   pageCount,
   page,

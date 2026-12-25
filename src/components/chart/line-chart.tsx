@@ -142,7 +142,7 @@ function useLineShapes(
  * The axes, areas, lines and points, each point a focusable value with a tooltip. It skips a
  * render while its inputs are unchanged, as when the chart around it renders for its summary.
  */
-const LinePlot = memo(function LinePlot(props: LinePlotProps) {
+const LinePlot = /* @__PURE__ */ memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
   const { plot, xAxis, yTicks } = geometry;
   const held = useHeldKeys();

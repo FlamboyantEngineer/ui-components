@@ -30,7 +30,7 @@ interface CalendarAgendaProps {
  * One day of the agenda: a group named by its heading, the day in full, holding the caller's
  * `renderDay` content and a list of its events. It takes focus from a focused event that leaves.
  */
-const AgendaDaySection = memo(function AgendaDaySection({
+const AgendaDaySection = /* @__PURE__ */ memo(function AgendaDaySection({
   date,
   events,
   day,
