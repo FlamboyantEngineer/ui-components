@@ -776,8 +776,8 @@ test('UIC-COMBOBOX-1.1 UIC-LABS-3.5 writes its prompt in the muted color', async
   lab,
 }) => {
   for (const [name, input] of [
-    ['combobox', '.ui-combobox__input'],
-    ['text-field', '.ui-text-field__input'],
+    ['combobox', '.ui-combobox__input[placeholder]'],
+    ['text-field', '.ui-text-field__input[placeholder]'],
   ] as const) {
     await lab.open(name, { stylesheet: 'shadcn', theme: 'dark' });
     const [prompt, muted] = await page

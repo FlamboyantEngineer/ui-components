@@ -19,8 +19,8 @@
 }
 
 .ui-qr-code[data-invalid] {
-  min-width: 84px;
-  min-height: 84px;
+  min-width: 84px; /* layout-exempt: no symbol gives this message a size */
+  min-height: 84px; /* layout-exempt: as above */
   border-radius: var(--ref-radius);
   background: var(--ref-surface);
   outline-style: dashed;

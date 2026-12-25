@@ -17,13 +17,13 @@
 }
 
 .ui-button[data-size='xs'] {
-  --ref-button-radius: min(calc(var(--radius) * 0.8), 10px);
+  --ref-radius: min(calc(var(--radius) * 0.8), 10px);
   gap: 4px;
   line-height: calc(1 / 0.75);
 }
 
 .ui-button[data-size='sm'] {
-  --ref-button-radius: min(calc(var(--radius) * 0.8), 12px);
+  --ref-radius: min(calc(var(--radius) * 0.8), 12px);
   gap: 4px;
   line-height: 1.5;
 }
