@@ -13,12 +13,11 @@ import {
   Button as AriaButton,
   Disclosure,
   DisclosureGroupStateContext,
-  DisclosurePanel,
   Heading,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Badge, type BadgeCountVariant } from '../badge/badge.js';
-import { DisclosureContentScope } from '../disclosure/disclosure.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { FieldScopeContext, useRevealScope } from '../field/field.js';
 import { TextMatch } from '../text-match/text-match.js';
@@ -179,15 +178,13 @@ function SectionContent({
   children,
 }: SectionContentProps) {
   return (
-    <DisclosurePanel className={hooks.slotClass('content')}>
+    <PlainDisclosurePanel className={hooks.slotClass('content')}>
       {isEmptyNode(description) ? null : <div {...hooks.slot('description')}>{description}</div>}
-      <DisclosureContentScope>
-        <FieldScopeContext value={fieldScope}>
-          <PropertyScopeProvider value={scope}>
-            <HeadingLevelContext value={headingLevel}>{children}</HeadingLevelContext>
-          </PropertyScopeProvider>
-        </FieldScopeContext>
-      </DisclosureContentScope>
-    </DisclosurePanel>
+      <FieldScopeContext value={fieldScope}>
+        <PropertyScopeProvider value={scope}>
+          <HeadingLevelContext value={headingLevel}>{children}</HeadingLevelContext>
+        </PropertyScopeProvider>
+      </FieldScopeContext>
+    </PlainDisclosurePanel>
   );
 }

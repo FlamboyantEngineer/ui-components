@@ -15,16 +15,44 @@ export interface TreeBranches {
   all: readonly Key[];
 }
 
-type TreeIndex<T> = ReadonlyMap<Key, { item: T; children: readonly T[] | undefined }>;
+interface TreeRow<T> {
+  item: T;
+  children: readonly T[] | undefined;
+}
 
-function listBranches<T>(index: TreeIndex<T>, hasChildItems: ((item: T) => boolean) | undefined) {
+function listBranches<T extends TreeItemData>(
+  rows: Iterable<TreeRow<T>>,
+  hasChildItems: ((item: T) => boolean) | undefined,
+): TreeBranches {
   const loaded: Key[] = [];
   const all: Key[] = [];
-  for (const [key, { item, children }] of index) {
-    if (children?.length) loaded.push(key);
-    if (children?.length || hasChildItems?.(item)) all.push(key);
+  for (const { item, children } of rows) {
+    if (children?.length) loaded.push(item.id);
+    if (children?.length || hasChildItems?.(item)) all.push(item.id);
   }
   return { loaded, all };
+}
+
+/**
+ * The branches the expansion menu acts on: `branches` of the whole tree, or, while a filter shows
+ * `shown` in its place, those among the shown rows, whose expansion the menu then changes.
+ */
+export function useShownBranches<T extends TreeItemData>(
+  branches: TreeBranches | null,
+  shown: { items: readonly T[]; getChildren: (item: T) => readonly T[] | undefined } | null,
+  hasChildItems: ((item: T) => boolean) | undefined,
+): TreeBranches | null {
+  const items = branches && shown?.items;
+  const getChildren = shown?.getChildren;
+  const listed = useMemo(() => {
+    if (!items || !getChildren) return null;
+    const rows = Array.from(walkTree(items, getChildren), (item) => ({
+      item,
+      children: getChildren(item),
+    }));
+    return listBranches(rows, hasChildItems);
+  }, [items, getChildren, hasChildItems]);
+  return listed ?? branches;
 }
 
 /**
@@ -42,14 +70,14 @@ export function useOwnerLoads<T extends TreeItemData>({
   const isIndexed = hasLoader || expansionMenu;
   const index = useMemo(() => {
     if (!isIndexed) return null;
-    const rows = new Map<Key, { item: T; children: readonly T[] | undefined }>();
+    const rows = new Map<Key, TreeRow<T>>();
     for (const item of walkTree(items, (entry) => rows.get(entry.id)?.children)) {
       rows.set(item.id, { item, children: getChildren(item) });
     }
     return rows;
   }, [items, getChildren, isIndexed]);
   const branches = useMemo(
-    () => (index && expansionMenu ? listBranches(index, hasChildItems) : null),
+    () => (index && expansionMenu ? listBranches(index.values(), hasChildItems) : null),
     [index, expansionMenu, hasChildItems],
   );
   const branchState = useCallback(

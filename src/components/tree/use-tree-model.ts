@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import type { Key } from '../../core/props.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toSectionKey } from '../../utils/to-collection-key.js';
@@ -18,10 +19,15 @@ import type {
 import { useTreeHandle } from './tree-reveal.js';
 import { useServerRows } from './tree-server-rows.js';
 import { measuresTreeRows, useTreeVirtualized } from './tree-virtualization.js';
-import { useOwnerLoads, useRefreshOnExpand } from './use-tree-branches.js';
+import {
+  type TreeBranches,
+  useOwnerLoads,
+  useRefreshOnExpand,
+  useShownBranches,
+} from './use-tree-branches.js';
 import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeExpansionMenu } from './use-tree-expansion-menu.js';
-import { useTreeFilter } from './use-tree-filter.js';
+import { type TreeFilter, useTreeFilter } from './use-tree-filter.js';
 import { useTreeKeyDown } from './use-tree-key-down.js';
 import { useTreeRename } from './use-tree-rename.js';
 import { useTreeReorder } from './use-tree-reorder.js';
@@ -217,6 +223,25 @@ function useSections<T extends TreeItemData>(
   return useMemo(() => (getSection ? groupSections(items, getSection) : null), [items, getSection]);
 }
 
+/**
+ * Expand all and Collapse all for the rows' menus, over the branches the tree shows, and the row
+ * whose menu last collapsed them.
+ */
+function useRowExpansionMenu<T extends TreeItemData>(
+  shown: TreeFilter<T>,
+  branches: TreeBranches | null,
+  { items, hasChildItems }: Pick<TreeProps<T>, 'items' | 'hasChildItems'>,
+) {
+  const collapsedFromRef = useRef<Key | null>(null);
+  // The filter hands back the items themselves while it hides nothing.
+  const isFiltered = shown.items !== items;
+  const shownBranches = useShownBranches(branches, isFiltered ? shown : null, hasChildItems);
+  return {
+    expansionMenu: useTreeExpansionMenu(shownBranches, shown.expansion, collapsedFromRef),
+    collapsedFromRef,
+  };
+}
+
 /** Everything the tree draws from its props: the rows shown, their selection and their keys. */
 export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
   const { resolved, loads, branchState, branches, serverRowCount, ...virtual } =
@@ -256,7 +281,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getTextValue,
   });
   const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
-  const expansionMenu = useTreeExpansionMenu(branches, expansion);
+  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, resolved);
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,
@@ -277,6 +302,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     isVirtualized: parts.root.rowHeight !== null,
     ref: parts.root.ref,
     loads,
+    collapsedFromRef,
   });
   return {
     ...parts,

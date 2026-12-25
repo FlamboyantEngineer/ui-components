@@ -176,8 +176,9 @@ function pickOnArrow(
       moveAcross(group, getComposedActiveElement(group), step);
     }
     const focused = getComposedActiveElement(group);
-    const text = focused && group.contains(focused) ? focused.getAttribute('data-value') : null;
-    const option = options.find((candidate) => String(candidate.id) === text);
+    // By place, as each option draws one segment: two ids may read the same in writing.
+    const place = focused ? [...group.querySelectorAll('[role="radio"]')].indexOf(focused) : -1;
+    const option = options[place];
     if (option) onArrowPick(option.id);
   };
 }

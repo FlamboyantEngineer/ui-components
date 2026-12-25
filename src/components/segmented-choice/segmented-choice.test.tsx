@@ -239,6 +239,22 @@ describe('SegmentedChoice', () => {
     expectHooksMatchSpec(container, 'SEGMENTED-CHOICE');
   });
 
+  it('UIC-SEGMENTED-CHOICE-1.1 UIC-SEGMENTED-CHOICE-2.1 picks the focused one of two ids that read the same', async () => {
+    const onChange = vi.fn();
+    const options: SegmentedChoiceOption<number | string>[] = [
+      { id: 1, label: 'Number' },
+      { id: '1', label: 'Text' },
+    ];
+    render(
+      <SegmentedChoice aria-label="Key" options={options} defaultValue={1} onChange={onChange} />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Text' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('1');
+  });
+
   it('UIC-SEGMENTED-CHOICE-2.1 takes the arrows across its orientation in a single choice', async () => {
     const onChange = vi.fn();
     render(<SegmentedChoice aria-label="View" options={views} onChange={onChange} />);

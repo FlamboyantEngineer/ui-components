@@ -610,6 +610,49 @@ test.describe('Dock Panel lab', () => {
     await expect(pane.locator('iframe')).toHaveAttribute('data-loads', '1');
   });
 
+  test('UIC-DOCK-PANEL-2.3 keeps the scroll position of a pane that moves while hidden', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dock-panel');
+    const panel = page.getByRole('region', { name: 'Helper', exact: true });
+    const pane = page.locator('.ui-dock-panel__content', { hasText: 'Change 60' });
+    const scrollTop = () => pane.evaluate((node) => node.scrollTop);
+    const showInDrawer = async (name: string) => {
+      await panel.getByRole('button', { name }).click();
+      await expect(page.getByRole('dialog', { name })).toBeFocused();
+    };
+    const closeDrawer = async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    };
+    // Read in the drawer, then another pane, then the first again.
+    await showInDrawer('History');
+    await pane.hover();
+    await page.mouse.wheel(0, 700);
+    await expect.poll(scrollTop).toBe(700);
+    await closeDrawer();
+    await showInDrawer('Links');
+    await closeDrawer();
+    await showInDrawer('History');
+    expect(await scrollTop()).toBe(700);
+    await closeDrawer();
+
+    // Read docked, then in the drawer once the frame is narrow, then docked again.
+    await page.getByRole('button', { name: 'Widen the frame' }).click();
+    await panel.getByRole('tab', { name: 'History' }).click();
+    await pane.hover();
+    await page.mouse.wheel(0, -400);
+    await expect.poll(scrollTop).toBe(300);
+    await page.getByRole('button', { name: 'Narrow the frame' }).click();
+    await showInDrawer('History');
+    expect(await scrollTop()).toBe(300);
+    await closeDrawer();
+    await page.getByRole('button', { name: 'Widen the frame' }).click();
+    await expect(pane).toBeVisible();
+    expect(await scrollTop()).toBe(300);
+  });
+
   test('UIC-DOCK-PANEL-3.6 stays collapsed while the layout has no room, and expands again with it', async ({
     page,
     lab,

@@ -18,6 +18,13 @@ test.describe('Date Time Field lab', () => {
     await lab.open('date-time-field');
     const narrow = matrix(page, 'narrow');
     await expect(narrow.locator('.ui-date-time-field__previous')).toHaveCount(3);
+    const cut = matrixCell(page, 'content=saved value mode=date-time-range').locator(
+      '.ui-field-previous-value__value',
+    );
+    expect(await cut.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    // Only a block of text ends in the ellipsis: a flex or grid box cuts a letter in half.
+    await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(cut).toHaveCSS('display', /^(inline-)?block$/);
     await expect(narrow.locator('[data-placeholder]').first()).toBeVisible();
     const contained = await narrow.locator('.ui-date-time-field__group').evaluateAll((frames) =>
       frames.every((frame) => {

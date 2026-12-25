@@ -18,13 +18,15 @@
 
 .ui-transfer-list__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
 }
 
 .ui-transfer-list__title {
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-strong);
 }

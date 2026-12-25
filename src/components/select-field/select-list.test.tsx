@@ -181,7 +181,10 @@ describe('SelectField list', () => {
     await user.click(trigger('Damson Fruit'));
     expect(screen.getByRole('searchbox')).toHaveValue('');
     await user.keyboard('xyz');
-    expect(screen.getByText('No results')).toHaveClass('ui-select-field__empty');
+    expect(document.querySelector('.ui-select-field__empty')).toHaveTextContent('No results');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain(
+      'No results',
+    );
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['empty'] });
     // Leave the filter as it opened, so its unmount does not trigger a late change event.
     await user.clear(screen.getByRole('searchbox'));

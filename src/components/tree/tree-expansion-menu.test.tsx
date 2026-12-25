@@ -80,6 +80,33 @@ it('UIC-TREE-3.10 expands every loaded branch from any row by default', async ()
   await waitFor(() => expect(row('Ocean')).toHaveFocus());
 });
 
+it.each([
+  ['drawn in flow', {}],
+  ['virtualized', { virtualized: true }],
+  ['filtered', { filterText: 'paris' }],
+])(
+  'UIC-TREE-3.10 moves focus to the top-level row when Collapse all hides the row (%s)',
+  async (_case, props) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Tree
+          aria-label="Places"
+          items={places}
+          getTextValue={getTextValue}
+          defaultExpandedKeys={['europe', 'france', 'asia']}
+          {...props}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await openMenuOn(user, 'Paris');
+    await user.click(menuItem('Collapse all'));
+    expect(screen.queryByRole('row', { name: 'Paris' })).not.toBeInTheDocument();
+    await waitFor(() => expect(row('Europe')).toHaveFocus());
+  },
+);
+
 it('UIC-TREE-3.10 collapses every branch and disables what would change nothing', async () => {
   const user = userEvent.setup();
   render(
@@ -168,6 +195,18 @@ it('UIC-TREE-3.10 keeps the browser menu on a tree without branches or with the 
   );
   await user.pointer({ keys: '[MouseRight]', target: row('Europe') });
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+});
+
+it('UIC-TREE-3.10 disables Expand all while every branch a filter shows is open', async () => {
+  const user = userEvent.setup();
+  render(filteredTree('Japan'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Expand all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Collapse all'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Collapse all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Expand all'));
+  expect(row('Japan')).toBeInTheDocument();
 });
 
 it('UIC-TREE-3.10 collapses under a filter and expands every branch once it clears', async () => {

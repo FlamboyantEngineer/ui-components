@@ -3,20 +3,21 @@
  * style. Items are divided by hairlines with none around the group; a trigger is 14 pixel medium
  * text with 10 pixels above and below and none at the sides, its title underlined under the pointer
  * rather than filled, its 16 pixel chevron muted, and the ring color with a 3 pixel ring on focus.
- * The panel's 14 pixel text starts under the title and leaves 10 pixels below.
+ * The panel's 14 pixel text starts under the title and leaves 10 pixels below. The steps of a trace
+ * and the calls of a chat are lines of text rather than rows, so they keep their own spacing.
  */
 
 .ui-disclosure-group {
   border-block: 0;
 }
 
-.ui-disclosure__heading {
+.ui-disclosure__heading:not(.ui-chat-tool-call__heading) {
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-medium);
   line-height: calc(1.25 / 0.875);
 }
 
-.ui-disclosure__trigger {
+.ui-disclosure__trigger:not(.ui-trace__collapsible-trigger, .ui-chat-tool-call__heading *) {
   padding: 10px 0;
   border: 1px solid transparent;
   border-radius: var(--ref-radius);
@@ -48,8 +49,7 @@
   color: var(--ref-muted);
 }
 
-.ui-disclosure__panel,
-.ui-disclosure[data-indicator-position='end'] > .ui-disclosure__panel {
+.ui-disclosure__panel:not(.ui-trace__collapsible-content, .ui-chat-tool-call__body) {
   padding-inline: 0;
   font-size: var(--ref-font-size-md);
   line-height: calc(1.25 / 0.875);

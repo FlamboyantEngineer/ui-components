@@ -63,6 +63,19 @@ function FruitTag(props: TagProps) {
 
 const renderTag = (item: Fruit) => <Tag id={item.id}>{item.name}</Tag>;
 
+/** A basket whose last tag may be disabled, before a button to tab to. */
+const drawBasket = (disabledKeys: string[], lastDisabled: boolean) => (
+  <>
+    <TagGroup aria-label="Basket" disabledKeys={disabledKeys}>
+      <Tag id="pear">Pear</Tag>
+      <Tag id="plum" isDisabled={lastDisabled}>
+        Plum
+      </Tag>
+    </TagGroup>
+    <button type="button">After</button>
+  </>
+);
+
 describe('TagGroup', () => {
   it('UIC-TAG-GROUP-1.1 UIC-TAG-GROUP-2.2 takes a free button in a tag and keeps its remove button', async () => {
     const user = userEvent.setup();
@@ -499,6 +512,16 @@ describe('TagGroup', () => {
     rerender(<Weighed unit="lb" />);
     expect(tag('Apple lb')).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: 'Apple kg' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-TAG-GROUP-2.3 is no tab stop while every tag is disabled', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(drawBasket(['pear'], true));
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    rerender(drawBasket(['pear'], false));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('row', { name: 'Plum' })).toHaveFocus();
   });
 
   it('UIC-TAG-GROUP-2.3 leaves disabled tags out of focus and removal', () => {

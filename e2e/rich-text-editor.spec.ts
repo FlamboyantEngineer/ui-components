@@ -1197,3 +1197,38 @@ test('UIC-RICH-TEXT-EDITOR-4.4 leaves an Escape it did not use to the page', asy
   await expect(body).toHaveAttribute('data-escape', 'unused');
   await expect(box).toBeFocused();
 });
+
+test('UIC-RICH-TEXT-EDITOR-9.1 keeps the block handle by its block as the text above it wraps', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('rich-text-editor');
+  const box = editor(page, 'full').getByRole('textbox');
+  const quote = box.locator('blockquote');
+  await quote.click();
+  const handle = editor(page, 'full').locator('.ui-block-handle');
+  await expect(handle).toBeVisible();
+  const readGap = async () => (await boxOf(handle)).y - (await boxOf(quote)).y;
+  const gap = await readGap();
+  const { y: before } = await boxOf(quote);
+  await editor(page, 'full').evaluate((node) => {
+    node.style.width = '300px';
+  });
+  await expect.poll(async () => Math.abs((await boxOf(quote)).y - before)).toBeGreaterThan(8);
+  await expect.poll(async () => Math.abs((await readGap()) - gap)).toBeLessThan(1);
+});
+
+test('UIC-RICH-TEXT-EDITOR-2.4 keeps a dropped file from the browser', async ({ page, lab }) => {
+  await lab.open('rich-text-editor');
+  const box = editor(page, 'full').getByRole('textbox');
+  const before = await box.textContent();
+  const isPrevented = await box.evaluate((node) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['x'], 'Notes.txt', { type: 'text/plain' }));
+    return !node.dispatchEvent(
+      new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }),
+    );
+  });
+  expect(isPrevented).toBe(true);
+  await expect(box).toHaveText(before ?? '');
+});

@@ -568,12 +568,11 @@ describe('Carousel', () => {
         {slides()}
       </Carousel>
     );
-    const { host, onRecoverableError } = await hydrateServerHtml(carousel, {
+    const { host } = await hydrateServerHtml(carousel, {
       onServer: (host) => {
         expect(rootOf(host)).toHaveAttribute('data-rotating');
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(rootOf(host)).not.toHaveAttribute('data-rotating');
   });
 

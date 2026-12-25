@@ -5,6 +5,7 @@ import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
 import type { Key, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, pickerStrings } from '../../core/strings/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { Button } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
@@ -87,6 +88,16 @@ function ReorderButtons({
   );
 }
 
+/** What a side without rows shows: that it holds nothing, or that its filter left nothing. */
+function PaneNotice({ isFiltered }: { isFiltered: boolean }) {
+  const strings = useText(commonStrings, pickerStrings);
+  return (
+    <span {...hooks.slot('empty')}>
+      {isFiltered ? <FilterNotice>{strings.noResults}</FilterNotice> : strings.noItems}
+    </span>
+  );
+}
+
 /** One row of a side, the same function on every render so the list keeps its rows. */
 function renderItem(item: TransferListItem) {
   return (
@@ -131,10 +142,7 @@ export const TransferPane = memo(function TransferPane({
   const count =
     selected.size > 0 ? strings.itemsAndSelected(total, selected.size) : strings.itemCount(total);
   const isFiltered = filterText.trim() !== '';
-  const emptyState = useMemo(
-    () => <span {...hooks.slot('empty')}>{isFiltered ? strings.noResults : strings.noItems}</span>,
-    [isFiltered, strings],
-  );
+  const emptyState = useMemo(() => <PaneNotice isFiltered={isFiltered} />, [isFiltered]);
   const reorder = useMemo(() => (onReorder ? { onMove: onReorder } : undefined), [onReorder]);
   return (
     <div {...hooks.slot('pane', { side })}>
@@ -153,36 +161,38 @@ export const TransferPane = memo(function TransferPane({
           onStep={onStep}
         />
       ) : null}
-      <SearchField
-        className={hooks.slotClass('search')}
-        label={strings.filterLabel(label)}
-        placeholder={strings.filterLabel(label)}
-        size="sm"
-        value={filterText}
-        onChange={onFilterTextChange}
-        // The filter is no value of a form around the list: Enter must not submit that form.
-        onSubmit={() => {}}
-        isReadOnly={false}
-        isDisabled={isDisabled}
-      />
-      <ListView
-        className={hooks.slotClass('list')}
-        aria-labelledby={titleId}
-        aria-describedby={countId}
-        items={items}
-        selectionMode={isReadOnly ? 'none' : 'multiple'}
-        selectionBehavior="replace"
-        selectedKeys={selected}
-        onSelectionChange={onSelectionChange}
-        disabledKeys={disabledKeys}
-        onAction={isReadOnly ? undefined : onAction}
-        virtualized={virtualized}
-        rowHeight={rowHeight}
-        reorder={reorder}
-        emptyState={emptyState}
-      >
-        {renderItem}
-      </ListView>
+      <FilterStatus>
+        <SearchField
+          className={hooks.slotClass('search')}
+          label={strings.filterLabel(label)}
+          placeholder={strings.filterLabel(label)}
+          size="sm"
+          value={filterText}
+          onChange={onFilterTextChange}
+          // The filter is no value of a form around the list: Enter must not submit that form.
+          onSubmit={() => {}}
+          isReadOnly={false}
+          isDisabled={isDisabled}
+        />
+        <ListView
+          className={hooks.slotClass('list')}
+          aria-labelledby={titleId}
+          aria-describedby={countId}
+          items={items}
+          selectionMode={isReadOnly ? 'none' : 'multiple'}
+          selectionBehavior="replace"
+          selectedKeys={selected}
+          onSelectionChange={onSelectionChange}
+          disabledKeys={disabledKeys}
+          onAction={isReadOnly ? undefined : onAction}
+          virtualized={virtualized}
+          rowHeight={rowHeight}
+          reorder={reorder}
+          emptyState={emptyState}
+        >
+          {renderItem}
+        </ListView>
+      </FilterStatus>
     </div>
   );
 });

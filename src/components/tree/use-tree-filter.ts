@@ -22,7 +22,7 @@ interface TreeFilterOptions<T extends TreeItemData> extends Pick<
 }
 
 /** The rows a filtered tree shows, how to reach their children, and their expansion. */
-interface TreeFilter<T> {
+export interface TreeFilter<T> {
   items: readonly T[];
   getChildren: (item: T) => readonly T[] | undefined;
   expansion: TreeExpansion;

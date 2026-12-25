@@ -5,6 +5,7 @@
 // holds the collection state; state both renders need lives in `Tabs`, above them.
 
 import {
+  type ComponentType,
   createContext,
   type Dispatch,
   type RefObject,
@@ -14,11 +15,13 @@ import {
   useState,
 } from 'react';
 import type { Key, Orientation } from '../../core/props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   createMenuController,
   type MenuController,
   useMenuController,
 } from '../context-menu/context-menu.js';
+import type { TabItemProps } from './tab.js';
 import type { TabMenu } from './tab-menu.js';
 import type { TabRemovalActions } from './tab-removal.js';
 import type { TabRename } from './tab-rename.js';
@@ -66,6 +69,8 @@ export interface TabsShared {
   stateRef: RefObject<TabListModel | null>;
   /** The tab the list is selecting in place of a selected one that left, while it does. */
   successorKey: RefObject<Key | null>;
+  /** Tells the host of a selection by its collection key, when the list's state has nothing to tell. */
+  reportRef: RefObject<(key: Key) => void>;
   /** The tab the list is selecting in place of a selected key it never held, while it does. */
   fallbackKey: RefObject<Key | null>;
   /** The tab whose panel focus went into last, also when it left with what held it. */
@@ -82,6 +87,8 @@ export interface TabActions {
   rename: TabRename | null;
   reorder: TabReorder | null;
   menu: TabMenu;
+  /** Draws a tab with what the list lets it do beyond being selected; `null` draws it plain. */
+  Tab: ComponentType<TabItemProps & { id: Key }> | null;
 }
 
 interface TabsSharedOptions {
@@ -89,6 +96,8 @@ interface TabsSharedOptions {
   isDisabled: boolean;
   disabledKeys: Iterable<Key> | undefined;
   isControlled: boolean;
+  /** Tells the host of a selection by its collection key. */
+  report: (key: Key) => void;
 }
 
 /** Lists whose tabs drag between one another: they share the key of the tab being dragged. */
@@ -114,13 +123,14 @@ export const TabsSharedContext = createContext<TabsShared>({
   menuKey: { current: null },
   stateRef: { current: null },
   successorKey: { current: null },
+  reportRef: { current: () => {} },
   fallbackKey: { current: null },
   focusedPanelKey: { current: null },
   isControlled: false,
 });
 
-/** The actions of the enclosing `TabsList`. */
-export const TabActionsContext = createContext<TabActions>({
+/** The actions of a list whose tabs are only selected. */
+export const plainTabActions: TabActions = {
   removal: null,
   keyShortcuts: undefined,
   rename: null,
@@ -133,7 +143,11 @@ export const TabActionsContext = createContext<TabActions>({
     openKey: () => null,
     isAvailable: () => false,
   },
-});
+  Tab: null,
+};
+
+/** The actions of the enclosing list. */
+export const TabActionsContext = createContext<TabActions>(plainTabActions);
 
 /** The keys of the drawn list's tabs, in order. */
 export function listTabKeys(shared: TabsShared): Key[] {
@@ -149,8 +163,14 @@ export function findTabElement(list: HTMLElement | null, key: Key): HTMLElement 
 }
 
 /** Whether the tab `key` refuses focus, through the list's `disabledKeys` or with every tab. */
-export function isTabDisabled(shared: TabsShared, key: Key): boolean {
+function isTabDisabled(shared: TabsShared, key: Key): boolean {
   return shared.isDisabled || shared.disabledKeys.has(key);
+}
+
+/** Whether a tab refuses focus: on its own, through the list's `disabledKeys`, or with the list. */
+export function useIsTabDisabled(key: Key | undefined, isDisabled: boolean | undefined): boolean {
+  const shared = useContext(TabsSharedContext);
+  return isDisabled === true || (key !== undefined && isTabDisabled(shared, key));
 }
 
 /**
@@ -174,6 +194,7 @@ export function useTabsShared({
   isDisabled,
   disabledKeys,
   isControlled,
+  report,
 }: TabsSharedOptions) {
   const controller = useMenuController();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
@@ -185,6 +206,7 @@ export function useTabsShared({
   const stateRef = useRef<TabListModel | null>(null);
   const successorKey = useRef<Key | null>(null);
   const fallbackKey = useRef<Key | null>(null);
+  const reportRef = useLatest(report);
   const focusedPanelKey = useRef<Key | null>(null);
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   return useMemo<TabsShared>(
@@ -200,6 +222,7 @@ export function useTabsShared({
       menuKey,
       stateRef,
       successorKey,
+      reportRef,
       fallbackKey,
       focusedPanelKey,
       isControlled,
@@ -212,6 +235,7 @@ export function useTabsShared({
       editingKey,
       draggingKey,
       isScoped,
+      reportRef,
       isControlled,
     ],
   );

@@ -103,12 +103,11 @@ describe('MiniApp', () => {
 
   it('UIC-MINI-APP-3.1 draws no frame in server HTML and starts it once hydrated', async () => {
     const onReady = vi.fn();
-    const { serverHtml, onRecoverableError } = await hydrateServerHtml(
+    const { serverHtml } = await hydrateServerHtml(
       <MiniApp title="Loan calculator" source={source} onReady={onReady} />,
     );
     expect(serverHtml).not.toContain('<iframe');
     expect(serverHtml).toContain('Loading Loan calculator…');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     const frame = frameOf();
     const { send } = connect(frame);
     send({ type: 'ready' });

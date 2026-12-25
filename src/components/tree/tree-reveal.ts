@@ -1,8 +1,9 @@
 'use client';
 
-import { type Ref, useImperativeHandle, useRef } from 'react';
+import { type Ref, type RefObject, useEffect, useImperativeHandle, useRef } from 'react';
 import type { CollectionHandle, CollectionRevealMiss } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
+import { isFocusLost } from '../../utils/focus-target.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type RevealLayout, useCollectionHandle } from '../../utils/use-collection-handle.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -22,6 +23,8 @@ interface TreeHandleOptions<T extends TreeItemData> {
   expandedKeys: ReadonlySet<Key>;
   isVirtualized: boolean;
   loads?: TreeLoads | null | undefined;
+  /** The row whose menu last collapsed the whole tree, until focus followed it to its branch. */
+  collapsedFromRef: RefObject<Key | null>;
   /** The caller's ref to the tree's root. */
   ref?: Ref<HTMLDivElement> | undefined;
 }
@@ -32,7 +35,7 @@ interface TreeHandleOptions<T extends TreeItemData> {
  */
 function locateTreeItem<T extends TreeItemData>(
   key: Key,
-  { all, shown, expandedKeys }: Omit<TreeHandleOptions<T>, 'isVirtualized' | 'ref'>,
+  { all, shown, expandedKeys }: Pick<TreeHandleOptions<T>, 'all' | 'shown' | 'expandedKeys'>,
 ): CollectionRevealMiss | null {
   const levels = [{ items: shown.items, index: 0, isVisible: true }];
   while (levels.length > 0) {
@@ -58,6 +61,35 @@ function locateTreeItem<T extends TreeItemData>(
   return 'missing';
 }
 
+/** The top-level row of the branch that holds an item, or the item itself at the top. */
+function findTopKey<T extends TreeItemData>(
+  key: Key,
+  { items, getChildren }: TreeHandleOptions<T>['shown'],
+): Key | undefined {
+  for (const top of items)
+    for (const item of walkTree([top], getChildren)) if (item.id === key) return top.id;
+  return undefined;
+}
+
+/**
+ * Collapse all removes the nested row whose menu ran it, which leaves the closing menu no row to give
+ * focus back to: the branch's top-level row takes it (UIC-TREE-3.10).
+ */
+function useCollapseFocus<T extends TreeItemData>(
+  { shown, expandedKeys, collapsedFromRef }: Omit<TreeHandleOptions<T>, 'isVirtualized' | 'ref'>,
+  rootRef: RefObject<HTMLElement | null>,
+  revealRef: RefObject<CollectionHandle | null>,
+) {
+  const latestShown = useLatest(shown);
+  useEffect(() => {
+    const from = collapsedFromRef.current;
+    collapsedFromRef.current = null;
+    if (from === null || !rootRef.current || !isFocusLost(rootRef.current)) return;
+    const top = findTopKey(from, latestShown.current);
+    if (top !== undefined && top !== from) void revealRef.current?.focusKey(top);
+  }, [expandedKeys, collapsedFromRef, latestShown, rootRef, revealRef]);
+}
+
 /**
  * The tree's handle on `handleRef`, revealing rows by id whether or not they are drawn. It returns
  * the ref for the tree's element, merged with the caller's, and the ref that receives the layout a
@@ -78,6 +110,7 @@ export function useTreeHandle<T extends TreeItemData>(
       ? { getLayout: () => layoutRef.current, getScroller: () => rootRef.current }
       : null,
   });
+  useCollapseFocus(parts, rootRef, revealRef);
   const latest = useLatest(parts);
   useImperativeHandle(
     handleRef,

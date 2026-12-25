@@ -29,6 +29,23 @@ test.describe('Description List lab', () => {
     await expect(page.locator('dl').first()).toHaveCSS('font-size', '12px');
   });
 
+  test('UIC-DESCRIPTION-LIST-1.3 keeps a stacked value by its label beside a taller neighbour', async ({
+    page,
+  }) => {
+    const gaps = await matrixCell(page, 'layout=stacked columns=2')
+      .locator('.ui-description-list__row')
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const label = row.querySelector('.ui-description-list__label');
+          const value = row.querySelector('.ui-description-list__value');
+          if (!label || !value) throw new Error('A row lacks its label or value');
+          return value.getBoundingClientRect().top - label.getBoundingClientRect().bottom;
+        }),
+      );
+    expect(gaps.length).toBeGreaterThan(2);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(4.5);
+  });
+
   test('UIC-DESCRIPTION-LIST-1.6 cuts a truncated value to one line and shows it whole on hover', async ({
     page,
     lab,

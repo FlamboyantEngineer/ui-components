@@ -54,7 +54,7 @@ export interface StepListEditorProps
   committedValue?: readonly StepListEditorStep[] | undefined;
   /**
    * Shows the steps without handles, menus or the add button, their fields read-only. Defaults to
-   * the read-only panel, fieldset or form around it; `false` keeps it usable there.
+   * the read-only property panel around it; `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }

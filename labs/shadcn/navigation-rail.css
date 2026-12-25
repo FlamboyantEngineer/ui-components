@@ -51,7 +51,6 @@
 .ui-navigation-rail__link,
 .ui-navigation-rail__group-trigger {
   height: 2rem;
-  min-height: 2rem;
   padding: 8px;
   border-radius: calc(var(--radius) * 0.8);
   color: var(--sidebar-foreground);

@@ -14,7 +14,6 @@
 
   min-width: min(128px, calc(100vw - 18px));
   border: 0;
-  border-radius: var(--ref-radius);
   color: var(--popover-foreground);
   box-shadow: var(--ref-shadcn-hairline), var(--ref-shadow);
 }
@@ -50,7 +49,6 @@
 }
 
 .ui-menu-section__description {
-  font-weight: normal;
   line-height: 1.35;
 }
 

@@ -71,11 +71,6 @@
   box-shadow: var(--ref-shadcn-shadow-sm);
 }
 
-.ui-tabs__list:not([data-orientation='vertical']) .ui-tabs__tab[data-focus-visible] {
-  border-color: var(--ref-focus);
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-tabs__list:not([data-orientation='vertical']) .ui-tabs__indicator {
   display: none;
 }
@@ -87,6 +82,11 @@
   background: color-mix(in oklab, var(--input) 30%, transparent);
 }
 
+.ui-tabs__list:not([data-orientation='vertical']) .ui-tabs__tab[data-focus-visible] {
+  border-color: var(--ref-focus);
+  box-shadow: var(--ref-focus-halo);
+}
+
 /* The line variant: no track; the selected tab is marked by a line under it, in the text color. */
 .ui-tabs__list[data-variant='line']:not([data-orientation='vertical']) {
   gap: 4px;
@@ -96,8 +96,12 @@
 
 .ui-tabs__list[data-variant='line']:not([data-orientation='vertical'])
   .ui-tabs__tab[data-selected] {
-  border-color: transparent;
   background: transparent;
+}
+
+.ui-tabs__list[data-variant='line']:not([data-orientation='vertical'])
+  .ui-tabs__tab[data-selected]:not([data-focus-visible]) {
+  border-color: transparent;
   box-shadow: none;
 }
 

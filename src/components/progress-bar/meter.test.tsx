@@ -248,12 +248,11 @@ describe('Meter', () => {
       <Meter label="Storage" description="Of 128 GB" value={40} low={60} high={85} optimum={0} />
     );
     let serverMeter: Element | null = null;
-    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+    const { host } = await hydrateServerHtml(element, {
       onServer: (host) => {
         serverMeter = host.querySelector('.ui-meter');
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelector('.ui-meter')).toBe(serverMeter);
     expect(screen.getByRole('meter', { name: 'Storage' })).toHaveAccessibleDescription('Of 128 GB');
   });

@@ -34,9 +34,9 @@ function watchHydrationLog() {
 
 /**
  * Renders `element` to HTML, puts it in the document and hydrates it there. `serverHtml` is that
- * HTML as the browser parsed it; `onRecoverableError` records every mismatch React recovers from,
- * and one it only logs, in an attribute, fails the test. The host element is
- * removed after the test, or by `unmount` and `host.remove()`.
+ * HTML as the browser parsed it. A hydration mismatch fails the test, whether React recovers from it
+ * and reports it or only logs it, in an attribute. The host element is removed after the test, or by
+ * `unmount` and `host.remove()`.
  */
 export async function hydrateServerHtml(
   element: ReactNode,
@@ -55,5 +55,6 @@ export async function hydrateServerHtml(
     await Promise.resolve();
   });
   expect(endHydrationLog()).toEqual([]);
-  return { ...view, host, serverHtml, onRecoverableError };
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  return { ...view, host, serverHtml };
 }

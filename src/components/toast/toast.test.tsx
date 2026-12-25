@@ -486,8 +486,7 @@ describe('ToastRegion', () => {
       </PortalHost>
     );
     const errors = vi.spyOn(console, 'error');
-    const { host, onRecoverableError } = await hydrateServerHtml(app);
-    expect(onRecoverableError).not.toHaveBeenCalled();
+    const { host } = await hydrateServerHtml(app);
     expect(errors).not.toHaveBeenCalled();
     expect(within(host).getByRole('region')).toHaveTextContent('Saved');
   });

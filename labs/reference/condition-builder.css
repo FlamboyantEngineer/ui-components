@@ -65,6 +65,32 @@
   gap: 6px;
 }
 
+/* What an incomplete rule lacks is its value; a host's own message is about the whole rule. */
+.ui-condition-builder__rule[data-incomplete]
+  .ui-condition-builder__value
+  :is(
+    .ui-combobox__field,
+    .ui-date-time-field__group,
+    .ui-number-field__group,
+    .ui-relative-date-field__trigger,
+    .ui-select-field__chip-frame,
+    .ui-text-field__input
+  ) {
+  border-color: var(--ref-danger);
+}
+
+.ui-condition-builder__rule[data-invalid]:not([data-incomplete]) {
+  position: relative;
+}
+
+.ui-condition-builder__rule[data-invalid]:not([data-incomplete])::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -6px;
+  border-inline-start: 2px solid var(--ref-danger);
+}
+
 /* Without menu buttons, rules and nested groups take focus themselves. */
 :is(.ui-condition-builder__rule, .ui-condition-builder__group):focus-visible {
   border-radius: var(--ref-radius);

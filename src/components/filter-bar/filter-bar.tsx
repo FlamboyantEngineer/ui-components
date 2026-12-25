@@ -35,8 +35,8 @@ export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, Ari
   /** A free-text search, such as a `SearchField`, drawn first in the bar. */
   search?: ReactNode;
   /**
-   * Shows the filters without letting the reader change them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the filters without letting the reader change them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }

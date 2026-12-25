@@ -14,6 +14,7 @@ import {
   Text,
   TextField,
 } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
@@ -143,9 +144,11 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
       autoFocus="first"
       renderEmptyState={({ isEmpty }) => (
         <p {...hooks.slot('history-empty')}>
-          {isEmpty && conversations.length > 0
-            ? strings.noMatchingConversations
-            : strings.noConversations}
+          {isEmpty && conversations.length > 0 ? (
+            <FilterNotice>{strings.noMatchingConversations}</FilterNotice>
+          ) : (
+            strings.noConversations
+          )}
         </p>
       )}
     >
@@ -156,20 +159,26 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
   );
   return (
     <Autocomplete filter={filterTitles}>
-      <TextField {...hooks.slot('history-search')} aria-label={strings.chatHistorySearch} autoFocus>
-        <Glyph icon={SearchGlyph} className={hooks.slotClass('history-search-icon')} />
-        <Input
-          {...hooks.slot('history-search-input')}
-          type="search"
-          placeholder={strings.chatHistorySearch}
-          onKeyDownCapture={leaveComposingSearchKeys}
-        />
-      </TextField>
-      {isVirtualized ? (
-        <ListVirtualizer layoutOptions={historyLayout}>{list}</ListVirtualizer>
-      ) : (
-        list
-      )}
+      <FilterStatus>
+        <TextField
+          {...hooks.slot('history-search')}
+          aria-label={strings.chatHistorySearch}
+          autoFocus
+        >
+          <Glyph icon={SearchGlyph} className={hooks.slotClass('history-search-icon')} />
+          <Input
+            {...hooks.slot('history-search-input')}
+            type="search"
+            placeholder={strings.chatHistorySearch}
+            onKeyDownCapture={leaveComposingSearchKeys}
+          />
+        </TextField>
+        {isVirtualized ? (
+          <ListVirtualizer layoutOptions={historyLayout}>{list}</ListVirtualizer>
+        ) : (
+          list
+        )}
+      </FilterStatus>
     </Autocomplete>
   );
 }

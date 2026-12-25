@@ -6,7 +6,7 @@ import { useText } from '../../core/provider.js';
 import { chatQuestionStrings } from '../../core/strings/index.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
+import { PlainTabsList, Tabs, TabsContent, TabsTrigger } from '../tabs/tabs.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   type ChatQuestionAnsweredMark,
@@ -58,7 +58,7 @@ export function QuestionTabs({
       selectedKey={current.id}
       onSelectionChange={(key) => onSelect(String(key))}
     >
-      <TabsList aria-label={strings.questionSteps} scrollButtons>
+      <PlainTabsList aria-label={strings.questionSteps} scrollButtons>
         {questions.map((item, index) => {
           const isAnswered = isQuestionAnswered(item, readOwn(drafts, item.id));
           return (
@@ -74,7 +74,7 @@ export function QuestionTabs({
             </TabsTrigger>
           );
         })}
-      </TabsList>
+      </PlainTabsList>
       <span {...hooks.slot('progress')}>
         <span aria-hidden="true">{strings.questionCounter(step + 1, questions.length)}</span>
         <VisuallyHidden as="span">

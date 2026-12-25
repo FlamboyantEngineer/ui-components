@@ -21,6 +21,23 @@ test.describe('Condition Builder lab', () => {
     await expect(invalid.getByRole('group', { name: 'Rule 2' })).toHaveAccessibleDescription(
       'Books in this catalogue have at most 1,500 pages.',
     );
+    const incomplete = invalid.getByRole('group', { name: 'Rule 1' });
+    const refused = invalid.getByRole('group', { name: 'Rule 2' });
+    const danger = await incomplete
+      .locator('.ui-condition-builder__message')
+      .evaluate((message) => getComputedStyle(message).color);
+    // The missing value is marked, not the field and operator beside it; a host's message marks the rule.
+    await expect(
+      incomplete.locator('.ui-condition-builder__value .ui-text-field__input'),
+    ).toHaveCSS('border-top-color', danger);
+    for (const frame of await incomplete.locator('.ui-select-field__chip-frame').all()) {
+      await expect(frame).not.toHaveCSS('border-top-color', danger);
+    }
+    const edge = await refused.evaluate((rule) => {
+      const { borderInlineStartColor, borderInlineStartWidth } = getComputedStyle(rule, '::before');
+      return { color: borderInlineStartColor, width: borderInlineStartWidth };
+    });
+    expect(edge).toEqual({ color: danger, width: '2px' });
     const depth = page.locator('[data-lab-demo="depth"]');
     await expect(depth.getByRole('button', { name: 'Add group' })).toHaveCount(1);
   });

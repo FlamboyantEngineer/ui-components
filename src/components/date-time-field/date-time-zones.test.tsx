@@ -299,7 +299,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
       'UIC-DATE-TIME-FIELD-1.2 hydrates $name value, then reads it in the browser zone',
       async ({ value }) => {
         const onChange = vi.fn();
-        const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
+        const { host, serverHours } = await hydrateAcrossZones(
           <DateTimeField
             label="Instant"
             mode="date-time"
@@ -310,7 +310,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
           />,
         );
         expect(serverHours).toEqual(['06']);
-        expect(onRecoverableError).not.toHaveBeenCalled();
         expect(hourSegments(host)).toEqual(['01']);
         expect(onChange).not.toHaveBeenCalled();
       },
@@ -318,7 +317,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
 
     it('UIC-DATE-TIME-FIELD-1.2 hydrates both ends of a range and the previous value', async () => {
       const onChange = vi.fn();
-      const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
+      const { host, serverHours } = await hydrateAcrossZones(
         <DateTimeField
           label="Window"
           mode="date-time-range"
@@ -330,7 +329,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       expect(serverHours).toEqual(['06', '09']);
-      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(hourSegments(host)).toEqual(['01', '04']);
       expect(host.querySelector('.ui-date-time-field__previous')).toHaveTextContent(
         'Nov 1, 2026, 01:00 – 04:00',
@@ -339,7 +337,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     });
 
     it('UIC-DATE-TIME-FIELD-1.2 keeps a floating value as written', async () => {
-      const { host, serverHours, onRecoverableError } = await hydrateAcrossZones(
+      const { host, serverHours } = await hydrateAcrossZones(
         <DateTimeField
           label="Local"
           mode="date-time"
@@ -348,7 +346,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       expect(serverHours).toEqual(['06']);
-      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(hourSegments(host)).toEqual(['06']);
     });
   });

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labField, labOutput, labTest } from './fixtures.js';
+import { expect, labField, labOutput, labTest, matrixCell } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('number-field');
@@ -404,4 +404,37 @@ test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, no
   const apart = button.x >= value.x + value.width || button.x + button.width <= value.x;
   expect(apart).toBe(true);
   expect(dirty?.width).toBe(clean?.width);
+});
+
+test('UIC-NUMBER-FIELD-5.3 UIC-LABS-3.8 marks the thumbs of a refused and a warned about slider', async ({
+  page,
+}) => {
+  for (const [state, message] of [
+    ['invalid', 'This value is not allowed.'],
+    ['warning', 'Check this value.'],
+  ] as const) {
+    const fields = matrixCell(page, { state })
+      .or(matrixCell(page, { state, size: 'md' }))
+      .locator('.ui-number-field:has(.ui-number-field__thumb)');
+    await expect(fields).toHaveCount(2);
+    for (const field of await fields.all()) {
+      const text = field.locator('.ui-field__message');
+      await expect(text).toContainText(message);
+      const color = await field.evaluate(
+        (node, name) => {
+          const probe = document.createElement('i');
+          probe.style.color = `var(--ref-${name})`;
+          node.append(probe);
+          const { color: resolved } = getComputedStyle(probe);
+          probe.remove();
+          return resolved;
+        },
+        state === 'invalid' ? 'danger' : 'warning',
+      );
+      await expect(field.locator('.ui-number-field__thumb').first()).toHaveCSS(
+        'border-top-color',
+        color,
+      );
+    }
+  }
 });

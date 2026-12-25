@@ -240,6 +240,9 @@ describe('ChatList', () => {
     ).toEqual(['ana']);
     await user.type(search, 'zzz');
     expect(within(grid()).getByRole('row')).toHaveTextContent('No matching conversations');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain(
+      'No matching conversations',
+    );
     expect(container.querySelector('.ui-chat-list__empty')).not.toBeNull();
     await user.clear(search);
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);

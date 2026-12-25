@@ -705,13 +705,12 @@ describe('Tabs hydration', () => {
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
-    const { onRecoverableError } = await hydrateServerHtml(element(createMemoryStorage()), {
+    await hydrateServerHtml(element(createMemoryStorage()), {
       client: element(client),
       onServer: (host) => {
         expect(host).toHaveTextContent('Bananas are soft.');
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(selected()).toHaveTextContent('Cherry');
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Cherries are small.');
     expect(client.getItem('fruit-tab')).toBe('"cherry"');

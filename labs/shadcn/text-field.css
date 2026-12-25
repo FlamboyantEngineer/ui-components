@@ -68,3 +68,9 @@
   box-shadow: none;
   opacity: 1;
 }
+
+/* A read-only control keeps the reference sheet's quiet fill in place of the editable one. */
+.ui-text-field[data-readonly] .ui-text-field__input,
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+  background: var(--ref-field-fill-inactive);
+}

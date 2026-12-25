@@ -64,13 +64,12 @@ describe('CalendarView server rendering', () => {
           />
         </UiProvider>
       );
-      const { onRecoverableError } = await hydrateServerHtml(element, {
+      await hydrateServerHtml(element, {
         onServer: (host) => {
           expect(host).not.toHaveTextContent(/[\u2009\u202f]/, { normalizeWhitespace: false });
           spaceLikeAnotherRuntime();
         },
       });
-      expect(onRecoverableError).not.toHaveBeenCalled();
     },
   );
 });

@@ -655,6 +655,8 @@ describe('TagsInput', () => {
       expect(row).toHaveAttribute('data-disabled', 'true');
     }
     expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
+    await user.tab();
+    expect(document.body).toHaveFocus();
   });
 
   it('UIC-TAGS-INPUT-4.3 focuses the input from a press on the frame', async () => {
@@ -744,6 +746,9 @@ describe('TagsInput', () => {
       expect(onCommit).toHaveBeenCalledTimes(1);
       expect(onCommit).toHaveBeenLastCalledWith(['Apple', 'Pear', 'Kiwi']);
       await waitFor(() => expect(screen.getByRole('row', { name: 'Pear' })).toHaveFocus());
+      // F2 with a modifier belongs to the system or the page.
+      await user.keyboard('{Control>}{F2}{/Control}{Alt>}{F2}{/Alt}');
+      expect(screen.queryByRole('textbox', { name: 'Edit Pear' })).not.toBeInTheDocument();
       await user.keyboard('{F2}');
       expect(screen.getByRole('textbox', { name: 'Edit Pear' })).toHaveFocus();
     });

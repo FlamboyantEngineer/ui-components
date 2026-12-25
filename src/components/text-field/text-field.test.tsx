@@ -20,7 +20,64 @@ function SavedField(props: Omit<TextFieldProps, 'label'>) {
   );
 }
 
+/** A field whose host rewrites each change before it takes it. */
+function FilteredField(props: {
+  filter: (text: string) => string;
+  onCommit: (value: string) => void;
+}) {
+  const [value, setValue] = useState('');
+  return (
+    <TextField
+      label="Code"
+      value={value}
+      onChange={(next) => setValue(props.filter(next))}
+      onCommit={props.onCommit}
+    />
+  );
+}
+
 describe('TextField', () => {
+  it.each([
+    ['a digits filter', '12x', '12', (text: string) => text.replaceAll(/\D/g, '')],
+    ['a length cap', '1234', '123', (text: string) => text.slice(0, 3)],
+    ['a trim', 'ab ', 'ab', (text: string) => text.trim()],
+  ])('UIC-FIELD-2.2 saves the text left after %s', async (_name, typed, saved, filter) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const { unmount } = render(<FilteredField filter={filter} onCommit={onCommit} />);
+    await user.type(screen.getByRole('textbox', { name: 'Code' }), typed);
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(saved);
+    unmount();
+
+    onCommit.mockClear();
+    render(<FilteredField filter={filter} onCommit={onCommit} />);
+    await user.type(screen.getByRole('textbox', { name: 'Code' }), `${typed}{Enter}`);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(saved);
+  });
+
+  it('UIC-FIELD-2.2 saves the text a host shows only after the reader has left', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateField() {
+      const [value, setValue] = useState('a');
+      return (
+        <TextField
+          label="Code"
+          value={value}
+          onChange={(next) => setTimeout(() => act(() => setValue(next)), 30)}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateField />);
+    const input = screen.getByRole('textbox', { name: 'Code' });
+    await user.type(input, 'b');
+    await user.tab();
+    await waitFor(() => expect(onCommit).toHaveBeenCalledExactlyOnceWith('ab'));
+    expect(input).toHaveValue('ab');
+  });
+
   it('UIC-COMPOSITION-5.1 keeps the last controlled text when the host stops controlling it', async () => {
     const user = userEvent.setup();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

@@ -15,7 +15,12 @@ import { CloseGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { fieldStrings } from '../../core/strings/index.js';
-import { Button as AriaButton, TagGroup as AriaTagGroup, TagList } from '../../primitives/index.js';
+import {
+  Button as AriaButton,
+  type ListState,
+  TagGroup as AriaTagGroup,
+  TagList,
+} from '../../primitives/index.js';
 import {
   fromCollectionSelection,
   toCollectionSelectionProps,
@@ -49,8 +54,8 @@ export interface TagGroupProps<T extends object>
   /** Shown in the list while it holds no tag. */
   emptyState?: ReactNode;
   /**
-   * Shows the tags without letting the reader remove or pick them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the tags without letting the reader remove or pick them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }
@@ -73,6 +78,15 @@ export interface TagProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement
 
 /** A read-only group's answer to a pick: the selection stays as it is. */
 function keepSelection() {}
+
+/**
+ * Whether the list holds tags and none can take focus. React Aria makes a list a tab stop that hands
+ * focus to a tag, so this one would keep it, on a list that does nothing.
+ */
+function hasOnlyDisabledTags({ collection, selectionManager }: ListState<unknown>): boolean {
+  for (const key of collection.getKeys()) if (!selectionManager.isDisabled(key)) return false;
+  return collection.size > 0;
+}
 
 const ToneContext = createContext<Tone>('neutral');
 
@@ -126,6 +140,9 @@ export const TagGroup = memo(function TagGroup<T extends object>({
             className={hooks.slotClass('list')}
             items={items}
             dependencies={dependencies}
+            render={(domProps, { state }) => (
+              <div {...domProps} tabIndex={hasOnlyDisabledTags(state) ? -1 : domProps.tabIndex} />
+            )}
             renderEmptyState={
               emptyState !== undefined
                 ? () => <span {...hooks.slot('empty')}>{emptyState}</span>

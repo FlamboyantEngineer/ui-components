@@ -96,8 +96,8 @@ export function useScopedDisabled(isDisabled: boolean | undefined): boolean {
 }
 
 /**
- * Whether a control is read-only: as its own `isReadOnly` says, or else as the read-only panel,
- * fieldset or form around it. An explicit `false` keeps a control that only changes what is shown
+ * Whether a control is read-only: as its own `isReadOnly` says, or else as the read-only
+ * property panel around it. An explicit `false` keeps a control that only changes what is shown
  * (a search of a list, a switch of views) usable in a locked container.
  */
 export function useScopedReadOnly(isReadOnly: boolean | undefined): boolean {

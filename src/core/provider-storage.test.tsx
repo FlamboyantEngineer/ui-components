@@ -190,20 +190,19 @@ const zoom = (storage: UiStorage) => (
 
 async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
   let serverText: string | null = null;
-  const { onRecoverableError } = await hydrateServerHtml(zoom(serverStorage), {
+  await hydrateServerHtml(zoom(serverStorage), {
     client: zoom(clientStorage),
     onServer: (host) => {
       serverText = host.textContent;
     },
   });
-  return { serverText, onRecoverableError };
+  return { serverText };
 }
 describe('persistent state hydration', () => {
   it('UIC-PROVIDER-6.1 hydrates the fallback, then adopts the stored value', async () => {
     const client = createMemoryStorage({ zoom: '150' });
-    const { serverText, onRecoverableError } = await hydrate(createMemoryStorage(), client);
+    const { serverText } = await hydrate(createMemoryStorage(), client);
     expect(serverText).toBe('100');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('150');
     expect(client.getItem('zoom')).toBe('150');
     await userEvent.click(screen.getByRole('button'));
@@ -212,12 +211,11 @@ describe('persistent state hydration', () => {
   });
 
   it('UIC-PROVIDER-6.1 renders the fallback on the server even when its adapter has a value', async () => {
-    const { serverText, onRecoverableError } = await hydrate(
+    const { serverText } = await hydrate(
       createMemoryStorage({ zoom: '120' }),
       createMemoryStorage(),
     );
     expect(serverText).toBe('100');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('100');
   });
 

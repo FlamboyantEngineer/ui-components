@@ -24,7 +24,6 @@ async function hydrateAcrossMidnight(element: ReactElement) {
       onServer: () => vi.setSystemTime(clientTime),
     },
   );
-  expect(view.onRecoverableError).not.toHaveBeenCalled();
   expect(errors).not.toHaveBeenCalled();
   return view;
 }

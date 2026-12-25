@@ -687,6 +687,87 @@
     }
   }
 
+  /*
+   * A row's fill is see-through, which the system keeps, so a chosen row takes the same frame. Focus
+   * draws the same line there: on these rows it is dashed, and doubled on a chosen one.
+   */
+  :is(
+    .ui-tree__item,
+    .ui-list-view-item,
+    .ui-list-row__primary,
+    .ui-table__row,
+    .ui-chat-list__conversation,
+    .ui-search-pane__result,
+    .ui-diagram-canvas__outline-item,
+    .ui-emoji-picker__skin-tone
+  ):is(:focus-visible, [data-focus-visible]) {
+    outline-style: dashed !important;
+  }
+
+  :is(
+    .ui-tree[data-selected-mark='tint'] .ui-tree__item[data-selected],
+    .ui-tree[data-current-mark='tint'] .ui-tree__item[data-current],
+    .ui-list-view-item[data-selected],
+    .ui-list-row[data-current] > .ui-list-row__primary,
+    .ui-table__row[data-selected],
+    .ui-chat-list__conversation[data-selected],
+    .ui-search-pane__result[data-selected],
+    .ui-diagram-canvas__outline-item[data-selected],
+    .ui-emoji-picker__skin-tone[data-selected],
+    .ui-completion-list__option[data-focused]
+  ) {
+    outline: 2px solid var(--ref-system-selected);
+    outline-offset: -2px;
+
+    &:is(:focus-visible, [data-focus-visible]) {
+      outline: 6px double var(--ref-system-selected) !important;
+      outline-offset: -6px !important;
+    }
+  }
+
+  /* An inserted word is told by its line, as a removed one is by its strike. */
+  .ui-inline-text-diff__added {
+    text-decoration: underline !important;
+  }
+
+  /* A veil over the text would only gray it, so a mark is a line under it. */
+  .ui-annotation-layer__mark {
+    box-sizing: border-box;
+    border-block-end: 2px solid var(--ref-system-selected);
+    border-radius: 0;
+    background: none !important;
+  }
+
+  .ui-annotation-layer__mark[data-current] {
+    outline: 2px solid var(--ref-system-selected);
+  }
+
+  /* The system draws a transparent border in the ink: a caret keeps its shape, a card its gap. */
+  .ui-tree__state-mark::before,
+  .ui-tree__state-mark::after,
+  .ui-tree__new-mark::before {
+    --ref-accent: var(--ref-system-selected);
+    --ref-muted: var(--ref-system-ink);
+    forced-color-adjust: none;
+  }
+
+  .ui-board__card {
+    border-bottom-color: Canvas !important; /* token-exempt: a system color in forced colors */
+  }
+
+  .ui-calendar-view__event {
+    border: 1px solid var(--ref-system-ink);
+    border-inline-start-width: 3px;
+  }
+
+  .ui-calendar-view__event[data-continues-before] {
+    border-inline-start-width: 0;
+  }
+
+  .ui-calendar-view__event[data-continues-after] {
+    border-inline-end-width: 0;
+  }
+
   /* The page a reader is on reads apart from the links beside it. */
   :is(
     .ui-breadcrumb__link,
@@ -747,6 +828,7 @@
     .ui-separator:not([data-variant='dashed'], [data-variant='dotted'], [data-label-position]),
     .ui-separator[data-variant='wiggly'] > :is(.ui-separator__start-line, .ui-separator__end-line),
     .ui-stack__divider,
+    .ui-steps__connector,
     .ui-cluster__divider,
     .ui-list__separator,
     .ui-pin-input__separator,
@@ -986,6 +1068,7 @@
 .ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea),
 .ui-multi-date-field[data-validation='warning'] .ui-multi-date-field__calendar,
 .ui-number-field[data-validation='warning'] .ui-number-field__group,
+.ui-number-field[data-validation='warning'] .ui-number-field__thumb,
 .ui-number-field[data-validation='warning'] .ui-number-field__endpoint,
 .ui-period-field[data-validation='warning'] .ui-period-field__trigger,
 .ui-relative-date-field[data-validation='warning'] .ui-relative-date-field__trigger,

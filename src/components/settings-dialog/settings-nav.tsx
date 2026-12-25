@@ -56,6 +56,8 @@ export function SettingsNav<V extends object>({
           currentKey={currentKey ?? null}
           expandedKeys={expandedKeys}
           onExpandedChange={onExpandedChange}
+          // Without a change to report, Expand all and Collapse all could do nothing.
+          expansionMenu={onExpandedChange !== undefined}
           onAction={onAction}
           handleRef={handleRef}
         />

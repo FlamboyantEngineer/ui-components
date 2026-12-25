@@ -39,11 +39,8 @@ describe('Shortcut', () => {
     vi.stubGlobal('navigator', { platform: 'MacIntel' });
     const fresh = await import('./shortcut.js');
     const errors = vi.spyOn(console, 'error');
-    const { host, serverHtml, onRecoverableError } = await hydrateServerHtml(
-      <fresh.Shortcut chord="Ctrl+K" />,
-    );
+    const { host, serverHtml } = await hydrateServerHtml(<fresh.Shortcut chord="Ctrl+K" />);
     expect(serverHtml).toContain('data-platform="linux"');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(host.firstElementChild).toHaveAttribute('data-platform', 'mac');
     expect(host.querySelector('.ui-shortcut__keys')).toHaveTextContent('⌘K');

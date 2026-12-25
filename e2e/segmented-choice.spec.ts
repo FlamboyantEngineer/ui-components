@@ -1,7 +1,29 @@
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { colorDistance, paintedFill } from './painted-fill.js';
 import { boxOf } from './rects.js';
 
 test.describe('Segmented Choice lab', () => {
+  test('UIC-SEGMENTED-CHOICE-1.3 ends a label without room in an ellipsis', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('segmented-choice');
+    const labels = page.locator(
+      `${cellSelector('size=md width=narrow')} .ui-segmented-choice__label`,
+    );
+    const cut = await labels.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => node.scrollWidth > node.clientWidth)
+        .map((node) => {
+          const { display, textOverflow } = getComputedStyle(node);
+          return `${display} ${textOverflow}`;
+        }),
+    );
+    expect(cut.length).toBeGreaterThan(0);
+    // Only a block of text ends in the ellipsis: a flex or grid box cuts a letter in half.
+    expect(new Set(cut)).toEqual(new Set(['block ellipsis']));
+  });
+
   test('UIC-SEGMENTED-CHOICE-1.3 draws three heights and shares or hugs the width', async ({
     page,
     lab,
@@ -482,3 +504,31 @@ test('UIC-SEGMENTED-CHOICE-1.3 gives equal segments the widest label in a conten
     expect(labels[0]?.width).toBe(labels[1]?.width);
   }
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`UIC-LABS-3.11 shows the chosen segment on a muted surface in the shadcn/ui sheet (${theme})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('condition-builder', { stylesheet: 'shadcn', theme, section: 'States' });
+    const group = page
+      .getByRole('group', { name: 'Conditions, nested' })
+      .getByRole('group', { name: 'Group' });
+    const chosen = group.locator('.ui-segmented-choice__indicator').first();
+    const other = group.getByRole('radio', { checked: false }).first();
+    expect(colorDistance(await paintedFill(chosen), await paintedFill(other))).toBeGreaterThan(15);
+  });
+
+  test(`UIC-LABS-3.11 rings the focused segment inside the group in the shadcn/ui sheet (${theme})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('segmented-choice', { stylesheet: 'shadcn', theme });
+    const group = page.getByRole('radiogroup', { name: 'View, horizontal, default' });
+    await group.getByRole('radio', { name: 'Day' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const week = group.getByRole('radio', { name: 'Week' });
+    await expect(week).toHaveAttribute('data-focus-visible', 'true');
+    await expect(week).toHaveCSS('box-shadow', /0px 0px 0px 2px inset$/);
+  });
+}

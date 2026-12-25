@@ -11,7 +11,7 @@ import {
   tableStrings,
 } from '../../core/strings/index.js';
 import { UnlinkGlyph } from '../../core/text-glyphs.js';
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { defaultUrlSchemes, isSafeUrl } from '../../utils/safe-url.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
@@ -159,6 +159,8 @@ export function BlockTypeSelect({
 }
 
 const schemePrefix = /^[a-z][a-z\d+.-]*:/i;
+/** Schemes that digits may follow at once (`tel:911`): never the name of a host with a port. */
+const knownSchemes = new Set([...defaultUrlSchemes, 'sms', 'data', 'javascript', 'vbscript']);
 /** A host and port (`localhost:3000`, `example.org:8080/x`), which reads like a scheme but is not one. */
 const hostAndPort = /^[a-z\d.-]+:\d+(?:[/?#]|$)/i;
 /** An e-mail address without a scheme: one `@`, with no `/` before it. */
@@ -174,7 +176,9 @@ const emailAddress = /^[^@/\s]+@[^@/\s]+$/;
 function toLinkAddress(typed: string): string {
   const address = typed.trim();
   if (address === '' || /^[/#?.]/.test(address)) return address;
-  if (schemePrefix.test(address) && !hostAndPort.test(address)) return address;
+  const scheme = schemePrefix.exec(address)?.[0].slice(0, -1).toLowerCase();
+  if (scheme !== undefined && (knownSchemes.has(scheme) || !hostAndPort.test(address)))
+    return address;
   if (emailAddress.test(address)) return `mailto:${address}`;
   return `https://${address}`;
 }
