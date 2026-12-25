@@ -298,11 +298,8 @@ function tokenizerFromStep(step: CodeScanStep): CodeTokenizer {
 const tokenizeJson = tokenizerFromStep(readJsonStep);
 
 /** Ordered syntax rules preserve every source character, including unmatched text. */
-export function createCodeTokenizer(
-  syntax: CodeSyntax,
-  options: TokenizerOptions = { wordStarts: false },
-): CodeTokenizer {
-  return tokenizerFromStep(createScanStep(syntax, options));
+export function createCodeTokenizer(syntax: CodeSyntax): CodeTokenizer {
+  return tokenizerFromStep(createScanStep(syntax, { wordStarts: false }));
 }
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the presets table is keyed by CodeLanguage, so the built table has the same keys
 const tokenizers = Object.fromEntries(

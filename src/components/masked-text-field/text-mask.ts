@@ -196,9 +196,9 @@ export function maskText(raw: string, mask: TextMask): string {
   return text;
 }
 
-/** The mask written with a placeholder character in each slot, such as `(___) ___-____`. */
-export function maskPlaceholder(mask: TextMask, character = '_'): string {
-  return mask.parts.map((part) => ('literal' in part ? part.literal : character)).join('');
+/** The mask written with an underscore in each slot, such as `(___) ___-____`. */
+export function maskPlaceholder(mask: TextMask): string {
+  return mask.parts.map((part) => ('literal' in part ? part.literal : '_')).join('');
 }
 
 /** Whether a raw value fills every slot. */

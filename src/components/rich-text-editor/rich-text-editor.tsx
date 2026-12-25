@@ -61,7 +61,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
     hasOwnHistory: true,
   });
   const { field, rest } = fieldControl;
-  const plugins = useMemo(() => createEditorPlugins(kit, undefined), [kit]);
+  const plugins = useMemo(() => createEditorPlugins(kit), [kit]);
   // A new value is one undo step of the shown history; the documents share unchanged nodes.
   const editor = useSyncedEditorState({
     schema: engine,

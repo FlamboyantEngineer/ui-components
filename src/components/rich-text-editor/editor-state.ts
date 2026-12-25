@@ -43,8 +43,8 @@ export function isDocumentBlank(node: RichTextNode, schema: Schema): boolean {
  * The plugins an editor runs: `reactKeys`, which lets the React view keep node identities, then
  * the kit's plugins in priority order.
  */
-export function createEditorPlugins<C>(kit: RichTextKit<C>, context: C): Plugin[] {
-  return [reactKeys(), ...kit.buildPlugins(context)];
+export function createEditorPlugins(kit: RichTextKit): Plugin[] {
+  return [reactKeys(), ...kit.buildPlugins(undefined)];
 }
 
 /** The JSON of each engine node, built once: nodes are immutable and edits share unchanged ones. */
