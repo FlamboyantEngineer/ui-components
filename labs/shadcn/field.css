@@ -2,8 +2,18 @@
  * shadcn/ui stylesheet: fields, after the field of shadcn/ui's "nova" style. A medium label, the
  * control and the help 8 pixels apart; the description and the message in 14 pixel type (smaller
  * fields keep their smaller help). A fieldset is a plain column 16 pixels apart under a medium
- * legend, with no frame.
+ * legend, with no frame. A read-only field takes the reference sheet's quiet fill, which
+ * the partials of the controls would otherwise replace with the editable one.
  */
+
+.ui-combobox[data-readonly] .ui-combobox__field,
+.ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-select-field[data-readonly] .ui-select-field__trigger,
+.ui-select-field[data-readonly] .ui-select-field__native[aria-readonly='true'],
+.ui-text-field[data-readonly] .ui-text-field__input,
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+  background: var(--ref-field-fill-inactive);
+}
 
 .ui-field__label {
   margin-bottom: 8px;
