@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { type PaintedColor, paintedFill } from './painted-fill.js';
 import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, value: string): Locator {
@@ -202,5 +203,20 @@ test.describe('Switch lab', () => {
         }
       });
     }
+  }
+});
+
+test('UIC-SWITCH-1.1 UIC-LABS-3.11 stands out while off in shadcn/ui, track from page and thumb from track', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('switch', { stylesheet: 'shadcn', theme: 'light', section: 'Values and states' });
+  const track = cell(page, 'resting', 'off').locator('.ui-switch__track');
+  const luminance = ([red]: PaintedColor) => ((red / 255 + 0.055) / 1.055) ** 2.4;
+  const fill = await paintedFill(track);
+  const thumb = await paintedFill(track.locator('.ui-switch__thumb'));
+  const canvas = await paintedFill(page.locator('body'));
+  for (const light of [thumb, canvas]) {
+    expect((luminance(light) + 0.05) / (luminance(fill) + 0.05)).toBeGreaterThan(3);
   }
 });

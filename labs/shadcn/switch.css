@@ -2,8 +2,9 @@
  * shadcn/ui stylesheet: switches, after the switch of shadcn/ui's "nova" style.
  * A 32 by 18.4 pixel track with a 16 pixel thumb at the default size and 24 by 14 with 12 at xs,
  * its "sm"; a transparent border that takes the ring color under focus and the destructive color
- * when invalid, each with a 3 pixel ring. The thumb is the background, or the foreground off in the dark;
- * its label is medium.
+ * when invalid, each with a 3 pixel ring. Off, the light track is a gray that stands out from the
+ * page and the thumb, where "nova" has the paler input color. The thumb is the background, or the
+ * foreground off in the dark; its label is medium.
  */
 
 .ui-switch {
@@ -36,7 +37,7 @@
 
 .ui-switch__track {
   border-color: transparent;
-  background: var(--input);
+  background: var(--ref-border-strong);
   transition:
     background-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
@@ -51,21 +52,17 @@
   background: var(--primary);
 }
 
-.ui-switch[data-hovered] .ui-switch__track {
-  border-color: transparent;
-}
-
 /*
- * A read-only track takes dashes in place of the transparent border. While on, its fill keeps a
- * pixel inside them, and the thumb is smaller by as much, so the fill still shows around it.
+ * A read-only track takes dashes in place of the transparent border. Its fill keeps a pixel inside
+ * them, and the thumb is smaller by as much, so the fill still shows around it.
  */
 .ui-switch[data-readonly] .ui-switch__track {
   border-color: var(--ref-border-strong);
+  background-clip: content-box;
 }
 
 .ui-switch[data-readonly][data-selected] .ui-switch__track {
   border-color: var(--primary);
-  background-clip: content-box;
 }
 
 .ui-switch[data-readonly] .ui-switch__thumb {
