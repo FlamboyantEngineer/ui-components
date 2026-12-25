@@ -14,6 +14,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { FilterStatus } from '../../utils/filter-status.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
 import { useListVirtualization } from '../../utils/use-list-virtualization.js';
@@ -272,26 +273,28 @@ export const ChatList = memoizeCollection(function ChatList({
       onKeyDown={menu.onKeyDown}
       onFocusCapture={rows.onFocusCapture}
     >
-      <ListHeader query={query} onSearch={onSearch} onNew={onNew} showSearch={showSearch} />
-      <ConversationBody
-        heading={<ListHeading id={headingId} heading={heading} />}
-        footer={
-          isLoading ? null : (
-            <ListFooter
-              {...loadMore}
-              onLoadMoreError={onLoadMoreError}
-              isLoadingMore={isLoadingMore}
-              shape={loadingRows}
-            />
-          )
-        }
-        {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
-        items={rows.items ?? shown}
-        isVirtualized={rows.isVirtualized}
-        aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
-        aria-labelledby={labelledBy}
-        timeOptions={{ fallbackAfterDays, getNow, timeZone }}
-      />
+      <FilterStatus isFilterable={showSearch}>
+        <ListHeader query={query} onSearch={onSearch} onNew={onNew} showSearch={showSearch} />
+        <ConversationBody
+          heading={<ListHeading id={headingId} heading={heading} />}
+          footer={
+            isLoading ? null : (
+              <ListFooter
+                {...loadMore}
+                onLoadMoreError={onLoadMoreError}
+                isLoadingMore={isLoadingMore}
+                shape={loadingRows}
+              />
+            )
+          }
+          {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
+          items={rows.items ?? shown}
+          isVirtualized={rows.isVirtualized}
+          aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
+          aria-labelledby={labelledBy}
+          timeOptions={{ fallbackAfterDays, getNow, timeZone }}
+        />
+      </FilterStatus>
       {menu.element}
     </div>
   );

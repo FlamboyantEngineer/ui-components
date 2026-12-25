@@ -71,7 +71,7 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 
 ### UIC-COMMAND-PALETTE-2.5 - Empty state
 
-While no command matches, the menu shall show `ui-command-palette__empty` holding `emptyState`, or the provider's `noResults` string.
+While no command matches, the menu shall show `ui-command-palette__empty` holding `emptyState`, or the provider's `noResults` string. A hidden status (`role="status"`) in the dialog says that text once as the list empties (`noResults` for an `emptyState` that is no text), since focus stays in the search field.
 
 Implementation: `src/components/command-palette/command-palette.tsx`
 Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`

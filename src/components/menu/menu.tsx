@@ -28,6 +28,7 @@ import {
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { isFocused } from '../../utils/composed-focus.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -148,18 +149,20 @@ function MenuFilter({
   const { contains } = useFilter({ sensitivity: 'base' });
   return (
     <Autocomplete filter={contains}>
-      <SearchField
-        className={hooks.slotClass('search')}
-        aria-label={strings.search}
-        autoFocus={isOpenedByTrigger}
-      >
-        <Input
-          className={hooks.slotClass('search-input')}
-          placeholder={strings.search}
-          onKeyDownCapture={leaveComposingSearchKeys}
-        />
-      </SearchField>
-      {children}
+      <FilterStatus>
+        <SearchField
+          className={hooks.slotClass('search')}
+          aria-label={strings.search}
+          autoFocus={isOpenedByTrigger}
+        >
+          <Input
+            className={hooks.slotClass('search-input')}
+            placeholder={strings.search}
+            onKeyDownCapture={leaveComposingSearchKeys}
+          />
+        </SearchField>
+        {children}
+      </FilterStatus>
     </Autocomplete>
   );
 }
@@ -181,9 +184,15 @@ function AutocompleteMatches({ isOn, children }: { isOn: boolean; children: Reac
 function useEmptyState({ emptyState, loadingState, isFilterable }: MenuProps) {
   const strings = useText(commonStrings);
   if (loadingState !== undefined) return undefined;
-  if (emptyState !== undefined) return () => emptyState;
+  if (emptyState !== undefined) {
+    return () => (isFilterable ? <FilterNotice>{emptyState}</FilterNotice> : emptyState);
+  }
   if (!isFilterable) return undefined;
-  return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
+  return () => (
+    <span {...hooks.slot('empty')}>
+      <FilterNotice>{strings.noResults}</FilterNotice>
+    </span>
+  );
 }
 
 /**

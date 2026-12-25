@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings } from '../../core/strings/index.js';
+import { FilterNotice } from '../../utils/filter-status.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -64,7 +65,10 @@ export function ListEmptyState({
   return (
     <div {...listHooks.slot('empty')}>
       {isSearching ? (
-        <EmptyState size="sm" description={strings.noMatchingConversations} />
+        <EmptyState
+          size="sm"
+          description={<FilterNotice>{strings.noMatchingConversations}</FilterNotice>}
+        />
       ) : (
         (emptyState ?? <EmptyState size="sm" description={strings.noConversations} />)
       )}

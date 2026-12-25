@@ -119,7 +119,8 @@ describe('FacetList', () => {
     expect(onChange).toHaveBeenLastCalledWith(['oslo', 'lima']);
     await user.clear(search);
     await user.type(search, 'zz');
-    expect(screen.getByText('No results')).toHaveClass('ui-facet-list__empty');
+    expect(document.querySelector('.ui-facet-list__empty')).toHaveTextContent('No results');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expectHooksMatchSpec(document.body, 'FACET-LIST', { slots: ['search', 'empty'] });
   });
 

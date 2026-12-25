@@ -498,6 +498,7 @@ describe('Menu', () => {
       screen.queryAllByRole('menuitem').filter((row) => row.textContent !== 'No results'),
     ).toHaveLength(0);
     expect(document.querySelector('.ui-menu__empty')).toHaveTextContent('No results');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['search', 'search-input', 'empty'] });
   });

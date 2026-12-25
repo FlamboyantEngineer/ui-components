@@ -483,6 +483,7 @@ describe('SelectTreeField', () => {
     await user.click(screen.getByRole('searchbox'));
     await user.keyboard('zzz');
     expect(within(tree()).getByText('No results')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
   });
 
   it('UIC-SELECT-FIELD-10.1 leaves a composing Down in the search to the input method', async () => {

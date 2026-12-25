@@ -7,6 +7,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, queryStrings } from '../../core/strings/index.js';
 import { CheckboxGroup as AriaCheckboxGroup, useNumberFormatter } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
@@ -127,6 +128,16 @@ function FacetSearch({ label, query, onQueryChange }: FacetSearchProps) {
   );
 }
 
+/** What shows in place of the values once the search leaves none. */
+function NoMatches() {
+  const strings = useText(commonStrings);
+  return (
+    <p {...hooks.slot('empty')}>
+      <FilterNotice>{strings.noResults}</FilterNotice>
+    </p>
+  );
+}
+
 interface FoldButtonProps {
   /** How many options the press reveals, or 0 once all show and the press folds them. */
   nextCount: number;
@@ -182,7 +193,6 @@ export function FacetList({
   id,
   ...rest
 }: FacetListProps) {
-  const strings = useText(commonStrings, contentStrings, queryStrings);
   const isReadOnly = useScopedReadOnly(undefined);
   const labelId = useId();
   const optionsId = useId();
@@ -220,20 +230,22 @@ export function FacetList({
       <div {...hooks.slot('label')} id={labelId} role="heading" aria-level={headingLevel}>
         {label}
       </div>
-      {isFilterable ? <FacetSearch label={label} query={query} onQueryChange={setQuery} /> : null}
-      <AriaCheckboxGroup
-        {...hooks.slot('options')}
-        id={optionsId}
-        aria-labelledby={labelId}
-        value={groupValue}
-        isReadOnly={isReadOnly}
-        onChange={choose}
-      >
-        {shown.map((option) => (
-          <FacetOption key={option.value} option={option} format={format} />
-        ))}
-      </AriaCheckboxGroup>
-      {matchCount === 0 ? <p {...hooks.slot('empty')}>{strings.noResults}</p> : null}
+      <FilterStatus isFilterable={isFilterable}>
+        {isFilterable ? <FacetSearch label={label} query={query} onQueryChange={setQuery} /> : null}
+        <AriaCheckboxGroup
+          {...hooks.slot('options')}
+          id={optionsId}
+          aria-labelledby={labelId}
+          value={groupValue}
+          isReadOnly={isReadOnly}
+          onChange={choose}
+        >
+          {shown.map((option) => (
+            <FacetOption key={option.value} option={option} format={format} />
+          ))}
+        </AriaCheckboxGroup>
+        {matchCount === 0 ? <NoMatches /> : null}
+      </FilterStatus>
       {canFold ? (
         <FoldButton
           nextCount={nextCount}

@@ -107,7 +107,7 @@ Verification: `src/components/select-field/select-list.test.tsx`, `src/component
 
 ### UIC-SELECT-FIELD-3.5 - Filtering
 
-A filterable select (`isFilterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents, while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and picks nothing. Closing the list clears the filter. A list that is not filterable draws no search field.
+A filterable select (`isFilterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents, while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. A hidden status (`role="status"`) outside the list says so once as the list empties, since focus stays in the search field. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and picks nothing. Closing the list clears the filter. A list that is not filterable draws no search field.
 
 Implementation: `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`
 Verification: `src/components/select-field/select-list.test.tsx`, `e2e/select-field.spec.ts`
@@ -160,7 +160,7 @@ Verification: `src/components/select-field/select-search.test.tsx`, `src/compone
 
 ### UIC-SELECT-FIELD-5.2 - Search status
 
-While a search runs, a status line (`ui-select-field__loading`, `role="status"`, provider string `loading`) shall lead the results it will replace. An empty list says, in order of precedence, `loading` while searching, `searchFailed` after a failed search, `typeToSearch` while the text is too short, and otherwise `noResults`.
+While a search runs, a status line (`ui-select-field__loading`, `role="status"`, provider string `loading`) shall lead the results it will replace. An empty list says, and with a filter a hidden status beside it repeats, in order of precedence, `loading` while searching, `searchFailed` after a failed search, `typeToSearch` while the text is too short, and otherwise `noResults`.
 
 Implementation: `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`, `src/core/strings.ts`
 Verification: `src/components/select-field/select-search.test.tsx`
@@ -288,7 +288,7 @@ Verification: `src/components/select-field/select-tree-field.test.tsx`, `e2e/sel
 
 ### UIC-SELECT-FIELD-10.1 - Search
 
-Text in the search field shall filter the tree as `Tree`'s `filterText` does: the rows whose text value holds every word show with their ancestors, expanded, and their descendants. Down in the search field moves focus to the tree's first row, except a Down that belongs to an input method composition (`isComposing`, or key code 229), which steps through its candidates; Escape and Enter that a composition owns are left to it too, so they neither close the popover nor choose a row. A tree with no row to show reads the provider's `noResults` string while it filters, else `noItems`.
+Text in the search field shall filter the tree as `Tree`'s `filterText` does: the rows whose text value holds every word show with their ancestors, expanded, and their descendants. Down in the search field moves focus to the tree's first row, except a Down that belongs to an input method composition (`isComposing`, or key code 229), which steps through its candidates; Escape and Enter that a composition owns are left to it too, so they neither close the popover nor choose a row. A tree with no row to show reads the provider's `noResults` string while it filters, else `noItems`. While it filters, a hidden status says `noResults` too.
 
 Implementation: `src/components/select-field/tree-select-popover.tsx`
 Verification: `src/components/select-field/select-tree-field.test.tsx`, `e2e/select-tree.spec.ts`

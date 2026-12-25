@@ -109,7 +109,7 @@ describe('CommandPalette', () => {
     const button = screen.getByRole('button', { name: 'Commands' });
     await user.click(button);
     // The page, the open state with it, is hidden from assistive technology while the palette is open.
-    expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('open');
+    expect(button.parentElement?.querySelector('output')).toHaveTextContent('open');
     expect(screen.getByRole('searchbox', { name: 'Search commands' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
@@ -364,7 +364,9 @@ describe('CommandPalette', () => {
   it('UIC-COMMAND-PALETTE-2.5 says when nothing matches, in the caller words or the default', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<CommandPalette items={commands} defaultOpen />);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     await user.keyboard('zz');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expect(document.querySelector('.ui-command-palette__empty')).toHaveTextContent('No results');
     expectHooksMatchSpec(document.body, 'COMMAND-PALETTE', {
       dataSlots: listNames,

@@ -20,6 +20,7 @@ import {
   SearchField,
   useFilter,
 } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
@@ -171,18 +172,20 @@ function CommandPaletteDialog({
           onInputChange={setQuery}
           filter={pages.usesOwnFilter && filter !== null ? (filter ?? contains) : undefined}
         >
-          <SearchField {...hooks.slot('search')} aria-label={hint} autoFocus>
-            <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />
-            <Input ref={inputRef} {...hooks.slot('search-input')} placeholder={hint} />
-          </SearchField>
-          <MenuContext value={menuContext}>
-            <CommandList
-              menu={menu}
-              pages={pages}
-              emptyState={emptyState}
-              isVirtualized={isVirtualized}
-            />
-          </MenuContext>
+          <FilterStatus>
+            <SearchField {...hooks.slot('search')} aria-label={hint} autoFocus>
+              <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />
+              <Input ref={inputRef} {...hooks.slot('search-input')} placeholder={hint} />
+            </SearchField>
+            <MenuContext value={menuContext}>
+              <CommandList
+                menu={menu}
+                pages={pages}
+                emptyState={emptyState}
+                isVirtualized={isVirtualized}
+              />
+            </MenuContext>
+          </FilterStatus>
         </Autocomplete>
       </AvailableLoadingBoundary>
     </Dialog>
@@ -203,7 +206,14 @@ function CommandList({
 }) {
   const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
-  const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
+  const emptyElement = useMemo(
+    () => (
+      <span {...hooks.slot('empty')}>
+        <FilterNotice>{empty}</FilterNotice>
+      </span>
+    ),
+    [empty],
+  );
   return (
     <DataSlotNames names={commandSlotNames}>
       <Menu

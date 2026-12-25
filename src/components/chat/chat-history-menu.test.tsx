@@ -106,7 +106,10 @@ describe('Chat history menu', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     await open();
     await user.keyboard('river square');
-    expect(screen.getByText('No matching conversations')).toBeInTheDocument();
+    expect(within(screen.getByRole('listbox')).getByRole('option')).toHaveTextContent(
+      'No matching conversations',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('No matching conversations');
     await user.clear(screen.getByRole('searchbox'));
     await user.keyboard('square café');
     expect(options()).toHaveLength(1);
@@ -138,7 +141,7 @@ describe('Chat history menu', () => {
     rerenderWith({ getNow, historyMenu: trips, onHistorySelect });
     await open();
     await user.keyboard('missing');
-    expect(screen.getByText('No matching conversations')).toBeInTheDocument();
+    expect(screen.getByRole('listbox')).toHaveTextContent('No matching conversations');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(onHistorySelect).not.toHaveBeenCalled();

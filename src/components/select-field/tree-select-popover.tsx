@@ -5,6 +5,7 @@ import type { Key, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Dialog } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
@@ -176,29 +177,33 @@ function TreeSelectDialog<T extends TreeItemData>({
         />
       )}
     >
-      <TreeSelectSearch label={label} value={filterText} onChange={setFilterText} />
-      <Tree
-        ref={treeRef}
-        className={hooks.slotClass('tree')}
-        aria-label={label}
-        variant="picker"
-        items={items}
-        getTextValue={getTextValue}
-        getChildren={getChildren}
-        hasChildItems={hasChildItems}
-        onLoadChildren={onLoadChildren}
-        selectionMode={isMultiple ? 'multiple' : 'single'}
-        selectedKeys={keys}
-        onSelectionChange={choose}
-        onAction={isMultiple ? undefined : act}
-        onItemKeyDown={onItemKeyDown}
-        checkboxSelection={isMultiple}
-        selectionPropagation={cascade}
-        defaultExpandedKeys={expanded}
-        filterText={filterText}
-        virtualized={isVirtualized}
-        emptyState={filterText.trim() ? strings.noResults : strings.noItems}
-      />
+      <FilterStatus>
+        <TreeSelectSearch label={label} value={filterText} onChange={setFilterText} />
+        <Tree
+          ref={treeRef}
+          className={hooks.slotClass('tree')}
+          aria-label={label}
+          variant="picker"
+          items={items}
+          getTextValue={getTextValue}
+          getChildren={getChildren}
+          hasChildItems={hasChildItems}
+          onLoadChildren={onLoadChildren}
+          selectionMode={isMultiple ? 'multiple' : 'single'}
+          selectedKeys={keys}
+          onSelectionChange={choose}
+          onAction={isMultiple ? undefined : act}
+          onItemKeyDown={onItemKeyDown}
+          checkboxSelection={isMultiple}
+          selectionPropagation={cascade}
+          defaultExpandedKeys={expanded}
+          filterText={filterText}
+          virtualized={isVirtualized}
+          emptyState={
+            filterText.trim() ? <FilterNotice>{strings.noResults}</FilterNotice> : strings.noItems
+          }
+        />
+      </FilterStatus>
     </Dialog>
   );
 }

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -345,7 +345,7 @@ describe('DropdownMenu', () => {
     expect(document.querySelector('mark')).toHaveTextContent('Co');
     rerender(menu(false));
     await user.keyboard('zz');
-    expect(screen.getByText('No folder matches')).toBeInTheDocument();
+    expect(within(screen.getByRole('menu')).getByText('No folder matches')).toBeInTheDocument();
   });
 
   it('UIC-DROPDOWN-MENU-1.4 keeps the page scrollable and includes submenus in outside dismissal', async () => {

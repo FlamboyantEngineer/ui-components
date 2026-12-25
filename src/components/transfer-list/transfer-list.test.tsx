@@ -252,6 +252,10 @@ describe('TransferList', () => {
     expect(
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
     ).toHaveTextContent('No results');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual([
+      '',
+      'No results',
+    ]);
     expect(screen.getByRole('button', { name: 'Move all to Available' })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -273,7 +277,7 @@ describe('TransferList', () => {
         <TransferList aria-label="Cities" items={cities} />
       </Announcer>,
     );
-    const status = screen.getByRole('status');
+    const status = htmlElement(document.querySelector('.ui-announcer__polite'));
     await user.click(row('Lisbon'));
     await user.click(screen.getByRole('button', { name: 'Move selected to Chosen' }));
     expect(status).toHaveTextContent('1 item moved to Chosen');

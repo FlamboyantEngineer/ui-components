@@ -14,6 +14,7 @@ import {
   useFilter,
   useIsHidden,
 } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -76,7 +77,7 @@ function OptionList(props: SelectListProps & { isVirtualized: boolean }) {
       isVirtualized={props.isVirtualized}
       // Bulk edits require a fresh press on the option, not the trigger's opening release.
       shouldSelectOnPressUp={!isMultiple}
-      renderEmpty={() => emptyMessage}
+      renderEmpty={() => <FilterNotice>{emptyMessage}</FilterNotice>}
       loadMore={more}
     >
       <SelectListItems items={items} display={{ isMultiple, blockedKeys, renderOption }} />
@@ -153,26 +154,28 @@ function SelectPopover(props: SelectListProps) {
             onInputChange={props.onFilterTextChange}
             filter={props.filtersLocally ? filter : undefined}
           >
-            <SearchField {...hooks.slot('search')} aria-label={strings.search} autoFocus>
-              <Input
-                {...hooks.slot('search-input')}
-                onFocus={moveCaretToEnd}
-                onKeyDownCapture={(event) => {
-                  leaveComposingSearchKeys(event);
-                  if (
-                    event.key !== 'Escape' ||
-                    event.defaultPrevented ||
-                    isComposingKey(event.nativeEvent) ||
-                    !state
-                  )
-                    return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  state.close();
-                }}
-              />
-            </SearchField>
-            <OptionList {...props} isVirtualized={isVirtualized} />
+            <FilterStatus>
+              <SearchField {...hooks.slot('search')} aria-label={strings.search} autoFocus>
+                <Input
+                  {...hooks.slot('search-input')}
+                  onFocus={moveCaretToEnd}
+                  onKeyDownCapture={(event) => {
+                    leaveComposingSearchKeys(event);
+                    if (
+                      event.key !== 'Escape' ||
+                      event.defaultPrevented ||
+                      isComposingKey(event.nativeEvent) ||
+                      !state
+                    )
+                      return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    state.close();
+                  }}
+                />
+              </SearchField>
+              <OptionList {...props} isVirtualized={isVirtualized} />
+            </FilterStatus>
           </Autocomplete>
         ) : (
           <OptionList {...props} isVirtualized={isVirtualized} />

@@ -102,7 +102,8 @@ describe('SelectField search', () => {
     await user.click(trigger());
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     search('re');
-    expect(screen.getByText('Type at least 3 characters to search.')).toBeInTheDocument();
+    expect(screen.getByRole('listbox')).toHaveTextContent('Type at least 3 characters to search.');
+    expect(screen.getByRole('status')).toHaveTextContent('Type at least 3 characters to search.');
     search('rep');
     search('repo');
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2']));
@@ -190,20 +191,25 @@ describe('SelectField search', () => {
     );
     render(<SelectField label="Files" options={[]} loadItems={loadItems} searchDelay={0} />);
     await user.click(trigger());
-    expect(screen.getByText('Type to search.')).toBeInTheDocument();
+    expect(screen.getByRole('listbox')).toHaveTextContent('Type to search.');
     search('r');
-    await waitFor(() => expect(screen.getByText('Loading')).toHaveClass('ui-select-field__empty'));
+    await waitFor(() => expect(screen.getByRole('listbox')).toHaveTextContent('Loading'));
+    expect(document.querySelector('.ui-select-field__empty')).toHaveTextContent('Loading');
     release(catalogue.slice(0, 2));
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2']));
     search('re');
-    const status = await screen.findByRole('status');
-    expect(status).toHaveClass('ui-select-field__loading');
-    expect(status).toHaveTextContent('Loading');
+    await waitFor(() =>
+      expect(document.querySelector('.ui-select-field__loading')).toHaveTextContent('Loading'),
+    );
+    expect(document.querySelector('.ui-select-field__loading')).toHaveAttribute('role', 'status');
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['loading'] });
     release([]);
-    expect(await screen.findByText('No results')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('listbox')).toHaveTextContent('No results'));
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     search('fail');
-    expect(await screen.findByText('Search is unavailable.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('listbox')).toHaveTextContent('Search is unavailable.'),
+    );
   });
 
   it('UIC-SELECT-FIELD-5.3 keeps the label of a chosen searched option after new results', async () => {
