@@ -180,7 +180,9 @@ export function useTagEditorControl(options: {
     const target = event.target;
     if (!isElement(target)) return;
     const isEditKey = event.key === 'Enter' || event.key === 'F2';
-    if (!isEditKey || !target.matches('[role="row"]') || !open(target)) {
+    // The Enter that accepted an edit, still held, does not open the tag again.
+    const isHeld = event.repeat && editing !== null;
+    if (!isEditKey || !target.matches('[role="row"]') || !(isHeld || open(target))) {
       onTagKeyDownCapture(event);
       return;
     }

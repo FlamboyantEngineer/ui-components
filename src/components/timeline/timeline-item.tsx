@@ -48,7 +48,7 @@ interface TimelineItemButtonProps {
 function useItemDescription(
   placed: PlacedItem,
   predecessors: ItemPredecessors | undefined,
-  isEditable: boolean,
+  { canMove, canResize }: { canMove: boolean; canResize: boolean },
 ): string {
   const strings = useText(commonStrings, contentStrings, timelineStrings);
   const days = getDateFormatter(useLocale().locale, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -56,6 +56,10 @@ function useItemDescription(
   const formatDay = (date: string) => days.format(new Date(date));
   const { read } = placed;
   const progress = readTimelineProgress(placed.item);
+  // The keys an item answers: a milestone has no end to change.
+  const resizes = canResize && read.kind === 'bar';
+  const single = canMove ? 'move' : resizes ? 'resize' : null;
+  const edits = canMove && resizes ? 'both' : single;
   const parts = [
     read.kind === 'milestone'
       ? strings.timelineMilestone(formatDay(read.start))
@@ -66,7 +70,7 @@ function useItemDescription(
     placed.item.assignees?.length
       ? strings.timelineAssignedTo(placed.item.assignees.map((person) => person.name))
       : '',
-    isEditable ? strings.timelineKeyboardHint(read.kind) : '',
+    edits ? strings.timelineKeyboardHint(edits) : '',
   ];
   return parts.filter(Boolean).join('. ');
 }
@@ -135,7 +139,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
   const descriptionId = useId();
   const { item, read, source, left, right } = placed;
   const isEditable = canMove || canResize;
-  const description = useItemDescription(placed, predecessors, isEditable);
+  const description = useItemDescription(placed, predecessors, { canMove, canResize });
   const isRtl = useLocale().direction === 'rtl';
   const edit = { read, isRtl, canMove, canResize, bounds };
   const drag = useTimelineDrag({
@@ -166,7 +170,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
           position: 'absolute',
           ...toInlineStart(left, isRtl),
           width: isBar ? right - left : undefined,
-          touchAction: isEditable ? 'none' : undefined,
+          touchAction: isEditable ? 'pan-y' : undefined,
         }}
         aria-describedby={descriptionId}
         aria-pressed={isSelectable ? isSelected : undefined}

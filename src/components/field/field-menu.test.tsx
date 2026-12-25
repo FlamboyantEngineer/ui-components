@@ -476,6 +476,9 @@ describe('Field menu', () => {
     await user.keyboard('{ArrowUp}{Enter}');
     await waitFor(() => expect(input).toHaveFocus());
     await findHelpTooltip();
+    // eslint-disable-next-line testing-library/prefer-user-event -- the Escape an input method sends while it composes.
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(helpTooltip()).toBeInTheDocument();
     // Escape hides it and goes no further: the typed value stays.
     await user.keyboard('{Escape}');
     expect(helpTooltip()).not.toBeInTheDocument();

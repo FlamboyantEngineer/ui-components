@@ -217,8 +217,10 @@ export function normalizeSplitSizes(
   if (given !== undefined && isShut(own, given))
     return fillCollapsed(next, { bounds, flexible, givers });
   const share = 100 - sumOtherShares(bounds, next, flexible);
-  // A share below zero is no collapse: the pane takes its smallest size and the others give it.
-  const wanted = share >= 0 && isShut(own, share) ? share : clamp(share, own.min, own.max);
+  // Only its collapsed size keeps the pane collapsed: one left less, or nothing, takes its smallest
+  // size and the others give it.
+  const isCollapsed = own.isCollapsible && Math.abs(share - own.collapsedSize) < 1e-6;
+  const wanted = isCollapsed ? share : clamp(share, own.min, own.max);
   const left = redistribute(next, { bounds, givers, excess: wanted - share });
   const nearest = givers[0];
   if (left > 0 && nearest !== undefined) next[nearest] = Math.max(0, (next[nearest] ?? 0) - left);

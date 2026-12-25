@@ -17,6 +17,7 @@ import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { LONG_PRESS_DELAY } from '../../utils/overlay-defaults.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { MenuController } from './menu-controller.js';
 
 /** The props a context menu target receives; its own values are called first. */
@@ -60,6 +61,13 @@ interface PendingPress {
   y: number;
 }
 
+/** The primary press held on the target: what it landed on, and its pointer. */
+interface HeldPress {
+  target: Element;
+  pointerId: number;
+  pointerType: string;
+}
+
 /**
  * The innermost target each touch press reached. Targets see the press on its way in (capture), the
  * outermost first, so the last to write is the innermost: only it opens its menu, as a secondary
@@ -99,6 +107,21 @@ function hasMoved(press: PendingPress, event: PointerEvent) {
   );
 }
 
+/**
+ * Ends the press that asked for the menu as cancelled, for the gesture surface or pressable it
+ * landed on: sliding or lifting the pointer under the open menu then drags and presses nothing.
+ */
+function cancelHeldPress(held: RefObject<HeldPress | null>) {
+  const press = held.current;
+  held.current = null;
+  if (!press) return;
+  const { target, pointerId, pointerType } = press;
+  const view = getOwnerWindow(target);
+  target.dispatchEvent(
+    new view.PointerEvent('pointercancel', { pointerId, pointerType, bubbles: true }),
+  );
+}
+
 /** Opens the menu at a point, focusing a focusable target first so focus returns to it on close. */
 function openAt(controller: MenuController, element: HTMLElement, point: { x: number; y: number }) {
   if (element.tabIndex >= 0 && !isFocused(element)) {
@@ -117,6 +140,7 @@ function openAt(controller: MenuController, element: HTMLElement, point: { x: nu
 function useLongPress(options: ContextMenuTargetOptions, suppressUntil: RefObject<number>) {
   const { controller, isDisabled, own } = options;
   const pending = useRef<PendingPress | null>(null);
+  const held = useRef<HeldPress | null>(null);
   const cancel = useCallback(() => {
     if (pending.current) clearTimeout(pending.current.timer);
     pending.current = null;
@@ -124,9 +148,14 @@ function useLongPress(options: ContextMenuTargetOptions, suppressUntil: RefObjec
   useEffect(() => cancel, [cancel, isDisabled]);
   return {
     cancel,
+    cancelPress: () => cancelHeldPress(held),
     onPointerDownCapture(event: PointerEvent<HTMLElement>) {
       own.onPointerDownCapture?.(event);
       cancel();
+      const isHeld = event.button === 0 && isFromWithin(event);
+      held.current = isHeld
+        ? { target: event.target, pointerId: event.pointerId, pointerType: event.pointerType }
+        : null;
       if (isDisabled || event.pointerType !== 'touch' || isFromPortal(event)) return;
       if (options.accepts && !options.accepts(event.target)) return;
       if (!options.opensInsideText && isTextInside(event.target, event.currentTarget)) return;
@@ -138,6 +167,7 @@ function useLongPress(options: ContextMenuTargetOptions, suppressUntil: RefObjec
         if (nativeEvent.defaultPrevented || pressOwners.get(nativeEvent) !== currentTarget) return;
         // The platform may still send its own contextmenu event for this press.
         suppressUntil.current = performance.now() + 1000;
+        cancelHeldPress(held);
         openAt(controller, currentTarget, { x, y });
       }, LONG_PRESS_DELAY);
       pending.current = { timer, pointerId, x, y };
@@ -148,10 +178,12 @@ function useLongPress(options: ContextMenuTargetOptions, suppressUntil: RefObjec
     },
     onPointerUpCapture(event: PointerEvent<HTMLElement>) {
       own.onPointerUpCapture?.(event);
+      held.current = null;
       cancel();
     },
     onPointerCancelCapture(event: PointerEvent<HTMLElement>) {
       own.onPointerCancelCapture?.(event);
+      held.current = null;
       cancel();
     },
   };
@@ -172,7 +204,7 @@ export function useContextMenuTarget(
   const accepts = options.accepts ?? (() => true);
   // By the monotonic clock, so a corrected system clock cannot stretch the wait.
   const suppressUntil = useRef(0);
-  const { cancel, ...pointerHandlers } = useLongPress(options, suppressUntil);
+  const { cancel, cancelPress, ...pointerHandlers } = useLongPress(options, suppressUntil);
   const ownRef = own.ref;
   const ref = useMemo(() => mergeRefs(targetRef, ownRef), [ownRef, targetRef]);
   return {
@@ -193,6 +225,7 @@ export function useContextMenuTarget(
       event.stopPropagation();
       cancel();
       if (isSuppressed) return;
+      cancelPress();
       openAt(controller, event.currentTarget, { x: event.clientX, y: event.clientY });
     },
     onKeyDownCapture(event) {

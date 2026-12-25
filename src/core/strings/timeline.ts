@@ -15,7 +15,7 @@ export interface TimelineStrings {
   /** Warns that an item starts before an item it depends on ends. */
   timelineConflict: string;
   /** Tells how to move a movable item by keyboard: bars also resize. */
-  timelineKeyboardHint: (kind: 'bar' | 'milestone') => string;
+  timelineKeyboardHint: (edits: 'move' | 'resize' | 'both') => string;
   /** A quarter on the time scale, from its number (1 to 4). */
   timelineQuarter: (quarter: number) => string;
   /** Heads the table view's column of item names. */
@@ -54,7 +54,7 @@ export const timelineStrings = defineStrings<TimelineStrings>(english, {
   timelineMilestone: (date) => ({ date }),
   timelineProgress: (percent) => ({ percent }),
   timelineDependsOn: (names) => ({ names }),
-  timelineKeyboardHint: (kind) => ({ kind }),
+  timelineKeyboardHint: (edits) => ({ edits }),
   timelineQuarter: (quarter) => ({ quarter }),
   timelineItemActions: (item) => ({ item }),
   timelineAssignedTo: (names) => ({ names }),

@@ -8,7 +8,8 @@ import {
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
-const column: CSSProperties = { width: 760 };
+/** A page's column, which a phone narrows. */
+const column: CSSProperties = { width: 'min(760px, calc(100vw - 64px))' };
 
 const columns: StepListEditorColumn[] = [
   { id: 'action', label: 'Action', placeholder: 'What to do' },
@@ -96,7 +97,7 @@ mountLab(
       title="Two columns"
       description="Any caller columns under any ids: here a step is an instruction and a note, and the note column's id is constructor, a name every object inherits, so the whisk step's missing note reads as empty."
     >
-      <div style={{ width: 560 }} data-lab-demo="two-columns">
+      <div style={{ width: 'min(560px, calc(100vw - 64px))' }} data-lab-demo="two-columns">
         <StepListEditor
           aria-label="Recipe steps"
           columns={[

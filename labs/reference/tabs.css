@@ -52,7 +52,7 @@
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 36px;
+  height: 2.25rem;
   padding: 0 12px;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-md);
@@ -62,12 +62,12 @@
   outline: none;
 }
 .ui-tabs[data-size='sm'] .ui-tabs__tab {
-  height: 30px;
+  height: 1.875rem;
   padding: 0 10px;
   font-size: var(--ref-font-size-sm);
 }
 .ui-tabs[data-size='lg'] .ui-tabs__tab {
-  height: 42px;
+  height: 2.625rem;
   padding: 0 16px;
   font-size: var(--ref-font-size);
 }

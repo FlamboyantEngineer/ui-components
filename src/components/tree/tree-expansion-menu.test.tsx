@@ -38,6 +38,20 @@ async function openMenuOn(user: ReturnType<typeof userEvent.setup>, name: string
   return screen.findByRole('menu');
 }
 
+it('UIC-TREE-3.10 UIC-CONTEXT-MENU-2.2 asks for the entries of a row only when its menu opens', async () => {
+  const user = userEvent.setup();
+  const itemMenu = vi.fn((place: Place) => [{ id: 'open', label: `Open ${place.name}` }]);
+  render(
+    <Tree aria-label="Places" items={places} getTextValue={getTextValue} itemMenu={itemMenu} />,
+  );
+  await user.click(row('Asia'));
+  await user.keyboard('{ArrowUp}{ArrowDown}');
+  expect(itemMenu).not.toHaveBeenCalled();
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Open Asia')).toBeInTheDocument();
+  expect(new Set(itemMenu.mock.calls.map(([place]) => place.id))).toEqual(new Set(['asia']));
+});
+
 it('UIC-TREE-3.10 expands every loaded branch from any row by default', async () => {
   const user = userEvent.setup();
   const onExpandedChange = vi.fn();

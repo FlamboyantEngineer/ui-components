@@ -15,7 +15,7 @@ import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
-import { useTranscriptAnnouncer } from './transcript-announcer.js';
+import { type TranscriptNotice, useTranscriptAnnouncer } from './transcript-announcer.js';
 import {
   adoptReplacedKey,
   applyArrivals,
@@ -81,6 +81,8 @@ export interface TranscriptModel extends TranscriptRows {
   ui: TranscriptUi;
   unreadCount: number;
   announcement: string;
+  /** Queues a status for the live region, for the parts of its messages. */
+  notice: TranscriptNotice;
   navigation: TranscriptNavigation;
   onScroll: () => void;
   jumpToLatest: () => void;
@@ -296,6 +298,7 @@ export function useTranscript({ items, renderAt, ...options }: TranscriptOptions
     ui,
     unreadCount: countUnread(runtime, { keys, indexOf, parts }, options.firstUnreadId),
     announcement: announcer.text,
+    notice: announcer.notice,
     navigation: createNavigation(runtime, latest, options.onEscape),
     onScroll() {
       runtime.keeper.scrolled();

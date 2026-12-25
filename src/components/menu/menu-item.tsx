@@ -22,6 +22,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
 import { toCollectionItemKey, toSectionKey } from '../../utils/to-collection-key.js';
+import { useModeSelection } from '../../utils/use-held-selection.js';
 import type { IconSource } from '../icon/icon.js';
 import { Separator } from '../separator/separator.js';
 import type { ShortcutProps } from '../shortcut/shortcut.js';
@@ -278,6 +279,8 @@ export function MenuItem({
   );
 }
 
+const noKeys: readonly Key[] = [];
+
 /** A group of menu items with an optional heading and its own selection mode. */
 export function MenuSection({
   id,
@@ -291,13 +294,20 @@ export function MenuSection({
   inset = false,
   ...rest
 }: MenuSectionProps) {
+  // As the menu's own selection: single selection shows one item at most (UIC-COLLECTIONS-1.7).
+  const shownKeys = useModeSelection(selectedKeys ?? noKeys, rest.selectionMode);
+  const shownDefaults = useModeSelection(defaultSelectedKeys ?? noKeys, rest.selectionMode);
   const sectionHooks = useDataSlotHooks(menuSectionHooks);
   return (
     <AriaMenuSection
       {...rest}
       id={toSectionKey(id)}
       {...sectionHooks.root({ className, props: rest })}
-      {...toCollectionSelectionProps({ selectedKeys, defaultSelectedKeys, onSelectionChange })}
+      {...toCollectionSelectionProps({
+        selectedKeys: selectedKeys && shownKeys,
+        defaultSelectedKeys: defaultSelectedKeys && shownDefaults,
+        onSelectionChange,
+      })}
     >
       {isEmptyNode(title) && isEmptyNode(description) ? null : (
         <Header {...sectionHooks.slot('header', { inset })}>

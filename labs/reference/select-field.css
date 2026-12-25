@@ -324,7 +324,7 @@
   gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
-  height: 22px;
+  height: 1.375rem;
   padding: 0 4px 0 8px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
@@ -346,13 +346,13 @@
 }
 
 .ui-select-field__chip-icon {
-  width: 12px;
-  height: 12px;
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .ui-select-field__chip-remove.ui-button[data-content='icon'] {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   border-radius: 50%;
 }
 

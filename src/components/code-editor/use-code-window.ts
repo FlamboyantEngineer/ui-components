@@ -88,13 +88,16 @@ export function useCodeWindow({
 }: CodeWindowOptions): CodeWindow {
   const [heights, setHeights] = useState<ReadonlyMap<number, number>>(() => new Map());
   // What was measured last, so a measure that finds the same sets no state and renders nothing.
-  const measured = useRef({ range, heights });
+  const measured = useRef({ range, heights, wasLaidOut: false });
   const measure = useCallback(() => {
     const source = input.current;
     const copy = highlight.current;
     if (!source || !copy) return;
     const visible = measureVisible(source, copy);
     const last = measured.current;
+    // An editor hidden after it was measured keeps its chunks, instead of drawing every one.
+    if (!visible.heights && last.wasLaidOut) return;
+    last.wasLaidOut = visible.heights !== null;
     if (last.range.from !== visible.from || last.range.to !== visible.to) {
       last.range = { from: visible.from, to: visible.to };
       setRange(last.range);

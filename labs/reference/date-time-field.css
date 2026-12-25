@@ -226,7 +226,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 24px;
+  height: 1.5rem;
   padding: 0 4px 0 6px;
   border: 1px solid transparent;
   border-radius: var(--ref-radius-sm);
@@ -311,7 +311,7 @@
 }
 
 .ui-date-time-field__calendar-weekday {
-  width: 30px;
+  width: 1.875rem;
   padding: 4px 0;
   font-size: var(--ref-font-size-xs);
   font-weight: var(--ref-font-weight-medium);
@@ -333,8 +333,8 @@
 .ui-date-time-field__calendar-cell {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   margin: 1px;
   border-radius: var(--ref-radius-sm);
   cursor: default;
@@ -412,8 +412,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 48px;
-  height: 168px;
+  width: 3rem;
+  height: 10.5rem;
   padding: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -430,7 +430,7 @@
 
 .ui-date-time-field__time-column[data-unit='dayPeriod'] {
   width: max-content;
-  min-width: 48px;
+  min-width: 3rem;
 }
 
 .ui-date-time-field__time-option {

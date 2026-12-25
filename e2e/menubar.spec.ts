@@ -323,3 +323,25 @@ test.describe('Menubar lab', () => {
     await expect(menuPopovers(page)).toHaveCount(1);
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-MENU-1.1 starts the text of rows with and without an icon on one line (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('menubar', { stylesheet });
+    await top(page, 'File').click();
+    const lefts = await page
+      .getByRole('menu', { name: 'File' })
+      .locator('.ui-menu-item__label')
+      .evaluateAll((labels) =>
+        labels.map((label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return Math.round(range.getBoundingClientRect().left);
+        }),
+      );
+    expect(lefts.length).toBeGreaterThan(3);
+    expect(new Set(lefts).size).toBe(1);
+  });
+}

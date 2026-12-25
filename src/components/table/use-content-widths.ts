@@ -7,7 +7,7 @@ import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { TableColumnSizing } from './column-sizing.js';
-import { measureContentWidths } from './measure-content-widths.js';
+import { measureContentWidths, type MeasuredRows } from './measure-content-widths.js';
 
 interface ContentWidths {
   ref: RefCallback<HTMLDivElement>;
@@ -19,10 +19,12 @@ function watchGrid(
   { root, grid, columns }: { root: HTMLElement; grid: HTMLElement; columns: readonly string[] },
   onMeasure: (widths: Readonly<Record<string, number>>) => void,
 ): () => void {
-  // Observe the live grid, not its parent: the temporary measurement table is its sibling.
+  // The widths of the rows measured before: scrolling a virtualized table measures only new ones.
+  let measured: MeasuredRows = new WeakMap();
+  // Observe the live grid, not its parent: the temporary measurement tables are its siblings.
   const observer = observeViewport(grid, getOwnerWindow(grid), {
     measure: () => {
-      const next = measureContentWidths(root, columns);
+      const next = measureContentWidths(root, columns, measured);
       if (next) onMeasure(next);
     },
     getExtraTargets: () => [root],
@@ -30,6 +32,13 @@ function watchGrid(
     // Focus, hover and selection move attributes between rows without changing any content.
     attributes: false,
     fonts: true,
+    onChange(changed) {
+      if (!changed) measured = new WeakMap();
+      for (const target of changed ?? []) {
+        for (let node: Node | null = target; node && node !== grid; node = node.parentNode)
+          measured.delete(node);
+      }
+    },
   });
   return () => observer.disconnect();
 }

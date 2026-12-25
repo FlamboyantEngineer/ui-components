@@ -358,3 +358,22 @@ test('UIC-SIGNATURE-PAD-4.2 refuses an image over the caller limit and keeps the
   await expect(committed).toHaveText(`image/png 120×60, ${String(large.length)} bytes`);
   await lab.expectAccessible('[data-lab-demo="image-limit"]');
 });
+
+test('UIC-SIGNATURE-PAD-4.1 keeps white paper behind an image in the dark theme', async ({
+  page,
+  lab,
+}) => {
+  for (const stylesheet of ['reference', 'shadcn']) {
+    await lab.open('signature-pad', { theme: 'dark', stylesheet });
+    for (const lock of ['editable', 'read-only', 'disabled']) {
+      const surface = page.locator(
+        `[data-lab-field="menu-image-${lock}"] .ui-signature-pad__image-surface`,
+      );
+      await expect(surface).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    }
+    const empty = page.locator(
+      '[data-lab-field="menu-empty-image-editable"] .ui-signature-pad__image-surface',
+    );
+    await expect(empty).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  }
+});

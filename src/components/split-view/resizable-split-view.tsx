@@ -92,7 +92,8 @@ function SeparatorHandle({
     if (event.key !== 'Enter' || toggled === undefined) return;
     event.preventDefault();
     const pane = panes[toggled];
-    if (!pane) return;
+    // A held Enter would close and open the pane again and again.
+    if (!pane || event.repeat) return;
     if (isSplitPaneCollapsed(pane, split.current[toggled] ?? 0)) split.expand(pane.id);
     else split.collapse(pane.id);
   };

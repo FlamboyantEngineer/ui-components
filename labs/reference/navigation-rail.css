@@ -156,8 +156,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 50%;
   background: var(--ref-border);
   font-size: var(--ref-font-size-2xs);

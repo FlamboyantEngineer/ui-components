@@ -34,7 +34,7 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 32px;
+  height: 2rem;
   padding: 0 8px;
   border-radius: calc(var(--radius) * 0.8);
   color: color-mix(in oklab, var(--sidebar-foreground) 70%, transparent);
@@ -50,8 +50,8 @@
 
 .ui-navigation-rail__link,
 .ui-navigation-rail__group-trigger {
-  height: 32px;
-  min-height: 32px;
+  height: 2rem;
+  min-height: 2rem;
   padding: 8px;
   border-radius: calc(var(--radius) * 0.8);
   color: var(--sidebar-foreground);
@@ -103,8 +103,8 @@
 }
 
 .ui-navigation-rail__group-panel .ui-navigation-rail__link {
-  height: 28px;
-  min-height: 28px;
+  height: 1.75rem;
+  min-height: 1.75rem;
   padding: 0 8px;
 }
 

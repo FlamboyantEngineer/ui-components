@@ -9,8 +9,14 @@ interface ParsedSnippet {
   fields: CodeRange[];
 }
 
-const wordCharacter = /[\w$.]/;
-const wordStart = /[A-Za-z_$]/;
+const wordCharacter = /[\p{L}\p{M}\p{Nd}_$.]/u;
+const wordStart = /[\p{L}_$]/u;
+
+/** The whole character that ends at `offset`, a surrogate pair as one. */
+function characterBefore(value: string, offset: number): string {
+  const pair = value.slice(Math.max(0, offset - 2), offset);
+  return (pair.codePointAt(0) ?? 0) > 0xff_ff ? pair : value.slice(offset - 1, offset);
+}
 
 const quotedCharacters = new Set(['\\', '$', '}']);
 
@@ -20,9 +26,14 @@ const quotedCharacters = new Set(['\\', '$', '}']);
  */
 export function findCompletionQuery(value: string, caret: number): string {
   let start = caret;
-  while (start > 0 && wordCharacter.test(value[start - 1] ?? '')) start -= 1;
-  while (start < caret && !wordStart.test(value[start] ?? '')) start += 1;
-  return value.slice(start, caret);
+  let query = caret;
+  while (start > 0) {
+    const character = characterBefore(value, start);
+    if (!wordCharacter.test(character)) break;
+    start -= character.length;
+    if (wordStart.test(character)) query = start;
+  }
+  return value.slice(query, caret);
 }
 
 /** Reads `${…}` fields; backslashes quote a dollar, closing brace or backslash. */

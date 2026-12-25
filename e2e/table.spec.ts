@@ -124,10 +124,10 @@ test.describe('Table lab', () => {
   }) => {
     await lab.open('table', { section: 'Distinct row keys' });
     const demo = page.locator('[data-lab-demo="typed-table"]');
-    const numeric = demo.getByRole('row', { name: 'Expand Numeric key', exact: true });
-    const text = demo.getByRole('row', { name: 'Expand Text key', exact: true });
-    await expect(demo.getByRole('row', { name: 'Expand Spaced key', exact: true })).toBeVisible();
-    await expect(demo.getByRole('row', { name: 'Expand Joined key', exact: true })).toBeVisible();
+    const numeric = demo.getByRole('row', { name: 'Numeric key', exact: true });
+    const text = demo.getByRole('row', { name: 'Text key', exact: true });
+    await expect(demo.getByRole('row', { name: 'Spaced key', exact: true })).toBeVisible();
+    await expect(demo.getByRole('row', { name: 'Joined key', exact: true })).toBeVisible();
     await text.locator('.ui-table__checkbox').click();
     await expect(demo.locator('[data-lab-output="typed-selection"]')).toHaveText('Selected: ["1"]');
     const value = text.getByRole('gridcell', { name: '20', exact: true });
@@ -137,7 +137,7 @@ test.describe('Table lab', () => {
     await page.keyboard.press('Enter');
     await expect(text.getByRole('gridcell', { name: '25', exact: true })).toBeVisible();
     await expect(numeric.getByRole('gridcell', { name: '10', exact: true })).toBeVisible();
-    await text.getByRole('button', { name: 'Expand Text key' }).click();
+    await text.getByRole('button', { name: 'Text key' }).click();
     await expect(demo.getByText('Details for Text key', { exact: true })).toBeVisible();
     await expect(demo.getByText('Details for Numeric key', { exact: true })).toHaveCount(0);
     await lab.expectAccessible('[data-lab-demo="typed-table"]');
@@ -367,7 +367,7 @@ test.describe('Table lab', () => {
     await expect(root.locator('[data-lab-output]')).toHaveText('Retries: 2 · Activated: none');
     await root.getByRole('button', { name: 'Load' }).click();
     await expect(grid.getByRole('status')).toHaveText('Loading fruit');
-    await expect(root.locator('.ui-table')).toHaveAttribute('aria-busy', 'true');
+    await expect(root.locator('.ui-table')).not.toHaveAttribute('aria-busy', 'true');
   });
 
   test('UIC-TABLE-7.2 keeps a sticky header in view while its area scrolls', async ({

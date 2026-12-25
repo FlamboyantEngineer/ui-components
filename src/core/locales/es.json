@@ -772,7 +772,7 @@
   "timelineProgress": "{percent} completado",
   "timelineDependsOn": "Depende de {names}",
   "timelineConflict": "Empieza antes de que termine un elemento del que depende",
-  "timelineKeyboardHint": "{kind, select, bar {Las flechas lo mueven; Mayús y las flechas cambian su final} other {Las flechas lo mueven}}",
+  "timelineKeyboardHint": "{edits, select, move {Las flechas lo mueven} resize {Mayús y las flechas cambian su final} other {Las flechas lo mueven; Mayús y las flechas cambian su final}}",
   "timelineQuarter": "T{quarter}",
   "timelineItemColumn": "Elemento",
   "timelineRowColumn": "Fila",

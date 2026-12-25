@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { readIdListJson } from '../test/lab-json.js';
 import { expect, labTest } from './fixtures.js';
-import { boxOf } from './rects.js';
+import { boxOf, viewportBoxes } from './rects.js';
 
 const test = labTest('step-list-editor');
 
@@ -135,5 +135,21 @@ test.describe('Step List Editor lab', () => {
     await page.keyboard.press('Enter');
     await expect.poll(() => stepOrder(demo)).not.toEqual(['open', 'name', 'password', 'submit']);
     expect((await stepOrder(demo)).indexOf('submit')).toBeLessThan(3);
+  });
+
+  test('UIC-STEP-LIST-EDITOR-1.1 stacks the boxes of a step on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const demo = page.locator('[data-lab-demo="live"]');
+    const step = demo.locator('.ui-step-list-editor__step').first();
+    const boxes = await viewportBoxes(
+      step.locator('.ui-step-list-editor__fields :is(textarea, input)'),
+    );
+    expect(boxes.length).toBeGreaterThan(1);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThan(120);
+      expect(box.right).toBeLessThanOrEqual(320);
+      const above = boxes[index - 1];
+      if (above) expect(box.top).toBeGreaterThanOrEqual(above.bottom);
+    }
   });
 });

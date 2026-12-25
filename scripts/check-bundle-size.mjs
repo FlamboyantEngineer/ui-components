@@ -48,6 +48,11 @@ const use = (names, from) => `import { ${names.join(', ')} } from '${from}';
 globalThis.used = [${names.join(', ')}];`;
 
 const CONSUMERS = [
+  // Every export of the root: what a component split into a lazy chunk costs a page that uses it all.
+  {
+    name: 'everything',
+    entry: `import * as everything from '${PACKAGE}';\nglobalThis.used = everything;`,
+  },
   { name: 'button-root', entry: use(['Button'], PACKAGE), excludes: HEAVY },
   { name: 'button', entry: use(['Button'], `${PACKAGE}/button`), excludes: HEAVY },
   {

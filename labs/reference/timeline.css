@@ -19,7 +19,8 @@
 .ui-timeline__viewport {
   max-height: 24rem;
   overflow: auto;
-  overscroll-behavior: contain;
+  /* A swipe up or down past the end of the rows scrolls the page. */
+  overscroll-behavior: contain auto;
 }
 
 .ui-timeline__canvas {

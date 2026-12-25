@@ -139,6 +139,19 @@ describe('CodeEditor problems and hover tips', () => {
     expect(tooltip()).toBeNull();
   });
 
+  it('UIC-CODE-EDITOR-3.5 reads the same message out again', async () => {
+    const user = userEvent.setup();
+    render(<Editor diagnostics={problems.slice(0, 1)} />);
+    await user.click(input());
+    await user.keyboard('{F8}');
+    const first = screen.getByRole('status').textContent;
+    expect(first).toContain('Unknown name "totl".');
+    await user.keyboard('{F8}');
+    const second = screen.getByRole('status').textContent;
+    expect(second).not.toBe(first);
+    expect(screen.getByRole('status')).toHaveTextContent('Unknown name "totl".');
+  });
+
   it('UIC-CODE-EDITOR-3.6 keeps a Dialog around the editor open on the Escape that closes the tip', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();

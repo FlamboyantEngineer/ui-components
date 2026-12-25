@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { measureScale } from './element-scale.js';
 import { useLatest } from './use-latest.js';
 import { isZoomWheel, listenWheelSteps } from './use-wheel-steps.js';
 
@@ -47,15 +48,17 @@ function anchorAt(
 /** Scrolls the viewport so the anchored point of the canvas is under the pointer again. */
 function restoreAnchor(viewport: HTMLElement, canvas: HTMLElement, anchor: WheelAnchor) {
   const box = canvas.getBoundingClientRect();
-  viewport.scrollLeft += box.left + anchor.x * box.width - anchor.clientX;
-  viewport.scrollTop += box.top + anchor.y * box.height - anchor.clientY;
+  const scale = measureScale(viewport);
+  viewport.scrollLeft += (box.left + anchor.x * box.width - anchor.clientX) / scale.x;
+  viewport.scrollTop += (box.top + anchor.y * box.height - anchor.clientY) / scale.y;
 }
 
 function centreOf(viewport: HTMLElement) {
   const view = viewport.getBoundingClientRect();
+  const scale = measureScale(viewport);
   return {
-    clientX: view.left + viewport.clientLeft + viewport.clientWidth / 2,
-    clientY: view.top + viewport.clientTop + viewport.clientHeight / 2,
+    clientX: view.left + (viewport.clientLeft + viewport.clientWidth / 2) * scale.x,
+    clientY: view.top + (viewport.clientTop + viewport.clientHeight / 2) * scale.y,
   };
 }
 

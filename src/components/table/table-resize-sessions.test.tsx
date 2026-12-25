@@ -103,6 +103,22 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     expect(onColumnLayoutChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-TABLE-4.2 starts one keyboard resize while Enter is held', async () => {
+    const user = userEvent.setup();
+    const onColumnLayoutChange = vi.fn();
+    render(<Letters storage={createMemoryStorage()} onColumnLayoutChange={onColumnLayoutChange} />);
+    screen.getByRole('columnheader', { name: /^A/ }).focus();
+    await user.keyboard('{ArrowRight}{Enter>}');
+    const slider = screen.getByRole('slider', { name: /^Resize A/ });
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(slider, { key: 'Enter', repeat: true })).toBe(false);
+    // Still resizing: the arrow keys change the width and a new Enter keeps it.
+    await user.keyboard('{/Enter}{ArrowRight}');
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onColumnLayoutChange).toHaveBeenCalledOnce();
+  });
+
   it('UIC-TABLE-4.2 cancels a keyboard resize when the storage adapter changes', async () => {
     const user = userEvent.setup();
     const storage = seeded();

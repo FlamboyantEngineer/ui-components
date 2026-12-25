@@ -1,9 +1,11 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTimeZone } from '../../core/clock.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
+import { useDateFormatter, useLocale } from '../../primitives/index.js';
+import { isDate } from '../../utils/is-date.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { FacetList } from '../facet-list/facet-list.js';
@@ -15,7 +17,7 @@ import {
   listFilterOptions,
   type TableColumnFilterValue,
 } from './table-filters.js';
-import type { TableColumn, TableRow } from './table-rows.js';
+import { getCellValue, type TableColumn, type TableRow } from './table-rows.js';
 import type { TableChildRows } from './table-tree.js';
 
 /** One column's filter: its value, where to report a new one, and the rows that list options. */
@@ -63,6 +65,8 @@ function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnF
   );
 }
 
+const calendarDay = /^\d{4}-\d{2}-\d{2}$/;
+
 /** How many values a `set` filter lists before "show more"; above it the list has a search too. */
 const setFilterLimit = 10;
 
@@ -70,14 +74,17 @@ const setFilterLimit = 10;
 function SetFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
   const { locale } = useLocale();
   const { column, label, value, onChange, rows, getChildRows } = props;
-  const options = useMemo(
-    () =>
-      listFilterOptions(walkTree(rows, getChildRows), column, locale).map((option) => ({
-        value: option,
-        label: option,
-      })),
-    [rows, getChildRows, column, locale],
-  );
+  const timeZone = useTimeZone();
+  // A day is a calendar date: its midnight in UTC, read back in UTC.
+  const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+  const options = useMemo(() => {
+    const held = Array.from(walkTree(rows, getChildRows));
+    const hasDates = held.some((row) => isDate(getCellValue(row, column)));
+    return listFilterOptions(held, column, { locale, timeZone }).map((option) => ({
+      value: option,
+      label: hasDates && calendarDay.test(option) ? days.format(new Date(option)) : option,
+    }));
+  }, [rows, getChildRows, column, locale, timeZone, days]);
   return (
     <FacetList
       label={label}

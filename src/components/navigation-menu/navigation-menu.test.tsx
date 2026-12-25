@@ -246,6 +246,22 @@ describe('NavigationMenu', () => {
     expect(trigger('Archive')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('UIC-NAVIGATION-MENU-2.3 UIC-NAVIGATION-MENU-2.5 opens on hover once the pressed item is gone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { rerender } = render(<Menu />);
+    await user.click(trigger('Guides'));
+    expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
+    rerender(<Menu showGuides={false} />);
+    await user.hover(trigger('Fruit'));
+    // The menu is closed, so the item opens after the delay, not at once.
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('UIC-NAVIGATION-MENU-2.4 closes on Escape and returns focus to the trigger', async () => {
     const user = userEvent.setup();
     render(<Menu defaultOpenKey="fruit" />);

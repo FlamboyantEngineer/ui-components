@@ -3,17 +3,21 @@
 import { CloseGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, queryStrings, tableStrings } from '../../core/strings/index.js';
+import type { LoadedModule } from '../../utils/use-loaded-module.js';
 import { Button } from '../button/button.js';
 import { PickerLoadFailed } from '../field/field.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
+import type { FilterConditionFields } from './filter-editor.js';
 import { joinFilterConditionText, useFilterConditionText } from './filter-format.js';
 import {
   type FilterCondition,
   type FilterField,
   isFilterConditionComplete,
 } from './filter-model.js';
-import type { FilterEditorLoad } from './use-filter-editor.js';
+
+/** The condition editor, with its date, number and people fields, downloaded apart from the bar. */
+export type FilterEditor = LoadedModule<typeof FilterConditionFields>;
 
 interface FilterChipProps {
   field: FilterField;
@@ -22,7 +26,7 @@ interface FilterChipProps {
   isDisabled: boolean;
   /** Shows the filter without its editor and remove button. */
   isReadOnly: boolean;
-  editor: FilterEditorLoad;
+  editor: FilterEditor;
   onOpenChange: (isOpen: boolean) => void;
   onChange: (condition: FilterCondition) => void;
   onRemove: () => void;
@@ -44,7 +48,7 @@ export function FilterChip({
 }: FilterChipProps) {
   const strings = useText(commonStrings, queryStrings, tableStrings);
   const text = useFilterConditionText()(condition, field);
-  const { Fields } = editor;
+  const { module: Fields } = editor;
   const isIncomplete = !isFilterConditionComplete(condition, field);
   return (
     <li {...hooks.slot('chip', { field: field.id, incomplete: isIncomplete, open: isOpen })}>
@@ -80,7 +84,7 @@ export function FilterChip({
               slotClass={hooks.slotClass}
             />
           ) : (
-            <PickerLoadFailed onRetry={editor.load} />
+            <PickerLoadFailed onRetry={() => void editor.load()} />
           )}
         </Popover>
       </PopoverTrigger>

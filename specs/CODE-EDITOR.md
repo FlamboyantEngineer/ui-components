@@ -71,7 +71,7 @@ Verification: `src/components/code-editor/code-submit.test.tsx`, `e2e/code-edito
 
 ### UIC-CODE-EDITOR-1.10 - Large sources
 
-The highlighted copy shall group the source's lines into chunks of about 64 lines that keep their bounds across edits; a chunk that grows past 128 lines is cut again, and a chunk whose first line is removed joins the one before it. Only the chunks within one viewport above and below the visible part, and the chunk that holds the completion caret, are drawn line by line with their tokens and decorations. Every other chunk is one plain run of its text, so it takes exactly the height the text area gives its lines, wrapped or not, and the gutter keeps that measured height for it. Scrolling and every change move the drawn chunks to the viewport. Find, diagnostics, bracket marks, the hover tip and the scrollbar marks read their positions from the copy's text, which stays whole. Where nothing is laid out, every chunk is drawn. Chunk positions and heights are measured in the copy's own pixels, which the scroll offsets count, so under an ancestor `transform: scale()` the chunks in view are drawn and the gutter stays as tall as the text.
+The highlighted copy shall group the source's lines into chunks of about 64 lines that keep their bounds across edits; a chunk that grows past 128 lines is cut again, and a chunk whose first line is removed joins the one before it. Only the chunks within one viewport above and below the visible part, and the chunk that holds the completion caret, are drawn line by line with their tokens and decorations. Every other chunk is one plain run of its text, so it takes exactly the height the text area gives its lines, wrapped or not, and the gutter keeps that measured height for it. Scrolling, resizing the editor and every change move the drawn chunks to the viewport; an editor hidden after it was laid out keeps the chunks it drew. Find, diagnostics, bracket marks, the hover tip and the scrollbar marks read their positions from the copy's text, which stays whole. Where nothing is laid out, every chunk is drawn. Chunk positions and heights are measured in the copy's own pixels, which the scroll offsets count, so under an ancestor `transform: scale()` the chunks in view are drawn and the gutter stays as tall as the text.
 
 A typed key, at 5,000 lines of a preset language, takes under 16 ms from key down to the end of the frame that shows it on a desktop machine, and under 75 ms in the lab test.
 
@@ -236,7 +236,7 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components
 
 ### UIC-CODE-EDITOR-6.2 - Line breaks keep the indentation
 
-Enter without Ctrl, Meta or Alt shall start the new line with the indentation of the current one, one level (`indent` spaces, 2 by default) more after an opening bracket, and when the caret sits right before the matching closing bracket, move that bracket to a line of its own at the current indentation.
+Enter without Ctrl, Meta or Alt shall start the new line with the indentation of the current one, one level (`indent` spaces, 2 by default) more after an opening bracket, and when only spaces or tabs, if anything, stand between the caret and the matching closing bracket, remove them and move that bracket to a line of its own at the current indentation.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
 Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`

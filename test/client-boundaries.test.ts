@@ -17,11 +17,16 @@ function checkerFixture() {
     'scripts/check-client-boundaries.mjs',
     'scripts/lib/root.mjs',
     'tooling/lib/script.mjs',
+    'tooling/package-entries.mjs',
   ]) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     copyFileSync(join(root, file), join(dir, file));
   }
   mkdirSync(join(dir, 'src'));
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ exports: { '.': './dist/index.js', './cards/list': './dist/cards/list.js' } }),
+  );
   return dir;
 }
 
@@ -55,6 +60,28 @@ describe('client boundaries', { timeout: 60_000 }, () => {
     // The check parses every library module, about four seconds on an idle machine and more on a
     // runner busy with the other test workers.
   }, 30_000);
+
+  it('UIC-SERVER-COMPONENTS-1.1 checks an entry point that is no index module', () => {
+    const dir = checkerFixture();
+    try {
+      mkdirSync(join(dir, 'src/cards'));
+      writeFileSync(
+        join(dir, 'src/cards/cards.ts'),
+        "'use client';\n\nimport { useState } from 'react';\nexport const useCards = () => useState(0);\nexport const countCards = () => 3;\n",
+      );
+      writeFileSync(join(dir, 'src/cards/list.ts'), "export { countCards } from './cards.js';\n");
+      const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        'src/cards/list.ts: countCards is defined in client src/cards/cards.ts; move it to a server-safe module',
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   it('UIC-SERVER-COMPONENTS-1.1 reports a server module that calls or reads a client export', () => {
     const dir = checkerFixture();

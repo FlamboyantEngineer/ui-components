@@ -76,6 +76,8 @@ function message(container: HTMLElement) {
   return requireDefined(container.querySelector('.ui-signature-pad__image-message'));
 }
 
+const refusal = () => screen.getByRole('status').textContent;
+
 function paste(target: Element, files: File[]) {
   const event = createEvent.paste(target);
   Object.assign(event, { clipboardData: { files } });
@@ -149,6 +151,16 @@ describe('SignaturePad image mode', () => {
       expect(message(container)).toHaveTextContent('The clipboard holds no image.'),
     );
     expect(onCommit).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-SIGNATURE-PAD-4.3 reads the same refusal out again', async () => {
+    render(<SignaturePad label="Signature" modes={['image']} />);
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(''));
+    const first = refusal();
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(first));
+    expect(refusal()?.trim()).toContain(first);
   });
 
   it('UIC-SIGNATURE-PAD-4.3 refuses another type, a file too large and an unreadable image', async () => {

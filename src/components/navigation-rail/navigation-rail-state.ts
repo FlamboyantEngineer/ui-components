@@ -2,8 +2,9 @@
 
 // The state a navigation rail shares with its sections, items and groups.
 
-import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
+import { useLatest } from '../../utils/use-latest.js';
 
 interface NavigationRailState {
   /** The rail shows icons only. */
@@ -12,8 +13,11 @@ interface NavigationRailState {
   expand: () => void;
 }
 
-/** Counts the current items inside a group, so the group can say it holds the current page. */
-type CurrentItemRegistry = () => () => void;
+/**
+ * Counts the current items inside a group, so the group can say it holds the current page; `isNew`
+ * says that the item just became the current one.
+ */
+type CurrentItemRegistry = (isNew: boolean) => () => void;
 
 export const navigationRailHooks = createHooks(
   'navigation-rail',
@@ -61,18 +65,42 @@ export const NavigationRailContext = createContext<NavigationRailState>({
 
 export const CurrentItemContext = createContext<CurrentItemRegistry | null>(null);
 
-/** Tells the enclosing group, while `isCurrent` holds, that it holds a current item. */
+/**
+ * Tells the enclosing groups, while `isCurrent` holds, that they hold a current item, and whether it
+ * just became one: an item shown again after `Activity` hid it was current all along.
+ */
 export function useReportCurrent(isCurrent: boolean) {
   const register = useContext(CurrentItemContext);
-  useLayoutEffect(() => (isCurrent && register ? register() : undefined), [isCurrent, register]);
+  const wasReported = useRef(false);
+  useLayoutEffect(() => {
+    const isNew = isCurrent && !wasReported.current;
+    wasReported.current = isCurrent;
+    return isCurrent && register ? register(isNew) : undefined;
+  }, [isCurrent, register]);
 }
 
-/** A registry for the current items below a group, and whether it holds any. */
-export function useCurrentItems(): [boolean, CurrentItemRegistry] {
+/**
+ * Whether a group holds a current item, and the registry for the items and groups below it. The
+ * registry also tells the group's own group, and calls `onArrive` when a new current item comes into
+ * a group that held none.
+ */
+export function useCurrentItems(onArrive: () => void): [boolean, CurrentItemRegistry] {
+  const registerAbove = useContext(CurrentItemContext);
   const [count, setCount] = useState(0);
-  const register = useCallback(() => {
-    setCount((value) => value + 1);
-    return () => setCount((value) => value - 1);
-  }, []);
-  return [count > 0, register];
+  const holdsCurrent = count > 0;
+  // What the last render held: a move between two items of the group is no arrival.
+  const latest = useLatest({ holdsCurrent, onArrive });
+  const register = useCallback(
+    (isNew: boolean) => {
+      setCount((value) => value + 1);
+      if (isNew && !latest.current.holdsCurrent) latest.current.onArrive();
+      const leaveAbove = registerAbove?.(isNew);
+      return () => {
+        setCount((value) => value - 1);
+        leaveAbove?.();
+      };
+    },
+    [latest, registerAbove],
+  );
+  return [holdsCurrent, register];
 }

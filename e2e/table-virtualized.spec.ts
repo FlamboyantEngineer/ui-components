@@ -122,6 +122,34 @@ test.describe('Virtualized table layout', () => {
     await expect(grid.getByRole('row', { name: /Reading 2\b/ }).first()).toBeInViewport();
   });
 
+  test('UIC-TABLE-12.1 shows keyboard focus on a cell of the summary', async ({ page, lab }) => {
+    await lab.open('table', { section: 'Virtualized groups and summary' });
+    const grid = section(page, 'virtualized-groups').getByRole('grid', {
+      name: 'Readings, virtualized',
+    });
+    await grid.getByRole('rowheader', { name: 'Reading 2', exact: true }).click();
+    await page.keyboard.press('Control+End');
+    const summary = grid.getByRole('row', { name: 'Summary' });
+    await expect(summary.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('ArrowLeft');
+    const cell = summary.locator('.ui-table__footer-cell:focus-visible');
+    await expect(cell).toHaveCSS('outline-style', 'solid');
+    await expect(cell).toHaveCSS('outline-width', '2px');
+  });
+
+  test('UIC-TABLE-12.1 centres the name of a column group in its cell', async ({ page, lab }) => {
+    await lab.open('table', { section: 'Virtualized measured rows' });
+    const group = page.locator('.ui-table__column-group:not([data-ungrouped])').first();
+    const offset = await group.evaluate((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const text = range.getBoundingClientRect();
+      const box = cell.getBoundingClientRect();
+      return text.top + text.height / 2 - (box.top + box.height / 2);
+    });
+    expect(Math.abs(offset)).toBeLessThan(1.5);
+  });
+
   test('UIC-TABLE-2.1 UIC-TABLE-12.1 sorts and keeps the summary of every row', async ({
     page,
     lab,
@@ -162,8 +190,7 @@ function expectStacked(rows: { top: number; height: number }[]) {
   }
 }
 
-const notesRow = (root: Locator, name: string) =>
-  root.getByRole('row', { name: `Expand ${name}`, exact: true });
+const notesRow = (root: Locator, name: string) => root.getByRole('row', { name, exact: true });
 
 test.describe('Virtualized measured rows', () => {
   test('UIC-TABLE-7.5 gives wrapped rows their height and stacks rows without gaps', async ({

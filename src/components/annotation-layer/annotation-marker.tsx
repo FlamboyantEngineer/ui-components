@@ -6,6 +6,7 @@
 import { type KeyboardEvent, type ReactNode, type Ref, useId } from 'react';
 import { useText } from '../../core/provider.js';
 import { diffStrings } from '../../core/strings/index.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { Annotation } from './anchor-geometry.js';
 import { annotationLayerHooks as hooks } from './annotation-hooks.js';
 import { useEntryActivation } from './margin-focus.js';
@@ -48,7 +49,7 @@ interface AnnotationMarkerEntryProps {
 
 /**
  * A marker button that names its annotation and toggles its card, then the card while it is open.
- * Escape inside an open card, unless its content handled it, closes it and focuses the marker.
+ * Escape inside an open card, unless its content handled it or an input method owns it, closes it and focuses the marker.
  */
 export function AnnotationMarkerEntry({
   annotation,
@@ -71,6 +72,7 @@ export function AnnotationMarkerEntry({
   const activation = useEntryActivation(onFocus);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !state.isOpen) return;
+    if (isComposingKey(event.nativeEvent)) return;
     event.preventDefault();
     onClose();
     event.currentTarget.querySelector<HTMLElement>(`.${hooks.slotClass('marker')}`)?.focus();

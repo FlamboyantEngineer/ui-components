@@ -1,6 +1,7 @@
 /* Step List Editor: numbered rows of text fields under column headings, with handles and menus. */
 
 .ui-step-list-editor {
+  container: ui-step-list-editor / inline-size;
   display: grid;
   gap: 6px;
   max-width: 100%;
@@ -89,6 +90,34 @@
 
 .ui-step-list-editor__add {
   justify-self: start;
+}
+
+/*
+ * Too narrow for the columns side by side: each step stacks its boxes in column order, and the
+ * headings make one line that names that order.
+ */
+@container ui-step-list-editor (width < 30rem) {
+  .ui-step-list-editor__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  .ui-step-list-editor__heading + .ui-step-list-editor__heading::before {
+    content: '/ ';
+  }
+
+  .ui-step-list-editor__fields {
+    grid-auto-flow: row;
+  }
+
+  .ui-step-list-editor__step {
+    grid-template-columns: 24px 20px minmax(0, 1fr) 28px;
+  }
+
+  .ui-step-list-editor__header {
+    margin-inline: 56px 0;
+  }
 }
 
 /* Fields here reserve no message line or restore place, so they stay as tall as their control. */

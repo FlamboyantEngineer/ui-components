@@ -198,7 +198,8 @@ describe('Outline', () => {
   it('UIC-OUTLINE-1.4 shows loading and empty notices', () => {
     const { container, rerender } = render(<Outline headings={[]} loadingState="loading" />);
     const nav = screen.getByRole('navigation');
-    expect(nav).toHaveAttribute('aria-busy', 'true');
+    // A busy ancestor would hold the status back.
+    expect(nav).not.toHaveAttribute('aria-busy');
     expect(nav).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(container.querySelector('.ui-outline__empty')).toHaveClass('ui-empty-state');

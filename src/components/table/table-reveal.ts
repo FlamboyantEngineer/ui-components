@@ -26,9 +26,21 @@ function hasNode<T>(nodes: readonly TableNode<T>[], key: Key): boolean {
   return false;
 }
 
+/** Whether a pinned row, which is drawn without the rows nested in it, holds the row. */
+function isUnderPin<T extends TableRow>(
+  key: Key,
+  { pinned }: TableGrid<T>['view'],
+  getChildRows: TableChildRows<T> | undefined,
+): boolean {
+  for (const { row } of [...pinned.top, ...pinned.bottom])
+    for (const nested of walkTree(getChildRows?.(row) ?? [], getChildRows))
+      if (nested.id === key) return true;
+  return false;
+}
+
 /**
  * Why the table does not show a row now: no row or nested row has the id, the filter hides it, it
- * is on another page, or a collapsed parent or group holds it.
+ * is on another page, or a collapsed parent, a pinned one or a group holds it.
  */
 function locateTableRow<T extends TableRow>(
   key: Key,
@@ -45,6 +57,7 @@ function locateTableRow<T extends TableRow>(
   if (hasNode(grid.view.presentedNodes, key)) {
     return hasNode(grid.view.nodes, key) ? 'collapsed' : 'paged';
   }
+  if (isUnderPin(key, grid.view, getChildRows)) return 'collapsed';
   for (const row of walkTree(rows, getChildRows)) if (row.id === key) return 'filtered';
   return 'missing';
 }

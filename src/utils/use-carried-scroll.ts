@@ -2,6 +2,7 @@
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { findFirstIndex } from './find-first-index.js';
+import { measureInScroller } from './scroll-geometry.js';
 import type { RevealLayout } from './use-collection-handle.js';
 
 interface ScrollOffset {
@@ -51,17 +52,20 @@ function readAnchor(scroller: HTMLElement): RowAnchor | null {
   const grid = scroller.matches(gridSelector) ? scroller : scroller.querySelector(gridSelector);
   const rows = scroller.querySelectorAll('[role="row"][data-key]');
   const from = rows.length > SCANNED_ROWS ? findFirstBelow(rows, top) : 0;
-  let anchor: RowAnchor | null = null;
+  let first: { key: string; row: Element; top: number } | null = null;
   for (let index = from; index < Math.min(rows.length, from + SCANNED_ROWS); index += 1) {
     const row = rows[index];
     const key = row?.getAttribute('data-key');
     if (!row || !key || row.parentElement?.closest(gridSelector) !== grid) continue;
     const box = row.getBoundingClientRect();
-    const offset = box.top - top;
     // A virtualizer keeps the focused row in the document wherever the reader scrolls.
-    if (box.bottom > top + 1 && (!anchor || offset < anchor.offset)) anchor = { key, offset };
+    if (box.bottom > top + 1 && (!first || box.top < first.top)) first = { key, row, top: box.top };
   }
-  return anchor;
+  if (!first) return null;
+  return {
+    key: first.key,
+    offset: measureInScroller(first.row, scroller).top - scroller.scrollTop,
+  };
 }
 
 /** The scroll offset that puts the anchor row where it was, or the old offset without its row. */
@@ -73,7 +77,7 @@ function resolveOffset(
   if (!anchor) return { top, left };
   const row = scroller.querySelector(`[role="row"][data-key="${CSS.escape(anchor.key)}"]`);
   const rowTop = row
-    ? row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    ? measureInScroller(row, scroller).top
     : layout?.getLayoutInfo(anchor.key)?.rect.y;
   return { top: rowTop === undefined ? top : Math.max(0, rowTop - anchor.offset), left };
 }

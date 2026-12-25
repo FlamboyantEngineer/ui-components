@@ -12,7 +12,7 @@ import { tableHooks as hooks } from './table-hooks.js';
 import type { TableRowModel } from './table-row-model.js';
 import { getCellValue, type TableColumn, type TableRow } from './table-rows.js';
 import { renderCellElement } from './table-spanning-row.js';
-import { getCellWrap, getColumnPin, getPinStyle } from './table-structure.js';
+import { getCellWrap, getColumnPin, getPinStyle, getRowHeaderColumns } from './table-structure.js';
 import { isEditingCell } from './use-cell-editing.js';
 
 /**
@@ -77,6 +77,17 @@ function useIsEditingCell<T extends TableRow>(
   return useSyncExternalStore(cell.subscribe, read, read);
 }
 
+/**
+ * The name of a row header cell that holds a drag handle or an expand button beside its text. React
+ * Aria names the row, its checkbox and those controls after the cell, whose own name keeps the
+ * words of the controls out of theirs. Drawn content names itself.
+ */
+function getCellName<T extends TableRow>(row: T, column: TableColumn<T>): string | undefined {
+  if (column.renderCell) return undefined;
+  const value = getCellValue(row, column);
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+}
+
 /** One data cell with its value or editor and any drag handle or expand button. */
 export function TableDataCell<T extends TableRow>(props: {
   row: T;
@@ -97,6 +108,9 @@ export function TableDataCell<T extends TableRow>(props: {
     : pinStyle;
   const hasHandle =
     model.isReorderable && isFirst && (!model.hideFixedHandles || model.isMovable(row));
+  const hasControls = hasHandle || isTree;
+  const isRowHeader = getRowHeaderColumns(model.structure.columns).includes(column);
+  const name = hasControls && isRowHeader && !isEditing ? getCellName(row, column) : undefined;
   // Plain content is one element made here, so React skips it when React Aria draws the cell again.
   const content = isEditing ? (
     <TableCellEditorView row={row} column={column} editing={model.editing} />
@@ -108,7 +122,12 @@ export function TableDataCell<T extends TableRow>(props: {
     <Cell
       style={style}
       render={
-        canHoldControls(column) ? renderCellElement(model.structure.isVirtualized) : undefined
+        name || canHoldControls(column)
+          ? renderCellElement(
+              model.structure.isVirtualized,
+              name ? { 'aria-label': name } : undefined,
+            )
+          : undefined
       }
       {...hooks.slot('cell', {
         kind: 'data',
@@ -119,7 +138,7 @@ export function TableDataCell<T extends TableRow>(props: {
         editing: isEditing,
       })}
     >
-      {hasHandle || isTree
+      {hasControls
         ? (values) => (
             <>
               {hasHandle ? (

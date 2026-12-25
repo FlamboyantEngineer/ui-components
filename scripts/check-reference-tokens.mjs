@@ -53,6 +53,9 @@ function readDeclarations({ file, tree }) {
     const selectors = ruleSelectors[0] ?? [''];
     // A nested declaration depends on the enclosing states, including across conditional at-rules.
     const stateContext = cssSyntax(ruleSelectors.flat().join(' ')).replaceAll(/:not\([^)]*\)/g, '');
+    const setsType = nodes.some(
+      (node) => node.type === 'decl' && /^font(?:-size)?$/.test(node.prop),
+    );
     const isMono = nodes.some(
       (node) => node.type === 'decl' && node.value.includes('var(--ref-mono)'),
     );
@@ -82,6 +85,7 @@ function readDeclarations({ file, tree }) {
           isExempt: comment.includes(exemptMarker),
           isLayoutExempt: comment.includes(layoutExemptMarker),
           isMono,
+          setsType,
           isAccentFill,
         });
       }
@@ -178,6 +182,18 @@ for (const declaration of declarations) {
   ) {
     problems.push(
       `${where(declaration)}: ${property} "${value}" sizes an input or option row in px; use --ref-control-height-<size>`,
+    );
+  }
+  // A box that sets the size of its text grows with it, so its height, and the width of one no wider
+  // than a few letters, is in rem; a whole component keeps its width (UIC-LABS-3.14).
+  if (
+    declaration.setsType &&
+    (property === 'height' || property === 'width') &&
+    /^[\d.]+px$/.test(value) &&
+    (property === 'height' || Number.parseFloat(value) < 100)
+  ) {
+    problems.push(
+      `${where(declaration)}: ${property} "${value}" fixes the box of text in px; use rem, which grows with the font size`,
     );
   }
   if (

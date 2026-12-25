@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -640,6 +640,44 @@ describe('NavigationRail', () => {
       setTimeout(resolve, 700);
     });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('UIC-NAVIGATION-RAIL-2.5 keeps a group the reader closed when Activity shows the rail again', async () => {
+    const user = userEvent.setup();
+    const onFields = vi.fn();
+    const onNorth = vi.fn();
+    const page = (mode: 'visible' | 'hidden', current: string) => (
+      <Activity mode={mode}>
+        <NavigationRail aria-label="Main navigation">
+          <NavigationRailSection>
+            <NavigationRailGroup label="Fields" onExpandedChange={onFields}>
+              <NavigationRailGroup label="North" onExpandedChange={onNorth}>
+                <NavigationRailItem label="Upper" href="/upper" isCurrent={current === 'upper'} />
+                <NavigationRailItem label="Lower" href="/lower" isCurrent={current === 'lower'} />
+              </NavigationRailGroup>
+            </NavigationRailGroup>
+          </NavigationRailSection>
+        </NavigationRail>
+      </Activity>
+    );
+    const { rerender } = render(page('visible', 'upper'));
+    await user.click(screen.getByRole('button', { name: 'North' }));
+    await user.click(screen.getByRole('button', { name: 'Fields' }));
+    expect(onFields.mock.calls).toEqual([[true], [false]]);
+    rerender(page('hidden', 'upper'));
+    rerender(page('visible', 'upper'));
+    const fields = screen.getByRole('button', { name: 'Fields' });
+    expect(fields).toHaveAttribute('aria-expanded', 'false');
+    expect(fields.closest('.ui-navigation-rail__item')).toHaveAttribute('data-current', 'true');
+    // Nor does a move between two items of a closed group open it.
+    rerender(page('visible', 'lower'));
+    expect(onFields.mock.calls).toEqual([[true], [false]]);
+    expect(onNorth.mock.calls).toEqual([[true], [false]]);
+    // The current page leaving and coming back does.
+    rerender(page('visible', 'none'));
+    rerender(page('visible', 'lower'));
+    expect(fields).toHaveAttribute('aria-expanded', 'true');
+    expect(onNorth.mock.calls).toEqual([[true], [false], [true]]);
   });
 
   it('UIC-NAVIGATION-RAIL-2.5 opens and closes a group under its button', async () => {

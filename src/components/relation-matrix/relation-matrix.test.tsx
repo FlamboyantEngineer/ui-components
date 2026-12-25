@@ -125,6 +125,19 @@ describe('RelationMatrix', () => {
     expect(onCellAction).toHaveBeenCalledOnce();
   });
 
+  it('UIC-RELATION-MATRIX-2.2 acts once while Enter or Space is held', async () => {
+    const user = userEvent.setup();
+    const onCellAction = vi.fn();
+    render(<Matrix onCellAction={onCellAction} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(cell(0, 0), { key: 'Enter', repeat: true })).toBe(false);
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(cell(0, 0), { key: ' ', repeat: true })).toBe(false);
+    expect(onCellAction).toHaveBeenCalledOnce();
+  });
+
   it('UIC-RELATION-MATRIX-1.5 forwards ref to its root', () => {
     expectRootProps((props) => <Matrix {...props} />, 'ui-relation-matrix', 'RELATION-MATRIX');
   });

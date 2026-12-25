@@ -109,6 +109,15 @@ describe('split layout', () => {
     expect(normalizeSplitSizes(panes, sizes)).toEqual(sizes);
   });
 
+  it('UIC-SPLIT-VIEW-2.6 leaves no collapsed pane thinner than its rail', () => {
+    const panes: SplitPaneSize[] = [{}, {}, { minSize: 20, isCollapsible: true, collapsedSize: 5 }];
+    const sizes = normalizeSplitSizes(panes, [60, 38, 40]);
+    expect(sizes).toEqual([60, 20, 20]);
+    expect(normalizeSplitSizes(panes, sizes)).toEqual(sizes);
+    // A share of exactly the rail keeps the pane collapsed.
+    expect(normalizeSplitSizes(panes, [60, 35, 40])).toEqual([60, 35, 5]);
+  });
+
   it('UIC-SPLIT-VIEW-2.6 spreads an excess over the open panes before a collapsed flexible pane', () => {
     const panes: SplitPaneSize[] = [{}, {}, {}, { isCollapsible: true }];
     // The nearest open pane gives down to its smallest size (10 by default), the next one the rest.

@@ -1,9 +1,10 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { measureScale } from '../../utils/element-scale.js';
 import { observeSizes } from '../../utils/observe-changes.js';
 
-/** The heights, in pixels, that rows sticking at each edge of the scroll area cover. */
+/** The heights, in the scroll area's own pixels, that rows sticking at each edge of the scroll area cover. */
 interface CoveredEdges {
   start: number;
   end: number;
@@ -40,7 +41,9 @@ function measureCoveredEdges(scroller: HTMLElement): CoveredEdges {
     if (row.getAttribute('data-pinned') === 'top') start += height;
     else end += height;
   }
-  return { start: Math.ceil(start), end: Math.ceil(end) };
+  // Rects are in viewport pixels, which an ancestor scale makes more or less than the area's own.
+  const scale = measureScale(scroller).y;
+  return { start: Math.ceil(start / scale), end: Math.ceil(end / scale) };
 }
 
 /** Writes the covered heights on the scroll area, where they change. */

@@ -14,6 +14,13 @@ function starMatcher(pattern) {
       : null;
 }
 
+/** The component folders the tarball ships, nested ones included, which `./*` resolves. */
+const componentFolders = (files) =>
+  [...files].flatMap((file) => {
+    const name = /^src\/components\/(.+)\/index\.ts$/.exec(file)?.[1];
+    return name === undefined ? [] : [name];
+  });
+
 /**
  * Problems with the export map against the packed files: every target of an explicit export is
  * packed; `./*` resolves, for every component folder the tarball ships (`src/components/<name>/
@@ -25,10 +32,7 @@ function starMatcher(pattern) {
  */
 export function exportTargetProblems(exportMap, files) {
   const problems = [];
-  const folders = [...files].flatMap((file) => {
-    const name = /^src\/components\/(.+)\/index\.ts$/.exec(file)?.[1];
-    return name === undefined ? [] : [name];
-  });
+  const folders = componentFolders(files);
   for (const [entry, value] of Object.entries(exportMap)) {
     for (const target of exportTargets(value)) {
       if (!target.includes('*')) {
@@ -51,17 +55,19 @@ export function exportTargetProblems(exportMap, files) {
 }
 
 /**
- * Explicit package specifiers that can resolve to JavaScript. The installed-package probe
- * resolves their Node conditions before importing.
+ * The package specifiers that can resolve to JavaScript: the explicit ones, and `./*` as each
+ * component folder. The installed-package probe resolves their Node conditions before importing.
  * @param {Readonly<Record<string, ExportValue>>} exportMap
+ * @param {ReadonlySet<string>} files
  * @param {string} packageName
  * @returns {string[]}
  */
-export function importableEntries(exportMap, packageName) {
+export function importableEntries(exportMap, files, packageName) {
   return Object.entries(exportMap)
-    .filter(
-      ([entry, value]) =>
-        !entry.includes('*') && exportTargets(value).some((target) => /\.[cm]?js$/.test(target)),
-    )
-    .map(([entry]) => (entry === '.' ? packageName : `${packageName}/${entry.slice(2)}`));
+    .filter(([, value]) => exportTargets(value).some((target) => /\.[cm]?js$/.test(target)))
+    .flatMap(([entry]) => {
+      if (entry === '.') return [packageName];
+      const names = entry === './*' ? componentFolders(files) : [entry.slice(2)];
+      return names.filter((name) => !name.includes('*')).map((name) => `${packageName}/${name}`);
+    });
 }

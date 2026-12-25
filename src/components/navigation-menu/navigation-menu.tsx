@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -59,13 +60,15 @@ interface MenuStateOptions {
   openOnHover: boolean;
   openDelay: number;
   closeDelay: number;
+  /** Whether a panel is drawn: the open key's item may be gone or disabled. */
+  hasPanel: RefObject<boolean>;
 }
 
 /** The state items share: the open key, why it opened, and the hover delays before it changes. */
 function useMenuState(
   openKey: Key | null,
   setOpenKey: (key: Key | null) => void,
-  { panelRef, openOnHover, openDelay, closeDelay }: MenuStateOptions,
+  { panelRef, openOnHover, openDelay, closeDelay, hasPanel }: MenuStateOptions,
 ): NavigationMenuState {
   const hovered = useRef<Key | null>(null);
   const timer = useRef<{ key: Key; cancel: () => void } | null>(null);
@@ -99,8 +102,9 @@ function useMenuState(
         cancelHover();
         // A pressed panel stays until pressed again; one the pointer opened switches at once.
         if (openKey === key) return;
-        if (openKey !== null && getOpenReason() === 'press') return;
-        if (openKey !== null) setOpen(key, 'hover');
+        const isPanelOpen = openKey !== null && hasPanel.current;
+        if (isPanelOpen && getOpenReason() === 'press') return;
+        if (isPanelOpen) setOpen(key, 'hover');
         else timer.current = { key, cancel: startTimer(openDelay, () => setOpen(key, 'hover')) };
       },
       hoverEnd: () => {
@@ -118,7 +122,7 @@ function useMenuState(
       },
       panelRef,
     };
-  }, [openKey, latestSetKey, cancelHover, panelRef, openOnHover, openDelay, closeDelay]);
+  }, [openKey, latestSetKey, cancelHover, panelRef, openOnHover, openDelay, closeDelay, hasPanel]);
 }
 
 /**
@@ -144,11 +148,13 @@ export function NavigationMenu({
   // The open item's panel; an open key whose item was removed has none, so the menu shows closed.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const panelSize = useElementSize(panel, { box: 'border-box' });
+  const hasPanel = useLatest(panel !== null);
   const state = useMenuState(openKey, setOpenKey, {
     panelRef: setPanel,
     openOnHover,
     openDelay,
     closeDelay,
+    hasPanel,
   });
   const isOpen = panel !== null;
   // A menu or list opened from the panel is drawn outside the menu, but is part of the panel.

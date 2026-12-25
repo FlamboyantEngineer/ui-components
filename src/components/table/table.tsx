@@ -317,7 +317,6 @@ function TableElement<T extends TableRow>({
       })}
       id={id}
       ref={rootRef}
-      aria-busy={grid.body.status === 'loading' || undefined}
     >
       <TableToolbar
         grid={grid}

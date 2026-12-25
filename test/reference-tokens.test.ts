@@ -197,6 +197,22 @@ describe('reference token check', () => {
     expect(valid.status).toBe(0);
   });
 
+  it('UIC-LABS-3.14 keeps a box that sizes its text off fixed pixels', () => {
+    const common = `.ui-card { color: var(--ref-text); background: var(--ref-canvas); border-radius: var(--ref-radius); border-color: var(--ref-accent); font-size: var(--ref-font-size-sm); font-family: var(--ref-font); }`;
+    const result = check({
+      'card.css': `${common}
+.ui-card__chip { height: 22px; font-size: var(--ref-font-size-sm); }
+.ui-card__badge { width: 20px; font-size: var(--ref-font-size-sm); }
+.ui-card__frame { width: 280px; font-size: var(--ref-font-size-sm); }
+.ui-card__dot { width: 6px; height: 6px; }
+.ui-card__tag { height: 1.375rem; font-size: var(--ref-font-size-sm); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.match(/fixes the box of text in px/g)).toHaveLength(2);
+    expect(result.stderr).toContain('height "22px" fixes');
+    expect(result.stderr).toContain('width "20px" fixes');
+  });
+
   it('UIC-LABS-3.6 UIC-LABS-3.7 checks every grouped selector without splitting functional or quoted commas', () => {
     const common = `.ui-card { color: var(--ref-text); background: var(--ref-canvas); border-radius: var(--ref-radius); border-color: var(--ref-accent); font-size: var(--ref-font-size-sm); }`;
     const result = check(

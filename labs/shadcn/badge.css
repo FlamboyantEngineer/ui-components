@@ -11,7 +11,7 @@
 }
 
 .ui-badge[data-size='md']:not([data-variant='dot']) {
-  min-height: 20px;
+  min-height: 1.25rem;
   padding: 0 8px;
   font-size: var(--ref-font-size-xs);
   line-height: calc(1 / 0.75);

@@ -486,6 +486,23 @@ test.describe('Timeline lab', () => {
     await lab.expectAccessible('[data-lab-demo="plan"]');
   });
 
+  test('UIC-TIMELINE-3.1 offers Retry when the table cannot be downloaded', async ({
+    page,
+    lab,
+  }) => {
+    const plan = page.locator('[data-lab-demo="plan"]');
+    await page.route('**/chunks/**', (route) => route.abort());
+    await plan.getByRole('radio', { name: 'Table' }).click();
+    await expect(plan.getByRole('alert')).toBeVisible();
+    await expect(plan.locator('.ui-timeline')).not.toHaveAttribute('aria-busy');
+    // The browser logs the download the test refused.
+    lab.errors.length = 0;
+    await page.unroute('**/chunks/**');
+    await plan.getByRole('button', { name: 'Retry' }).press('Enter');
+    await expect(plan.getByRole('grid', { name: 'Kitchen renovation' })).toBeVisible();
+    await expect(plan.locator('.ui-timeline__table :focus')).toHaveCount(1);
+  });
+
   test('UIC-TIMELINE-1.11 UIC-TIMELINE-2.2 runs time from the right edge in a right-to-left locale', async ({
     page,
     lab,
@@ -529,3 +546,31 @@ for (const scale of [1.5, 0.5]) {
     expect(Math.abs(moved.x - box.x - 32 * scale)).toBeLessThanOrEqual(1);
   });
 }
+
+test.describe('Timeline lab on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('UIC-HOOKS-3.2 UIC-TIMELINE-2.2 scrolls the page by a swipe that starts on an editable bar', async ({
+    page,
+  }) => {
+    const bar = page.locator('.ui-timeline__item[data-kind="bar"]:not([data-readonly])').first();
+    await bar.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = await boxOf(bar);
+    const placed = await bar.evaluate((element: HTMLElement) => element.style.cssText);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', travel = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd'
+            ? []
+            : [{ x: box.x + box.width / 2, y: box.y + box.height / 2 - travel, id: 1 }],
+      });
+    await touch('touchStart');
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', step * 16);
+    await touch('touchEnd');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled + 50);
+    expect(await bar.evaluate((element: HTMLElement) => element.style.cssText)).toBe(placed);
+  });
+});

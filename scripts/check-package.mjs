@@ -5,7 +5,7 @@
 // beside it read. `--dir <path>` checks another package directory instead of the checkout, such as
 // the release tree `npm run release` is about to tag. Built JavaScript and declarations must link
 // to packed source maps, whose sources must be shipped files or embedded text (UIC-LABS-1.5).
-// Every target the `exports` map names must be packed, and every explicit JavaScript entry must import.
+// Every target the `exports` map names must be packed, and every JavaScript entry must import.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -50,7 +50,7 @@ function reactAriaPinProblems(dependencies) {
 }
 
 /**
- * Imports every explicit JavaScript entry of the packed package once (UIC-PRIMITIVES-2.4),
+ * Imports every JavaScript entry of the packed package once (UIC-PRIMITIVES-2.4),
  * verifies the optional `/field/menus` entry (UIC-FIELD-6.1), and checks that the focused
  * `/button/group` entry exposes the button entry's group parts
  * (UIC-BUTTON-22.5).
@@ -217,7 +217,7 @@ try {
     ...exportTargetProblems(manifest.exports, files),
     ...entryImportProblems(
       installed,
-      importableEntries(manifest.exports, manifest.name),
+      importableEntries(manifest.exports, files, manifest.name),
       manifest.name,
     ),
   );

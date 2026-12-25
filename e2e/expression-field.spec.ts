@@ -66,3 +66,12 @@ test.describe('Expression Field lab', () => {
     await expect(tolerance).toHaveValue('1e-100');
   });
 });
+
+test('UIC-EXPRESSION-FIELD-2.2 fades the source of a disabled field, and not of a read-only one', async ({
+  page,
+}) => {
+  const source = (state: string) =>
+    matrixCell(page, `state=${state}`).locator('.ui-code-editor__highlight');
+  await expect(source('disabled')).toHaveCSS('opacity', '0.55');
+  await expect(source('read-only')).toHaveCSS('opacity', '1');
+});

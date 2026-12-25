@@ -158,6 +158,33 @@ test.describe('Menu lab', () => {
     await lab.expectAccessible(cellSelector('state=focusable disabled size=md'));
   });
 
+  for (const width of [320, 375]) {
+    test(`UIC-MENU-4.5 keeps submenus inside a screen of ${width} pixels, under their item`, async ({
+      page,
+      lab,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await lab.open('menu', { section: 'Opened from a button, items as data' });
+      await page.getByRole('button', { name: 'File' }).click();
+      const item = menuItem(page, 'Export as');
+      await item.hover();
+      const submenus = page.locator('.ui-menu-popover[data-trigger="SubmenuTrigger"]');
+      await expect(menuItem(page, 'Report.pdf')).toBeVisible();
+      await expect(async () => {
+        const box = await boxOf(submenus.first());
+        expect(box.x).toBeGreaterThanOrEqual(8);
+        expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
+        const itemBox = await boxOf(item);
+        expect(box.y).toBeGreaterThanOrEqual(itemBox.y + itemBox.height - 1);
+      }).toPass();
+      // The pointer still rests on the item, so releasing a press there runs nothing.
+      await item.click();
+      await expect(menuItem(page, 'Report.pdf')).toBeVisible();
+      await menuItem(page, 'Report.pdf').click();
+      await expect(page.getByRole('menu')).toHaveCount(0);
+    });
+  }
+
   test('UIC-MENU-4.1 UIC-MENU-1.3 UIC-MENU-4.5 UIC-MENU-4.2 navigates menus and submenus by keyboard', async ({
     page,
     lab,

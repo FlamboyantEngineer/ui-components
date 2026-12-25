@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { measureScale, toLocalPoint } from '../../utils/element-scale.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { PdfEngine } from './pdf-engine.js';
 import { resolveZoomPercent } from './pdf-zoom.js';
@@ -48,8 +49,8 @@ export function usePinchZoom({ engine, scrollerRef, pagesRef, zoom }: UsePinchZo
         }
         const { percent } = latest.current;
         if (target === null) {
-          const box = column.getBoundingClientRect();
-          column.style.transformOrigin = `${(origin[0] ?? 0) - box.left}px ${(origin[1] ?? 0) - box.top}px`;
+          const from = toLocalPoint(column, { x: origin[0] ?? 0, y: origin[1] ?? 0 });
+          column.style.transformOrigin = `${from.x}px ${from.y}px`;
         }
         const reached = (target ?? percent) * (distance / previousDistance);
         target = resolveZoomPercent({
@@ -68,8 +69,10 @@ export function usePinchZoom({ engine, scrollerRef, pagesRef, zoom }: UsePinchZo
       },
       onPanning(deltaX, deltaY) {
         if (controller.signal.aborted) return;
-        scroller.scrollLeft -= deltaX;
-        scroller.scrollTop -= deltaY;
+        // The fingers move in viewport pixels, the scroll in the scroller's own.
+        const scale = measureScale(scroller);
+        scroller.scrollLeft -= deltaX / scale.x;
+        scroller.scrollTop -= deltaY / scale.y;
       },
     });
     return () => {

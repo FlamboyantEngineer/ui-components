@@ -772,7 +772,7 @@
   "timelineProgress": "{percent} 完了",
   "timelineDependsOn": "{names}に依存",
   "timelineConflict": "依存先の項目が終わる前に始まります",
-  "timelineKeyboardHint": "{kind, select, bar {矢印キーで移動、Shift と矢印キーで終了日を変更} other {矢印キーで移動}}",
+  "timelineKeyboardHint": "{edits, select, move {矢印キーで移動} resize {Shift と矢印キーで終了日を変更} other {矢印キーで移動、Shift と矢印キーで終了日を変更}}",
   "timelineQuarter": "第{quarter}四半期",
   "timelineItemColumn": "項目",
   "timelineRowColumn": "行",

@@ -57,6 +57,27 @@ function WideMeasurement({ focused }: { focused: boolean }) {
   );
 }
 
+function Rows({ names, suffix = '' }: { names: readonly string[]; suffix?: string }) {
+  const { ref, widths } = useContentWidths([{ id: 'name', width: 'content' }]);
+  return (
+    <div ref={ref}>
+      <table className="ui-table__grid">
+        <tbody>
+          {names.map((name) => (
+            <tr key={name}>
+              <td data-column="name">
+                {name}
+                {suffix}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
+    </div>
+  );
+}
+
 const nextFrame = () =>
   act(
     () =>
@@ -90,6 +111,25 @@ describe('content column measurements', () => {
     rerender(<WideMeasurement focused={false} />);
     await nextFrame();
     expect(clone).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-TABLE-4.5 copies only the rows that came in or changed, and follows the widest one out', async () => {
+    stubRects(1);
+    const clone = vi.spyOn(Node.prototype, 'cloneNode');
+    const { rerender } = render(<Rows names={['Fig', 'Clementine', 'Pear']} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":80}'));
+    await nextFrame();
+    clone.mockClear();
+    rerender(<Rows names={['Clementine', 'Pear', 'Plum']} />);
+    await nextFrame();
+    expect(clone).toHaveBeenCalledTimes(1);
+    rerender(<Rows names={['Pear', 'Plum']} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":32}'));
+    // The widest row left; the ones that stay are not copied again.
+    expect(clone).toHaveBeenCalledTimes(1);
+    rerender(<Rows names={['Pear', 'Plum']} suffix=" tree" />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":72}'));
+    expect(clone).toHaveBeenCalledTimes(5);
   });
 
   it('UIC-TABLE-4.5 measures layout pixels once under an ancestor scale or zoom', async () => {

@@ -29,6 +29,10 @@ describe('code editing', () => {
     expect(applied('  call(x)', breakLine('  call(x)', caret(7), 4))).toBe('  call(\n      |x)');
     expect(applied('{}', breakLine('{}', caret(1), 2))).toBe('{\n  |\n}');
     expect(applied('  ab', breakLine('  ab', { start: 3, end: 4 }, 2))).toBe('  a\n  |');
+    // The space before a closing bracket goes; before other text it stays.
+    expect(applied('{ }', breakLine('{ }', caret(1), 2))).toBe('{\n  |\n}');
+    expect(applied('  f( )', breakLine('  f( )', caret(4), 2))).toBe('  f(\n    |\n  )');
+    expect(applied('[ 1 ]', breakLine('[ 1 ]', caret(1), 2))).toBe('[\n  | 1 ]');
   });
 
   it('UIC-CODE-EDITOR-6.3 indents to the next stop at a caret and every line of a selection', () => {

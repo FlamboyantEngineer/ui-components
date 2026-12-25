@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('calendar-view');
 
@@ -44,5 +45,35 @@ test.describe('Calendar View event editing', () => {
     await page.keyboard.press('Escape');
     await expect(event(page, 'Planning')).toBeFocused();
     await page.getByRole('menuitem', { name: 'Delete' }).waitFor({ state: 'detached' });
+  });
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true });
+
+    test('UIC-CALENDAR-VIEW-5.1 UIC-CONTEXT-MENU-1.3 moves nothing when the finger slides after its menu opened', async ({
+      page,
+    }) => {
+      const dentist = event(page, 'Dentist');
+      await dentist.scrollIntoViewIfNeeded();
+      const name = (await dentist.getAttribute('aria-label')) ?? (await dentist.innerText());
+      const before = await output(page).textContent();
+      const box = await boxOf(dentist);
+      const session = await page.context().newCDPSession(page);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', travel = 0) =>
+        session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: x + travel, y, id: 1 }],
+        });
+      await touch('touchStart');
+      await expect(page.getByRole('menu', { name: 'Dentist actions' })).toBeVisible();
+      for (let step = 1; step <= 10; step += 1) await touch('touchMove', step * 16);
+      await touch('touchEnd');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await expect(output(page)).toHaveText(before ?? '');
+      expect((await dentist.getAttribute('aria-label')) ?? (await dentist.innerText())).toBe(name);
+    });
   });
 });
