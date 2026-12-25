@@ -191,3 +191,16 @@ test.describe('Relative Date Field lab', () => {
     });
   }
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-RELATIVE-DATE-FIELD-1.1 shows the chosen range whole over its dates in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('relative-date-field', { stylesheet, section: 'Relative or absolute' });
+    const values = page.locator('.ui-relative-date-field__value');
+    expect(await values.count()).toBeGreaterThan(0);
+    for (const value of await values.all())
+      expect(await value.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  });
+}
