@@ -25,7 +25,6 @@ import { isElement } from '../../utils/is-element.js';
 import {
   DEFAULT_DROPDOWN_OFFSET,
   DEFAULT_OVERLAY_GUTTER,
-  SUBMENU_CROSS_OFFSET,
   SUBMENU_OFFSET,
 } from '../../utils/overlay-defaults.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
@@ -36,6 +35,7 @@ import { gutterTranslate, PopoverPresence, usePopoverGutter } from '../popover/p
 import { type PortalProps, triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
 import { MenuFlowContext } from './menu-context.js';
 import { MenuFlowScope, submenuPlacement } from './menu-flow.js';
+import { useSubmenuShift } from './submenu-shift.js';
 
 export interface MenuPopoverProps extends BaseProps, OverlayPositionProps, RefProps<HTMLElement> {
   /**
@@ -142,6 +142,12 @@ function useMenuFollow(isSubmenu: boolean, isNonModal: boolean, props: MenuOverl
   return { state: guarded, shouldUpdatePosition };
 }
 
+/** The translation of the popover: the page's scrollbar gutter, then a submenu's own shift. */
+function toTranslate(placement: string | null, gutter: number, shift: number) {
+  if (shift === 0) return gutterTranslate(placement, gutter);
+  return `${shift + (placement === 'left' ? gutter : 0)}px 0`;
+}
+
 /**
  * The floating surface of a menu with the options the family's composites need (React Aria
  * `Popover`), stacked on an overlay layer. A submenu popover sits beside its trigger item,
@@ -164,15 +170,8 @@ export function MenuOverlay({
 }: MenuOverlayProps) {
   const inheritedNonModal = useContext(MenuNonModalContext);
   const nonModal = isNonModal ?? inheritedNonModal;
-  const {
-    group,
-    ref: surfaceRef,
-    scrollRef,
-  } = useMenuSurface({
-    ...rest,
-    ref,
-    isNonModal: nonModal,
-  });
+  const outside = { ...rest, ref, isNonModal: nonModal };
+  const { group, ref: surfaceRef, scrollRef } = useMenuSurface(outside);
   const inherited = useContext(MenuLayerContext);
   const resolved = layer ?? inherited ?? 'dropdown';
   const zIndex = useLayerZIndex(resolved);
@@ -182,6 +181,7 @@ export function MenuOverlay({
   const [surface, setSurface] = useState<HTMLElement | null>(null);
   const surfaceRefs = useMergedRefs(surfaceRef, setSurface);
   const gutter = usePopoverGutter(surface);
+  const submenu = useSubmenuShift(scrollRef, isSubmenu);
   const width = matchTriggerWidth ? matchedWidth : undefined;
   return (
     <>
@@ -202,16 +202,21 @@ export function MenuOverlay({
           isNonModal={nonModal}
           {...hooks.root({ className, props: rest, data: { layer: resolved } })}
           offset={offset ?? (isSubmenu ? SUBMENU_OFFSET : DEFAULT_DROPDOWN_OFFSET)}
-          crossOffset={crossOffset ?? (isSubmenu ? SUBMENU_CROSS_OFFSET : 0)}
+          crossOffset={crossOffset ?? (isSubmenu ? submenu.crossOffset : 0)}
           containerPadding={containerPadding}
           style={({ placement }) => ({
             ...width,
             zIndex,
-            translate: gutterTranslate(placement, gutter),
+            translate: toTranslate(placement, gutter, submenu.shift),
           })}
         >
           {({ placement }) => (
-            <MenuFlowScope surface={scrollRef} isSubmenu={isSubmenu} placement={placement}>
+            <MenuFlowScope
+              surface={scrollRef}
+              isSubmenu={isSubmenu}
+              placement={placement}
+              onPlaced={() => submenu.measure(placement === 'left' ? gutter : 0)}
+            >
               <MenuSurfaceContext value={group}>
                 <MenuNonModalContext value={nonModal}>
                   <MenuLayerContext value={resolved}>

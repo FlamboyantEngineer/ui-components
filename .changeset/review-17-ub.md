@@ -15,3 +15,5 @@ Escape pressed to drop an input method's candidate no longer closes an annotatio
 `CodeEditor` completion reads the whole word before the caret in any alphabet, so names with accents or in Cyrillic complete, and a diagnostic underlines the whole word at its column.
 
 Enter between two brackets of a `CodeEditor` that hold only spaces moves the closing bracket to its line's indentation, without the spaces before it.
+
+A submenu that finds no room on either side of a narrow window shifts over its parent menu by the least it needs, instead of being cut off.

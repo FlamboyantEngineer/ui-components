@@ -49,6 +49,8 @@ interface MenuFlowScopeProps {
   isSubmenu: boolean;
   /** The side React Aria placed the popover on (`data-placement`). */
   placement: string | null;
+  /** Called after each render of the placed popover, to measure where it stands. */
+  onPlaced: () => void;
   children: ReactNode;
 }
 
@@ -57,10 +59,19 @@ interface MenuFlowScopeProps {
  * going the way it opened, so a level flipped toward the start does not fold back over its
  * parent, and a menu without room at its end sends its submenus toward the start.
  */
-export function MenuFlowScope({ surface, isSubmenu, placement, children }: MenuFlowScopeProps) {
+export function MenuFlowScope({
+  surface,
+  isSubmenu,
+  placement,
+  onPlaced,
+  children,
+}: MenuFlowScopeProps) {
   const inherited = useContext(MenuFlowContext);
   const { direction } = useLocale();
   const [flow, setFlow] = useState<MenuFlow>(inherited);
+  useLayoutEffect(() => {
+    if (placement) onPlaced();
+  });
   useLayoutEffect(() => {
     const element = surface.current;
     if (!element || !placement) return undefined;
