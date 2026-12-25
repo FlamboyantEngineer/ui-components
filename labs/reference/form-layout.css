@@ -79,10 +79,6 @@
   background: var(--ref-surface);
 }
 
-.ui-form-layout-designer__node[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-form-layout-designer__node[data-locked] {
   border-style: dashed;
 }

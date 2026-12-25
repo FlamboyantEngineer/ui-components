@@ -124,10 +124,6 @@
   cursor: pointer;
 }
 
-.ui-navigation-rail__link[data-current] {
-  background: var(--ref-selected);
-}
-
 .ui-navigation-rail__item[data-current]
   > .ui-navigation-rail__group
   > .ui-navigation-rail__group-trigger {

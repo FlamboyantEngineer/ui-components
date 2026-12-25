@@ -87,10 +87,6 @@
   outline: none;
 }
 
-.ui-search-pane__result[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-search-pane__result[data-focus-visible] {
   outline: var(--ref-focus-ring);
   outline-offset: -2px;

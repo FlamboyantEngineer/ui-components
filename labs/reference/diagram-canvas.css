@@ -266,10 +266,6 @@ button.ui-diagram-canvas__port:hover {
   outline-offset: -2px;
 }
 
-.ui-diagram-canvas__outline-item[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-diagram-canvas__outline-item[data-selected] .ui-diagram-canvas__outline-link {
   color: var(--ref-text);
 }

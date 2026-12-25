@@ -1029,6 +1029,31 @@ button.ui-avatar-group__overflow[data-pressed] {
   background: var(--ref-pressed);
 }
 
+.ui-asset-picker__item[data-selected],
+.ui-cascader-field__option[data-selected],
+.ui-chart__view-toggle[data-selected],
+.ui-chat__queue-item[data-editing],
+.ui-chat__queue-item[data-steering],
+.ui-chat-message-actions__reason[data-selected],
+.ui-completion-list__option[data-focused],
+.ui-date-time-field__calendar-select-option[data-selected],
+.ui-date-time-field__time-option[data-selected],
+.ui-diagram-canvas__outline-item[data-selected],
+.ui-emoji-picker__skin-tone[data-selected],
+.ui-form-layout-designer__node[data-selected],
+.ui-linked-line-chart__measurements tr[aria-current='true'] > :is(th, td),
+.ui-list-row[data-current] > .ui-list-row__primary,
+.ui-list-view-item[data-selected],
+.ui-navigation-rail__link[data-current],
+.ui-outline__item[data-current] > .ui-outline__row > .ui-outline__link,
+.ui-pdf-viewer__thumbnail[data-selected],
+.ui-search-pane__result[data-selected],
+.ui-select-field__option[data-selected],
+.ui-table__row[data-selected],
+.ui-tree[data-selected-mark='tint'] .ui-tree__item[data-selected] {
+  background: var(--ref-selected);
+}
+
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.

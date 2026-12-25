@@ -220,10 +220,6 @@
   cursor: pointer;
 }
 
-.ui-emoji-picker__skin-tone[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-emoji-picker__skin-tone[data-focus-visible] {
   box-shadow: var(--ref-focus-inset);
 }

@@ -51,10 +51,6 @@
   box-shadow: var(--ref-focus-inset);
 }
 
-.ui-list-row[data-current] > .ui-list-row__primary {
-  background: var(--ref-selected);
-}
-
 .ui-list-row[data-disabled] {
   color: var(--ref-muted);
 }
@@ -241,10 +237,6 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--ref-border);
-}
-
-.ui-list-view-item[data-selected] {
-  background: var(--ref-selected);
 }
 
 .ui-list-view-item[data-focus-visible] {

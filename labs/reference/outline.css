@@ -42,10 +42,6 @@
   min-width: 0;
 }
 
-.ui-outline__item[data-current] > .ui-outline__row > .ui-outline__link {
-  background: var(--ref-selected);
-}
-
 .ui-outline__empty {
   padding: 8px;
 }

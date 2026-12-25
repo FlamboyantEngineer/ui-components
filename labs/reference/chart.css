@@ -40,10 +40,6 @@
   height: var(--ref-icon-size-md);
 }
 
-.ui-chart__view-toggle[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-chart__view-toggle[data-focus-visible] {
   outline: var(--ref-focus-ring);
   outline-offset: 2px;
@@ -796,10 +792,6 @@
 .ui-linked-line-chart__point:is(:focus-visible, [data-highlighted]) circle {
   stroke: var(--ref-focus);
   stroke-width: 3px;
-}
-
-.ui-linked-line-chart__measurements tr[aria-current='true'] > :is(th, td) {
-  background: var(--ref-selected);
 }
 
 .ui-linked-line-chart__measurements tr[aria-current='true'] > th {

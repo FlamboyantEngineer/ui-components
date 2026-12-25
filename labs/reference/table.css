@@ -274,9 +274,6 @@
 .ui-table[data-reordering] .ui-table__row {
   cursor: grab;
 }
-.ui-table__row[data-selected] {
-  background: var(--ref-selected);
-}
 .ui-table__row[data-disabled] {
   color: var(--ref-muted);
 }
