@@ -42,6 +42,18 @@ test.describe('Settings Dialog lab', () => {
     expect(control.x).toBeGreaterThan(label.x + label.width);
   });
 
+  test('UIC-SETTINGS-DIALOG-1.3 ends every control at the right edge of its row', async ({
+    page,
+  }) => {
+    const wide = view(page, 'state=page width=wide');
+    const end = async (selector: string) => {
+      const box = await boxOf(wide.locator(selector));
+      return Math.round(box.x + box.width);
+    };
+    const edge = await end('[data-setting="theme"] .ui-segmented-choice');
+    expect(await end('[data-setting="density"] .ui-select-field__trigger')).toBe(edge);
+  });
+
   test('UIC-SETTINGS-DIALOG-1.2 shows another section from its top', async ({ page }) => {
     const wide = view(page, 'state=page width=wide');
     // Long pages: the lab's own fit the view.
