@@ -1,7 +1,7 @@
 'use client';
 
-// The glyphs of comment actions, page and column layouts and view navigation, all drawn for this
-// library in the Heroicons outline style.
+// The glyphs of comment actions, page and column layouts, arranging and view navigation, all drawn
+// for this library in the Heroicons outline style.
 
 import { createGlyph } from './glyph-component.js';
 import { orbitStrokes } from './glyph-strokes.js';
@@ -30,6 +30,9 @@ export const ChatBubbleXMarkGlyph = /* @__PURE__ */ createGlyph(
   'chat-bubble-x-mark',
   chatBubbleXMarkPath,
 );
+export const cubePerspectivePath =
+  'M3 6.542 11.8 3.491 21 5.836l-3.047 7.705-4.86 6.968-6.614-6.114ZM3 6.542l10.838 6.632L21 5.836m-7.162 7.338-.745 7.335';
+export const CubeGlyph = /* @__PURE__ */ createGlyph('cube', cubePerspectivePath);
 export const layoutAddBelowPath =
   'M4.125 12h15.75c.621 0 1.125-.504 1.125-1.125v-6c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875v6C3 11.496 3.504 12 4.125 12ZM12 3.75V12M12 15v6M9 18h6';
 export const LayoutAddBelowGlyph = /* @__PURE__ */ createGlyph(
@@ -69,10 +72,19 @@ export const PageLandscapeGlyph = /* @__PURE__ */ createGlyph('page-landscape', 
 export const pagePortraitPath =
   'M7.5 3h9A1.5 1.5 0 0 1 18 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5v-15A1.5 1.5 0 0 1 7.5 3ZM9 7.5h6M9 10.5h6M9 13.5h3.75';
 export const PagePortraitGlyph = /* @__PURE__ */ createGlyph('page-portrait', pagePortraitPath);
+export const alignVerticalCentersPath =
+  'M3.75 12h16.5M12 3.75v6m-3-3 3 3 3-3M12 20.25v-6m-3 3 3-3 3 3';
+export const AlignVerticalCentersGlyph = /* @__PURE__ */ createGlyph(
+  'align-vertical-centers',
+  alignVerticalCentersPath,
+);
 export const panPath =
   'M12 3v18M3 12h18M14.121 5.121 12 3 9.879 5.121M9.879 18.879 12 21l2.121-2.121M5.121 9.879 3 12l2.121 2.121M18.879 14.121 21 12l-2.121-2.121';
 export const PanGlyph = /* @__PURE__ */ createGlyph('pan', panPath);
 export const zoomPerspectivePath =
   'M12 2.25 16.125 7.5h-2.25L15 15h3.75L12 21.75 5.25 15H9l1.125-7.5h-2.25Z';
 export const ZoomGlyph = /* @__PURE__ */ createGlyph('zoom', zoomPerspectivePath);
+export const zoomFitPath =
+  'm21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM7.125 8.625v-1.5h1.5M12.375 7.125h1.5v1.5M13.875 12.375v1.5h-1.5M8.625 13.875h-1.5v-1.5';
+export const ZoomFitGlyph = /* @__PURE__ */ createGlyph('zoom-fit', zoomFitPath);
 export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);
