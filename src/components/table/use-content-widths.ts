@@ -1,11 +1,12 @@
 'use client';
 
-import { type Ref, type RefCallback, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type Ref, type RefCallback, useCallback, useState } from 'react';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { observeViewport } from '../../utils/observe-viewport.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useWatchedElement } from '../../utils/use-watched-element.js';
 import type { TableColumnSizing } from './column-sizing.js';
 import { measureContentWidths, type MeasuredRows } from './measure-content-widths.js';
 
@@ -58,30 +59,11 @@ export function useContentWidths(
   const report = useCallback((next: Readonly<Record<string, number>>) => {
     setWidths((previous) => (isShallowEqual(previous, next) ? previous : next));
   }, []);
-  const watch = useRef<{ grid: HTMLElement; columns: readonly string[]; stop: () => void } | null>(
-    null,
-  );
-  useLayoutEffect(() => {
-    const grid =
-      root && measuredColumns.length ? root.querySelector<HTMLElement>('.ui-table__grid') : null;
-    const current = watch.current;
-    if (current?.grid === grid && current.columns === measuredColumns) return;
-    current?.stop();
-    watch.current =
-      root && grid
-        ? {
-            grid,
-            columns: measuredColumns,
-            stop: watchGrid({ root, grid, columns: measuredColumns }, report),
-          }
-        : null;
-  });
-  useLayoutEffect(
-    () => () => {
-      watch.current?.stop();
-      watch.current = null;
-    },
-    [],
+  const isMeasured = root !== null && measuredColumns.length > 0;
+  useWatchedElement(
+    () => (isMeasured ? root.querySelector<HTMLElement>('.ui-table__grid') : null),
+    (grid) => watchGrid({ root: root ?? grid, grid, columns: measuredColumns }, report),
+    measuredColumns,
   );
   return { ref, widths };
 }

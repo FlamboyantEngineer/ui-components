@@ -15,3 +15,5 @@ A held Delete or Backspace removes one node of a `DiagramCanvas` or `FormLayoutD
 Escape during a pointer drag gives the drag up and leaves a dialog around it open, now also for the nodes, connections, marquee and pan of a `DiagramCanvas`, a chart's zoom interval, pan and marks, a `Carousel`'s and a toast's swipe, a table's column resizer and a `SplitView` or `ResizeHandle` separator. A press that has not moved leaves Escape to the page.
 
 `SearchPane`, `FindBar`, `FloatingToolbar`, `SelectionToolbar` and `ToastRegion` pass `aria-describedby` and `aria-details` on to their landmark or toolbar, and `ToolbarRow` puts them on its toolbar instead of the box around it.
+
+The wheel over an overlay scrollbar's thumb scrolls the page once the viewport is within the last pixel of its range, as a wheel over the content does.
