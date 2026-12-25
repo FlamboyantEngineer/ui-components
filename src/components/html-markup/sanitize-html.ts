@@ -73,8 +73,8 @@ export const defaultHtmlPolicy: HtmlPolicy = Object.freeze({
   schemes: defaultUrlSchemes,
 });
 
-/** Attributes dropped whatever the policy allows: inline styles and embedded documents. */
-const blockedAttributes = new Set(['style', 'srcdoc']);
+/** Attributes dropped whatever the policy allows: inline styles, embedded documents and tracking. */
+const blockedAttributes = new Set(['style', 'srcdoc', 'ping']);
 
 const urlAttributes = new Set([
   'action',
@@ -128,6 +128,7 @@ function isAllowedAttribute(name: string, value: string, policy: HtmlPolicy): bo
   );
 }
 
+/** An element whose `target` opens another window (a link, an image map area, a form) gives it no handle on the page. */
 function withSafeRel(attributes: Record<string, string>): Record<string, string> {
   const rel = mergeSafeRel(attributes.target, attributes.rel);
   return rel === undefined ? attributes : { ...attributes, rel };
@@ -144,7 +145,7 @@ function filterAttributes(element: RawElement, policy: HtmlPolicy): Record<strin
     if (name === 'class' && !value) continue;
     kept[name] = value;
   }
-  return element.tag === 'a' ? withSafeRel(kept) : kept;
+  return withSafeRel(kept);
 }
 
 function filterNodes(nodes: readonly RawNode[], policy: HtmlPolicy): HtmlNode[] {
@@ -187,7 +188,7 @@ function filterNodes(nodes: readonly RawNode[], policy: HtmlPolicy): HtmlNode[] 
  * Sanitizes an HTML fragment into a frozen tree of the elements and attributes `policy` allows.
  * Scripts, styles, frames, embedded objects and form fields are dropped with their content; other
  * elements outside the policy are unwrapped. Event handlers, inline styles, unsafe URLs and `ui-`
- * classes are dropped, and a link that opens a new tab gets `rel="noopener noreferrer"`.
+ * classes are dropped, and an element that opens a new tab gets `rel="noopener noreferrer"`.
  */
 export function sanitizeHtml(
   markup: string,
