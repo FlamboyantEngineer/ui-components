@@ -325,12 +325,13 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
               if (preset) commit(resolvePreset(preset, context(getNow())));
             }}
             aside={
-              props.showCalendar ? (
+              // The list cannot open before the clock may be read, so a server sends no calendar.
+              props.showCalendar && now ? (
                 <PresetCalendar
                   kind={kind}
                   value={readable}
                   bounds={bounds}
-                  today={now ? readToday(now, timeZone) : undefined}
+                  today={readToday(now, timeZone)}
                   onPick={pickDate}
                 />
               ) : null

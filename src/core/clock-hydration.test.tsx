@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { hydrateServerHtml } from '../../test/hydrate.js';
 import { CalendarView } from '../components/calendar-view/calendar-view.js';
+import { MultiDateField } from '../components/multi-date-field/multi-date-field.js';
 import { RelativeDateField } from '../components/relative-date-field/relative-date-field.js';
 import { Timeline } from '../components/timeline/timeline.js';
 import { UiProvider } from './provider.js';
@@ -44,6 +45,21 @@ describe('Hydration-stable clock', () => {
     const today = host.querySelector('[data-today="true"]');
     expect(today).toHaveAttribute('aria-current', 'date');
     expect(host.querySelector('.ui-calendar-view__title')).toHaveTextContent('November 2026');
+  });
+
+  it('UIC-PROVIDER-8.2 marks no day of an inline calendar as today until hydrated', async () => {
+    const field = <MultiDateField label="Days off" defaultValue={['2026-11-02']} timeZone="UTC" />;
+    const { serverHtml, host } = await hydrateAcrossMidnight(field);
+    expect(serverHtml).toContain('role="grid"');
+    expect(serverHtml).not.toContain('data-today');
+    expect(host.querySelectorAll('[data-today="true"]')).toHaveLength(1);
+    expect(host.querySelector('[data-today="true"]')).toHaveTextContent(/^1$/);
+  });
+
+  it('UIC-PROVIDER-8.2 sends no calendar for the closed list of a relative date field', async () => {
+    const field = <RelativeDateField label="Due" showCalendar timeZone="UTC" />;
+    const { serverHtml } = await hydrateAcrossMidnight(field);
+    expect(serverHtml).not.toContain('role="grid"');
   });
 
   it('UIC-PROVIDER-8.2 adds the timeline today marker once hydrated', async () => {
