@@ -8,7 +8,7 @@ import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
-import { FilterSearchField } from '../search-field/filter-search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
 

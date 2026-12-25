@@ -7,7 +7,7 @@ function hasSettingsPage<V extends object>(section: SettingsSection<V>): boolean
 }
 
 /** The section itself when it has a page, else its first descendant that has one. */
-export function findPageSection<V extends object>(
+function findPageSection<V extends object>(
   section: SettingsSection<V>,
 ): SettingsSection<V> | undefined {
   if (hasSettingsPage(section)) return section;

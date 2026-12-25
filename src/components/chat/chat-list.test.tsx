@@ -44,6 +44,10 @@ const conversations: ChatConversation[] = [
 const grid = () => screen.getByRole('grid', { name: 'Conversations' });
 const row = (name: RegExp | string) => within(grid()).getByRole('row', { name });
 
+const newTrip = (lastMessage?: string) => (
+  <ChatList conversations={[{ id: 'new', title: 'New trip', lastMessage }]} />
+);
+
 describe('ChatList', () => {
   it('UIC-CHAT-16.1 UIC-CHAT-16.2 UIC-CHAT-16.10 draws a search field, New chat and a row per conversation', () => {
     const { container } = render(
@@ -129,17 +133,14 @@ describe('ChatList', () => {
   });
 
   it('UIC-CHAT-16.3 follows a last message that comes, changes and goes in the row name', () => {
-    const list = (lastMessage?: string) => (
-      <ChatList conversations={[{ id: 'new', title: 'New trip', lastMessage }]} />
-    );
-    const { rerender } = render(list());
+    const { rerender } = render(newTrip());
     const trip = row(/^New trip/);
     expect(trip).toHaveAccessibleName('New trip');
-    rerender(list('Two nights'));
+    rerender(newTrip('Two nights'));
     expect(trip).toHaveAccessibleName('New trip Two nights');
-    rerender(list('Three nights'));
+    rerender(newTrip('Three nights'));
     expect(trip).toHaveAccessibleName('New trip Three nights');
-    rerender(list());
+    rerender(newTrip());
     expect(trip).toHaveAccessibleName('New trip');
   });
 

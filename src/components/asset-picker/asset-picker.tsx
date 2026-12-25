@@ -8,7 +8,7 @@ import { commonStrings, mediaStrings, richTextStrings } from '../../core/strings
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemoteSearch, useRemoteSource } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
-import { FilterSearchField } from '../search-field/filter-search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
 import type { AssetPickerItem, AssetPickerLoader } from './asset-picker-types.js';
 import { AssetResults } from './asset-results.js';

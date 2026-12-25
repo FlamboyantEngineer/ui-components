@@ -21,7 +21,7 @@ import { getOwnerWindow } from '../../utils/owner-window.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
-import { FilterSearchField } from '../search-field/filter-search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import type { TreeHandle } from '../tree/tree.js';
 import { settingsViewHooks as hooks } from './settings-hooks.js';
 import { SettingsNav } from './settings-nav.js';

@@ -109,8 +109,9 @@ export function suspendPreviews(engine: ChatEngineContext) {
 export function restorePreviews(engine: ChatEngineContext) {
   if (engine.previews.size === 0) return;
   const renewed = new Map<string, string | undefined>();
-  for (const [id, { file, url }] of [...engine.previews]) {
-    engine.previews.delete(id);
+  const held = [...engine.previews];
+  engine.previews.clear();
+  for (const [id, { file, url }] of held) {
     renewed.set(url, previewOf(engine, id, file));
   }
   const renew = (file: AttachmentData): AttachmentData =>

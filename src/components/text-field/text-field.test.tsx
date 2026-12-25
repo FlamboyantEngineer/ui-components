@@ -21,6 +21,10 @@ function SavedField(props: Omit<TextFieldProps, 'label'>) {
   );
 }
 
+const growingNotes = (value: string) => (
+  <TextField label="Notes" multiline minRows={1} value={value} onChange={() => {}} />
+);
+
 describe('TextField', () => {
   it('UIC-COMPOSITION-5.1 keeps the last controlled text when the host stops controlling it', async () => {
     const user = userEvent.setup();
@@ -431,10 +435,7 @@ describe('TextField', () => {
 
   it('UIC-TEXT-FIELD-3.3 keeps the height of a hidden text area until it shows', () => {
     const { report } = recordResizes();
-    const field = (value: string) => (
-      <TextField label="Notes" multiline minRows={1} value={value} onChange={() => {}} />
-    );
-    const { rerender } = render(field('One'));
+    const { rerender } = render(growingNotes('One'));
     const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
     area.style.lineHeight = '20px';
     area.style.padding = '0px';
@@ -444,11 +445,11 @@ describe('TextField', () => {
       get: () => (isDrawn ? area.value.split('\n').length * 20 : 0),
     });
     act(() => report(area, { width: 300, height: 20 }));
-    rerender(field('One\nTwo'));
+    rerender(growingNotes('One\nTwo'));
     expect(area.style.height).toBe('2lh');
     isDrawn = false;
     act(() => report(area, { width: 0, height: 0 }));
-    rerender(field('One\nTwo\nThree'));
+    rerender(growingNotes('One\nTwo\nThree'));
     expect(area.style.height).toBe('2lh');
     isDrawn = true;
     act(() => report(area, { width: 300, height: 40 }));

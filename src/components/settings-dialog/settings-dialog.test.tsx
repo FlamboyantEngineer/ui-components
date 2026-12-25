@@ -145,9 +145,9 @@ describe('SettingsDialog', () => {
 
   it('UIC-SETTINGS-DIALOG-4.3 shows a refusal for a group on the page the group opens', async () => {
     const user = userEvent.setup();
-    const onSave = () => {
+    const onSave = vi.fn(() => {
       throw createSettingsError('display', 'Refused.');
-    };
+    });
     render(<Host applyMode="save" onSave={onSave} />);
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     await user.click(wireless());
@@ -160,7 +160,7 @@ describe('SettingsDialog', () => {
 
   it('UIC-SETTINGS-DIALOG-4.3 shows a refusal for a section it does not have in the footer', async () => {
     const user = userEvent.setup();
-    const onSave = () => Promise.reject(createSettingsError('nowhere', 'Refused.'));
+    const onSave = vi.fn(() => Promise.reject(createSettingsError('nowhere', 'Refused.')));
     render(<Host applyMode="save" onSave={onSave} />);
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     await user.click(wireless());

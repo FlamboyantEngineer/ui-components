@@ -11,7 +11,7 @@ import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/i
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { limitExpandedKeys } from '../disclosure/disclosure.js';
 import { FieldScopeContext, useFieldScope } from '../field/field.js';
-import { FilterSearchField } from '../search-field/filter-search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { SectionStartContext } from './property-disclosure.js';
 import {

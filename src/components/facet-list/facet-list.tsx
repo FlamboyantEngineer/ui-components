@@ -11,7 +11,7 @@ import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { useScopedReadOnly } from '../field/field.js';
-import { FilterSearchField } from '../search-field/filter-search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { useHeadingLevel } from '../section-header/section-header.js';
 import { type FacetListOption, listFacetOptions } from './facet-options.js';
 

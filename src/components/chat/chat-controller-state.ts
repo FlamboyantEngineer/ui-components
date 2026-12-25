@@ -132,7 +132,7 @@ export interface ChatSettled {
 }
 
 /** The object URL that shows an image file, and the file, to make another once it is released. */
-export interface ChatPreview {
+interface ChatPreview {
   readonly file: File;
   readonly url: string;
 }

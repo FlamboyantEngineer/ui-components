@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { Activity, createElement, type ReactNode } from 'react';
+import { Activity, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   createTestSend,
@@ -335,8 +335,9 @@ describe('useChatController attachments', () => {
       const { result, rerender } = renderHook(
         () => useChatController({ upload, send, currentUserId: 'ana', assistantId: 'helper' }),
         {
-          wrapper: ({ children }: { children: ReactNode }) =>
-            createElement(Activity, { mode }, children),
+          wrapper: ({ children }: { children: ReactNode }) => (
+            <Activity mode={mode}>{children}</Activity>
+          ),
         },
       );
       act(() => result.current.send({ text: 'Start' }));
