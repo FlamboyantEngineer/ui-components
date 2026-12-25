@@ -155,3 +155,15 @@ test('UIC-AVATAR-GROUP-13.1 sizes and stacks composed avatars and the count', as
   expect((second?.x ?? 0) - (first?.x ?? 0)).toBeLessThan(24);
   await expect(group.getByRole('img', { name: /3 more/i })).toHaveText('+3');
 });
+
+test('UIC-AVATAR-GROUP-1.1 leaves both initials of a covered person in view', async ({ page }) => {
+  for (const size of ['sm', 'md', 'lg']) {
+    const group = matrixCell(page, `variant=filled size=${size}`);
+    const [covered, next] = await group.locator('.ui-avatar').evaluateAll((nodes) => {
+      const range = document.createRange();
+      range.selectNodeContents(nodes[0]?.querySelector('.ui-avatar__initials') ?? document.body);
+      return [range.getBoundingClientRect().right, nodes[1]?.getBoundingClientRect().left ?? 0];
+    });
+    expect(covered, size).toBeLessThanOrEqual((next ?? 0) + 1);
+  }
+});
