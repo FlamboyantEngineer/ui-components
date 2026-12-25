@@ -63,7 +63,7 @@ export const fractionPath =
   'M4.875 5.25 6.75 3.75v6.75M18 4.5 6 19.5M14.25 15.375a2.25 2.25 0 1 1 3.9 1.5l-3.9 3.375h4.5';
 export const FractionGlyph = /* @__PURE__ */ createGlyph('fraction', fractionPath);
 export const rulerPath =
-  'M2.25 8.25h19.5v7.5H2.25ZM6 8.25V12M9 8.25v2.25M12 8.25V12M15 8.25v2.25M18 8.25V12';
+  'M7.651 2.348 21.652 16.349l-5.303 5.303L2.348 7.651ZM10.409 5.106 7.757 7.757M12.53 7.227l-1.591 1.591M14.652 9.348 12 12M16.773 11.47l-1.591 1.591M18.894 13.591l-2.651 2.652';
 export const UnitGlyph = /* @__PURE__ */ createGlyph('unit', rulerPath);
 export const increaseDecimalsPath =
   'M6.75 5.25H18m0 0-2.25-2.25M18 5.25l-2.25 2.25M6.75 15a2.25 3.75 0 1 0 4.5 0 2.25 3.75 0 1 0-4.5 0M14.25 15a2.25 3.75 0 1 0 4.5 0 2.25 3.75 0 1 0-4.5 0M4.8 18.75a.3.3 0 1 1-.6 0 .3.3 0 1 1 .6 0';
