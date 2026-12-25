@@ -107,6 +107,25 @@ describe('Table edits the host refuses', { timeout: 15_000 }, () => {
     expect(button('Undo')).toBeDisabled();
   });
 
+  it('UIC-TABLE-17.4 leaves a rejection the host handles to the host', async () => {
+    const user = userEvent.setup();
+    const onUnhandled = vi.fn();
+    process.on('unhandledRejection', onUnhandled);
+    const onFailed = vi.fn();
+    const saveInVain = () => {
+      const saved = Promise.reject(new Error('offline'));
+      saved.catch(onFailed);
+      return saved;
+    };
+    render(<Sheet answer={saveInVain} />);
+    await enter(user, 'Pear');
+    // Node reports an unhandled rejection after the microtasks of a turn.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    process.off('unhandledRejection', onUnhandled);
+    expect(onFailed).toHaveBeenCalledOnce();
+    expect(onUnhandled).not.toHaveBeenCalled();
+  });
+
   it('UIC-TABLE-17.4 keeps the undone entries when it refuses a new edit', async () => {
     const user = userEvent.setup();
     render(<Sheet answer={refusing('Bad')} />);

@@ -27,3 +27,5 @@ The selection boxes of a table have the corners of a checkbox in the shadcn styl
 `CodeEditor`, the rich message composer and `SignaturePad` announce the same words again when they come twice in a row, such as F8 reaching a second problem with the same message.
 
 A `Table` row's name no longer repeats the names of its own controls: "East", not "Expand Expand East".
+
+A `Table` with an edit history reports no unhandled rejection for a promise of `onCellsChange` that the host handles itself.

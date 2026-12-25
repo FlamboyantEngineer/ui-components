@@ -31,10 +31,13 @@ export interface HistoryStacks {
 export function whenRefused(answer: TableEditAnswer, withdraw: () => void) {
   if (answer === false) withdraw();
   else if (isThenable<unknown>(answer)) {
-    // A rejection refuses nothing and stays the host's to handle.
-    void answer.then((settled) => {
-      if (settled === false) withdraw();
-    });
+    // A rejection refuses nothing and is the host's to handle: this reader of it reports nothing.
+    void answer.then(
+      (settled) => {
+        if (settled === false) withdraw();
+      },
+      () => undefined,
+    );
   }
 }
 
