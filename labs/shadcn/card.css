@@ -77,3 +77,15 @@
 .ui-card[data-size='sm'] .ui-card__title {
   font-size: var(--ref-font-size-md);
 }
+
+/* Over a card's picture an empty box takes the canvas and a strong edge, and its ring a canvas line. */
+.ui-card-grid-item__checkbox:not([data-selected], [data-indeterminate]) .ui-checkbox__box {
+  border-color: var(--ref-border-strong);
+  background: var(--background);
+}
+
+.ui-card-grid-item__checkbox[data-focus-visible] .ui-checkbox__box {
+  box-shadow:
+    0 0 0 1px var(--background),
+    0 0 0 4px var(--ref-focus);
+}

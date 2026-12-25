@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, labDemo, labSection, test } from './fixtures.js';
+import { expect, labDemo, labSection, matrixCell, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const themes = ['light', 'dark'] as const;
@@ -158,6 +158,51 @@ test.describe('shadcn/ui stylesheet states', () => {
       }
     });
   }
+
+  test('UIC-LABS-3.11 UIC-CARD-5.3 gives a checkbox on a card a box of its own', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('card', { stylesheet: 'shadcn' });
+    const box = page
+      .locator('.ui-card-grid-item__checkbox:not([data-selected]) .ui-checkbox__box')
+      .first();
+    const canvas = await page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
+    await expect(box).toHaveCSS('background-color', canvas);
+  });
+
+  test('UIC-LABS-3.11 UIC-DIALOG-1.4 tints the edge of a dialog with a tone', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dialog', { stylesheet: 'shadcn', section: 'Tones and sizes' });
+    const edges = new Set<string>();
+    for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
+      await page.locator(`[data-lab-cell="tone=${tone} size=md"]`).getByRole('button').click();
+      const panel = page.locator('.ui-dialog__panel');
+      await expect(panel).toBeVisible();
+      edges.add(await panel.evaluate((node) => getComputedStyle(node).boxShadow));
+      await page.keyboard.press('Escape');
+      await expect(panel).toHaveCount(0);
+    }
+    expect(edges.size).toBe(5);
+  });
+
+  test('UIC-LABS-3.11 UIC-FILTER-BAR-2.2 keeps the value field inside the filter editor', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('filter-bar', { stylesheet: 'shadcn', section: 'Field types' });
+    await matrixCell(page, 'type=text state=complete')
+      .locator('.ui-filter-bar__chip-button')
+      .click();
+    const body = await boxOf(page.locator('.ui-filter-bar__editor .ui-popover__body'));
+    const input = await boxOf(page.locator('.ui-filter-bar__editor .ui-text-field__input'));
+    expect(input.x - body.x).toBeGreaterThan(0);
+    expect(body.x + body.width - input.x - input.width).toBeCloseTo(input.x - body.x, 0);
+  });
 
   test('UIC-LABS-3.11 keeps the cross of a media viewer off its header actions', async ({
     page,

@@ -18,6 +18,12 @@
   line-height: calc(1.25 / 0.875);
 }
 
+/* A tone tints the hairline, as it tints the border of the reference panel. */
+.ui-dialog:not([data-tone='neutral'], [data-side]) .ui-dialog__panel {
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--ref-tone-fill) var(--ref-tint-border), var(--border));
+}
+
 /* An alert dialog keeps the page's line height. */
 .ui-dialog__panel:has(> .ui-dialog__dialog[role='alertdialog']) {
   line-height: 1.5;
