@@ -97,6 +97,23 @@ test.describe('Search Pane lab', () => {
     await lab.expectAccessible('[data-lab-demo="document"]');
   });
 
+  test('UIC-SEARCH-PANE-4.2 keeps the order of a snippet against the page direction', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+    });
+    const snippet = labDemo(page, 'document')
+      .getByRole('option')
+      .first()
+      .locator('.ui-search-snippet');
+    const near = await boxOf(snippet.locator('.ui-search-snippet__near'));
+    const match = await boxOf(snippet.locator('.ui-search-snippet__match'));
+    const after = await boxOf(snippet.locator('.ui-search-snippet__after'));
+    expect(near.x).toBeLessThan(match.x);
+    expect(match.x).toBeLessThan(after.x);
+  });
+
   test('UIC-SEARCH-PANE-1.4 closes on Escape, keeps the query, and opens again with Ctrl+F and Ctrl+H', async ({
     page,
   }) => {

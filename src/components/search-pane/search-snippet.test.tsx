@@ -28,6 +28,7 @@ describe('SearchSnippet', () => {
     const root = container.querySelector('.ui-search-snippet');
     expect(ref.current).toBe(root);
     expect(root).toHaveClass('host');
+    expect(root).toHaveAttribute('dir', 'auto');
     expect(root).toHaveAttribute('data-row', '1');
     expect(root).toHaveAttribute('id', 's');
     expect(root).toHaveTextContent(

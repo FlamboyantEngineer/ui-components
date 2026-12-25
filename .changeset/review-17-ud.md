@@ -7,3 +7,9 @@
 Screen readers now read status messages they used to skip because the message arrived together with its live region: "No results" in `CharacterGrid`, `EmojiPicker` and the settings view, the waiting and empty lines of `CompletionList`, "Loading" and "The search failed" in the open lists of `SelectField`, `Combobox`, `AssetPicker` and the filter chips, the levels of `CascaderField`, each image `MediaViewer` loads, a dialog's `status` and the card of a `LoadingRegion`. The live region is now on the page before its text, as a `role="status"` element around the message, and a pending chat question announces itself a frame after it appears.
 
 `CalendarView`: an event moved or resized earlier passes the hour the clocks skip in spring instead of jumping back to the time after it, and a locale that counts years in Japanese eras shows whole months where an era begins inside one (January 1989).
+
+`LinkedLineChart`: a value-axis mark follows a finger instead of scrolling the page.
+
+`PdfViewer`: a text selection made by touch is reported through `onSelectionChange` once it rests for 300 ms.
+
+`SearchSnippet`: takes its direction from its text, so its parts keep their order on a page that reads the other way.
