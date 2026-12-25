@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { pastedText } from '../../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../../test/hydrate.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { CommentComposer, type CommentComposerProps } from '../comment-composer.js';
 import {
@@ -253,6 +254,18 @@ describe('CommentComposer deferred mentions', () => {
     const box = screen.getByRole('textbox', { name: 'Add a comment' });
     expect(box).toHaveFocus();
     expect(box.closest('.ui-comment-composer__field')).toHaveClass('ui-message-composer');
+    await user.keyboard('@jo');
+    expect(await screen.findByRole('option', { name: 'Jon Berg' })).toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 hands over a server-rendered text box focused before hydration', async () => {
+    const user = userEvent.setup();
+    const mentions = createCommentMentions({ search: searchPeople });
+    const { host } = await hydrateServerHtml(
+      <CommentComposer onSubmit={vi.fn()} mentions={mentions} deferMentions />,
+      { onServer: () => screen.getByRole('textbox', { name: 'Add a comment' }).focus() },
+    );
+    await waitFor(() => expect(host.firstElementChild).not.toHaveAttribute('data-deferred'));
     await user.keyboard('@jo');
     expect(await screen.findByRole('option', { name: 'Jon Berg' })).toBeInTheDocument();
   });

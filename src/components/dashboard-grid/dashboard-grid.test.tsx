@@ -84,6 +84,27 @@ describe('DashboardGrid', () => {
     expect(tile.style.gridRow).toBe('1 / span 2');
     expect(onLayoutChange).not.toHaveBeenCalled();
   });
+  it('UIC-DASHBOARD-GRID-2.2 counts a box scrolled around the grid during a drag as travel', async () => {
+    const user = userEvent.setup();
+    const onLayoutChange = vi.fn<(layout: DashboardGridItem[]) => void>();
+    render(<Board isEditing onLayoutChange={onLayoutChange} />);
+    const grid = screen.getByRole('group', { name: 'Overview' });
+    let scrolled = 0;
+    vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 200 - scrolled, 1200, 400),
+    );
+    const handle = screen.getByRole('button', { name: 'Move Notes' });
+    await user.pointer({
+      keys: '[MouseLeft>]',
+      target: handle,
+      coords: { pageX: 0, pageY: 300 },
+    });
+    scrolled = 400;
+    await user.pointer({ coords: { pageX: 0, pageY: 301 } });
+    await user.pointer({ keys: '[/MouseLeft]', coords: { pageX: 0, pageY: 301 } });
+    const moved = onLayoutChange.mock.calls.at(-1)?.[0].find(({ id }) => id === 'notes');
+    expect(moved?.y).toBeGreaterThan(2);
+  });
   it.each(['move', 'resize'] as const)(
     'UIC-DASHBOARD-GRID-2.1 UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.3 discards an unfinished pointer %s when editing stops',
     async (kind) => {

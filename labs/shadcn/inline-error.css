@@ -1,0 +1,9 @@
+/*
+ * shadcn/ui stylesheet: inline errors. The link buttons of a message have no side padding, so they
+ * flow with its words and a wrapped one starts under them.
+ */
+
+.ui-inline-error .ui-button:is(.ui-inline-error__retry, .ui-inline-error__action) {
+  min-width: 0;
+  padding-inline: 0;
+}

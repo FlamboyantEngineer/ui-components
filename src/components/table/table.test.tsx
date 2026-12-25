@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import type { SortDescriptor } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
+import { Dialog } from '../dialog/dialog.js';
 import { Table } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -536,6 +537,27 @@ describe('Table', { timeout: 15_000 }, () => {
     const resizer = screen.getByRole('slider', { name: /^Resize Name/ });
     expect(resizer).toHaveAttribute('min', '100');
     expect(resizer).toHaveAttribute('max', '300');
+  });
+
+  it('UIC-TABLE-4.1 UIC-DIALOG-6.1 leaves Ctrl+Enter on a column resizer to the surface around', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <Dialog title="Edit fruit" isOpen primaryAction={{ label: 'Save', onPress: onSave }}>
+        <Table
+          aria-label="Fruit"
+          rows={fruit}
+          columns={[{ id: 'name', header: 'Name', width: 160, allowsResizing: true }]}
+        />
+      </Dialog>,
+    );
+    act(() => screen.getByRole('slider', { name: /^Resize Name/ }).focus());
+    await user.keyboard('{Control>}{Enter}{/Control}{ArrowRight}');
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('slider', { name: /^Resize Name/ })).toHaveValue('160');
+    act(() => screen.getByRole('slider', { name: /^Resize Name/ }).focus());
+    await user.keyboard('{Enter}{ArrowRight}{Control>}{Enter}{/Control}');
+    expect(onSave).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-TABLE-7.2 marks a sticky header on the root', () => {

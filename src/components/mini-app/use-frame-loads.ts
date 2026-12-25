@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, type SyntheticEvent, useLayoutEffect, useRef } from 'react';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { useLatest } from '../../utils/use-latest.js';
 
@@ -20,6 +20,7 @@ function movedFrame(records: readonly MutationRecord[], frame: HTMLIFrameElement
  */
 function useFrameMoves(
   frameRef: RefObject<HTMLIFrameElement | null>,
+  frameKey: number,
   onMove: RefObject<() => void>,
 ) {
   useLayoutEffect(() => {
@@ -29,7 +30,7 @@ function useFrameMoves(
     return observeMutations(roots, { childList: true, subtree: true }, (records) => {
       if (movedFrame(records, frame)) onMove.current();
     });
-  }, [frameRef, onMove]);
+  }, [frameRef, frameKey, onMove]);
 }
 
 interface FrameLoadHandlers {
@@ -40,24 +41,25 @@ interface FrameLoadHandlers {
 }
 
 /**
- * The frame's `load` handler: its first load starts the session, a load that follows a move is the
+ * The frame's `load` handler: the first load of the frame `frameKey` names starts the session, a load that follows a move is the
  * vetted document starting over (`onRestart` ran at the move), and any other load is a navigation.
  */
 export function useFrameLoads(
   frameRef: RefObject<HTMLIFrameElement | null>,
+  frameKey: number,
   handlers: FrameLoadHandlers,
 ) {
   const latest = useLatest(handlers);
-  const hasLoadedRef = useRef(false);
+  const loadedFrameRef = useRef<HTMLIFrameElement>(null);
   /** The frame moved in the page, so its next load is its own document starting again. */
   const movedRef = useRef(false);
   const onMove = useLatest(() => {
     if (latest.current.onRestart()) movedRef.current = true;
   });
-  useFrameMoves(frameRef, onMove);
-  return () => {
-    const expected = !hasLoadedRef.current || movedRef.current;
-    hasLoadedRef.current = true;
+  useFrameMoves(frameRef, frameKey, onMove);
+  return ({ currentTarget }: SyntheticEvent<HTMLIFrameElement>) => {
+    const expected = loadedFrameRef.current !== currentTarget || movedRef.current;
+    loadedFrameRef.current = currentTarget;
     movedRef.current = false;
     if (!expected) latest.current.onNavigation();
   };

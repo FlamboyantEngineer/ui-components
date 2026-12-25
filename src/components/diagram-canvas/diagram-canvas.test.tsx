@@ -563,6 +563,31 @@ describe('DiagramCanvas', () => {
     expect(container.querySelector('.ui-diagram-canvas__minimap')).toBeNull();
   });
 
+  it('UIC-DIAGRAM-CANVAS-3.5 keeps the minimap still while a drag near its edge lasts', async () => {
+    const user = userEvent.setup();
+    stubViewportSize(400, 300);
+    const onViewportChange = vi.fn();
+    const { container } = render(
+      <DiagramCanvas
+        nodes={pipeNodes}
+        edges={pipeEdges}
+        defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+        onViewportChange={onViewportChange}
+      />,
+    );
+    const minimap = requireDefined(
+      container.querySelector<SVGSVGElement>('.ui-diagram-canvas__minimap'),
+    );
+    vi.spyOn(minimap, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 540, 380));
+    const at = (clientX: number) => ({ target: minimap, coords: { clientX, clientY: 190 } });
+    await user.pointer({ keys: '[MouseLeft>]', ...at(4) });
+    for (const x of [5, 4, 5, 4]) await user.pointer(at(x));
+    expect(minimap).toHaveAttribute('viewBox', '-40 -40 540 380');
+    expect(onViewportChange).toHaveBeenLastCalledWith({ x: 236, y: 0, zoom: 100 });
+    await user.pointer({ keys: '[/MouseLeft]', target: minimap });
+    expect(minimap).not.toHaveAttribute('viewBox', '-40 -40 540 380');
+  });
+
   it('UIC-DIAGRAM-CANVAS-6.4 switches to an outline of nodes and links that moves between entries', async () => {
     const onViewChange = vi.fn();
     const { container } = render(

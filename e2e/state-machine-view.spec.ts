@@ -146,3 +146,23 @@ test.describe('State Machine View lab', () => {
     await lab.expectAccessible();
   });
 });
+
+test('UIC-DIAGRAM-CANVAS-2.3 keeps the labels of a vertical transition and its way back apart', async ({
+  page,
+}) => {
+  const labels = matrixCell(page, { state: 'resting', orientation: 'vertical' }).locator(
+    '.ui-diagram-canvas__edge-label',
+  );
+  await expect.poll(() => labels.count()).toBeGreaterThan(1);
+  const covered = await labels.evaluateAll((elements) => {
+    const boxes = elements.map((element) => element.getBoundingClientRect());
+    return boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+        ),
+    );
+  });
+  expect(covered).toEqual([]);
+});

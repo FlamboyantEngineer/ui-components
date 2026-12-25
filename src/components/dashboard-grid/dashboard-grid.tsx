@@ -97,6 +97,8 @@ interface DashboardGridShared {
   /** The handle to focus again after a keyboard move, once the tiles have rendered. */
   refocus: RefObject<{ id: Key; kind: TileMoveKind } | null>;
   measureStep: () => CellStep;
+  /** Where the grid's top left corner is on the page now. */
+  measureStart: () => { x: number; y: number };
   /** Starts a gesture session, ending any other: only the latest session previews and commits. */
   begin: () => number;
   /** Shows where a gesture that started from `origin` would put the tile. */

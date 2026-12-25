@@ -6,7 +6,7 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { Input } from '../../primitives/index.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import type { FindBarOption, FindBarProps } from './find-bar.js';
@@ -72,8 +72,8 @@ export function FindBarReplace({
   const strings = useText(contentStrings);
   const canReplace = hasMatches && !isReplaceDisabled;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // The Enter that confirms a text composition replaces nothing.
-    if (event.key !== 'Enter' || isComposingKey(event.nativeEvent)) return;
+    // The Enter that confirms a text composition replaces nothing, and Ctrl+Enter is a dialog's.
+    if (event.key !== 'Enter' || !isFreeEditKey(event.nativeEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     if (canReplace) onReplace?.(replacement);

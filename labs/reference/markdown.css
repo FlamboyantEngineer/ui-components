@@ -90,7 +90,7 @@
 
 .ui-markdown__table[data-overflowing]:focus-visible {
   outline: var(--ref-focus-ring);
-  outline-offset: calc(-1 * var(--ref-focus-inset));
+  outline-offset: -2px;
 }
 
 .ui-markdown__task {

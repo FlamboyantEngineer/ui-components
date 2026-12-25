@@ -413,3 +413,14 @@ test('UIC-CODE-BLOCK-6.1 UIC-CODE-BLOCK-6.2 draws a composed block with marked l
   );
   await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
+
+test('UIC-CODE-BLOCK-1.1 draws the focus outline of overflowing code inside its frame', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-block');
+  const code = page.locator('.ui-code-block__code[data-overflowing]').first();
+  await code.focus();
+  await page.keyboard.press('Shift');
+  await expect(code).toHaveCSS('outline-offset', '-2px');
+});

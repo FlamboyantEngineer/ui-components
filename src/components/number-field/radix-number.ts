@@ -1,3 +1,4 @@
+import { toAsciiDigits } from '../../utils/ascii-digits.js';
 import { toAsciiMinus } from './locale-signs.js';
 
 export type NumberFieldRadix = 2 | 8 | 10 | 16;
@@ -12,10 +13,11 @@ export function formatRadixNumber(value: number | null, radix: NumberFieldRadix)
 
 /**
  * Parses a complete integer in the configured base, with an optional matching prefix. Its minus is
- * the hyphen or any character that stands for one (`toAsciiMinus`).
+ * the hyphen or any character that stands for one (`toAsciiMinus`), and its
+ * digits may be those of any script.
  */
 export function parseRadixNumber(text: string, radix: NumberFieldRadix): number | null {
-  const source = toAsciiMinus(text.trim());
+  const source = toAsciiDigits(toAsciiMinus(text.trim()));
   if (!source) return null;
   const pattern = new RegExp(`^[+-]?(?:${prefixes[radix]})?${digits[radix]}+$`, 'i');
   if (!pattern.test(source)) return Number.NaN;

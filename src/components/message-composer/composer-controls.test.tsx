@@ -203,6 +203,28 @@ describe('MessageComposer controls', () => {
     expect(root).toHaveAttribute('data-compact', 'true');
   });
 
+  it('UIC-MESSAGE-COMPOSER-6.4 shows the labels again once a narrower font has loaded', () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    try {
+      const row = installComposerRow();
+      const { container } = render(composer('ask'));
+      const root = container.querySelector('.ui-message-composer');
+      let letter = 20;
+      const footer = htmlElement(container.querySelector('.ui-message-composer__footer'));
+      const width = () => footer.textContent.length * letter;
+      row.resize(container, 150, width);
+      expect(root).toHaveAttribute('data-compact', 'true');
+      letter = 5;
+      act(() => {
+        fonts.dispatchEvent(new Event('loadingdone'));
+      });
+      expect(root).not.toHaveAttribute('data-compact');
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
   it('UIC-MESSAGE-COMPOSER-6.4 keeps a focused control in place as the composer turns compact and back', () => {
     const row = installComposerRow();
     const { container } = render(

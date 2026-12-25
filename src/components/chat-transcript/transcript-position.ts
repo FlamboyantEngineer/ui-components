@@ -36,6 +36,8 @@ export interface KeeperPosition {
   /** Where the keeper last left the viewport, to distinguish late events from reader movement. */
   known: number | null;
   knownHeight: number;
+  /** The content or the viewport changed while the view drew nothing, so the hold is still to apply. */
+  isStale: boolean;
   /** The glide towards the anchored message, while it runs. */
   glide: ScrollGlide | null;
   /** Where the anchored message's top was when the glide last read it. */
@@ -52,6 +54,7 @@ export function initialPosition(): KeeperPosition {
     anchorReserve: null,
     known: null,
     knownHeight: 0,
+    isStale: false,
     glide: null,
     glideTop: null,
     isWheelingDown: false,
@@ -61,6 +64,15 @@ export function initialPosition(): KeeperPosition {
 export function remember(position: KeeperPosition, viewport: HTMLElement) {
   position.known = viewport.scrollTop;
   position.knownHeight = viewport.clientHeight;
+}
+
+/**
+ * Whether a view that was drawn draws nothing now: a host hid the tab, pane or route around it. Its
+ * boxes and scroll position all read 0 then, which says nothing of the reader's place. A view that
+ * was never drawn has no place to keep.
+ */
+export function isConcealed(position: KeeperPosition, viewport: HTMLElement): boolean {
+  return position.knownHeight > 0 && viewport.clientHeight === 0;
 }
 
 /** The first message in view, or `null` when none is. */
@@ -82,6 +94,7 @@ export function releasePosition(
   viewport: HTMLElement,
 ) {
   position.hold = 'free';
+  if (isConcealed(position, viewport)) return;
   position.snapshot = readSnapshot(sources, viewport);
   remember(position, viewport);
 }

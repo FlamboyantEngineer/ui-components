@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
+import { Dialog } from '../dialog/dialog.js';
 import { FindBar, type FindBarProps } from './find-bar.js';
 
 const fruit = ['Apple', 'apricot', 'Pear', 'apple pie'];
@@ -181,6 +182,29 @@ describe('FindBar', () => {
       <FindBar options={[{ id: 'case', label: 'Match case' }]} selectedOptions={['case']} />,
     );
     expect(screen.getByRole('button', { name: 'Find options' })).toBeInTheDocument();
+  });
+
+  it('UIC-FIND-BAR-1.3 UIC-FIND-BAR-1.5 UIC-DIALOG-6.1 leaves Ctrl+Enter to the dialog around', async () => {
+    const user = userEvent.setup();
+    const [onNext, onReplace, onSave] = [vi.fn(), vi.fn(), vi.fn()];
+    render(
+      <Dialog title="Edit note" isOpen primaryAction={{ label: 'Save', onPress: onSave }}>
+        <FindBar
+          defaultQuery="pear"
+          matchCount={2}
+          currentIndex={0}
+          onNext={onNext}
+          onReplace={onReplace}
+        />
+      </Dialog>,
+    );
+    for (const box of [screen.getByRole('searchbox'), screen.getByRole('textbox')]) {
+      await user.click(box);
+      await user.keyboard('{Control>}{Enter}{/Control}');
+    }
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onReplace).not.toHaveBeenCalled();
   });
 
   it('UIC-FIND-BAR-1.5 replaces with the replacement text from the buttons and Enter', async () => {

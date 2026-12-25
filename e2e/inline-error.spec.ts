@@ -130,3 +130,31 @@ test.describe('Inline Error lab', () => {
     await lab.expectAccessible();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-INLINE-ERROR-1.3 sets the links on the message's baseline, flush when wrapped (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('inline-error', { stylesheet });
+    const read = (width: string) =>
+      page
+        .locator(`${cellSelector(`recovery=two actions width=${width}`)} .ui-inline-error`)
+        .evaluate((error) => {
+          const textBox = (selector: string) => {
+            const range = document.createRange();
+            range.selectNodeContents(error.querySelector(selector) ?? error);
+            return range.getClientRects()[0] ?? new DOMRect();
+          };
+          const message = textBox('.ui-inline-error__message');
+          const retry = textBox('.ui-inline-error__retry .ui-button__label');
+          const reload = textBox('.ui-inline-error__action .ui-button__label');
+          return {
+            drop: Math.abs(retry.bottom - message.bottom),
+            indent: Math.abs(reload.left - message.left),
+          };
+        });
+    expect((await read('480')).drop).toBeLessThanOrEqual(1);
+    expect((await read('280')).indent).toBeLessThanOrEqual(1);
+  });
+}

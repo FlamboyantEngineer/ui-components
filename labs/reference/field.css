@@ -85,8 +85,7 @@
 }
 
 .ui-field[data-label-layout='label-colon-control']
-  > :not(.ui-field__description, .ui-field__message),
-.ui-field[data-label-layout='label-colon-control']::after {
+  > :not(.ui-field__description, .ui-field__message) {
   grid-row: 1;
 }
 

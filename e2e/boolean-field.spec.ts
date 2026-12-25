@@ -337,3 +337,41 @@ test('UIC-BOOLEAN-FIELD-3.5 UIC-SEGMENTED-CHOICE-1.3 keeps the False label glyph
     expect(fits).toBe(true);
   }).toPass();
 });
+
+const styleOf = (part: Locator, property: string) =>
+  part.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-BOOLEAN-FIELD-1.2 UIC-BOOLEAN-FIELD-1.4 marks disabled, changed and warned controls of every variant (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('boolean-field', { stylesheet });
+    const toggle = '.ui-boolean-field__toggle-button';
+    expect(
+      Number(await styleOf(cell(page, 'toggle-button', 'disabled').locator(toggle), 'opacity')),
+    ).toBeLessThan(1);
+    const trigger = '.ui-select-field__trigger';
+    const look = async (state: string) => {
+      const control = cell(page, 'dropdown', state).locator(trigger);
+      return [await styleOf(control, 'color'), await styleOf(control, 'opacity')];
+    };
+    expect(await look('disabled')).not.toEqual(await look('resting'));
+    const parts = [
+      ['switch', '.ui-switch__track'],
+      ['checkbox', '.ui-checkbox__box'],
+      ['segmented', '.ui-segmented-choice'],
+      ['toggle-button', toggle],
+      ['dropdown', trigger],
+    ] as const;
+    for (const [variant, part] of parts) {
+      const edge = async (state: string) => {
+        const control = cell(page, variant, state).locator(part);
+        return `${await styleOf(control, 'border-top-color')} ${await styleOf(control, 'box-shadow')}`;
+      };
+      const marks = [await edge('resting'), await edge('dirty'), await edge('warning')];
+      expect(new Set(marks).size, `${variant}: ${marks.join(' | ')}`).toBe(3);
+    }
+  });
+}

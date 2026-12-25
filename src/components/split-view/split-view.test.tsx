@@ -1077,6 +1077,24 @@ describe('SplitView panes', () => {
     expect(onExpand).toHaveBeenCalledTimes(3);
   });
 
+  it('UIC-SPLIT-VIEW-2.6 UIC-DIALOG-6.1 leaves Ctrl+Enter to the surface around', async () => {
+    const user = userEvent.setup();
+    const onCollapse = vi.fn();
+    render(
+      <SplitView
+        panes={[{ id: 'list' }, { id: 'more', isCollapsible: true }]}
+        onCollapse={onCollapse}
+      >
+        {[<p key="a">List</p>, <p key="b">More</p>]}
+      </SplitView>,
+    );
+    act(() => screen.getByRole('separator').focus());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onCollapse).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onCollapse).toHaveBeenCalledWith('more');
+  });
+
   it('UIC-SPLIT-VIEW-2.6 pairs a collapse reported during an abandoned drag with an opening', () => {
     const onCollapse = vi.fn();
     const onExpand = vi.fn();

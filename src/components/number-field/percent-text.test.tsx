@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -98,4 +98,49 @@ describe('NumberField percent text', () => {
     await user.type(input, '.25');
     expect(input).toHaveValue('.25');
   });
+});
+
+describe('NumberField composed percent', () => {
+  it.each([
+    ['en-US', '.5', 0.005],
+    ['fr-FR', '.5', 0.005],
+    ['fr-FR', '\u2013.5', -0.005],
+    ['fr-FR', ',5', 0.005],
+  ])('UIC-NUMBER-FIELD-1.2 reads in %s the composed percent %s', async (locale, text, value) => {
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <UiProvider locale={locale}>
+        <NumberField label="Amount" formatOptions={{ style: 'percent' }} onCommit={onCommit} />
+      </UiProvider>,
+    );
+    await user.click(input);
+    /* eslint-disable testing-library/prefer-user-event -- user-event sends no composition events */
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: text }, isComposing: true });
+    expect(input).toHaveValue(text);
+    fireEvent.compositionEnd(input);
+    /* eslint-enable testing-library/prefer-user-event */
+    await user.keyboard('{Enter}');
+    expect(onCommit.mock.calls).toEqual([[value]]);
+  });
+});
+
+it.each([
+  ['\u22121e3', -10],
+  ['1e\u22123', 0.00001],
+])('UIC-NUMBER-FIELD-1.2 reads in Swedish the pasted percent %s', async (pasted, value) => {
+  const onCommit = vi.fn();
+  const { user, input } = setup(
+    <UiProvider locale="sv-SE">
+      <NumberField
+        label="Amount"
+        formatOptions={{ style: 'percent', maximumFractionDigits: 4 }}
+        onCommit={onCommit}
+      />
+    </UiProvider>,
+  );
+  await user.click(input);
+  await user.paste(pasted);
+  await user.tab();
+  expect(onCommit.mock.calls).toEqual([[value]]);
 });

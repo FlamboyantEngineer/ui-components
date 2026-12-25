@@ -2,7 +2,7 @@
 
 // Keys and focus of the comment composer (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-1).
 
-import { type FocusEvent, type KeyboardEvent, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, useCallback, useState } from 'react';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
@@ -40,6 +40,13 @@ export function useFocusWithin(onLeave: () => void) {
   const [isFocused, setIsFocused] = useState(false);
   return {
     isFocused,
+    /**
+     * Takes note of focus that is in the composer already, as when the reader pressed its text box,
+     * or `autoFocus` took it, before a server-rendered page was hydrated.
+     */
+    adoptFocus: useCallback((root: HTMLElement | null) => {
+      if (containsFocus(root)) setIsFocused(true);
+    }, []),
     focusHandlers: {
       onFocus: () => setIsFocused(true),
       onBlur: (event: FocusEvent<HTMLDivElement>) => {

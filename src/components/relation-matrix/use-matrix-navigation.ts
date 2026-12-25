@@ -12,6 +12,7 @@ import { useFocusWithin, useLocale } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import {
@@ -146,7 +147,8 @@ export function useMatrixNavigation({
       event.currentTarget,
       isElement(event.target) ? event.target : null,
     );
-    if (actionKeys.has(event.key) && from.row >= 0 && from.column >= 0) {
+    const isAction = actionKeys.has(event.key) && isFreeEditKey(event.nativeEvent);
+    if (isAction && from.row >= 0 && from.column >= 0) {
       event.preventDefault();
       if (!event.repeat) onCellAction(from);
       return;

@@ -36,6 +36,7 @@ import {
   resolveNodeRect,
 } from './diagram-model.js';
 import { DiagramPortView } from './diagram-port.js';
+import type { DiagramPoint } from './edge-route.js';
 import type { DiagramController, DiagramTarget } from './use-diagram-controller.js';
 
 /** The states a canvas passes to `renderNode` with each node. */
@@ -68,8 +69,10 @@ interface DiagramNodeViewProps<T> {
 interface PointerStart {
   x: number;
   y: number;
-  /** Viewport pixels per canvas pixel, so the node follows the pointer at any ancestor scale. */
+  /** Screen pixels per layout pixel, so the threshold holds at any ancestor scale. */
   scale: ElementScale;
+  /** The diagram point pressed, which stays under the pointer however the canvas pans or zooms. */
+  pressed: DiagramPoint;
   isDragging: boolean;
   wasSelected: boolean;
   isToggle: boolean;
@@ -111,6 +114,7 @@ function useNodePointer(id: Key, controller: RefObject<DiagramController>, isEdi
         y: event.clientY,
         // The viewport sits outside the canvas zoom, so it reads only an ancestor's scale.
         scale: measureScale(controller.current.viewportElement),
+        pressed: controller.current.toDiagram(event.clientX, event.clientY),
         isDragging: false,
         wasSelected,
         isToggle,
@@ -123,14 +127,16 @@ function useNodePointer(id: Key, controller: RefObject<DiagramController>, isEdi
     },
     onMove: (event, active) => {
       if (!isEditing || active.isToggle) return;
-      const { scale } = active;
-      const delta = {
-        x: (event.clientX - active.x) / scale.x,
-        y: (event.clientY - active.y) / scale.y,
-      };
-      if (!active.isDragging && Math.hypot(delta.x, delta.y) < dragThreshold) return;
+      const { scale, pressed } = active;
+      const travel = Math.hypot(
+        (event.clientX - active.x) / scale.x,
+        (event.clientY - active.y) / scale.y,
+      );
+      if (!active.isDragging && travel < dragThreshold) return;
       active.isDragging = true;
-      controller.current.moves.drag(delta);
+      const { moves, toDiagram } = controller.current;
+      const at = toDiagram(event.clientX, event.clientY);
+      moves.drag({ x: at.x - pressed.x, y: at.y - pressed.y });
     },
     onEnd: (_event, active, isCancelled) => {
       const { selection, moves } = controller.current;

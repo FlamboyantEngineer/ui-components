@@ -3,6 +3,9 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
+  /* As wide as its text in a grid or a column too, which stretch their items. */
+  justify-self: start;
+  width: fit-content;
   gap: 4px;
   box-sizing: border-box;
   max-width: 100%;

@@ -274,6 +274,20 @@ describe('PropertyScope', () => {
     expect(within(view.container).getByRole('textbox', { name: 'Nickname' })).toBeInTheDocument();
   });
 
+  it('UIC-PROPERTY-PANEL-4.1 UIC-PROPERTY-PANEL-4.3 UIC-TEXT-MATCH-1.6 finds and marks rows without their accents', () => {
+    const { container } = render(
+      <PropertyScope query="reseau">
+        <PropertySection title="Général">
+          <PropertyRow label="Réseau">On</PropertyRow>
+          <PropertyRow label="Écran">Off</PropertyRow>
+        </PropertySection>
+      </PropertyScope>,
+    );
+    expect(screen.getByText('On')).toBeVisible();
+    expect(screen.getByText('Off')).not.toBeVisible();
+    expect(container.querySelector('mark')).toHaveTextContent('Réseau');
+  });
+
   it('UIC-PROPERTY-PANEL-4.4 reports a query nothing matches and offers to clear it', async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();

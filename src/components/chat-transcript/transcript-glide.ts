@@ -1,5 +1,6 @@
 import { type ScrollGlide, startGlide } from './transcript-motion.js';
 import {
+  isConcealed,
   type KeeperPosition,
   ownScrollTolerance,
   releasePosition,
@@ -39,6 +40,7 @@ export function glideToAnchor(
   position.glideTop = fitSpacer(sources, viewport, position.anchorKey)?.top ?? null;
   return startGlide(viewport, {
     target() {
+      if (isConcealed(position, viewport)) return position.glideTop;
       // A reply that filled the space during the glide hands over to following it.
       if (position.hold === 'bottom') return viewport.scrollHeight - viewport.clientHeight;
       if (position.hold !== 'anchor') return null;
@@ -47,6 +49,8 @@ export function glideToAnchor(
       return top;
     },
     step(top) {
+      // A hidden view cannot move: the hold applies once it shows again.
+      if (isConcealed(position, viewport)) return true;
       const { known } = position;
       if (known !== null && Math.abs(viewport.scrollTop - known) >= ownScrollTolerance + 0.5) {
         return false;

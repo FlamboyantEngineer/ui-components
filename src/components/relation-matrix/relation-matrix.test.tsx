@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -290,6 +290,21 @@ describe('RelationMatrix', () => {
     expect(onCellAction).toHaveBeenCalledTimes(3);
     await userEvent.keyboard('{ArrowLeft}{Enter}');
     expect(onCellAction).toHaveBeenCalledTimes(3);
+  });
+
+  it('UIC-RELATION-MATRIX-2.2 UIC-DIALOG-6.1 leaves Ctrl+Enter to the surface around', async () => {
+    const user = userEvent.setup();
+    const onCellAction = vi.fn<(cell: RelationMatrixCell) => void>();
+    const onKeyDown = vi.fn<(event: KeyboardEvent) => void>();
+    render(
+      <div onKeyDown={onKeyDown}>
+        <ToggleMatrix onCellAction={onCellAction} />
+      </div>,
+    );
+    act(() => cell(1, 0).focus());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onCellAction).not.toHaveBeenCalled();
+    expect(onKeyDown.mock.lastCall?.[0].isDefaultPrevented()).toBe(false);
   });
 
   it('UIC-RELATION-MATRIX-2.2 reports nothing without onCellAction', async () => {

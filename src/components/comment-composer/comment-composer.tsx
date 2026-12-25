@@ -1,5 +1,6 @@
 'use client';
 
+import { useLayoutEffect } from 'react';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
@@ -227,11 +228,12 @@ export function CommentComposer({
     { value, defaultValue, onChange, persistKey },
     { onSubmit, onSubmitError, onCancel, isDisabled, actionsOnFocus },
   );
-  const { draft, isFocused, isPending, focusHandlers, imageQueue } = actions;
+  const { draft, isFocused, isPending, adoptFocus, focusHandlers, imageQueue } = actions;
   const { rootRef, setRootRef, focusTextBox, cancel } = useComposerFocus(ref, {
     cancelDraft: actions.cancel,
     actionsOnFocus,
   });
+  useLayoutEffect(() => adoptFocus(rootRef.current), [adoptFocus, rootRef]);
   const field = { mentions, images, deferMentions, draft, isFocused, rootRef };
   const box = useComposerBox(field, imageQueue);
   const data = { disabled: isDisabled, pending: isPending, deferred: box.phase === 'deferred' };

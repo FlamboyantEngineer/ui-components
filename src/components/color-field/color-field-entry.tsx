@@ -165,7 +165,13 @@ export function ColorEntry({
           else event.continuePropagation();
         }}
       >
-        <Input {...typing} {...hooks.slot('input')} ref={inputRef} placeholder={placeholder} />
+        <Input
+          {...typing}
+          {...hooks.slot('input')}
+          ref={inputRef}
+          dir="ltr"
+          placeholder={placeholder}
+        />
       </TextField>
       {alphaScale && color ? <AlphaValue color={color} scale={alphaScale} id={alphaId} /> : null}
     </div>

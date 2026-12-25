@@ -105,11 +105,6 @@
   cursor: progress;
 }
 
-/* Fields here reserve no message line or restore place, so they stay as tall as their control. */
-.ui-inline-edit .ui-field:not([data-dirty])::after {
-  content: none;
-}
-
 .ui-inline-edit .ui-field__message:empty {
   min-height: 0;
   margin-top: 0;

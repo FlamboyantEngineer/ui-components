@@ -562,6 +562,30 @@ describe('Timeline', () => {
     expect(bar.style.width).toBe('32px');
   });
 
+  it('UIC-TIMELINE-2.1 counts the chart scrolled under a drag as travel, also under a resting pointer', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const { container } = renderTimeline({ onItemChange });
+    const viewport = requireDefined(container.querySelector('.ui-timeline__viewport'));
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    const dayWidth = 32;
+    const scrollTo = (left: number) => {
+      viewport.scrollLeft = left;
+      fireEvent.scroll(viewport);
+    };
+    await user.pointer({ keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } });
+    scrollTo(dayWidth);
+    expect(bar).not.toHaveAttribute('data-dragging');
+    await user.pointer({ coords: { clientX: 100 + dayWidth } });
+    scrollTo(3 * dayWidth);
+    await user.pointer({ keys: '[/MouseLeft]' });
+    const [next, previous] = requireDefined(onItemChange.mock.calls[0]);
+    expect((Date.parse(next.start) - Date.parse(previous.start)) / 86_400_000).toBe(4);
+    scrollTo(6 * dayWidth);
+    expect(onItemChange).toHaveBeenCalledTimes(1);
+  });
+
   it('UIC-TIMELINE-1.2 UIC-TIMELINE-2.1 holds the inferred scale while showing a drag draft', async () => {
     const user = userEvent.setup();
     const onItemChange = vi.fn();

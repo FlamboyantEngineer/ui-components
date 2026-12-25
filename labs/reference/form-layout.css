@@ -125,7 +125,6 @@
 
 .ui-form-layout-designer__body {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .ui-form-layout-designer__slot {

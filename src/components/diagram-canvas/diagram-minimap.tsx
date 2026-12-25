@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type PointerEvent, useMemo } from 'react';
+import { memo, type PointerEvent, useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -69,11 +69,13 @@ export function DiagramMinimap({ controller }: DiagramMinimapProps) {
   };
   // The nodes' extent is measured again only when they change, not on every pan step.
   const all = useMemo(() => findDiagramBounds(nodes.map(resolveNodeRect)), [nodes]);
-  const viewBox = requireDefined(
-    findDiagramBounds(all ? [all, visible] : [visible], minimapPadding),
-  );
-  const centreAt = (event: PointerEvent<SVGSVGElement>) => {
-    const point = toViewBoxPoint(event.currentTarget, viewBox, {
+  // The box of the press while a drag lasts: the part in view moves with the drag, so a box that
+  // followed it would move the point under a resting pointer, and that the view again.
+  const [heldBox, setHeldBox] = useState<DiagramRect | null>(null);
+  const viewBox =
+    heldBox ?? requireDefined(findDiagramBounds(all ? [all, visible] : [visible], minimapPadding));
+  const centreAt = (event: PointerEvent<SVGSVGElement>, box: DiagramRect) => {
+    const point = toViewBoxPoint(event.currentTarget, box, {
       x: event.clientX,
       y: event.clientY,
     });
@@ -83,18 +85,23 @@ export function DiagramMinimap({ controller }: DiagramMinimapProps) {
       y: (size?.height ?? 0) / 2 - point.y * factor,
     });
   };
-  const drag = usePointerDrag<SVGSVGElement, boolean>({
+  const drag = usePointerDrag<SVGSVGElement, DiagramRect>({
+    onCancel: () => setHeldBox(null),
     onStart: (event) => {
       if (!size || nodes.length === 0) return null;
       event.stopPropagation();
-      centreAt(event);
-      return true;
+      setHeldBox(viewBox);
+      centreAt(event, viewBox);
+      return viewBox;
     },
-    onMove: (event) => {
+    onMove: (event, box) => {
       event.stopPropagation();
-      centreAt(event);
+      centreAt(event, box);
     },
-    onEnd: (event) => event.stopPropagation(),
+    onEnd: (event) => {
+      event.stopPropagation();
+      setHeldBox(null);
+    },
   });
   if (!size || nodes.length === 0) return null;
   return (

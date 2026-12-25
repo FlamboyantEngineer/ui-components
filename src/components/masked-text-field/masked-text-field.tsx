@@ -276,7 +276,8 @@ function MaskedTextFieldContent({
       defaultValue={toText(defaultValue)}
       committedValue={toText(committedValue)}
       onChange={(text) => (composition.isActive() ? composition.edit(text) : takeRaw(toRaw(text)))}
-      controlProps={composition.controlProps}
+      // The slots of a mask run left to right on any page.
+      controlProps={{ dir: 'ltr', ...composition.controlProps }}
       onCommit={onCommit ? (text) => onCommit(toRaw(text)) : undefined}
       validate={check}
       transformInput={(text) => maskText(toRaw(text), mask)}

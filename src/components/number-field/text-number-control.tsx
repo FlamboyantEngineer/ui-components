@@ -128,34 +128,36 @@ function useTextEntry<V extends number | string>({
     }
     if (commit) state.commit();
   };
-  /** The value steps start from: the one the input shows, or the field's while its text spells none. */
+  /** The value plain steps start from: the one the input shows, or the field's while its text spells none. */
   const shown = read === null ? value : read.value;
   const nextStep = (direction: 1 | -1) => (isLocked ? null : codec.next(shown, direction));
   /** Moves by a plain step, or by a modifier's `size` without snapping, and commits. */
   const step = (direction: 1 | -1, size?: number) => {
+    // A modifier's step takes text that spells none for an empty value (UIC-NUMBER-FIELD-3.2).
     const next =
       size === undefined || !codec.modified || isLocked
         ? nextStep(direction)
-        : codec.modified.add(shown, direction * size);
+        : codec.modified.add(read?.value ?? null, direction * size);
     if (next === null) return;
     clear();
     if (!Object.is(next, value)) state.setValue(next);
     state.commit();
   };
+  const sizes = codec.modified?.sizes ?? noSizes;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
     if (handleDraftUndo(event, { isEdited: draft !== null, takeBack: clear })) return;
     // Enter keeps its default, so a form around the field submits the value just taken.
     if (event.key === 'Enter') finish(true);
     if (event.key === 'Tab') finish(false);
-    const arrow = toArrowStep(event, codec.modified?.sizes ?? noSizes);
+    const arrow = toArrowStep(event, sizes);
     if (arrow) {
       event.preventDefault();
       step(arrow.direction, arrow.size);
     }
   };
   const edit = (text: string) => setDraft(text === formatted ? null : { text, value, formatted });
-  return { text: draft?.text ?? formatted, edit, finish, nextStep, step, onKeyDown };
+  return { text: draft?.text ?? formatted, edit, finish, nextStep, step, sizes, onKeyDown };
 }
 
 /**
@@ -176,8 +178,8 @@ function TextNumberStepper({
   direction: 1 | -1;
   icon: GlyphComponent | undefined;
   state: Pick<FieldState<unknown>, 'isDisabled' | 'isReadOnly'>;
-  /** The modifiers' steps; without them a press with Shift or Alt is a plain one. */
-  sizes: Pick<NumberSteps, 'smallStep' | 'largeStep'> | undefined;
+  /** The modifiers' steps. */
+  sizes: Pick<NumberSteps, 'smallStep' | 'largeStep'>;
   controlId: string;
   labelledBy?: string | undefined;
   isDisabled: boolean;
@@ -193,9 +195,8 @@ function TextNumberStepper({
       id={`${controlId}-${slot}`}
       isDisabled={isDisabled}
       excludeFromTabOrder
-      {...(sizes
-        ? toStepPressProps({ onModified: createModifiedPress(state, sizes, onStep) })
-        : { preventFocusOnPress: true })}
+      preventFocusOnPress
+      {...toStepPressProps({ onModified: createModifiedPress(state, sizes, onStep) })}
       onPress={() => onStep()}
     >
       <Glyph icon={icon ?? (direction === 1 ? PlusGlyph : MinusGlyph)} />
@@ -224,7 +225,7 @@ export function TextNumberControl<V extends number | string>({
       <TextNumberStepper
         direction={direction}
         state={state}
-        sizes={codec.modified?.sizes}
+        sizes={entry.sizes}
         controlId={control.id}
         labelledBy={control['aria-labelledby']}
         icon={direction === 1 ? incrementIcon : decrementIcon}

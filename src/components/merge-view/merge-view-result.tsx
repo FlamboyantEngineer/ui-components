@@ -105,6 +105,7 @@ const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
         multiline
         minRows={1}
         spellCheck={false}
+        controlProps={{ dir: 'auto' }}
         value={text}
         tracksChanges={false}
         onChange={(text) => onResolve(conflict, { resolution: 'edited', text })}

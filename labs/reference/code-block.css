@@ -54,7 +54,7 @@
 
 .ui-code-block__code[data-overflowing]:focus-visible {
   outline: var(--ref-focus-ring);
-  outline-offset: calc(-1 * var(--ref-focus-inset));
+  outline-offset: -2px;
 }
 
 .ui-code-block__token[data-token='keyword'] {

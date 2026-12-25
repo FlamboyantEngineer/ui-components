@@ -118,6 +118,8 @@ function PdfViewerPageNav({
         onPress={() => onPageChange(currentPage - 1)}
       />
       <NumberField
+        // React Aria keeps the digits of the text it holds: a new locale starts a new field.
+        key={locale}
         className={hooks.slotClass('page-field')}
         value={currentPage + 1}
         minValue={1}

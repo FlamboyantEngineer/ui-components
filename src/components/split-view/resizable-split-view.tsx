@@ -4,6 +4,7 @@ import { Fragment, type KeyboardEvent, useImperativeHandle, useState } from 'rea
 import type { ControlSize, Orientation } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { resolveContainment } from '../layout/layout.js';
 import { ResizeHandle } from './resize-handle.js';
@@ -89,7 +90,7 @@ function SeparatorHandle({
   const apply = (value: number) =>
     applySplitSeparatorValue(panes, split.current, { index, available, value });
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || toggled === undefined) return;
+    if (event.key !== 'Enter' || !isFreeEditKey(event.nativeEvent) || toggled === undefined) return;
     event.preventDefault();
     const pane = panes[toggled];
     // A held Enter would close and open the pane again and again.

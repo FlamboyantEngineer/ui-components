@@ -180,6 +180,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(conflict).toBe(blocks[3]);
     expect(conflict).toHaveAttribute('data-resolution', 'unresolved');
     expect(conflict.querySelector('.ui-merge-view__resolution')).toHaveTextContent('Unresolved');
+    expect(within(conflict).getByRole('textbox')).toHaveAttribute('dir', 'auto');
     const takes = within(conflict).getAllByRole('button');
     expect(takes.map((button) => [button.textContent, button.getAttribute('data-take')])).toEqual([
       ['Take Ours', 'ours'],

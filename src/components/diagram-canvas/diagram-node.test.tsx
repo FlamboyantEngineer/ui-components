@@ -273,6 +273,25 @@ describe('DiagramCanvas nodes', () => {
     expect(onNodesChange).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-DIAGRAM-CANVAS-4.3 keeps the pressed point under the pointer as the canvas pans mid-drag', async () => {
+    const user = userEvent.setup();
+    const onNodesChange = vi.fn<(nodes: readonly DiagramNode[]) => void>();
+    const { container } = render(
+      <EditableDiagram
+        defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+        gridSize={0}
+        onNodesChange={onNodesChange}
+      />,
+    );
+    const viewport = requireDefined(container.querySelector('.ui-diagram-canvas__viewport'));
+    await drag(user, node('Pump'), { clientX: 20, clientY: 10 });
+    fireEvent.wheel(viewport, { deltaX: 100, deltaY: 50 });
+    await user.pointer({ target: node('Pump'), coords: { clientX: 21, clientY: 10 } });
+    await release(user, node('Pump'), { clientX: 21, clientY: 10 });
+    const moved = requireDefined(onNodesChange.mock.calls[0])[0][0];
+    expect([moved?.x, moved?.y]).toEqual([121, 60]);
+  });
+
   it('UIC-DIAGRAM-CANVAS-4.3 leaves presses on controls inside a node to them', async () => {
     const user = userEvent.setup();
     const onNodesChange = vi.fn();

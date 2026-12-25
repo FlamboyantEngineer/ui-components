@@ -65,6 +65,7 @@
 }
 
 .ui-boolean-field__toggle-button[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -84,11 +85,22 @@
 }
 
 .ui-boolean-field[data-dirty]
-  :is(.ui-switch__track, .ui-checkbox__box, .ui-boolean-field__toggle-button) {
+  :is(
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
+    .ui-segmented-choice,
+    .ui-boolean-field__toggle-button
+  ) {
   border-color: var(--ref-dirty);
 }
 
-.ui-boolean-field[data-validation='warning'] .ui-boolean-field__toggle-button {
+.ui-boolean-field[data-validation='warning']
+  :is(
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
+    .ui-segmented-choice,
+    .ui-boolean-field__toggle-button
+  ) {
   border-color: var(--ref-warning);
 }
 
@@ -99,11 +111,6 @@
 }
 
 /* The dropdown is the select field's control; its field states live on this root. */
-.ui-boolean-field[data-readonly] .ui-select-field__trigger {
-  border-style: dashed;
-  cursor: default;
-}
-
 .ui-boolean-field[data-validation='warning'] .ui-select-field__trigger {
   border-color: var(--ref-warning);
 }
@@ -114,8 +121,8 @@
 
 .ui-boolean-field[data-validation='invalid']
   :is(
-    .ui-switch__track,
-    .ui-checkbox__box,
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
     .ui-segmented-choice,
     .ui-boolean-field__toggle-button
   ) {

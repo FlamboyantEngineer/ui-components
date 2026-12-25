@@ -24,8 +24,8 @@ export interface AutoGrowFit {
   onMeasured: (width: number) => void;
 }
 
-/** The unit a text area's height is written in: its own lines where the browser knows the unit. */
-function writesLines(area: HTMLTextAreaElement, view: Window & typeof globalThis): boolean {
+/** The unit an element's height is written in: its own lines where the browser knows the unit. */
+function writesLines(area: HTMLElement, view: Window & typeof globalThis): boolean {
   const isMeasured = Number.parseFloat(view.getComputedStyle(area).lineHeight) > 0;
   return isMeasured && view.CSS?.supports?.('height', '1lh') === true;
 }
@@ -58,6 +58,13 @@ function toHeight(content: number, box: LineBox, inLines: boolean): string {
   // pixel shorter than its text would scroll.
   const lines = Math.abs(exact - whole) < 1e-6 ? whole : exact + 0.004 / box.lineHeight;
   return box.frame > 0 ? `calc(${lines}lh + ${box.frame}px)` : `${lines}lh`;
+}
+
+/** The height of `rows` lines of `element` and its frame, or `null` in no window. */
+export function rowsToHeight(element: HTMLElement, rows: number): string | null {
+  const view = element.ownerDocument.defaultView;
+  const box = readLineBox(element);
+  return view && box && toHeight(rows * box.lineHeight, box, writesLines(element, view));
 }
 
 /**
