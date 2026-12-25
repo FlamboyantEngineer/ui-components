@@ -50,7 +50,9 @@ test.describe('Portal lab, in another window or a shadow root', () => {
     await page.keyboard.press('Enter');
     await expect(rows.first()).toHaveAttribute('data-dragging', 'true');
     // The first landing place takes the focus once the drag listens for keys.
-    await expect(handle).not.toBeFocused();
+    await expect(
+      frame.getByRole('button', { name: 'Insert between Braga and Coimbra' }),
+    ).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(rows).toContainText(['Braga', 'Coimbra', 'Aveiro']);
@@ -59,7 +61,7 @@ test.describe('Portal lab, in another window or a shadow root', () => {
     const braga = frame.getByRole('button', { name: 'Drag Braga' });
     await braga.focus();
     await page.keyboard.press('Enter');
-    await expect(braga).not.toBeFocused();
+    await expect(frame.getByRole('button', { name: 'Insert after Aveiro' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(rows.first()).not.toHaveAttribute('data-dragging');
     await expect(braga).toBeFocused();
