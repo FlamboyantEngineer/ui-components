@@ -50,10 +50,11 @@
   line-height: calc(1.25 / 0.875);
 }
 
-.ui-dialog__close {
+/* The cross in the corner; a closing button with a label stays where the caller puts it. */
+.ui-dialog__header .ui-dialog__close {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   width: var(--ref-control-height-sm);
   height: var(--ref-control-height-sm);
   margin: 0;
@@ -126,9 +127,14 @@
   margin-top: 2px;
 }
 
-.ui-dialog[data-side] .ui-dialog__close {
+.ui-dialog[data-side] .ui-dialog__header .ui-dialog__close {
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
+}
+
+/* The row stops before the cross, in a dialog and in a sheet. */
+.ui-dialog .ui-dialog__header:has(> .ui-dialog__close) {
+  padding-inline-end: calc(var(--ref-control-height-sm) + 16px);
 }
 
 .ui-dialog[data-side] .ui-dialog__body {
