@@ -801,8 +801,14 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
       [560, 'full'],
       [720, 'compact'],
     ] as const) {
+      // The grid lays its columns out again before the cards pick their presentation.
+      await expect
+        .poll(
+          async () => [...new Set((await measure(demo, width)).map((card) => card.presentation))],
+          { message: `${demo} at ${width}` },
+        )
+        .toEqual([presentation]);
       for (const [index, card] of (await measure(demo, width)).entries()) {
-        expect(card.presentation, `${demo} at ${width}, card ${index}`).toBe(presentation);
         expect(card.outside, `${demo} at ${width}, card ${index}`).toEqual([]);
         expect(card.isAtEnd && card.isOnTop, `${demo} at ${width}, card ${index}`).toBe(true);
       }

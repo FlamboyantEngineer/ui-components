@@ -627,7 +627,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor', { section: 'Form' });
+    await lab.open('rich-text-editor', { section: ['Form', 'Block type labels'] });
     const box = content(page, 'form');
     await box.locator('p').first().click();
     const trigger = editor(page, 'form').getByRole('button', { name: /Block type/ });
@@ -1136,7 +1136,8 @@ test.describe('Rich Text Editor lab', () => {
     // Narrower than the lab's section outline needs (UIC-LABS-2.6), so only the lab's own moves
     // and the window's narrowing move the selection.
     await page.setViewportSize({ width: 940, height: 720 });
-    await lab.open('rich-text-editor', { section: 'Floating toolbar on a moving editor' });
+    // The whole lab, for a page that scrolls the selection out of view.
+    await lab.open('rich-text-editor');
     const box = content(page, 'shifting');
     const floating = page.getByRole('toolbar', { name: 'Moving note formatting' });
     const selectedRect = () =>

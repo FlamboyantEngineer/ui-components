@@ -386,6 +386,7 @@ test.describe('Code Editor lab', () => {
     await page.keyboard.press('Control+Space');
     await expect(list.getByRole('option')).toHaveCount(4);
     await page.keyboard.type('pi');
+    await expect(list.getByRole('option')).toHaveText(['pick pick(test, yes, no)']);
     await page.keyboard.press('Enter');
     await expect(input).toHaveValue(/\npick\(test, yes, no\)$/);
     await page.keyboard.type('ripe');

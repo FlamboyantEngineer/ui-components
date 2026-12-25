@@ -112,7 +112,7 @@ test('UIC-LABS-3.11 UIC-COMBOBOX-1.2 keeps shadcn field and option sizes at narr
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await lab.open('combobox', {
-    section: 'Variants, sizes and states',
+    section: ['Variants, sizes and states', 'Chips by size'],
     stylesheet: 'shadcn',
     theme: 'light',
   });
