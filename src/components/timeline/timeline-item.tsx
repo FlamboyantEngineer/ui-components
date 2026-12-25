@@ -169,7 +169,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
           position: 'absolute',
           ...toInlineStart(left, isRtl),
           width: isBar ? right - left : undefined,
-          touchAction: isEditable ? 'none' : undefined,
+          touchAction: isEditable ? 'pan-y' : undefined,
         }}
         aria-describedby={descriptionId}
         aria-pressed={isSelectable ? isSelected : undefined}

@@ -546,3 +546,31 @@ for (const scale of [1.5, 0.5]) {
     expect(Math.abs(moved.x - box.x - 32 * scale)).toBeLessThanOrEqual(1);
   });
 }
+
+test.describe('Timeline lab on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('UIC-HOOKS-3.2 UIC-TIMELINE-2.2 scrolls the page by a swipe that starts on an editable bar', async ({
+    page,
+  }) => {
+    const bar = page.locator('.ui-timeline__item[data-kind="bar"]:not([data-readonly])').first();
+    await bar.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = await boxOf(bar);
+    const placed = await bar.evaluate((element: HTMLElement) => element.style.cssText);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', travel = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd'
+            ? []
+            : [{ x: box.x + box.width / 2, y: box.y + box.height / 2 - travel, id: 1 }],
+      });
+    await touch('touchStart');
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', step * 16);
+    await touch('touchEnd');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled + 50);
+    expect(await bar.evaluate((element: HTMLElement) => element.style.cssText)).toBe(placed);
+  });
+});
