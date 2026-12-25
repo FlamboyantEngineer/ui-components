@@ -79,9 +79,6 @@
   color: var(--ref-text);
   font-weight: var(--ref-font-weight-strong); /* layout-exempt: the label reserves this width */
 }
-.ui-tabs__tab[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
 .ui-tabs__tab[data-disabled] {
   opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;
@@ -137,9 +134,6 @@
 .ui-tabs__panel {
   padding: 12px;
   outline: none;
-}
-.ui-tabs__panel[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
 }
 
 /*

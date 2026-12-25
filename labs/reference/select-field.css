@@ -192,11 +192,6 @@
   outline: none;
 }
 
-/* Over either fill, so the keyboard's place shows among options already chosen. */
-.ui-select-field__option[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-select-field__option[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }
@@ -351,10 +346,6 @@
 
 .ui-select-field__chip:not([data-allows-removing]) {
   padding-inline-end: 8px;
-}
-
-.ui-select-field__chip[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-select-field__chip[data-change='added'] {

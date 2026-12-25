@@ -1164,6 +1164,50 @@ button.ui-avatar-group__overflow[data-pressed] {
   outline-offset: -2px;
 }
 
+.ui-attachment[data-display='thumbnail']
+  :is(.ui-attachment__download, .ui-attachment__remove)[data-focus-visible],
+.ui-avatar-group__trigger[data-focus-visible],
+.ui-breadcrumb__link[data-focus-visible],
+.ui-button[data-focus-visible],
+.ui-carousel__dot[data-focus-visible],
+.ui-carousel__thumbnail[data-focus-visible],
+.ui-combobox__button[data-focus-visible],
+.ui-date-time-field__button[data-focus-visible],
+.ui-date-time-field__calendar-cell[data-focus-visible],
+.ui-drag-handle[data-focus-visible],
+.ui-link[data-focus-visible],
+.ui-period-field__period[data-focus-visible],
+.ui-select-field__chip[data-focus-visible],
+.ui-table__checkbox[data-focus-visible] .ui-table__checkbox-box,
+.ui-table__expand[data-focus-visible],
+.ui-tree[data-focus-visible],
+button.ui-avatar-group__overflow[data-focus-visible] {
+  box-shadow: var(--ref-focus-halo);
+}
+
+.ui-board__cards[data-focus-visible],
+.ui-calendar-view__agenda-day:focus-visible,
+.ui-calendar-view__day:focus-visible,
+.ui-character-grid__cell[data-focus-visible],
+.ui-chat-list__conversation[data-focus-visible],
+.ui-dock-panel__launcher[data-focus-visible],
+.ui-emoji-picker__cell[data-focus-visible],
+.ui-emoji-picker__skin-tone[data-focus-visible],
+.ui-list-row__primary:focus-visible,
+.ui-list-view-item[data-focus-visible],
+.ui-list-view[data-focus-visible],
+.ui-menu-item[data-focus-visible],
+.ui-menubar__trigger[data-focus-visible],
+.ui-segmented-choice__segment[data-focus-visible],
+.ui-select-field__option[data-focus-visible],
+.ui-split-tabs__body:focus-visible,
+.ui-table__column[data-focus-visible],
+.ui-tabs__panel[data-focus-visible],
+.ui-tabs__tab[data-focus-visible],
+.ui-tree__item[data-focus-visible] {
+  box-shadow: var(--ref-focus-inset);
+}
+
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.

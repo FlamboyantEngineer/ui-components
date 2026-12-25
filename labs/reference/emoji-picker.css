@@ -153,10 +153,6 @@
   outline: none;
 }
 
-.ui-emoji-picker__cell[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-emoji-picker__image {
   width: 1.375rem;
   height: 1.375rem;
@@ -218,8 +214,4 @@
   font-size: var(--ref-font-size-lg);
   line-height: 1;
   cursor: pointer;
-}
-
-.ui-emoji-picker__skin-tone[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
 }

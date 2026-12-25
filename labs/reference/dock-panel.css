@@ -235,10 +235,6 @@
   color: var(--ref-text);
 }
 
-.ui-dock-panel__launcher[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-dock-panel__launcher[data-disabled] {
   opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;

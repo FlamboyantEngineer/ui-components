@@ -149,11 +149,6 @@
   background: var(--ref-accent);
 }
 
-.ui-carousel__dot[data-focus-visible],
-.ui-carousel__thumbnail[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 /* Several slides a page: a hairline between the shown cards. */
 .ui-carousel__slide[data-current] + .ui-carousel__slide[data-current] {
   box-shadow: -1px 0 0 var(--ref-border);

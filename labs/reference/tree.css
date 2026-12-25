@@ -14,10 +14,6 @@
   outline: none;
 }
 
-.ui-tree[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-tree__item {
   display: flex;
   align-items: center;
@@ -123,10 +119,6 @@
 
 .ui-tree[data-new-mark='caret'] .ui-tree__new-mark::before {
   border-inline-start-color: var(--ref-success);
-}
-
-.ui-tree__item[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
 }
 
 .ui-tree__item[data-disabled] {

@@ -25,10 +25,6 @@
   outline: none;
 }
 
-.ui-avatar-group__trigger[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-avatar-group__avatar,
 .ui-avatar-group__overflow {
   box-shadow: 0 0 0 2px var(--ref-canvas);
@@ -118,10 +114,6 @@ button.ui-avatar-group__overflow {
 
 button.ui-avatar-group__overflow[data-hovered] {
   border-color: var(--ref-border-strong);
-}
-
-button.ui-avatar-group__overflow[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-avatar-group__menu {

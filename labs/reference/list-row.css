@@ -47,10 +47,6 @@
   cursor: pointer;
 }
 
-.ui-list-row__primary:focus-visible {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-list-row[data-disabled] {
   color: var(--ref-muted);
 }
@@ -199,10 +195,6 @@
   outline: none;
 }
 
-.ui-list-view[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-list-view[data-empty] {
   padding: 12px 8px;
   color: var(--ref-muted);
@@ -237,10 +229,6 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--ref-border);
-}
-
-.ui-list-view-item[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
 }
 
 .ui-list-view-item[data-disabled] {

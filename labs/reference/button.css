@@ -51,9 +51,6 @@
 .ui-button[data-pressed] {
   background: color-mix(in srgb, var(--ref-surface), var(--ref-text) var(--ref-tint-subtle));
 }
-.ui-button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
 .ui-button:is([data-variant='primary'], [data-variant='accent']) {
   background: var(--ref-accent);
   border-color: var(--ref-accent);

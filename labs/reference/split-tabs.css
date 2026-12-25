@@ -55,9 +55,6 @@
 .ui-split-tabs__body:focus {
   outline: none;
 }
-.ui-split-tabs__body:focus-visible {
-  box-shadow: var(--ref-focus-inset);
-}
 
 .ui-split-tabs__body > .ui-tabs__panel {
   flex: 1 1 0;

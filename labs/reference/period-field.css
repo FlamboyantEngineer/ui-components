@@ -81,10 +81,6 @@
   color: var(--ref-on-fill);
 }
 
-.ui-period-field__period[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-period-field__period[data-disabled] {
   color: var(--ref-muted);
 }

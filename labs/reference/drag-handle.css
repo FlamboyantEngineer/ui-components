@@ -18,10 +18,6 @@
   outline: none;
 }
 
-.ui-drag-handle[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-drag-handle[data-disabled] {
   cursor: default;
   opacity: var(--ref-disabled-opacity);

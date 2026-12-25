@@ -652,10 +652,6 @@
   background: color-mix(in srgb, var(--ref-hover), var(--ref-pressed));
 }
 
-.ui-chat-list__conversation[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 /*
  * With edge fades enabled, while more can load, the last rows fade toward the Load
  * more row: a veil of the canvas over each, so the rows keep their own colors underneath.

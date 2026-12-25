@@ -198,9 +198,6 @@
 .ui-table__column:is([data-hovered], [data-sort-direction]) {
   color: var(--ref-text);
 }
-.ui-table__column[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
 /* The content spans the header, its padding included, so a dragged column lands anywhere on it. */
 .ui-table__column-content {
   display: flex;
@@ -335,9 +332,6 @@
 .ui-table__checkbox:is([data-selected], [data-indeterminate]) .ui-table__checkbox-box {
   border-color: var(--ref-accent);
   background: var(--ref-accent);
-}
-.ui-table__checkbox[data-focus-visible] .ui-table__checkbox-box {
-  box-shadow: var(--ref-focus-halo);
 }
 .ui-table__checkbox[data-disabled] {
   cursor: default;
@@ -512,9 +506,6 @@
 .ui-table__expand[data-hovered] {
   background: var(--ref-hover);
   color: var(--ref-text);
-}
-.ui-table__expand[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-table__cell[data-editing] {

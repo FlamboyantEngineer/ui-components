@@ -97,10 +97,6 @@
   height: var(--ref-icon-size-lg);
 }
 
-.ui-combobox__button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 /* Filters above the options stay put while the listbox scrolls. */
 .ui-combobox__list-header {
   flex: none;

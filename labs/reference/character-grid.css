@@ -74,10 +74,6 @@
   scroll-snap-align: end;
 }
 
-.ui-character-grid__cell[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-character-grid__message {
   padding: 16px;
   color: var(--ref-muted);

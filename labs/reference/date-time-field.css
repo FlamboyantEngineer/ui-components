@@ -105,10 +105,6 @@
   height: var(--ref-icon-size-lg);
 }
 
-.ui-date-time-field__button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-date-time-field__button[data-disabled] {
   color: var(--ref-muted);
   cursor: not-allowed;
@@ -353,10 +349,6 @@
   ) {
   background: var(--ref-selected);
   color: inherit;
-}
-
-.ui-date-time-field__calendar-cell[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-date-time-field__calendar-cell:is([data-disabled], [data-unavailable]) {
