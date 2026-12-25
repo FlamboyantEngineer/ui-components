@@ -23,6 +23,14 @@ To try unreleased work, install a branch or commit the same way, for example `#d
 
 The package ships the neutral reference stylesheet at `labs/build/reference.css` (also `@flamboyantengineer/ui-components/reference.css`): one self-contained file a host can copy into its assets or import, built when npm prepares the package. A bare `import '@flamboyantengineer/ui-components/reference.css';` opts into these styles and survives production tree shaking without consumer overrides; unused JavaScript exports remain removable. It sits in the `ui-reference` cascade layer, so the host's own unlayered rules override it without a specificity fight, and it supports Chrome and Edge 117, Firefox 121 and Safari 17 or later (the package's `browserslist`). It styles components only; to also take its document base (type, text color, canvas and color scheme on the page), set `data-reference-document` on the root element, and `data-theme="dark"` there for the dark theme. Its type is Geist, with Geist Mono for code. The reference stylesheet loads no fonts by itself; the system stacks stand in unless you serve those families.
 
+The same cascade rule lets a CSS reset win over every component: unlayered `* { padding: 0 }` empties buttons and menus, and `button { color: inherit }` grays a primary button's label. Put a reset, and any style for bare elements, in a layer declared before `ui-reference`:
+
+```css
+@layer reset, ui-reference;
+@import url('./reset.css') layer(reset);
+@import url('@flamboyantengineer/ui-components/reference.css');
+```
+
 To include the default fonts in your application's build, opt in separately:
 
 ```ts
