@@ -619,3 +619,13 @@ it('UIC-QUESTIONNAIRE-1.2 UIC-QUESTIONNAIRE-2.3 shows no progress for an empty s
   await user.click(screen.getByRole('button', { name: 'Submit' }));
   expect(onSubmit).toHaveBeenCalledExactlyOnceWith({});
 });
+
+it('UIC-QUESTIONNAIRE-2.2 says which questions need an answer before Next refuses them', () => {
+  render(<Trip stepped={false} />);
+  expect(screen.getByRole('radiogroup', { name: 'Which crossing?' })).toBeRequired();
+  const note = screen.getByRole('textbox', { name: 'A note for the crew' });
+  expect(note).toBeRequired();
+  // Announced only: the browser does not hold the form.
+  expect(note).toBeValid();
+  expect(question('Anything else?').querySelector('[aria-required]')).toBeNull();
+});

@@ -9,3 +9,5 @@ While the check of a `Wizard` step runs, a `FileUpload` or `FileField` in the st
 `RelativeDateField`, `PeriodField`, `TimeZoneField`, `ComboboxField`, `PeoplePicker`, `CascaderField`, `ChoiceGroup`, `SegmentedChoice`, `RatingField`, `ColorField`, `PinInput` and `FileField` no longer render when only another field of the form changes. An option list or value changed in place is not noticed; give a new one.
 
 A required `Switch` and a required `CodeEditor` publish `data-required` on their roots.
+
+A required question of a `Questionnaire` carries `aria-required` on its radio group or input, so a screen reader announces it before Next refuses it.
