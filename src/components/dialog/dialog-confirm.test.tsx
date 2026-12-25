@@ -61,7 +61,6 @@ describe('AlertDialogConfirmation', () => {
     const message = screen.getByText('The file moves to the bin.');
     expect(message).toHaveClass('ui-dialog__message');
     expect(message.nextElementSibling).toHaveTextContent('Shared with 3 people.');
-    expect(document.querySelector('.ui-dialog')).toHaveClass('ui-dialog');
     const buttons = [...document.querySelectorAll('.ui-dialog__actions button')];
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Confirm']);
     expectHooksMatchSpec(document.body, 'DIALOG', { slots: ['message'] });
@@ -285,7 +284,6 @@ describe('AlertDialogConfirmation', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Remove Lima?' });
     expect(dialog).toHaveAccessibleDescription('It leaves the list.');
     const root = document.querySelector('.ui-dialog');
-    expect(root).toHaveClass('ui-dialog');
     expect(root).toHaveAttribute('data-trigger', 'DialogTrigger');
     expect(root).toHaveAttribute('data-layer', 'dropdown');
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();

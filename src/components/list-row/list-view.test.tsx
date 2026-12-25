@@ -534,11 +534,11 @@ describe('ListView', () => {
       try {
         await liftApple(user);
         await user.keyboard('{ArrowDown}{Enter}');
-        expect(onMove).toHaveBeenCalledTimes(1);
-        const move = onMove.mock.lastCall?.[0];
-        expect(move?.keys).toEqual(['apple']);
-        expect(move?.targetKey).not.toBe('apple');
-        expect(['before', 'after']).toContain(move?.position);
+        expect(onMove).toHaveBeenCalledExactlyOnceWith({
+          keys: ['apple'],
+          targetKey: 'damson',
+          position: 'before',
+        });
       } finally {
         // A failed assertion must still end the drag before this worker runs another test.
         await user.keyboard('{Escape}');

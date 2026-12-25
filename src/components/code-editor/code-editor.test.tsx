@@ -787,7 +787,7 @@ describe('CodeEditor on one line', () => {
     expect(input).toHaveValue('fruit\n');
   });
 
-  it('UIC-CODE-EDITOR-12.3 watches its diagnostic marks with the observers of the window it is drawn in', () => {
+  it('UIC-CODE-EDITOR-12.3 watches each drawn chunk of the copy with the observers of the window it is drawn in', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const view = frame.contentWindow;

@@ -363,11 +363,19 @@ describe('CommentComposer images chosen for another draft', () => {
     expect(box).toHaveTextContent('');
   });
 
+  it('UIC-COMMENT-COMPOSER-3.2 puts the choice into the composer that opened the picker', async () => {
+    const { box, onChange, answer } = await openPicker({});
+    await answer();
+    expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('asset:1'));
+    expect(box.querySelector('.ui-comment-composer__image')).not.toBeNull();
+  });
+
   it('UIC-COMMENT-COMPOSER-3.2 drops the choice of a composer that was disabled', async () => {
-    const { onChange, onSubmit, images, rerender, answer } = await openPicker({});
+    const { box, onChange, onSubmit, images, rerender, answer } = await openPicker({});
     rerender(<CommentComposer {...{ onSubmit, onChange, images }} isDisabled />);
     await answer();
     expect(onChange).not.toHaveBeenCalled();
+    expect(box.querySelector('.ui-comment-composer__image')).toBeNull();
   });
 
   it('UIC-COMMENT-COMPOSER-3.2 treats a picker that throws at once as one that fails', async () => {

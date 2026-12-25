@@ -490,7 +490,7 @@ describe('Button', () => {
 
     const onPress = vi.fn();
     const ref = { current: null as HTMLButtonElement | HTMLAnchorElement | null };
-    const states: boolean[] = [];
+    const drawn = vi.fn();
     render(
       <Button
         ref={ref}
@@ -500,7 +500,7 @@ describe('Button', () => {
         shortcut="Ctrl+B"
         onPress={onPress}
         render={(props, state) => {
-          states.push(state.isHovered, state.isPressed, state.isFocusVisible, state.isPending);
+          drawn(state);
           return <button type="button" {...mergeProps(props, { 'data-caller': 'yes' })} />;
         }}
       >
@@ -514,9 +514,13 @@ describe('Button', () => {
     expect(button).toHaveAttribute('data-variant', 'primary');
     expect(button).toHaveAttribute('role', 'menuitemcheckbox');
     expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+B');
+    const atRest = { isHovered: false, isPressed: false, isFocusVisible: false, isPending: false };
+    expect(drawn).toHaveBeenLastCalledWith(expect.objectContaining(atRest));
+    await user.hover(button);
+    expect(drawn).toHaveBeenLastCalledWith(expect.objectContaining({ ...atRest, isHovered: true }));
     await user.click(button);
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(states).toContain(false);
+    expect(drawn).toHaveBeenCalledWith(expect.objectContaining({ isPressed: true }));
     expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-caller'] });
   });
 

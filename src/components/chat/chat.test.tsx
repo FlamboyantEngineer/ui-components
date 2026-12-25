@@ -233,7 +233,7 @@ describe('Chat', () => {
     expect(onRetry.mock.calls).toEqual([['e1'], ['f1']]);
   });
 
-  it('UIC-CHAT-1.5 draws the parts with the chat callbacks, the DOM ids prefixed', async () => {
+  it('UIC-CHAT-1.5 draws the parts with the chat callbacks', async () => {
     const approvals: ChatRequestTarget[] = [];
     const { user } = renderChat({
       ...assistantChat,
@@ -242,7 +242,6 @@ describe('Chat', () => {
         approvals.push(id);
       },
     });
-    expect(document.querySelector('.ui-chat-tool-call')).toHaveClass('ui-chat-tool-call');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     expect(approvals).toEqual([{ messageId: 'r1', partId: 'book' }]);
   });
