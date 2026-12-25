@@ -138,6 +138,28 @@ test.describe('Card lab', () => {
     expect(chosen.fill).not.toBe(other.fill);
   });
 
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-CARD-2.3 UIC-LABS-3.13 fills a chosen card in the shadcn look (${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('card', {
+        stylesheet: 'shadcn',
+        theme,
+        section: 'Variants, densities and states',
+      });
+      const look = (variant: string, state: string) =>
+        matrixCell(page, `variant=${variant} density=default state=${state}`)
+          .locator('.ui-card')
+          .evaluate(cardLook);
+      for (const variant of ['default', 'panel']) {
+        expect((await look(variant, 'selected')).fill).not.toBe(
+          (await look(variant, 'resting')).fill,
+        );
+      }
+    });
+  }
+
   test('UIC-CARD-1.1 lets a filled body grow to the card height', async ({ page }) => {
     const card = page.locator('[data-lab-fill-frame] .ui-card');
     const cardBox = await card.boundingBox();

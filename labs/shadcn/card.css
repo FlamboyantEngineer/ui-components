@@ -45,10 +45,10 @@
 
 .ui-card:not([data-selected], [data-variant='panel']) {
   border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  background: var(--card);
 }
 
 .ui-card:not([data-variant='panel']) {
-  background: var(--card);
   color: var(--card-foreground);
 }
 
