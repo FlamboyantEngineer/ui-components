@@ -241,12 +241,17 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-1.1 UIC-SEGMENTED-CHOICE-2.1 picks the focused one of two ids that read the same', async () => {
     const onChange = vi.fn();
-    const options = [
+    const options: SegmentedChoiceOption<number | string>[] = [
       { id: 1, label: 'Number' },
       { id: '1', label: 'Text' },
     ];
     render(
-      <SegmentedChoice aria-label="Key" options={options} defaultValue={1} onChange={onChange} />,
+      <SegmentedChoice<number | string>
+        aria-label="Key"
+        options={options}
+        defaultValue={1}
+        onChange={onChange}
+      />,
     );
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
