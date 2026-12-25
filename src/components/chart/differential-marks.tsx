@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback } from 'react';
 import { useText } from '../../core/provider.js';
 import {
   commonStrings,
@@ -52,6 +53,21 @@ function handleGeometry(mark: Mark, lane: DrawnChannel) {
   return { x: pos, y: bottom - (start ? 12 : 30), line: { x1: pos, x2: pos, y1: top, y2: bottom } };
 }
 
+/**
+ * Keeps a finger that moves a value-axis mark from scrolling the page. The plot leaves vertical
+ * touch moves to the page, and browsers ignore `touch-action` on the parts of an SVG, so the moves
+ * are taken as they come, which needs a listener that is not passive. Returns its removal.
+ */
+function holdVerticalTouch(mark: SVGGElement): () => void {
+  const hold = (event: TouchEvent) => {
+    const { axis, snapped } = mark.dataset;
+    if (axis !== 'y' || snapped === 'true' || event.touches.length !== 1) return;
+    if (event.cancelable) event.preventDefault();
+  };
+  mark.addEventListener('touchmove', hold, { passive: false });
+  return () => mark.removeEventListener('touchmove', hold);
+}
+
 export function DifferentialMarks({
   marks,
   lane,
@@ -67,6 +83,17 @@ export function DifferentialMarks({
   const [left, right] = lane.x.range;
   const top = lane.y.range[1];
   const handoverRef = useMarkHandover();
+  const markRef = useCallback(
+    (mark: SVGGElement) => {
+      const endHandover = handoverRef(mark);
+      const releaseTouch = holdVerticalTouch(mark);
+      return () => {
+        releaseTouch();
+        if (typeof endHandover === 'function') endHandover();
+      };
+    },
+    [handoverRef],
+  );
   return marks.map((mark) => {
     const horizontal = mark.axis === 'y';
     const { x, y, line } = handleGeometry(mark, lane);
@@ -76,7 +103,7 @@ export function DifferentialMarks({
     return (
       <g
         key={mark.id}
-        ref={handoverRef}
+        ref={markRef}
         {...hooks.slot('differential', {
           axis: mark.axis,
           endpoint: mark.side,
@@ -93,8 +120,6 @@ export function DifferentialMarks({
           (horizontal && lane.channel.unit ? ' ' + lane.channel.unit : '')
         }
         aria-orientation={horizontal ? 'vertical' : 'horizontal'}
-        // The plot leaves vertical touch moves to the page; this mark moves only that way.
-        style={horizontal && !mark.snapped ? { touchAction: 'none' } : undefined}
       >
         <title>{label}</title>
         <line {...line} pointerEvents={mark.snapped ? 'none' : 'stroke'} />

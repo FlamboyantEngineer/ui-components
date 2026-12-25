@@ -455,10 +455,14 @@ test('UIC-CHART-15.2 stands the values of a movable cursor level with its positi
     .locator('tr')
     .filter({ has: page.locator('.ui-inline-edit') })
     .first();
+  // The middle of each cell's line of text; an editable one starts with its button's hidden name.
   const centers = await row.evaluate((element) =>
     [...element.children].map((cell) => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let text: Node = cell;
+      while (walker.nextNode()) text = walker.currentNode;
       const range = document.createRange();
-      range.selectNodeContents(cell.querySelector('.ui-inline-edit__read') ?? cell);
+      range.selectNodeContents(text);
       const { top, bottom } = range.getBoundingClientRect();
       return (top + bottom) / 2;
     }),
