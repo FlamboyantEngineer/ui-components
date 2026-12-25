@@ -87,8 +87,8 @@
 .ui-annotation-layer__marker {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 28px;
+  min-width: 1.75rem;
+  height: 1.75rem;
   padding: 0 4px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);

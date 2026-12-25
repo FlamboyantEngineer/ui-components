@@ -217,7 +217,7 @@
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 32px;
+  height: 2rem;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ref-radius-sm);

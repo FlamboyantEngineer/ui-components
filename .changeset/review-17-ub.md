@@ -59,3 +59,5 @@ A virtualized `Table` with content-sized columns measures only the rows that scr
 In the reference stylesheet a `Table`'s summary, group, aggregate, detail and action cells and the notes of a sequence in `StateMachineView` show keyboard focus, and the name of a column group of a virtualized table stands in the middle of its cell.
 
 Below a width of 30rem a `StepListEditor` stacks the boxes of each step, and a `TreeCompare` fits a 320 pixel page, in the reference stylesheet.
+
+Avatars, calendar days, tags, chips and other boxes with text in the reference and shadcn stylesheets grow with the reader's font size.
