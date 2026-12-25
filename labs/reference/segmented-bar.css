@@ -184,7 +184,7 @@
   stroke-width: 16;
 }
 .ui-segmented-bar__ring .ui-segmented-bar__segment:not([data-tone='neutral']) {
-  stroke: var(--ref-tone);
+  stroke: var(--ref-tone-fill);
 }
 
 /*
