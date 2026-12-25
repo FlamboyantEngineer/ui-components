@@ -183,6 +183,18 @@ it('UIC-TREE-3.10 keeps the browser menu on a tree without branches or with the 
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 });
 
+it('UIC-TREE-3.10 disables Expand all while every branch a filter shows is open', async () => {
+  const user = userEvent.setup();
+  render(filteredTree('Japan'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Expand all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Collapse all'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Collapse all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Expand all'));
+  expect(row('Japan')).toBeInTheDocument();
+});
+
 it('UIC-TREE-3.10 collapses under a filter and expands every branch once it clears', async () => {
   const user = userEvent.setup();
   const { rerender } = render(filteredTree('Japan'));

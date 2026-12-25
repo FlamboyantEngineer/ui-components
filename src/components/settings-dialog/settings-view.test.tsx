@@ -108,6 +108,12 @@ describe('SettingsView', () => {
     const tree = screen.getByRole('treegrid', { name: 'Settings' });
     expect(within(tree).queryByRole('row', { name: 'Network' })).not.toBeInTheDocument();
     expect(within(tree).getByRole('row', { name: 'Motion' })).toBeInTheDocument();
+    // A search opens every branch it leaves, so its rows offer no Expand all or Collapse all.
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: within(tree).getByRole('row', { name: 'Motion' }),
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-SETTINGS-DIALOG-2.2 empties the query when a tree row opens its page', async () => {
