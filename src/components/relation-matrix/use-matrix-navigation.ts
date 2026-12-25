@@ -148,7 +148,7 @@ export function useMatrixNavigation({
     );
     if (actionKeys.has(event.key) && from.row >= 0 && from.column >= 0) {
       event.preventDefault();
-      onCellAction(from);
+      if (!event.repeat) onCellAction(from);
       return;
     }
     const next = moveMatrixFocus(from, {

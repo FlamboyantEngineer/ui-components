@@ -574,6 +574,32 @@ describe('SplitView owners', () => {
     expect(onChangeEnd).toHaveBeenCalledExactlyOnceWith(340);
   });
 
+  it('UIC-SPLIT-VIEW-2.6 collapses once while Enter is held', async () => {
+    const user = userEvent.setup();
+    const onCollapse = vi.fn();
+    const onExpand = vi.fn();
+    render(
+      <SplitView
+        panes={[
+          { id: 'list', minSize: 20, isCollapsible: true },
+          { id: 'detail' },
+        ]}
+        onCollapse={onCollapse}
+        onExpand={onExpand}
+      >
+        <div>List</div>
+        <div>Detail</div>
+      </SplitView>,
+    );
+    const handle = screen.getByRole('separator');
+    handle.focus();
+    await user.keyboard('{Enter>}');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(handle, { key: 'Enter', repeat: true })).toBe(false);
+    expect(onCollapse).toHaveBeenCalledOnce();
+    expect(onExpand).not.toHaveBeenCalled();
+  });
+
   it('UIC-SPLIT-VIEW-2.6 reopens a pane at its earlier size only under the key it collapsed in', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage({ a: storedPair(40), b: storedPair(0) });

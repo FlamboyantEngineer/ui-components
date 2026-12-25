@@ -171,6 +171,7 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     if (!isResizing) {
       if (event.key !== 'Enter') return;
       event.preventDefault();
+      if (event.repeat) return;
       hasStepped.current = false;
       resize.resize(resize.readWidth());
       setMode(true);
@@ -182,6 +183,8 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     if (event.key !== 'Tab') event.preventDefault();
     event.stopPropagation();
     if (step === undefined) {
+      // The Enter that began the resize, still held, does not end it.
+      if (event.key === 'Enter' && event.repeat) return;
       end(event.key !== 'Escape');
       return;
     }

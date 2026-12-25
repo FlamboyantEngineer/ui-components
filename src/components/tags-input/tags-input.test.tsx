@@ -762,6 +762,18 @@ describe('TagsInput', () => {
       await waitFor(() => expect(screen.getByRole('row', { name: 'Kiwi' })).toHaveFocus());
     });
 
+    it('UIC-TAGS-INPUT-4.5 opens no editor from an Enter still held after it accepted an edit', () => {
+      render(<TagsInput label="Fruit" defaultValue={['Apple']} allowsEditing />);
+      const tag = screen.getByRole('row', { name: /^Apple/ });
+      act(() => tag.focus());
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+      expect(fireEvent.keyDown(tag, { key: 'Enter', repeat: true })).toBe(false);
+      expect(screen.queryByRole('textbox', { name: /^Edit/ })).not.toBeInTheDocument();
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+      fireEvent.keyDown(tag, { key: 'Enter' });
+      expect(screen.getByRole('textbox', { name: /^Edit/ })).toBeVisible();
+    });
+
     it('UIC-TAGS-INPUT-4.5 refuses a duplicate edit but not the tag itself, and stays correctable', async () => {
       const user = userEvent.setup();
       const { container } = render(<EditableField />);
