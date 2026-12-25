@@ -677,7 +677,7 @@ describe('TagsInput', () => {
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveFocus();
   });
 
-  it('UIC-TAGS-INPUT-4.4 shows dirty state, restores, undoes and clears from the menu', async () => {
+  it('UIC-TAGS-INPUT-4.4 undoes, redoes and clears a value that keeps its saved copy', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <FieldMenus>
