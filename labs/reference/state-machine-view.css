@@ -29,6 +29,7 @@
   border: 1px solid var(--ref-border-strong);
   border-radius: var(--ref-radius-full);
   background: var(--ref-raised);
+  font: inherit;
   font-size: var(--ref-font-size-md);
 }
 

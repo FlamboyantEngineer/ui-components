@@ -166,3 +166,14 @@ test('UIC-DIAGRAM-CANVAS-2.3 keeps the labels of a vertical transition and its w
   });
   expect(covered).toEqual([]);
 });
+
+test('UIC-STATE-MACHINE-VIEW-1.1 writes the states in the library’s font', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('state-machine-view', { section: 'Sequence control sizes' });
+  const font = (node: Element) => getComputedStyle(node).fontFamily;
+  const root = page.locator('.ui-state-machine-view').first();
+  const state = root.locator('.ui-state-machine-view__state').first();
+  expect(await state.evaluate(font)).toBe(await root.evaluate(font));
+});
