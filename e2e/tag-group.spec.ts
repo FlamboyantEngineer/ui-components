@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
+import { colorDistance, paintedFill } from './painted-fill.js';
 
 function cell(page: Page, id: string): Locator {
   return matrixCell(page, id);
@@ -154,4 +155,15 @@ test('UIC-TAG-GROUP-1.7 identity pills meet the avatar and retain name-only labe
   const service = page.getByRole('grid', { name: 'People' }).getByRole('row', { name: 'Service' });
   await expect(service).toBeVisible();
   await expect(service.locator('.ui-avatar')).toHaveCount(0);
+});
+
+test('UIC-LABS-3.11 fills a selected tag apart from the others in the dark shadcn/ui sheet', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tag-group', { stylesheet: 'shadcn', theme: 'dark' });
+  const picker = labField(page, 'picker');
+  const chosen = await paintedFill(picker.getByRole('row', { selected: true }).first());
+  const other = await paintedFill(picker.getByRole('row', { selected: false }).first());
+  expect(colorDistance(chosen, other)).toBeGreaterThan(30);
 });

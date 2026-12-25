@@ -1,0 +1,9 @@
+/*
+ * shadcn/ui stylesheet: tag groups. Its dark accent is a near white and its surface a grey, so the
+ * reference sheet's tint draws a selected tag as an unselected one: in the dark the selected fill
+ * takes the strong tint.
+ */
+
+:where(.dark, [data-theme='dark']) .ui-tag-group__tag[data-selected] {
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint-strong), var(--ref-canvas));
+}

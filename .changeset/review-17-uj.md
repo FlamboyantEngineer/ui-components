@@ -18,4 +18,4 @@ Escape during a pointer drag gives the drag up and leaves a dialog around it ope
 
 The wheel over an overlay scrollbar's thumb scrolls the page once the viewport is within the last pixel of its range, as a wheel over the content does.
 
-The completion list writes its kind tags in the text color in both stylesheets.
+In the dark shadcn/ui stylesheet a selected tag is filled more strongly, and a segmented choice's frame takes a field's wash, so the chosen segment is the lighter one on every ground. The completion list writes its kind tags in the text color in both stylesheets.

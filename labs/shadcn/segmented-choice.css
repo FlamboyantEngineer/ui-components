@@ -9,7 +9,8 @@
 
 .ui-segmented-choice {
   border-width: 0;
-  background: transparent;
+  /* Clear in the light. In the dark a field's wash, so the chosen segment is lighter than any ground. */
+  background: var(--ref-shadcn-field-fill);
 }
 
 .ui-segmented-choice:is([data-size='xs'], [data-size='sm']) {
@@ -101,6 +102,7 @@
  */
 .ui-segmented-choice[data-spacing='spaced'] {
   gap: 8px;
+  background: transparent;
 }
 
 .ui-segmented-choice[data-variant='outline'][data-spacing='spaced'] .ui-segmented-choice__segment,
