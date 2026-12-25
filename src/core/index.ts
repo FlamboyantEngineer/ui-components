@@ -144,7 +144,13 @@ export {
   splitDataAttributes,
 } from './hooks.js';
 export type { MathRender, MathRenderer, MathRenderOptions } from './math-renderer.js';
-export type { MessageList, MessageLocales, MessageValue, MessageValues } from './message-format.js';
+export type {
+  MessageList,
+  MessageLocales,
+  MessageQuantity,
+  MessageValue,
+  MessageValues,
+} from './message-format.js';
 export { formatMessage } from './message-format.js';
 export type { OverlayPresence } from './overlay-presence.js';
 export { useIsOverlayActive, useOverlayPresence } from './overlay-presence.js';

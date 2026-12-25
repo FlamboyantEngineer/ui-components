@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { BarChart } from './bar-chart.js';
 import { placeReferences, type ReferenceAxis } from './chart-references.js';
@@ -56,6 +57,23 @@ describe('placeReferences', () => {
 });
 
 describe('chart references', () => {
+  it('UIC-CHART-9.2 UIC-PROVIDER-3.4 lists the references with the punctuation of the message', () => {
+    render(
+      <UiProvider locale="ja-JP">
+        <BarChart
+          label="Crates"
+          categories={['Jan']}
+          series={[{ id: 'apples', label: 'Apples', values: [12] }]}
+          references={[
+            { id: 'goal', label: 'Goal', value: 15 },
+            { id: 'limit', label: 'Limit', value: 20 },
+          ]}
+        />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('figure')).toHaveAccessibleDescription(/Marked: Goal: 15, Limit: 20$/);
+  });
+
   it('UIC-CHART-9.1 UIC-CHART-9.2 draws decorative references under the bars, named in the summary', async () => {
     const user = userEvent.setup();
     render(

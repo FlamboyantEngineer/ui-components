@@ -3,8 +3,6 @@
 import { useMemo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { useLocale } from '../../primitives/index.js';
-import { getListFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 import type { ValueFormat } from './value-format.js';
 
@@ -22,7 +20,6 @@ interface ValueSummaryOptions {
 export function useValueSummary(options: ValueSummaryOptions): string {
   const { values, series, format, references = [] } = options;
   const strings = useText(contentStrings, dashboardStrings);
-  const { locale } = useLocale();
   const summary = useMemo(() => summarizeNumbers(values), [values]);
   if (summary.count === 0) return strings.noData;
   const text = strings.chartSummary({
@@ -32,6 +29,5 @@ export function useValueSummary(options: ValueSummaryOptions): string {
     high: format.format(summary.max),
   });
   if (references.length === 0) return text;
-  const list = getListFormat(locale, { type: 'unit' }).format(references);
-  return strings.chartSummaryReferences(text, list);
+  return strings.chartSummaryReferences(text, references);
 }

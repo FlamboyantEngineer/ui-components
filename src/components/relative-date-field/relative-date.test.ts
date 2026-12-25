@@ -3,7 +3,6 @@ import {
   describeRelativeDate,
   describeRelativeRange,
   findRelativeBoundIssue,
-  formatRelativePeriod,
   formatRelativePreset,
   isResolvablePreset,
   resolvePickedDate,
@@ -111,8 +110,6 @@ describe('relative date', () => {
       start: '2026-05-23',
       end: '2026-05-23',
     });
-    expect(formatRelativePeriod({ amount: -30, unit: 'day' }, 'en-US')).toBe('30 days');
-    expect(formatRelativePeriod({ amount: 2, unit: 'week' }, 'en-US')).toBe('2 weeks');
     expect(
       describeRelativeRange({ start: '2026-05-16', end: '2026-05-23' }, options),
     ).toMatchObject({ relative: 'May 16, 2026 – Today', relation: 'present' });

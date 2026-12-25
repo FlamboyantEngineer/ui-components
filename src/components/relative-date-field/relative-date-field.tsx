@@ -29,7 +29,6 @@ import {
   findRelativeBoundIssue,
   formatDay,
   formatDayRange,
-  formatRelativePeriod,
   formatRelativePreset,
   isReadableRelativeValue,
   isResolvablePreset,
@@ -132,8 +131,8 @@ function labelPreset(
   if (context.kind !== 'date-range' || preset.label || preset.amount === 0) {
     return formatRelativePreset(preset, context.locale);
   }
-  const period = formatRelativePeriod(preset, context.locale);
-  return preset.amount < 0 ? strings.lastPeriod(period) : strings.nextPeriod(period);
+  const { amount, unit } = preset;
+  return amount < 0 ? strings.lastPeriod(-amount, unit) : strings.nextPeriod(amount, unit);
 }
 
 interface DescribeOptions {
