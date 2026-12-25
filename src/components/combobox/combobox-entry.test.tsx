@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { flattenPickerItems } from '../field/field.js';
 import { Combobox, type ComboboxItem } from './combobox.js';
 import { findCompletion, findFirstOptionKey, hasOptionLabelled } from './combobox-options.js';
@@ -49,8 +50,7 @@ describe('Combobox entry', () => {
     await user.type(input(), 'app');
     await screen.findByRole('listbox');
     expect(highlighted()).toBe('Apple');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    pressComposing(input(), 'Enter', 'after');
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{Enter}');
@@ -60,8 +60,7 @@ describe('Combobox entry', () => {
     render(<Combobox aria-label="Fruit" defaultItems={fruit} />);
     await user.type(input(), 'ap');
     await screen.findByRole('listbox');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    pressComposing(input(), 'Enter', 'after');
     expect(input()).toHaveValue('ap');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { Dialog, type DialogProps, DialogTrigger } from './dialog.js';
@@ -113,8 +114,7 @@ describe('Dialog and an Escape its content handled', () => {
     note().focus();
     // The draft takes the first Escape, so the next would close the dialog if it were not composed.
     await user.keyboard('{Escape}');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(note(), { key: 'Escape', isComposing: true });
+    pressComposing(note(), 'Escape');
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 

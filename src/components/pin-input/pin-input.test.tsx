@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -279,8 +280,7 @@ describe('PinInput', () => {
     await user.paste('77');
     expect(values()).toEqual(['1', '2', '3', '']);
     expect(onChange).not.toHaveBeenCalled();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(htmlElement(cells()[0]), { key: 'ArrowRight', isComposing: true });
+    pressComposing(htmlElement(cells()[0]), 'ArrowRight');
     expect(focusedIndex()).toBe(0);
     await user.keyboard('{ArrowRight}');
     expect(focusedIndex()).toBe(1);

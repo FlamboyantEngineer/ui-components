@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubReportedSize } from '../../../test/observers.js';
 import { advance, step } from '../../../test/timers.js';
@@ -248,8 +249,7 @@ describe('NavigationMenu', () => {
     render(<Menu defaultOpenKey="fruit" />);
     const pears = screen.getByRole('link', { name: 'Pears' });
     act(() => pears.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing
-    fireEvent.keyDown(pears, { key: 'Escape', isComposing: true });
+    pressComposing(pears, 'Escape');
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     pears.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{Escape}');

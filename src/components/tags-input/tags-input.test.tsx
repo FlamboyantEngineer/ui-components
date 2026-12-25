@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -205,10 +206,8 @@ describe('TagsInput', () => {
     await user.type(input, 'Kiwi,, Lime; Ma');
     expect(tagTexts()).toEqual(['Fig', 'Kiwi', 'Lime']);
     expect(input).toHaveValue(' Ma');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set a key code on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Enter', 'after');
     expect(tagTexts()).toHaveLength(3);
     await user.clear(input);
     await user.type(input, '  {Enter}');
@@ -859,8 +858,7 @@ describe('TagsInput', () => {
       const { rerender } = render(<EditableField value={['Apple', 'Fig']} />);
       await user.dblClick(screen.getByText('Fig'));
       const editor = screen.getByRole('textbox', { name: 'Edit Fig' });
-      // eslint-disable-next-line testing-library/prefer-user-event -- an Enter an input method sends while it composes
-      fireEvent.keyDown(editor, { key: 'Enter', isComposing: true });
+      pressComposing(editor, 'Enter');
       expect(editor).toBeInTheDocument();
       rerender(<EditableField value={['Fig']} />);
       expect(screen.queryByRole('textbox', { name: 'Edit Fig' })).not.toBeInTheDocument();

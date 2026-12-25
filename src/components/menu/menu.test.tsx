@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
@@ -506,8 +507,7 @@ describe('Menu', () => {
     const search = screen.getByRole('searchbox', { name: 'Search' });
     await user.keyboard('lim');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onAction).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
     await user.keyboard('{Enter}');

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { groupedFruit } from '../../../test/option-fixtures.js';
@@ -426,8 +427,7 @@ describe('Combobox', () => {
     expect(filter).toHaveFocus();
     await user.keyboard('ap');
     expect(filter).toHaveValue('ap');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(filter, { key: 'Escape', isComposing: true });
+    pressComposing(filter, 'Escape');
     expect(filter).toHaveFocus();
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(fruitInput()).toHaveValue('');

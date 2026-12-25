@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { cloneElement, createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { step } from '../../../test/timers.js';
@@ -185,10 +186,8 @@ describe('ChatTranscript keyboard', () => {
     );
     const field = screen.getByRole('textbox', { name: 'Reason' });
     act(() => field.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(field, { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(field, { key: 'Escape', keyCode: 229 });
+    pressComposing(field, 'Escape');
+    pressComposing(field, 'Escape', 'after');
     expect(field).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(message('First')).toHaveFocus();
@@ -414,8 +413,7 @@ it('UIC-CHAT-TRANSCRIPT-3.3 lets a field in a message use Tab before moving on',
   await user.tab();
   expect(field).toHaveValue('alpha');
   expect(field).toHaveFocus();
-  // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
-  fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+  pressComposing(field, 'Tab');
   expect(field).toHaveFocus();
   await user.tab();
   expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus();

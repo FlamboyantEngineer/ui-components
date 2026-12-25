@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -245,10 +246,8 @@ describe('TruncationTooltip', () => {
     expect(tooltip()).not.toBeNull();
     // An input method owns Escape while it composes; user-event cannot set isComposing.
     fireEvent.compositionStart(note);
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing
-    fireEvent.keyDown(note, { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
-    fireEvent.keyDown(note, { key: 'Escape', keyCode: 229 });
+    pressComposing(note, 'Escape');
+    pressComposing(note, 'Escape', 'after');
     expect(keys).toEqual(['composing', 'Escape']);
     expect(tooltip()).not.toBeNull();
     expect(note).toHaveFocus();

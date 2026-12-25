@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { pressComposingKeys } from '../../../test/composition.js';
+import { pressComposing, pressComposingKeys } from '../../../test/composition.js';
 import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { pause } from '../../../test/timers.js';
@@ -54,11 +54,7 @@ describe('preview Escape outside its trigger and card', () => {
     );
     act(() => pressComposingKeys(screen.getByRole('textbox', { name: 'Notes' })));
     // user-event cannot produce the Escape an input method reports with key code 229.
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Notes' }), {
-      key: 'Escape',
-      keyCode: 229,
-    });
+    pressComposing(screen.getByRole('textbox', { name: 'Notes' }), 'Escape', 'after');
     expect(screen.getByRole('dialog', { name: 'About Preview' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

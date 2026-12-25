@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubReportedSize } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -242,10 +243,8 @@ describe('DashboardGrid', () => {
         await user.keyboard(`{${chord}>}{ArrowRight}{ArrowDown}{/${chord}}`);
       }
       // A keydown that an input method composition owns, or that another handler took.
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing.
-      fireEvent.keyDown(handle, { key: 'ArrowDown', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send key code 229.
-      fireEvent.keyDown(handle, { key: 'ArrowDown', keyCode: 229 });
+      pressComposing(handle, 'ArrowDown');
+      pressComposing(handle, 'ArrowDown', 'after');
       const handled = new KeyboardEvent('keydown', {
         key: 'ArrowDown',
         bubbles: true,

@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -553,8 +554,7 @@ describe('Table', { timeout: 15_000 }, () => {
     );
     const box = screen.getByRole('searchbox');
     await user.type(box, 'kyoto ');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(box, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(box).toHaveValue('kyoto ');
   });

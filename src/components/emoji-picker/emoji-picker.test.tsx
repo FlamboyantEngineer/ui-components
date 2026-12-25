@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
@@ -431,10 +432,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     await renderPicker({});
     const search = screen.getByRole('searchbox');
     await userEvent.type(search, 'fruit');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', keyCode: 229 });
+    pressComposing(search, 'ArrowDown');
+    pressComposing(search, 'ArrowDown', 'after');
     expect(search).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('row', { name: 'banana' })).toHaveFocus();
@@ -448,10 +447,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     for (const query of ['', 'fruit']) {
       await userEvent.clear(search);
       if (query) await userEvent.type(search, query);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+      pressComposing(search, 'Enter');
+      pressComposing(search, 'Enter', 'after');
     }
     expect(onSelect).not.toHaveBeenCalled();
     expect(onRecentEmojiChange).not.toHaveBeenCalled();

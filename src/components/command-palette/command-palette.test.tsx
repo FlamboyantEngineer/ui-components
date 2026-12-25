@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub, stubAnimations } from '../../../test/animations.js';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -217,9 +218,9 @@ describe('CommandPalette', () => {
   });
 
   it.each([
-    { name: 'during a composition', init: { isComposing: true } },
-    { name: 'that confirms a candidate', init: { keyCode: 229 } },
-  ])('UIC-COMMAND-PALETTE-2.1 runs no command on an Enter $name', async ({ init }) => {
+    { name: 'during a composition', how: 'during' },
+    { name: 'that confirms a candidate', how: 'after' },
+  ] as const)('UIC-COMMAND-PALETTE-2.1 runs no command on an Enter $name', async ({ how }) => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     const onOpenChange = vi.fn();
@@ -234,8 +235,7 @@ describe('CommandPalette', () => {
     const search = screen.getByRole('searchbox');
     await user.keyboard('o');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', ...init });
+    pressComposing(search, 'Enter', how);
     expect(onAction).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
@@ -642,8 +642,7 @@ describe('CommandPalette', () => {
       const { rerender } = render(<Palette entries={settings} isOpen />);
       await user.keyboard('disp{Enter}');
       const search = screen.getByRole('searchbox');
-      // eslint-disable-next-line testing-library/prefer-user-event -- a Backspace an input method sends while it composes
-      fireEvent.keyDown(search, { key: 'Backspace', isComposing: true });
+      pressComposing(search, 'Backspace');
       expect(screen.getByRole('menu', { name: 'Display' })).toBeInTheDocument();
       rerender(<Palette entries={settings.slice(0, 2)} isOpen />);
       expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();

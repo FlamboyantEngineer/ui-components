@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { step } from '../../../test/timers.js';
@@ -976,10 +977,8 @@ describe('Timeline', () => {
       for (const chord of ['Control', 'Alt', 'Meta']) {
         await user.keyboard(`{${chord}>}{ArrowRight}{ArrowLeft}{/${chord}}`);
       }
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing.
-      fireEvent.keyDown(target, { key: 'ArrowRight', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send key code 229.
-      fireEvent.keyDown(target, { key: 'ArrowRight', keyCode: 229 });
+      pressComposing(target, 'ArrowRight');
+      pressComposing(target, 'ArrowRight', 'after');
       const handled = new KeyboardEvent('keydown', {
         key: 'ArrowRight',
         bubbles: true,

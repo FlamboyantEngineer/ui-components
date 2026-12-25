@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
@@ -269,8 +270,7 @@ describe('CharacterGrid', () => {
     renderGrid();
     const search = screen.getByRole('searchbox', { name: 'Search characters' });
     await user.type(search, 'arrow');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true, keyCode: 229 });
+    pressComposing(search, 'ArrowDown');
     expect(search).toHaveFocus();
     expect(search).toHaveValue('arrow');
     await user.keyboard('{ArrowDown}');
@@ -284,10 +284,8 @@ describe('CharacterGrid', () => {
     for (const query of ['', 'arrow']) {
       await user.clear(search);
       if (query) await user.type(search, query);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+      pressComposing(search, 'Enter');
+      pressComposing(search, 'Enter', 'after');
     }
     expect(onSelect).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');

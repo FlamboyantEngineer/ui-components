@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -1171,8 +1172,7 @@ describe('Dialog', () => {
       );
       await user.keyboard('{Enter}');
       expect(onPress).not.toHaveBeenCalled();
-      // eslint-disable-next-line testing-library/prefer-user-event -- Modified Enter at the end of IME composition.
-      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true, keyCode: 229 });
+      pressComposing(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true }, 'after');
       expect(onPress).not.toHaveBeenCalled();
       await user.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}');
       expect(onPress).not.toHaveBeenCalled();

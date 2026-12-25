@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
@@ -172,10 +173,8 @@ describe('SearchField', () => {
     );
     const input = screen.getByRole('searchbox');
     await user.type(input, 'plum');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Enter', 'after');
     expect(onSubmit).not.toHaveBeenCalled();
     expect(outer).not.toHaveBeenCalledWith('Enter');
     await user.keyboard('{Enter}');
@@ -187,8 +186,7 @@ describe('SearchField', () => {
     render(<SearchField label="Pantry" defaultValue="kyoto " />);
     const box = screen.getByRole('searchbox', { name: 'Pantry' });
     await user.click(box);
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(box, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(box, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(box).toHaveValue('kyoto ');
     await user.keyboard('{Escape}');

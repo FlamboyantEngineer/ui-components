@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type KeyboardEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -115,8 +116,7 @@ describe('RelationMatrix', () => {
     expect(first).toHaveFocus();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{Enter}');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing.
-    fireEvent.keyDown(first, { key: 'Enter', isComposing: true });
+    pressComposing(first, 'Enter');
     expect(onCellAction).not.toHaveBeenCalled();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{ArrowRight}');

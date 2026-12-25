@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -251,21 +252,16 @@ describe('FindBar', () => {
   });
 
   it.each([
-    ['while composing', { isComposing: true }],
-    ['with key code 229', { keyCode: 229 }],
-  ])(
+    ['while composing', 'during'],
+    ['with key code 229', 'after'],
+  ] as const)(
     'UIC-FIND-BAR-1.3 UIC-FIND-BAR-1.5 ignores the Enter that confirms a text composition, %s',
-    (_, composition) => {
+    (_, how) => {
       const onReplace = vi.fn();
       const onNext = vi.fn();
       render(<FindBar matchCount={3} currentIndex={0} onReplace={onReplace} onNext={onNext} />);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Replace with' }), {
-        key: 'Enter',
-        ...composition,
-      });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter', ...composition });
+      pressComposing(screen.getByRole('textbox', { name: 'Replace with' }), 'Enter', how);
+      pressComposing(screen.getByRole('searchbox'), 'Enter', how);
       expect(onReplace).not.toHaveBeenCalled();
       expect(onNext).not.toHaveBeenCalled();
     },
@@ -395,8 +391,7 @@ describe('FindBar', () => {
     render(<FindBar defaultQuery="pear" onClose={onClose} />);
     const search = screen.getByRole('searchbox');
     await user.click(search);
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'Escape', isComposing: true, keyCode: 229 });
+    pressComposing(search, 'Escape');
     expect(onClose).not.toHaveBeenCalled();
     expect(search).toHaveValue('pear');
     await user.keyboard('{Escape}');

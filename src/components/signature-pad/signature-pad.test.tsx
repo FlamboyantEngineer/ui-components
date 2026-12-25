@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { drawing } from '../../../test/signature-fixtures.js';
@@ -540,25 +541,27 @@ describe('SignaturePad', () => {
   });
 
   it.each([
-    { name: 'during a composition', init: { isComposing: true } },
-    { name: 'that confirms a candidate', init: { keyCode: 229 } },
-  ])('UIC-SIGNATURE-PAD-3.2 leaves an Enter $name to the input method', async ({ init }) => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    render(
-      <SignaturePad
-        label="Signature"
-        defaultValue={{ kind: 'typed', text: '' }}
-        onCommit={onCommit}
-      />,
-    );
-    const input = screen.getByRole('textbox', { name: 'Signature' });
-    await user.type(input, 'Ada');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', ...init });
-    expect(onCommit).not.toHaveBeenCalled();
-    await user.keyboard('{Enter}');
-    expect(onCommit).toHaveBeenCalledOnce();
-    expect(onCommit).toHaveBeenLastCalledWith({ kind: 'typed', text: 'Ada' });
-  });
+    { name: 'during a composition', how: 'during' },
+    { name: 'that confirms a candidate', how: 'after' },
+  ] as const)(
+    'UIC-SIGNATURE-PAD-3.2 leaves an Enter $name to the input method',
+    async ({ how }) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(
+        <SignaturePad
+          label="Signature"
+          defaultValue={{ kind: 'typed', text: '' }}
+          onCommit={onCommit}
+        />,
+      );
+      const input = screen.getByRole('textbox', { name: 'Signature' });
+      await user.type(input, 'Ada');
+      pressComposing(input, 'Enter', how);
+      expect(onCommit).not.toHaveBeenCalled();
+      await user.keyboard('{Enter}');
+      expect(onCommit).toHaveBeenCalledOnce();
+      expect(onCommit).toHaveBeenLastCalledWith({ kind: 'typed', text: 'Ada' });
+    },
+  );
 });

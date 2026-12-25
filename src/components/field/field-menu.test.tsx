@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { PlusGlyph, StarGlyph } from '../../core/glyphs.js';
@@ -476,8 +477,7 @@ describe('Field menu', () => {
     await user.keyboard('{ArrowUp}{Enter}');
     await waitFor(() => expect(input).toHaveFocus());
     await findHelpTooltip();
-    // eslint-disable-next-line testing-library/prefer-user-event -- the Escape an input method sends while it composes.
-    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    pressComposing(input, 'Escape');
     expect(helpTooltip()).toBeInTheDocument();
     // Escape hides it and goes no further: the typed value stays.
     await user.keyboard('{Escape}');

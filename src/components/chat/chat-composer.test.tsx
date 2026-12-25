@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ import {
   renderChat,
   TestChat,
 } from '../../../test/chat-fixtures.js';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -142,10 +143,8 @@ describe('Chat composer', () => {
     const { user, container } = renderChat();
     await pressAction(user, 'm1', 'Reply');
     await waitFor(() => expect(box()).toHaveFocus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(box(), { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(box(), { key: 'Escape', keyCode: 229 });
+    pressComposing(box(), 'Escape');
+    pressComposing(box(), 'Escape', 'after');
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent('Replying to');
     await user.keyboard('{Escape}');
     expect(container.querySelector('.ui-chat__banner')).toBeNull();

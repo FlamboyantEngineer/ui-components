@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubInView } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
@@ -372,10 +373,8 @@ describe('SelectTreeField', () => {
     render(<PlaceField defaultOpen />);
     const search = screen.getByRole('searchbox');
     act(() => search.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', keyCode: 229 });
+    pressComposing(search, 'ArrowDown');
+    pressComposing(search, 'ArrowDown', 'after');
     expect(search).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(row('Europe')).toHaveFocus();
@@ -387,10 +386,8 @@ describe('SelectTreeField', () => {
     render(<PlaceField onChange={onChange} defaultOpen />);
     await user.keyboard('{ArrowDown}');
     expect(row('Europe')).toHaveFocus();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(row('Europe'), { key: 'Enter', keyCode: 229 });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(row('Europe'), { key: 'Escape', isComposing: true });
+    pressComposing(row('Europe'), 'Enter', 'after');
+    pressComposing(row('Europe'), 'Escape');
     expect(onChange).not.toHaveBeenCalled();
     expect(tree()).toBeInTheDocument();
   });
