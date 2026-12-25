@@ -1,5 +1,5 @@
 ---
-'@flamboyantengineer/ui-components': patch
+'@flamboyantengineer/ui-components': minor
 ---
 
 Opening a context menu by a long touch, or by Control and a press on macOS, ends the press that asked for it. Sliding the finger under the open menu no longer moves a calendar event or a timeline bar.
@@ -35,3 +35,5 @@ A group of a `NavigationRail` that the reader closed stays closed when `Activity
 Holding Enter on a `SplitView` handle or a table's column resizer, and holding the key on a tag or a matrix cell, acts once instead of flipping it back and forth.
 
 A menu section with `selectionMode="single"` shows one item at most as chosen, as a whole menu does.
+
+A `Timeline` item's description names only the keys that `canChangeItem` allows. The provider string `timelineKeyboardHint` now takes `'move'`, `'resize'` or `'both'` instead of the kind of item.

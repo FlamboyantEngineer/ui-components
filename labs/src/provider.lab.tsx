@@ -63,7 +63,7 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   timelineMilestone: ['Mar 20, 2026'],
   timelineProgress: ['40%'],
   timelineDependsOn: [['Survey', 'Budget']],
-  timelineKeyboardHint: ['bar'],
+  timelineKeyboardHint: ['both'],
   timelineQuarter: [2],
   removeFilter: ['Status is Open'],
   filterOperator: ['any-of'],

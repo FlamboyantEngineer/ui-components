@@ -772,7 +772,7 @@
   "timelineProgress": "{percent} terminé",
   "timelineDependsOn": "Dépend de {names}",
   "timelineConflict": "Commence avant la fin d’un élément dont il dépend",
-  "timelineKeyboardHint": "{kind, select, bar {Les flèches le déplacent ; Maj et les flèches modifient sa fin} other {Les flèches le déplacent}}",
+  "timelineKeyboardHint": "{edits, select, move {Les flèches le déplacent} resize {Maj et les flèches modifient sa fin} other {Les flèches le déplacent ; Maj et les flèches modifient sa fin}}",
   "timelineQuarter": "T{quarter}",
   "timelineItemColumn": "Élément",
   "timelineRowColumn": "Ligne",

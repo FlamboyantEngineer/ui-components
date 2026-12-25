@@ -772,7 +772,7 @@
   "timelineProgress": "{percent} complete",
   "timelineDependsOn": "Depends on {names}",
   "timelineConflict": "Starts before an item it depends on ends",
-  "timelineKeyboardHint": "{kind, select, bar {Arrow keys move it; Shift and arrow keys change its end} other {Arrow keys move it}}",
+  "timelineKeyboardHint": "{edits, select, move {Arrow keys move it} resize {Shift and arrow keys change its end} other {Arrow keys move it; Shift and arrow keys change its end}}",
   "timelineQuarter": "Q{quarter}",
   "timelineItemColumn": "Item",
   "timelineRowColumn": "Row",

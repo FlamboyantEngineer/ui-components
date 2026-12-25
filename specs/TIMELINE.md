@@ -188,7 +188,7 @@ Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts
 
 ### UIC-TIMELINE-4.2 - Items are described buttons
 
-Each item shall be a `<button>` in the tab order, named by its visible `label` (its content, so the name and the visible text agree; the assignees' avatars are hidden from it) and described by a hidden text joining, with `. `, its days (`timelineDates` with the first and last days, or `timelineMilestone` with the day, written as medium dates for the locale), its progress (`timelineProgress` with a percentage), its predecessors' names (`timelineDependsOn`), `timelineConflict` when it is in conflict, its assignees' names (`timelineAssignedTo`), and `timelineKeyboardHint` when it moves.
+Each item shall be a `<button>` in the tab order, named by its visible `label` (its content, so the name and the visible text agree; the assignees' avatars are hidden from it) and described by a hidden text joining, with `. `, its days (`timelineDates` with the first and last days, or `timelineMilestone` with the day, written as medium dates for the locale), its progress (`timelineProgress` with a percentage), its predecessors' names (`timelineDependsOn`), `timelineConflict` when it is in conflict, its assignees' names (`timelineAssignedTo`), and `timelineKeyboardHint` for what `canChangeItem` ([UIC-TIMELINE-2.3](#uic-timeline-23---fixed-items)) lets the arrow keys do: `move`, `resize` (a bar's end, with Shift) or `both`.
 
 Implementation: `src/components/timeline/timeline-item.tsx`, `src/core/strings/timeline.ts`
 Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts`

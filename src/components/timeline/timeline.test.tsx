@@ -1258,6 +1258,19 @@ describe('Timeline', () => {
     );
   });
 
+  it('UIC-TIMELINE-4.2 UIC-TIMELINE-2.3 describes only the keys canChangeItem allows', () => {
+    const allowing = (allowed: 'move' | 'resize') => (_item: TimelineItem, change: string) =>
+      change === allowed;
+    const props = { rows, items, range: march, onItemChange: () => undefined };
+    const { rerender } = render(<Timeline {...props} canChangeItem={allowing('move')} />);
+    expect(item('Measure rooms')).toHaveAccessibleDescription(/complete\. Arrow keys move it$/);
+    rerender(<Timeline {...props} canChangeItem={allowing('resize')} />);
+    expect(item('Measure rooms')).toHaveAccessibleDescription(
+      /complete\. Shift and arrow keys change its end$/,
+    );
+    expect(item('Handover')).toHaveAccessibleDescription(/^Milestone on Mar 27, 2026$/);
+  });
+
   it('UIC-TIMELINE-4.2 names predecessors and conflicts through the provider', () => {
     render(
       <UiProvider locale="en-GB" messages={{ timelineConflict: 'Too early' }}>
