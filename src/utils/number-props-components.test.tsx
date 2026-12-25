@@ -37,8 +37,8 @@ const points = [
     id: 'a',
     label: 'Alpha',
     points: [
-      { x: 1, y: 2 },
-      { x: 3, y: 4 },
+      { id: 1, x: 1, y: 2 },
+      { id: 2, x: 3, y: 4 },
     ],
   },
 ];
@@ -162,7 +162,7 @@ const cases = {
     (value) => (
       <DashboardGrid
         aria-label="Overview"
-        items={[{ id: 'a', x: 0, y: 0, w: 4, h: 2 }]}
+        defaultLayout={[{ id: 'a', x: 0, y: 0, w: 4, h: 2 }]}
         rowHeight={value}
       >
         {() => <DashboardTile label="Alpha">Text</DashboardTile>}

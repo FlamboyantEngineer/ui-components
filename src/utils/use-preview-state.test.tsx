@@ -91,8 +91,9 @@ describe('usePreviewState', () => {
   );
 
   it('UIC-HOVER-CARD-1.2 uses the latest close delay when the open trigger unmounts', () => {
-    const { rerender: rerenderFirst, unmount: unmountFirst } = renderPreview({ defaultOpen: true });
-    rerenderFirst({ delay: 600, closeDelay: 800, defaultOpen: true });
+    const { result: firstState, rerender: rerenderFirst, unmount: unmountFirst } = renderPreview();
+    act(() => firstState.current.open(true));
+    rerenderFirst({ delay: 600, closeDelay: 800 });
     unmountFirst();
     advance(799);
     const { result: nextState } = renderPreview();
@@ -118,31 +119,28 @@ describe('usePreviewState', () => {
     expect(nextState.current.isOpen).toBe(false);
   });
 
-  it.each([{ defaultOpen: true }, { isOpen: true }])(
-    'UIC-HOVER-CARD-1.2 UIC-HOVER-CARD-1.4 keeps a %j card warm through Strict Mode replay and cools on final unmount',
-    (options) => {
-      const onOpenChange = vi.fn();
-      const { result: firstState, unmount: unmountFirst } = renderPreview(
-        { ...options, onOpenChange },
-        true,
-      );
-      advance(2000);
-      expect(firstState.current.isOpen).toBe(true);
-      expect(firstState.current.isCurrent()).toBe(true);
-      expect(onOpenChange).not.toHaveBeenCalled();
-      const { result: nextState, unmount: unmountNext } = renderPreview();
-      act(() => nextState.current.open());
-      expect(nextState.current.isOpen).toBe(true);
-      unmountFirst();
-      unmountNext();
-      advance(60_000);
-      const { result: lastState } = renderPreview();
-      act(() => lastState.current.open());
-      expect(lastState.current.isOpen).toBe(false);
-      advance(600);
-      expect(lastState.current.isOpen).toBe(true);
-    },
-  );
+  it('UIC-HOVER-CARD-1.2 UIC-HOVER-CARD-1.4 keeps an open card warm through Strict Mode replay and cools on final unmount', () => {
+    const onOpenChange = vi.fn();
+    const { result: firstState, unmount: unmountFirst } = renderPreview(
+      { isOpen: true, onOpenChange },
+      true,
+    );
+    advance(2000);
+    expect(firstState.current.isOpen).toBe(true);
+    expect(firstState.current.isCurrent()).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    const { result: nextState, unmount: unmountNext } = renderPreview();
+    act(() => nextState.current.open());
+    expect(nextState.current.isOpen).toBe(true);
+    unmountFirst();
+    unmountNext();
+    advance(60_000);
+    const { result: lastState } = renderPreview();
+    act(() => lastState.current.open());
+    expect(lastState.current.isOpen).toBe(false);
+    advance(600);
+    expect(lastState.current.isOpen).toBe(true);
+  });
 
   it('UIC-HOVER-CARD-1.2 closes a replaced card at once, without its exit animation', () => {
     const { result: firstState } = renderPreview();

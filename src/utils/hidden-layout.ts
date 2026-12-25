@@ -1,11 +1,8 @@
 import type { Key } from '../core/props.js';
 import type { LayoutInfo, Rect } from '../primitives/index.js';
 
-type ColumnWidths = ReadonlyMap<Key, number> | undefined;
-
 interface LayoutContext {
-  /** Only a table's hold column widths. */
-  layoutOptions?: { columnWidths?: ColumnWidths } | undefined;
+  layoutOptions?: object | undefined;
   itemSizeChanged?: boolean | undefined;
   layoutOptionsChanged?: boolean | undefined;
 }
@@ -36,8 +33,8 @@ export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
   let drawn: readonly LayoutInfo[] = [];
   let collection: object | undefined;
   // The widths of a table's columns in view, and those it worked out for no width at all.
-  let widths: ColumnWidths;
-  let hiddenWidths: ColumnWidths;
+  let widths: unknown;
+  let hiddenWidths: unknown;
   const isHidden = () => {
     const size = layout.virtualizer?.size;
     return size !== undefined && (size.width === 0 || size.height === 0);
@@ -62,10 +59,11 @@ export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
   };
   /** The context with the widths the columns had in view, in place of those of a hidden table. */
   const withShownWidths = (context: LayoutContext): LayoutContext => {
-    const next = context.layoutOptions?.columnWidths;
+    const options = context.layoutOptions;
+    const next = options && 'columnWidths' in options ? options.columnWidths : undefined;
     if (isHidden()) hiddenWidths = next;
     if (next !== undefined && widths !== undefined && next === hiddenWidths)
-      return { ...context, layoutOptions: { ...context.layoutOptions, columnWidths: widths } };
+      return { ...context, layoutOptions: { ...options, columnWidths: widths } };
     widths = next;
     return context;
   };
