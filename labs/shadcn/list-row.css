@@ -41,6 +41,17 @@
   padding-inline-end: 12px;
 }
 
+/* Leading controls take the row's start padding; the text follows them at the row's gap. */
+.ui-list-row__leading-controls {
+  gap: 8px;
+  padding-inline-start: 12px;
+}
+
+.ui-list-row > .ui-list-row__leading-controls + .ui-list-row__primary,
+.ui-list-row[data-size] > .ui-list-row__leading-controls + .ui-list-row__primary {
+  padding-inline-start: 0;
+}
+
 .ui-list-row[data-size='xs'] {
   column-gap: 8px;
 }
@@ -56,6 +67,10 @@
 
 .ui-list-row[data-size='xs'] > .ui-list-row__trailing {
   padding-inline-end: 10px;
+}
+
+.ui-list-row[data-size='xs'] > .ui-list-row__leading-controls {
+  padding-inline-start: 10px;
 }
 
 .ui-list-row:not([data-disabled]) > .ui-list-row__primary:is(:hover, [data-hovered]),

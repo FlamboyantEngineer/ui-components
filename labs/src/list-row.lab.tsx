@@ -9,7 +9,13 @@ import {
   ListSeparator,
 } from '../../src/components/list-row/list-row.js';
 import { MetaLine } from '../../src/components/meta-line/meta-line.js';
-import { CloseGlyph, InfoGlyph, MoreGlyph } from '../../src/core/glyphs.js';
+import {
+  CloseGlyph,
+  EyeGlyph,
+  EyeSlashGlyph,
+  InfoGlyph,
+  MoreGlyph,
+} from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
   FieldRowsCase,
@@ -122,6 +128,50 @@ function RemovableRows() {
         />
       ))}
     </List>
+  );
+}
+
+function LayerRows() {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(['Carrots']));
+  const [opened, setOpened] = useState('nothing yet');
+  const variants = ['default', 'outline', 'muted'] as const;
+  return (
+    <div data-lab-leading>
+      <List aria-label="Crops on the map">
+        {['Beans', 'Carrots', 'Peas'].map((name, index) => {
+          const shown = !hidden.has(name);
+          return (
+            <ListRow
+              key={name}
+              data-crop={name}
+              title={name}
+              meta={shown ? 'Shown on the map' : 'Hidden'}
+              variant={variants[index]}
+              size="sm"
+              onPress={() => setOpened(name)}
+              leadingControls={
+                <Button
+                  icon={shown ? EyeGlyph : EyeSlashGlyph}
+                  label={`Show ${name}`}
+                  size="sm"
+                  isSelected={shown}
+                  onChange={(next) =>
+                    setHidden((current) => {
+                      const rest = new Set(current);
+                      if (next) rest.delete(name);
+                      else rest.add(name);
+                      return rest;
+                    })
+                  }
+                />
+              }
+              trailing={<Button icon={MoreGlyph} label={`More about ${name}`} size="sm" />}
+            />
+          );
+        })}
+      </List>
+      <p data-lab-output>Opened: {opened}</p>
+    </div>
   );
 }
 
@@ -245,8 +295,14 @@ mountLab(
       <RemovableRows />
     </LabSection>
     <LabSection
+      title="Leading controls"
+      description="A show switch before each name, in a plain, a bordered and a muted row. Tab goes from the switch to its row; the rows keep one tab stop between them."
+    >
+      <LayerRows />
+    </LabSection>
+    <LabSection
       title="Narrow rows"
-      description="In a 240px column the title and meta ellipsize on one line each and trailing content moves below the text."
+      description="In a 240px column the title and meta ellipsize on one line each and trailing content moves below the text; leading controls stay beside it."
     >
       <div data-lab-narrow style={{ width: 240 }}>
         <List aria-label="Narrow list" divided>
@@ -257,7 +313,12 @@ mountLab(
             icon={InfoGlyph}
             trailing={<span data-lab-badge>New</span>}
           />
-          <ListRow title="Short title" meta="Short meta" trailing={<span>New</span>} />
+          <ListRow
+            title="Short title"
+            meta="Short meta"
+            leadingControls={<Button icon={EyeGlyph} label="Show Short title" size="sm" />}
+            trailing={<span>New</span>}
+          />
         </List>
       </div>
     </LabSection>
