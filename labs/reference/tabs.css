@@ -171,9 +171,6 @@
 [dir='rtl'] .ui-tabs__fade[data-edge='end'] {
   background: linear-gradient(to right, var(--ref-canvas) 30%, transparent);
 }
-.ui-tabs__fade[hidden] {
-  display: none;
-}
 .ui-tabs__bar > .ui-tabs__list {
   flex: 0 1 auto;
   border-bottom: 0;
@@ -186,10 +183,6 @@
 .ui-tabs__add {
   flex: none;
 }
-.ui-tabs__scroll-button[hidden] {
-  display: none;
-}
-
 .ui-tabs__overflow {
   display: flex;
   flex: none;

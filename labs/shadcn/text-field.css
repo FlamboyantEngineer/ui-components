@@ -21,8 +21,12 @@
 }
 
 .ui-text-field[data-multiline] .ui-text-field__input {
-  min-height: 64px;
   padding: 8px 10px;
+}
+
+/* A growing text area takes its height from its text. */
+.ui-text-field[data-multiline]:not([data-autosize]) .ui-text-field__input {
+  min-height: 64px;
 }
 
 .ui-text-field[data-disabled] :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {

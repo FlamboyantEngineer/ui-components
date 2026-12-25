@@ -66,7 +66,7 @@
   line-height: 1.375;
 }
 
-.ui-card__footer {
+.ui-card[data-density='default'] > .ui-card__footer {
   border-top-color: var(--border);
   border-end-start-radius: inherit;
   border-end-end-radius: inherit;

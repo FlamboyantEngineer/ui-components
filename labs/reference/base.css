@@ -326,6 +326,20 @@
   }
 }
 
+/* A prompt is the muted color in every input, never the browser's own gray. */
+:is([class^='ui-'], [class*=' ui-'])::placeholder {
+  color: var(--ref-muted);
+  opacity: 1;
+}
+
+/*
+ * `hidden` hides every part, whatever `display` its partial gives it. Content that find in page may
+ * reveal is hidden by the browser itself, and a hidden slide keeps its place in the carousel.
+ */
+:is([class^='ui-'], [class*=' ui-'])[hidden]:not([hidden='until-found'], .ui-carousel__slide) {
+  display: none !important;
+}
+
 /* Visually hidden: text kept for assistive technology but not drawn. */
 .ui-table__column[data-kind='actions'] .ui-table__column-label,
 .ui-chat-tool-call[data-variant='row']:is([data-status='succeeded'], [data-status='failed'])
@@ -560,6 +574,7 @@
 }
 
 .ui-cascader-field__branch-icon,
+.ui-cascader-field__chevron,
 .ui-chat-plan__glyph,
 .ui-chat-tool-call__status-glyph,
 .ui-relative-date-field__chevron,
@@ -982,6 +997,7 @@
 .ui-emoji-picker__search-clear[data-hovered],
 .ui-emoji-picker__skin-tone[data-hovered],
 .ui-file-field__download:hover,
+.ui-form-layout-designer__palette-item:hover:enabled,
 .ui-list-view-item:is([data-hovered], [data-pressed]),
 .ui-media-viewer__download:hover,
 .ui-menu-item:is([data-focused], [data-open]),
@@ -1070,6 +1086,7 @@ button.ui-avatar-group__overflow[data-pressed] {
 .ui-diagram-canvas__port:focus-visible,
 .ui-form-layout-designer__canvas:focus-visible,
 .ui-form-layout-designer__node:focus-visible,
+.ui-form-layout-designer__palette-item:focus-visible,
 .ui-image-hotspots__hotspot.ui-button[data-focus-visible],
 .ui-linked-line-chart__mark-name:focus-visible,
 .ui-mini-app__frame:is(:focus-visible, [data-focus-visible]),
@@ -1230,6 +1247,7 @@ button.ui-avatar-group__overflow[data-focus-visible] {
 .ui-boolean-field__toggle-button[data-disabled],
 .ui-color-swatch-picker__item[data-disabled],
 .ui-dock-panel__launcher[data-disabled],
+.ui-form-layout-designer__palette-item:disabled,
 .ui-segmented-choice__segment[data-disabled],
 .ui-tabs__tab[data-disabled] {
   opacity: var(--ref-disabled-opacity);

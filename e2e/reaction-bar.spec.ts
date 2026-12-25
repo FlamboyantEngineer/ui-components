@@ -162,3 +162,15 @@ test.describe('Reaction Bar host cases', () => {
     await expect(demo.getByRole('button', { name: /🍞/ })).toBeVisible();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-REACTION-BAR-1.5 keeps the reactions of a read-only bar at full strength in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('reaction-bar', { stylesheet, section: 'States' });
+    const chips = page.locator('.ui-reaction-bar[data-readonly] .ui-button');
+    expect(await chips.count()).toBeGreaterThan(0);
+    for (const chip of await chips.all()) await expect(chip).toHaveCSS('opacity', '1');
+  });
+}

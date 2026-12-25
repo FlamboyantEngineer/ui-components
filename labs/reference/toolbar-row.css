@@ -150,11 +150,6 @@
   inset-inline-end: 0;
 }
 
-.ui-toolbar-row__fade[hidden],
-.ui-toolbar-row__scroll-button[hidden] {
-  display: none;
-}
-
 /* A pending row keeps its size but is not painted, so the content below never moves. */
 .ui-toolbar-row[data-loading] {
   visibility: hidden;

@@ -227,10 +227,6 @@
   outline: none;
 }
 
-.ui-menu__search-input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-menu__empty {
   display: block;
   padding: 4px 8px;

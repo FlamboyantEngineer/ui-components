@@ -1,18 +1,18 @@
-/* Avatar Group: avatars overlap by a third, each ringed in the canvas color. */
+/* Avatar Group: avatars overlap by a fifth, each ringed in the canvas color. */
 
 .ui-avatar-group {
-  --ref-avatar-group-overlap: 0.625rem;
+  --ref-avatar-group-overlap: 0.375rem;
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
 }
 
 .ui-avatar-group:is([data-size='xs'], [data-size='sm']) {
-  --ref-avatar-group-overlap: 0.375rem;
+  --ref-avatar-group-overlap: 0.25rem;
 }
 
 .ui-avatar-group[data-size='lg'] {
-  --ref-avatar-group-overlap: 0.75rem;
+  --ref-avatar-group-overlap: 0.5rem;
 }
 
 .ui-avatar-group__trigger {
@@ -32,6 +32,11 @@
 
 .ui-avatar-group[data-layout='stack'] .ui-avatar ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
   margin-inline-start: calc(-1 * var(--ref-avatar-group-overlap));
+}
+
+/* The initials of a covered avatar move into the part left to see: the overlap and the ring. */
+.ui-avatar-group[data-layout='stack'] .ui-avatar:not(:last-child) .ui-avatar__initials {
+  margin-inline-end: calc(var(--ref-avatar-group-overlap) / 2 + 1px);
 }
 
 .ui-avatar-group__overflow {

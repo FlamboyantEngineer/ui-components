@@ -1882,6 +1882,11 @@
   color: var(--ref-warning);
 }
 
+/* It waits for the reader, not for its turn, as a pending step's faded glyph would say. */
+.ui-chat-tool-call[data-status='approval-requested'] .ui-trace__line > .ui-trace__icon {
+  opacity: 1;
+}
+
 .ui-chat-tool-call[data-status='succeeded'] .ui-chat-tool-call__status-glyph {
   color: var(--ref-success);
 }
@@ -2096,7 +2101,7 @@
   order: 1;
   width: var(--ref-icon-size-sm);
   height: var(--ref-icon-size-sm);
-  margin-block: 0;
+  margin-block: calc((1lh - var(--ref-icon-size-sm)) / 2);
 }
 
 .ui-chat-tool-call[data-variant='row']:not([data-status='approval-requested'])
@@ -2204,10 +2209,6 @@
   padding: 0;
   font-size: var(--ref-font-size-sm);
   outline: none;
-}
-
-.ui-chat__history-search-input::placeholder {
-  color: var(--ref-muted);
 }
 
 .ui-chat__history-search-input::-webkit-search-cancel-button {

@@ -164,10 +164,17 @@
   flex: none;
 }
 
-.ui-navigation-rail__count[data-placement='overlay'] {
+.ui-navigation-rail__count[data-placement='overlay'][data-count] {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-end: 2px;
+  inset-inline-end: 0;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0 3px;
+  box-shadow: 0 0 0 1px var(--ref-canvas);
+  line-height: 1;
+  font-size: var(--ref-font-size-2xs);
+  transform: none;
 }
 
 .ui-navigation-rail__indicator {

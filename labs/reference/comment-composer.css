@@ -53,10 +53,6 @@
   overflow: hidden;
 }
 
-.ui-comment-composer textarea.ui-comment-composer__field::placeholder {
-  color: var(--ref-muted);
-}
-
 /*
  * Images in the draft (`images`). The add image button sits first in the actions row, apart from
  * Cancel and the submit button at the end.

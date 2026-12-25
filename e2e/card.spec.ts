@@ -786,3 +786,17 @@ test('UIC-CARD-8.1 collapses the composed body and footer', async ({ page }) => 
   await expect(card.getByText('Updated Monday')).toBeHidden();
   await expect(card.getByRole('button', { name: 'Edit notes' })).toBeVisible();
 });
+
+test('UIC-CARD-1.1 UIC-LABS-3.11 fills only the foot that reaches the card’s edges in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('card', { stylesheet: 'shadcn', section: 'Variants, densities and states' });
+  const foot = (density: string) =>
+    matrixCell(page, `variant=default density=${density} state=resting`).locator(
+      '.ui-card__footer',
+    );
+  await expect(foot('default')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  for (const density of ['comfortable', 'compact', 'tight'])
+    await expect(foot(density)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});

@@ -653,3 +653,17 @@ test.describe('Menu lab', () => {
     await expect(trailing.locator('[data-lab-output="trailing-ltr-narrow"]')).toHaveText('digest');
   });
 });
+
+test('UIC-MENU-2.7 UIC-LABS-3.11 keeps room for the check at every size in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('menu', { stylesheet: 'shadcn', section: 'Mixed icon rows by size' });
+  const rows = page.locator('.ui-menu-item').filter({ hasText: 'Wrap lines' });
+  await expect(rows).toHaveCount(3);
+  for (const row of await rows.all()) {
+    const label = await boxOf(row.locator('.ui-menu-item__label'));
+    const check = await boxOf(row.locator('.ui-menu-item__check'));
+    expect(label.x + label.width).toBeLessThanOrEqual(check.x);
+  }
+});

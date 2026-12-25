@@ -9,6 +9,8 @@
   display: inline-grid;
   /* One track the root's width bounds, so the field never takes its input's intrinsic width. */
   grid-template-columns: minmax(0, 1fr);
+  /* Stretched beside a taller field, the frame keeps its height at the top. */
+  align-content: start;
   gap: 4px;
   width: 240px;
   max-width: 100%;

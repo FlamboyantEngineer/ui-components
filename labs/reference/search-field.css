@@ -50,10 +50,6 @@
   outline: none;
 }
 
-.ui-search-field__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-search-field__input::-webkit-search-cancel-button {
   appearance: none;
 }

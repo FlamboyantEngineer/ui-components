@@ -22,10 +22,6 @@
   resize: vertical;
 }
 
-.ui-text-field__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-text-field__input[data-disabled] {
   cursor: not-allowed;
 }

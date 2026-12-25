@@ -17,6 +17,7 @@
   border-radius: 50%;
   background: var(--ref-surface);
   color: var(--ref-muted);
+  font: inherit;
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-strong);
   line-height: 1;

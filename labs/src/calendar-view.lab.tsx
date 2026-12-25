@@ -315,7 +315,7 @@ const shortEvents: CalendarViewEvent[] = [
 
 // A host ruler twice the reference height, where 15 minutes is as tall as the reference's 30.
 const tallRuler = `[data-lab-demo='short-tall'] .ui-calendar-view[data-view='week'] .ui-calendar-view__week {
-  grid-template-rows: auto 1920px;
+  grid-template-rows: auto auto 1920px;
 }`;
 
 /** Short events in a week, drawn at least `minEventMinutes` tall; the last press shows its key. */

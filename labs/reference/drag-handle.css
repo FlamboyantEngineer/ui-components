@@ -18,6 +18,12 @@
   outline: none;
 }
 
+/* Large enough for its dots to show on a screen of single density. */
+.ui-drag-handle > .ui-icon[data-size] {
+  width: 16px;
+  height: 16px;
+}
+
 .ui-drag-handle[data-disabled] {
   cursor: default;
   opacity: var(--ref-disabled-opacity);

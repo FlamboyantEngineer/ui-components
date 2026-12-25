@@ -8,6 +8,7 @@
 .ui-cascader-field__trigger {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   max-width: 100%;
   min-width: 12rem;
   height: var(--ref-control-height);
@@ -28,6 +29,10 @@
   border-style: dashed;
   background: var(--ref-field-fill-inactive);
   cursor: default;
+}
+
+.ui-cascader-field__chevron {
+  margin-inline-start: auto;
 }
 
 /* A long path ends in an ellipsis rather than growing the field. */

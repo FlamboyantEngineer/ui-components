@@ -874,3 +874,19 @@ test.describe('Board lab', () => {
     await lab.expectAccessible('[data-lab-section="Drag by handle"]');
   });
 });
+
+test('UIC-BOARD-1.1 rounds the four corners of a card alike', async ({ page, lab }) => {
+  await lab.open('board', { section: 'States' });
+  const [above, below] = await page
+    .locator('.ui-board__card')
+    .first()
+    .evaluate((node) => {
+      const style = getComputedStyle(node);
+      const gap = Number.parseFloat(style.borderBottomWidth);
+      const [inline = 0, block = 0] = style.borderBottomLeftRadius
+        .split(' ')
+        .map(Number.parseFloat);
+      return [style.borderTopLeftRadius, `${inline}px ${block - gap}px`];
+    });
+  expect(below).toBe(`${above} ${above}`);
+});

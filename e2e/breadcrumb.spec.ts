@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('Breadcrumb lab', () => {
   test('UIC-BREADCRUMB-1.5 draws four type scales', async ({ page, lab }) => {
@@ -137,7 +137,8 @@ test.describe('Breadcrumb lab', () => {
 
       const narrow = page.getByRole('navigation', { name: 'Long trail, default, 240px' });
       await narrow.getByRole('link', { name: 'Home' }).focus();
-      await expect(page.getByRole('tooltip')).toHaveText('Home');
+      // A short first crumb is whole, so it has no tooltip.
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       await page.keyboard.press('ArrowRight');
       const link = narrow.getByRole('link', { name: seasonal });
       await expect(link).toBeFocused();
@@ -297,3 +298,17 @@ test.describe('Breadcrumb lab', () => {
     await expect(collapsed.locator('.ui-breadcrumb__separator').first()).toBeVisible();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-BREADCRUMB-1.5 keeps a short first crumb whole in a narrow trail in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('breadcrumb', { stylesheet, section: 'States and truncation' });
+    const label = matrixCell(page, 'state=default width=240px')
+      .locator('.ui-breadcrumb__label')
+      .first();
+    await expect(label).toHaveText('Home');
+    expect(await label.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  });
+}

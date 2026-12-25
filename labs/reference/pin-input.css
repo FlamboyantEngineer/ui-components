@@ -25,10 +25,6 @@
   background: var(--ref-muted);
 }
 
-.ui-pin-input__cell::placeholder {
-  color: var(--ref-muted);
-}
-
 /* The whole code selected with Ctrl or Cmd and A. */
 .ui-pin-input__cell[data-selected] {
   background: var(--ref-selected);

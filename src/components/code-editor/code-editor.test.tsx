@@ -837,3 +837,26 @@ describe('CodeEditor on one line', () => {
     expect(surface).toContainElement(container.querySelector('.ui-code-editor__gutter'));
   });
 });
+
+/** The digits the gutter publishes for a source. */
+const readLineDigits = (value: string, firstLineNumber?: number) => {
+  const { container, unmount } = render(
+    <CodeEditor
+      variant="surface"
+      aria-label="Source"
+      value={value}
+      lineNumbers
+      firstLineNumber={firstLineNumber}
+    />,
+  );
+  const gutter = container.querySelector<HTMLElement>('.ui-code-editor__gutter');
+  const published = gutter?.style.getPropertyValue('--ui-code-editor-line-digits');
+  unmount();
+  return published;
+};
+
+it('UIC-CODE-EDITOR-2.1 publishes the digits of the last line number on the gutter', () => {
+  expect(readLineDigits('a\n'.repeat(98))).toBe('2');
+  expect(readLineDigits('a\nb', 999)).toBe('4');
+  expect(readLineDigits('a\nb', 99_999)).toBe('6');
+});

@@ -41,7 +41,7 @@ Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `e2
 
 ### UIC-INLINE-TEXT-FIELD-1.6 - Read only and disabled
 
-`isReadOnly`, or a read-only property panel around the field ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall make the input read only, publish `data-readonly` and commit or cancel nothing; `isReadOnly={false}` keeps it editable there. A disabled fieldset, form or property panel shall disable the input, which publishes `data-disabled` and commits or cancels nothing.
+`isReadOnly`, or a read-only property panel around the field ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall make the input read only, publish `data-readonly` and commit or cancel nothing; `isReadOnly={false}` keeps it editable there. A disabled fieldset, form or property panel shall disable the input, which publishes `data-disabled` and commits or cancels nothing. The `placeholder` asks for text, so it shows only while the field can be edited.
 
 Implementation: `src/components/inline-text-field/inline-text-field.tsx`
 Verification: `src/components/inline-text-field/inline-text-field.test.tsx`, `src/components/field/field-scope.test.tsx`

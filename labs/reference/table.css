@@ -56,9 +56,6 @@
   font: inherit;
   outline: none;
 }
-.ui-table__filter-input::placeholder {
-  color: var(--ref-muted);
-}
 .ui-table__filter-input::-webkit-search-cancel-button {
   display: none;
 }
@@ -453,6 +450,9 @@
 }
 :is(.ui-table__cell, .ui-table__footer-cell)[data-pinned] {
   background-color: var(--ref-canvas);
+}
+.ui-table__row[data-pinned] > .ui-table__cell[data-pinned] {
+  background-color: var(--ref-surface);
 }
 .ui-table__footer-cell[data-pinned] {
   background-color: var(--ref-surface);

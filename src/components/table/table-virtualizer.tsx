@@ -177,8 +177,10 @@ function createTableLayout(): TableVirtualLayout {
       readOptions(next).shift !== readOptions(previous).shift ||
       layout.shouldInvalidateLayoutOptions(next, previous),
     getVisibleLayoutInfos(rect: VisibleRect) {
-      // React Aria's layout rounds the rectangle it is given in place, so it gets its own.
-      const query = new Rect(rect.x, rect.y - shift, rect.width, rect.height);
+      // React Aria's layout rounds the rectangle it is given in place, so it gets its own. It starts
+      // no higher than the content: above it, the layout would keep the old header after a resize.
+      const top = Math.max(0, rect.y - shift);
+      const query = new Rect(rect.x, top, rect.width, rect.maxY - shift - top);
       const infos = layout.getVisibleLayoutInfos(query);
       const rows = collection();
       const added = rows

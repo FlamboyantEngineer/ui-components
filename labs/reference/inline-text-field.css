@@ -13,10 +13,6 @@
   text-align: inherit;
 }
 
-.ui-inline-text-field::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-inline-text-field[data-disabled] {
   color: var(--ref-muted);
   cursor: not-allowed;

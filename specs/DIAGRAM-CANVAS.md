@@ -77,9 +77,9 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/util
 
 ### UIC-DIAGRAM-CANVAS-3.3 - Fitting
 
-The toolbar's fit button (`ui-diagram-canvas__fit`, an [Icon Button](BUTTON.md) named by the provider's `diagramFit` string, disabled without nodes) shall centre every node in the view with 24 pixels around them, zoomed as far as fits but never above 100%. Without `viewport` or `defaultViewport`, the canvas fits once the viewport is first measured.
+The toolbar's fit button (`ui-diagram-canvas__fit`, an [Icon Button](BUTTON.md) named by the provider's `diagramFit` string, disabled without nodes) shall centre every node in the view with 24 pixels around them, zoomed as far as fits but never above 100%. When the minimap ([UIC-DIAGRAM-CANVAS-3.5](#uic-diagram-canvas-35---minimap)) would lie over a node of that view, the nodes fit into the part above the minimap instead, unless it takes half the view's height or more. Without `viewport` or `defaultViewport`, the canvas fits once the viewport is first measured.
 
-Implementation: `src/utils/use-canvas-view.ts`, `src/utils/canvas-viewport.ts`, `src/components/diagram-canvas/diagram-toolbar.tsx`
+Implementation: `src/utils/use-canvas-view.ts`, `src/utils/canvas-viewport.ts`, `src/components/diagram-canvas/minimap-foot.ts`, `src/components/diagram-canvas/diagram-toolbar.tsx`
 Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `src/utils/canvas-viewport.test.ts`, `e2e/diagram-canvas.spec.ts`
 
 ### UIC-DIAGRAM-CANVAS-3.4 - Focused nodes stay in view

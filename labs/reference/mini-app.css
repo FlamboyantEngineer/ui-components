@@ -26,7 +26,3 @@
   border: 1px dashed var(--ref-border-strong);
   border-radius: var(--ref-radius);
 }
-
-.ui-mini-app__frame[hidden] {
-  display: none;
-}

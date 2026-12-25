@@ -78,10 +78,6 @@
   color: var(--ref-text);
 }
 
-.ui-navigation-menu__panel[hidden] {
-  display: none;
-}
-
 .ui-navigation-menu__panel p {
   margin: 0;
   max-width: 24ch;

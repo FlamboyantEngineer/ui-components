@@ -676,3 +676,32 @@ test('UIC-FIELD-8.5 submits, resets and validates fields outside the form they n
   await demo.getByRole('button', { name: 'Submit order' }).click();
   await expect(output).toHaveText('reference=B-7, item=Pen, item=Pen, from=9, to=17');
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-FIELD-1.4 keeps labels and inputs level beside a taller field in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('field', { stylesheet, section: 'Help' });
+    const fields = page.locator('[data-lab-section="Help"] .ui-field');
+    for (const part of ['.ui-field__label', '.ui-field__control']) {
+      const first = await boxOf(fields.nth(0).locator(part));
+      const second = await boxOf(fields.nth(1).locator(part));
+      expect(second.y).toBeCloseTo(first.y, 0);
+    }
+  });
+}
+
+test('UIC-FIELD-1.2 keeps a label after a narrow control beside it', async ({ page, lab }) => {
+  for (const [name, control] of [
+    ['pin-input', '.ui-pin-input__group'],
+    ['select-field', '.ui-select-field__trigger'],
+    ['relative-date-field', '.ui-field__control > :last-child'],
+  ] as const) {
+    await lab.open(name);
+    const box = cell(page, 'resting', 'control-label').first();
+    const end = await boxOf(box.locator(control));
+    const label = await boxOf(box.locator('.ui-field__label'));
+    expect(label.x - (end.x + end.width), name).toBeCloseTo(6, 0);
+  }
+});

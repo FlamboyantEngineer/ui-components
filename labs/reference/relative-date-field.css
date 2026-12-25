@@ -3,8 +3,9 @@
 /* A disabled field dims its trigger only; the date after it keeps full contrast. */
 
 .ui-relative-date-field .ui-field__control {
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
 }
 
 .ui-relative-date-field__select {

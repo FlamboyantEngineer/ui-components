@@ -29,6 +29,11 @@ interface CanvasViewOptions {
   element: HTMLElement | null;
   /** Content bounds in canvas coordinates. Without bounds, fitting does nothing. */
   bounds?: CanvasRect | null | undefined;
+  /**
+   * How much of the view's foot, in screen pixels, something drawn over it would take from the
+   * content in a fitted view; fitting then keeps the content above it.
+   */
+  measureCoveredFoot?: ((fitted: CanvasViewport) => number) | undefined;
 }
 
 export interface CanvasView {
@@ -158,7 +163,16 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
       width: bounds.width + fitPadding * 2,
       height: bounds.height + fitPadding * 2,
     };
-    setViewport(fitCanvasViewport({ bounds: padded, size, zoomRange: [canvasZoomRange[0], 100] }));
+    const fitAbove = (foot: number) =>
+      fitCanvasViewport({
+        bounds: padded,
+        size: { width: size.width, height: size.height - foot },
+        zoomRange: [canvasZoomRange[0], 100],
+      });
+    const fitted = fitAbove(0);
+    const foot = options.measureCoveredFoot?.(fitted) ?? 0;
+    // A foot that takes most of a low view leaves too little to fit into: the whole view stays.
+    setViewport(foot > 0 && foot < size.height / 2 ? fitAbove(foot) : fitted);
   };
   const reveal = (rect: CanvasRect) => {
     if (!size) return;

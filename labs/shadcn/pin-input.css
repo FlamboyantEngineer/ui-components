@@ -7,21 +7,19 @@
  */
 
 .ui-pin-input__group {
-  gap: 0;
+  gap: 4px 0;
 }
 
 .ui-pin-input__cell {
   position: relative;
   width: var(--ref-control-height);
   height: var(--ref-control-height);
-  border-inline-start-width: 0;
   border-radius: 0;
   font-size: var(--ref-font-size-md);
 }
 
 .ui-pin-input__cell:first-child,
 .ui-pin-input__separator + .ui-pin-input__cell {
-  border-inline-start-width: 1px;
   border-start-start-radius: var(--ref-radius);
   border-end-start-radius: var(--ref-radius);
 }
@@ -30,6 +28,11 @@
 .ui-pin-input__cell:has(+ .ui-pin-input__separator) {
   border-start-end-radius: var(--ref-radius);
   border-end-end-radius: var(--ref-radius);
+}
+
+/* Neighbours overlap in their shared border, so a cell that starts a wrapped row has all of its own. */
+.ui-pin-input__cell:not(:last-child, :has(+ .ui-pin-input__separator)) {
+  margin-inline-end: -1px;
 }
 
 .ui-pin-input__cell[data-focused] {

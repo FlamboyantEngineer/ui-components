@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { cellSelector, expect, familySelector, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, familySelector, labSection, matrixCell, test } from './fixtures.js';
 import { boxOf, characterLefts, drag } from './rects.js';
 
 function cell(page: Page, wrap: string, state: string, size: string): Locator {
@@ -1098,4 +1098,26 @@ test('UIC-CODE-EDITOR-1.11 keeps the source left to right on a right-to-left pag
   const gutter = await demo.locator('.ui-code-editor__gutter').boundingBox();
   const text = await editor.boundingBox();
   expect(gutter?.x ?? 0).toBeLessThan(text?.x ?? 0);
+});
+
+test('UIC-CODE-EDITOR-2.1 shows every digit of the numbers of a long source', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor', { section: 'Large source' });
+  await page.getByRole('button', { name: 'Show the large source' }).click();
+  const surface = labSection(page, 'Large source').locator('.ui-code-editor__surface');
+  const input = surface.getByRole('textbox');
+  await input.evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
+  const last = surface.locator('.ui-code-editor__line-number').last();
+  await expect(last).toHaveText(/^\d{4}$/);
+  await expect(last).toBeInViewport();
+  const room = await last.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const digits = range.getBoundingClientRect();
+    const gutter = node.closest('.ui-code-editor__gutter')?.getBoundingClientRect();
+    return [digits.left - (gutter?.left ?? 0), (gutter?.right ?? 0) - digits.right];
+  });
+  for (const side of room) expect(Math.round(side)).toBeGreaterThanOrEqual(6);
 });

@@ -45,9 +45,9 @@ Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timel
 
 ### UIC-TIMELINE-1.6 - Milestones
 
-An item with `kind` `milestone` shall mark the middle of its `start` day with an inline `left` and no width, which the stylesheet draws as a diamond centred there with its label beside it; it has no progress.
+An item with `kind` `milestone` shall mark the middle of its `start` day with an inline `left` and no width, which the stylesheet draws as a diamond centred there with its label beside it; it has no progress. The label stands after the diamond; where the range ends before the label would, and there is room before the diamond, its `ui-timeline__item-label` publishes `data-side` `start` and the stylesheet draws it before the diamond.
 
-Implementation: `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline-geometry.ts`
+Implementation: `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline-item-label.tsx`, `src/components/timeline/timeline-geometry.ts`
 Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timeline/timeline-geometry.test.ts`
 
 ### UIC-TIMELINE-1.7 - Dependencies
@@ -238,6 +238,7 @@ Verification: `src/components/timeline/timeline.test.tsx`
 | `data-kind`                 | attribute | `bar`, `milestone`                                | On an item.                                                                |
 | `data-tone`                 | attribute | `neutral`, `info`, `success`, `warning`, `danger` | On an item: its tone.                                                      |
 | `data-edge`                 | attribute | `start`, `end`                                    | On a handle: the end of the bar it moves.                                  |
+| `data-side`                 | attribute | `start`                                           | On a milestone's label: it stands before the diamond.                      |
 | `data-column`               | attribute |                                                   | On a row value and a heading: the built-in's name or the host column's id. |
 | `data-columns`              | state     | `true`                                            | On the corner and the row list: row properties are shown.                  |
 | `data-group`                | state     | `true`                                            | On a row label: the row has children.                                      |

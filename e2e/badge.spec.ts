@@ -325,3 +325,21 @@ test('UIC-BADGE-1.1 keeps its own width in a column that stretches its items', a
     });
   for (const width of widths) expect(width).toBeCloseTo(widths[0] ?? 0, 0);
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-BADGE-1.5 drops the pill of a bare badge in every tone in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('badge', { stylesheet, section: 'Options' });
+    const colors = new Set<string>();
+    for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
+      const badge = matrixCell(page, `option=bare tone=${tone}`).locator('.ui-badge');
+      await expect(badge, tone).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(badge, tone).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(badge, tone).toHaveCSS('padding-inline-start', '0px');
+      colors.add(await badge.evaluate((node) => getComputedStyle(node).color));
+    }
+    expect(colors.size).toBe(5);
+  });
+}

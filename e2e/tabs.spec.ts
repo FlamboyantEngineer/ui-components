@@ -649,3 +649,14 @@ test.describe('Tabs lab', () => {
       .toBe(true);
   });
 });
+
+test('UIC-TABS-1.4 UIC-LABS-3.11 sets vertical tabs apart from their panel in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tabs', { stylesheet: 'shadcn', section: 'Orientation and sizes' });
+  const tabs = matrixCell(page, 'orientation=vertical size=md');
+  const list = await boxOf(tabs.getByRole('tablist'));
+  const text = await boxOf(tabs.getByRole('tabpanel'));
+  expect(text.x - (list.x + list.width)).toBeGreaterThanOrEqual(12);
+});

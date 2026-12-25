@@ -140,6 +140,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
       value={text}
       readOnly={isReadOnly}
       disabled={isDisabled}
+      placeholder={isLocked ? undefined : rest.placeholder}
       onChange={(event) => {
         settledRef.current = null;
         setText(event.target.value);

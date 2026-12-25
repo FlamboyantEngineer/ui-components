@@ -17,17 +17,23 @@
 }
 
 .ui-button[data-size='xs'] {
+  --ref-radius: min(calc(var(--radius) * 0.8), 10px);
   gap: 4px;
-  padding: 0 8px;
-  border-radius: min(calc(var(--radius) * 0.8), 10px);
   line-height: calc(1 / 0.75);
 }
 
 .ui-button[data-size='sm'] {
+  --ref-radius: min(calc(var(--radius) * 0.8), 12px);
   gap: 4px;
-  padding: 0 10px;
-  border-radius: min(calc(var(--radius) * 0.8), 12px);
   line-height: 1.5;
+}
+
+.ui-button[data-size='xs']:where(:not([data-variant='chip'], [data-variant='bare'])) {
+  padding: 0 8px;
+}
+
+.ui-button[data-size='sm']:where(:not([data-variant='chip'], [data-variant='bare'])) {
+  padding: 0 10px;
 }
 
 .ui-button[data-size='lg'] {
@@ -179,7 +185,11 @@
   border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
-.ui-button[data-variant='ghost']:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+.ui-button[data-variant='ghost']:is(
+    [data-hovered],
+    [data-pressed],
+    [aria-expanded='true']:where(:not(.ui-expand-toggle))
+  ) {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -278,7 +288,11 @@
 }
 
 :where(.dark, [data-theme='dark'])
-  .ui-button[data-variant='ghost']:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+  .ui-button[data-variant='ghost']:is(
+    [data-hovered],
+    [data-pressed],
+    [aria-expanded='true']:where(:not(.ui-expand-toggle))
+  ) {
   background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 

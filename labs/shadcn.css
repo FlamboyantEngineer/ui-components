@@ -225,6 +225,7 @@
 @import url('shadcn/switch.css') layer(ui-shadcn);
 @import url('shadcn/table.css') layer(ui-shadcn);
 @import url('shadcn/tabs.css') layer(ui-shadcn);
+@import url('shadcn/tag-group.css') layer(ui-shadcn);
 @import url('shadcn/text-field.css') layer(ui-shadcn);
 @import url('shadcn/textarea.css') layer(ui-shadcn);
 @import url('shadcn/toast.css') layer(ui-shadcn);

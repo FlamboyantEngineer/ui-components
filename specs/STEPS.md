@@ -55,7 +55,7 @@ Verification: `src/components/steps/steps.test.tsx`
 
 ### UIC-STEPS-1.8 - Narrow containers
 
-The reference stylesheet shall lay a horizontal list out in equal columns, each step's label and description under its marker, so a label wraps between words and never one letter a line. When a column would be narrower than 80px, and always in the `compact` density, it shall become a rail: the markers and connectors stay in one row, and the current step's text (or, in a complete `compact` list, the completion words) takes a full-width line below; the other steps' text stays in the list for assistive technology, and pressable steps keep their names, keyboard order and disabled state. The list never draws markers, connectors or text over one another, from 240px wide with up to 8 steps; it reads each step's place for lists of up to 12 steps. A vertical list keeps its layout at every width.
+The reference stylesheet shall lay a horizontal list out in equal columns, each step's label and description under its marker, so a label wraps between words and never one letter a line. The `compact` density shows the text of the current step alone (or, in a complete list, the completion words under the last marker). When a column would be narrower than 80px, the list shall become a rail: the markers and connectors stay in one row, and that text takes a full-width line below; the other steps' text stays in the list for assistive technology, and pressable steps keep their names, keyboard order and disabled state. The list never draws markers, connectors or text over one another, from 240px wide with up to 8 steps; it reads each step's place for lists of up to 12 steps. A vertical list keeps its layout at every width.
 
 Implementation: `labs/reference/steps.css`
 Verification: `e2e/steps-narrow.spec.ts`
@@ -103,7 +103,7 @@ Verification: `src/components/steps/steps.test.tsx`, `e2e/steps.spec.ts`
 
 ### UIC-STEPS-4.1 - All complete
 
-isComplete shall mark every step complete, with no current step. Compact mode shall show Completed at the last marker; completed steps remain pressable when onAction is supplied.
+isComplete shall mark every step complete, with no current step. Compact mode shall show Completed under the last marker (on the rail's line in a narrow list, [UIC-STEPS-1.8](#uic-steps-18---narrow-containers)); completed steps remain pressable when onAction is supplied.
 
 Implementation: `src/components/steps/steps.tsx`
 Verification: `src/components/steps/steps.test.tsx`, `e2e/unified-options.spec.ts`

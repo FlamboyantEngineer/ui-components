@@ -178,14 +178,17 @@ export const CodeGutter = /* @__PURE__ */ memo(function CodeGutter({
   textWidth,
   gutterRef,
 }: CodeGutterProps) {
+  const last = chunks.at(-1);
+  const lastNumber = firstLineNumber + (last ? last.start + last.lines.length - 1 : 0);
   return (
     <div
       {...hooks.slot('gutter', { measurement })}
       ref={gutterRef}
       aria-hidden="true"
-      style={
-        textWidth === undefined ? undefined : measuredProperty('code-editor-text-width', textWidth)
-      }
+      style={{
+        ...(textWidth !== undefined && measuredProperty('code-editor-text-width', textWidth)),
+        ...measuredProperty('code-editor-line-digits', String(String(lastNumber).length)),
+      }}
     >
       {chunks.map((chunk) =>
         drawn.has(chunk.key) ? (

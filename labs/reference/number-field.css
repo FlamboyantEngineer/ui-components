@@ -37,10 +37,6 @@
   outline: none;
 }
 
-.ui-number-field__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-number-field__decrement,
 .ui-number-field__increment {
   display: inline-flex;

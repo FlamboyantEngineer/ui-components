@@ -130,10 +130,6 @@
   min-height: 0;
 }
 
-.ui-dock-panel__strip[hidden] {
-  display: none;
-}
-
 .ui-dock-panel__tab.ui-tabs__tab {
   flex: none;
 }
@@ -162,10 +158,6 @@
   position: absolute;
   z-index: 1;
   pointer-events: none;
-}
-
-.ui-dock-panel__fade[hidden] {
-  display: none;
 }
 
 .ui-dock-panel__fade[data-orientation='horizontal'] {
@@ -287,11 +279,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.ui-dock-panel__body[hidden],
-.ui-dock-panel__pane[hidden] {
-  display: none;
 }
 
 .ui-dock-panel__pane:focus {

@@ -842,3 +842,22 @@ test.describe('Select Field trigger ref', () => {
     await expect(hint).toBeHidden();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-SELECT-FIELD-4.4 draws one box around the chips inside it, on one line, in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field', { stylesheet, theme: 'dark', section: 'Selection modes' });
+    for (const state of ['resting', 'dirty', 'invalid', 'read-only', 'disabled']) {
+      const box = modeCell(page, state, 'chips-inside');
+      const trigger = box.locator('.ui-select-field__trigger');
+      await expect(trigger, state).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trigger, state).toHaveCSS('box-shadow', 'none');
+      const chips = box.locator('.ui-select-field__chip-frame .ui-select-field__chip');
+      await expect(chips).toHaveCount(2);
+      const [first, second] = [await boxOf(chips.first()), await boxOf(chips.last())];
+      expect(second.y, state).toBe(first.y);
+    }
+  });
+}

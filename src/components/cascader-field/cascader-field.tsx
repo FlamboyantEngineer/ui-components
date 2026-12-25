@@ -2,8 +2,9 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import type { OpenStateProps } from '../../core/events.js';
+import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useText } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
 import {
   commonStrings,
   fieldStrings,
@@ -230,22 +231,27 @@ function CascaderTrigger({
   return (
     <FieldValueTrigger control={control} state={state} hook={hooks.slot('trigger')}>
       {(valueId) => (
-        <span {...hooks.slot('value', { placeholder: labels.length === 0 })} id={valueId}>
-          {labels.length === 0
-            ? placeholder
-            : labels.map((text, index) => (
-                <Fragment key={index}>
-                  {/* The spaces keep the segments apart in the trigger's name. */}
-                  {index > 0 ? (
-                    <>
-                      {' '}
-                      <span {...hooks.slot('separator')}>{strings.cascaderPathSeparator}</span>{' '}
-                    </>
-                  ) : null}
-                  <span {...hooks.slot('segment')}>{text}</span>
-                </Fragment>
-              ))}
-        </span>
+        <>
+          <span {...hooks.slot('value', { placeholder: labels.length === 0 })} id={valueId}>
+            {labels.length === 0
+              ? placeholder
+              : labels.map((text, index) => (
+                  <Fragment key={index}>
+                    {/* The spaces keep the segments apart in the trigger's name. */}
+                    {index > 0 ? (
+                      <>
+                        {' '}
+                        <span {...hooks.slot('separator')}>
+                          {strings.cascaderPathSeparator}
+                        </span>{' '}
+                      </>
+                    ) : null}
+                    <span {...hooks.slot('segment')}>{text}</span>
+                  </Fragment>
+                ))}
+          </span>
+          <Glyph icon={ChevronDownGlyph} className={hooks.slotClass('chevron')} />
+        </>
       )}
     </FieldValueTrigger>
   );

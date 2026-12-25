@@ -308,6 +308,23 @@
   overflow: visible;
 }
 
+/*
+ * Where the range ends too soon after the diamond, the label stands before it and its assignees, on
+ * a fill of its own that keeps it readable over a bar that ends there and leaves presses to the bar.
+ */
+.ui-timeline__item[data-kind='milestone'] .ui-timeline__item-label[data-side='start'] {
+  inset-inline: auto 16px;
+  padding-inline: 3px;
+  border-radius: var(--ref-radius-xs);
+  background: var(--ref-canvas);
+  pointer-events: none;
+}
+
+.ui-timeline__item[data-kind='milestone']
+  .ui-timeline__item-label[data-side='start']:has(+ .ui-timeline__assignees) {
+  inset-inline-end: 84px;
+}
+
 /* A milestone's assignees sit before its diamond, its label after it. */
 .ui-timeline__item[data-kind='milestone'] .ui-timeline__assignees {
   position: absolute;

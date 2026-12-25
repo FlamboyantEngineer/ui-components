@@ -378,3 +378,20 @@ test.describe('Property Panel host cases', () => {
     await expect(open.locator('[data-lab-output="edits"]')).toHaveText('1');
   });
 });
+
+const middleOf = ({ y, height }: { y: number; height: number }) => y + height / 2;
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-PROPERTY-PANEL-3.1 keeps a row’s label on its control’s line over a hint in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('property-panel', { stylesheet, section: 'Rows' });
+    for (const row of ['plain', 'unit and hint', 'description and actions']) {
+      const scope = cell(page, `row=${row} layout=inline width=wide`);
+      const label = middleOf(await boxOf(scope.locator('.ui-property-row__label')));
+      const input = middleOf(await boxOf(scope.getByRole('textbox')));
+      expect(Math.abs(label - input), row).toBeLessThanOrEqual(1);
+    }
+  });
+}

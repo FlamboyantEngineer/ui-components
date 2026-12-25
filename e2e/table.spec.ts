@@ -963,3 +963,12 @@ test.describe('Table lab', () => {
     expect(await grid.getByRole('row').count()).toBeLessThan(60);
   });
 });
+
+test('UIC-TABLE-18.1 fills a pinned row through its pinned columns', async ({ page, lab }) => {
+  await lab.open('table', { section: 'Pinned rows' });
+  const row = page.locator('.ui-table__row[data-pinned="top"]').first();
+  const fill = await row.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const pinned = row.locator('.ui-table__cell[data-pinned="start"]');
+  expect(await pinned.count()).toBeGreaterThan(0);
+  for (const cell of await pinned.all()) await expect(cell).toHaveCSS('background-color', fill);
+});

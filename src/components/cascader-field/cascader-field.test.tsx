@@ -538,4 +538,11 @@ describe('CascaderField', () => {
     expect(within(panel('Short')).getAllByRole('option')).toHaveLength(3);
     expect(panel('Short')).not.toHaveAttribute('data-virtualized');
   });
+
+  it('UIC-CASCADER-FIELD-1.1 ends the trigger with a chevron outside its name', () => {
+    render(<CascaderField label="Place" options={[{ id: 'north', label: 'North' }]} />);
+    const chevron = trigger().lastElementChild;
+    expect(chevron).toHaveClass('ui-cascader-field__chevron');
+    expect(chevron).toHaveAttribute('aria-hidden', 'true');
+  });
 });

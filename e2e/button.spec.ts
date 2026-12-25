@@ -378,3 +378,16 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
     });
   }
 }
+
+test('UIC-BUTTON-1.2 UIC-LABS-3.11 keeps small chips round and small bare buttons unpadded in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('button', { stylesheet: 'shadcn', section: 'Variants and sizes' });
+  for (const size of ['xs', 'sm', 'md']) {
+    const chip = matrixCell(page, `variant=chip size=${size}`).getByRole('button');
+    await expect(chip, size).toHaveCSS('border-start-start-radius', '999px');
+    const bare = matrixCell(page, `variant=bare size=${size}`).getByRole('button');
+    await expect(bare, size).toHaveCSS('padding-inline-start', '0px');
+  }
+});

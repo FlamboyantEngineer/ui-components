@@ -34,6 +34,12 @@
   min-width: 0;
 }
 
+/* The way back to the start keeps its width up to two fifths of the trail, and more given room. */
+.ui-breadcrumb__item:first-child:not(:last-child) {
+  flex: 1 0 40%;
+  max-width: max-content;
+}
+
 .ui-breadcrumb__link {
   min-width: 0;
   border-radius: var(--ref-radius-sm);
@@ -72,6 +78,9 @@
 /* With every middle crumb in the menu, the first and current crumbs shrink and ellipsize. */
 .ui-breadcrumb[data-collapsed] .ui-breadcrumb__item:not(.ui-breadcrumb__overflow) {
   flex: 0 1 auto;
+}
+.ui-breadcrumb[data-collapsed] .ui-breadcrumb__item:first-child:not(.ui-breadcrumb__overflow) {
+  flex: 1 0 40%;
 }
 
 .ui-breadcrumb__overflow {
