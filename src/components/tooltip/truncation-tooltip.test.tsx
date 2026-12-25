@@ -6,7 +6,7 @@ import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
-import { advance, useFakeClock } from '../../../test/timers.js';
+import { advance, pause, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -347,12 +347,7 @@ describe('TruncationTooltip', () => {
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expectHooksMatchSpec(container, 'TOOLTIP', { slots: ['ui-truncation-tooltip__toggle'] });
     await user.hover(elementOf(text, 'Element'));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 600);
-        }),
-    );
+    await pause(600);
     expect(tooltip()).toBeNull();
 
     await user.click(less);

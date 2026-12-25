@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { AssetPicker, type AssetPickerItem } from './asset-picker.js';
 
@@ -304,12 +305,7 @@ describe('AssetPicker', () => {
     }
     render(<Host />);
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        }),
-    );
+    await pause(100);
     expect(calls).toBe(1);
     expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1');
   });

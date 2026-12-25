@@ -5,6 +5,7 @@ import { elementOf, fieldOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { Input } from '../../primitives/index.js';
 import { Field, useFieldState } from './field.js';
 
@@ -72,13 +73,7 @@ function resetForm(id: string) {
   fireEvent.reset(form);
 }
 
-const settle = () =>
-  act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      }),
-  );
+const settle = () => pause();
 
 const textFieldInForm = (form: string) => (
   <>
@@ -254,12 +249,7 @@ describe('Field in a form', () => {
       form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
       form.reset();
     });
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 5);
-        }),
-    );
+    await pause(5);
     expect(screen.getByRole('textbox', { name: 'Custom selection' })).toHaveValue('A');
   });
 
@@ -270,12 +260,7 @@ describe('Field in a form', () => {
     await user.type(input, ' edited');
     resetForm('first');
     rerender(textFieldInForm('second'));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 5);
-        }),
-    );
+    await pause(5);
     expect(input).toHaveValue('initial');
   });
 

@@ -10,6 +10,7 @@ import {
 } from '../src/components/chat/chat-controller.js';
 import type { ChatMessageData } from '../src/components/chat/chat-parts.js';
 import { UiProvider } from '../src/core/provider.js';
+import { pause } from './timers.js';
 
 /** A stream the test pushes events into and ends; it also ends when its signal aborts. */
 export interface TestStream {
@@ -70,9 +71,7 @@ export function createTestSend() {
 /** Lets pending promises and the events they stream settle, inside `act`. */
 export function settle(): Promise<void> {
   return act(async () => {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await pause(0);
     // The controller writes streamed events to the conversation once per frame.
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => resolve());

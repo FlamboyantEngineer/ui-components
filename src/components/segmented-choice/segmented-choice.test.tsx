@@ -8,6 +8,7 @@ import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -756,12 +757,7 @@ describe('SegmentedChoice', () => {
 
     isCancelling = true;
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(
-      async () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 0);
-        }),
-    );
+    await pause(0);
     expect(data()).toEqual(['view=week', 'filter=month', 'days=day']);
 
     isCancelling = false;

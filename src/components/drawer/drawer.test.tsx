@@ -10,6 +10,7 @@ import {
   expectFocusKeptInside,
   expectHeadingsBelowTitle,
 } from '../../../test/modal-surface-cases.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -46,9 +47,7 @@ async function settle() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 60);
-    });
+    await pause(60);
   });
 }
 

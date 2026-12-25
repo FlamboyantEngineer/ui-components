@@ -28,7 +28,7 @@ Every unit test in `src/`, `labs/src/` and `test/` and every browser test in `e2
 
 **T10. Fake timers go through user-event.** `test/setup.ts` lets Testing Library advance Vitest's fake clock (it settles each call on a zero timeout through a global `jest`), so plain `vi.useFakeTimers()` works and a test can check delays to the millisecond; use `{ shouldAdvanceTime: true }` only when real time passing does no harm. Set up the user with `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, and advance time inside `act(() => vi.advanceTimersByTime(ms))`. `test/setup.ts` restores real timers after every test. Without `advanceTimers`, user-event's own delays wait on frozen timers and the test hangs.
 
-**T11. Wait for what React Aria defers.** Overlays open after the press, focus moves into them and back to the trigger in a later frame, and some focus moves follow a re-render. Use `await screen.findByRole('menu')`, `await waitFor(() => expect(trigger).toHaveFocus())` or `findBy` queries for those, and plain `getBy` queries for everything that is synchronous. Never sleep for a fixed time.
+**T11. Wait for what React Aria defers.** Overlays open after the press, focus moves into them and back to the trigger in a later frame, and some focus moves follow a re-render. Use `await screen.findByRole('menu')`, `await waitFor(() => expect(trigger).toHaveFocus())` or `findBy` queries for those, and plain `getBy` queries for everything that is synchronous. Never sleep for a fixed time; the one exception is `pause` (`test/timers.ts`), which proves that nothing follows. Step a fake clock with `step` and `advance` from the same file.
 
 ## Speed and isolation
 

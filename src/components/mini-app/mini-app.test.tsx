@@ -3,6 +3,7 @@ import { Activity, createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { pause } from '../../../test/timers.js';
 import { MiniApp, type MiniAppProps } from './mini-app.js';
 
 const source = { html: '<p>Total: <output>0</output></p>' };
@@ -459,12 +460,7 @@ describe('MiniApp', () => {
     const bridge = connect(frame);
     const late = connect(frame);
     for (const other of [stranger, unknown, late]) other.send({ type: 'ready' });
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 20);
-        }),
-    );
+    await pause(20);
     expect(rootOf(frame)).toHaveAttribute('data-status', 'loading');
     bridge.send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { drawing } from '../../../test/signature-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { type DrawnSignature, SignaturePad, type SignatureValue } from './signature-pad.js';
@@ -193,9 +194,7 @@ describe('SignaturePad', () => {
     pointer('pointerMove', target, { clientX: 200, clientY: 90 });
     await act(async () => {
       form.reset();
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await pause(0);
     });
     expect(surface()).not.toHaveAttribute('data-drawing');
     expect(strokes(container)).toEqual([]);
@@ -220,9 +219,7 @@ describe('SignaturePad', () => {
     pointer('pointerDown', target, { clientX: 110, clientY: 60 });
     await act(async () => {
       requireDefined(container.querySelector('form')).reset();
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await pause(0);
     });
     expect(surface()).toHaveAttribute('data-drawing', 'true');
     pointer('pointerUp', target, { clientX: 250, clientY: 90 });

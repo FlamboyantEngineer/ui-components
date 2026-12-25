@@ -2,6 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { PortalHost } from '../portal/portal.js';
 import { Dialog } from './dialog.js';
 
@@ -38,11 +39,7 @@ describe('Dialog in a shadow root', () => {
     expect(deepActive()).toBe(done);
     // eslint-disable-next-line testing-library/prefer-user-event -- React Aria presses need its shadow DOM flag, off in unit tests
     fireEvent.click(done);
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
-    });
+    await pause(0);
     expect(inShadow('page').queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
     expect(deepActive()).toBe(trigger);
   });

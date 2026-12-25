@@ -7,6 +7,7 @@ import { type Deferred, deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import type { CallbackResult } from '../../core/props.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { NumberField } from '../number-field/number-field.js';
@@ -284,12 +285,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await user.click(read());
     await user.clear(textbox());
     await user.keyboard('Abc{Enter}def');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        }),
-    );
+    await pause();
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave).toHaveBeenCalledWith('Abc');
   });
@@ -463,11 +459,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await user.keyboard('{Control>}a{/Control}Cancelled draft');
     act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
     rerender(view(false));
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
-    });
+    await pause();
     expect(onSave).not.toHaveBeenCalled();
     rerender(view(true));
     await user.click(textbox());
@@ -476,11 +468,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
     rerender(view(false));
     rerender(view(true));
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
-    });
+    await pause();
     expect(onSave).not.toHaveBeenCalled();
     // The reopened editor stays open: the earlier session's save neither saves nor closes it.
     expect(onEditingChange).not.toHaveBeenCalled();
@@ -767,21 +755,11 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
       fireEvent.pointerDown(target);
       act(() => textbox().blur());
       // A press lasts longer than the editor's wait before it saves on leaving.
-      await act(
-        async () =>
-          new Promise((done) => {
-            setTimeout(done, 10);
-          }),
-      );
+      await pause();
       fireEvent.pointerUp(target);
       fireEvent.click(target);
       /* eslint-enable testing-library/prefer-user-event */
-      await act(
-        async () =>
-          new Promise((done) => {
-            setTimeout(done, 10);
-          }),
-      );
+      await pause();
     };
     await pressWithoutFocus(screen.getByRole('button', { name: 'Cancel' }));
     expect(onSave).not.toHaveBeenCalled();
@@ -861,11 +839,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.blur(textbox());
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 10);
-      });
-    });
+    await pause();
     expect(onSave).not.toHaveBeenCalled();
     expect(textbox()).toHaveValue('Draft');
     rerender(view(false));

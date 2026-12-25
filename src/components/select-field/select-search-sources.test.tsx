@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { recordIntersections } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import { SelectField, type SelectFieldLoader } from './select-field.js';
 
 type Page = Awaited<ReturnType<SelectFieldLoader>>;
@@ -182,12 +183,7 @@ describe('SelectField searches of a new source', () => {
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1'),
     );
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        }),
-    );
+    await pause(100);
     expect(calls).toBe(1);
     expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1');
   });
@@ -201,12 +197,7 @@ describe('SelectField searches of a new source', () => {
     replace(load, 'fruit');
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     replace(load, 'fruit');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await pause(50);
     expect(load).toHaveBeenCalledTimes(2);
   });
 });

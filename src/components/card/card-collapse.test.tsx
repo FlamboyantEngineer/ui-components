@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Board } from '../board/board.js';
@@ -30,9 +31,7 @@ function installResizeObserver() {
   return async (element: Element, width: number, height = 200) => {
     await act(async () => {
       resizes.report(element, { width, height });
-      await new Promise((done) => {
-        setTimeout(done, 0);
-      });
+      await pause(0);
     });
   };
 }

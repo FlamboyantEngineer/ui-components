@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { pause } from '../../../test/timers.js';
 import {
   CalendarGlyph,
   FolderGlyph,
@@ -636,9 +637,7 @@ describe('NavigationRail', () => {
     const user = userEvent.setup();
     render(<Rail />);
     await user.hover(screen.getByRole('link', { name: 'Harvest plan' }));
-    await new Promise((resolve) => {
-      setTimeout(resolve, 700);
-    });
+    await pause(700);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 

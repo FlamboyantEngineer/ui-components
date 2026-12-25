@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView } from './calendar-view.js';
 
@@ -33,13 +34,7 @@ function Accepting() {
   );
 }
 
-const wait = () =>
-  act(
-    () =>
-      new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
-      }),
-  );
+const wait = () => pause(0);
 
 describe('CalendarView keyboard moves the owner declines', () => {
   it('UIC-CALENDAR-VIEW-4.2 does not take focus when the declined day arrives later', async () => {

@@ -4,6 +4,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -184,9 +185,7 @@ describe('preview Escape outside its trigger and card', () => {
       // jsdom scrolls nothing, so the drawer's sheet hears that it has slid in from here.
       await act(async () => {
         document.querySelector('[data-sheet-scroll]')?.dispatchEvent(new Event('scrollend'));
-        await new Promise((resolve) => {
-          setTimeout(resolve, 60);
-        });
+        await pause(60);
       });
       const field = screen.getByRole('textbox', { name: 'First', hidden: true });
       act(() => field.focus());

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { pause } from '../../../test/timers.js';
 import { Form } from '../form/form.js';
 import { ColorField } from './color-field.js';
 
@@ -283,9 +284,7 @@ const moveTo = (form: string) => {
 
 const reset = async (name: string) => {
   act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
-  await new Promise((resolve) => {
-    setTimeout(resolve, 5);
-  });
+  await pause(5);
 };
 
 describe('ColorField native reset', () => {
@@ -312,9 +311,7 @@ describe('ColorField native reset', () => {
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Lid' });
     const reset = async () => {
       act(() => form.reset());
-      await new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      });
+      await pause(5);
     };
     await user.clear(input());
     await user.type(input(), '#12');

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { createDialogController } from './dialog-controller.js';
 import { DialogHost } from './dialog-host.js';
@@ -108,9 +109,7 @@ describe('imperative dialogs', () => {
     await user.type(field, 'Lima');
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
     fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await pause(0);
     expect(settled).toBe(false);
     await user.type(field, '{Enter}');
     await expect(answer).resolves.toBe('Lima');

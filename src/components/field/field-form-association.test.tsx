@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
+import { pause } from '../../../test/timers.js';
 import { BooleanField } from '../boolean-field/boolean-field.js';
 import { CascaderField } from '../cascader-field/cascader-field.js';
 import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
@@ -309,9 +310,7 @@ describe('Field form association', () => {
     expect(owner().checkValidity()).toBe(false);
     await act(async () => {
       owner().reset();
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await pause(0);
     });
     expect(screen.getByRole('textbox', { name: 'Code' })).toHaveValue('ab');
     expect(entries()).toEqual([

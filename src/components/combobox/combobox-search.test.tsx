@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { Combobox, type ComboboxLoader, type ComboboxOption } from './combobox.js';
 
@@ -359,12 +360,7 @@ describe('Combobox remote search', () => {
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        }),
-    );
+    await pause(100);
     expect(calls).toBe(1);
   });
 });

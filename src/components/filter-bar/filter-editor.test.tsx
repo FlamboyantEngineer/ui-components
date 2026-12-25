@@ -1,7 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FilterConditionFields, type FilterEditorLabelLayout } from './filter-editor.js';
 import type { FilterCondition, FilterField } from './filter-model.js';
@@ -227,12 +228,7 @@ describe('FilterConditionFields', () => {
     expect(slot('value')).toHaveClass('ui-people-picker');
     const input = screen.getByRole('combobox', { name: 'Value' });
     await user.type(input, 'mar');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 400);
-        }),
-    );
+    await pause(400);
     await user.click(await screen.findByRole('option', { name: /Maria Santos/ }));
     expect(onChange).toHaveBeenLastCalledWith({
       field: 'readers',
@@ -253,12 +249,7 @@ describe('FilterConditionFields', () => {
       />,
     );
     await user.type(screen.getByRole('combobox', { name: 'Value' }), query);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 400);
-        }),
-    );
+    await pause(400);
     expect(await screen.findByRole('option', { name: /Adler/ })).toBeInTheDocument();
   });
 

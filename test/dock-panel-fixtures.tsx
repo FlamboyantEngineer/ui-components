@@ -15,6 +15,7 @@ import {
 } from '../src/core/glyphs.js';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { resizeEntry } from './observers.js';
+import { pause } from './timers.js';
 
 export const addFile = vi.fn();
 
@@ -128,9 +129,7 @@ export async function settleDrawer() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 60);
-    });
+    await pause(60);
   });
   flushFrames();
 }

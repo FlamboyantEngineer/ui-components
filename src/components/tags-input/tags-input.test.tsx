@@ -6,6 +6,7 @@ import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { pause } from '../../../test/timers.js';
 import { fr } from '../../core/locales/fr.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -133,12 +134,7 @@ describe('TagsInput', () => {
     await user.type(note, ' only');
     onChange.mockClear();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        }),
-    );
+    await pause();
     expect(new FormData(form).getAll('fruit')).toEqual(['Apple', 'Fig']);
     expect(note).toHaveValue('Ripe only');
     expect(onChange).not.toHaveBeenCalled();
