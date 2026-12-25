@@ -72,7 +72,6 @@
   outline: none;
   overflow-y: auto;
   overflow-wrap: break-word;
-  white-space: pre-wrap;
   white-space: break-spaces;
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0;

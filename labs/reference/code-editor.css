@@ -403,9 +403,7 @@
 .ui-code-editor__surface {
   position: relative;
 }
-.ui-code-editor__input {
-  scrollbar-gutter: auto;
-}
+.ui-code-editor__input,
 .ui-code-editor__highlight {
   scrollbar-gutter: auto;
 }

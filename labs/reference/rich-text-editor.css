@@ -52,7 +52,6 @@
   padding-inline: 0 12px;
   outline: none;
   overflow-wrap: break-word;
-  white-space: pre-wrap;
   white-space: break-spaces;
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0;
@@ -69,7 +68,6 @@
   position: relative;
   outline: none;
   overflow-wrap: break-word;
-  white-space: pre-wrap;
   white-space: break-spaces;
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0;
