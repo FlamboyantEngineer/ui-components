@@ -5,6 +5,7 @@ import { getInteractionModality } from '../primitives/index.js';
 import { isComposingKey } from './is-composing-key.js';
 import { isElement, isHTMLElement, nodeOf } from './is-element.js';
 import { hasCommandModifier } from './is-free-edit-key.js';
+import { hasModifier } from './key-chords.js';
 import { isInTextControl } from './text-control-keys.js';
 
 type ToolbarKeyEvent = KeyboardEvent<HTMLDivElement>;
@@ -43,7 +44,7 @@ const pickers = [
  */
 function isPickerSideArrow(event: ToolbarKeyEvent): boolean {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false;
-  if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+  if (hasModifier(event)) return false;
   const { target } = event;
   return target !== event.currentTarget && isElement(target) && target.closest(pickers) !== null;
 }
@@ -76,7 +77,7 @@ function hasFieldBeyond(field: Element, key: string, toolbar: Element): boolean 
  */
 function keepsArrow(event: ToolbarKeyEvent): boolean {
   if (isComposingKey(event.nativeEvent)) return true;
-  if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return true;
+  if (hasModifier(event)) return true;
   const field = event.target;
   if (!isHTMLElement(field, 'input') && !isHTMLElement(field, 'textarea')) return true;
   return !isAtEdge(field, event.key) || hasFieldBeyond(field, event.key, event.currentTarget);

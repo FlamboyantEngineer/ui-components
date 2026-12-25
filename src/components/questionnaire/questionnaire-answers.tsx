@@ -9,6 +9,7 @@ import {
   Input as AriaInput,
   RadioGroup as AriaRadioGroup,
 } from '../../primitives/index.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import {
   Choice,
@@ -68,8 +69,7 @@ const ChoicesContext = createContext<readonly string[]>([]);
 
 /** Enter without a modifier, outside an input method's composition. */
 function isPlainEnter(event: KeyboardEvent) {
-  const hasModifier = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
-  return event.key === 'Enter' && !hasModifier && !isComposingKey(event.nativeEvent);
+  return event.key === 'Enter' && !hasModifier(event) && !isComposingKey(event.nativeEvent);
 }
 
 /**

@@ -46,13 +46,6 @@ interface ReorderDragAndDropOptions<Move> {
   renderDragPreview?: ((keys: ReadonlySet<Key>) => JSX.Element) | undefined;
 }
 
-/** Whether a keydown holds Alt and no other modifier, as a collection's keyboard moves do. */
-export function isMoveChord(
-  event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
-): boolean {
-  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-}
-
 /**
  * Drag and drop options that reorder a collection: one move operation, and a drop target wherever
  * `resolveMove` lets the dragged keys land. Every check reads the latest options, so a drop is

@@ -1,6 +1,8 @@
 'use client';
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
+import { isModifierKey } from '../../utils/key-chords.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { getShortcutPlatform, readCommandKey } from '../shortcut/shortcut.js';
 import {
@@ -43,13 +45,6 @@ interface KeyTarget {
   selection: CodeSelection;
 }
 
-/** Keys pressed on their own before a chord, which keep Escape's "Tab leaves" until the chord. */
-const modifierKeys = new Set(['Shift', 'Control', 'Alt', 'Meta']);
-
-function hasModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey;
-}
-
 /**
  * Whether modifiers make the press a shortcut rather than typing. Many layouts type brackets and
  * quotes with Option on a Mac or AltGr (Control+Alt on Windows), so those still pair; Alt alone
@@ -59,7 +54,7 @@ function isChord(event: KeyboardEvent): boolean {
   const canType = event.altKey && !event.metaKey;
   if (isPairKey(event.key) && canType && (event.ctrlKey || getShortcutPlatform() === 'mac'))
     return false;
-  return hasModifier(event);
+  return hasCommandModifier(event);
 }
 
 /**
@@ -105,7 +100,7 @@ export function useCodeKeys(options: CodeKeysOptions) {
   const handleShortcut = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
     const key = readCommandKey(event);
     const isCommand = (event.ctrlKey || event.metaKey) && !event.altKey;
-    if (event.key === 'F8' && !hasModifier(event))
+    if (event.key === 'F8' && !hasCommandModifier(event))
       return options.onProblem(event.shiftKey ? -1 : 1);
     if (!isCommand || key !== 'f' || !options.onFind) return false;
     options.onFind();
@@ -116,7 +111,8 @@ export function useCodeKeys(options: CodeKeysOptions) {
     const input = inputRef.current;
     if (!input || isComposingKey(event.nativeEvent)) return false;
     const leaving = tabLeaves.current;
-    if (!modifierKeys.has(event.key)) tabLeaves.current = event.key === 'Escape';
+    // A modifier pressed on its own before a chord keeps Escape's "Tab leaves" until the chord.
+    if (!isModifierKey(event)) tabLeaves.current = event.key === 'Escape';
     if (handleShortcut(event)) {
       event.preventDefault();
       return true;

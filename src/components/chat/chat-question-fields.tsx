@@ -4,6 +4,7 @@ import { type KeyboardEvent, useMemo } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings } from '../../core/strings/index.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { Badge } from '../badge/badge.js';
 import { Icon } from '../icon/icon.js';
@@ -40,8 +41,7 @@ interface ChoiceOptionProps {
 /** Enter outside an input method's composition: `plain` without a modifier, else `modified`. */
 function readEnter(event: KeyboardEvent): 'plain' | 'modified' | null {
   if (event.key !== 'Enter' || isComposingKey(event.nativeEvent)) return null;
-  const hasModifier = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
-  return hasModifier ? 'modified' : 'plain';
+  return hasModifier(event) ? 'modified' : 'plain';
 }
 
 /**

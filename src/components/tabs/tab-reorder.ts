@@ -16,7 +16,7 @@ import { isElement } from '../../utils/is-element.js';
 import { isSamePlace, stepBeside } from '../../utils/list-moves.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { findTabElement, listTabKeys, type TabListModel, type TabsShared } from './tab-actions.js';
 
 /** A reorder request: move the tab `key` to the slot before or after the tab `targetKey`. */
@@ -78,12 +78,6 @@ export function isTabDrag(types: { has: (type: string) => boolean }): boolean {
   return types.has(tabDragType);
 }
 
-/** The steps an arrow key asks for, toward the start (-1) or the end (1), by orientation. */
-const stepKeys: Readonly<Record<Orientation, Readonly<Record<string, -1 | 1>>>> = {
-  horizontal: { ArrowLeft: -1, ArrowRight: 1 },
-  vertical: { ArrowUp: -1, ArrowDown: 1 },
-};
-
 /** The move that places `key` beside `targetKey`, or `null` when the tab would stay where it is. */
 export function resolveTabMove(keys: readonly Key[], move: TabMove): TabMove | null {
   if (move.key === move.targetKey) return null;
@@ -139,18 +133,16 @@ export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOpti
   });
 
   if (!reorder || !state) return undefined;
-  const { orientation, isRtl } = reorder;
   return (event: KeyboardEvent<HTMLElement>) => {
-    const step = stepKeys[orientation][event.key];
+    const step = readMoveStep(event, reorder);
     const key = state.selectionManager.focusedKey;
     const isTab = isElement(event.target) && event.target.getAttribute('role') === 'tab';
-    if (!step || !isMoveChord(event) || !isTab || key === null) return;
+    if (!step || !isTab || key === null) return;
     event.preventDefault();
     event.stopPropagation();
-    const towardEnd = orientation === 'horizontal' && isRtl ? (step === 1 ? -1 : 1) : step;
     const move = state.selectionManager.isDisabled(key)
       ? null
-      : stepTabMove(reorder.listKeys(), key, towardEnd);
+      : stepTabMove(reorder.listKeys(), key, step);
     if (!move) return;
     refocusKey.current = key;
     reorder.onReorder(move);

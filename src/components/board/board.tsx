@@ -12,7 +12,7 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { IconSource } from '../icon/icon.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';

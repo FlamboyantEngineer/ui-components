@@ -818,8 +818,8 @@ describe('PinInput', () => {
     const copied = await user.copy();
     expect(copied?.getData('text/plain')).toBe('1234');
     expect(cells()[0]).toHaveAttribute('data-selected', 'true');
-    // A typed character replaces the code from the first cell, in one edit.
-    await user.keyboard('9');
+    // A typed character replaces the code from the first cell, in one edit, also after Caps Lock.
+    await user.keyboard('{CapsLock}9');
     expect(values()).toEqual(['9', '', '', '']);
     expect(onChange).toHaveBeenLastCalledWith('9');
     expect(focusedIndex()).toBe(1);

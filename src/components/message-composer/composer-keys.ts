@@ -4,6 +4,7 @@
 // that recall.
 
 import { useSyncExternalStore } from 'react';
+import { hasModifier } from '../../utils/key-chords.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { formatAriaKeyShortcuts, matchesChord, type ShortcutChord } from '../shortcut/shortcut.js';
 import type { MessageComposerChords, MessageComposerShortcuts } from './message-composer.js';
@@ -98,7 +99,7 @@ export function matchesComposerSubmitKey(
 }
 
 function toRecallDirection(event: ComposerKey): RecallDirection | null {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  if (hasModifier(event)) return null;
   if (event.key === 'ArrowUp') return 'older';
   return event.key === 'ArrowDown' ? 'newer' : null;
 }

@@ -6,7 +6,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, editingStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { formLayoutColumnsStyle, renderFormLayoutBody } from './form-layout.js';
 import { formLayoutDesignerHooks as hooks } from './form-layout-hooks.js';

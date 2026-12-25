@@ -6,7 +6,7 @@ import { useLocale } from '../../primitives/index.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
 import type { TreeMoveDirection } from '../../utils/tree-reorder.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import type { TreeRename } from './use-tree-rename.js';
 import type { TreeReorder } from './use-tree-reorder.js';

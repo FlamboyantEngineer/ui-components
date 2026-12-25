@@ -18,6 +18,7 @@ import {
 } from 'react';
 import { stepIndex } from '../../utils/arrow-keys.js';
 import { isFocusLost } from '../../utils/focus-target.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { isNode } from '../../utils/is-element.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -138,7 +139,7 @@ function findSurvivor(
 }
 
 function isNavigationKey(event: KeyboardEvent): boolean {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+  if (hasModifier(event)) return false;
   return !event.defaultPrevented && navigationKeys.has(event.key);
 }
 
