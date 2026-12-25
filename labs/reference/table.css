@@ -5,6 +5,8 @@
 }
 .ui-table__action-cell {
   padding: 1px;
+  /* The cell cuts a ring around its button, so the ring is drawn inside. */
+  --ref-focus-halo: inset 0 0 0 2px var(--ref-focus), inset 0 0 0 3px var(--ref-canvas);
 }
 
 .ui-table {

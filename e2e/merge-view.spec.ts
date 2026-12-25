@@ -189,3 +189,18 @@ test('UIC-MERGE-VIEW-1.4 draws a long merge a chunk at a time as the panes scrol
   );
   expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThan(1);
 });
+
+test('UIC-MERGE-VIEW-1.1 keeps the panes side by side when one label wraps', async ({ page }) => {
+  const sides = matrixCell(page, 'content=conflicts base=shown').locator('.ui-merge-view__sides');
+  await sides
+    .locator('.ui-merge-view__title')
+    .first()
+    .evaluate((title) => {
+      title.textContent = 'A branch with a name that takes more than one line in its own pane';
+    });
+  const tops = await sides
+    .locator('.ui-merge-view__pane')
+    .evaluateAll((panes) => panes.map((pane) => Math.round(pane.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
+});

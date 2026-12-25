@@ -32,6 +32,26 @@ test.describe('Emoji Picker lab', () => {
     await lab.expectAccessible('[data-lab-demo="arriving"]');
   });
 
+  test('UIC-EMOJI-PICKER-1.2 shows every category tab whole at the default width', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('emoji-picker');
+    const lists = page.locator('.ui-emoji-picker__categories .ui-tabs__list:visible');
+    await expect(lists.first()).toBeVisible();
+    for (const list of await lists.all()) {
+      const { scrollWidth, clientWidth } = await list.evaluate((node) => ({
+        scrollWidth: node.scrollWidth,
+        clientWidth: node.clientWidth,
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      const widths = await list
+        .getByRole('tab')
+        .evaluateAll((tabs) => tabs.map((tab) => tab.getBoundingClientRect().width));
+      expect(Math.min(...widths)).toBeGreaterThanOrEqual(24);
+    }
+  });
+
   test('UIC-EMOJI-PICKER-1.6 renders the emoji in view of a virtualized grid and reaches the last', async ({
     page,
     lab,

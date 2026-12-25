@@ -73,6 +73,14 @@
   overflow: hidden;
 }
 
+/*
+ * Both cut what stands outside the strip, so a tool's focus ring is drawn inside the tool, with a
+ * line of the canvas that sets it off a filled one.
+ */
+.ui-toolbar-row:is([data-overflow='scroll'], [data-overflow='menu']) {
+  --ref-focus-halo: inset 0 0 0 2px var(--ref-focus), inset 0 0 0 3px var(--ref-canvas);
+}
+
 .ui-toolbar-row__item,
 .ui-toolbar-row__overflow {
   display: flex;
