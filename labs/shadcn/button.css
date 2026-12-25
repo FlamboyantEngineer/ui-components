@@ -272,6 +272,15 @@
   color: var(--primary-foreground);
 }
 
+/* A working button pales its fill, not its spinner. */
+.ui-button[data-variant='primary'][data-pending] {
+  background: color-mix(in oklab, var(--primary) 80%, var(--background));
+}
+
+.ui-button[data-variant='accent'][data-pending] {
+  background: color-mix(in oklab, var(--ref-success-fill) 80%, var(--background));
+}
+
 /* In the dark, the outline keeps its input border under focus. */
 :where(.dark, [data-theme='dark'])
   .ui-button:is([data-variant='tertiary'], [data-variant='outline'])[data-focus-visible]:not(

@@ -360,5 +360,21 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
           .toBeGreaterThan(4.5);
       }
     });
+
+    test(`UIC-BUTTON-2.2 shows the spinner of a working button at 3:1 or more (${stylesheet}, ${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('button', { stylesheet, theme, section: 'States' });
+      for (const variant of buttonVariants) {
+        const button = matrixCell(page, `variant=${variant} state=pending`, {
+          family: 'button-main',
+        }).locator('.ui-button');
+        await expect.soft(button, variant).toHaveCSS('opacity', '1');
+        expect
+          .soft(await contrastWith(button, 'color', 'fill'), `${variant} spinner`)
+          .toBeGreaterThan(3);
+      }
+    });
   }
 }

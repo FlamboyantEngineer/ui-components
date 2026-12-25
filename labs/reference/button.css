@@ -143,9 +143,20 @@
 }
 
 .ui-button:is([data-disabled], [data-pending]) {
-  opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;
   filter: none;
+}
+.ui-button[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+}
+
+/* While it works only its fill pales, so the spinner, all there is to see, keeps its contrast. */
+.ui-button[data-pending]:is([data-variant='primary'], [data-variant='accent']) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ref-accent) 80%, var(--ref-canvas));
+}
+.ui-button[data-variant='accent'][data-pending] {
+  background: color-mix(in srgb, var(--ref-success-fill) 80%, var(--ref-canvas));
 }
 
 .ui-button[data-full-width] {
