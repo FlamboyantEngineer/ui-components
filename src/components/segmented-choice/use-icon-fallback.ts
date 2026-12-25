@@ -1,15 +1,10 @@
 'use client';
 
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { listenFontsLoaded } from '../../utils/listen-fonts-loaded.js';
+import { type RefObject, useLayoutEffect } from 'react';
 import { observeSizes } from '../../utils/observe-changes.js';
-import { useLatest } from '../../utils/use-latest.js';
-import { useRoomGrowth } from '../../utils/use-room-growth.js';
+import { useLabelFold } from '../../utils/use-label-fold.js';
 import { hasIcon, type IconSource } from '../icon/icon.js';
 import { segmentedChoiceHooks as hooks } from './segmented-choice-hooks.js';
-
-/** Sub-pixel rounding the measurements may differ by without the room changing. */
-const tolerance = 1;
 
 /** The width inside an element's padding, where its children lay out. */
 function innerWidth(element: HTMLElement): number {
@@ -44,20 +39,21 @@ function describeLabels(group: HTMLElement): string {
 }
 
 /**
- * Measures at most once a frame when the group or its parent resizes, and calls `onFontsLoaded`
- * once fonts load, which changes every label's width.
+ * Whether a group with `iconOnly="auto"` shows only its icons now: once its labels need more width
+ * than its parent gives it, and until they fit again (`useLabelFold`). It measures with every
+ * render and at most once a frame when the group or its parent resizes. `isActive` false keeps the
+ * labels and measures nothing.
  */
-function useSizeChanges(
-  group: RefObject<HTMLElement | null>,
-  isActive: boolean,
-  { measure, onFontsLoaded }: { measure: RefObject<() => void>; onFontsLoaded: () => void },
-): void {
-  useLayoutEffect(() => {
-    const element = group.current;
-    if (!element || !isActive) return undefined;
-    return listenFontsLoaded(element, onFontsLoaded);
-  }, [group, isActive, onFontsLoaded]);
-
+function useIconFallback(group: RefObject<HTMLElement | null>, isActive: boolean): boolean {
+  const { isFolded, measure } = useLabelFold(group, {
+    isActive,
+    measureNeed,
+    measureRoom,
+    describe: describeLabels,
+    findBox: (element) => element.parentElement,
+  });
+  // Options, counts and sizes change the labels' width with a render.
+  useLayoutEffect(measure);
   useLayoutEffect(() => {
     const element = group.current;
     const view = element?.ownerDocument.defaultView;
@@ -67,7 +63,7 @@ function useSizeChanges(
       if (frame === 0) {
         frame = view.requestAnimationFrame(() => {
           frame = 0;
-          measure.current();
+          measure();
         });
       }
     };
@@ -78,54 +74,7 @@ function useSizeChanges(
       if (frame !== 0) view.cancelAnimationFrame(frame);
     };
   }, [group, isActive, measure]);
-}
-
-/**
- * Whether a group with `iconOnly="auto"` shows only its icons now: once its labels need more width
- * than its parent gives it, and until the parent gives back the width the labels needed. Other
- * labels, a loaded font, or more room around a parent as wide as its content may let the labels
- * fit again without that: they are drawn and measured once, before the browser paints. `isActive`
- * false keeps the labels and measures nothing.
- */
-function useIconFallback(group: RefObject<HTMLElement | null>, isActive: boolean): boolean {
-  const [isFolded, setFolded] = useState(false);
-  // The width the labels needed when the group folded them, to unfold once that much is free.
-  const needed = useRef(0);
-  /** What the group said once it was folded; null while it shows its labels. */
-  const foldedLabels = useRef<string | null>(null);
-  const showLabels = useCallback(() => setFolded(false), []);
-  const measure = useLatest(() => {
-    const element = group.current;
-    if (!element || !isActive) return;
-    const room = measureRoom(element);
-    if (isFolded) {
-      const labels = describeLabels(element);
-      foldedLabels.current ??= labels;
-      const isChanged = foldedLabels.current !== labels;
-      if (isChanged || room + tolerance >= needed.current) showLabels();
-      return;
-    }
-    foldedLabels.current = null;
-    const need = measureNeed(element);
-    if (need <= room + tolerance) return;
-    needed.current = need;
-    setFolded(true);
-  });
-
-  const measureAgain = useCallback(() => {
-    showLabels();
-    measure.current();
-  }, [measure, showLabels]);
-
-  // Options, counts and sizes change the labels' width with a render.
-  useLayoutEffect(() => measure.current());
-  useSizeChanges(group, isActive, { measure, onFontsLoaded: measureAgain });
-  useRoomGrowth(() => group.current?.parentElement, {
-    isActive: isActive && isFolded,
-    onGrow: showLabels,
-  });
-
-  return isActive && isFolded;
+  return isFolded;
 }
 
 /**
