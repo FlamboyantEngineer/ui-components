@@ -5,6 +5,7 @@
 // holds the collection state; state both renders need lives in `Tabs`, above them.
 
 import {
+  type ComponentType,
   createContext,
   type Dispatch,
   type RefObject,
@@ -20,6 +21,7 @@ import {
   type MenuController,
   useMenuController,
 } from '../context-menu/context-menu.js';
+import type { TabItemProps } from './tab.js';
 import type { TabMenu } from './tab-menu.js';
 import type { TabRemovalActions } from './tab-removal.js';
 import type { TabRename } from './tab-rename.js';
@@ -85,6 +87,8 @@ export interface TabActions {
   rename: TabRename | null;
   reorder: TabReorder | null;
   menu: TabMenu;
+  /** Draws a tab with what the list lets it do beyond being selected; `null` draws it plain. */
+  Tab: ComponentType<TabItemProps & { id: Key }> | null;
 }
 
 interface TabsSharedOptions {
@@ -125,8 +129,8 @@ export const TabsSharedContext = createContext<TabsShared>({
   isControlled: false,
 });
 
-/** The actions of the enclosing `TabsList`. */
-export const TabActionsContext = createContext<TabActions>({
+/** The actions of a list whose tabs are only selected. */
+export const plainTabActions: TabActions = {
   removal: null,
   keyShortcuts: undefined,
   rename: null,
@@ -139,7 +143,11 @@ export const TabActionsContext = createContext<TabActions>({
     openKey: () => null,
     isAvailable: () => false,
   },
-});
+  Tab: null,
+};
+
+/** The actions of the enclosing list. */
+export const TabActionsContext = createContext<TabActions>(plainTabActions);
 
 /** The keys of the drawn list's tabs, in order. */
 export function listTabKeys(shared: TabsShared): Key[] {
@@ -157,6 +165,12 @@ export function findTabElement(list: HTMLElement | null, key: Key): HTMLElement 
 /** Whether the tab `key` refuses focus, through the list's `disabledKeys` or with every tab. */
 export function isTabDisabled(shared: TabsShared, key: Key): boolean {
   return shared.isDisabled || shared.disabledKeys.has(key);
+}
+
+/** Whether a tab refuses focus: on its own, through the list's `disabledKeys`, or with the list. */
+export function useIsTabDisabled(key: Key | undefined, isDisabled: boolean | undefined): boolean {
+  const shared = useContext(TabsSharedContext);
+  return isDisabled === true || (key !== undefined && isTabDisabled(shared, key));
 }
 
 /**
@@ -221,6 +235,7 @@ export function useTabsShared({
       editingKey,
       draggingKey,
       isScoped,
+      reportRef,
       isControlled,
     ],
   );

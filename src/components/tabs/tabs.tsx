@@ -236,4 +236,5 @@ export type {
   TabsListVariant,
 } from './tab-list.js';
 export { TabsList } from './tab-list.js';
+export { PlainTabsList } from './tab-list-plain.js';
 export { isTabDrag } from './tab-reorder.js';

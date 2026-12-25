@@ -24,7 +24,7 @@ Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 The selected tab shall contain a selection indicator in the `ui-tabs__indicator` slot. When the selection moves, the indicator animates from the previous tab's position through any `translate` or size transition the stylesheet declares, so one bar appears to slide between tabs. A tab list that unmounts with a selected tab shall read no layout for its indicator: nothing slides from a list that is gone, so its indicators skip the measuring a slide starts from.
 
-Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/utils/use-indicator-release.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/utils/use-indicator-release.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-1.4 - Orientation and sizes
@@ -45,14 +45,14 @@ Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs-composition.spec.ts
 
 `Tabs`, `TabsList`, `TabsTrigger` and `TabsContent` shall take `render(props, state)`, typed `ElementRender<'div', State>`, so the caller can replace each element as [COMPOSITION.md](COMPOSITION.md) describes; the replacement receives the element's hook classes, data attributes, handlers and ref, and a library state: `TabsRenderState` and `TabsListRenderState` (`orientation`), the shared `SelectableState` for `TabsTrigger` (`isSelected`, `isHovered`, `isPressed`, `isFocused`, `isFocusVisible`, `isDisabled`) and `TabsContentRenderState` (`isFocused`, `isFocusVisible`, `isInert`, `isEntering`, `isExiting`). A tab with `href` receives an anchor's props, and its replacement renders an `<a>`.
 
-Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs-composition.spec.ts`
 
 ### UIC-TABS-1.7 - List variant
 
 `TabsList`'s `variant` shall publish `data-variant` on the list: `default` (the default) or `line`, shadcn/ui's tab list variants. The variant changes no behaviour. The reference sheet already draws its tabs as a row marked by a line under the selected tab, so it draws both variants that way; a shadcn/ui-style sheet draws `default` as tabs on a muted track and `line` as the underlined row.
 
-Implementation: `src/components/tabs/tab-list.tsx`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`
 Verification: `src/components/tabs/tabs.test.tsx`
 
 ### UIC-TABS-1.8 - Filling a sized container
@@ -91,7 +91,7 @@ While its tabs do not fit, the list shall publish `data-overflowing`, re-measure
 
 A horizontal list with `overflow="scroll"` (the default) shall take the mouse wheel through the [scroll strip hook](SCROLL-STRIP.md), with or without scroll buttons ([UIC-TABS-2.7](#uic-tabs-27---scroll-buttons)), which only add a paging control: while its tabs do not fit, the vertical wheel scrolls it sideways (toward the inline end, leftward right to left), horizontal travel such as a trackpad swipe scrolls it as is, and it keeps the wheel at both ends so the page behind it does not scroll. A list whose tabs fit, and a wheel with Control or Meta held, leave the wheel to the page. Keyboard selection reveals the selected tab as above. The reference sheet keeps a horizontal list from scrolling vertically, so a list that fits never holds the wheel. A vertical list scrolls natively.
 
-Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-overflow.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-list-overflow.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tabs.test.tsx`, `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-2.5 - Interaction states
@@ -105,28 +105,28 @@ Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 With `overflow="menu"` a horizontal list shall sit in a `ui-tabs__bar` element (with `data-overflow="menu"`) and render only the tabs that fit, as [`useOverflowItems`](OVERFLOW-LIST.md) measures them in the bar beside a `ui-tabs__overflow` element after the list. The selected tab, then the tab with keyboard focus, always stay; the others fit from the start. The rest stay in the tabs' collection, so panels, selection and keyboard navigation still reach them: an arrow key, Home or End that moves focus to a hidden tab shows it. The overflow element holds an icon-only [Dropdown Menu](DROPDOWN-MENU.md) named by the provider's `moreItems` text with the count, listing the hidden tabs by their text (`textValue`, or a plain-text label) with their disabled state and links; choosing one selects it. The list publishes `data-overflowing` while tabs are hidden. A vertical list scrolls.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/components/overflow-list/visible-collection.tsx`, `src/utils/use-overflow-items.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-overflow-menu.tsx`, `src/components/overflow-list/visible-collection.tsx`, `src/utils/use-overflow-items.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`, `e2e/tabs-composition.spec.ts`
 
 ### UIC-TABS-2.7 - Scroll buttons
 
 With `scrollButtons` a horizontal list that scrolls shall sit in a `ui-tabs__bar` element between two `ui-tabs__scroll-button` [Icon Buttons](BUTTON.md) (`data-edge` `start` and `end`), each hidden with the native `hidden` attribute while its edge hides no tabs, as the [scroll strip hook](SCROLL-STRIP.md) measures it. Pressing one scrolls the list by 80% of its visible width toward its edge. They are named by the provider's `scrollBackward` and `scrollForward` strings, draw a chevron pointing to their edge (mirrored right to left) and stay out of the tab order, since the arrow keys reach every tab. The list takes the wheel with or without them ([UIC-TABS-2.4](#uic-tabs-24---overflow)). Scrolling, and the scroll buttons showing or hiding, draws no tab again: the list hands its tabs the same actions while its options stay the same.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/utils/use-scroll-strip-overflow.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/utils/use-scroll-strip-overflow.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-2.8 - Removable and added tabs
 
 With `onRemove` or `onRemoveTabs` every removable tab with an `id` (UIC-TABS-3.12) shall draw a close mark in a `ui-tabs__remove` slot and announce `Delete` in `aria-keyshortcuts` (UIC-TABS-3.6). Pressing the mark with a pointer requests removal through `onRemoveTabs` or calls `onRemove` with the tab's `id`, without selecting the tab, focusing it or following its link. Pressing the tab itself keeps normal link behaviour. The mark is hidden from assistive technology because Delete or Backspace on the focused tab does the same from the keyboard. Delete or Backspace with Alt, Control, Meta or Shift, or during a text composition, is left to the browser and the system and removes nothing. The caller removes the tab, and focus moves to a neighbouring tab. When the selected tab leaves the list, by these actions or otherwise, the list selects the tab that followed it, else the one before it (enabled tabs only), through the selection, so `onSelectionChange` reports it once whether the selection is controlled or not and its panel shows; a selected key the list never held selects the first enabled tab without reporting it (a controlled one stays, UIC-TABS-2.1). It asks once for each change of the tabs, or when a tab becomes enabled while none could stand in. When removal leaves no enabled tab and the list loses its focus, focus moves to the add button, else to the list, without scrolling the page. When a tab closes while focus is in its panel and the panel takes focus with it, focus moves to the tab selected in its place, or to the add button or the list when no enabled tab remains. Focus that the caller already moved elsewhere stays there. A list that was not holding focus takes none: hydrating a server-rendered list, whose tabs React Aria rebuilds for one commit, leaves focus where it was. With `onAdd` the list draws a `ui-tabs__add` [Icon Button](BUTTON.md) (`plus`, named by the provider's `addTab` string) after the tabs, in a `ui-tabs__bar` element, that calls it.
 
-Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-parts.tsx`, `src/components/tabs/tab-selection.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-parts.tsx`, `src/components/tabs/tab-selection.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs.spec.ts`, `e2e/tabs-fill.spec.ts`
 
 ### UIC-TABS-2.9 - Edge fades
 
 With `showEdgeFades` enabled, a horizontal list that scrolls shall sit in a `ui-tabs__bar` element with a decorative `ui-tabs__fade` element (`data-edge` `start` or `end`, hidden from assistive technology) before and after it, each hidden with the native `hidden` attribute while its edge hides no tabs, as the [scroll strip hook](SCROLL-STRIP.md) measures it, as a scrolling [Toolbar Row](TOOLBAR-ROW.md)'s fades do. Fades are off by default. Vertical lists and lists with an overflow menu omit them. The reference sheet lays each fade over its edge of the list without moving the list or the bar's other parts, from the canvas to transparent, and lets the list glide (`scroll-behavior: smooth`) as the wheel, a scroll button or a selection moves it, unless the reader asks for reduced motion.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 ## UIC-TABS-3 - Editing
@@ -135,7 +135,7 @@ Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 With `onRename`, double-clicking an enabled tab that has an `id`, pressing F2 on the focused tab, or choosing Rename in its menu (UIC-TABS-3.5) shall open a name field (`ui-tabs__rename-input`) named by the provider's `renameItem` string and holding the tab's text value selected; the tab publishes `data-renaming`. A tab holds no control of its own, so the field sits in a `ui-tabs__rename` element after the list, laid over the tab with an inline absolute position and the tab's measured size, in the pixels of the element it is positioned in, whatever scale an ancestor draws it at, re-measured as the list scrolls. The field keeps focus and stays editable when React Strict Mode replays its effects. Keys typed in the field never reach the list. Enter, and focus leaving the field, call `onRename` with the tab's `id` and the trimmed name when it is not blank and differs from the text value; Escape abandons the edit. Enter and Escape return focus to the tab; focus that returns to the tab from elsewhere, as a closing menu returns it, keeps the field open. An untouched field follows a name the owner changes meanwhile, and Enter or leaving it renames nothing. An Enter or Escape that an input method composition owns (pressed while it composes, or the Enter reported with key code 229 as it ends) is left to the input method and neither renames nor abandons.
 
-Implementation: `src/components/tabs/tab-rename.tsx`, `src/utils/is-composing-key.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tab-rename.tsx`, `src/utils/is-composing-key.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab.tsx`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-rename.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.2 - Name validation
@@ -149,28 +149,28 @@ Verification: `src/components/tabs/tab-rename.test.tsx`, `e2e/tabs.spec.ts`
 
 With `reorder` (`{ onMove }`), every enabled tab that has an `id` shall drag through React Aria's drag and drop, carrying its text value as `text/plain`, and take drops of another tab of the same list on the half of it under the pointer in reading order (the top or bottom half in a vertical list). While a drag would land beside a tab, that tab publishes `data-drop-position` (`before` or `after`), and the dragged tab publishes `data-dragging`. A drop calls `reorder.onMove` with `{ key, targetKey, position }`; drops that would leave the tab where it is, drags from outside the list and drags of a disabled tab are refused, except that lists sharing the drag scope of a [Split Tabs](SPLIT-TABS.md) surface take one another's tabs (UIC-SPLIT-TABS-2.1). The list never reorders its tabs itself: the owner applies the move and renders the tabs in their new order.
 
-Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab.tsx`, `src/primitives/drag-and-drop.ts`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-with-actions.tsx`, `src/primitives/drag-and-drop.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.4 - Reordering by keyboard
 
 With `reorder`, Alt+ArrowLeft and Alt+ArrowRight on the focused tab of a horizontal list (mirrored in a right-to-left locale), or Alt+ArrowUp and Alt+ArrowDown in a vertical list, shall move it one place toward the start or the end, calling `reorder.onMove` with its neighbour as `targetKey`, and keep focus on the moved tab. At either end, and on a disabled tab, the keys are claimed and nothing moves.
 
-Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab-list.tsx`
+Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`
 Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.5 - Tab menu
 
 With `getMenuItems` or `onRemoveTabs` (UIC-TABS-3.12), every enabled tab that has an `id` shall open a [Context Menu](CONTEXT-MENU.md) of the standard entries or the entries `getMenuItems(key, standard)` returns: a secondary click focuses the tab and opens it at the pointer, a long touch opens it at the touch point, and the Context Menu key or Shift+F10 below the tab; closing it returns focus to where it was. `standard` holds an entry for each action the list takes, in groups separated by rules: `rename` (the provider's `rename` string, opening the name field), `duplicate` (`duplicate`, calling `onDuplicate` with the tab's `id`), `move-backward` and `move-forward` (`moveItem` with `left` and `right`, mirrored right to left, or `up` and `down` in a vertical list; disabled at either end; calling `reorder.onMove`) and `delete` (`delete`, in the danger tone, calling `onRemove`) or the close actions of UIC-TABS-3.12. The owner returns them as they are, changed (for example disabled), reordered or with its own entries. The standard entries have the `edit`, `copy`, arrow and `delete` glyphs; `menuIcons` sets them by action name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` leaving an action without one, and they still act as described.
 
-Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab.tsx`, `src/components/context-menu/context-menu.tsx`
+Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-with-actions.tsx`, `src/components/context-menu/context-menu.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.6 - Announced keys
 
 Every tab that has an `id` shall announce in `aria-keyshortcuts` the keys its list takes, in this order: `Delete` for removable tabs with `onRemove` or `onRemoveTabs`, `F2` with `onRename`, `Alt+ArrowLeft Alt+ArrowRight` (or `Alt+ArrowUp Alt+ArrowDown` in a vertical list) with `reorder`, and `Shift+F10` with `getMenuItems` or `onRemoveTabs`.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.7 - Remembered selection
@@ -191,21 +191,21 @@ Verification: `src/components/tabs/tab-rename-eligibility.test.tsx`, `e2e/tabs.s
 
 An open tab menu shall follow the list as it changes: it lists the entries `getMenuItems` returns for the tab now, so an action the list stops taking leaves the menu and a move's disabled state follows the current order, and it closes once its tab leaves the list, turns disabled (through `Tabs` `isDisabled`, `disabledKeys` or the tab's own `isDisabled`) or the list no longer has a menu. A standard entry runs only while its tab is in the list and enabled, with the list's current callback, and a move is worked out from the order when it runs. An update that changes nothing the menu shows keeps it open with its focus.
 
-Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-actions.ts`, `src/components/tabs/tab-list.tsx`
+Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-actions.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`
 Verification: `src/components/tabs/tab-menu-changes.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.10 - Renaming while the presentation changes
 
 A rename shall keep its field, draft, validation message and focus when the list's presentation changes under it (`scrollButtons`, `overflow`, the presence of `onAdd`, or the `Tabs` orientation, either way), since the field keeps its place whether or not a `ui-tabs__bar` wraps the list; it follows the tab to its new place. A list with an overflow menu always keeps the tab being renamed among the tabs it shows, so a presentation change never hides it.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-bar.tsx`, `src/components/tabs/tab-rename.tsx`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-bar.tsx`, `src/components/tabs/tab-rename.tsx`
 Verification: `src/components/tabs/tab-rename-presentation.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.11 - Actions between tabs
 
 `TabsList.renderAfterTab(key)` may return ordinary content after that tab. Null adds no part. Actions shall remain outside selection, panel and hidden-tab menu keys, with normal keyboard focus and an independent overflow identity. A popover, dialog or menu opened from the list, from such an action or from inside a tab, keeps its keys and focus to itself: Backspace and Delete edit its fields, and no key pressed in it removes, renames or moves a tab; a `Tabs` inside it draws its own tabs, with its own selection. The visual list retains its native geometry and key handlers. In this composition the `ui-tabs__owner` tablist shall own only the IDs of mounted native tabs through `aria-owns`, updating after late collection commits, insertion, removal and ID changes. The visual `ui-tabs__list` is a group. If every action, the selected tab and the overflow indicator cannot fit together, a horizontal menu list shall scroll with all parts mounted until enough room returns. While it scrolls it is a scroll strip like an `overflow="scroll"` list and takes the wheel the same way ([UIC-TABS-2.4](#uic-tabs-24---overflow)), in either reading direction, holding it at both ends; back in menu mode it leaves the wheel to the page. Actions shall never be hidden or enter the menu. The `data-inline-actions` bar fills the room offered by its parent row, so collapsing children does not change the room being measured. With no action content, the original tablist structure is unchanged. A render of the list whose tabs carry the same actions, including through a `renderAfterTab` written inline, draws the actions' fresh content without measuring the list again or creating new observers; one observer watches the list for its owned tab ids and one watches the bar's content for as long as each element stays.
 
-Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-parts.tsx`, `src/components/tabs/tab-action-room.ts`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`
+Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-list-parts.tsx`, `src/components/tabs/tab-action-room.ts`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`
 Verification: `src/components/tabs/tab-list-parts.test.tsx`, `e2e/tabs-inline-actions.spec.ts`
 
 ### UIC-TABS-3.12 - Closing tabs together
@@ -216,7 +216,7 @@ Each request shall call `onRemoveTabs` once with a `TabRemoval` of `{ type, key,
 
 Only enabled tabs with an explicit `id` can be closed. A `TabsTrigger` with `isPinned` or `isRemovable={false}` keeps its selection and menu capabilities but omits its close mark and Delete shortcut and rejects all removal, including through `onRemove`. Close affects the target, Close others excludes the target and Close all includes every eligible tab. Entries with no eligible tabs are disabled. Open menus and actions use current eligibility (UIC-TABS-3.9). Selection follows UIC-TABS-2.8. If the menu's tab leaves, including after delayed confirmation, lost focus returns to the selected tab, then the add button or list when no enabled tab remains. Focus moved elsewhere stays there.
 
-Implementation: `src/components/tabs/tab-removal.ts`, `src/components/tabs/use-tab-actions.ts`, `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-selection.ts`
+Implementation: `src/components/tabs/tab-removal.ts`, `src/components/tabs/use-tab-actions.ts`, `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-with-actions.tsx`, `src/components/tabs/tab-selection.ts`
 Verification: `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs-fill.spec.ts`
 
 ## Hooks

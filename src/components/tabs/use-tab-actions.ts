@@ -11,6 +11,7 @@ import { type TabMenuItems, useTabMenu } from './tab-menu.js';
 import { createTabRemoval } from './tab-removal.js';
 import { createTabRename } from './tab-rename.js';
 import { createTabReorder, type TabMove } from './tab-reorder.js';
+import { MenuTab, MovableTab } from './tab-with-actions.js';
 
 type TabActionOptions = Pick<
   TabsListProps,
@@ -26,7 +27,7 @@ type TabActionOptions = Pick<
 /** The chords every tab of the list announces, for the actions the owner takes. */
 function listKeyShortcuts(options: {
   orientation: Orientation;
-  actions: Omit<TabActions, 'keyShortcuts'>;
+  actions: Omit<TabActions, 'keyShortcuts' | 'Tab'>;
 }): string | undefined {
   const { orientation, actions } = options;
   const moves = orientation === 'horizontal' ? 'ArrowLeft Alt+ArrowRight' : 'ArrowUp Alt+ArrowDown';
@@ -111,6 +112,7 @@ export function useTabActions(props: TabActionOptions): TabActions {
     const actions = { removal, rename, reorder, menu };
     return {
       ...actions,
+      Tab: reorder ? MovableTab : MenuTab,
       keyShortcuts: listKeyShortcuts({ orientation: shared.orientation, actions }),
     };
   }, [removal, rename, reorder, menu, shared.orientation]);

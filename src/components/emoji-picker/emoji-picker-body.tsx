@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
+import { PlainTabsList, Tabs, TabsContent, TabsTrigger } from '../tabs/tabs.js';
 import { EmojiGrid } from './emoji-grid.js';
 import { useEmojiPickerContext } from './emoji-picker-context.js';
 import { emojiPickerHooks as hooks } from './emoji-picker-hooks.js';
@@ -49,13 +49,13 @@ function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
       selectedKey={tab?.id}
       onSelectionChange={(key) => setTabId(String(key))}
     >
-      <TabsList aria-label={strings.emojiCategories}>
+      <PlainTabsList aria-label={strings.emojiCategories}>
         {tabs.map(({ id }) => (
           <TabsTrigger key={id} id={id} icon={<span>{categoryIcons.get(id)}</span>}>
             {strings.emojiCategory(id)}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </PlainTabsList>
       {tabs.map(({ id, entries }) => (
         <TabsContent key={id} id={id}>
           <EmojiGrid {...grid} label={strings.emojiCategory(id)} entries={entries} />
