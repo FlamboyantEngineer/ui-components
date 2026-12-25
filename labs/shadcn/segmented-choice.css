@@ -2,8 +2,9 @@
  * shadcn/ui stylesheet: segmented choices, after the joined toggle group of shadcn/ui's "nova"
  * style (spacing 0). No frame: the segments sit side by side in a rounded-lg group, each as tall as
  * a control of its size with 8 pixels of padding and medium type. Hover and the selected segment
- * take the muted fill. The outline variant frames the group and parts its segments in the input
- * border color.
+ * keep the reference sheet's washes of the text color, which show on a muted surface too, and focus
+ * its inner ring, since the group clips an outer one. The outline variant frames the group and parts
+ * its segments in the input border color.
  */
 
 .ui-segmented-choice {
@@ -53,18 +54,8 @@
   font-size: var(--ref-font-size-md);
 }
 
-.ui-segmented-choice__segment:is([data-hovered], [data-pressed]),
-.ui-segmented-choice__indicator {
-  background: var(--muted);
-}
-
 .ui-segmented-choice__segment:is([data-hovered], [data-selected]) {
   color: var(--foreground);
-}
-
-.ui-segmented-choice__segment[data-focus-visible] {
-  z-index: 1;
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-segmented-choice[data-variant='outline'][data-spacing='joined'] {
