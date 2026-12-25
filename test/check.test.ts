@@ -1,17 +1,25 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { scratchDir } from './scratch.js';
+import { copyFromRepository, scratchDir } from './scratch.js';
+
+/** Runs the check script with these arguments in a scratch repository, on a stand-in for npm. */
+function checkFixture(npm: string) {
+  const dir = scratchDir('ui-check-test', { 'tooling/lib/npm.mjs': npm });
+  copyFromRepository(dir, ['scripts/check.mjs']);
+  const check = (...args: string[]) =>
+    spawnSync(process.execPath, [join(dir, 'scripts/check.mjs'), ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      maxBuffer: 4_000_000,
+    });
+  return { dir, check };
+}
 
 it('UIC-PRIMITIVES-2.1 preserves large failure output and stops before the next check stage', () => {
-  const fixture = scratchDir('ui-check-test');
-  mkdirSync(join(fixture, 'scripts'), { recursive: true });
-  mkdirSync(join(fixture, 'tooling/lib'), { recursive: true });
-  copyFileSync(join(process.cwd(), 'scripts/check.mjs'), join(fixture, 'scripts/check.mjs'));
-  writeFileSync(
-    join(fixture, 'tooling/lib/npm.mjs'),
+  const { dir, check } = checkFixture(
     `import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 export function startNpm(args, options) {
@@ -25,38 +33,23 @@ export function startNpm(args, options) {
 `,
   );
 
-  const result = spawnSync(process.execPath, [join(fixture, 'scripts/check.mjs')], {
-    cwd: fixture,
-    encoding: 'utf8',
-    maxBuffer: 4_000_000,
-  });
+  const result = check();
   expect(result.status).toBe(1);
   expect(result.stdout).toContain('FAILED (exit 1)  lint');
   expect(result.stdout).toContain('FAILURE_DETAILS_AT_END');
   expect(result.stdout).toContain('lint failed.');
   expect(result.stdout).not.toContain('Every check passed.');
-  expect(existsSync(join(fixture, 'second-stage-started'))).toBe(false);
+  expect(existsSync(join(dir, 'second-stage-started'))).toBe(false);
 });
 
 it('UIC-PRIMITIVES-2.1 leaves out the checks named by --skip and refuses a name that is not a check', () => {
-  const fixture = scratchDir('ui-check-test');
-  mkdirSync(join(fixture, 'scripts'), { recursive: true });
-  mkdirSync(join(fixture, 'tooling/lib'), { recursive: true });
-  copyFileSync(join(process.cwd(), 'scripts/check.mjs'), join(fixture, 'scripts/check.mjs'));
-  writeFileSync(
-    join(fixture, 'tooling/lib/npm.mjs'),
+  const { check } = checkFixture(
     `import { spawn } from 'node:child_process';
 export function startNpm(args, options) {
   return spawn(process.execPath, ['-e', ''], options);
 }
 `,
   );
-  const check = (...args: string[]) =>
-    spawnSync(process.execPath, [join(fixture, 'scripts/check.mjs'), ...args], {
-      cwd: fixture,
-      encoding: 'utf8',
-    });
-
   const skipped = check('--skip', 'test');
   expect(skipped.status).toBe(0);
   expect(skipped.stdout).toContain('passed  lint');

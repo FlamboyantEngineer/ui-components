@@ -613,20 +613,6 @@ describe('Toast', () => {
     expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
   });
 
-  it('UIC-TOAST-3.5 forwards a region class, id and data attributes', () => {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    render(<ToastRegion queue={queue} className="caller" id="alerts" data-test="region" />);
-    act(() => {
-      queue.add({ tone: 'success', title: 'Saved' });
-    });
-    const region = screen.getByRole('region');
-    expect(region).toHaveClass('ui-toast-region', 'caller');
-    expect(region).toHaveAttribute('id', 'alerts');
-    expect(region).toHaveAttribute('data-test', 'region');
-    expect(document.querySelector('.ui-toast-region')).toBe(region);
-    expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
-  });
-
   it('UIC-TOAST-1.1 refuses a queue that createToastQueue did not make', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});

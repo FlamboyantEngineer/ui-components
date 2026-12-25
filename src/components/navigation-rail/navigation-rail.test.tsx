@@ -408,24 +408,16 @@ describe('NavigationRail', () => {
     expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('300px');
   });
 
-  it('UIC-NAVIGATION-RAIL-1.4 falls back to the default for an unreadable value', () => {
-    const storage = createMemoryStorage({ 'rail:width': 'wide' });
+  it.each([
+    ['an unreadable value', { 'rail:width': 'wide' }],
+    ['stored values of the wrong type', { 'rail:width': '"wide"', 'rail:collapsed': '"no"' }],
+  ])('UIC-NAVIGATION-RAIL-1.4 falls back to the default for %s', (_, stored) => {
     render(
-      <UiProvider storage={storage}>
+      <UiProvider storage={createMemoryStorage(stored)}>
         <Rail persistKey="rail" isResizable defaultWidth={220} />
       </UiProvider>,
     );
     expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('220px');
-  });
-
-  it('UIC-NAVIGATION-RAIL-1.4 falls back to the default for stored values of the wrong type', () => {
-    const storage = createMemoryStorage({ 'rail:width': '"wide"', 'rail:collapsed': '"no"' });
-    render(
-      <UiProvider storage={storage}>
-        <Rail persistKey="rail" isResizable defaultWidth={240} />
-      </UiProvider>,
-    );
-    expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('240px');
     expect(nav()).not.toHaveAttribute('data-collapsed');
   });
 

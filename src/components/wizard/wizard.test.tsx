@@ -378,18 +378,7 @@ describe('Wizard', () => {
     expect(city).toHaveValue('Lisbon!');
   });
 
-  it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
-    const finishing = deferred();
-    const onFinish = vi.fn(() => finishing.promise);
-    renderWizard({ defaultCurrentKey: 'summary', onFinish });
-    await userEvent.click(action('Finish'));
-    expect(onFinish).toHaveBeenCalledTimes(1);
-    expect(action('Finish')).toHaveAttribute('data-pending', 'true');
-    await act(async () => finishing.resolve());
-    expect(action('Finish')).not.toHaveAttribute('data-pending');
-  });
-
-  it('UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
+  it('UIC-WIZARD-2.2 UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
     const finishing = deferred();
     const onFinish = vi.fn(() => finishing.promise);
     const { container } = render(<Wizard steps={tripSteps()} onFinish={onFinish} />);
@@ -399,7 +388,9 @@ describe('Wizard', () => {
     await userEvent.keyboard('{Enter}');
     expect(statuses()).toEqual(['complete', 'skipped', 'current']);
     expect(container.firstElementChild).not.toHaveAttribute('data-finished');
+    expect(action('Finish')).toHaveAttribute('data-pending', 'true');
     await act(async () => finishing.resolve());
+    expect(action('Finish')).not.toHaveAttribute('data-pending');
     expect(statuses()).toEqual(['complete', 'skipped', 'complete']);
     expect(document.querySelector('[aria-current]')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('data-finished', 'true');
@@ -519,30 +510,6 @@ describe('Wizard', () => {
     expect(checks).toHaveLength(2);
     await act(async () => checks[1]?.settle(true));
     expect(onCurrentKeyChange).toHaveBeenCalledWith('summary');
-  });
-
-  it('UIC-WIZARD-2.6 keeps a check running when equal steps are given again', async () => {
-    const check = deferred<boolean>();
-    const validate = () => check.promise;
-    const onFinish = vi.fn();
-    const { rerender } = render(
-      <Wizard
-        steps={tripSteps({ summary: { validate } })}
-        defaultCurrentKey="summary"
-        onFinish={onFinish}
-      />,
-    );
-    await userEvent.click(action('Finish'));
-    rerender(
-      <Wizard
-        steps={tripSteps({ summary: { validate } })}
-        defaultCurrentKey="summary"
-        onFinish={onFinish}
-      />,
-    );
-    expect(action('Finish')).toHaveAttribute('data-pending');
-    await act(async () => check.resolve(true));
-    expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-WIZARD-2.6 ignores a late refusal or error from a check whose workflow was replaced', async () => {

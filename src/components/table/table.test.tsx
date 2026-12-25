@@ -287,7 +287,7 @@ describe('Table', { timeout: 15_000 }, () => {
     expect(onSelectionChange).toHaveBeenCalledOnce();
   });
 
-  it('UIC-TABLE-1.4 forwards ref to its root', () => {
+  it('UIC-TABLE-1.4 forwards its class, id, data attributes and ref to its root', () => {
     expectRootProps(
       (props) => <Table {...props} aria-label="Fruit" rows={fruit} columns={columns} />,
       'ui-table',
@@ -295,20 +295,11 @@ describe('Table', { timeout: 15_000 }, () => {
     );
   });
 
-  it('UIC-TABLE-1.4 UIC-TABLE-7.1 appends the class, forwards id and data attributes to the root', () => {
+  it('UIC-TABLE-1.4 UIC-TABLE-7.1 publishes its size, and describes its grid without the root attributes', () => {
     const { container, rerender } = render(
-      <FruitTable
-        className="caller"
-        id="fruit-table"
-        data-testid="probe"
-        aria-describedby="fruit-help"
-      />,
+      <FruitTable data-testid="probe" aria-describedby="fruit-help" />,
     );
-    const root = htmlElement(container.firstElementChild);
-    expect(root).toHaveClass('ui-table', 'caller');
-    expect(root).toHaveAttribute('id', 'fruit-table');
-    expect(root).toHaveAttribute('data-testid', 'probe');
-    expect(root).toHaveAttribute('data-size', 'md');
+    expect(container.firstElementChild).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('grid')).toHaveAttribute('aria-describedby', 'fruit-help');
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-testid');
     rerender(<FruitTable size="sm" />);

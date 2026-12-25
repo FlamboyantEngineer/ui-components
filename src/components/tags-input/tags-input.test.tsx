@@ -456,30 +456,33 @@ describe('TagsInput', () => {
     expect(message(container)).toBe('“Pear” is already added.');
   });
 
-  it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag in another case', () => {
-    const { container } = render(
-      <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'fig']} validationMode="immediate" />,
-    );
-    expect(message(container)).toBe('“fig” is already added.');
-  });
-
-  it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag', () => {
-    const { container, rerender } = render(
-      <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} validationMode="immediate" />,
-    );
-    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
-    expect(message(container)).toBe('“Fig” is already added.');
-    rerender(<TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} allowsDuplicates />);
-    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
-  });
+  it.each(['Fig', 'fig'])(
+    'UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag as %s',
+    (tag) => {
+      const { container } = render(
+        <TagsInput label="Fruit" value={['Fig', 'Kiwi', tag]} validationMode="immediate" />,
+      );
+      expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
+      expect(message(container)).toBe(`“${tag}” is already added.`);
+    },
+  );
 
   it('UIC-TAGS-INPUT-3.3 accepts duplicates as separate tags when allowed', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<TagsInput label="Fruit" defaultValue={['Fig']} allowsDuplicates onChange={onChange} />);
+    const { container } = render(
+      <TagsInput
+        label="Fruit"
+        defaultValue={['Fig']}
+        validationMode="immediate"
+        allowsDuplicates
+        onChange={onChange}
+      />,
+    );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 'Fig{Enter}Fig{Enter}');
     expect(tagTexts()).toEqual(['Fig', 'Fig', 'Fig']);
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     await user.click(htmlElement(screen.getAllByRole('button', { name: /^Remove/ })[1]));
     expect(onChange).toHaveBeenLastCalledWith(['Fig', 'Fig']);
   });
