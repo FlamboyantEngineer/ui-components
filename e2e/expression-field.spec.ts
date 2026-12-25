@@ -66,3 +66,19 @@ test.describe('Expression Field lab', () => {
     await expect(tolerance).toHaveValue('1e-100');
   });
 });
+
+test('UIC-EXPRESSION-FIELD-1.1 turns the edge of a changed editor to the changed color', async ({
+  page,
+}) => {
+  const editor = page.locator('.ui-expression-field__editor');
+  const colors = await editor.evaluateAll((editors) =>
+    editors.map((element) => ({
+      isDirty: element.closest('.ui-expression-field')?.hasAttribute('data-dirty') ?? false,
+      color: getComputedStyle(element).borderTopColor,
+    })),
+  );
+  const dirty = new Set(colors.filter(({ isDirty }) => isDirty).map(({ color }) => color));
+  const resting = colors.find(({ isDirty }) => !isDirty)?.color;
+  expect(dirty.size).toBe(1);
+  expect(dirty).not.toContain(resting);
+});

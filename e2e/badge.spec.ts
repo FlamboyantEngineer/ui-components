@@ -301,3 +301,27 @@ test('UIC-BADGE-1.10 lets go of the first screen that showed a badge', async ({
     expect(await screen.evaluate((held) => held.deref() === undefined)).toBe(true);
   }).toPass({ timeout: 10_000 });
 });
+
+test('UIC-BADGE-1.1 keeps its own width in a column that stretches its items', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('badge');
+  const widths = await page
+    .locator('#lab-root .ui-badge')
+    .first()
+    .evaluate((badge) => {
+      const own = badge.getBoundingClientRect().width;
+      const column = document.createElement('div');
+      column.style.cssText = 'display:flex;flex-direction:column;width:400px';
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;width:400px';
+      const inColumn = badge.cloneNode(true) as HTMLElement;
+      const inGrid = badge.cloneNode(true) as HTMLElement;
+      column.append(inColumn);
+      grid.append(inGrid);
+      badge.closest('#lab-root')?.append(column, grid);
+      return [own, inColumn.getBoundingClientRect().width, inGrid.getBoundingClientRect().width];
+    });
+  for (const width of widths) expect(width).toBeCloseTo(widths[0] ?? 0, 0);
+});

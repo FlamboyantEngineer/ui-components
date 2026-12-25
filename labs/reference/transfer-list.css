@@ -24,6 +24,7 @@
 }
 
 .ui-transfer-list__title {
+  min-width: 0;
   font-size: var(--ref-font-size-md);
   font-weight: var(--ref-font-weight-strong);
 }

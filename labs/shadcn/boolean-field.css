@@ -1,0 +1,23 @@
+/*
+ * shadcn/ui stylesheet: yes/no fields. shadcn/ui has no changed or warning state: here the switch
+ * and the checkbox take their edge in the state's color over their own resting ones, and the
+ * segments, which have no frame, a hairline ring.
+ */
+
+.ui-boolean-field[data-dirty]:not([data-validation='invalid'])
+  :is(.ui-switch .ui-switch__track, .ui-checkbox .ui-checkbox__box) {
+  border-color: var(--ref-dirty);
+}
+
+.ui-boolean-field[data-validation='warning'][data-validation]
+  :is(.ui-switch .ui-switch__track, .ui-checkbox .ui-checkbox__box) {
+  border-color: var(--ref-warning);
+}
+
+.ui-boolean-field[data-dirty]:not([data-validation='invalid']) .ui-segmented-choice {
+  box-shadow: 0 0 0 1px var(--ref-dirty);
+}
+
+.ui-boolean-field[data-validation='warning'][data-validation] .ui-segmented-choice {
+  box-shadow: 0 0 0 1px var(--ref-warning);
+}

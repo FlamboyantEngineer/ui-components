@@ -43,6 +43,32 @@ for (const [name, selector] of texts) {
   });
 }
 
+const labels = [
+  ['text-field', '.ui-field__label'],
+  ['checkbox', '.ui-checkbox__label'],
+  ['switch', '.ui-switch__label'],
+  ['choice-group', '.ui-choice__label'],
+  ['steps', '.ui-steps__description'],
+  ['transfer-list', '.ui-transfer-list__title'],
+] as const;
+
+for (const [name, selector] of labels) {
+  test(`UIC-LABS-3.14 breaks a long word inside ${selector}`, async ({ page, lab }) => {
+    await lab.open(name);
+    const label = page.locator(`#lab-root ${selector}`).first();
+    await expect(label).toBeVisible();
+    const past = await label.evaluate((element) => {
+      element.textContent = 'Geschwindigkeitsbegrenzungsschilderverordnungstext';
+      const holder = element.parentElement;
+      if (holder) holder.style.width = '140px';
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().right - (holder?.getBoundingClientRect().right ?? 0);
+    });
+    expect(past).toBeLessThanOrEqual(1);
+  });
+}
+
 const lines = [
   ['calendar-view', '.ui-calendar-view__event'],
   ['timeline', '.ui-timeline__scale-row'],

@@ -58,5 +58,7 @@ test('UIC-CHAT-TRANSCRIPT-4.2 follows the latest message that arrived while hidd
   await setDisplay(viewport, 'none');
   await page.getByRole('button', { name: 'Receive a message' }).click();
   await setDisplay(viewport, '');
-  await expect(page.getByText('The harbour café is open late tonight.')).toBeInViewport();
+  await expect(
+    page.getByText('The harbour café is open late tonight.', { exact: true }),
+  ).toBeInViewport();
 });

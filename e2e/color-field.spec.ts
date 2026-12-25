@@ -767,3 +767,36 @@ test.describe('Color Field lab', () => {
     }
   });
 });
+
+test('UIC-COLOR-FIELD-3.5 keeps the alpha text of a typed field clear of its frame', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('color-field');
+  const text = page.locator('.ui-color-field__group > .ui-color-field__alpha-value').first();
+  await expect(text).toHaveCSS('padding-inline-end', '8px');
+});
+
+test('UIC-COLOR-FIELD-1.3 scrolls the picker to its last control on a low screen', async ({
+  page,
+  lab,
+}) => {
+  await page.setViewportSize({ width: 640, height: 260 });
+  await lab.open('color-field');
+  await page.locator('.ui-color-field__trigger').first().click();
+  const popover = page.locator('.ui-color-field__popover');
+  await expect(popover).toBeVisible();
+  const readFrame = () =>
+    popover.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      const last = [...element.querySelectorAll('.ui-color-field__input')].at(-1);
+      const past =
+        (last?.getBoundingClientRect().bottom ?? Infinity) - element.getBoundingClientRect().bottom;
+      return {
+        overflows: element.scrollHeight > element.clientHeight,
+        fitsAcross: element.scrollWidth <= element.clientWidth,
+        reachesEnd: past <= 0,
+      };
+    });
+  await expect.poll(readFrame).toEqual({ overflows: true, fitsAcross: true, reachesEnd: true });
+});

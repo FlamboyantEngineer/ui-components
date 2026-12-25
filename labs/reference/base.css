@@ -793,9 +793,20 @@
   .ui-empty-state,
   .ui-card__footer,
   .ui-field__message,
-  .ui-field__description
+  .ui-field__description,
+  .ui-field__label,
+  .ui-checkbox__label,
+  .ui-choice__label,
+  .ui-switch__label,
+  .ui-steps__description,
+  .ui-transfer-list__title
 ) {
   overflow-wrap: anywhere;
+}
+
+/* Fixed notation, such as a color or a masked number, runs left to right from the reading edge. */
+[dir='rtl'] input[dir='ltr']:is(.ui-color-field__input, .ui-text-field__input) {
+  text-align: end;
 }
 
 :is(.ui-popover, .ui-hover-card, .ui-card) {
@@ -863,8 +874,10 @@
 .ui-color-field[data-dirty] .ui-color-field__group,
 .ui-combobox-field[data-dirty] .ui-combobox__field,
 .ui-date-time-field[data-dirty] .ui-date-time-field__group,
+.ui-expression-field[data-dirty] .ui-expression-field__editor,
 .ui-field[data-dirty] .ui-field__control > :is(input, textarea),
 .ui-inline-text-field[data-dirty],
+.ui-multi-date-field[data-dirty] .ui-multi-date-field__calendar,
 .ui-number-field[data-dirty] .ui-number-field__group,
 .ui-number-field[data-dirty] .ui-number-field__endpoint,
 .ui-period-field[data-dirty] .ui-period-field__trigger,
@@ -917,11 +930,14 @@
 .ui-color-field[data-validation='warning'] .ui-color-field__trigger,
 .ui-color-field[data-validation='warning'] .ui-color-field__group,
 .ui-date-time-field[data-validation='warning'] .ui-date-time-field__group,
+.ui-expression-field[data-validation='warning'] .ui-expression-field__editor,
 .ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea),
+.ui-multi-date-field[data-validation='warning'] .ui-multi-date-field__calendar,
 .ui-number-field[data-validation='warning'] .ui-number-field__group,
 .ui-number-field[data-validation='warning'] .ui-number-field__endpoint,
 .ui-period-field[data-validation='warning'] .ui-period-field__trigger,
 .ui-relative-date-field[data-validation='warning'] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-validation='warning'] .ui-rich-text-editor__frame,
 .ui-select-field[data-validation='warning'] .ui-select-field__chip-frame,
 .ui-select-field[data-validation='warning'] .ui-select-field__native,
 .ui-signature-pad[data-validation='warning']
@@ -938,6 +954,7 @@
 .ui-combobox[data-readonly] .ui-combobox__field,
 .ui-date-time-field[data-readonly] .ui-date-time-field__group,
 .ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-multi-date-field[data-readonly] .ui-multi-date-field__calendar,
 .ui-number-field[data-readonly] .ui-number-field__group,
 .ui-number-field[data-readonly] .ui-number-field__endpoint,
 .ui-pin-input__group[data-readonly] .ui-pin-input__cell,
@@ -950,6 +967,7 @@
   background: var(--ref-field-fill-inactive);
 }
 
+.ui-boolean-field[data-readonly] .ui-select-field__trigger,
 .ui-relative-date-field[data-readonly] .ui-relative-date-field__trigger,
 .ui-select-field[data-readonly] .ui-select-field__trigger,
 .ui-select-field__native[aria-readonly='true'],
@@ -961,6 +979,7 @@
   cursor: default;
 }
 
+.ui-boolean-field[data-disabled] .ui-select-field__trigger,
 .ui-color-field[data-disabled] :is(.ui-color-field__trigger, .ui-color-field__group),
 .ui-combobox[data-disabled] .ui-combobox__field,
 .ui-date-time-field[data-disabled] .ui-date-time-field__group,
