@@ -156,11 +156,11 @@ function SavedVolume() {
 }
 
 /** Text the reader selects, in a card that opens on a click, and code whose brackets match. */
-function SelectedText() {
+function SelectedText({ title }: { title: string }) {
   const [opened, setOpened] = useState(0);
   return (
     <>
-      <Card title="Rivers" onAction={() => setOpened((count) => count + 1)}>
+      <Card title={title} headingLevel={2} onAction={() => setOpened((count) => count + 1)}>
         <CardContent>
           <p>The river runs through three towns.</p>
         </CardContent>
@@ -171,7 +171,7 @@ function SelectedText() {
   );
 }
 
-function WindowControls() {
+function WindowControls({ cardTitle }: { cardTitle: string }) {
   return (
     <>
       <SearchedLists />
@@ -180,7 +180,7 @@ function WindowControls() {
       <ReorderedTowns />
       <NamedParts />
       <SavedVolume />
-      <SelectedText />
+      <SelectedText title={cardTitle} />
     </>
   );
 }
@@ -225,7 +225,7 @@ export function PortalWindowApps() {
         description="Focus rings, reordering, searched lists, names and descriptions in a same-origin frame."
       >
         <FrameApp title="App frame" height={480}>
-          <WindowControls />
+          <WindowControls cardTitle="Rivers in the frame" />
         </FrameApp>
       </LabSection>
       <LabSection
@@ -242,7 +242,7 @@ export function PortalWindowApps() {
       >
         <ShadowRootApp demo="shadow-app">
           <OwnContainer>
-            <WindowControls />
+            <WindowControls cardTitle="Rivers in the shadow root" />
           </OwnContainer>
         </ShadowRootApp>
       </LabSection>

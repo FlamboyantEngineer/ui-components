@@ -46,7 +46,7 @@ export function useRestartingTimer(onStop?: () => void): RestartingTimer {
     () => () => {
       if (!timer.isRunning()) return;
       timer.cancel();
-       
+
       stopped.current?.();
     },
     [timer, stopped],
