@@ -55,7 +55,7 @@ export interface ListRowProps
     Omit<ContainerProps<'li'>, 'title' | 'children'>,
     BaseProps,
     Pick<ListRowContentProps, 'title' | 'meta' | 'icon' | 'leading' | 'leadingVariant'> {
-  /** A line above the row's primary control and trailing controls, such as a category. */
+  /** A line above the row's primary control and its other controls, such as a category. */
   header?: ReactNode;
   /** A line below them, such as a status or a note. */
   footer?: ReactNode;
@@ -69,6 +69,8 @@ export interface ListRowProps
   onPress?: (() => void) | undefined;
   /** Runs on a middle-button click of a link row. */
   onAuxPress?: (() => void) | undefined;
+  /** Controls before the primary control, such as a visibility switch. They are never inside the link. */
+  leadingControls?: ReactNode;
   /** Controls after the primary control, such as an action button. They are never inside the link. */
   trailing?: ReactNode;
   /** The row is the current page or item: `aria-current` on its primary control. */
@@ -97,12 +99,16 @@ const listHooks = createHooks('list', ['separator'], {
   root: 'item-group',
   separator: 'item-separator',
 });
-const rowHooks = createHooks('list-row', ['header', 'primary', 'trailing', 'footer'], {
-  root: 'item',
-  header: 'item-header',
-  trailing: 'item-actions',
-  footer: 'item-footer',
-});
+const rowHooks = createHooks(
+  'list-row',
+  ['header', 'leading-controls', 'primary', 'trailing', 'footer'],
+  {
+    root: 'item',
+    header: 'item-header',
+    trailing: 'item-actions',
+    footer: 'item-footer',
+  },
+);
 
 function resolveKind({ href, onPress }: PrimaryOptions): ListRowKind {
   if (href !== undefined) return 'link';
@@ -168,8 +174,8 @@ function ListRowPrimary(props: {
 
 /**
  * A native list of rows with one tab stop: ArrowUp, ArrowDown, Home and End move focus between the
- * rows' primary controls, skipping disabled rows. Links, buttons and trailing controls keep their
- * ordinary roles.
+ * rows' primary controls, skipping disabled rows. Links, buttons and the rows' other controls keep
+ * their ordinary roles.
  */
 export function List({
   loadingState,
@@ -212,8 +218,8 @@ export function List({
 
 /**
  * One row of a `List`: a primary control (a link, a button or a focusable read-only body) holding
- * the row text, followed by optional trailing controls as siblings. A link row renders exactly one
- * link and nothing interactive inside it.
+ * the row text, with optional leading and trailing controls before and after it as siblings. A link
+ * row renders exactly one link and nothing interactive inside it.
  */
 export function ListRow({
   title,
@@ -228,6 +234,7 @@ export function ListRow({
   rel,
   onPress,
   onAuxPress,
+  leadingControls,
   trailing,
   isCurrent = false,
   isDisabled = false,
@@ -252,6 +259,9 @@ export function ListRow({
       }}
     >
       {isEmptyNode(header) ? null : <div {...rowHooks.slot('header')}>{header}</div>}
+      {isEmptyNode(leadingControls) ? null : (
+        <div {...rowHooks.slot('leading-controls')}>{leadingControls}</div>
+      )}
       <ListRowPrimary kind={kind} options={options} tabStop={tabStop}>
         <ListRowContent {...{ title, meta, icon, leading, leadingVariant }} />
       </ListRowPrimary>

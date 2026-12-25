@@ -492,6 +492,56 @@ describe('ListRow', () => {
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['primary', 'trailing'] });
   });
 
+  it('UIC-LIST-ROW-2.13 renders leading controls before the primary control, outside the link', () => {
+    const { container } = render(
+      <List aria-label="Layers">
+        <ListRow
+          href="/beans"
+          title="Beans"
+          leadingControls={<button type="button">Show Beans</button>}
+          trailing={<button type="button">Remove Beans</button>}
+        />
+        <ListRow title="Peas" leadingControls={null} />
+      </List>,
+    );
+    const [beans, peas] = container.querySelectorAll('li');
+    const link = screen.getByRole('link', { name: 'Beans' });
+    const leading = htmlElement(beans?.querySelector('.ui-list-row__leading-controls'));
+    expect(leading.nextElementSibling).toBe(link);
+    expect(leading).toContainElement(screen.getByRole('button', { name: 'Show Beans' }));
+    expect(link.querySelector('button')).toBeNull();
+    expect(peas?.querySelector('.ui-list-row__leading-controls')).toBeNull();
+    expectHooksMatchSpec(container, 'LIST-ROW', {
+      slots: ['leading-controls', 'primary', 'trailing'],
+    });
+  });
+
+  it('UIC-LIST-ROW-2.13 UIC-LIST-ROW-1.2 tabs from a leading control to its row, which it makes the tab stop', async () => {
+    const user = userEvent.setup();
+    const onPress = vi.fn();
+    const { container } = render(
+      <List aria-label="Layers">
+        {['Beans', 'Peas'].map((name) => (
+          <ListRow
+            key={name}
+            title={name}
+            onPress={onPress}
+            leadingControls={<button type="button">{`Show ${name}`}</button>}
+          />
+        ))}
+      </List>,
+    );
+    await flush();
+    await user.click(screen.getByRole('button', { name: 'Show Peas' }));
+    expect(primaries(container).map((node) => node.tabIndex)).toEqual([-1, 0]);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Peas' })).toHaveFocus();
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('button', { name: 'Show Peas' })).toHaveFocus();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('UIC-LIST-ROW-2.2 draws row content without any control for an element that is itself the link', () => {
     const { container } = render(
       <a href="/report">
