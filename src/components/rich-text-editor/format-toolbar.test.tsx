@@ -254,6 +254,8 @@ describe('FormatToolbar', () => {
     ['/guide#pears', '/guide#pears'],
     ['mailto:a@example.org', 'mailto:a@example.org'],
     ['name@example.org', 'mailto:name@example.org'],
+    ['tel:911', 'tel:911'],
+    ['TEL:5551234', 'TEL:5551234'],
   ] as const)(
     'UIC-RICH-TEXT-EDITOR-6.3 links %s as %s (bare hosts with or without a port as web addresses, e-mail addresses as mailto, relative ones kept)',
     async (typed, href) => {
