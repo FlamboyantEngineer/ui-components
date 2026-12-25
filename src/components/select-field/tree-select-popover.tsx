@@ -7,6 +7,7 @@ import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Dialog } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { usePickerVirtualized } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
@@ -77,6 +78,17 @@ function useTreeChoosing(options: TreeChoosingOptions) {
   return { branchPress, choose, act, onItemKeyDown };
 }
 
+/** Focuses the tree's first row, scrolling back to it: a virtualized tree draws only the rows in view. */
+function focusFirstRow(tree: HTMLElement | null) {
+  if (!tree) return;
+  if (tree.scrollTop > 0) {
+    tree.scrollTop = 0;
+    // The virtualizer draws from its scroll event, which a browser sends only after this task.
+    tree.dispatchEvent(new (getOwnerWindow(tree).Event)('scroll'));
+  }
+  tree.querySelector<HTMLElement>('[role="row"]')?.focus();
+}
+
 /**
  * Captured, since a search field with a key handler of its own would keep Escape from closing the
  * popover: Down from the search field moves to the tree's first row, and Escape closes the popover
@@ -95,7 +107,7 @@ function handleDialogKey(
   const isInSearch = target.closest(`.${hooks.slotClass('search')}`) !== null;
   if (event.key === 'ArrowDown' && isInSearch) {
     event.preventDefault();
-    tree?.querySelector<HTMLElement>('[role="row"]')?.focus();
+    focusFirstRow(tree);
   } else if (event.key === 'Escape' && !event.defaultPrevented) {
     event.preventDefault();
     event.stopPropagation();
