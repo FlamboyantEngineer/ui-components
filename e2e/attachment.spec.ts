@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, labTest, matrixCell } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -6,6 +6,24 @@ const test = labTest('attachment');
 
 function cell(page: Page, status: string, removable: string, kind: string) {
   return matrixCell(page, `status=${status} removable=${removable} kind=${kind}`);
+}
+
+/** Focuses a control as the keyboard does, so it takes its focus ring. */
+async function focusByKeyboard(page: Page, control: Locator) {
+  await page.keyboard.press('Shift');
+  await control.focus();
+  await expect(control).toHaveAttribute('data-focus-visible', 'true');
+}
+
+/** The focus halo of the stylesheet as the browser writes it. */
+function readFocusHalo(control: Locator) {
+  return control.evaluate((node) => {
+    const probe = node.appendChild(document.createElement('span'));
+    probe.style.boxShadow = 'var(--ref-focus-halo)';
+    const halo = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    return halo;
+  });
 }
 
 async function settledViewer(page: Page) {
@@ -66,6 +84,37 @@ test.describe('Chat Attachment lab', () => {
       cell(page, 'error', 'no', 'pdf').getByRole('button', { name: /^Remove/ }),
     ).toHaveCount(0);
   });
+
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    test(`UIC-ATTACHMENT-1.2 shows keyboard focus on an image tile's picture and controls (${stylesheet})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('attachment', { stylesheet });
+      const tile = page
+        .locator('.ui-attachment[data-display="thumbnail"]')
+        .filter({ has: page.locator('.ui-attachment__preview') })
+        .filter({ has: page.locator('.ui-attachment__download') })
+        .filter({ has: page.locator('.ui-attachment__remove') })
+        .first();
+      const ring = (part: Locator, pseudo?: string) =>
+        part.evaluate((node, name) => getComputedStyle(node, name).boxShadow, pseudo);
+      const picture = tile.locator('.ui-attachment__preview');
+      expect(await ring(picture, '::after')).toBe('none');
+      await focusByKeyboard(page, picture);
+      expect(await ring(picture, '::after')).toContain('inset');
+      for (const name of ['download', 'remove']) {
+        const control = tile.locator(`.ui-attachment__${name}`);
+        const resting = await ring(control);
+        await focusByKeyboard(page, control);
+        // The control fades its shadow in.
+        await expect(async () => {
+          expect(await ring(control)).toBe(await readFocusHalo(control));
+        }).toPass();
+        expect(await ring(control)).not.toBe(resting);
+      }
+    });
+  }
 
   test('UIC-ATTACHMENT-2.1 UIC-ATTACHMENT-2.2 opens the media viewer from the gallery and returns focus', async ({
     page,

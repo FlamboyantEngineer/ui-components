@@ -108,6 +108,7 @@
 }
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__preview {
+  position: relative;
   display: block;
   grid-column: 1;
   grid-row: 1;
@@ -158,6 +159,21 @@
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__remove {
   inset-inline-end: 4px;
+}
+
+.ui-attachment[data-display='thumbnail']
+  :is(.ui-attachment__download, .ui-attachment__remove)[data-focus-visible] {
+  box-shadow: var(--ref-focus-halo);
+}
+
+/* The tile clips an outer ring, so the image wears its ring inside, with a canvas line to stay clear on any picture. */
+.ui-attachment[data-display='thumbnail'] .ui-attachment__preview[data-focus-visible]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--ref-focus),
+    inset 0 0 0 4px var(--ref-canvas);
 }
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__progress,
