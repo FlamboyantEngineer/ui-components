@@ -326,6 +326,20 @@
   }
 }
 
+/* A prompt is the muted color in every input, never the browser's own gray. */
+:is([class^='ui-'], [class*=' ui-'])::placeholder {
+  color: var(--ref-muted);
+  opacity: 1;
+}
+
+/*
+ * `hidden` hides every part, whatever `display` its partial gives it. Content that find in page may
+ * reveal is hidden by the browser itself, and a hidden slide keeps its place in the carousel.
+ */
+:is([class^='ui-'], [class*=' ui-'])[hidden]:not([hidden='until-found'], .ui-carousel__slide) {
+  display: none !important;
+}
+
 /* Visually hidden: text kept for assistive technology but not drawn. */
 .ui-table__column[data-kind='actions'] .ui-table__column-label,
 .ui-chat-tool-call[data-variant='row']:is([data-status='succeeded'], [data-status='failed'])

@@ -26,11 +26,6 @@
   padding-block: 4px;
 }
 
-/* Filtered parts carry the hidden attribute; the display values below must not show them. */
-:is(.ui-property-section, .ui-property-card, .ui-property-group, .ui-property-row)[hidden] {
-  display: none;
-}
-
 /* Sections */
 
 .ui-property-section:not([hidden]) ~ .ui-property-section {

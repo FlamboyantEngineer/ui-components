@@ -76,3 +76,11 @@ test('UIC-LABEL-1.4 announces a changed label politely, assertively or not at al
   }
   await lab.expectAccessible();
 });
+
+test('UIC-LABEL-1.4 hides the whole label with hidden', async ({ page }) => {
+  for (const size of ['sm', 'md', 'lg']) {
+    const label = matrixCell(page, `option=hidden size=${size}`).locator('.ui-label');
+    await expect(label).toBeAttached();
+    await expect(label).toBeHidden();
+  }
+});

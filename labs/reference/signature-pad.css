@@ -90,6 +90,5 @@
 }
 
 .ui-signature-pad__input::placeholder {
-  color: var(--ref-muted);
   font-size: var(--ref-font-size);
 }

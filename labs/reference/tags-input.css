@@ -39,10 +39,6 @@
   outline: none;
 }
 
-.ui-tags-input__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-tags-input__input[data-disabled] {
   cursor: not-allowed;
 }

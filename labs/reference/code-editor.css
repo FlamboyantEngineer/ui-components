@@ -240,10 +240,6 @@
   outline: none;
 }
 
-.ui-code-editor__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-code-editor__input::selection {
   background: var(--ref-selected);
   color: transparent;

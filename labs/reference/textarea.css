@@ -6,10 +6,6 @@
   resize: vertical;
 }
 
-.ui-textarea::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-textarea[data-focus-visible] {
   border-color: var(--ref-focus);
   outline: var(--ref-focus-ring-thin);

@@ -2264,10 +2264,6 @@
   outline: none;
 }
 
-.ui-chat__history-search-input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-chat__history-search-input::-webkit-search-cancel-button {
   appearance: none;
 }

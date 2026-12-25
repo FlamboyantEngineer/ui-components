@@ -330,7 +330,3 @@
 .ui-scroll-overview__thumb:hover {
   background: color-mix(in srgb, var(--ref-text) 28%, transparent);
 }
-
-.ui-scroll-overview__thumb[hidden] {
-  display: none;
-}

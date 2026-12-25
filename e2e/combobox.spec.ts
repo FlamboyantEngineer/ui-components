@@ -758,3 +758,35 @@ test('UIC-COMBOBOX-5.5 ends the list header 6px below its field, populated or em
   await expect(header).toBeVisible();
   expect(await gapBelow()).toBeCloseTo(6, 0);
 });
+
+test('UIC-COMBOBOX-1.5 keeps its height in a grid row beside a taller field', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('combobox', { section: 'Narrow rows' });
+  const fields = page.locator('[data-lab-row^="grid"] .ui-combobox__field');
+  await expect(fields).toHaveCount(2);
+  for (const field of await fields.all()) {
+    expect((await boxOf(field)).height).toBe(await controlHeight(page, 'md'));
+  }
+});
+
+test('UIC-COMBOBOX-1.1 UIC-LABS-3.5 writes its prompt in the muted color', async ({
+  page,
+  lab,
+}) => {
+  for (const [name, input] of [
+    ['combobox', '.ui-combobox__input'],
+    ['text-field', '.ui-text-field__input'],
+  ] as const) {
+    await lab.open(name, { stylesheet: 'shadcn', theme: 'dark' });
+    const [prompt, muted] = await page
+      .locator(input)
+      .first()
+      .evaluate((node) => {
+        node.style.borderColor = 'var(--ref-muted)';
+        return [getComputedStyle(node, '::placeholder').color, getComputedStyle(node).borderColor];
+      });
+    expect(prompt, name).toBe(muted);
+  }
+});
