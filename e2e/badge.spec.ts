@@ -316,8 +316,8 @@ test('UIC-BADGE-1.1 keeps its own width in a column that stretches its items', a
       column.style.cssText = 'display:flex;flex-direction:column;width:400px';
       const grid = document.createElement('div');
       grid.style.cssText = 'display:grid;width:400px';
-      const inColumn = badge.cloneNode(true) as HTMLElement;
-      const inGrid = badge.cloneNode(true) as HTMLElement;
+      const inColumn = document.importNode(badge, true);
+      const inGrid = document.importNode(badge, true);
       column.append(inColumn);
       grid.append(inGrid);
       badge.closest('#lab-root')?.append(column, grid);

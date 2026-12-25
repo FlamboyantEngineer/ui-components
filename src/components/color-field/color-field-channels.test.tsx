@@ -341,6 +341,12 @@ describe('ColorField formats and channels', () => {
       expect(messageText()).toBe('');
     });
 
+    it('UIC-COLOR-FIELD-1.2 writes the color left to right on every page', async () => {
+      const { hex } = await typeHex('#cc3300');
+      expect(hex).toHaveAttribute('dir', 'ltr');
+      expect(document.querySelector('.ui-color-field__value')).toHaveAttribute('dir', 'ltr');
+    });
+
     it('UIC-COLOR-FIELD-3.2 puts the color back for empty text', async () => {
       const { hex, onChange } = await typeHex('');
       expect(onChange).not.toHaveBeenCalled();
@@ -349,32 +355,32 @@ describe('ColorField formats and channels', () => {
   });
 });
 
-describe('ColorField typed fractions', () => {
-  async function typeChannel(
-    [locale, format, name]: readonly [string, ColorFieldFormat, string],
-    text: string,
-  ) {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <UiProvider locale={locale}>
-        <ColorField
-          label="Accent"
-          format={format}
-          defaultValue="#336699"
-          allowsTransparency
-          onChange={onChange}
-        />
-      </UiProvider>,
-    );
-    const dialog = await openPicker(user);
-    const input = within(dialog).getByRole('textbox', { name });
-    await user.clear(input);
-    await user.type(input, text);
-    await user.tab();
-    return { user, input, onChange };
-  }
+async function typeChannel(
+  [locale, format, name]: readonly [string, ColorFieldFormat, string],
+  text: string,
+) {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <UiProvider locale={locale}>
+      <ColorField
+        label="Accent"
+        format={format}
+        defaultValue="#336699"
+        allowsTransparency
+        onChange={onChange}
+      />
+    </UiProvider>,
+  );
+  const dialog = await openPicker(user);
+  const input = within(dialog).getByRole('textbox', { name });
+  await user.clear(input);
+  await user.type(input, text);
+  await user.tab();
+  return { user, input, onChange };
+}
 
+describe('ColorField typed fractions', () => {
   it.each([
     [['en-US', 'rgb', 'Alpha'], '0.5', '1%', '#33669903'],
     [['de-DE', 'rgb', 'Alpha'], '0,5', '1 %', '#33669903'],

@@ -13,12 +13,12 @@ it('UIC-MINI-APP-2.3 accepts JSON records from either realm and rejects nested c
 });
 
 it('UIC-MINI-APP-2.3 refuses a value that holds one object twice without following every path', () => {
-  let shared: unknown = 1;
-  for (let level = 0; level < 60; level += 1) shared = [shared, shared];
-  expect(isMiniAppState(shared)).toBe(false);
-  const cycle: { self?: unknown } = {};
-  cycle.self = cycle;
-  expect(isMiniAppState(cycle)).toBe(false);
+  const levels: object[] = [{ count: 1 }];
+  for (let level = 0; level < 60; level += 1) levels.push([levels.at(-1), levels.at(-1)]);
+  expect(isMiniAppState(levels.at(-1))).toBe(false);
+  const looped = { rows: [{}] };
+  looped.rows.push(looped);
+  expect(isMiniAppState(looped)).toBe(false);
   expect(isMiniAppState([['a'], ['a']])).toBe(true);
 });
 

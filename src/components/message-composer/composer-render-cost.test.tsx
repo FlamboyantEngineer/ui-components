@@ -36,6 +36,10 @@ function countRowReads(container: HTMLElement) {
   return () => reads;
 }
 
+const twoRowsTo = (maxRows: number) => (
+  <RichMessageComposer onSubmit={() => undefined} minRows={2} maxRows={maxRows} />
+);
+
 describe('MessageComposer render cost', () => {
   it('UIC-MESSAGE-COMPOSER-6.6 renders the controls again only when what they show changes', async () => {
     installComposerRow();
@@ -86,13 +90,10 @@ describe('MessageComposer render cost', () => {
 
   it('UIC-MESSAGE-COMPOSER-2.1 writes the rich input row limits in its own lines, so they follow its font', () => {
     installComposerRow();
-    const composer = (maxRows: number) => (
-      <RichMessageComposer onSubmit={() => undefined} minRows={2} maxRows={maxRows} />
-    );
-    const { rerender } = render(composer(4));
+    const { rerender } = render(twoRowsTo(4));
     const input = screen.getByRole('textbox', { name: 'Message' });
     input.style.lineHeight = '20px';
-    rerender(composer(5));
+    rerender(twoRowsTo(5));
     expect(input.style.minHeight).toMatch(/\b2lh\b/);
     expect(input.style.maxHeight).toMatch(/\b5lh\b/);
   });

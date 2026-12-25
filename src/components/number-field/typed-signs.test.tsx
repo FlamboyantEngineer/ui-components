@@ -387,9 +387,9 @@ describe('NumberField money signs of its own', () => {
 
   it('UIC-NUMBER-FIELD-1.2 leaves the text each format writes as it is', () => {
     const locales = [
-      ...['fr-CH', 'de-AT', 'de-DE', 'fr-FR', 'it-CH', 'sv-SE', 'pl-PL', 'lt-LT', 'bg-BG', 'af-ZA'],
-      ...['fi-FI', 'ar-EG', 'fa-IR', 'hi-IN', 'es-PA', 'pt-PT', 'nb-NO', 'ru-RU', 'he-IL', 'ja-JP'],
-    ];
+      'fr-CH de-AT de-DE fr-FR it-CH sv-SE pl-PL lt-LT bg-BG af-ZA'.split(' '),
+      'fi-FI ar-EG fa-IR hi-IN es-PA pt-PT nb-NO ru-RU he-IL ja-JP'.split(' '),
+    ].flat();
     const formats: Intl.NumberFormatOptions[] = [
       {},
       euros,

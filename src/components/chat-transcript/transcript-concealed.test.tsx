@@ -91,12 +91,11 @@ describe('ChatTranscript hidden and shown again', () => {
   it('UIC-CHAT-TRANSCRIPT-4.2 keeps the anchored message at the top', () => {
     const { rerender } = render(<History last={300} scrollMode="anchor" />);
     rerender(<History last={301} sent={301} scrollMode="anchor" />);
-    const sent = () => requireDefined(document.getElementById('m301'));
-    expect(offsetInViewport(sent())).toBe(0);
+    expect(offsetInViewport(requireDefined(document.getElementById('m301')))).toBe(0);
     hide();
     rerender(<History last={302} sent={301} scrollMode="anchor" />);
     resizeContent();
     show();
-    expect(offsetInViewport(sent())).toBe(0);
+    expect(offsetInViewport(requireDefined(document.getElementById('m301')))).toBe(0);
   });
 });

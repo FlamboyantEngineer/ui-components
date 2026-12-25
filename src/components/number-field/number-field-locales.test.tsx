@@ -196,20 +196,20 @@ describe('NumberField currency symbols that hold a dot', () => {
   }
 });
 
-describe('NumberField pasted grouping', () => {
-  const paste = async (locale: string, variant: keyof typeof variants, text: string) => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const { unmount } = render(
-      <UiProvider locale={locale}>{variants[variant](onCommit)}</UiProvider>,
-    );
-    const input = amountInput();
-    await user.click(input);
-    await user.paste(text);
-    await user.tab();
-    return { user, input, onCommit, unmount };
-  };
+const paste = async (locale: string, variant: keyof typeof variants, text: string) => {
+  const user = userEvent.setup();
+  const onCommit = vi.fn();
+  const { unmount } = render(
+    <UiProvider locale={locale}>{variants[variant](onCommit)}</UiProvider>,
+  );
+  const input = amountInput();
+  await user.click(input);
+  await user.paste(text);
+  await user.tab();
+  return { user, input, onCommit, unmount };
+};
 
+describe('NumberField pasted grouping', () => {
   it.each([
     ['de-DE', '1.5'],
     ['de-DE', '12.50'],
