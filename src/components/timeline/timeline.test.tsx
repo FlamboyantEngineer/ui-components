@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
 import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { step } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -86,20 +87,6 @@ const allowing = (allowed: 'move' | 'resize') => (_item: TimelineItem, change: s
   change === allowed;
 
 const item = (name: string) => screen.getByRole('button', { name });
-
-/** Pointer capture as jsdom lacks it, recorded per element. */
-function capturePointer(element: HTMLElement) {
-  let captured: number | null = null;
-  Object.assign(element, {
-    setPointerCapture: (id: number) => {
-      captured = id;
-    },
-    hasPointerCapture: (id: number) => captured === id,
-    releasePointerCapture: () => {
-      captured = null;
-    },
-  });
-}
 
 type User = ReturnType<typeof userEvent.setup>;
 

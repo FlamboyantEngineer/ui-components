@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement, rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
@@ -829,22 +830,17 @@ describe('Carousel', () => {
         </Carousel>,
       );
       const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
-      const captured = new Set<number>();
-      Object.assign(viewport, {
-        setPointerCapture: (id: number) => captured.add(id),
-        hasPointerCapture: (id: number) => captured.has(id),
-        releasePointerCapture: (id: number) => captured.delete(id),
-      });
+      const held = capturePointer(viewport);
       await user.pointer([
         { keys: '[TouchA>]', target: viewport, coords: { clientX: 200, clientY: 50 } },
         { pointerName: 'TouchA', target: viewport, coords: { clientX: 100, clientY: 50 } },
       ]);
       expect(viewport).toHaveAttribute('data-swiping');
-      expect(captured.size).toBe(1);
+      expect(held.size).toBe(1);
 
       await user.pointer({ keys: '[TouchB>]', target: viewport });
       expect(viewport).not.toHaveAttribute('data-swiping');
-      expect(captured.size).toBe(0);
+      expect(held.size).toBe(0);
       await user.pointer([
         { keys: '[/TouchB]', target: viewport },
         { keys: '[/TouchA]', target: viewport },

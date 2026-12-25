@@ -7,13 +7,13 @@ import {
   Frame,
   Panel,
   panelRoot as root,
-  prepareCapture,
   resizeFrame,
   settleDrawer,
   stubFrames,
   stubSheet,
 } from '../../../test/dock-panel-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { EditGlyph, FolderGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
@@ -27,7 +27,7 @@ beforeEach(() => {
 /** Presses the separator at `x`, moves through `moves` (a frame after each) and releases. */
 async function drag(separator: HTMLElement, x: number, moves: readonly number[], release = true) {
   const user = userEvent.setup();
-  prepareCapture(separator);
+  capturePointer(separator);
   await user.pointer({ keys: '[MouseLeft>]', target: separator, coords: { clientX: x } });
   for (const clientX of moves) {
     await user.pointer({ target: separator, coords: { clientX } });
@@ -113,7 +113,7 @@ describe('DockPanel size', () => {
     const { container } = render(<Panel {...{ onSizeChange, onSizeChangeEnd }} />);
     const separator = screen.getByRole('separator');
     const user = userEvent.setup();
-    prepareCapture(separator);
+    capturePointer(separator);
     await user.pointer({ keys: '[MouseLeft>]', target: separator, coords: { clientX: 500 } });
     expect(root(container)).toHaveAttribute('data-resizing', 'true');
     await user.pointer({ target: separator, coords: { clientX: 480 } });

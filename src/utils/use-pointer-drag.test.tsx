@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { capturePointer as provideCapture } from '../../test/pointer-capture.js';
 import { capturePointer } from './pointer-drag.js';
 import { requireDefined } from './require-defined.js';
 import { usePointerDrag } from './use-pointer-drag.js';
@@ -52,16 +53,13 @@ function Gesture({
   );
 }
 
+/** Gives `element` pointer capture and records what the hook asks of it. */
 function observeCapture(element: Element) {
-  const pointers = new Set<number>();
-  const capture = vi.fn((id: number) => pointers.add(id));
-  const release = vi.fn((id: number) => pointers.delete(id));
-  Object.defineProperties(element, {
-    setPointerCapture: { configurable: true, value: capture },
-    hasPointerCapture: { configurable: true, value: (id: number) => pointers.has(id) },
-    releasePointerCapture: { configurable: true, value: release },
-  });
-  return { capture, release };
+  provideCapture(element);
+  return {
+    capture: vi.spyOn(element, 'setPointerCapture'),
+    release: vi.spyOn(element, 'releasePointerCapture'),
+  };
 }
 
 describe('usePointerDrag', () => {

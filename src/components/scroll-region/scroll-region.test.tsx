@@ -8,6 +8,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { queueFrames } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
 import { step } from '../../../test/timers.js';
@@ -473,25 +474,16 @@ describe('ScrollRegion', () => {
     const scrollBy = vi.fn();
     viewport.scrollBy = scrollBy as typeof viewport.scrollBy;
     const vertical = requireDefined(thumb('region'));
-    let captured: number | null = null;
-    Object.assign(vertical, {
-      setPointerCapture: (id: number) => {
-        captured = id;
-      },
-      hasPointerCapture: (id: number) => captured === id,
-      releasePointerCapture: () => {
-        captured = null;
-      },
-    });
+    const held = capturePointer(vertical);
     // Track 80, thumb 26.67: travel 53.33 pixels covers 200 pixels of scrolling.
     await user.pointer({ keys: '[MouseLeft>]', target: vertical, coords: { clientY: 10 } });
     // user-event's mouse is pointer 1.
-    expect(captured).toBe(1);
+    expect([...held]).toEqual([1]);
     expect(vertical).toHaveFocus();
     await user.pointer({ target: vertical, coords: { clientY: 10 + 80 / 3 } });
     expect(viewport.scrollTop).toBeCloseTo(100);
     await user.pointer({ keys: '[/MouseLeft]', target: vertical });
-    expect(captured).toBeNull();
+    expect(held.size).toBe(0);
     await user.pointer({ target: vertical, coords: { clientY: 200 } });
     expect(viewport.scrollTop).toBeCloseTo(100);
 

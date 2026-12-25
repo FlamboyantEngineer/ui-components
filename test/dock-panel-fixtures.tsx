@@ -127,17 +127,3 @@ export async function settleDrawer() {
 export function panelRoot(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLElement>('.ui-dock-panel'));
 }
-
-/** Lets a separator take pointer capture in jsdom. */
-export function prepareCapture(handle: HTMLElement) {
-  const capture = { id: null as number | null };
-  Object.assign(handle, {
-    setPointerCapture: (id: number) => {
-      capture.id = id;
-    },
-    hasPointerCapture: (id: number) => capture.id === id,
-    releasePointerCapture: () => {
-      capture.id = null;
-    },
-  });
-}
