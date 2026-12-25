@@ -230,7 +230,7 @@ With the default light and dark palettes, a focused Button shall show a keyboard
 `scripts/check-shadcn-stylesheet.mjs`, run by `npm run check:labs`, keeps the parts to the rules that apply to them: every hook class the bridge and the component partials select is one a reference partial draws, so a renamed hook fails; each component partial has a reference partial of the same name, and every selector in it names a hook that reference partial draws; every custom property they read or define is a reference token, a shadcn/ui token or one of the bridge's own `--ref-shadcn-*` values; literal colors appear only in the token defaults and the bridge; a component partial defines no shadcn/ui token, and only the bridge defines `--ref-shadcn-*` values; and no rule styles the lab page. Every lab shall pass axe under the shadcn/ui stylesheet in its light and dark themes, as under the reference stylesheet ([UIC-LABS-3.4](#uic-labs-34---accessible-in-both-themes)).
 
 Implementation: `labs/shadcn.css`, `labs/shadcn/tokens.css`, `labs/shadcn/bridge.css`, `labs/shadcn/button.css`, `scripts/lib/labs.mjs`, `scripts/new-lab.mjs`, `scripts/check-labs.mjs`, `scripts/check-shadcn-stylesheet.mjs`
-Verification: `test/shadcn-stylesheet.test.ts`, `e2e/accessibility.spec.ts`, `e2e/lab-harness.spec.ts`, `e2e/shadcn-stylesheet.spec.ts`
+Verification: `test/shadcn-stylesheet.test.ts`, `e2e/accessibility.spec.ts`, `e2e/lab-harness.spec.ts`, `e2e/shadcn-stylesheet.spec.ts`, `e2e/segmented-choice.spec.ts`, `e2e/trace.spec.ts`
 
 ### UIC-LABS-3.12 - No development warnings
 
