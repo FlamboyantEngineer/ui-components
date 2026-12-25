@@ -54,7 +54,6 @@ export function useComboboxSearch({
     source,
     minSearchLength,
     searchDelay,
-    searchOnMount: false,
     isSearchScoped,
   });
   const query = loadItems && isOpen ? text : null;

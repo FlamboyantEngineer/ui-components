@@ -56,8 +56,6 @@ interface RemoteSearchOptions<T> {
   minSearchLength?: number | undefined;
   /** Milliseconds to wait after the last keystroke before searching. Defaults to 240. */
   searchDelay?: number | undefined;
-  /** Searches the empty query on mount unless the caller runs its own initial search. */
-  searchOnMount?: boolean | undefined;
   /** Results belong only to the current source, even while its first page is pending. */
   isSearchScoped?: boolean | undefined;
 }
@@ -207,7 +205,6 @@ export function useRemoteSearch<T>({
   source,
   minSearchLength = 1,
   searchDelay = defaultSearchDelay,
-  searchOnMount = true,
   isSearchScoped = false,
 }: RemoteSearchOptions<T>): RemoteSearch<T> {
   const { state, current, commit } = useSearchState<T>(source);
@@ -247,9 +244,6 @@ export function useRemoteSearch<T>({
       run: loader.current,
       isLatestSource: (from) => from === latestSource.current,
     });
-  // Like a list that loads as it mounts, the empty query searches at once where it is long enough.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the first search runs once
-  useEffect(() => (searchOnMount ? void start('', true) : undefined), []);
   // A search belongs to the source it ran against: another source ends it and its paging.
   useEffect(() => {
     const from = current.current;

@@ -3,7 +3,7 @@
 import { type Ref, type RefObject, useRef, useState } from 'react';
 import { useControllableState } from '../core/controllable-state.js';
 import { useMergedRefs } from './use-merged-refs.js';
-import { type NativeResetOptions, useNativeReset } from './use-native-reset.js';
+import { useNativeReset } from './use-native-reset.js';
 
 interface ResetHeldValueOptions<T> {
   value: T | undefined;
@@ -20,13 +20,15 @@ interface ResetHeldValueOptions<T> {
  * reset applies the value the control had when it mounted, once every listener has seen it, and
  * never when one cancelled it. A controlled control reports that value through `onChange` once.
  */
-export function useResetHeldValue<T>(
-  { value, defaultValue, onChange, ref }: ResetHeldValueOptions<T>,
-  options?: NativeResetOptions,
-) {
+export function useResetHeldValue<T>({
+  value,
+  defaultValue,
+  onChange,
+  ref,
+}: ResetHeldValueOptions<T>) {
   const [current, setCurrent] = useControllableState(value, defaultValue, onChange);
   const [initial] = useState(current);
-  const isResetting = useNativeReset(ref, () => setCurrent(initial), options);
+  const isResetting = useNativeReset(ref, () => setCurrent(initial));
   return {
     value: current,
     onChange: (next: T) => {

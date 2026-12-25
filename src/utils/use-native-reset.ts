@@ -6,7 +6,7 @@ import { getTreeRoot } from './owner-window.js';
 import { useLatest } from './use-latest.js';
 
 /** What a control does around a native reset besides applying it. */
-export interface NativeResetOptions {
+interface NativeResetOptions {
   /** Runs as the reset starts, before any listener on the form sees it. */
   onStart?: (() => void) | undefined;
   /** Runs once every listener has seen a reset one of them cancelled. */

@@ -57,7 +57,6 @@ export function AssetPicker({
     source,
     minSearchLength: 0,
     searchDelay,
-    searchOnMount: false,
     isSearchScoped: true,
   });
   const latest = useLatest(search);
