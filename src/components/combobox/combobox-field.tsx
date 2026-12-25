@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type KeyboardEvent } from 'react';
+import { type KeyboardEvent, memo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
