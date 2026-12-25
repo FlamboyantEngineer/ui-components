@@ -690,12 +690,15 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
 }) => {
   /** Each card's header controls that leave the card's box, and More's place among them. */
   const measure = (demo: string, width: number) =>
-    page.locator(`[data-lab-demo="${demo}"]`).evaluate((root, next) => {
+    page.locator(`[data-lab-demo="${demo}"]`).evaluate(async (root, next) => {
       const frame =
         root.querySelector<HTMLElement>('[data-lab-pane]') ??
         root.querySelector<HTMLElement>(':scope > div:last-child');
       if (!frame) throw new Error('The demo has no frame to resize.');
       frame.style.width = `${next}px`;
+      // An adaptive card picks its presentation once its resize observer reports the new width.
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
       const rtl = getComputedStyle(root).direction === 'rtl';
       return [...root.querySelectorAll('.ui-card')].map((card) => {
         const box = card.getBoundingClientRect();
@@ -719,18 +722,34 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
             return rtl ? rect.left >= more.left - 0.5 : rect.right <= more.right + 0.5;
           });
         const isOnTop = !more || !toggle || Math.abs(more.top - toggle.top) < 1;
-        return { outside, isAtEnd, isOnTop };
+        const presentation = card.getAttribute('data-presentation');
+        return { outside, isAtEnd, isOnTop, presentation };
       });
     }, width);
-  for (let width = 100; width <= 200; width += 1) {
+  // Every fifth width, and each one around the pane's step to a minimal card (120 pixels, plus the
+  // pane's edge) and back (8 more).
+  const paneWidths = Array.from({ length: 101 }, (_, index) => 100 + index).filter(
+    (width) => width % 5 === 0 || (width > 125 && width < 143),
+  );
+  for (const width of paneWidths) {
     for (const [index, card] of (await measure('pane', width)).entries()) {
       expect(card.outside, `pane at ${width}, card ${index}`).toEqual([]);
       expect(card.isAtEnd && card.isOnTop, `pane at ${width}, card ${index}`).toBe(true);
     }
   }
   for (const demo of ['top-row', 'top-row-rtl']) {
-    for (const width of [160, 200, 240, 300, 400, 560, 720]) {
+    // The grid changes its number of columns, so a wider grid can hold narrower cards.
+    for (const [width, presentation] of [
+      [160, 'compact'],
+      [200, 'compact'],
+      [240, 'compact'],
+      [300, 'full'],
+      [400, 'compact'],
+      [560, 'full'],
+      [720, 'compact'],
+    ] as const) {
       for (const [index, card] of (await measure(demo, width)).entries()) {
+        expect(card.presentation, `${demo} at ${width}, card ${index}`).toBe(presentation);
         expect(card.outside, `${demo} at ${width}, card ${index}`).toEqual([]);
         expect(card.isAtEnd && card.isOnTop, `${demo} at ${width}, card ${index}`).toBe(true);
       }
