@@ -8,6 +8,7 @@ import {
 import { followAnchor, glideToAnchor } from './transcript-glide.js';
 import {
   initialPosition,
+  isConcealed,
   type KeeperPosition,
   ownScrollTolerance,
   readSnapshot,
@@ -29,6 +30,8 @@ interface ScrollKeeperOptions {
 /** Keeps the transcript's scroll position where the reader expects it as content changes. */
 export interface ScrollKeeper {
   hold(): TranscriptHold;
+  /** Whether the view, once drawn, draws nothing now, so its geometry says nothing. */
+  isConcealed(): boolean;
   /** Whether the view is gliding to the anchored message. */
   isGliding(): boolean;
   anchorKey(): string | null;
@@ -158,7 +161,7 @@ function classifyPosition(
   canFollowLiveEnd: ScrollKeeperOptions['canFollowLiveEnd'],
 ) {
   const viewport = sources.viewport();
-  if (!viewport) return;
+  if (!viewport || isConcealed(position, viewport)) return;
   // Whoever moved the view, it was not the glide: the reader's place wins.
   position.glide?.cancel();
   position.glide = null;
@@ -213,6 +216,21 @@ function applyHold(
   }
 }
 
+/**
+ * Whether the reader scrolled and their event has yet to arrive, so the position is theirs. A clamp
+ * is layout, and so is where the browser puts a view that was hidden.
+ */
+function hasReaderScrolled(position: KeeperPosition, viewport: HTMLElement): boolean {
+  const { known, isStale } = position;
+  return (
+    !isStale &&
+    known !== null &&
+    Math.abs(viewport.scrollTop - known) >= ownScrollTolerance &&
+    !isClamped(viewport, known) &&
+    !isRoundedEndShift(position, viewport, known)
+  );
+}
+
 function settlePosition(
   position: KeeperPosition,
   sources: ScrollKeeperSources,
@@ -220,16 +238,12 @@ function settlePosition(
 ) {
   const viewport = sources.viewport();
   if (!viewport) return;
-  const { known } = position;
-  // A reader who scrolled before their event arrived owns the position. A clamp is layout.
-  if (
-    known !== null &&
-    Math.abs(viewport.scrollTop - known) >= ownScrollTolerance &&
-    !isClamped(viewport, known) &&
-    !isRoundedEndShift(position, viewport, known)
-  ) {
-    classifyPosition(position, sources, canFollowLiveEnd);
+  if (isConcealed(position, viewport)) {
+    position.isStale = true;
+    return;
   }
+  if (hasReaderScrolled(position, viewport)) classifyPosition(position, sources, canFollowLiveEnd);
+  position.isStale = false;
   const anchor =
     position.hold === 'anchor' ? fitSpacer(sources, viewport, position.anchorKey) : null;
   if (anchor) updateAnchorReserve(position, anchor.reserve, canFollowLiveEnd);
@@ -257,6 +271,10 @@ export function createScrollKeeper(
 
   return {
     hold: () => position.hold,
+    isConcealed() {
+      const viewport = sources.viewport();
+      return viewport !== null && isConcealed(position, viewport);
+    },
     isGliding: () => position.glide?.isRunning() ?? false,
     anchorKey: () => position.anchorKey,
     snapshot: () => position.snapshot,
@@ -266,7 +284,8 @@ export function createScrollKeeper(
       const viewport = sources.viewport();
       const { known } = position;
       if (!viewport || known === null) return classify();
-      const isOwn = isOwnScroll(position, viewport, { known, canFollowLiveEnd });
+      const isOwn =
+        position.isStale || isOwnScroll(position, viewport, { known, canFollowLiveEnd });
       position.isWheelingDown = false;
       if (isOwn) settle();
       else classify();
@@ -292,7 +311,7 @@ export function createScrollKeeper(
       else if (position.hold === 'anchor') position.hold = 'bottom';
       if (key === null) resizeSpacer(sources, 0);
       const viewport = sources.viewport();
-      if (key !== null && glide && viewport) {
+      if (key !== null && glide && viewport && !isConcealed(position, viewport)) {
         position.glide = glideToAnchor({ position, sources, settle, onInterrupted }, viewport);
       }
       settle();

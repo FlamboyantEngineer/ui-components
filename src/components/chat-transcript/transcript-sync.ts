@@ -137,9 +137,12 @@ function noteNewestInView(runtime: TranscriptRuntime, settings: TranscriptSettin
 
 /** Brings everything that depends on the scroll position up to date. */
 export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptSettings) {
-  updateWindow(runtime, settings);
-  updateUi(runtime, settings);
-  loadOlderNearTop(runtime, settings);
+  // A hidden transcript keeps its window, its buttons and its history for when it shows again.
+  if (!runtime.keeper.isConcealed()) {
+    updateWindow(runtime, settings);
+    updateUi(runtime, settings);
+    loadOlderNearTop(runtime, settings);
+  }
   if (settings.isInert) {
     // An obscured message cannot finish a read delay, nor can a page key take back focus.
     cancelPendingReports(runtime);
