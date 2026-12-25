@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { TimeZoneField } from './time-zone-field.js';
 import {
   type DateFormatMaker,
@@ -360,4 +361,26 @@ describe('time zone checks', () => {
       ]);
     }
   });
+});
+
+it('UIC-TIME-ZONE-FIELD-1.2 keeps its shown zone listed when the host gives another default', () => {
+  const { rerender } = render(<TimeZoneField label="Zone" defaultValue="Europe/Oslo" />);
+  rerender(<TimeZoneField label="Zone" defaultValue="UTC" />);
+  expect(trigger()).toHaveTextContent('Europe/Oslo');
+  expect(trigger()).not.toHaveAttribute('data-missing');
+});
+
+it('UIC-TIME-ZONE-FIELD-1.2 keeps the width of its trigger as the full list arrives', async () => {
+  const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
+  stubOffscreenCanvas({ measureText, font: '' });
+  const user = userEvent.setup();
+  render(<TimeZoneField label="Zone" zones={zones} defaultValue="UTC" />);
+  // The open list hides the trigger from assistive technology, so its field is found before.
+  const field = trigger().closest<HTMLElement>('.ui-select-field__select');
+  const readWidth = () => field?.style.getPropertyValue('--ui-select-field-label-width');
+  const width = `${'Australia/Lord Howe'.length * 7}px`;
+  expect(readWidth()).toBe(width);
+  await user.click(trigger());
+  expect(screen.getAllByRole('option')).toHaveLength(zones.length);
+  expect(readWidth()).toBe(width);
 });

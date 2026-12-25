@@ -15,6 +15,7 @@ import {
   type SelectFieldOption,
   type SelectFieldProps,
   SelectListField,
+  TriggerTextsContext,
 } from '../select-field/select-field.js';
 import {
   describeZones,
@@ -62,20 +63,44 @@ export interface TimeZoneFieldProps extends PassedProps, FieldStateOptions<strin
 
 const quarterHour = 900_000;
 
+const toLabel = (id: string) => id.replaceAll('_', ' ');
+
+/** How many of the longest labels are measured: the longest text is not always the widest. */
+const measuredCount = 8;
+
+/** The labels the trigger's width holds for from the first render: the longest offered and the chosen one. */
+function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | null): string[] {
+  const longest = useMemo(
+    () =>
+      [...(zones ?? listPlatformZones())]
+        .sort((a, b) => b.length - a.length)
+        .slice(0, measuredCount)
+        .map(toLabel),
+    [zones],
+  );
+  return useMemo(
+    () => (chosen === null ? longest : [...longest, toLabel(chosen)]),
+    [longest, chosen],
+  );
+}
+
 /** The listed zone as a select option: its identifier, then its offset and generic name. */
 function toOption(entry: TimeZoneEntry): SelectFieldOption {
   const details = [entry.offsetText, entry.name].filter(Boolean).join(' · ');
-  return { id: entry.id, label: entry.id.replaceAll('_', ' '), description: details || undefined };
+  return { id: entry.id, label: toLabel(entry.id), description: details || undefined };
 }
 
 /**
- * The zones a closed field may show on its trigger: its value, default and committed value, each
+ * The zones a closed field may show on its trigger: the chosen one, its default and committed value, each
  * once and only when the platform reads it as a zone. Restore and undo reach no other value
  * before the list first opens.
  */
-function toClosedZones({ value, defaultValue, committedValue }: TimeZoneFieldProps): string[] {
+function toClosedZones(
+  chosen: string | null,
+  { defaultValue, committedValue }: Pick<TimeZoneFieldProps, 'defaultValue' | 'committedValue'>,
+): string[] {
   const ids = new Set<string>();
-  for (const id of [value, defaultValue, committedValue]) {
+  for (const id of [chosen, defaultValue, committedValue]) {
     if (typeof id === 'string' && isTimeZone(id)) ids.add(id);
   }
   return [...ids];
@@ -95,7 +120,7 @@ function useZoneOptions(
 ): SelectFieldOption[] {
   const { locale } = useLocale();
   const instant = useReferenceInstant(props);
-  const closed = toClosedZones(props).join('\u0000');
+  const closed = toClosedZones(chosen, props).join('\u0000');
   const { zones } = props;
   const offered = useMemo(() => {
     const ids = isOpened ? (zones ?? listPlatformZones()) : [];
@@ -199,33 +224,36 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     isOpened: isOpened || props.isOpen === true,
     chosen,
   });
+  const triggerTexts = useTriggerTexts(props.zones, chosen);
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit
   const select = rest as SelectListProps;
   return (
-    <SelectListField
-      isFilterable
-      virtualized
-      {...select}
-      className={mergeClassNames(timeZoneFieldHooks.className, className)}
-      triggerRef={mergedTriggerRef}
-      options={options}
-      onChange={(value) => {
-        const zone = value === null ? null : String(value);
-        setChosen(zone);
-        onChange?.(zone);
-      }}
-      validate={(value) =>
-        value !== null && !isTimeZone(String(value))
-          ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
-          : validate?.(value === null ? null : String(value))
-      }
-      onOpenChange={(isOpen) => {
-        if (isOpen) setOpened(true);
-        onOpenChange?.(isOpen);
-      }}
-    />
+    <TriggerTextsContext value={triggerTexts}>
+      <SelectListField
+        isFilterable
+        virtualized
+        {...select}
+        className={mergeClassNames(timeZoneFieldHooks.className, className)}
+        triggerRef={mergedTriggerRef}
+        options={options}
+        onChange={(value) => {
+          const zone = value === null ? null : String(value);
+          setChosen(zone);
+          onChange?.(zone);
+        }}
+        validate={(value) =>
+          value !== null && !isTimeZone(String(value))
+            ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
+            : validate?.(value === null ? null : String(value))
+        }
+        onOpenChange={(isOpen) => {
+          if (isOpen) setOpened(true);
+          onOpenChange?.(isOpen);
+        }}
+      />
+    </TriggerTextsContext>
   );
 }

@@ -186,7 +186,7 @@ function SelectFieldContent<
 export const SelectField = /* @__PURE__ */ memo(SelectFieldContent) as typeof SelectFieldContent;
 
 export type { SelectKeysValue } from './select-control.js';
-export { SelectControl } from './select-control.js';
+export { SelectControl, TriggerTextsContext } from './select-control.js';
 export type { SelectFieldOptionRenderer } from './select-option.js';
 export type { SelectFieldGroup, SelectFieldItem, SelectFieldOption } from './select-options.js';
 export type { SelectFieldLoader, SelectFieldPage } from './select-search.js';

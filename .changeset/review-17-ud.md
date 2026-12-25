@@ -23,3 +23,5 @@ Screen readers now read status messages they used to skip because the message ar
 `SearchPane` and `CodeEditor`: Ctrl+Shift+F, Ctrl+Alt+F and the like go to the application instead of opening find, and the closed replace toggle of the search pane points towards the text on a right-to-left page.
 
 `ScrollRegion`, `ScrollSpy`, `Table` and other measuring components measure again when a web font arrives late.
+
+`TimeZoneField`: keeps its shown zone known when the host changes `defaultValue` or `committedValue`, and no longer grows as the pointer passes over it and the full zone list arrives.
