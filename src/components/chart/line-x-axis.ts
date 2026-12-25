@@ -4,6 +4,7 @@ import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { createLinearScale, type ScaleTick } from '../../utils/linear-scale.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { createTimeScale } from '../../utils/time-scale.js';
+import { isRepeatedTime } from '../../utils/zone-time.js';
 import { getValueFormat } from './value-format.js';
 
 /** Where a value sits along a line chart's x axis: an ISO 8601 date or date-time, or a number. */
@@ -89,19 +90,23 @@ export function createLineXReader(
     typeof value === 'number' ? value : (instants.get(value) ?? readText(value, timeZone));
 }
 
+// The parts of the medium date and short time styles, which take no fraction or zone themselves.
+const minuteParts = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+} as const satisfies Intl.DateTimeFormatOptions;
+const clockParts = {
+  minute: minuteParts,
+  second: { ...minuteParts, second: '2-digit' },
+  fraction: { ...minuteParts, second: '2-digit', fractionalSecondDigits: 3 },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 const clockStyles = {
   minute: { dateStyle: 'medium', timeStyle: 'short' },
   second: { dateStyle: 'medium', timeStyle: 'medium' },
-  // The styles take no fraction, so its parts are named one by one.
-  fraction: {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    fractionalSecondDigits: 3,
-  },
+  fraction: clockParts.fraction,
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 /** Whether two different instants fall in the same span of `length` milliseconds. */
@@ -134,10 +139,9 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   const extent = findExtent(options.values, read, isText);
   const scale = createTimeScale({ domain: extent ?? ['', ''], range, timeZone, locale });
   const date = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone });
-  const dateTime = getDateTimeFormat(locale, {
-    ...clockStyles[findClockPrecision(options.values, read)],
-    timeZone,
-  });
+  const precision = findClockPrecision(options.values, read);
+  const dateTime = getDateTimeFormat(locale, { ...clockStyles[precision], timeZone });
+  const zoned = { ...clockParts[precision], timeZoneName: 'short', timeZone } as const;
   return {
     read,
     map: (value) => scale.mapInstant(read(value)),
@@ -145,7 +149,10 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
     format: (value) => {
       const at = read(value);
       if (!Number.isFinite(at)) return '';
-      return (dateOnly.test(String(value)) ? date : dateTime).format(at);
+      if (dateOnly.test(String(value))) return date.format(at);
+      // A time the clocks repeat that day names its zone, so its two points read apart.
+      if (isRepeatedTime(at, timeZone)) return getDateTimeFormat(locale, zoned).format(at);
+      return dateTime.format(at);
     },
     ticks: scale.ticks({ count: tickCount }),
   };

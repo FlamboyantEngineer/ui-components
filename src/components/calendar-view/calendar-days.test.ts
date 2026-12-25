@@ -8,12 +8,12 @@ import {
   getMonthWeeks,
   getWallHours,
   getWeekDays,
-  isRepeatedTime,
   isSameMonth,
   moveFocusedDay,
   shiftDay,
   shiftPeriod,
 } from './calendar-days.js';
+import { isRepeatedTime } from '../../utils/zone-time.js';
 
 const day = (text: string) => text;
 

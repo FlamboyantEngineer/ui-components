@@ -12,6 +12,7 @@ import { getDateTimeFormat } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
 import { readTimeInstant } from './read-time-instant.js';
 import { type ClockTicks, findClockTicks } from './time-scale-clock.js';
+import { isRepeatedTime } from './zone-time.js';
 
 /** The calendar unit between a time scale's ticks. */
 export type TimeScaleUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -76,6 +77,7 @@ interface TickPlan {
   every?: number | undefined;
 }
 
+const clockUnits: ReadonlySet<TimeTickUnit> = new Set(['hour', 'minute', 'second']);
 const defaultTimeTickCount = 8;
 const units: readonly TimeScaleUnit[] = ['day', 'week', 'month', 'quarter', 'year'];
 const labelFormats: Readonly<Record<TimeTickUnit, Intl.DateTimeFormatOptions>> = {
@@ -199,10 +201,16 @@ function createTickWriter({
   timeZone: string;
   map: (value: string) => number;
 }) {
+  /** Writes an instant; a time the clocks repeat that day names its zone, to tell the two apart. */
+  const write = (at: number, unit: TimeTickUnit, date?: Intl.DateTimeFormatOptions) => {
+    const zone: Intl.DateTimeFormatOptions =
+      clockUnits.has(unit) && isRepeatedTime(at, timeZone) ? { timeZoneName: 'short' } : {};
+    const options = { timeZone, ...date, ...labelFormats[unit], ...zone };
+    return getDateTimeFormat(locale, options).format(at);
+  };
   const format = (value: string, unit: TimeTickUnit) => {
     const instant = readTimeInstant(value, timeZone);
-    if (!Number.isFinite(instant)) return '';
-    return getDateTimeFormat(locale, { timeZone, ...labelFormats[unit] }).format(instant);
+    return Number.isFinite(instant) ? write(instant, unit) : '';
   };
   const toTick = (value: string, unit: TimeTickUnit) => ({
     value,
@@ -221,8 +229,7 @@ function createTickWriter({
       const isDayStart = readTimeInstant(toZoneDate(at, timeZone).toString(), timeZone) === at;
       if (isDayStart) return { ...tick, label: format(tick.value, 'day') };
       if (index > 0) return tick;
-      const dated = { timeZone, ...labelFormats.day, ...labelFormats[unit] };
-      return { ...tick, label: getDateTimeFormat(locale, dated).format(at) };
+      return { ...tick, label: write(at, unit, labelFormats.day) };
     });
   return { format, toTick, toClockTicks, toDatedTicks };
 }

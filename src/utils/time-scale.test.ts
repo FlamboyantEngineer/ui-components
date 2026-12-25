@@ -309,6 +309,17 @@ describe('createTimeScale', () => {
     ]);
   });
 
+  it('UIC-SCALES-2.5 names the zone of the hours that occur twice as clocks go back', () => {
+    const scale = createTimeScale({
+      domain: ['2026-10-25T00:00', '2026-10-25T04:00'],
+      range: [0, 400],
+      timeZone: 'Europe/Berlin',
+      locale: 'en-GB',
+    });
+    const labels = scale.ticks({ unit: 'hour' }).map(({ label }) => label);
+    expect(labels).toEqual(['0:00', '1:00', '02:00 CEST', '02:00 CET', '3:00', '4:00']);
+  });
+
   it('UIC-SCALES-2.5 labels ticks for the unit and the locale', () => {
     const scale = utc({ domain: ['2026-01-01', '2026-12-31'] });
     expect(scale.format('2026-03-05', 'day')).toBe('Mar 5');

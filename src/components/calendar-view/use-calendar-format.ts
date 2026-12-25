@@ -5,12 +5,8 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { getDateFormatter, normalizeIntlSpaces } from '../../utils/intl-format.js';
-import {
-  type CalendarPeriod,
-  getDayStart,
-  getLocaleCalendar,
-  isRepeatedTime,
-} from './calendar-days.js';
+import { type CalendarPeriod, getDayStart, getLocaleCalendar } from './calendar-days.js';
+import { isRepeatedTime } from '../../utils/zone-time.js';
 import type { PlacedEvent } from './calendar-layout.js';
 
 /** The texts a calendar view shows and reads out, in the provider's locale and the view's time zone. */

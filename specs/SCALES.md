@@ -73,7 +73,7 @@ Verification: `src/utils/time-scale.test.ts`, `src/components/chart/line-geometr
 
 ### UIC-SCALES-2.5 - Labels
 
-`format(value, unit)` and the tick labels shall write dates in the scale's time zone for `locale`: the month and day for days and weeks (`Mar 5`), the month and year for months and quarters (`Apr 2026`), the year for years, the time of day for hours and minutes (`10:15 AM`), and with its seconds for seconds (`10:15:30 AM`). Clock ticks that `ticks` chose for a domain over more than one local day say which day they are in: the first adds its date (`Oct 31, 12:00 PM`) and one at a midnight is labelled as a day (`Nov 1`).
+`format(value, unit)` and the tick labels shall write dates in the scale's time zone for `locale`: the month and day for days and weeks (`Mar 5`), the month and year for months and quarters (`Apr 2026`), the year for years, the time of day for hours and minutes (`10:15 AM`), and with its seconds for seconds (`10:15:30 AM`). Clock ticks that `ticks` chose for a domain over more than one local day say which day they are in: the first adds its date (`Oct 31, 12:00 PM`) and one at a midnight is labelled as a day (`Nov 1`). A time that occurs twice as the clocks go back names its zone, so the two read apart (`1:00 AM EDT`, `1:00 AM EST`).
 
 Implementation: `src/utils/time-scale.ts`
 Verification: `src/utils/time-scale.test.ts`
