@@ -44,10 +44,11 @@ const readStatus = () =>
 const expectStatus = (text: string) => waitFor(() => expect(readStatus()).toContain(text));
 const focusOn = (element: HTMLElement) => act(() => element.focus());
 
+const row = (name: string) => screen.getByRole('row', { name });
+
 it('UIC-TREE-REORDER-1.3 announces where a tree row went, its new parent included', async () => {
   const user = userEvent.setup();
   render(<PlaceTree />);
-  const row = (name: string) => screen.getByRole('row', { name });
   focusOn(row('France'));
   await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
   await expectStatus('France moved to position 3 of 3');
@@ -130,8 +131,7 @@ function TaskBoard() {
 it('UIC-BOARD-2.3 UIC-BOARD-3.2 announces where a card and a column went', async () => {
   const user = userEvent.setup();
   render(<TaskBoard />);
-  const card = () => screen.getByRole('row', { name: 'Make soup' });
-  focusOn(card());
+  focusOn(row('Make soup'));
   await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
   await expectStatus('Make soup moved to position 2 of 2');
   await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
@@ -143,30 +143,31 @@ it('UIC-BOARD-2.3 UIC-BOARD-3.2 announces where a card and a column went', async
   await expectStatus('To do moved to position 2 of 2');
 });
 
+function Reorderable() {
+  const [tabs, setTabs] = useState([{ id: 'one' }, { id: 'two' }]);
+  return (
+    <Tabs defaultSelectedKey="one">
+      <TabsList
+        aria-label="Views"
+        reorder={{
+          onMove: ({ key, targetKey, position }) =>
+            setTabs((current) => [
+              ...placeBeside(current, { keys: [key], targetKey, position }, (tab) => tab.id),
+            ]),
+        }}
+      >
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab.id} id={tab.id}>
+            {tab.id}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
 it('UIC-TABS-3.4 announces where a tab went, in the language of the provider', async () => {
   const user = userEvent.setup();
-  function Reorderable() {
-    const [tabs, setTabs] = useState([{ id: 'one' }, { id: 'two' }]);
-    return (
-      <Tabs defaultSelectedKey="one">
-        <TabsList
-          aria-label="Views"
-          reorder={{
-            onMove: ({ key, targetKey, position }) =>
-              setTabs((current) => [
-                ...placeBeside(current, { keys: [key], targetKey, position }, (tab) => tab.id),
-              ]),
-          }}
-        >
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.id} id={tab.id}>
-              {tab.id}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    );
-  }
   render(
     <UiProvider translation={es}>
       <Reorderable />
@@ -177,10 +178,13 @@ it('UIC-TABS-3.4 announces where a tab went, in the language of the provider', a
   await expectStatus('one movido a la posición 2 de 2');
 });
 
+const rule = (id: string) =>
+  ({ type: 'rule', id, field: 'title', operator: 'contains', value: id }) as const;
+const actions = (name: string) =>
+  within(screen.getByRole('group', { name })).getByRole('button', { name: 'Actions' });
+
 it('UIC-CONDITION-BUILDER-3.2 announces where a rule went, by the keys and by its menu', async () => {
   const user = userEvent.setup();
-  const rule = (id: string) =>
-    ({ type: 'rule', id, field: 'title', operator: 'contains', value: id }) as const;
   const value: ConditionGroup = {
     type: 'group',
     id: 'root',
@@ -193,8 +197,6 @@ it('UIC-CONDITION-BUILDER-3.2 announces where a rule went, by the keys and by it
       defaultValue={value}
     />,
   );
-  const actions = (name: string) =>
-    within(screen.getByRole('group', { name })).getByRole('button', { name: 'Actions' });
   focusOn(actions('Rule 1'));
   await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
   await expectStatus('Rule 1 moved to position 2 of 2');

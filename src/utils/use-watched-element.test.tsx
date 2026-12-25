@@ -2,10 +2,13 @@ import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { useWatchedElement } from './use-watched-element.js';
 
-const stop = vi.fn();
+const one = ['one'];
+const two = ['two'];
+
+const stop = vi.fn<(id: string) => void>();
 const start = vi.fn((element: Element) => () => stop(element.id));
 
-function Watcher({ id, columns = 'one' }: { id: string | null; columns?: string }) {
+function Watcher({ id, columns = one }: { id: string | null; columns?: readonly string[] }) {
   useWatchedElement(() => (id === null ? null : document.getElementById(id)), start, columns);
   return (
     <>
@@ -22,12 +25,12 @@ it('UIC-TABLE-4.5 watches an element once until the element or the key changes, 
   rerender(<Watcher id="b" />);
   expect(stop).toHaveBeenLastCalledWith('a');
   expect(start).toHaveBeenCalledTimes(2);
-  rerender(<Watcher id="b" columns="two" />);
+  rerender(<Watcher id="b" columns={two} />);
   expect(stop).toHaveBeenLastCalledWith('b');
   expect(start).toHaveBeenCalledTimes(3);
-  rerender(<Watcher id={null} columns="two" />);
+  rerender(<Watcher id={null} columns={two} />);
   expect(stop).toHaveBeenCalledTimes(3);
-  rerender(<Watcher id="a" columns="two" />);
+  rerender(<Watcher id="a" columns={two} />);
   unmount();
   expect(stop).toHaveBeenCalledTimes(4);
 });

@@ -52,8 +52,9 @@ function isSameStop(from: Element, to: Element): boolean {
 function isLeavingHeader(header: HTMLElement, isBackward: boolean): boolean {
   const controls = listTabbables(header);
   const active = getComposedActiveElement(header);
-  const index = controls.findIndex((control) => control === active);
-  if (!active || index === -1) return false;
+  if (!isHTMLElement(active)) return false;
+  const index = controls.indexOf(active);
+  if (index === -1) return false;
   const ahead = isBackward ? controls.slice(0, index) : controls.slice(index + 1);
   return ahead.every((control) => isSameStop(active, control));
 }

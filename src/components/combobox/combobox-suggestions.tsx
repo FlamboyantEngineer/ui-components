@@ -22,8 +22,8 @@ import {
 import { PopoverPresence } from '../popover/popover.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { useAutoHighlight, useCreatedSelection, useOpenState } from './combobox-effects.js';
-import { comboboxHooks as hooks } from './combobox-hooks.js';
 import type { ComboboxHeaderRefs } from './combobox-header-tab.js';
+import { comboboxHooks as hooks } from './combobox-hooks.js';
 import { ComboboxListHeader } from './combobox-list-header.js';
 import {
   type ComboboxCompletion,

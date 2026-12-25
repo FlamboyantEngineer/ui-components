@@ -24,7 +24,10 @@ const scrollingOverflow = new Set(['auto', 'scroll', 'overlay']);
 const edgeTolerance = 1;
 
 /** Whether a scroller has room left in the direction of `delta` along one axis. */
-function hasRoom(delta: number, position: number, size: number, extent: number): boolean {
+function hasRoom(
+  delta: number,
+  { position, size, extent }: { position: number; size: number; extent: number },
+): boolean {
   if (delta === 0) return false;
   const travelled = Math.abs(position);
   return (delta > 0 ? extent - size - travelled : travelled) > edgeTolerance;
@@ -45,10 +48,19 @@ export function canScrollStep(
 ): boolean {
   // In RTL, negative physical input increases the distance from the inline start.
   const x = rtl ? -step.x : step.x;
-  const { scrollTop, clientHeight, scrollHeight, scrollLeft, clientWidth, scrollWidth } = element;
+  const down = {
+    position: element.scrollTop,
+    size: element.clientHeight,
+    extent: element.scrollHeight,
+  };
+  const across = {
+    position: element.scrollLeft,
+    size: element.clientWidth,
+    extent: element.scrollWidth,
+  };
   return (
-    (scrollingOverflow.has(overflowY) && hasRoom(step.y, scrollTop, clientHeight, scrollHeight)) ||
-    (scrollingOverflow.has(overflowX) && hasRoom(x, scrollLeft, clientWidth, scrollWidth))
+    (scrollingOverflow.has(overflowY) && hasRoom(step.y, down)) ||
+    (scrollingOverflow.has(overflowX) && hasRoom(x, across))
   );
 }
 

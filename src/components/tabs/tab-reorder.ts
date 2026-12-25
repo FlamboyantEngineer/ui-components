@@ -15,7 +15,7 @@ import { isFocused } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
 import { readMoveStep } from '../../utils/key-chords.js';
 import { isSamePlace, stepBeside } from '../../utils/list-moves.js';
-import { type MoveWatch, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
+import { noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
 import { findTabElement, listTabKeys, type TabListModel, type TabsShared } from './tab-actions.js';
@@ -123,10 +123,7 @@ export function createTabReorder({ shared, isRtl, onReorder }: TabReorderOptions
  * left) move the focused tab one place, keeping focus on it. At either end the keys do nothing.
  * `moves` is what `MoveStatus` announces each from.
  */
-export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOptions): {
-  onReorderKey: ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
-  moves: MoveWatch;
-} {
+export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOptions) {
   const refocusKey = useRef<Key | null>(null);
 
   // A moved tab's element moves, which drops focus; give it back once the move renders.

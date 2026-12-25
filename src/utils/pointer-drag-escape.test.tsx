@@ -11,7 +11,7 @@ import { Table } from '../components/table/table.js';
 import { createToastQueue, ToastRegion } from '../components/toast/toast.js';
 
 /** What reaches the page, as a dialog around the element would hear it. */
-const pageKeys = vi.fn();
+const pageKeys = vi.fn<(key: string) => void>();
 const onPageKey = (event: KeyboardEvent) => pageKeys(event.key);
 
 beforeEach(() => {
@@ -141,8 +141,8 @@ it.each(cases)(
       clientY: 200,
       shiftKey,
     });
-    // user-event holds no Shift through a drag without a key press of its own.
-    // eslint-disable-next-line testing-library/prefer-user-event -- the key presses are counted here
+    // A drag with Shift held through user-event would add its own key presses to the counted ones.
+    /* eslint-disable testing-library/prefer-user-event -- the key presses are counted here */
     fireEvent.pointerDown(pressed, point(100));
     await user.keyboard('{Escape}');
     expect(pageKeys).toHaveBeenCalledTimes(1);
@@ -155,6 +155,7 @@ it.each(cases)(
     expect(document.querySelector(live)).toBeNull();
     fireEvent.pointerMove(pressed, point(190));
     fireEvent.pointerUp(pressed, point(190));
+    /* eslint-enable testing-library/prefer-user-event */
     expect(document.querySelector(live)).toBeNull();
     expect(changed).not.toHaveBeenCalled();
     expect(pressed).toBeInTheDocument();
@@ -169,7 +170,6 @@ it('UIC-DRAG-INTERACTIONS-1.7 clicks nothing on the release after Escape', async
   render(
     <Carousel aria-label="Cities" allowsSwiping>
       <div>
-        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the click the drag must not make */}
         <p onClick={onClick}>Lima</p>
       </div>
       <p>Oslo</p>

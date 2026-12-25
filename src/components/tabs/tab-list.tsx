@@ -6,7 +6,7 @@ import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../.
 import { type TabListState, TabListStateContext } from '../../primitives/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
 import { isFreeEditKey, isRemovalKey } from '../../utils/is-free-edit-key.js';
-import { MoveStatus, type MoveWatch } from '../../utils/move-status.js';
+import { MoveStatus } from '../../utils/move-status.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { TabsSharedContext } from './tab-actions.js';
@@ -105,10 +105,7 @@ function isTabKey(event: KeyboardEvent<HTMLElement>) {
  * The list's keys on its focused tab: Delete and Backspace remove it, F2 renames it and Alt+Arrow
  * moves it, each while the owner takes that action.
  */
-function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions): {
-  keys: ListKeyHandlers | null;
-  moves: MoveWatch;
-} {
+function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions) {
   const { isDisabled } = useContext(TabsSharedContext);
   const { onReorderKey, moves } = useTabReorderKeys({ state, listRef, reorder });
   const focusedKey = () => {

@@ -10,9 +10,13 @@ import { useLayoutEffect, useRef } from 'react';
 export function useWatchedElement<E extends Element>(
   getElement: () => E | null | undefined,
   start: (element: E) => () => void,
-  key?: unknown,
+  key?: readonly string[],
 ) {
-  const watched = useRef<{ element: E; key: unknown; stop: () => void } | null>(null);
+  const watched = useRef<{
+    element: E;
+    key: readonly string[] | undefined;
+    stop: () => void;
+  } | null>(null);
   useLayoutEffect(() => {
     const element = getElement() ?? null;
     if (element && watched.current?.element === element && watched.current.key === key) return;

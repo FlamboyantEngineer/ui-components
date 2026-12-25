@@ -203,25 +203,26 @@ describe('Tab key identities', () => {
   });
 });
 
+function Closable() {
+  const [tabs, setTabs] = useState(['One', 'Two', 'Three']);
+  return (
+    <Tabs>
+      <TabsList
+        aria-label="Closable"
+        onRemove={(key) => setTabs((current) => current.filter((tab) => tab !== key))}
+      >
+        {tabs.map((tab) => (
+          <TabsTrigger key={tab} id={tab}>
+            {tab}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
 it('UIC-TABS-2.8 closes one tab while Delete is held, and none on a repeat alone', async () => {
   const user = userEvent.setup();
-  function Closable() {
-    const [tabs, setTabs] = useState(['One', 'Two', 'Three']);
-    return (
-      <Tabs>
-        <TabsList
-          aria-label="Closable"
-          onRemove={(key) => setTabs((current) => current.filter((tab) => tab !== key))}
-        >
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab} id={tab}>
-              {tab}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    );
-  }
   render(<Closable />);
   await user.click(screen.getByRole('tab', { name: 'One' }));
   await user.keyboard('{Delete}');

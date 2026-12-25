@@ -534,6 +534,12 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+/** How light a grey fill shows, 0 to 255. */
+const lightness = async (part: Locator) => {
+  const [red] = await paintedFill(part);
+  return red;
+};
+
 test('UIC-LABS-3.11 draws the chosen segment lighter than the ground in the dark shadcn/ui sheet', async ({
   page,
   lab,
@@ -542,10 +548,6 @@ test('UIC-LABS-3.11 draws the chosen segment lighter than the ground in the dark
   const nested = page.getByRole('group', { name: 'Conditions, nested' });
   const group = nested.getByRole('group', { name: 'Group' });
   const frame = group.locator('.ui-segmented-choice').first();
-  const lightness = async (part: Locator) => {
-    const [red] = await paintedFill(part);
-    return red;
-  };
   const ground = await lightness(group.first());
   const other = await lightness(frame);
   const chosen = await lightness(frame.locator('.ui-segmented-choice__indicator'));
