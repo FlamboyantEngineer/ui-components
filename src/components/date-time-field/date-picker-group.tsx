@@ -43,10 +43,10 @@ export function DateGroup({
 }) {
   const ref = useMergedRefs<HTMLElement>(control.ref, root);
   return (
-    <Group className={hooks.slotClass('group')} ref={ref} onKeyDownCapture={entry.onKeyDown}>
+    <Group className={hooks.slotClass('group')} ref={ref}>
       <PreviousValue previous={previous} />
       <DateDraftScope state={state} root={root} isHeld={isHeld}>
-        <DateStepContext value={entry.runStep}>{children}</DateStepContext>
+        <DateStepContext value={entry}>{children}</DateStepContext>
       </DateDraftScope>
     </Group>
   );

@@ -284,15 +284,10 @@ export function TimeControl(props: DatePickerControlProps) {
       maxValue={maxValue}
       onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
     >
-      <div
-        {...hooks.slot('group')}
-        ref={groupRef}
-        onFocus={followFocus}
-        onKeyDownCapture={entry.onKeyDown}
-      >
+      <div {...hooks.slot('group')} ref={groupRef} onFocus={followFocus}>
         <PreviousValue previous={props.previous} />
         <DateDraftScope state={state} root={root}>
-          <DateStepContext value={entry.runStep}>
+          <DateStepContext value={entry}>
             <Segments />
             <FieldRestorePlace />
             <TimeStepButtons unit={unit} />

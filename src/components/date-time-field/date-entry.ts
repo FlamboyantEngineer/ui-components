@@ -4,20 +4,28 @@
 // the reader types in the segments commits once, on Enter or when focus leaves the field; a pick in
 // the popover, a wheel or step button step, a preset and a quick action commit at once.
 
-import { createContext, type KeyboardEvent, type RefObject, useContext, useRef } from 'react';
+import { createContext, type RefObject, useContext, useRef } from 'react';
 import { getComposedActiveElement } from '../../utils/composed-focus.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { DateFieldValue } from './date-values.js';
 
 /** Runs a change that commits at once even though focus is on a segment: a wheel or button step. */
 type RunStep = (step: () => void) => void;
 
-/** The nearest picker's step runner; outside a picker a step just runs. */
-export const DateStepContext = createContext<RunStep>((step) => step());
+/** What a picker gives its segments: its step runner, and the end of an entry (Enter). */
+interface DateEntry {
+  runStep: RunStep;
+  finish: () => void;
+}
+
+/** The nearest picker's entry; outside a picker a step just runs and nothing commits. */
+export const DateStepContext = createContext<DateEntry>({
+  runStep: (step) => step(),
+  finish: () => undefined,
+});
 
 /** The step runner of the nearest picker, for the wheel over a segment and the time step buttons. */
 export function useRunStep(): RunStep {
-  return useContext(DateStepContext);
+  return useContext(DateStepContext).runStep;
 }
 
 /** What a picker reports a change to: a value typed in its segments, or one picked. */
@@ -32,8 +40,7 @@ export interface DateEntryHandlers {
 
 /**
  * Routes a picker's changes: one made while focus is on the segments (`root`, their group) is typed,
- * unless a wheel or button step runs it; any other, from the popover, is a pick. Enter pressed in
- * the segments finishes the typing.
+ * unless a wheel or button step runs it; any other, from the popover, is a pick.
  */
 export function useDateEntry(root: RefObject<HTMLElement | null>, handlers: DateEntryHandlers) {
   const isStepping = useRef(false);
@@ -52,9 +59,5 @@ export function useDateEntry(root: RefObject<HTMLElement | null>, handlers: Date
     if (isTyped) handlers.onType(value);
     else handlers.onPick(value);
   };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || isComposingKey(event.nativeEvent)) return;
-    handlers.onFinish();
-  };
-  return { change, runStep, onKeyDown };
+  return { change, runStep, finish: handlers.onFinish };
 }

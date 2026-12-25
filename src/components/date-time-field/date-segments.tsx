@@ -5,12 +5,14 @@ import { DateInput, DateSegment } from '../../primitives/index.js';
 import { normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { DraftAwareSegment } from './date-draft.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
+import { useSegmentKeys } from './segment-keys.js';
 import { useSegmentWheel } from './time-segment-steps.js';
 
-/** One segment; the wheel over a time segment steps it. */
+/** One segment; the wheel over a time segment steps it, and Enter in it commits. */
 function SteppingSegment({ segment }: { segment: ComponentProps<typeof DateSegment>['segment'] }) {
   const ref = useRef<HTMLDivElement>(null);
   useSegmentWheel(ref, segment);
+  useSegmentKeys(ref, segment.type);
   return (
     <DateSegment ref={ref} segment={segment} className={hooks.slotClass('segment')}>
       {({ text }) => normalizeIntlSpaces(text, '\u00a0')}
