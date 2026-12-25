@@ -6,7 +6,12 @@ import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import type { PivotLayout } from '../../utils/pivot.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { type PivotSort, PivotTable, type PivotTableField } from './pivot-table.js';
+import {
+  type PivotSort,
+  PivotTable,
+  type PivotTableField,
+  type PivotTableProps,
+} from './pivot-table.js';
 
 const sales = [
   { region: 'North', fruit: 'Apple', year: 2025, boxes: 10, price: 2 },
@@ -33,6 +38,11 @@ const byRegionAndYear: PivotLayout = {
   columns: ['year'],
   values: [{ field: 'boxes' }],
 };
+
+/** The table most cases draw: the sales, with the props the case is about. */
+const SalesPivot = (props: Partial<PivotTableProps>) => (
+  <PivotTable aria-label="Sales" records={sales} fields={fields} {...props} />
+);
 
 const headerTexts = (container: HTMLElement) =>
   [...container.querySelectorAll('thead tr')].map((row) =>
@@ -71,14 +81,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
   });
 
   it('UIC-PIVOT-TABLE-2.1 UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 draws a row per group and a column per key', () => {
-    const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        defaultLayout={byRegionAndYear}
-      />,
-    );
+    const { container } = render(<SalesPivot defaultLayout={byRegionAndYear} />);
     const table = screen.getByRole('grid', { name: 'Sales' });
     expect(table.closest('.ui-pivot-table__table')).toHaveClass('ui-table');
     expect(headerTexts(container)).toEqual([
@@ -104,10 +107,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 groups several values under each column', () => {
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         layout={{
           rows: ['fruit'],
           columns: ['year'],
@@ -153,19 +153,14 @@ describe('PivotTable', { timeout: 20_000 }, () => {
   });
 
   it('UIC-PIVOT-TABLE-2.4 sums columns in a summary row, or in one row without row fields', () => {
-    const { container, rerender } = render(
-      <PivotTable aria-label="Sales" records={sales} fields={fields} layout={byRegionAndYear} />,
-    );
+    const { container, rerender } = render(<SalesPivot layout={byRegionAndYear} />);
     expect(footerTexts(container)).toEqual(['Total', '10', '1,213', '1,223']);
     expect(container.querySelector('tfoot .ui-pivot-table__key')).toHaveAttribute(
       'data-total',
       'true',
     );
     rerender(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         layout={{ rows: [], columns: [], values: [{ field: 'price', aggregate: 'max' }] }}
       />,
     );
@@ -176,12 +171,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-2.3 UIC-PIVOT-TABLE-2.4 marks every cell of the one row without row fields as a total', () => {
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        layout={{ rows: [], columns: ['year'], values: [{ field: 'boxes' }] }}
-      />,
+      <SalesPivot layout={{ rows: [], columns: ['year'], values: [{ field: 'boxes' }] }} />,
     );
     const cells = [
       ...container.querySelectorAll('tbody .ui-pivot-table__key, tbody .ui-pivot-table__value'),
@@ -237,13 +227,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
       values: [{ field: 'boxes' }],
     };
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        layout={layout}
-        onExpandedChange={onExpandedChange}
-      />,
+      <SalesPivot layout={layout} onExpandedChange={onExpandedChange} />,
     );
     expect(screen.getByRole('treegrid', { name: 'Sales' })).toBeInTheDocument();
     expect(rowTexts(container).map((row) => row[0])).toEqual(['North', 'South', '(empty)']);
@@ -297,9 +281,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-2.6 sorts groups by a column on a header press', async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <PivotTable aria-label="Sales" records={sales} fields={fields} layout={byRegionAndYear} />,
-    );
+    const { container } = render(<SalesPivot layout={byRegionAndYear} />);
     const total = screen.getByRole('columnheader', { name: 'Total' });
     await user.click(total);
     expect(rowTexts(container).map((row) => row[0])).toEqual(['(empty)', 'North', 'South']);
@@ -311,10 +293,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-3.1 UIC-PIVOT-TABLE-3.2 draws the field chooser as a board of zones', () => {
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         defaultLayout={{ rows: ['region'], columns: [], values: [{ field: 'boxes' }] }}
         fieldChooser
       />,
@@ -339,14 +318,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     const onLayoutChange = vi.fn();
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        defaultLayout={byRegionAndYear}
-        onLayoutChange={onLayoutChange}
-        fieldChooser
-      />,
+      <SalesPivot defaultLayout={byRegionAndYear} onLayoutChange={onLayoutChange} fieldChooser />,
     );
     act(() => screen.getByRole('row', { name: 'Fruit' }).focus());
     await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
@@ -363,10 +335,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     const onLayoutChange = vi.fn();
     render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         defaultLayout={{
           rows: ['region'],
           columns: [],
@@ -404,21 +373,10 @@ describe('PivotTable', { timeout: 20_000 }, () => {
   });
 
   it('UIC-PIVOT-TABLE-2.8 passes virtualization to its table', () => {
-    const { container, rerender } = render(
-      <PivotTable aria-label="Sales" records={sales} fields={fields} layout={byRegionAndYear} />,
-    );
+    const { container, rerender } = render(<SalesPivot layout={byRegionAndYear} />);
     const table = () => container.querySelector('.ui-pivot-table__table');
     expect(table()).not.toHaveAttribute('data-virtualized');
-    rerender(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        layout={byRegionAndYear}
-        virtualized
-        rowHeight={36}
-      />,
-    );
+    rerender(<SalesPivot layout={byRegionAndYear} virtualized rowHeight={36} />);
     expect(table()).toHaveAttribute('data-virtualized', 'true');
     expect(screen.getByRole('grid', { name: 'Sales' })).toBeInTheDocument();
   });
@@ -427,14 +385,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();
     const sorted = (sort: PivotSort | null, layout = byRegionAndYear) => (
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
-        layout={layout}
-        sort={sort}
-        onSortChange={onSortChange}
-      />
+      <SalesPivot layout={layout} sort={sort} onSortChange={onSortChange} />
     );
     const firstColumn = () => rowTexts(view.container).map((row) => row[0]);
     const view = render(sorted({ by: 'value', value: 'boxes', direction: 'descending' }));
@@ -461,10 +412,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();
     const { container } = render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         defaultLayout={{
           rows: ['region'],
           columns: [],
@@ -502,10 +450,7 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-2.6 never names a value by another value’s id', () => {
     render(
-      <PivotTable
-        aria-label="Sales"
-        records={sales}
-        fields={fields}
+      <SalesPivot
         layout={{
           rows: ['region'],
           columns: [],

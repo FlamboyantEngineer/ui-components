@@ -12,7 +12,7 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { Dialog } from '../dialog/dialog.js';
-import { Table } from './table.js';
+import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
 interface Fruit {
@@ -34,6 +34,11 @@ const columns: TableColumn<Fruit>[] = [
   { id: 'weight', header: 'Weight', align: 'end', allowsSorting: true },
 ];
 
+/** The table most cases draw: the fruit, with the props the case is about. */
+const FruitTable = (props: Partial<TableProps<Fruit>>) => (
+  <Table aria-label="Fruit" rows={fruit} columns={columns} {...props} />
+);
+
 const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const header = (name: string) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
 /** The column tracks a static table draws (UIC-TABLE-4.6). */
@@ -46,20 +51,10 @@ const wraps = (columnId: string) =>
 
 function Owner() {
   const [sort, setSort] = useState<SortDescriptor | null>(null);
-  return (
-    <Table
-      aria-label="Fruit"
-      rows={fruit}
-      columns={columns}
-      sortDescriptor={sort}
-      onSortChange={setSort}
-    />
-  );
+  return <FruitTable sortDescriptor={sort} onSortChange={setSort} />;
 }
 
-const table = (isFilterable: boolean) => (
-  <Table aria-label="Fruit" rows={fruit} columns={columns} isFilterable={isFilterable} />
-);
+const table = (isFilterable: boolean) => <FruitTable isFilterable={isFilterable} />;
 
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table', { timeout: 15_000 }, () => {
@@ -183,7 +178,7 @@ describe('Table', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-1.2 publishes the kind, alignment and id of each column on headers and cells', () => {
-    render(<Table aria-label="Fruit" rows={fruit} columns={columns} />);
+    render(<FruitTable />);
     expect(header('Weight')).toHaveAttribute('data-align', 'end');
     expect(header('Weight')).toHaveAttribute('data-column', 'weight');
     expect(header('Name')).toHaveAttribute('data-align', 'start');
@@ -194,7 +189,7 @@ describe('Table', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-1.6 publishes nowrap on every data cell by default', () => {
-    render(<Table aria-label="Fruit" rows={fruit} columns={columns} />);
+    render(<FruitTable />);
     for (const cell of screen.getAllByRole('gridcell')) {
       expect(cell).toHaveAttribute('data-wrap', 'nowrap');
     }
@@ -302,10 +297,7 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-1.4 UIC-TABLE-7.1 appends the class, forwards id and data attributes to the root', () => {
     const { container, rerender } = render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
+      <FruitTable
         className="caller"
         id="fruit-table"
         data-testid="probe"
@@ -319,7 +311,7 @@ describe('Table', { timeout: 15_000 }, () => {
     expect(root).toHaveAttribute('data-size', 'md');
     expect(screen.getByRole('grid')).toHaveAttribute('aria-describedby', 'fruit-help');
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-testid');
-    rerender(<Table aria-label="Fruit" rows={fruit} columns={columns} size="sm" />);
+    rerender(<FruitTable size="sm" />);
     expect(container.firstElementChild).toHaveAttribute('data-size', 'sm');
     expectHooksMatchSpec(container, 'TABLE');
   });
@@ -327,7 +319,7 @@ describe('Table', { timeout: 15_000 }, () => {
   it('UIC-TABLE-2.1 cycles a header through ascending, descending and unsorted', async () => {
     const user = userEvent.setup();
     const onSortChange = vi.fn();
-    render(<Table aria-label="Fruit" rows={fruit} columns={columns} onSortChange={onSortChange} />);
+    render(<FruitTable onSortChange={onSortChange} />);
     await user.click(header('Name'));
     expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
     expect(header('Name')).toHaveAttribute('data-sort-direction', 'ascending');
@@ -348,14 +340,7 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.2 orders its own rows numerically from a default sort without mutating them', async () => {
     const user = userEvent.setup();
-    render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
-        defaultSortDescriptor={{ column: 'weight', direction: 'ascending' }}
-      />,
-    );
+    render(<FruitTable defaultSortDescriptor={{ column: 'weight', direction: 'ascending' }} />);
     expect(names()).toEqual(['Apple', 'Cherry', 'Banana']);
     await user.click(header('Weight'));
     expect(names()).toEqual(['Banana', 'Cherry', 'Apple']);
@@ -372,7 +357,7 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.4 shows one decorative sort glyph per sortable header', async () => {
     const user = userEvent.setup();
-    render(<Table aria-label="Fruit" rows={fruit} columns={columns} />);
+    render(<FruitTable />);
     const glyph = (name: string) => header(name).querySelectorAll('.ui-table__sort-icon');
     expect(glyph('Name')).toHaveLength(1);
     expect(glyph('Color')).toHaveLength(0);
@@ -387,9 +372,7 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.5 narrows the rows to those holding every term and clears with Escape', async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <Table aria-label="Fruit" rows={fruit} columns={columns} isFilterable />,
-    );
+    const { container } = render(<FruitTable isFilterable />);
     const search = screen.getByRole('searchbox', { name: 'Filter rows' });
     expect(search).toHaveAttribute('placeholder', 'Filter rows');
     await user.type(search, 'red 10');
@@ -417,15 +400,7 @@ describe('Table', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-2.5 names the search box with filterLabel', () => {
-    render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
-        isFilterable
-        filterLabel="Find fruit"
-      />,
-    );
+    render(<FruitTable isFilterable filterLabel="Find fruit" />);
     expect(screen.getByRole('searchbox', { name: 'Find fruit' })).toBeInTheDocument();
   });
 
@@ -433,10 +408,7 @@ describe('Table', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
     const { container } = render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
+      <FruitTable
         selectionMode="multiple"
         disabledKeys={['cherry']}
         onSelectionChange={onSelectionChange}
@@ -461,15 +433,7 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-3.1 selects one row without a checkbox column in single mode', async () => {
     const user = userEvent.setup();
-    render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
-        selectionMode="single"
-        defaultSelectedKeys={['apple']}
-      />,
-    );
+    render(<FruitTable selectionMode="single" defaultSelectedKeys={['apple']} />);
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('rowheader', { name: 'Cherry' }));
@@ -480,7 +444,7 @@ describe('Table', { timeout: 15_000 }, () => {
   it('UIC-TABLE-3.2 reports the activated row key', async () => {
     const user = userEvent.setup();
     const onRowAction = vi.fn();
-    render(<Table aria-label="Fruit" rows={fruit} columns={columns} onRowAction={onRowAction} />);
+    render(<FruitTable onRowAction={onRowAction} />);
     await user.click(screen.getByRole('rowheader', { name: 'Apple' }));
     expect(onRowAction).toHaveBeenCalledWith('apple');
   });
@@ -491,10 +455,7 @@ describe('Table', { timeout: 15_000 }, () => {
     const onSelectionChange = vi.fn();
     const onEdit = vi.fn<(id: string) => void>();
     render(
-      <Table
-        aria-label="Fruit"
-        rows={fruit}
-        columns={columns}
+      <FruitTable
         selectionMode="multiple"
         onSelectionChange={onSelectionChange}
         onRowAction={onRowAction}
@@ -562,9 +523,7 @@ describe('Table', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-7.2 marks a sticky header on the root', () => {
-    const { container } = render(
-      <Table aria-label="Fruit" rows={fruit} columns={columns} stickyHeader />,
-    );
+    const { container } = render(<FruitTable stickyHeader />);
     expect(container.firstElementChild).toHaveAttribute('data-sticky-header', 'true');
   });
 

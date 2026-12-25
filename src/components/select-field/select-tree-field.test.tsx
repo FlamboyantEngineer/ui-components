@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubInView } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
-import { SelectField } from './select-field.js';
+import { SelectField, type SelectFieldSelectionMode } from './select-field.js';
+import type { SelectTreeFieldProps } from './select-tree-field.js';
 
 interface Place {
   id: string;
@@ -47,17 +48,20 @@ function row(name: string) {
   return within(tree()).getByRole('row', { name });
 }
 
+function chipNames() {
+  return within(screen.getByRole('grid', { name: 'Place selected values' }))
+    .getAllByRole('row')
+    .map((chip) => chip.textContent);
+}
+
 const wide = (length: number): Place[] =>
   Array.from({ length }, (_, index) => ({ id: `place-${index}`, name: `Place ${index}` }));
 
 function Lazy() {
   const [items, setItems] = useState<Place[]>([{ id: 'asia', name: 'Asia', hasChildren: true }]);
   return (
-    <SelectField
-      mode="tree"
-      label="Place"
+    <PlaceField
       items={items}
-      getTextValue={getTextValue}
       hasChildItems={(place) => Boolean(place.hasChildren)}
       onLoadChildren={() => {
         setItems([{ id: 'asia', name: 'Asia', children: [{ id: 'nepal', name: 'Nepal' }] }]);
@@ -67,18 +71,27 @@ function Lazy() {
   );
 }
 
-function Controlled() {
-  const [value, setValue] = useState<Key | null>('peru');
+type PlaceFieldProps<M extends SelectFieldSelectionMode = 'single'> = Partial<
+  Omit<SelectTreeFieldProps<Place, M>, 'mode' | 'selectionMode'>
+>;
+
+/** The field most cases draw: a tree of places, with the props the case is about. */
+function PlaceField(
+  props:
+    | (PlaceFieldProps & { selectionMode?: 'single' })
+    | (PlaceFieldProps<'multiple'> & { selectionMode: 'multiple' }),
+) {
   return (
-    <SelectField
-      mode="tree"
-      label="Place"
-      items={places}
-      getTextValue={getTextValue}
-      value={value}
-      onChange={setValue}
-    />
+    <SelectField mode="tree" label="Place" items={places} getTextValue={getTextValue} {...props} />
   );
+}
+
+function Controlled({
+  initial = 'peru',
+  ...props
+}: { initial?: Key | null } & Pick<PlaceFieldProps, 'onCommit' | 'defaultOpen'>) {
+  const [value, setValue] = useState<Key | null>(initial);
+  return <PlaceField {...props} value={value} onChange={setValue} />;
 }
 
 const treeUnderParent = (children: Place[]): Place[] => [{ id: 'p', name: 'Parent', children }];
@@ -108,31 +121,13 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-10.3 names the chips from the field label when no label is drawn', () => {
     render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        labelLayout="control-only"
-        selectionMode="multiple"
-        items={places}
-        getTextValue={getTextValue}
-        defaultValue={['oslo']}
-      />,
+      <PlaceField labelLayout="control-only" selectionMode="multiple" defaultValue={['oslo']} />,
     );
     expect(screen.getByRole('grid', { name: 'Place selected values' })).toBeInTheDocument();
   });
 
   it('UIC-SELECT-FIELD-9.1 UIC-SELECT-FIELD-10.7 renders a field around a framed trigger', () => {
-    const { container } = render(
-      <SelectField
-        mode="tree"
-        id="place"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        className="host"
-        data-testid="place"
-      />,
-    );
+    const { container } = render(<PlaceField id="place" className="host" data-testid="place" />);
     const root = container.querySelector('.ui-select-field');
     expect(root).toHaveClass('ui-field', 'host');
     expect(root).toHaveAttribute('data-selection-mode', 'single');
@@ -154,16 +149,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.2 opens a named dialog with a focused search and a tree open at the value', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultValue="bergen"
-        onOpenChange={onOpenChange}
-      />,
-    );
+    render(<PlaceField defaultValue="bergen" onOpenChange={onOpenChange} />);
     await user.click(trigger('Place Bergen'));
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
     const dialog = screen.getByRole('dialog', { name: 'Place' });
@@ -197,19 +183,9 @@ describe('SelectTreeField', () => {
   });
 
   it('UIC-SELECT-FIELD-9.2 follows a controlled open state', () => {
-    const { rerender } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        isOpen={false}
-      />,
-    );
+    const { rerender } = render(<PlaceField isOpen={false} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    rerender(
-      <SelectField mode="tree" label="Place" items={places} getTextValue={getTextValue} isOpen />,
-    );
+    rerender(<PlaceField isOpen />);
     expect(screen.getByRole('dialog', { name: 'Place' })).toBeInTheDocument();
   });
 
@@ -220,16 +196,7 @@ describe('SelectTreeField', () => {
       { items: wide(101), virtualized: false, isVirtual: false },
     ];
     for (const { items, virtualized, isVirtual } of cases) {
-      const { unmount } = render(
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={items}
-          getTextValue={getTextValue}
-          virtualized={virtualized}
-          isOpen
-        />,
-      );
+      const { unmount } = render(<PlaceField items={items} virtualized={virtualized} isOpen />);
       expect(tree().dataset.virtualized !== undefined, `${items.length} nodes`).toBe(isVirtual);
       unmount();
     }
@@ -238,22 +205,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.3 chooses a row by press or keyboard, commits and closes', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    function Controlled() {
-      const [value, setValue] = useState<Key | null>(null);
-      return (
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={places}
-          getTextValue={getTextValue}
-          value={value}
-          onChange={setValue}
-          onCommit={onCommit}
-          defaultOpen
-        />
-      );
-    }
-    render(<Controlled />);
+    render(<Controlled initial={null} onCommit={onCommit} defaultOpen />);
     await user.click(row('Americas'));
     await user.click(row('Peru'));
     expect(onCommit).toHaveBeenLastCalledWith('peru');
@@ -270,16 +222,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.6 opens a branch on press and chooses only leaves by default', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        onCommit={onCommit}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField onCommit={onCommit} defaultOpen />);
     await user.click(row('Europe'));
     expect(row('Europe')).toHaveAttribute('aria-expanded', 'true');
     expect(row('Europe')).toHaveAttribute('aria-selected', 'false');
@@ -308,12 +251,9 @@ describe('SelectTreeField', () => {
       const onChange = vi.fn();
       const lazy: Place[] = [...places, { id: 'oceania', name: 'Oceania', hasChildren: true }];
       render(
-        <SelectField
-          mode="tree"
+        <PlaceField
           selectionMode={isMultiple ? 'multiple' : 'single'}
-          label="Place"
           items={lazy}
-          getTextValue={getTextValue}
           hasChildItems={(place: Place) => Boolean(place.hasChildren)}
           onLoadChildren={() => undefined}
           onChange={onChange}
@@ -337,17 +277,7 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-9.6 opens a closed branch first on a virtual click with selectableBranches', () => {
     const onChange = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        selectableBranches
-        onChange={onChange}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField selectableBranches onChange={onChange} defaultOpen />);
     act(() => row('Americas').click());
     expect(row('Americas')).toHaveAttribute('aria-expanded', 'true');
     expect(onChange).not.toHaveBeenCalled();
@@ -358,17 +288,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.6 chooses an open branch with selectableBranches', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        selectableBranches
-        onCommit={onCommit}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField selectableBranches onCommit={onCommit} defaultOpen />);
     await user.click(row('Americas'));
     expect(row('Americas')).toHaveAttribute('aria-expanded', 'true');
     expect(onCommit).not.toHaveBeenCalled();
@@ -392,17 +312,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.6 chooses a branch’s leaves from its checkbox in a multiple choice', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        selectionMode="multiple"
-        onChange={onChange}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField selectionMode="multiple" onChange={onChange} defaultOpen />);
     await user.click(row('Europe'));
     expect(row('Europe')).toHaveAttribute('aria-expanded', 'true');
     expect(onChange).not.toHaveBeenCalled();
@@ -416,26 +326,13 @@ describe('SelectTreeField', () => {
     expect(row('Europe')).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{Escape}');
     const chips = screen.getByRole('grid', { name: 'Place selected values' });
-    expect(
-      within(chips)
-        .getAllByRole('row')
-        .map((chip) => chip.textContent),
-    ).toEqual(['Europe']);
+    expect(chipNames()).toEqual(['Europe']);
     await user.click(within(chips).getByRole('button', { name: 'Remove Europe' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
   it('UIC-SELECT-FIELD-9.4 reads a chosen node as its path', () => {
-    const { container } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultValue="oslo"
-        valueDisplay="path"
-      />,
-    );
+    const { container } = render(<PlaceField defaultValue="oslo" valueDisplay="path" />);
     expect(container.querySelector('.ui-select-field')).toHaveAttribute(
       'data-value-display',
       'path',
@@ -446,15 +343,7 @@ describe('SelectTreeField', () => {
   });
 
   it('UIC-SELECT-FIELD-9.5 reads an unloaded key as itself', () => {
-    const { container } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultValue="quito"
-      />,
-    );
+    const { container } = render(<PlaceField defaultValue="quito" />);
     const value = container.querySelector('.ui-select-field__value');
     expect(value).toHaveTextContent('quito');
     expect(value).toHaveAttribute('data-missing', 'true');
@@ -463,15 +352,7 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-10.1 filters with ancestors and moves down to the first row', async () => {
     const user = userEvent.setup();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField defaultOpen />);
     await user.keyboard('lis');
     expect(
       within(tree())
@@ -488,15 +369,7 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-10.1 leaves a composing Down in the search to the input method', async () => {
     const user = userEvent.setup();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField defaultOpen />);
     const search = screen.getByRole('searchbox');
     act(() => search.focus());
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
@@ -511,16 +384,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.1 leaves a composing Enter and Escape on a row to the input method', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        onChange={onChange}
-        defaultOpen
-      />,
-    );
+    render(<PlaceField onChange={onChange} defaultOpen />);
     await user.keyboard('{ArrowDown}');
     expect(row('Europe')).toHaveFocus();
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
@@ -594,11 +458,7 @@ describe('SelectTreeField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
+      <PlaceField
         selectionMode="multiple"
         selectableBranches
         defaultValue={['peru']}
@@ -627,11 +487,7 @@ describe('SelectTreeField', () => {
     await user.keyboard('{Escape}');
     const chips = screen.getByRole('grid', { name: 'Place selected values' });
     expect(chips.closest('.ui-select-field__chips')).not.toBeNull();
-    expect(
-      within(chips)
-        .getAllByRole('row')
-        .map((chip) => chip.textContent),
-    ).toEqual(['Europe', 'Americas']);
+    expect(chipNames()).toEqual(['Europe', 'Americas']);
     expect(trigger('Place 2 selected')).toBeInTheDocument();
     await user.click(within(chips).getByRole('button', { name: 'Remove Europe' }));
     expect(onChange).toHaveBeenLastCalledWith(['americas', 'peru']);
@@ -642,11 +498,7 @@ describe('SelectTreeField', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
+      <PlaceField
         selectionMode="multiple"
         selectionPropagation={false}
         selectableBranches
@@ -655,11 +507,7 @@ describe('SelectTreeField', () => {
       />,
     );
     const chips = screen.getByRole('grid', { name: 'Place selected values' });
-    expect(
-      within(chips)
-        .getAllByRole('row')
-        .map((chip) => chip.textContent),
-    ).toEqual(['Europe', 'Oslo']);
+    expect(chipNames()).toEqual(['Europe', 'Oslo']);
     within(chips).getByRole('row', { name: 'Europe' }).focus();
     await user.keyboard('{Delete}');
     expect(onChange).toHaveBeenLastCalledWith(['oslo']);
@@ -684,16 +532,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-9.3 lets a node whose id is empty text satisfy a required field', async () => {
     const user = userEvent.setup();
     const blank: Place[] = [{ id: '', name: 'Unassigned' }, ...places];
-    const { container } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={blank}
-        getTextValue={getTextValue}
-        defaultValue={null}
-        isRequired
-      />,
-    );
+    const { container } = render(<PlaceField items={blank} defaultValue={null} isRequired />);
     const field = container.querySelector('.ui-field');
     expect(field).toHaveAttribute('data-validation', 'invalid');
     await user.click(trigger(/Place/));
@@ -707,15 +546,7 @@ describe('SelectTreeField', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { container, unmount } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        defaultValue="peru"
-        isClearable
-        onCommit={onCommit}
-      />,
+      <PlaceField defaultValue="peru" isClearable onCommit={onCommit} />,
     );
     await user.click(screen.getByRole('button', { name: 'Clear Place' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
@@ -724,29 +555,13 @@ describe('SelectTreeField', () => {
     expectHooksMatchSpec(container, 'SELECT-FIELD');
     unmount();
     const { unmount: unmountReadOnly } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        selectionMode="multiple"
-        defaultValue={['peru']}
-        isReadOnly
-      />,
+      <PlaceField selectionMode="multiple" defaultValue={['peru']} isReadOnly />,
     );
     await user.click(trigger(/^Place /));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove Peru' })).not.toBeInTheDocument();
     unmountReadOnly();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        isDisabled
-      />,
-    );
+    render(<PlaceField isDisabled />);
     expect(trigger(/^Place /)).toBeDisabled();
   });
 
@@ -771,16 +586,7 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.5 reports no opening while read-only', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        isReadOnly
-        onOpenChange={onOpenChange}
-      />,
-    );
+    render(<PlaceField isReadOnly onOpenChange={onOpenChange} />);
     await user.click(trigger(/^Place /));
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -788,15 +594,7 @@ describe('SelectTreeField', () => {
   });
 
   it('UIC-SELECT-FIELD-10.6 submits hidden inputs under its name', () => {
-    const { container, unmount } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        name="place"
-      />,
-    );
+    const { container, unmount } = render(<PlaceField name="place" />);
     const values = () =>
       [...container.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="place"]')].map(
         (input) => input.value,
@@ -804,15 +602,7 @@ describe('SelectTreeField', () => {
     expect(values()).toEqual(['']);
     unmount();
     const { container: multiple } = render(
-      <SelectField
-        mode="tree"
-        label="Place"
-        items={places}
-        getTextValue={getTextValue}
-        name="places"
-        selectionMode="multiple"
-        defaultValue={['oslo', 'peru']}
-      />,
+      <PlaceField name="places" selectionMode="multiple" defaultValue={['oslo', 'peru']} />,
     );
     expect(
       [...multiple.querySelectorAll<HTMLInputElement>('input[name="places"]')].map(
@@ -840,7 +630,7 @@ describe('SelectTreeField', () => {
 
 it('UIC-SELECT-FIELD-9.2 closes only a row menu with Escape, then the popover', async () => {
   const user = userEvent.setup();
-  render(<SelectField mode="tree" label="Place" items={places} getTextValue={getTextValue} />);
+  render(<PlaceField />);
   await user.click(trigger(/Place/));
   await user.pointer({ keys: '[MouseRight]', target: row('Europe') });
   await screen.findByRole('menu');
