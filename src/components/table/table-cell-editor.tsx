@@ -8,11 +8,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Input, TableStateContext } from '../../primitives/index.js';
+import { Input, TableStateContext, useLocale } from '../../primitives/index.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { formatCellText, readCellText } from './table-cell-writes.js';
+import { formatEditorText, readCellText } from './table-cell-writes.js';
 import { getColumnText } from './table-columns.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import {
@@ -145,6 +145,7 @@ export function TableCellEditorView<T extends TableRow>({
   editing,
 }: TableCellEditorViewProps<T>) {
   useKeyboardNavigationLock();
+  const { locale } = useLocale();
   const { focusProps, close, isOpen } = useEditorSession(editing.attach);
   const value = getCellValue(row, column);
   const label = getColumnText(column);
@@ -172,14 +173,14 @@ export function TableCellEditorView<T extends TableRow>({
     );
   }
   // An untouched editor closes without parsing this text or reporting a change.
-  const initialText = formatCellText(value);
+  const initialText = formatEditorText(row, column, locale);
   const submit = (text: string, restoreFocus: boolean) => {
     if (!isOpen()) return null;
     if (text === initialText) {
       close(restoreFocus ? editing.cancel : editing.dismiss);
       return null;
     }
-    const reading = readCellText(row, column, text);
+    const reading = readCellText({ row, column, locale }, text);
     if (reading.error === null) finish(reading.value, restoreFocus);
     else if (!restoreFocus) close(editing.dismiss);
     return reading.error;
