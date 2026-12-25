@@ -5,7 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../../core/props.js';
 import { type TabListState, TabListStateContext } from '../../primitives/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
-import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { isFreeEditKey, isRemovalKey } from '../../utils/is-free-edit-key.js';
 import { MoveStatus, type MoveWatch } from '../../utils/move-status.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -118,14 +118,12 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
   const handlers: ListKeyHandlers = {};
   if (removal) {
     handlers.onKeyDown = (event) => {
-      if (!isTabKey(event) || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
-      const key = focusedKey();
-      if (key === null) return;
       // A chord, such as Alt+Backspace or Shift+Delete, is the browser's or the system's.
-      if (!isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
-      if (!removal.canRemove(key)) return;
+      if (!isTabKey(event) || !isRemovalKey(event.nativeEvent) || event.shiftKey) return;
+      const key = focusedKey();
+      if (key === null || !removal.canRemove(key)) return;
       event.preventDefault();
-      removal.remove(key);
+      if (!event.repeat) removal.remove(key);
     };
   }
   if (rename || onReorderKey) {

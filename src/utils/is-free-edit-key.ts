@@ -20,3 +20,12 @@ export function hasCommandModifier(
 export function isFreeEditKey(event: EditKey): boolean {
   return !isComposingKey(event) && !event.defaultPrevented && !hasCommandModifier(event);
 }
+
+/**
+ * Whether a key press asks to remove the focused item: Delete or Backspace, free for the control.
+ * Removing moves focus to a neighbour, so a caller removes nothing on a held key's `repeat`, which
+ * would otherwise empty the list one item after another.
+ */
+export function isRemovalKey(event: EditKey & Pick<KeyboardEvent, 'key'>): boolean {
+  return (event.key === 'Delete' || event.key === 'Backspace') && isFreeEditKey(event);
+}

@@ -12,6 +12,7 @@ import {
   fieldStrings,
 } from '../../core/strings/index.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+import { isRemovalKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { toZoomStep } from '../../utils/zoom-levels.js';
@@ -198,12 +199,15 @@ function DiagramViewportArea<T>({
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const [selected] = controller.selection.selected;
     // A pressed edge leaves focus on the viewport: its keys remove the selection, edges included.
-    const isRemoval = (event.key === 'Delete' || event.key === 'Backspace') && controller.isEditing;
+    const isRemoval =
+      controller.isEditing &&
+      isRemovalKey(event.nativeEvent) &&
+      event.target === event.currentTarget;
     const zoomStep = toZoomStep(event);
     if (zoomStep) stepZoom(zoomStep);
-    else if (isRemoval && event.target === event.currentTarget && selected !== undefined)
-      controller.moves.remove(selected);
-    else return;
+    else if (isRemoval && selected !== undefined) {
+      if (!event.repeat) controller.moves.remove(selected);
+    } else return;
     event.preventDefault();
   };
   // The viewport takes focus, without joining the Tab order, when the last node is removed.

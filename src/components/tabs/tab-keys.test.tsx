@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   Tabs,
@@ -200,4 +201,33 @@ describe('Tab key identities', () => {
     await user.type(field, 'Words{Enter}');
     expect(onRename).toHaveBeenLastCalledWith('1', 'Words');
   });
+});
+
+it('UIC-TABS-2.8 closes one tab while Delete is held, and none on a repeat alone', async () => {
+  const user = userEvent.setup();
+  function Closable() {
+    const [tabs, setTabs] = useState(['One', 'Two', 'Three']);
+    return (
+      <Tabs>
+        <TabsList
+          aria-label="Closable"
+          onRemove={(key) => setTabs((current) => current.filter((tab) => tab !== key))}
+        >
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab} id={tab}>
+              {tab}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    );
+  }
+  render(<Closable />);
+  await user.click(screen.getByRole('tab', { name: 'One' }));
+  await user.keyboard('{Delete}');
+  const next = screen.getByRole('tab', { name: 'Two' });
+  await waitFor(() => expect(next).toHaveFocus());
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event marks no held key as a repeat
+  expect(fireEvent.keyDown(next, { key: 'Delete', repeat: true })).toBe(false);
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Two', 'Three']);
 });

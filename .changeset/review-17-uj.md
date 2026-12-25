@@ -9,3 +9,5 @@ Tab in a `Combobox` whose open list has a `listHeader`, or a failed next page wi
 Screen readers hear where an item went when Alt with an arrow key moves a `Tree` row, a `Table` row or column, a `Board` card or column, a tab or a rule of `ConditionBuilder`, once the owner has taken the move. The new provider strings `itemMoved` and `itemMovedInto` word it.
 
 Two fingers zoom and pan a `DiagramCanvas` and a `StateMachineView` on a touch screen, and zoom the page over a linked, measurement or event chart.
+
+A held Delete or Backspace removes one node of a `DiagramCanvas` or `FormLayoutDesigner`, or one tab, instead of every neighbour focus goes on to. In the canvas and the designer those keys with Alt, Control or Command are left to the browser.
