@@ -1,0 +1,8 @@
+/*
+ * shadcn/ui stylesheet: reaction bars. Their chips are outline buttons (button.css); a summary chip
+ * the reader has reacted on keeps the reference sheet's accent edge.
+ */
+
+.ui-reaction-bar__summary.ui-button[data-reacted] {
+  border-color: var(--ref-accent);
+}

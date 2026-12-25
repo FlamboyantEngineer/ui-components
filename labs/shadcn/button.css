@@ -219,6 +219,20 @@
   background: var(--muted);
 }
 
+/* A toggle of a variant shadcn/ui has none for: on, a wash of the text color, or a filled one's
+   deeper tone. */
+.ui-button[data-variant='chip'][data-selected] {
+  background: var(--ref-selected);
+}
+
+.ui-button[data-variant='primary'][data-selected] {
+  background: color-mix(in oklab, var(--primary) 65%, var(--primary-foreground));
+}
+
+.ui-button[data-variant='accent'][data-selected] {
+  background: color-mix(in oklab, var(--ref-success-fill) 75%, var(--foreground));
+}
+
 /* Focus turns any variant's border to the ring color, inside the ring the bridge draws. */
 .ui-button[data-focus-visible]:not([data-variant='destructive']) {
   border-color: var(--ref-focus);
@@ -251,6 +265,11 @@
 :where(.dark, [data-theme='dark'])
   .ui-button[data-variant='ghost']:is([data-hovered], [data-pressed], [aria-expanded='true']) {
   background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.ui-button[data-variant='destructive'][data-selected] {
+  background: var(--destructive);
+  color: var(--primary-foreground);
 }
 
 /* In the dark, the outline keeps its input border under focus. */

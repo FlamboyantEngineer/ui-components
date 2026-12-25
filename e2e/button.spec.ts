@@ -1,3 +1,5 @@
+import { buttonVariants } from '../labs/src/button-axes.js';
+import { contrastWith } from './contrast.js';
 import { controlHeight, expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -328,3 +330,35 @@ test.describe('Button lab', () => {
     ).toBe('flex');
   });
 });
+
+/** The fill a button is drawn with: its color and what is laid over it. */
+function readFill(node: Element) {
+  const style = getComputedStyle(node);
+  return `${style.backgroundColor} ${style.backgroundImage}`;
+}
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-BUTTON-2.3 UIC-LABS-3.13 fills a button that is on in every variant (${stylesheet}, ${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await lab.open('button', { stylesheet, theme, section: 'States' });
+      for (const variant of buttonVariants) {
+        const button = (state: string) =>
+          matrixCell(page, `variant=${variant} state=${state}`, { family: 'button-main' }).locator(
+            '.ui-button',
+          );
+        const off = await button('default').evaluate(readFill);
+        await expect
+          .soft(button('selected'), `${variant} on`)
+          .toHaveJSProperty('ariaPressed', 'true');
+        expect.soft(await button('selected').evaluate(readFill), `${variant} on`).not.toBe(off);
+        expect
+          .soft(await contrastWith(button('selected'), 'color', 'fill'), `${variant} label`)
+          .toBeGreaterThan(4.5);
+      }
+    });
+  }
+}

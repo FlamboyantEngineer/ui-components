@@ -212,6 +212,7 @@
 @import url('shadcn/pin-input.css') layer(ui-shadcn);
 @import url('shadcn/popover.css') layer(ui-shadcn);
 @import url('shadcn/progress-bar.css') layer(ui-shadcn);
+@import url('shadcn/reaction-bar.css') layer(ui-shadcn);
 @import url('shadcn/scroll-region.css') layer(ui-shadcn);
 @import url('shadcn/segmented-choice.css') layer(ui-shadcn);
 @import url('shadcn/select-field.css') layer(ui-shadcn);
