@@ -1,6 +1,6 @@
 # List Row
 
-`List` and `ListRow` draw a native list of rows for generic lists: search results, recent items, notifications, file lists. Each row has one primary control (a link, a button or a focusable read-only body) holding its text, and optional trailing controls beside it. The list keeps a single tab stop and moves focus between rows with the arrow keys. `ListRowContent` draws a row's text alone, for an element that is itself the link. `ListView` with `ListViewItem` and `ListViewSection` draws the same rows on React Aria's grid list, for collections the reader selects, reorders, searches by typing or scrolls through at length.
+`List` and `ListRow` draw a native list of rows for generic lists: search results, recent items, notifications, file lists. Each row has one primary control (a link, a button or a focusable read-only body) holding its text, and optional controls before and after it. The list keeps a single tab stop and moves focus between rows with the arrow keys. `ListRowContent` draws a row's text alone, for an element that is itself the link. `ListView` with `ListViewItem` and `ListViewSection` draws the same rows on React Aria's grid list, for collections the reader selects, reorders, searches by typing or scrolls through at length.
 
 ## UIC-LIST-ROW-1 - List
 
@@ -13,14 +13,14 @@ Verification: `src/components/list-row/list-row.test.tsx`, `e2e/list-row.spec.ts
 
 ### UIC-LIST-ROW-1.2 - One tab stop
 
-Exactly one enabled row's primary control shall be in the tab sequence: the first row until focus enters the list, then the enabled row that last held focus, including focus on one of its trailing controls. Focus on a disabled row's trailing control leaves the tab stop where it was, and when the tab stop's row is disabled or removed it moves to a neighbouring enabled row. Moving focus between rows shall re-render only the row losing the tab stop and the row taking it.
+Exactly one enabled row's primary control shall be in the tab sequence: the first row until focus enters the list, then the enabled row that last held focus, including focus on one of its leading or trailing controls. Focus on a disabled row's leading or trailing control leaves the tab stop where it was, and when the tab stop's row is disabled or removed it moves to a neighbouring enabled row. Moving focus between rows shall re-render only the row losing the tab stop and the row taking it.
 
 Implementation: `src/components/list-row/list-row.tsx`, `src/components/list-row/use-list-navigation.ts`
 Verification: `src/components/list-row/list-row.test.tsx`, `e2e/list-row.spec.ts`
 
 ### UIC-LIST-ROW-1.3 - Arrow navigation
 
-ArrowDown and ArrowUp on a primary control shall move focus to the next or previous enabled row in document order, and Home and End to the first or last, without wrapping and without activating anything. Disabled rows are skipped. Keys pressed with a modifier, and keys pressed in trailing controls, keep their ordinary behaviour.
+ArrowDown and ArrowUp on a primary control shall move focus to the next or previous enabled row in document order, and Home and End to the first or last, without wrapping and without activating anything. Disabled rows are skipped. Keys pressed with a modifier, and keys pressed in leading or trailing controls, keep their ordinary behaviour.
 
 Implementation: `src/components/list-row/list-row.tsx`, `src/components/list-row/use-list-navigation.ts`
 Verification: `src/components/list-row/list-row.test.tsx`, `e2e/list-row.spec.ts`
@@ -146,6 +146,13 @@ Verification: `src/components/list-row/list-row.test.tsx`
 Implementation: `src/components/list-row/list-row-content.tsx`, `labs/reference/list-row.css`
 Verification: `src/components/list-row/list-row.test.tsx`
 
+### UIC-LIST-ROW-2.13 - Controls before the primary control
+
+`leadingControls` shall render a `ui-list-row__leading-controls` slot before the primary control, as its sibling and never inside it, so a row can put a control such as a visibility switch in front of its name. The controls come before the primary control in reading and tab order: Tab moves from them to the row's primary control when it is the tab stop. The slot does not render when empty. `leading` stays decorative media inside the primary control. The reference sheet mirrors the trailing slot: the controls sit 4px apart, 8px from the row's start and 8px from the primary control (in the shadcn/ui sheet 8px apart, 12px from the start and the row's 10px gap from the text, 10px and 8px at the extra small size), and stay beside the text in a narrow row.
+
+Implementation: `src/components/list-row/list-row.tsx`, `labs/reference/list-row.css`, `labs/shadcn/list-row.css`
+Verification: `src/components/list-row/list-row.test.tsx`, `e2e/list-row.spec.ts`
+
 ## UIC-LIST-ROW-3 - List view
 
 ### UIC-LIST-ROW-3.1 - Grid list of rows
@@ -221,6 +228,7 @@ Verification: `e2e/list-row.spec.ts`
 | `ui-list-row`                    | root      | `item`                        | The `<li>`.                                                        |
 | `ui-list-row__primary`           | slot      |                               | The link, button or read-only body holding the row text.           |
 | `ui-list-row__header`            | slot      | `item-header`                 | The line before the primary control.                               |
+| `ui-list-row__leading-controls`  | slot      |                               | Leading controls, before the primary control.                      |
 | `ui-list-row__trailing`          | slot      | `item-actions`                | Trailing controls, after the primary control.                      |
 | `ui-list-row__footer`            | slot      | `item-footer`                 | The line after the trailing controls.                              |
 | `data-kind`                      | attribute | `link`, `action`, `static`    | What the primary control is.                                       |

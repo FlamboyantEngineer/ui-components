@@ -107,6 +107,15 @@
   background: var(--ref-border);
 }
 
+/* Leading controls mirror the trailing ones and stay beside the text in a narrow row. */
+.ui-list-row__leading-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 8px;
+}
+
 .ui-list-row__trailing {
   display: flex;
   flex: none;

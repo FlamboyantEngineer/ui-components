@@ -168,6 +168,37 @@ test.describe('List Row lab', () => {
     );
   });
 
+  test('UIC-LIST-ROW-2.13 draws leading controls before the text and tabs from them to their row', async ({
+    page,
+  }) => {
+    const lab = page.locator('[data-lab-leading]');
+    for (const crop of ['Beans', 'Carrots', 'Peas']) {
+      const row = lab.locator(`[data-crop="${crop}"]`);
+      const rowBox = await row.boundingBox();
+      const lead = await row.getByRole('button', { name: `Show ${crop}` }).boundingBox();
+      const primary = await row.locator('.ui-list-row__primary').boundingBox();
+      const border = crop === 'Carrots' ? 1 : 0;
+      expect(Math.abs((lead?.x ?? 0) - (rowBox?.x ?? 0) - border - 8)).toBeLessThan(1);
+      expect(Math.abs((primary?.x ?? 0) - (lead?.x ?? 0) - (lead?.width ?? 0) - 8)).toBeLessThan(1);
+    }
+    const show = lab.getByRole('button', { name: 'Show Carrots' });
+    await expect(show).toHaveAttribute('aria-pressed', 'false');
+    await show.press('Enter');
+    await expect(show).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Tab');
+    await expect(lab.getByRole('button', { name: /^Carrots/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(lab.locator('[data-lab-output]')).toHaveText('Opened: Carrots');
+
+    const narrow = page.locator('[data-lab-narrow] .ui-list-row').nth(1);
+    const narrowLead = await narrow.locator('.ui-list-row__leading-controls').boundingBox();
+    const narrowPrimary = await narrow.locator('.ui-list-row__primary').boundingBox();
+    expect(narrowPrimary?.x ?? 0).toBeGreaterThan((narrowLead?.x ?? 0) + (narrowLead?.width ?? 0));
+    expect(Math.abs((narrowPrimary?.y ?? 0) - (narrowLead?.y ?? 0))).toBeLessThan(
+      narrowPrimary?.height ?? 0,
+    );
+  });
+
   test('UIC-LIST-ROW-3.1 returns focus to a trailing menu button as its menu closes', async ({
     page,
     lab,
