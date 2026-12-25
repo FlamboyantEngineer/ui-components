@@ -458,4 +458,17 @@ describe('Combobox suggestions', () => {
     rerender(combobox('new'));
     expect(optionTexts()).toEqual(['new Apple', 'new Fig']);
   });
+
+  it.each([
+    { query: 'lodz', city: 'Łódź' },
+    { query: 'strasse', city: 'Hauptstraße', marked: 'straße' },
+  ])('UIC-COMBOBOX-4.3 finds and marks $city by $query', async ({ query, city, marked = city }) => {
+    const user = userEvent.setup();
+    const items = [city, 'Paris'].map((label) => ({ id: label, label }));
+    render(<Combobox aria-label="Place" defaultItems={items} highlightMatches />);
+    await user.type(screen.getByRole('combobox', { name: 'Place' }), query);
+    const option = await screen.findByRole('option', { name: city });
+    expect(option.querySelector('mark')).toHaveTextContent(marked);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
 });

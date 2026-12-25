@@ -9,3 +9,5 @@ A picture in a chat reply shows as a link to its source instead of loading on it
 `MiniApp` takes a `nonce`, which its scripts and stylesheet carry, so a page with a strict content policy runs a mini-app without allowing every inline script.
 
 An image `Attachment` whose thumbnail fails to load shows the file itself, and becomes a chip only when both fail. A picture sent through the chat controller therefore stays a picture after a reload, where its local preview is gone.
+
+Every search that ignores accents finds letters with a stroke and `ß` by the letters a reader without those keys types: `lodz` finds Łódź and `strasse` finds Hauptstraße in tables, trees, filters, people, chats, pickers and `PdfViewer`, and the match is marked.
