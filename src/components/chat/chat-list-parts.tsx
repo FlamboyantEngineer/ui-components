@@ -7,7 +7,7 @@ import { chatListStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/filter-search-field.js';
 import { Skeleton, SkeletonText } from '../skeleton/skeleton.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { listHooks } from './chat-list-row.js';
@@ -99,9 +99,8 @@ export function ListHeader({
         </Button>
       ) : null}
       {showSearch ? (
-        <SearchField
+        <FilterSearchField
           label={strings.searchConversations}
-          isReadOnly={false}
           placeholder={strings.searchConversations}
           size="sm"
           value={query}

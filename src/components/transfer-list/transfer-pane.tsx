@@ -8,7 +8,7 @@ import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/filter-search-field.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
 
@@ -153,16 +153,13 @@ export const TransferPane = memo(function TransferPane({
           onStep={onStep}
         />
       ) : null}
-      <SearchField
+      <FilterSearchField
         className={hooks.slotClass('search')}
         label={strings.filterLabel(label)}
         placeholder={strings.filterLabel(label)}
         size="sm"
         value={filterText}
         onChange={onFilterTextChange}
-        // The filter is no value of a form around the list: Enter must not submit that form.
-        onSubmit={() => {}}
-        isReadOnly={false}
         isDisabled={isDisabled}
       />
       <ListView

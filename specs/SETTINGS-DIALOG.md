@@ -36,7 +36,7 @@ Verification: `src/components/settings-dialog/settings-page.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-2.1 - Query
 
-The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page.
+The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page. Enter in the box never submits a form around the view.
 
 Implementation: `src/components/settings-dialog/settings-search.ts`, `src/components/settings-dialog/settings-view.tsx`
 Verification: `src/components/settings-dialog/settings-search.test.ts`, `src/components/settings-dialog/settings-view.test.tsx`

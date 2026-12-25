@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -258,6 +259,20 @@ describe('ChatList', () => {
     expect(container.querySelector('.ui-chat-list__empty')).not.toBeNull();
     await user.clear(search);
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('UIC-CHAT-16.6 keeps Enter in the search from submitting the form around the list', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Share" onSubmit={onSubmit}>
+        <ChatList conversations={conversations} showSearch />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox'), 'lima{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(within(grid()).getAllByRole('row')).toHaveLength(1);
   });
 
   it('UIC-CHAT-16.6 keeps the conversations that hold every word of the search, in any order', async () => {

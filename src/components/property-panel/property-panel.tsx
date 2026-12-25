@@ -11,7 +11,7 @@ import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/i
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { limitExpandedKeys } from '../disclosure/disclosure.js';
 import { FieldScopeContext, useFieldScope } from '../field/field.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/filter-search-field.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { SectionStartContext } from './property-disclosure.js';
 import {
@@ -229,16 +229,12 @@ export function PropertyPanel({
     defaultQuery !== undefined ||
     filter !== undefined;
   const search = isSearchable ? (
-    <SearchField
+    <FilterSearchField
       className={panelHooks.slotClass('search')}
       label={rest['aria-label'] ? strings.filterLabel(rest['aria-label']) : strings.search}
       placeholder={searchPlaceholder}
       value={query}
       onChange={setQuery}
-      // The query is no value of a form around the panel: Enter must not submit that form.
-      onSubmit={() => {}}
-      // A search changes only the view, so a read-only panel around this one leaves it usable.
-      isReadOnly={false}
       inputRef={inputRef}
     />
   ) : null;
