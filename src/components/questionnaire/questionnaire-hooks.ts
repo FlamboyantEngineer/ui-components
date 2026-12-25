@@ -50,6 +50,8 @@ export interface QuestionnaireState {
   isStepping: boolean;
   /** The answers show without letting the reader change them. */
   isReadOnly: boolean;
+  /** A disabled container disables every question. */
+  isDisabled: boolean;
   /** The question shown while stepping. */
   currentKey: string | null;
   /** The shown question's position from 0, and how many there are. */

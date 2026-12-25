@@ -13,3 +13,5 @@ A required `Switch` and a required `CodeEditor` publish `data-required` on their
 A required question of a `Questionnaire` carries `aria-required` on its radio group or input, so a screen reader announces it before Next refuses it.
 
 `Questionnaire`, `FormLayoutDesigner` and the results of a `SearchPane` that cannot be replaced publish `data-readonly`, as every other component does, where they published `data-read-only`. A stylesheet that reads the old name needs the new one.
+
+`FormLayoutDesigner` and `Questionnaire` follow a disabled or read-only container around them, as the other composites do: they publish its state and refuse every edit, and a questionnaire there never submits. `isReadOnly={false}` keeps one usable in a read-only container.

@@ -87,7 +87,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.6 - Locked, read-only, disabled and independent designers
 
-A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-readonly`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
+A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-readonly`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. A disabled or read-only container locks a designer the same way ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)); `isReadOnly={false}` keeps one usable in a read-only container. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
 
 Implementation: `src/components/form-layout/form-layout-designer.tsx`, `src/components/form-layout/form-layout-designer-node.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`
