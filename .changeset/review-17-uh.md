@@ -7,3 +7,5 @@ A field with an unsaved edit stays unsaved when its host shows another value ove
 While the check of a `Wizard` step runs, a `FileUpload` or `FileField` in the step keeps its place with its buttons disabled, and a file chosen just before Next arrives once the check has answered.
 
 `RelativeDateField`, `PeriodField`, `TimeZoneField`, `ComboboxField`, `PeoplePicker`, `CascaderField`, `ChoiceGroup`, `SegmentedChoice`, `RatingField`, `ColorField`, `PinInput` and `FileField` no longer render when only another field of the form changes. An option list or value changed in place is not noticed; give a new one.
+
+A required `Switch` and a required `CodeEditor` publish `data-required` on their roots.

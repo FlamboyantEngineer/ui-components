@@ -1,5 +1,6 @@
 'use client';
 
+import type { ComponentPropsWithRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import { FormContext, Switch as AriaSwitch, useSlottedContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -20,6 +21,11 @@ const hooks = createHooks('switch', ['track', 'thumb', 'label'], {
   root: 'switch',
   thumb: 'switch-thumb',
 });
+
+/** React Aria's switch, unlike its checkbox, leaves `data-required` off the label it renders. */
+function renderRequiredRoot(props: ComponentPropsWithRef<'label'>) {
+  return <label {...props} data-required="true" />;
+}
 
 /**
  * An on-off switch on React Aria's `Switch`, with no field around it: a native input with role
@@ -56,7 +62,12 @@ export function Switch({
       inputRef={setInputRef}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
-      {...hooks.root({ className, props: rest, data: { size, indeterminate: isIndeterminate } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { size, indeterminate: isIndeterminate },
+      })}
+      render={rest.isRequired ? renderRequiredRoot : undefined}
     >
       <span {...hooks.slot('track')} aria-hidden="true">
         <span {...hooks.slot('thumb')} />

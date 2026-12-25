@@ -55,6 +55,7 @@ function describeSurface(
     numbered: props.lineNumbers ?? false,
     singleLine: props.multiline === false,
     invalid: isInvalid,
+    required: props.isRequired ?? false,
     readonly: props.isReadOnly ?? false,
     disabled: props.isDisabled ?? false,
   };

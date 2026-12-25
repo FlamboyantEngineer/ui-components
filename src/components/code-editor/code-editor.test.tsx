@@ -222,6 +222,7 @@ describe('CodeEditor', () => {
     expect(input).toHaveAttribute('placeholder', 'Write a query');
     expect(input).toHaveAttribute('aria-errormessage', 'source-error');
     expect(input).toBeRequired();
+    expect(input.closest('.ui-code-editor')).toHaveAttribute('data-required', 'true');
     expect(input).toHaveAttribute('spellcheck', 'false');
     await user.click(input);
     await user.keyboard('x');
