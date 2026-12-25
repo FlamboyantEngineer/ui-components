@@ -41,7 +41,7 @@ Verification: `src/components/text-match/match-ranges.test.ts`
 
 ### UIC-TEXT-MATCH-1.6 - Collection filters
 
-Every search that narrows a collection the library holds (the rows of [Table](TABLE.md), [Tree](TREE.md) and [Transfer List](TRANSFER-LIST.md), the values of [Facet List](FACET-LIST.md), the people of a [Filter Bar](FILTER-BAR.md) field, the characters of [Character Grid](CHARACTER-GRID.md) and the messages of [Chat](CHAT.md)) shall find the texts that hold every word of the query in any order, ignoring case, composition and accents, so `new york` and `YORK  new` find `New York` and `sao` finds `São Paulo`. A query without words filters nothing.
+Every search that narrows a collection the library holds (the rows of [Table](TABLE.md), [Tree](TREE.md) and [Transfer List](TRANSFER-LIST.md), the values of [Facet List](FACET-LIST.md), the people of a [Filter Bar](FILTER-BAR.md) field, the characters of [Character Grid](CHARACTER-GRID.md), the messages of [Chat](CHAT.md), the settings of [Settings Dialog](SETTINGS-DIALOG.md) and the properties of [Property Panel](PROPERTY-PANEL.md) without a `filter` of its own) shall find the texts that hold every word of the query in any order, ignoring case, composition and accents, so `new york` and `YORK  new` find `New York` and `sao` finds `São Paulo`. A query without words filters nothing.
 
 Implementation: `src/components/text-match/match-ranges.ts`
 Verification: `src/components/text-match/match-ranges.test.ts`

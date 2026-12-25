@@ -7,7 +7,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { type Bounded, useWithinBoundary } from '../../utils/form-boundary.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import { textMatchesTerms } from '../text-match/text-match.js';
 
 /** What a part of a property panel reports to the level that holds it. */
 interface PropertyTally {
@@ -29,8 +28,8 @@ export type PropertyScopeFilter = (text: string, query: string) => boolean;
 
 /** What one level of a property panel hands to the parts inside it. */
 export interface PropertyScopeValue {
-  /** The query's normalized terms, which the default matching needs every one of. */
-  terms: readonly string[];
+  /** Whether a text holds every word of the query, or `null` for a query without words. */
+  matches: ((text: string) => boolean) | null;
   /**
    * Whether a query is active: one with terms, or with the caller's filter any nonblank one, even
    * one such as `/` that holds no terms.
@@ -65,7 +64,7 @@ interface PropertyScopeLevel {
 export const PropertyScopeContext = createContext<Bounded<PropertyScopeValue> | null>(null);
 
 const noScope: PropertyScopeValue = {
-  terms: [],
+  matches: null,
   isFiltering: false,
   query: '',
   filter: undefined,
@@ -167,5 +166,5 @@ export function matchesPropertyScope(
 ): boolean {
   if (!scope.isFiltering) return true;
   const text = joinScopeText([scope.path, ...texts]);
-  return scope.filter ? scope.filter(text, scope.query) : textMatchesTerms(text, scope.terms);
+  return scope.filter ? scope.filter(text, scope.query) : (scope.matches?.(text) ?? true);
 }
