@@ -846,6 +846,25 @@ describe('Timeline', () => {
     }
   });
 
+  it('UIC-TIMELINE-2.2 UIC-CONTEXT-MENU-1.3 moves nothing while the menu a long touch opened is up', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onItemChange = vi.fn();
+    renderTimeline({ itemMenu: [{ id: 'details', label: 'Details' }], onItemChange });
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    await user.pointer({ keys: '[TouchA>]', target: bar, coords: { clientX: 100 } });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Details' })).toBeInTheDocument();
+    await user.pointer([
+      { pointerName: 'TouchA', target: bar, coords: { clientX: 200 } },
+      { keys: '[/TouchA]', target: bar },
+    ]);
+    expect(onItemChange).not.toHaveBeenCalled();
+  });
+
   it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.4 renders only the dragged or toggled item again', async () => {
     const user = userEvent.setup();
     // The menu entries are read each time an item renders, so the calls count item renders.

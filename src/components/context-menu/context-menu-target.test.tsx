@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { Button } from '../button/button.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
 import { Menu, MenuItem, MenuPopover, SubmenuTrigger } from '../menu/menu.js';
@@ -83,7 +84,59 @@ function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => 
   );
 }
 
+/** A card that reports each drag of it that the reader finishes. */
+function DragCard({ onDrop }: { onDrop: () => void }) {
+  const handlers = usePointerDrag<HTMLDivElement, true>({
+    onStart: () => true,
+    onMove: () => undefined,
+    onEnd: (_event, _state, isCancelled) => {
+      if (!isCancelled) onDrop();
+    },
+  });
+  return (
+    <ContextMenuTrigger>
+      <div tabIndex={0}>
+        <div {...handlers}>Report.pdf</div>
+      </div>
+      <FileMenu />
+    </ContextMenuTrigger>
+  );
+}
+
 describe('ContextMenuTrigger', () => {
+  it('UIC-CONTEXT-MENU-1.3 ends the drag a long touch began when its menu opens', async () => {
+    const user = setupOnFakeClock();
+    const onDrop = vi.fn();
+    render(<DragCard onDrop={onDrop} />);
+    const target = screen.getByText('Report.pdf');
+    await user.pointer({ keys: '[TouchA>]', target });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.pointer([
+      { pointerName: 'TouchA', target, coords: { clientX: 60 } },
+      { keys: '[/TouchA]', target },
+    ]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CONTEXT-MENU-1.3 ends the drag of a primary press that a contextmenu event follows', async () => {
+    const user = userEvent.setup();
+    const onDrop = vi.fn();
+    render(<DragCard onDrop={onDrop} />);
+    const target = screen.getByText('Report.pdf');
+    await user.pointer({ keys: '[MouseLeft>]', target });
+    // macOS sends contextmenu for Control and a primary press; user-event sends it only for the secondary button.
+    fireEvent.contextMenu(target, { ctrlKey: true });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.pointer([
+      { target, coords: { clientX: 60 } },
+      { keys: '[/MouseLeft]', target },
+    ]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
   it('UIC-CONTEXT-MENU-1.1 opens at the pointer instead of the browser menu', async () => {
     const user = userEvent.setup();
     const outer = vi.fn();

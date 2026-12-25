@@ -16,7 +16,6 @@ import { commonStrings } from '../../core/strings/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { mergeProps } from '../../utils/merge-props.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
 import { keepPrimaryKeys, PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import {
@@ -46,14 +45,6 @@ function isRowTarget(target: EventTarget, row: Element | null) {
   if (target === row) return true;
   const cell = target.closest('[role="gridcell"]');
   return cell?.parentElement === row && !isInteractiveTarget(target, cell);
-}
-
-/** A long touch opening the menu must cancel React Aria’s competing long-press selection. */
-function cancelTouchPress(node: HTMLElement, pointerId: number) {
-  const view = getOwnerWindow(node);
-  node.dispatchEvent(
-    new view.PointerEvent('pointercancel', { pointerId, pointerType: 'touch', bubbles: true }),
-  );
 }
 
 /** The owner's entries, then Expand all and Collapse all while the tree offers them (UIC-TREE-3.10). */
@@ -118,21 +109,9 @@ function TreeMenuRow<T extends TreeItemData>({
   useEffect(() => {
     if (isDisabled) controller.close();
   }, [isDisabled, controller]);
-  const touch = useRef<number | null>(null);
   const { ref, ...props } = row;
   const target = useContextMenuTarget({
-    own: {
-      ref,
-      onPointerDownCapture(event) {
-        touch.current = event.pointerType === 'touch' ? event.pointerId : null;
-      },
-      onPointerUpCapture: () => {
-        touch.current = null;
-      },
-      onPointerCancelCapture: () => {
-        touch.current = null;
-      },
-    },
+    own: { ref },
     targetRef,
     isDisabled,
     accepts: (target) => isRowTarget(target, targetRef.current),
@@ -142,7 +121,6 @@ function TreeMenuRow<T extends TreeItemData>({
         // A roving row can have tabIndex -1. Give focus back to the row that requested the menu.
         const node = targetRef.current;
         if (!node) return;
-        if (touch.current !== null) cancelTouchPress(node, touch.current);
         node.focus({ preventScroll: true });
         controller.open(anchor);
       },
