@@ -9,7 +9,6 @@
 .ui-input-group {
   gap: 0;
   border-color: var(--ref-field-border);
-  border-radius: var(--ref-radius);
   background: transparent;
   transition:
     border-color var(--ref-duration-fast),
@@ -115,7 +114,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ref-muted);
   font-size: var(--ref-font-size-md);
 }
 

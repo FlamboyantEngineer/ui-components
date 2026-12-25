@@ -10,7 +10,6 @@
 .ui-segmented-choice {
   border-width: 0;
   background: transparent;
-  border-radius: var(--ref-radius);
 }
 
 .ui-segmented-choice:is([data-size='xs'], [data-size='sm']) {
@@ -102,10 +101,6 @@
  */
 .ui-segmented-choice[data-spacing='spaced'] {
   gap: 8px;
-}
-
-.ui-segmented-choice[data-spacing='spaced'] .ui-segmented-choice__segment {
-  border-radius: var(--ref-radius);
 }
 
 .ui-segmented-choice[data-variant='outline'][data-spacing='spaced'] .ui-segmented-choice__segment,

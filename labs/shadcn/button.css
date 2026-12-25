@@ -8,7 +8,6 @@
  */
 
 .ui-button {
-  --ref-button-icon: var(--ref-icon-size-lg);
   line-height: calc(1.25 / 0.875);
   background-clip: padding-box;
   transition:
@@ -18,7 +17,6 @@
 }
 
 .ui-button[data-size='xs'] {
-  --ref-button-icon: var(--ref-icon-size-sm);
   gap: 4px;
   padding: 0 8px;
   border-radius: min(calc(var(--radius) * 0.8), 10px);
@@ -26,7 +24,6 @@
 }
 
 .ui-button[data-size='sm'] {
-  --ref-button-icon: var(--ref-icon-size-md);
   gap: 4px;
   padding: 0 10px;
   border-radius: min(calc(var(--radius) * 0.8), 12px);
@@ -161,7 +158,6 @@
 .ui-button[data-variant='destructive'] {
   border-color: transparent;
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
-  color: var(--ref-danger);
 }
 
 .ui-button[data-variant='destructive']:is([data-hovered], [data-pressed]) {
@@ -275,7 +271,6 @@
 }
 
 .ui-button-group__text {
-  gap: 8px;
   padding-inline: 10px;
   border-color: var(--border);
   background: var(--muted);

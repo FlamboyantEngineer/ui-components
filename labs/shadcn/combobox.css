@@ -10,7 +10,6 @@
 
 .ui-combobox__field {
   padding-inline: 10px 3px;
-  border-radius: var(--ref-radius);
   background: transparent;
   transition:
     border-color var(--ref-duration-fast),
