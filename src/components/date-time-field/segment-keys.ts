@@ -3,16 +3,26 @@
 // The keys of a segment that the building block leaves unfinished (specs/DATE-TIME-FIELD.md,
 // UIC-DATE-TIME-FIELD-1.3 and 4.2): a step of a zoned date across a clock change, and Enter.
 
-import { type RefObject, useContext, useEffect } from 'react';
+import { type ContextType, type RefObject, useContext, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { DateFieldStateContext, TimeFieldStateContext } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
-import type { SegmentGroupState } from './date-draft.js';
 import { DateStepContext } from './date-entry.js';
 
+type SegmentGroupState = NonNullable<ContextType<typeof DateFieldStateContext>>;
 type Segment = SegmentGroupState['segments'][number];
-type SegmentType = Segment['type'];
+type SegmentType =
+  | 'era'
+  | 'year'
+  | 'month'
+  | 'day'
+  | 'hour'
+  | 'minute'
+  | 'second'
+  | 'dayPeriod'
+  | 'literal'
+  | 'timeZoneName';
 
 /** How far each key steps, and how far Page Up and Page Down step a part, as the building block's do. */
 const keySteps = new Map<string, { direction: 1 | -1; isPage: boolean }>([
@@ -96,11 +106,16 @@ function stepAcrossClockChange(state: SegmentGroupState, type: SegmentType, amou
   return true;
 }
 
-/** Steps a segment by one, up for later and down for earlier, as its arrow keys do. */
-export function stepSegment(state: SegmentGroupState, type: SegmentType, direction: 1 | -1): void {
-  if (stepAcrossClockChange(state, type, direction)) return;
-  if (direction > 0) state.increment(type);
-  else state.decrement(type);
+/** Steps a segment of the group around by one, up for later and down for earlier, as its arrow keys do. */
+export function useSegmentStep(): (type: SegmentType, direction: 1 | -1) => void {
+  const dateState = useContext(DateFieldStateContext);
+  const timeState = useContext(TimeFieldStateContext);
+  const state = dateState ?? timeState;
+  return (type, direction) => {
+    if (!state || stepAcrossClockChange(state, type, direction)) return;
+    if (direction > 0) state.increment(type);
+    else state.decrement(type);
+  };
 }
 
 function hasModifier(event: KeyboardEvent): boolean {

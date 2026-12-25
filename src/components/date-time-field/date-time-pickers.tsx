@@ -1,6 +1,7 @@
 'use client';
 
 import { type FocusEvent, useMemo, useRef, useState } from 'react';
+import { useToday } from '../../core/clock.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import {
@@ -16,6 +17,8 @@ import {
   RangeCalendar,
   TimeField,
   toCalendarDate,
+  toCalendarDateTime,
+  toZoned,
 } from '../../primitives/index.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -26,7 +29,6 @@ import {
   toAriaControlProps,
 } from '../field/field.js';
 import { CalendarBody, type CalendarOptions, toCalendarProps } from './calendar-grid.js';
-import { useTodayPlaceholder } from './calendar-today.js';
 import { DateDraftScope, useHeldDraft } from './date-draft.js';
 import { type DateEntryHandlers, DateStepContext, useDateEntry } from './date-entry.js';
 import { CalendarButton, DateGroup, PreviousValue } from './date-picker-group.js';
@@ -66,6 +68,21 @@ export interface DateControlSettings extends DateValueOptions {
   isRequired: boolean;
   /** Whether Clear has a value to clear. */
   canClear: boolean;
+}
+
+/**
+ * The provider's today, midnight for a mode with a time and zoned for a field in a time zone: the
+ * month and day an empty field's calendar opens on, and what its empty segments step from. Nothing
+ * before the clock may be read.
+ */
+function useTodayPlaceholder(mode: DateTimeFieldMode, { timeZone, localZone }: DateValueOptions) {
+  const day = useToday(timeZone ?? localZone);
+  const hasTime = mode === 'date-time' || mode === 'date-time-range';
+  return useMemo(() => {
+    const date = parseIsoDate(day);
+    if (!date || !hasTime) return date ?? undefined;
+    return timeZone ? toZoned(date, timeZone) : toCalendarDateTime(date);
+  }, [day, hasTime, timeZone]);
 }
 
 /** What every picker of a date-time field receives. */

@@ -1,5 +1,5 @@
 import type { Key } from '../core/props.js';
-import { type ListLayout, Rect, Size } from '../primitives/index.js';
+import { ListLayout, Rect, Size } from '../primitives/index.js';
 
 interface Box {
   width: number;
@@ -50,7 +50,12 @@ function isLaidOut(nodes: LayoutNodes, key: Key): boolean {
  * is not as high. Here the old place is forgotten, and the areas are compared by their edges. It
  * has no public seam for either; drop this when a pinned version mends both.
  */
-export function keepItemsFindable<L extends ListLayout<unknown>>(layout: L): L {
+export function keepItemsFindable<L extends object>(kept: L): L {
+  if (kept instanceof ListLayout) mendItemLookup(kept);
+  return kept;
+}
+
+function mendItemLookup(layout: ListLayout<unknown>): void {
   const update = layout.update.bind(layout);
   layout.update = (context) => {
     update(context);
@@ -71,7 +76,6 @@ export function keepItemsFindable<L extends ListLayout<unknown>>(layout: L): L {
     layout['requestedRect'] = new Rect(0, 0, content.width, content.height);
     return true;
   };
-  return layout;
 }
 
 /** The key of what stands at the top of the content: a table's header, else the first item. */

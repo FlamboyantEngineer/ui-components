@@ -15,7 +15,7 @@ import {
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import { useRunStep } from './date-entry.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
-import { stepSegment } from './segment-keys.js';
+import { useSegmentStep } from './segment-keys.js';
 
 /** The parts of a time the wheel and the step buttons change. */
 export type TimeUnit = 'hour' | 'minute' | 'second' | 'dayPeriod';
@@ -39,14 +39,15 @@ export function useSegmentWheel(
   const timeState = useContext(TimeFieldStateContext);
   const state = dateState ?? timeState;
   const runStep = useRunStep();
+  const stepSegment = useSegmentStep();
   const canStep =
     isTimeUnit(type) && isEditable && !!state && !state.isDisabled && !state.isReadOnly;
   useWheelSteps(
     ref,
     (direction) => {
-      if (!state || !isTimeUnit(type)) return;
+      if (!isTimeUnit(type)) return;
       ref.current?.focus({ preventScroll: true });
-      runStep(() => stepSegment(state, type, direction));
+      runStep(() => stepSegment(type, direction));
     },
     !canStep,
   );

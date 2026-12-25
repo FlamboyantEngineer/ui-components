@@ -1,18 +1,7 @@
-'use client';
-
 // Today in a field's calendar and segments by the provider's clock and zone, where the building
 // blocks read the device's (specs/DATE-TIME-FIELD.md, UIC-DATE-TIME-FIELD-2.2).
 
-import { useMemo } from 'react';
-import { useToday } from '../../core/clock.js';
-import {
-  type CalendarDate,
-  parseIsoDate,
-  toCalendarDateTime,
-  toZoned,
-} from '../../primitives/index.js';
 import { getDateFormatter, normalizeIntlSpaces } from '../../utils/intl-format.js';
-import type { DateTimeFieldMode, DateValueOptions } from './date-values.js';
 
 /** What a day cell publishes about today: its mark, and its spoken name, which starts with the word. */
 interface TodayProps {
@@ -48,27 +37,10 @@ export function readTodayProps(
 }
 
 interface DayReading {
-  date: CalendarDate;
+  /** The cell's day. */
+  date: { toDate(timeZone: string): Date };
   isToday: boolean;
   locale: string;
   /** The provider's word for today. */
   word: string;
-}
-
-/**
- * The provider's today, midnight for a mode with a time and zoned for a field in a time zone: the
- * month and day an empty field's calendar opens on, and what its empty segments step from. Nothing
- * before the clock may be read.
- */
-export function useTodayPlaceholder(
-  mode: DateTimeFieldMode,
-  { timeZone, localZone }: DateValueOptions,
-) {
-  const day = useToday(timeZone ?? localZone);
-  const hasTime = mode === 'date-time' || mode === 'date-time-range';
-  return useMemo(() => {
-    const date = parseIsoDate(day);
-    if (!date || !hasTime) return date ?? undefined;
-    return timeZone ? toZoned(date, timeZone) : toCalendarDateTime(date);
-  }, [day, hasTime, timeZone]);
 }

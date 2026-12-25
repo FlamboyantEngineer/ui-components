@@ -1,5 +1,4 @@
 import type { Key } from '../core/props.js';
-import type { LayoutInfo, Rect } from '../primitives/index.js';
 
 interface LayoutContext {
   layoutOptions?: object | undefined;
@@ -7,15 +6,25 @@ interface LayoutContext {
   layoutOptionsChanged?: boolean | undefined;
 }
 
+/** The place of an item a layout drew. */
+interface DrawnItem {
+  key: Key;
+  parentKey: Key | null;
+}
+
+interface ViewArea {
+  containsRect(area: ViewArea): boolean;
+}
+
 /** What `keepDrawnWhileHidden` reads and replaces of a React Aria layout. */
 interface HidingLayout {
   virtualizer: {
     collection: object;
     size: { width: number; height: number };
-    visibleRect: Rect;
+    visibleRect: ViewArea;
   } | null;
-  getVisibleLayoutInfos(rect: Rect): LayoutInfo[];
-  getLayoutInfo(key: Key): LayoutInfo | null;
+  getVisibleLayoutInfos(rect: ViewArea): DrawnItem[];
+  getLayoutInfo(key: Key): DrawnItem | null;
   update(context: LayoutContext): void;
 }
 
@@ -30,7 +39,7 @@ interface HidingLayout {
  */
 export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
   const layout: HidingLayout = kept;
-  let drawn: readonly LayoutInfo[] = [];
+  let drawn: readonly DrawnItem[] = [];
   let collection: object | undefined;
   // The widths of a table's columns in view, and those it worked out for no width at all.
   let widths: unknown;
@@ -50,7 +59,7 @@ export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
       return infos;
     }
     // Parents come before what they hold; an item that went takes what it held with it.
-    const shown = new Map<Key, LayoutInfo>();
+    const shown = new Map<Key, DrawnItem>();
     const listed = drawn.map(({ key }) => layout.getLayoutInfo(key));
     for (const info of [...listed, ...infos]) {
       if (info && (info.parentKey === null || shown.has(info.parentKey))) shown.set(info.key, info);

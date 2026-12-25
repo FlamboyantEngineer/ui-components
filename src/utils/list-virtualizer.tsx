@@ -5,8 +5,20 @@ import { ListLayout, Virtualizer } from '../primitives/index.js';
 import { keepDrawnWhileHidden } from './hidden-layout.js';
 import { keepItemsFindable } from './measured-layout.js';
 
+/** The sizes the list takes its rows and headings to have until they are measured, in pixels. */
+interface ListSizes {
+  estimatedRowSize?: number;
+  estimatedRowHeight?: number;
+  estimatedHeadingSize?: number;
+  estimatedHeadingHeight?: number;
+  loaderSize?: number;
+  loaderHeight?: number;
+  gap?: number;
+  padding?: number;
+}
+
 interface ListVirtualizerProps {
-  layoutOptions: ConstructorParameters<typeof ListLayout>[0];
+  layoutOptions: ListSizes;
   /** Follows the size of each row drawn, for rows that change size by themselves. */
   shouldObserveItemSize?: boolean | undefined;
   children: ReactNode;
