@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
@@ -52,17 +52,22 @@ export function useDialogActions(
     }
   }
 
-  // An Activity may pause and resume the same opening. Drop any request started before the pause.
+  // An Activity may pause and resume the same opening: a request started before the pause is dropped
+  // in a passive clean-up, which a Suspense fallback, hiding the dialog for a moment, does not run.
   const active = useRef<{ opening: typeof opening } | null>(null);
   useLayoutEffect(() => {
-    if (!opening.isOpen) return undefined;
-    active.current = { opening };
-    return () => {
+    if (active.current?.opening === opening) return;
+    active.current = opening.isOpen ? { opening } : null;
+    runningRef.current = null;
+  }, [opening]);
+  useEffect(
+    () => () => {
       active.current = null;
       runningRef.current = null;
       setRunning(null);
-    };
-  }, [opening]);
+    },
+    [],
+  );
 
   const close = useCallback(() => {
     if (active.current?.opening === opening) latest.current.state.close();

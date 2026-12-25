@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -981,6 +982,38 @@ describe('Dialog', () => {
       await user.click(save);
       expect(onPress).toHaveBeenCalledTimes(2);
     });
+
+    it.each(['closes', 'announces the failure'])(
+      'UIC-DIALOG-5.4 keeps a running action through a Suspense fallback and %s',
+      async (outcome) => {
+        const user = userEvent.setup();
+        const task = deferred();
+        const onPress = vi.fn((close: () => void) => task.promise.then(close));
+        const onOpenChange = vi.fn();
+        const { suspend, resume } = renderBesideSuspending(
+          <Harness
+            title="Save"
+            initiallyOpen
+            onOpenChange={onOpenChange}
+            primaryAction={{ label: 'Save', onPress }}
+          />,
+        );
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await suspend();
+        await resume();
+        const save = screen.getByRole('button', { name: 'Save' });
+        expect(save).toHaveAttribute('data-pending', 'true');
+        await user.click(save);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        if (outcome === 'closes') {
+          await act(async () => task.resolve());
+          expect(onOpenChange).toHaveBeenCalledWith(false);
+        } else {
+          await act(async () => task.reject(new Error('No room left')));
+          expect(await screen.findByRole('alert')).toHaveTextContent('No room left');
+        }
+      },
+    );
 
     it('UIC-DIALOG-5.4 does not let an earlier opening close a later one', async () => {
       const user = userEvent.setup();

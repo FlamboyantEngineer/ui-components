@@ -1,6 +1,6 @@
 'use client';
 
-import { type DragEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -27,6 +27,8 @@ function useIntakeCount({ held, identity }: ListedFiles) {
   const isCurrent = count.held === held && count.identity === identity;
   if (!isCurrent) setCount({ held, identity, accepted: 0 });
   useLayoutEffect(() => {
+    // A Suspense fallback runs this again for the same list, whose accepted files still count.
+    if (countRef.current.held === held && countRef.current.identity === identity) return;
     countRef.current = { held, identity, accepted: 0 };
   }, [held, identity]);
   const reserve = (accepted: number) => {
@@ -63,7 +65,8 @@ function useIntakeLifetime(isLocked: boolean) {
     lifetimeRef.current = {};
     queueRef.current = null;
   }, [isLocked]);
-  useLayoutEffect(
+  // Passive, so a Suspense fallback, which hides the upload for a moment, drops no offer.
+  useEffect(
     () => () => {
       lifetimeRef.current = {};
       queueRef.current = null;

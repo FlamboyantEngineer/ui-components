@@ -1,0 +1,33 @@
+// A page whose content is hidden for a moment by a Suspense fallback, as when a part of it fetches anew.
+import { act, render, screen } from '@testing-library/react';
+import { type ReactNode, Suspense, use } from 'react';
+import { expect } from 'vitest';
+import { deferred } from './deferred.js';
+
+function Neighbour({ wait }: { wait: Promise<void> | null }) {
+  if (wait) use(wait);
+  return null;
+}
+
+/** Renders `content` beside a neighbour. `suspend` puts the fallback in its place, `resume` ends it. */
+export function renderBesideSuspending(content: ReactNode) {
+  const page = (wait: Promise<void> | null) => (
+    <Suspense fallback={<p>Fetching</p>}>
+      <Neighbour wait={wait} />
+      {content}
+    </Suspense>
+  );
+  const view = render(page(null));
+  const fetching = deferred();
+  return {
+    ...view,
+    suspend: async () => {
+      await act(async () => view.rerender(page(fetching.promise)));
+      expect(screen.getByText('Fetching')).toBeVisible();
+    },
+    resume: async () => {
+      await act(async () => fetching.resolve());
+      expect(screen.queryByText('Fetching')).not.toBeInTheDocument();
+    },
+  };
+}

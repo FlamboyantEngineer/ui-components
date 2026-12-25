@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { Tree } from './tree.js';
 import type { TreeProps } from './tree-props.js';
 
@@ -216,3 +217,17 @@ it.each(['while hidden', 'during the next edit'])(
     expect(rename).toHaveBeenLastCalledWith({ id: 'fruit', name: 'Fresh fruit' }, 'Grapes');
   },
 );
+
+it('UIC-TREE-7.3 keeps a pending rename through a Suspense fallback and shows its failure', async () => {
+  const user = userEvent.setup();
+  const pending = deferred();
+  const { suspend, resume } = renderBesideSuspending(<FoodTree onRename={() => pending.promise} />);
+  await user.tab();
+  await user.keyboard('{F2}Berries{Enter}');
+  await suspend();
+  await resume();
+  expect(screen.getByRole('textbox')).toHaveAttribute('aria-busy', 'true');
+  await act(async () => pending.reject(new Error('Name in use')));
+  expect(screen.getByRole('alert')).toHaveTextContent('Name in use');
+  expect(screen.getByRole('textbox')).toHaveValue('Berries');
+});
