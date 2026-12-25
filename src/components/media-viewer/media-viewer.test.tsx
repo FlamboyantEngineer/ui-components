@@ -66,7 +66,7 @@ function Draft({ item }: { item: MediaViewerItem }) {
 const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
 
 function stage() {
-  return document.querySelector('.ui-media-viewer__stage');
+  return document.querySelector<HTMLElement>('.ui-media-viewer__stage');
 }
 
 describe('MediaViewer', () => {
@@ -640,7 +640,7 @@ describe('MediaViewer', () => {
       render(<Viewer />);
       expect(stage()).toHaveAttribute('data-status', 'loading');
       expect(document.querySelector('.ui-media-viewer__loading')).toHaveTextContent('Loading');
-      const status = screen.getByRole('status');
+      const status = within(requireDefined(stage())).getByRole('status');
       expect(status).toHaveTextContent('Loading');
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeDisabled();
       await user.keyboard('+');
