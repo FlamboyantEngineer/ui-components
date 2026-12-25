@@ -66,8 +66,6 @@ test.describe('Message Composer rows, length and handle', () => {
     lab,
   }) => {
     await lab.open('message-composer', { section: 'Handle readout' });
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
     const area = labDemo(page, 'handle');
     const output = area.locator('[data-lab-output="handle"]');
     await area.getByRole('button', { name: 'Read the handle' }).click();

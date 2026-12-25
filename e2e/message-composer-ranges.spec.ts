@@ -15,8 +15,6 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     lab,
   }) => {
     await lab.open('message-composer', { section: 'Selection and ranges' });
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
     await expect(rangeBox(page)).toHaveAttribute('id', 'lab-range-input');
     await ranges(page).getByRole('button', { name: 'Select “plan”' }).click();
     await expect(output(page, 'selection')).toHaveText('Selection: 27–31');
@@ -51,8 +49,6 @@ test.describe('Message Composer selection, ranges and triggers', () => {
   }) => {
     await page.clock.install();
     await lab.open('message-composer', { section: 'Selection and ranges' });
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
     await rangeBox(page).locator('p').last().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' see ');

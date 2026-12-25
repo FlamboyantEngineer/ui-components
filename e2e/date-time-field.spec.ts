@@ -370,16 +370,21 @@ test.describe('Date Time Field lab', () => {
   });
 
   for (const dir of ['ltr', 'rtl'] as const) {
-    test(`UIC-DATE-TIME-FIELD-2.1 fits its calendars in a 320 pixel viewport (${dir})`, async ({
+    test(`UIC-DATE-TIME-FIELD-2.1 UIC-DATE-TIME-FIELD-3.5 fits its calendars in a 320 pixel viewport (${dir})`, async ({
       page,
       lab,
     }) => {
       await page.setViewportSize({ width: 320, height: 700 });
       await lab.open('date-time-field', {
-        section: ['Range', 'Unavailable dates and presets', 'Month and year selects'],
+        section: [
+          'Range',
+          'Unavailable dates and presets',
+          'Month and year selects',
+          'Visible months',
+        ],
       });
       await page.evaluate((value) => document.documentElement.setAttribute('dir', value), dir);
-      for (const name of ['range', 'availability', 'range-presets', 'heading']) {
+      for (const name of ['range', 'availability', 'range-presets', 'heading', 'visible-months']) {
         const trigger = labField(page, name).getByRole('button', { name: /Calendar/ });
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();

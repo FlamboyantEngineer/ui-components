@@ -46,7 +46,7 @@ test.describe('Property Panel search lab', () => {
     );
   });
 
-  test('UIC-PROPERTY-PANEL-5.2 clears from the clear button, Escape and the no-match message', async ({
+  test('UIC-PROPERTY-PANEL-5.1 UIC-PROPERTY-PANEL-5.2 clears from the clear button, Escape and the no-match message', async ({
     page,
     lab,
   }) => {
@@ -71,12 +71,6 @@ test.describe('Property Panel search lab', () => {
     await expect(search).toHaveValue('');
     await expect(search).toBeFocused();
     await expect(status).toBeHidden();
-  });
-
-  test('UIC-PROPERTY-PANEL-5.1 passes axe', async ({ page, lab }) => {
-    await lab.open('property-panel', { section: 'Layouts' });
-    await panel(page).getByRole('searchbox').fill('zinc');
-    await lab.expectAccessible();
   });
 
   test('UIC-PROPERTY-PANEL-5.4 follows a host query and matches through its filter', async ({

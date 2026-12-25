@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { expectDashedEdge, expectDashedFill } from './read-only-edge.js';
 import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, value: string): Locator {
@@ -170,35 +171,10 @@ test.describe('Switch lab', () => {
         lab,
       }) => {
         await lab.open('switch', { stylesheet, theme, section: 'Values and states' });
-        const look = (state: string, value: string) =>
-          cell(page, state, value)
-            .locator('.ui-switch__track')
-            .evaluate((node) => {
-              const style = getComputedStyle(node);
-              return {
-                edge: `${style.borderTopWidth} ${style.borderTopStyle}`,
-                edgeColor: style.borderTopColor,
-                fill: style.backgroundColor,
-                fillArea: style.backgroundClip,
-                gap: style.paddingTop,
-              };
-            });
-        const off = await look('read-only', 'off');
-        expect(off.edge).toBe('1px dashed');
-        expect(off.edgeColor).not.toMatch(/^rgba\(.*, 0\)$/);
-        for (const value of ['on']) {
-          const locked = await look('read-only', value);
-          const editable = await look('resting', value);
-          expect(locked.fill).toBe(editable.fill);
-          // The dashes take the fill's color, so a pixel of the page's ground parts the two.
-          expect(locked).toMatchObject({
-            edge: '1px dashed',
-            edgeColor: editable.fill,
-            fillArea: 'content-box',
-            gap: '1px',
-          });
-          expect(editable.fillArea).toBe('border-box');
-        }
+        const part = (state: string, value: string) =>
+          cell(page, state, value).locator('.ui-switch__track');
+        await expectDashedEdge(part('read-only', 'off'));
+        await expectDashedFill(part('read-only', 'on'), part('resting', 'on'));
       });
     }
   }

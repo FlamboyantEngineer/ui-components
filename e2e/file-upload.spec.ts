@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { giveDropsEntries, transferOf } from './file-drop.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, state: string, variant: string): Locator {
@@ -83,23 +84,14 @@ test.describe('File Upload lab', () => {
     const chooser = target.locator('input[type="file"]');
     await expect(chooser).not.toHaveAttribute('multiple');
     await expect(chooser).toHaveAttribute('accept', '.pdf');
-    await page.evaluate(() => {
-      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
-      DataTransferItem.prototype.webkitGetAsEntry = function entry() {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
-        return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
-      };
-    });
+    await giveDropsEntries(page);
     const zone = target.locator('.ui-file-upload__dropzone');
     for (const selected of [false, true]) {
       if (selected) await chooser.setInputFiles(pdfSample('Current.pdf'));
-      const dataTransfer = await page.evaluateHandle(() => {
-        const transfer = new DataTransfer();
-        for (const name of ['First.pdf', 'Second.pdf']) {
-          transfer.items.add(new File(['x'], name, { type: 'application/pdf' }));
-        }
-        return transfer;
-      });
+      const dataTransfer = await transferOf(page, [
+        ['First.pdf', 'application/pdf'],
+        ['Second.pdf', 'application/pdf'],
+      ]);
       await zone.dispatchEvent('dragenter', { dataTransfer });
       await expect(zone).toHaveAttribute('data-drop-reject', 'true');
       await zone.dispatchEvent('drop', { dataTransfer });
@@ -193,20 +185,11 @@ test.describe('File Upload lab', () => {
     await lab.open('file-upload');
     const target = upload(page, 'dropzone');
     const zone = target.locator('.ui-file-upload__dropzone');
-    // A drop from the system carries file entries; a scripted transfer has none, so give it some.
-    await page.evaluate(() => {
-      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
-      DataTransferItem.prototype.webkitGetAsEntry = function entry() {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
-        return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
-      };
-    });
-    const dataTransfer = await page.evaluateHandle(() => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File(['x'], 'Harbour.png', { type: 'image/png' }));
-      transfer.items.add(new File(['y'], 'Notes.txt', { type: 'text/plain' }));
-      return transfer;
-    });
+    await giveDropsEntries(page);
+    const dataTransfer = await transferOf(page, [
+      ['Harbour.png', 'image/png'],
+      ['Notes.txt', 'text/plain'],
+    ]);
     await zone.dispatchEvent('dragenter', { dataTransfer });
     await expect(zone).toHaveAttribute('data-drop-target', 'true');
     await expect(zone).toHaveCSS('border-top-style', 'solid');
@@ -292,28 +275,15 @@ test.describe('File Upload lab', () => {
   }) => {
     await lab.open('file-upload');
     const zone = upload(page, 'dropzone').locator('.ui-file-upload__dropzone');
-    // A drop from the system carries file entries; a scripted transfer has none, so give it some.
-    await page.evaluate(() => {
-      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
-      DataTransferItem.prototype.webkitGetAsEntry = function entry() {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
-        return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
-      };
-    });
-    const drag = (names: Array<[string, string]>) =>
-      page.evaluateHandle((entries) => {
-        const transfer = new DataTransfer();
-        for (const [name, type] of entries) transfer.items.add(new File(['x'], name, { type }));
-        return transfer;
-      }, names);
-    const images = await drag([['Harbour.png', 'image/png']]);
+    await giveDropsEntries(page);
+    const images = await transferOf(page, [['Harbour.png', 'image/png']]);
     await zone.dispatchEvent('dragenter', { dataTransfer: images });
     await expect(zone).toHaveAttribute('data-drop-accept', 'true');
     await expect(zone).not.toHaveAttribute('data-drop-reject');
     await expect(zone).toHaveCSS('border-top-color', 'rgb(26, 127, 55)');
     await zone.dispatchEvent('drop', { dataTransfer: images });
     await expect(zone).not.toHaveAttribute('data-drop-accept');
-    const mixed = await drag([
+    const mixed = await transferOf(page, [
       ['Harbour.png', 'image/png'],
       ['Notes.txt', 'text/plain'],
     ]);

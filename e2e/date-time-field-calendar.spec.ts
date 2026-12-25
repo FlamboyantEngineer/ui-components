@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { expectPopoverFits } from './date-popover-fit.js';
 import { expect, labField, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -55,19 +54,6 @@ test.describe('Date Time Field calendar options', () => {
     await expect(dialog.getByRole('grid')).toHaveCount(2);
     await expect(dialog.getByRole('grid').first()).toHaveAccessibleName(/January 2027/);
   });
-
-  for (const dir of ['ltr', 'rtl'] as const) {
-    test(`UIC-DATE-TIME-FIELD-3.5 stacks three months in a 320 pixel viewport (${dir})`, async ({
-      page,
-      lab,
-    }) => {
-      await page.setViewportSize({ width: 320, height: 700 });
-      await lab.open('date-time-field', { section: 'Visible months' });
-      await page.evaluate((value) => document.documentElement.setAttribute('dir', value), dir);
-      await openCalendar(page, 'visible-months');
-      await expectPopoverFits(page.locator('.ui-date-time-field__popover'));
-    });
-  }
 });
 
 test.describe('Date Time Field weeks', () => {

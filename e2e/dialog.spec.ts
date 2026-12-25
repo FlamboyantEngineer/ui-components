@@ -2,17 +2,17 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, labOutput, matrix, matrixCell, test } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
-for (const mode of ['hidden', 'fieldset', 'chosen-hidden', 'chosen-plain']) {
-  test(`UIC-DIALOG-3.1 UIC-DIALOG-3.4 focuses the first usable body field after ${mode}`, async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('dialog');
+test('UIC-DIALOG-3.1 UIC-DIALOG-3.4 focuses the first usable body field', async ({ page, lab }) => {
+  await lab.open('dialog');
+  // Before the field stand a hidden or disabled one, or the target the dialog chose cannot take focus.
+  for (const mode of ['hidden', 'fieldset', 'chosen-hidden', 'chosen-plain']) {
     await page.getByRole('button', { name: `Open ${mode} focus case` }).click();
     const dialog = page.getByRole('dialog', { name: `Focus after ${mode}` });
     await expect(dialog.getByRole('textbox', { name: 'Ready' })).toBeFocused();
-  });
-}
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+});
 
 const sizes = [
   ['sm', 400],

@@ -473,17 +473,6 @@ test.describe('Board lab', () => {
     await expect.poll(pageTop).toBeGreaterThan(before.page + 100);
   });
 
-  test('UIC-BOARD-1.7 renders only the cards in view of a long cell', async ({ page, lab }) => {
-    await lab.open('board', { section: 'Long columns' });
-    const grid = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
-    await expect(grid).toHaveAttribute('data-virtualized', 'true');
-    const count = await grid.getByRole('row').count();
-    expect(count).toBeGreaterThan(0);
-    expect(count).toBeLessThan(60);
-    await grid.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(grid.getByRole('row', { name: 'Inventory item 500' })).toBeVisible();
-  });
-
   test('UIC-BOARD-1.7 keeps the cards in view, focus and state when virtualization turns off and on', async ({
     page,
     lab,

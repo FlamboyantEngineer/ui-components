@@ -113,23 +113,6 @@ test.describe('Scroll Region lab', () => {
     await expect.poll(async () => (await metrics(viewport)).scrollLeft).toBe(0);
   });
 
-  test('UIC-SCROLL-REGION-2.4 drags a thumb to scroll in proportion', async ({ page, lab }) => {
-    await lab.open('scroll-region');
-    const region = page.locator('[data-lab-region="overlay"]');
-    const viewport = region.locator('.ui-scroll-region__viewport');
-    const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
-    await region.scrollIntoViewIfNeeded();
-    const track = await boxOf(
-      region.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
-    );
-    const start = await boxOf(thumb);
-    const travel = track.height - start.height;
-    const x = start.x + start.width / 2;
-    await drag(page, { x, y: start.y + 4 }, { x: x + 200, y: start.y + 4 + travel / 2 }, 5);
-    const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
-    expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
-  });
-
   test('UIC-SCROLL-REGION-2.4 UIC-HOOKS-3.2 drags a thumb by touch', async ({ page, lab }) => {
     await lab.open('scroll-region');
     const region = page.locator('[data-lab-region="overlay"]');
@@ -651,8 +634,8 @@ test('UIC-SCROLL-REGION-4.5 reads the current section on demand', async ({ page,
   await expect(page.locator('[data-lab-output="resolved-section"]')).toHaveText(/^chapter-/);
 });
 
-for (const scale of [1.5, 0.5]) {
-  test(`UIC-SCROLL-REGION-2.4 keeps a dragged thumb under the pointer inside scale(${scale})`, async ({
+for (const scale of [1, 1.5, 0.5]) {
+  test(`UIC-SCROLL-REGION-2.4 scrolls in proportion and keeps a dragged thumb under the pointer inside scale(${scale})`, async ({
     page,
     lab,
   }) => {
@@ -670,7 +653,8 @@ for (const scale of [1.5, 0.5]) {
     const start = await boxOf(thumb);
     const travel = track.height - start.height;
     const x = start.x + start.width / 2;
-    await drag(page, { x, y: start.y + 4 }, { x, y: start.y + 4 + travel / 2 }, 5);
+    // The pointer also strays sideways, which changes nothing.
+    await drag(page, { x, y: start.y + 4 }, { x: x + 200, y: start.y + 4 + travel / 2 }, 5);
     const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
     expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
     const moved = await boxOf(thumb);
