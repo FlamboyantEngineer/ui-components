@@ -249,7 +249,14 @@ test.describe('Search Pane lab', () => {
     page,
   }) => {
     const gallery = labDemo(page, 'snippets');
-    for (const name of ['multiline', 'long-context', 'inside-word', 'long-word', 'unicode']) {
+    for (const name of [
+      'multiline',
+      'long-context',
+      'inside-word',
+      'long-word',
+      'unicode',
+      'right-to-left',
+    ]) {
       const item = gallery.locator(`[data-lab-case="${name}"]`);
       for (const width of ['wide', 'narrow']) {
         const snippet = item.locator(`[data-lab-width="${width}"] .ui-search-snippet`);
@@ -279,6 +286,22 @@ test.describe('Search Pane lab', () => {
       expect(leadBox.width).toBeLessThan(30);
       expect(nearBox.width).toBeGreaterThan(10);
     }).toPass({ timeout: 10_000 });
+  });
+
+  test('UIC-SEARCH-PANE-4.2 UIC-LABS-1.6 cuts a right-to-left snippet at its own start', async ({
+    page,
+  }) => {
+    const row = labDemo(page, 'snippets').locator(
+      '[data-lab-case="right-to-left"] [data-lab-width="narrow"]',
+    );
+    const near = row.locator('.ui-search-snippet__near');
+    const match = await boxOf(row.locator('.ui-search-snippet__match'));
+    expect((await boxOf(near)).x).toBeGreaterThan(match.x);
+    expect((await boxOf(row.locator('.ui-search-snippet__after'))).x).toBeLessThan(match.x);
+    // Left to right, so the cut and its ellipsis fall on the right, where this text starts.
+    await expect(near).toHaveCSS('direction', 'ltr');
+    await expect(row.locator('.ui-search-snippet__lead')).toHaveCSS('direction', 'ltr');
+    await expect(row.locator('.ui-search-snippet')).toHaveCSS('direction', 'rtl');
   });
 
   test('UIC-SEARCH-PANE-5.2 keeps the arrows snug without a count', async ({ page }) => {

@@ -115,6 +115,12 @@ const snippetCases: { name: string; source: string; match: string; context?: num
     match: 'silico',
   },
   { name: 'unicode', source: 'Les poires mûres, 梨 et pêras — 👩‍👩‍👧 cuisinées.', match: '梨' },
+  {
+    name: 'right-to-left',
+    source:
+      'מקלפים את האגסים וחותכים כל אחד מהם לשניים, ואז מבשלים את החצאים בסירופ קל על אש נמוכה.',
+    match: 'החצאים',
+  },
   { name: 'match-only', source: 'A ripe pear', match: 'ripe', context: 0 },
   { name: 'inside-grapheme', source: 'Poach the Cafe\u0301 pears', match: 'Cafe', context: 0 },
   { name: 'boundary', source: 'needle at the start', match: 'needle' },
@@ -185,7 +191,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Snippets"
-      description="Snippets built with buildSearchSnippet and drawn with SearchSnippet, wide and narrow: multiline text on one line, long leading and trailing context, a match inside a word, a word too long to keep whole, Unicode text and a match at the start. A narrow row gives up the leading context first and keeps the match in view."
+      description="Snippets built with buildSearchSnippet and drawn with SearchSnippet, wide and narrow: multiline text on one line, long leading and trailing context, a match inside a word, a word too long to keep whole, Unicode text, right-to-left text and a match at the start. A narrow row gives up the leading context first and keeps the match in view."
     >
       <SnippetGallery />
     </LabSection>

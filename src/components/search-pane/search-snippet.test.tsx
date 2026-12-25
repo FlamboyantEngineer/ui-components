@@ -83,4 +83,17 @@ describe('SearchSnippet', () => {
     expect(near?.textContent).toBe(`…${'x'.repeat(8)}`);
     expect(near?.querySelector('.ui-search-snippet__ellipsis')).not.toBeNull();
   });
+
+  it('UIC-SEARCH-PANE-4.2 writes out the direction of right-to-left text', () => {
+    const directionOf = (text: string, match: string) => {
+      const start = text.indexOf(match);
+      const snippet = buildSearchSnippet({ source: text, start, end: start + match.length });
+      const { container } = render(<SearchSnippet snippet={snippet} />);
+      return container.querySelector('.ui-search-snippet')?.getAttribute('dir');
+    };
+    expect(directionOf('לקלף את האגסים ולחתוך', 'האגסים')).toBe('rtl');
+    expect(directionOf('1. (قشر) الكمثرى', '1.')).toBe('rtl');
+    expect(directionOf('Peel האגסים first', 'Peel')).toBe('auto');
+    expect(directionOf('12.5', '12')).toBe('auto');
+  });
 });

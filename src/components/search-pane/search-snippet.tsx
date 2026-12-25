@@ -7,6 +7,10 @@ export interface SearchSnippetProps extends RefProps<HTMLSpanElement>, BaseProps
   snippet: SearchSnippetData;
 }
 
+/** The first letter is of a right-to-left script: the rule of `dir="auto"`. */
+const opensRightToLeft =
+  /^\P{L}*(?=\p{L})[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+
 /** The ellipsis that stands for text a snippet leaves out. */
 function SnippetEllipsis() {
   return <span {...hooks.slot('ellipsis')}>…</span>;
@@ -28,8 +32,9 @@ export function SearchSnippet({ ref, snippet, className, id, ...rest }: SearchSn
     <span
       ref={ref}
       id={id}
-      // The parts follow the text's own direction, which may run against the page's.
-      dir="auto"
+      // The parts follow the text's own direction, which may run against the page's. It is read as
+      // `auto` reads it, past the isolated runs, and written out where a stylesheet turns the cut.
+      dir={opensRightToLeft.test(match + after) ? 'rtl' : 'auto'}
       {...hooks.root({
         className,
         props: rest,
