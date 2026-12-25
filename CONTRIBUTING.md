@@ -9,6 +9,7 @@
   - `npm run test:labs`: Playwright against the built labs (run `npm run build:labs` first).
 - Locally, run the checks that cover your change ([AGENTS.md](AGENTS.md#gates) lists them): `npm run test:changed` runs only the unit tests related to your changes since `origin/dev`, and each changed component's browser tests run by name.
 - Every pull request that changes the published package adds a changeset (`npx changeset`).
+- A pull request that removes or renames an API no release has shipped also deletes the pending changesets that announce it, or cuts the name from those that describe something else too: `changeset version` copies each file into the changelog.
 
 ## Versioning
 

@@ -77,7 +77,7 @@ Verification: `src/components/chat/chat-message-display.test.tsx`, `src/componen
 With a non-empty `disclaimer`, `Chat` shall draw it last, in `ui-chat__disclaimer`, below the composer and outside both the scrolling transcript and the composer's frame, so it stays in view in an empty conversation and while a reply streams, and never takes room from the composer's controls. The caller writes and translates it, as in an assistant chat's "AI can make mistakes. Check important information."; the library adds no wording of its own, so a chat between people shows none unless its host asks. It is ordinary content: not a live region, so a streaming reply never announces it again. Without a disclaimer (omitted, `null`, `false` or empty text) nothing is drawn. The reference sheet sets it in small muted text, centred, wrapping within a narrow panel.
 
 Implementation: `src/components/chat/chat.tsx`, `src/components/chat/chat-hooks.ts`, `labs/reference/chat.css`
-Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`
+Verification: `src/components/chat/chat.test.tsx`
 
 ### UIC-CHAT-1.10 - Embedded reference layout
 
@@ -136,7 +136,7 @@ Verification: `src/components/chat/chat-commands.test.ts`, `src/components/chat/
 Reply shall move focus to the composer and show above its input a banner (`ui-chat__banner`) that reads the provider string `chatReplyingTo` (`ui-chat__banner-label`) and quotes the message (`ChatQuote`, its author and an excerpt of its words: Markdown without its marks, plain text and code as written, and the names of its files when it says nothing, cut with an ellipsis between whole characters), with a Cancel reply button (`ui-chat__banner-cancel`, the `close` glyph, the `chatCancelReply` string); the banner describes the input. Cancel reply, or Escape in the composer, ends the reply; an Escape that belongs to an input method composition (`isComposing`, or key code 229) is the input method's and keeps the reply. The Escape that ends a reply is marked handled, so a Dialog or Drawer around the chat stays open until the next Escape. Sending while replying sends the message through `onSend` (or `onSendNow`, or the queue, as any message goes) with the replied message's id as its `replyTo`, and the reply ends once the host accepts it ([UIC-CHAT-3.7](#uic-chat-37---accepting-a-message)). A reply whose message leaves `messages` or is deleted (`isDeleted`) ends at once: the banner goes, the composer keeps its text and sends it through `onSend` without `replyTo`, and the message coming back does not bring the reply back. Reply works the same in an assistant chat. A message whose `replyTo` names a loaded message shows its quote; pressing the quote highlights that message ([UIC-CHAT-TRANSCRIPT-4.3](CHAT-TRANSCRIPT.md)) and moves focus to it. The highlight is a mark of the jump and ends after two seconds, so pressing the quote again jumps there again, and a search that ends or loses its match ([UIC-CHAT-5.3](#uic-chat-53---search)) never falls back to a message a quote jumped to earlier.
 
 Implementation: `src/components/chat/chat-message-words.ts`, `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-banner.tsx`, `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-chat-state.ts`
-Verification: `src/components/chat/chat-model.test.ts`, `src/components/chat/chat-composer.test.tsx`, `e2e/chat.spec.ts`, `src/components/chat/chat-reply-target.test.tsx`, `src/components/chat/chat-quote-jump.test.tsx`, `src/components/chat/chat-instance-identity.test.tsx`
+Verification: `src/components/chat/chat-composer.test.tsx`, `e2e/chat.spec.ts`, `src/components/chat/chat-reply-target.test.tsx`, `src/components/chat/chat-quote-jump.test.tsx`, `src/components/chat/chat-instance-identity.test.tsx`
 
 ### UIC-CHAT-2.5 - Edit
 
@@ -222,14 +222,14 @@ Every path that sends the reader's message takes one shape, `ChatOutgoingMessage
 `onSend`, `onSendNow`, `onEdit` and, for a queued message's edit, `onQueueChange` may return a promise that resolves once the host accepts the message (a request is stored, for example) and rejects when it does not. While it is pending, the composer publishes `data-submitting` and sends nothing more from that conversation's draft, however often the reader presses Send or the chord ([UIC-MESSAGE-COMPOSER-3.9](MESSAGE-COMPOSER.md#uic-message-composer-39---accepting-a-message)); the reader may keep typing. Once it resolves, the draft empties unless the reader has changed it since (even to the same words again), and the reply or the edit ends only if it is the same session (the reader has not left it, the conversation included, or started an edit or reply again since sending, even on the same message with the same words) and the composer still shows the message that was sent: words the reader added to the edit or reply while it waited stay, with its banner, for another Save or Send. When it rejects, or the callback throws, the text, its tokens and the reply's quote stay for another try, and `onSendError` receives the error (without `onSendError` the error is rethrown). A message settles in the conversation it was sent from. If another conversation is shown when a submission rejects, the original conversation's error handler receives it. Switching `conversationId` while it is pending neither clears nor restores another conversation's draft, reply or edit, and returning to the conversation finds its draft emptied once the message was accepted, or kept. A callback that returns nothing is accepted at once, as before. Acceptance is not the reply that follows: once accepted, `isPending` and `onStop` govern the running reply.
 
 Implementation: `src/components/chat/chat-submit.ts`, `src/components/chat/use-chat-state.ts`, `src/utils/use-draft-submission.ts`, `src/components/message-composer/composer-message.ts`
-Verification: `src/components/chat/chat-submit.test.tsx`, `src/components/chat/chat-queue.test.tsx`, `src/components/message-composer/use-submission.test.tsx`, `src/components/chat/chat-edit-session.test.tsx`, `src/components/chat/chat-immediate-reply.test.tsx`, `src/components/chat/chat-mac-shortcuts.test.tsx`
+Verification: `src/components/chat/chat-submit.test.tsx`, `src/components/chat/chat-queue.test.tsx`, `src/components/chat/chat-edit-session.test.tsx`, `src/components/chat/chat-immediate-reply.test.tsx`, `src/components/chat/chat-mac-shortcuts.test.tsx`
 
 ### UIC-CHAT-3.8 - Composer controls
 
 `composerStartControls` and `composerEndControls` shall fill the start and end of the composer's row of controls ([UIC-MESSAGE-COMPOSER-6](MESSAGE-COMPOSER.md#uic-message-composer-6---controls)), in their order, such as a "+" menu button, an approval select, a plan toggle, a model picker or a checkbox that authorizes the request, so a host adds controls without replacing the composer. Without `composerStartControls`, the start holds the attach button (shown with `onAttach`) and, in a chat between people, the emoji button. Send or Stop ends the row unless the host placed the send button among its controls.
 
 Implementation: `src/components/chat/chat-composer.tsx`, `labs/reference/message-composer.css`
-Verification: `src/components/chat/chat-submit.test.tsx`, `e2e/chat.spec.ts`
+Verification: `src/components/chat/chat-submit.test.tsx`
 
 ### UIC-CHAT-3.9 - Composer menu
 
@@ -243,7 +243,7 @@ Verification: `src/components/chat/chat-composer.test.tsx`, `e2e/chat-host.spec.
 With `getReference`, `Chat` shall draw the record chips of reference tokens with it in the composer ([UIC-MESSAGE-COMPOSER-4.9](MESSAGE-COMPOSER.md#uic-message-composer-49---record-references)) and in every message ([UIC-CHAT-26.5](CHAT.md#uic-chat-265---record-references)). References come into the composer from the menu's `insertPill` ([UIC-CHAT-3.9](#uic-chat-39---composer-menu)) or a message being edited. A quote's excerpt and copied text read a reference as its label.
 
 Implementation: `src/components/chat/chat-composer.tsx`, `src/components/chat/use-message-context.ts`, `src/components/chat/chat-model.ts`
-Verification: `src/components/chat/chat-composer.test.tsx`, `src/components/chat/chat-model.test.ts`, `e2e/chat.spec.ts`
+Verification: `src/components/chat/chat-composer.test.tsx`, `src/components/chat/chat-model.test.ts`
 
 ### UIC-CHAT-3.11 - Inserting from outside the chat
 
@@ -352,7 +352,7 @@ Verification: `src/components/chat/chat-search.test.tsx`, `src/components/chat/c
 Each of `onOpenSettings`, `onOpenHistory` and `onNewChat` shall show its own small icon button in the header after the search, in that order: AI settings (`ui-chat__settings`, the `settings` glyph, the provider string `chatSettings`), history (`ui-chat__history`, the `history` glyph, `chatHistory`) and New chat (`ui-chat__new-chat`, the `chat-bubble-left-plus` glyph, `chatNew`). Without its callback a button is not drawn. Pressing a button calls its callback; the host opens its settings or list of conversations, or starts a new conversation. With `historyMenu` the history button shows without `onOpenHistory` and opens the built-in menu instead ([UIC-CHAT-5.5](#uic-chat-55---history-menu)). With `onOpenSettings` and a composer, the composer's commands also offer `/settings` (described by `chatSettingsCommand`) after the host's, unless the host has a command labelled `settings`: choosing it, from the `/` list (UIC-MESSAGE-COMPOSER-4.4) or the "+" menu's commands, calls `onOpenSettings` as the button does and inserts nothing.
 
 Implementation: `src/components/chat/chat-header-buttons.tsx`, `src/components/chat/chat.tsx`, `src/components/chat/chat-send-options.ts`
-Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-preset.test.tsx`, `e2e/chat.spec.ts`
+Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`
 
 ### UIC-CHAT-5.5 - History menu
 
@@ -1188,7 +1188,7 @@ Verification: `src/components/chat/chat-text-part.test.tsx`, `e2e/chat-chat-part
 The Markdown of every text part shall draw fenced and indented code as `CodeBlock` ([UIC-CODE-BLOCK-4.1](CODE-BLOCK.md#uic-code-block-41---code-block-override)), highlighted by its fence language ([UIC-CODE-BLOCK-1.4](CODE-BLOCK.md#uic-code-block-14---highlighting)), a plain-text fence wrapping its lines and code scrolling sideways within the message, and `[n]` markers as `ChatCitation`s of the sources of the message's `sources` parts, taken in order across those parts ([UIC-CHAT-38.1](CHAT.md#uic-chat-381---citation-override)); a marker inside a link or a task label stays text, so no link or button nests in another. With `onApplyCode`, each fenced block shows Apply, which calls `onApplyCode` with the block's value and a code part made from the fence (`{ type: 'code', code, language }`). These overrides stay the same objects while the sources' content (each source compared field by field, with no serialisation) and the presence of `onApplyCode` stay the same, so a streaming message keeps its finished blocks ([UIC-MARKDOWN-2.12](MARKDOWN.md#uic-markdown-212---finished-blocks)), and Apply calls the latest `onApplyCode`.
 
 Implementation: `src/components/chat/chat-text-part.tsx`
-Verification: `src/components/chat/chat-text-part.test.tsx`, `src/components/chat/markdown-citation-places.test.tsx`, `e2e/chat-chat-parts.spec.ts`
+Verification: `src/components/chat/chat-text-part.test.tsx`, `e2e/chat-chat-parts.spec.ts`
 
 ### UIC-CHAT-26.3 - Plain text
 
@@ -1243,7 +1243,7 @@ A tool-call part may set `grouping: 'standalone'` to render as its own native ro
 A tool-call part shall render as a `ChatToolCall` with its data and the `row` variant ([UIC-CHAT-39.8](CHAT.md#uic-chat-398---variant)), in a group of steps unless marked `standalone` ([UIC-CHAT-29.1](#uic-chat-291---grouping)), so every call of a reply takes the same styles and keeps its state as the reply streams. Approve, Deny and Always allow show while its approval waits only when `onApprove`, `onDeny` and `onAlwaysAllow` are given, and call them with `{ messageId, partId }` (and the reader's reason, for `onDeny`).
 
 Implementation: `src/components/chat/chat-part-view.tsx`
-Verification: `src/components/chat/chat-part-view.test.tsx`, `src/components/chat/chat-standalone.test.tsx`, `e2e/chat-native.spec.ts`
+Verification: `src/components/chat/chat-part-view.test.tsx`, `src/components/chat/chat-standalone.test.tsx`
 
 ### UIC-CHAT-27.3 - Tool renderers
 
@@ -1345,7 +1345,7 @@ Verification: `src/components/chat/chat-parts.test.tsx`, `src/components/chat/ch
 `toolGroupLabels` shall be called for every group of steps with a `ChatToolGroup`: its `kinds` (the kinds of its tool calls, each once, in the order they first appear, `other` for a call without one), its `statuses` (each tool call's status, in order) and `isRunning` (whether it runs, UIC-CHAT-29.2). What it returns (`ChatToolGroupLabels`) labels the group: `running` while it runs, in place of "Working…" and its reasoning's title, `complete` once it ended, in place of the summary ([UIC-CHAT-8.6](#uic-chat-86---labels-and-lead-glyph)), and `glyphKind`, the kind whose glyph leads it, animated while it runs and still once it ended. `glyphKind` defaults to the group's kind when all its calls are of one kind, so a group that only searches shows "Inspecting…" led by the animated search glyph, then "Inspected" led by the still magnifying glass; a group of several kinds without `glyphKind` keeps its default glyphs. A group stays one expandable parent between the text around it. Returning `undefined`, or leaving a label out, keeps the default for it, so groups the host does not recognize, such as mixed groups, keep "Working…" and their summary.
 
 Implementation: `src/components/chat/chat-parts.tsx`, `src/components/chat/chat-parts-grouping.ts`, `src/components/chat/chat-steps.tsx`
-Verification: `src/components/chat/chat-parts.test.tsx`, `src/components/chat/chat-preset.test.tsx`, `e2e/assistant-chat.spec.ts`
+Verification: `src/components/chat/chat-parts.test.tsx`, `src/components/chat/chat-preset.test.tsx`
 
 ## UIC-CHAT-30 - Expansion
 
@@ -1784,7 +1784,7 @@ Verification: `src/components/chat/chat-tool-call.test.tsx`, `src/components/cha
 While the call is `approval-requested` and `approval.decision` is unset, the approval is pending: after the disclosure, a `ui-chat-tool-call__approval` `group` labelled by its prompt (`ui-chat-tool-call__prompt`, the provider's `toolCallApprovalPrompt` from the label, `Allow “Search recipes”?`) shall hold a `ui-chat-tool-call__actions` row of small buttons (`ui-chat-tool-call__action`, with `data-action`), each only when its callback is given: Approve (`approve`, primary, the provider's `approve` string) calls `onApprove`; Deny (`deny`, the provider's `toolCallDeny`) opens the reason form ([UIC-CHAT-42.2](#uic-chat-422---deny-with-a-reason)); Always allow (`always`, the provider's `toolCallAlwaysAllow` from `approval.scopeLabel`, `Always allow in this conversation`) calls `onAlwaysAllow`. The body is open by default ([UIC-CHAT-41.1](#uic-chat-411---expanded-state)), so the reader sees what the tool will do.
 
 Implementation: `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-approval.tsx`, `src/core/strings/chat-tool.ts`
-Verification: `src/components/chat/tool-call-approval.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`
+Verification: `src/components/chat/tool-call-approval.test.tsx`
 
 ### UIC-CHAT-42.2 - Deny with a reason
 
@@ -1793,7 +1793,7 @@ Within full Chat, an open denial form and its literal draft shall survive virtua
 Pressing Deny shall replace the buttons with a `ui-chat-tool-call__deny-form` holding a [Text Field](TEXT-FIELD.md) (`ui-chat-tool-call__reason`, labelled by the provider's `toolCallDenyReason`), which takes focus, then Send (the provider's `send`) and Cancel (`cancel`). Send, or Enter in the field, calls `onDeny` with the trimmed reason, or with no reason when it is blank, closes the form and moves focus to Deny. Cancel closes the form, forgets the reason and moves focus to Deny without calling `onDeny`. The form closes, forgetting the reason, when the approval stops being pending, so a later request starts with the buttons. The form and its reason belong to the call's `id`: when the card shows another call, it starts with the buttons and no reason, while updates to the same call keep the form, its reason and its focus. When the form closes this way while it holds focus, focus moves to Deny.
 
 Implementation: `src/components/chat/tool-call-approval.tsx`, `src/components/chat/use-tool-call-approval.ts`, `src/components/chat/use-retained-state.ts`
-Verification: `src/components/chat/tool-call-approval.test.tsx`, `src/components/chat/tool-call-identity.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-retained-tools.test.tsx`
+Verification: `src/components/chat/tool-call-approval.test.tsx`, `src/components/chat/tool-call-identity.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`, `src/components/chat/chat-retained-inputs.test.tsx`, `src/components/chat/chat-retained-tools.test.tsx`
 
 ### UIC-CHAT-42.3 - Keyboard shortcuts
 

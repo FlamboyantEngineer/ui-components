@@ -16,7 +16,7 @@ Verification: `src/utils/render-element.test.tsx`
 A library-owned element that the caller may swap shall take `render(props, state)`, typed `ElementRender<E, State>`, and render through `renderElement(type, props, { render, state })`: without `render` it renders `type` with `props`; with it, the caller returns one element of the same type with `props` and their `ref` spread on it, merging its own with `mergeProps`. `state` holds the states the component publishes. [Overflow List](OVERFLOW-LIST.md) applies it to its root.
 
 Implementation: `src/utils/render-element.ts`, `src/components/overflow-list/overflow-list.tsx`
-Verification: `src/utils/render-element.test.tsx`, `src/components/overflow-list/overflow-list.test.tsx`, `e2e/overflow-list.spec.ts`
+Verification: `src/utils/render-element.test.tsx`
 
 ### UIC-COMPOSITION-1.3 - Native tag
 
@@ -78,7 +78,7 @@ Verification: `test/public-types.test.ts`
 A component that lets the caller replace one of its named parts with its own content shall export a library part for each such slot (for example `CardTitle`), which takes the props the slot needs (its `id`, its hook class and a `ref` that tells the component the part rendered) from the component through a React context the library owns, and renders the part's element with them, merging the caller's `className` and `data-*` attributes. Outside its component a part renders its element without those props. Callers never assemble slot contexts, `slot` props or a building block's providers. [Card](CARD.md#uic-card-14---slotted-title-in-a-custom-header) applies it to the title and the action of a custom header (`CardTitle`, `CardTitleAction`).
 
 Implementation: `src/components/card/card-parts.tsx`, `src/components/card/card.tsx`
-Verification: `src/components/card/card.test.tsx`, `e2e/card.spec.ts`
+Verification: `src/components/card/card.test.tsx`
 
 ## UIC-COMPOSITION-4 - Collection identity
 
@@ -87,7 +87,7 @@ Verification: `src/components/card/card.test.tsx`, `e2e/card.spec.ts`
 Where a library component renders repeated elements itself, the React keys shall preserve the type of a caller's `Key`: numeric `1` and text `"1"` identify different elements, whose local state stays with them when reordered or removed. Public IDs and callback values retain the caller's original type. Internal compound identities shall encode their parts without delimiter collisions. A section and a table column take collection keys of their own kind, so either may share an id with an item of its collection. Self-iterating key iterators retain their values across renders; reusable arrays and Sets continue to reflect caller mutations, including through a memoized collection component, which compares their contents with those of its last render. A string passed as an iterable of selection keys contributes its Unicode code points, apart from the reserved `all` selection.
 
 Implementation: `src/utils/to-key-identity.ts`, `src/utils/to-collection-key.ts`, `src/utils/from-collection-key.ts`, `src/utils/collection-selection.ts`, `src/utils/materialize-iterator.ts`, `src/utils/key-collection-children.tsx`, `src/utils/create-key-index.ts`, `src/utils/memoize-collection.tsx`
-Verification: `src/utils/to-key-identity.test.ts`, `src/utils/to-collection-key.test.ts`, `src/utils/from-collection-key.test.ts`, `src/utils/collection-selection.test.ts`, `src/utils/materialize-iterator.test.ts`, `src/utils/create-key-index.test.ts`, `src/components/menu/menu.test.tsx`, `src/components/list-row/list-view.test.tsx`, `src/utils/memoize-collection.test.tsx`
+Verification: `src/utils/to-collection-key.test.ts`, `src/utils/from-collection-key.test.ts`, `src/utils/collection-selection.test.ts`, `src/utils/materialize-iterator.test.ts`, `src/utils/create-key-index.test.ts`, `src/components/menu/menu.test.tsx`, `src/utils/memoize-collection.test.tsx`
 
 ### UIC-COMPOSITION-4.2 - Collection items behind a host component
 

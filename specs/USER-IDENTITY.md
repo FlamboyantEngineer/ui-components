@@ -58,7 +58,7 @@ Verification: `src/components/user-identity/user-identity.test.tsx`, `e2e/user-i
 `badge`, `badgeLabel` and `badgePlacement` shall reach the avatar's corner badge ([UIC-AVATAR-4.2](AVATAR.md#uic-avatar-42---corner-badge)), which gives the status indicator's corner way the same: with a status, a badge placed `bottom-end` moves to `top-end`. The avatar stays decorative, so the badge's words come as a `ui-user-identity__badge-label` element after the name, the secondary line and the status: a `role="img"` named by the trimmed `badgeLabel`, drawn only while there is a badge and a label.
 
 Implementation: `src/components/user-identity/user-identity.tsx`, `labs/reference/user-identity.css`
-Verification: `src/components/avatar/avatar-badge.test.tsx`, `e2e/avatar.spec.ts`
+Verification: `src/components/avatar/avatar-badge.test.tsx`
 
 ## Hooks
 

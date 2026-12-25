@@ -81,7 +81,7 @@ Verification: `src/components/code-block/code-block.test.tsx`, `e2e/code-block.s
 With `onApply`, the actions shall start with a small ghost [Button](BUTTON.md) (`ui-code-block__apply`) named by `applyLabel` or else the provider's `codeBlockApply` string (`Apply`); pressing it calls `onApply` with the block's value. Without `onApply` there is no Apply action.
 
 Implementation: `src/components/code-block/code-block.tsx`, `src/core/strings/code.ts`
-Verification: `src/components/code-block/code-block.test.tsx`, `e2e/code-block.spec.ts`
+Verification: `src/components/code-block/code-block.test.tsx`
 
 ## UIC-CODE-BLOCK-3 - Terminal
 

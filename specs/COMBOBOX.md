@@ -95,7 +95,7 @@ Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/comb
 `Combobox` shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes, `id` and `ref` to React Aria's `ComboBox`. With `name`, hidden inputs submit the original chosen ids (one per chosen value); with `allowsCustomValue`, the input submits its text. A disabled control submits nothing.
 
 Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-suggestions.tsx`
-Verification: `src/components/combobox/combobox.test.tsx`, `src/components/combobox/combobox-suggestions.test.tsx`
+Verification: `src/components/combobox/combobox.test.tsx`
 
 ### UIC-COMBOBOX-2.9 - Suggestion sources
 
@@ -153,7 +153,7 @@ Verification: `src/components/combobox/combobox.test.tsx`
 The combobox shall remember the option of every chosen id it has listed or picked, single and multiple, and name the chosen ids from it once the suggestions no longer list them, such as after a later search with `loadItems` or a change of the caller's `items`: leaving the field (Tab, Escape or Enter) after typing a search that does not list the chosen option shows its label in the input again, with the clear button, and the submitted value stays that id. A value that came from outside is remembered from the first time its option is listed. It keeps only the options of the current value. `knownOptions` shall name chosen ids that arrive from outside and the suggestions do not list now, such as a saved value: a chip shows the known option's label and icon, and a single combobox's input shows its label once the list is closed. A listed suggestion with the same id names it first, then `knownOptions`, then the remembered option, and neither is ever listed: they join React Aria's collection only while the list is closed. An id nothing names still shows itself on a chip and empties a single input.
 
 Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-state.ts`, `src/components/combobox/combobox-picked-text.tsx`, `src/components/combobox/combobox-options.ts`, `src/components/combobox/combobox-chips.tsx`
-Verification: `src/components/combobox/combobox-picked.test.tsx`, `src/components/combobox/combobox-chips.test.tsx`, `src/components/people-picker/people-picker.test.tsx`, `e2e/combobox.spec.ts`
+Verification: `src/components/combobox/combobox-picked.test.tsx`, `src/components/combobox/combobox-chips.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-3.8 - Chip part names
 
@@ -248,7 +248,7 @@ Verification: `src/components/combobox/combobox.test.tsx`
 `loadItems` may be a new function on every render, such as one written inline that updates the caller's state: each search and page calls the latest one, and a new function alone starts no search and keeps the results and their next page. The source of the results is `searchKey` (a `Key`) together with whether a loader is given: a new `searchKey`, or a loader given where there was none, is a new source (UIC-COMBOBOX-5.1, 5.3), and an unchanged `searchKey` never searches again. A host whose loader starts reading something else, such as a filter in the list header, says so with a new `searchKey`.
 
 Implementation: `src/components/combobox/combobox-search.ts`, `src/components/combobox/combobox-control.tsx`, `src/utils/use-remote-search.ts`
-Verification: `src/components/combobox/combobox-search.test.tsx`, `src/components/combobox/combobox-search-pages.test.tsx`, `src/utils/use-remote-search.test.ts`
+Verification: `src/components/combobox/combobox-search.test.tsx`, `src/utils/use-remote-search.test.ts`
 
 ### UIC-COMBOBOX-5.9 - Tab to the controls beside the options
 
@@ -270,7 +270,7 @@ Verification: `src/components/combobox/combobox-header-tab.test.tsx`, `e2e/combo
 The reason describes what the reader did; it never exposes a building block's event.
 
 Implementation: `src/components/combobox/combobox-reasons.ts`, `src/components/combobox/combobox-state.ts`, `src/components/combobox/combobox.tsx`
-Verification: `src/components/combobox/combobox-reasons.test.tsx`, `src/components/combobox/combobox-locking.test.tsx`
+Verification: `src/components/combobox/combobox-reasons.test.tsx`
 
 ### UIC-COMBOBOX-6.2 - Callback order
 

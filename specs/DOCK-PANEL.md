@@ -32,7 +32,7 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 Inside a `DockPanel`, `DockPanelPane` shall render as its tab's `TabsContent` in a `ui-dock-panel__pane` slot: an `ActionRow` of its `actions` in a `ui-dock-panel__actions` slot when it has any (`size="sm"`), its children in a `ui-dock-panel__content` slot, and its `footer` in a `ui-dock-panel__footer` slot when given. While the content overflows it is a tab stop (`tabIndex="0"`), a `group` named by the pane's label, so the keyboard can scroll it; content that fits is neither. It draws no title: its tab already names it. Outside an `DockPanel` the pane renders the same parts in a visible element, which receives the pane's `ref`.
 
 Implementation: `src/components/dock-panel/dock-panel-pane.tsx`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `src/components/dock-panel/dock-panel.test.tsx`
 
 ### UIC-DOCK-PANEL-1.5 - Hooks and caller attributes
 
@@ -71,7 +71,7 @@ Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/do
 One pane shall be selected at a time and stay selected while the panel is collapsed. `selectedKey` controls it, `defaultSelectedKey` sets it at first, and `onSelectionChange` receives the `id` of each other pane a tab, launcher or handle selects; selecting the selected pane again reports nothing. Without them, or when the key names no enabled pane, the first enabled pane is selected, and that pane, kept by its `id`, stays selected while it is enabled: panes added, reordered or disabled around it change nothing, and a panel that had no enabled pane selects the first one that comes. Only when it goes or is disabled does the first enabled pane take its place. This keeping is not a selection: `onSelectionChange` receives nothing.
 
 Implementation: `src/components/dock-panel/use-dock-panel-state.ts`, `src/components/dock-panel/dock-panel.tsx`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `src/components/dock-panel/dock-panel.test.tsx`
 
 ### UIC-DOCK-PANEL-2.2 - Expanding and collapsing
 
@@ -119,7 +119,7 @@ Verification: `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/doc
 While expanded and docked, the root shall take its size inline, in pixels, as its width beside a side edge and its height at the bottom; the panel's size is the only geometry it sets, so the flex or grid layout around it resizes the main content directly. `size` controls it, `defaultSize` (320 by default) sets it at first. It stays between `minSize` (200 by default) and `maxSize` (640 by default); `minMainSize` lowers the largest size so the panel leaves that many pixels of its parent's client width (height at the bottom) to the content beside it, never below `minSize`. The parent is measured when it resizes, never during a drag. Collapsed, the root takes no inline size and remembers the size, which expanding resumes.
 
 Implementation: `src/components/dock-panel/dock-panel.tsx`, `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/dock-panel/use-dock-panel-size.ts`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.2 - Separator
 
@@ -128,7 +128,7 @@ While docked, a `ResizeHandle` in a `ui-dock-panel__handle` slot shall resize th
 The reference and shadcn stylesheets shall give the separator an opaque fill distinct from the adjacent surfaces and draw one line along each long edge. When the separator is absent, the panel draws a single line along its inner edge.
 
 Implementation: `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/split-view/resize-handle.tsx`, `labs/reference/dock-panel.css`, `labs/shadcn/dock-panel.css`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `e2e/dock-panel.spec.ts`
 
 ### UIC-DOCK-PANEL-3.3 - Drag to expand
 
@@ -167,7 +167,7 @@ Verification: `src/components/dock-panel/dock-panel-collapse.test.tsx`, `e2e/doc
 While its parent's client width is below `overlayBelow` pixels, the panel shall publish `data-overlay`, keep its body and tabs hidden, render no separator and take no inline size, so only its launcher rail stays in the frame. A launcher activation then selects its pane and opens it in a `Drawer` (`ui-dock-panel__drawer` on its overlay) at the panel's `position`, titled by the pane's `label`, with a close button. The drawer's body holds a `ui-dock-panel__drawer-body` element, which holds the panes element while the drawer is open; there only the selected pane shows, the others stay hidden and inert, and the drawer's modal focus containment and dismissal cover the pane. Closing the drawer, or docking, moves the panes element back into the body, keeping every pane mounted. The toggle opens the selected pane the same way. The drawer never opens by itself, whatever the expanded state, and leaves that state unchanged; Escape, an outside press, the close button or the open pane's launcher close it, focus returns to the launcher, and it closes when the panel docks again. Launchers and the toggle report the drawer in `aria-expanded`, and launchers announce the dialog they open (`aria-haspopup="dialog"`) instead of naming the body.
 
 Implementation: `src/components/dock-panel/dock-panel.tsx`, `src/components/dock-panel/dock-panel-parts.tsx`, `src/components/dock-panel/dock-panel-launchers.tsx`, `labs/reference/dock-panel.css`
-Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`
+Verification: `e2e/dock-panel.spec.ts`
 
 ## Hooks
 

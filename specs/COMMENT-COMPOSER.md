@@ -54,7 +54,7 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/
 With `isDisabled`, or inside a disabled or read-only fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the root shall carry `data-disabled`, the text box and the submit button shall be disabled and there is no cancel button, so nothing is typed, submitted or cancelled; Escape leaves the draft as it is.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`
-Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`
 
 ### UIC-COMMENT-COMPOSER-1.7 - Accessibility, hooks and caller attributes
 
@@ -177,7 +177,7 @@ Verification: `src/components/comment-composer/rich/comment-composer-images.test
 `resolve(source)` shall be the only way an image's address reaches the page: an image loads only from the address it answers, with no referrer, so a comment never makes the reader's browser fetch an address its writer chose. An image whose source it answers nothing for, such as a web address pasted as a token, shows as its alt text, in the draft and in the thread.
 
 Implementation: `src/components/comment-composer/rich/comment-image-edit.tsx`, `src/components/comment-thread/comment-text-images.tsx`
-Verification: `src/components/comment-composer/rich/comment-composer-images.test.tsx`, `src/components/comment-thread/comment-text-images.test.tsx`
+Verification: `src/components/comment-composer/rich/comment-composer-images.test.tsx`
 
 ## Hooks
 

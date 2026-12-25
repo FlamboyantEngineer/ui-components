@@ -48,7 +48,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 `promise(promise, { pending, success, error }, options)` shall add the `pending` content as a pending toast with no timeout and return its key. When the promise resolves, the same toast updates in place to `success` (content, or a function of the resolved value; tone `success` unless it sets one); when it rejects, to `error` (content, or a function of the reason; tone `danger` unless it sets one). The settled toast then lives for `options.timeout`, or the queue's `defaultTimeout`. A toast closed before the promise settles stays closed. When the `success` function throws, its error is reported as an uncaught one and the toast settles to `error`, given that cause; when the `error` function throws too, the toast closes, so it never stays pending.
 
 Implementation: `src/components/toast/toast-queue.ts`
-Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
+Verification: `src/components/toast/toast.test.tsx`
 
 ## UIC-TOAST-2 - Region
 
@@ -69,9 +69,6 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 ### UIC-TOAST-2.3 - In-place list
 
 Withdrawn. A page that wants its toasts elsewhere than the window's corner gives their `ToastRegion` a container of its own (UIC-TOAST-2.4).
-
-Implementation: `src/components/toast/toast.tsx`
-Verification: `src/components/toast/toast.test.tsx`
 
 ### UIC-TOAST-2.4 - Overlay layer
 
@@ -138,7 +135,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 A pointer that starts on a toast outside its buttons (whose presses stay theirs) and drags it more than 8 pixels toward the region's `swipeDirection` shall make it swiping: its timer pauses until the release, and it publishes `data-swiping` and its travel as `--ui-toast-swipe-x` (left and right, negative to the left) or `--ui-toast-swipe-y` (top and bottom, negative upwards). Releasing it after at least `swipeThreshold` pixels (50 by default) closes it and keeps the travel for its exit; a shorter release or a cancelled pointer returns it to rest. Escape during a swipe returns it to rest too and reaches nothing else, such as an open dialog. The click that ends a swipe is swallowed, so a swipe that ends on a link does not follow it. A press that starts a swipe clears a text selection touching the toast, such as one left by a drag across the swipe's axis, so the browser does not turn the swipe into a native drag and drop. Keyboard users dismiss with the dismiss button. `swipeDirection` is `end` by default; `swipeDirection` takes the overlay edges (`OverlayEdge`, as a drawer's `side`): `start` and `end` follow the provider locale's reading direction, and `left`, `right`, `top` and `bottom` are physical. Each toast publishes the resolved screen direction as `data-swipe-direction`, so `end` reads `right` left to right and `left` right to left. Under an ancestor's axis-aligned `transform: scale()`, swipe travel and its threshold are measured in the toast's own layout pixels, so the toast stays under the pointer; rotated or skewed ancestors are not supported.
 
 Implementation: `src/components/toast/use-toast-swipe.ts`, `src/components/toast/toast.tsx`, `labs/reference/toast.css`, `src/utils/element-scale.ts`
-Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`, `src/utils/element-scale.test.ts`, `src/utils/pointer-drag-escape.test.tsx`
+Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`, `src/utils/pointer-drag-escape.test.tsx`
 
 ### UIC-TOAST-4.3 - Stack position and expansion
 

@@ -187,7 +187,7 @@ Each time `destination` changes to a name, and when a document opens with it set
 Looking a destination up waits on the document, and only the latest navigation request counts, in one order shared by every way of navigating: a lookup still pending is dropped once another destination is followed (a new `destination`, an outline entry or a link), the reader goes to a page (the page field, the previous and next page buttons, a thumbnail, the page keys or a link's page action), the caller asks for a page or a rectangle (a new `page` other than an echo of a reported page, or a new `revealRect`), find brings a match into view, `destination` is cleared, or another document opens, whichever order the lookups finish in. A lookup pending across scrolling, zoom or rotation still lands. Its spot is positioned using the page rotation at the end of the lookup.
 
 Implementation: `src/components/pdf-viewer/pdf-destination.ts`, `src/components/pdf-viewer/use-pdf-links.ts`, `src/components/pdf-viewer/use-pdf-navigation.ts`
-Verification: `src/components/pdf-viewer/pdf-destination.test.ts`, `src/components/pdf-viewer/use-pdf-navigation.test.tsx`, `src/components/pdf-viewer/use-pdf-links.test.tsx`, `src/components/pdf-viewer/pdf-viewer-sidebar.test.tsx`, `e2e/pdf-viewer.spec.ts`
+Verification: `src/components/pdf-viewer/pdf-destination.test.ts`, `src/components/pdf-viewer/use-pdf-navigation.test.tsx`, `e2e/pdf-viewer.spec.ts`
 
 ### UIC-PDF-VIEWER-4.6 - Page keys
 

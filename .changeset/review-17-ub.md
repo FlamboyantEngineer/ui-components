@@ -56,7 +56,7 @@ The second line of a menu item or a command starts exactly under its label in th
 
 A virtualized `Table` with content-sized columns measures only the rows that scroll in or change, not every drawn row on each frame.
 
-In the reference stylesheet a `Table`'s summary, group, aggregate, detail and action cells and the notes of a sequence in `StateMachineView` show keyboard focus, and the name of a column group of a virtualized table stands in the middle of its cell.
+In the reference stylesheet a `Table`'s summary, group, aggregate, detail and action cells and the notes of a sequence in `StateMachineSequence` show keyboard focus, and the name of a column group of a virtualized table stands in the middle of its cell.
 
 Below a width of 30rem a `StepListEditor` stacks the boxes of each step, and a `TreeCompare` fits a 320 pixel page, in the reference stylesheet.
 

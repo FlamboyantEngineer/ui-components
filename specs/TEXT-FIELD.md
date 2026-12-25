@@ -90,7 +90,7 @@ Verification: `src/components/text-field/text-field.test.tsx`, `e2e/text-field.s
 With `showCount`, the field shall show the text's length after its description, in `ui-text-field__count` inside the field's description, which describes the control: the provider string `characterCount` (`12/100` against `maxLength`, `12` without one). The count and the length rules count with `getLength` (code points by default, UIC-FIELD-7.4), so a grapheme counter counts a combined emoji once in both; with `trim` both count the text without its leading and trailing whitespace.
 
 Implementation: `src/components/text-field/plain-text-field.tsx`, `src/components/text-field/text-field-parts.tsx`, `src/core/strings.ts`
-Verification: `src/components/text-field/text-field.test.tsx`, `e2e/text-field.spec.ts`
+Verification: `src/components/text-field/text-field.test.tsx`
 
 ### UIC-TEXT-FIELD-3.5 - Reveal state
 
@@ -106,7 +106,7 @@ Verification: `src/components/text-field/text-field-reveal.test.tsx`, `e2e/text-
 `transformInput(text)` shall rewrite the control's text after each typed, pasted or dropped edit before it becomes the value, so a field can refuse characters (an identifier, hexadecimal digits) or rewrite them (upper case). The caret stays after the same accepted characters: it lands at the length of the transformed text before the caret. An edit the transform reduces to the current value changes nothing, not even `onChange`. An input method composition goes through untouched and is transformed once it ends. Values set outside an edit (`value`, `defaultValue`, restore, undo, the field menu) are not transformed.
 
 Implementation: `src/components/text-field/plain-text-field.tsx`, `src/components/text-field/use-text-field-input.ts`, `src/components/text-field/use-input-transform.ts`
-Verification: `src/components/text-field/use-input-transform.test.tsx`, `src/components/text-field/text-field-type.test.tsx`, `e2e/text-field.spec.ts`
+Verification: `src/components/text-field/use-input-transform.test.tsx`, `e2e/text-field.spec.ts`
 
 ### UIC-TEXT-FIELD-4.2 - Display value
 

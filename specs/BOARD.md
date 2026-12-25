@@ -25,7 +25,7 @@ Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 With `lanes`, the board shall render one group per lane (`ui-board__lane`), named by its header (`ui-board__lane-header`): a collapse toggle, the lane's `title` in a `ui-board__lane-title` slot and its card count across columns, in the provider locale's digits, in a `ui-board__lane-count` slot, read as the provider's `cardCount` string. The lane's cells follow its header, one per column, each grid list named by its column's title and the lane's title. `getLane` places each card in a lane; cards whose lane is not on the board are left out.
 
 Implementation: `src/components/board/board-lane.tsx`, `src/components/board/board-moves.ts`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-1.4 - Collapsing columns and lanes
 
@@ -46,7 +46,7 @@ Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 With `onAddCard`, every open cell shall end with a [Button](BUTTON.md) (`ui-board__add`) reading the provider's `addCard` string, described by its column's title (and its lane's), that calls `onAddCard({ column, lane })` with the cell's column key and lane key (`null` without lanes). Without `onAddCard` no button renders.
 
 Implementation: `src/components/board/board-cell.tsx`
-Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`
 
 ### UIC-BOARD-1.7 - Virtualized cells
 
@@ -122,7 +122,7 @@ Verification: `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
 With `onColumnMove`, each column header shall start with a drag handle (`ui-board__column-handle`, an [Button](BUTTON.md) named by the provider's `moveColumn` string with the title), and the reader shall drag a column header onto another by pointer (React Aria's `useDrag` and `useDrop`): the dragged column takes the target's slot, reported as one `onColumnMove({ key, targetKey, position })`, `after` when it comes from the start side and `before` otherwise. The dragged header publishes `data-dragging` and the header under it `data-drop-target` with `data-position`. Without `onColumnMove` no handle renders and no header drags.
 
 Implementation: `src/components/board/board-column-header.tsx`, `src/components/board/use-board-drag.ts`, `src/components/board/board-moves.ts`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-3.2 - Keyboard column moves
 

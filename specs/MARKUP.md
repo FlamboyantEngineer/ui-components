@@ -9,7 +9,7 @@ The helpers the markup readers share: `tokenizeMarkup` and `decodeEntities` read
 `tokenizeMarkup(markup)` shall return the markup's text, opening-tag and closing-tag tokens in order. An opening tag keeps its tag name and attribute names as written, the first of repeated attribute names, attribute values with entities decoded (an attribute without a value is empty), and whether it ends in `/>`. Comments, processing instructions and declarations (with an internal subset) are dropped, a CDATA section becomes text as written, text has its entities decoded, and a `<` that starts no tag is text.
 
 Implementation: `src/utils/markup.ts`
-Verification: `src/utils/markup.test.ts`, `src/components/svg-markup/parse-svg-markup.test.ts`
+Verification: `src/utils/markup.test.ts`
 
 ### UIC-MARKUP-1.2 - Raw text
 

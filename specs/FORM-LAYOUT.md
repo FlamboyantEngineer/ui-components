@@ -30,7 +30,7 @@ Verification: `src/components/form-layout/form-layout-tree.test.ts`
 The tree shall be the only contract between the host's schema and the library. A host maps each schema element to a node with the schema's own id and keeps its domain metadata in `data`; it maps the tree back after `onChange`, finding each element by its id. The library imposes no serialization format, never creates an id (a palette entry's `create` does) and never reads `data`.
 
 Implementation: `src/components/form-layout/form-layout-tree.ts`, `src/components/form-layout/form-layout.tsx`
-Verification: `src/components/form-layout/form-layout.test.tsx`, `src/components/form-layout/form-layout-tree.test.ts`
+Verification: `src/components/form-layout/form-layout.test.tsx`
 
 ## UIC-FORM-LAYOUT-2 - Renderer
 

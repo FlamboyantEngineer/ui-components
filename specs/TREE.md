@@ -79,7 +79,7 @@ Verification: `src/components/tree/use-tree-branches.test.tsx`, `e2e/tree-action
 The tree shall be one tab stop. ArrowDown and ArrowUp move between visible rows, Home and End to the first and last row, and printable keys run typeahead over the text values (React Aria).
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-aria-keys.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-aria-keys.test.tsx`, `e2e/tree.spec.ts`
+Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-3.2 - Selection and disabled rows
 
@@ -184,7 +184,7 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 `Tree` shall carry the hooks below, append the caller's `className`, and forward `id`, `ref` and caller `data-*` attributes to the tree element.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-aria-keys.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-aria-keys.test.tsx`
+Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-4.5 - Virtualization
 
@@ -202,7 +202,7 @@ Verification: `src/components/tree/tree.test.tsx`, `src/utils/use-held-virtualiz
 Turning `virtualized` on or off, or `filterText` going between `undefined` and a string, shall keep an uncontrolled selection without calling `onSelectionChange`, keep focus on the row or control that held it, unless focus had moved elsewhere (on the next row when that row is gone in the same change, else the one before), and keep the row at the top of the view where it is. The tree holds the selection above React Aria and always draws its text-match provider, which passes the outer one through without a filter.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-selection.ts`, `src/utils/use-carried-focus.ts`, `src/utils/use-carried-scroll.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-virtualization.test.tsx`, `src/utils/use-carried-focus.test.tsx`, `e2e/collection-place-kept.spec.ts`
+Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-virtualization.test.tsx`
 
 ### UIC-TREE-4.7 - Unchanged props render nothing
 

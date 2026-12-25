@@ -106,7 +106,7 @@ Verification: `src/components/file-field/file-field-changes.test.ts`, `src/compo
 Every control of the field shall be named in words: the command by the field's label and its own text, each download link `Download <name>` (provider string `downloadFile`), each remove button `Remove <name>` and each restore button `Restore <name>`; the type glyphs and thumbnails are decorative, since the file name stands beside them, and upload errors are announced as alerts.
 
 Implementation: `src/components/file-field/file-field.tsx`, `src/components/file-field/file-field-parts.tsx`, `src/components/file-upload/file-upload-files.tsx`
-Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.spec.ts`
+Verification: `src/components/file-field/file-field.test.tsx`
 
 ### UIC-FILE-FIELD-4.2 - Hooks and caller attributes
 

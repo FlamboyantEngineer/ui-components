@@ -12,7 +12,7 @@ The opening comment and replies form an ordered list (`ui-comment-thread__commen
 Use stable React keys for dynamic comments. When a child has no explicit key, its `id` supplies its identity. Children without either use their position. Moving a comment preserves its editor within the same fragment. Replacing a comment with a different ID discards its editor and confirmation.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-list.tsx`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.2 - Default composer
 
@@ -54,7 +54,7 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/comp
 With `isReadOnly`, the root shall carry `data-readonly` and the thread shall draw no composer, no resolve button and no comment menus; the comments stay readable. `isSelected`, for the thread whose anchor is current, publishes `data-selected`. The reference stylesheet lifts a selected thread onto the raised surface with the shared shadow and draws a 3 pixel accent bar in the padding at its inline start, 10 pixels short of its top and bottom edges.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/comment-thread-context.ts`, `labs/reference/comment-thread.css`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.7 - Error
 
@@ -69,7 +69,7 @@ The root shall be a `role="group"` named by `aria-label` or `aria-labelledby`, e
 When a focused control is hidden or removed, the thread preserves focus on a nearby action, header control, composer or the group itself. Focus already moved elsewhere stays there. The group only receives a temporary tab index for this recovery so ordinary clicks still reach the keyboard navigation of a containing collection. In the reference styles the thread fits narrow containers, wrapping text and allowing wide tables and code blocks to scroll locally.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/components/comment-thread/use-thread-focus.ts`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`, `src/components/comment-thread/comment-thread-identity.test.tsx`, `e2e/comment-thread-layout.spec.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-identity.test.tsx`, `e2e/comment-thread-layout.spec.ts`
 
 ### UIC-COMMENT-THREAD-1.9 - Replies outlast a closed thread
 
@@ -91,7 +91,7 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comm
 With `statusIconOnly`, every state chip the header shows (the Resolved chip of UIC-COMMENT-THREAD-1.4) shall show only its glyph (`check` for Resolved) in a success `Badge`, inside `ui-comment-thread__status` publishing `data-icon-only`: an image (`role="img"`) named by the same provider string, focusable, whose tooltip shows that string on hover and keyboard focus, in read-only threads too. It is not a button and does nothing when pressed; `resolveIconOnly` sets the Resolve and Reopen button apart, so either may be icon-only without the other. Without `statusIconOnly`, the chip reads its string as text.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `labs/reference/comment-thread.css`
-Verification: `src/components/comment-thread/comment-thread.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-thread.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.12 - Activity rows
 
@@ -173,7 +173,7 @@ Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `sr
 When the comment has `menuItems`, `onEdit` or `onDelete`, its header shall end with an icon-only `DropdownMenu` (`ui-comment-thread-reply__actions`) named by the provider's `commentActions` string. It lists Edit (`edit` glyph) with `onEdit`, then Delete (`delete` glyph, `danger` tone) with `onDelete`, then `menuItems`. A caller's item, including one in a section or submenu, calls its comment's `onAction` with the original `id` and type. Caller IDs such as `edit` and `delete` are independent of built-in actions, including when the menu appears in the thread header.
 
 Implementation: `src/components/comment-thread/comment-thread-reply.tsx`, `src/components/comment-thread/use-reply-actions.ts`, `src/components/comment-thread/first-comment-menu.ts`
-Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `src/components/comment-thread/comment-thread-reply-concurrency.test.tsx`, `e2e/comment-thread.spec.ts`
+Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`
 
 ### UIC-COMMENT-THREAD-2.3 - Editing in place
 

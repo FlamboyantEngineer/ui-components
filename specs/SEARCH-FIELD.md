@@ -9,7 +9,7 @@
 `SearchField` shall render a search box (`ui-search-field`) holding a decorative `search` glyph (`ui-search-field__glyph`) and an `<input type="search">` (`ui-search-field__input`) named by `label`. `inputRef` (a ref object or a callback ref, whose React 19 cleanup runs when the input detaches) receives the input, so a caller can move focus to it; the field keeps its own ref to the input as well, for the clear button's focus, native reset and validation. The query is `value` (controlled) or `defaultValue` (uncontrolled), reported through `onChange`; `name` submits it with a form, and `form` names the id of the native form it belongs to wherever the field sits (UIC-FIELD-9); `isDisabled` and `isReadOnly` lock it. The text input props (UIC-FIELD-8.3: `placeholder`, `autoComplete`, `inputMode`, `spellCheck`, `autoFocus`) and the focus and keyboard handlers (`onFocus`, `onBlur`, `onFocusChange`, `onKeyDown`, `onKeyUp`) reach the input. A key the caller's key handler sees goes on to the elements around the field unless the handler calls `stopPropagation()`, so Escape still reaches the overlay around it and Control+Enter its dialog's primary action.
 
 Implementation: `src/components/search-field/search-field.tsx`, `labs/reference/search-field.css`
-Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-field.spec.ts`, `e2e/character-grid.spec.ts`
+Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-field.spec.ts`
 
 ### UIC-SEARCH-FIELD-1.2 - Sizes
 
@@ -67,7 +67,7 @@ Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-f
 While `isPending`, the box shall publish `data-pending` on its root and show an indeterminate progress bar (`ui-search-field__spinner`, named by the provider string `loading`) after the input, before the clear button. The query stays editable.
 
 Implementation: `src/components/search-field/search-field.tsx`, `src/components/button/button.tsx`, `labs/reference/search-field.css`
-Verification: `src/components/search-field/search-field.test.tsx`, `e2e/search-field.spec.ts`
+Verification: `src/components/search-field/search-field.test.tsx`
 
 ## Hooks
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -11,8 +11,6 @@ import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
-// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
-import type * as toastApi from './index.js';
 import { createToastQueue, ToastRegion } from './toast.js';
 
 const tones = ['info', 'success', 'warning', 'danger'] as const;
@@ -509,11 +507,6 @@ describe('ToastRegion', () => {
 });
 
 describe('Toast', () => {
-  it('UIC-TOAST-2.3 draws toasts only through a region', () => {
-    expectTypeOf<typeof toastApi>().toHaveProperty('ToastRegion');
-    expectTypeOf<typeof toastApi>().not.toHaveProperty('ToastList');
-  });
-
   it('UIC-TOAST-3.1 publishes the tone and draws its glyph or a custom icon', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     for (const tone of tones) {

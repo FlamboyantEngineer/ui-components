@@ -16,7 +16,7 @@ Verification: `src/utils/use-enter-exit.test.tsx`
 `isEntering` shall be true from the commit that shows the element (mounting it open, or opening it again after its exit ended) until every CSS animation and transition running on the element (`ref`'s element, not its descendants) at the end of that commit has finished. With the option `readsEnterLater`, the hook reads those animations a frame after that commit instead, once the browser has computed the element's style, so entering forces no style pass of its own; the element keeps `isEntering` for that frame even when nothing animates. [Save Status](SAVE-STATUS.md#uic-save-status-14---hiding-the-saved-label) uses it.
 
 Implementation: `src/utils/use-enter-exit.ts`
-Verification: `src/utils/use-enter-exit.test.tsx`, `src/components/save-status/save-status.test.tsx`, `e2e/banner.spec.ts`
+Verification: `src/utils/use-enter-exit.test.tsx`, `e2e/banner.spec.ts`
 
 ### UIC-ENTER-EXIT-1.3 - Exiting
 

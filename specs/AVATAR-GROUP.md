@@ -25,7 +25,7 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-g
 The group shall be a `role="group"` named by the trimmed `aria-label`, otherwise by the names of every person in `people` and in `hiddenNames`, joined by commas, blank names reading as the provider's `unnamed` string. Each avatar is a named image, and the overflow is a `role="img"` named by the provider's `morePeople` string from the count and the names it hides: the people past `maxVisible`, then `hiddenNames` (`3 more people: Jon Berg, Lena Ortiz, Sam Okafor`). Without `showsList` (published in `data-shows-list`) the group has no tab stop, unless its people can be pressed (UIC-AVATAR-GROUP-11.4), or name tooltips or an overflow menu add one.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/core/strings.ts`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ### UIC-AVATAR-GROUP-2.2 - Listing everyone
 
@@ -56,22 +56,13 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/unified-
 
 Withdrawn. UIC-AVATAR-GROUP-1.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-11.2 - Maximum visible and overflow
 
 Withdrawn. UIC-AVATAR-GROUP-1.2 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-11.3 - Accessible names
 
 Withdrawn. UIC-AVATAR-GROUP-2.1 says it.
-
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-11.4 - Pressing a person
 
@@ -107,9 +98,6 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 
 Withdrawn. UIC-AVATAR-GROUP-3.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-12.2 - Sizes
 
 `size` (`xs`, `sm`, `md` by default, `lg`) shall publish `data-size` on the root and size every presence avatar. `colorCount` reaches every avatar and dot.
@@ -120,9 +108,6 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 ### UIC-AVATAR-GROUP-12.3 - Hooks and caller attributes
 
 Withdrawn. UIC-AVATAR-GROUP-2.3 says it.
-
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ## UIC-AVATAR-GROUP-13 - Composition
 

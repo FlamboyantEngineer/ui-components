@@ -9,7 +9,7 @@
 `Form` shall render a `<form>` element (`ui-form`) around its children, with `action` (where a native submit sends the data), `method` (`FormMethod`: `get`, `post` or `dialog`) and the labelling props (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-details`), append the caller's `className` and forward caller `data-*` attributes and `id` to it. It gives the fields inside the validation behavior and the external errors (UIC-FORM-1.3) as values kept while they hold, so a render of the form draws no field again: a host that memoizes the rows of a controlled form draws only the field that changed (React Aria's own `Form` gives a new value on every render, which drew every field).
 
 Implementation: `src/components/form/form.tsx`, `labs/reference/form.css`
-Verification: `src/components/form/form.test.tsx`, `src/components/form/form-reset.test.tsx`, `src/components/form/form-renders.test.tsx`, `e2e/form.spec.ts`
+Verification: `src/components/form/form.test.tsx`, `src/components/form/form-renders.test.tsx`, `e2e/form.spec.ts`
 
 ### UIC-FORM-1.2 - Submit validation
 
@@ -51,7 +51,7 @@ Verification: `src/components/form/form.test.tsx`
 `Form` shall keep the issues each field inside it shows (its label and its issues, errors first, as its validation mode lets it show them, UIC-FIELD-3.7) in document order, updated whenever a field's shown issues or label change, when a field mounts or unmounts, and when fields move in the document without changing (keyed fields reordered), so a [Problem List](PROBLEM-LIST.md) inside the form lists them and moves focus to a field's control. Each field gives the form its label and shown issues with its registration (`getLabel`, `getIssues`) and reports their changes through the scope's `onIssuesChange`. The form notifies once for all the fields that mount, unmount or change their issues in one commit, and sorts and reads the fields only when a problem list asks, so mounting or submitting a large form stays proportional to its size.
 
 Implementation: `src/components/form/form.tsx`, `src/components/form/form-problems.ts`, `src/components/field/field-form.ts`, `src/components/field/field-scope.ts`
-Verification: `src/components/form/form-problems.test.tsx`, `src/components/form/form.test.tsx`, `src/components/problem-list/problem-list.test.tsx`
+Verification: `src/components/form/form-problems.test.tsx`, `src/components/form/form.test.tsx`
 
 ### UIC-FORM-1.8 - Where a form ends
 

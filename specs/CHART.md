@@ -105,7 +105,7 @@ Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/l
 Each drawn value shall be an image (`role="img"`) named by the provider's `chartValue` string from its series' label, its category or x value and its formatted value (`Apples, March: 42`), or, in a donut, by `donutSegment` (`Apples: 60, 50%`). Values are formatted for the locale with `formatOptions`. The drawing (`ui-chart__plot`) is an SVG group.
 
 Implementation: `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/donut-chart.tsx`
-Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `src/components/chart/event-chart.test.tsx`, `src/components/chart/linked-line-chart.test.tsx`, `e2e/chart.spec.ts`
+Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/line-chart.test.tsx`, `src/components/chart/donut-chart.test.tsx`, `e2e/chart.spec.ts`
 
 ### UIC-CHART-4.3 - Keyboard
 
@@ -319,7 +319,7 @@ Verification: `src/components/chart/calendar-heatmap.test.tsx`, `e2e/chart.spec.
 `Sparkline` shall render a `ui-sparkline` `<svg>` of `width` by `height` pixels (80 by 24 by default) with a matching `viewBox`, holding a `ui-sparkline__line` path (with no fill) through each run of two or more consecutive finite values and, for `variant="area"`, a `ui-sparkline__area` path under it. A finite value with no finite neighbour, such as the only value of a series, is drawn as a `ui-sparkline__dot` circle instead, so every finite value stays visible without markers. `variant` publishes `data-variant`: `line` (the default) or `area`.
 
 Implementation: `src/components/chart/sparkline.tsx`
-Verification: `src/components/chart/sparkline.test.tsx`, `src/components/chart/sparkline-geometry.test.ts`, `e2e/chart-sparkline.spec.ts`
+Verification: `src/components/chart/sparkline.test.tsx`, `e2e/chart-sparkline.spec.ts`
 
 ### UIC-CHART-12.2 - Layout
 
@@ -481,7 +481,7 @@ The context menu a pointer opens depends on where it opens. Inside the data area
 A keyboard menu (Shift+F10 or the Context Menu key on the viewport) has no position, so it holds the plot menu and every axis action: with `allowsYPan`, a Vertical axes (`chartYAxes`) submenu with each axis's own entries, and with y zoom or pan, Reset vertical axes.
 
 Implementation: `src/components/chart/chart-viewport.tsx`, `src/components/chart/region-menu.ts`, `src/components/chart/y-axis-menu.ts`, `src/components/chart/placement-menu.ts`
-Verification: `src/components/chart/y-pan.test.tsx`, `src/components/chart/use-y-zoom.test.tsx`, `e2e/chart-overlay.spec.ts`
+Verification: `src/components/chart/y-pan.test.tsx`, `e2e/chart-overlay.spec.ts`
 
 ## UIC-CHART-16 - Event chart
 

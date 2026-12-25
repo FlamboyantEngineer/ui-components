@@ -20,7 +20,7 @@ A click on a cell, or Enter on the focused cell, shall call `onSelect` once with
 Inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)) the root shall publish `data-disabled`, and the search field and every cell are disabled. Inside a read-only panel it publishes `data-readonly`: the characters can be searched and read. In neither does a click, or Enter on a cell or in the search field, choose or record one.
 
 Implementation: `src/components/character-grid/character-grid.tsx`
-Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/character-grid.spec.ts`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/character-grid.spec.ts`
 
 ### UIC-CHARACTER-GRID-1.3 - Keyboard
 

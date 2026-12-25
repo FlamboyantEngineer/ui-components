@@ -9,7 +9,7 @@
 `pivot(records, layout, locale)` (`locale` a BCP 47 tag, or `{ locale, timeZone }`) shall group the records by the layout's row fields into nested row groups (`PivotRow`), outermost first, each with its `key` (its path as JSON), its `field`, its `value` in that field, its `path` of values and the groups of the next row field as `children`; and list the columns (`PivotColumn`) as every combination of the column fields' values the records hold, each with its `key` (its path as JSON) and `path`, or one column with an empty path without column fields. A record's value in a field is its key: a string, finite number or boolean as it is, an empty value (missing, `null` or `''`) as `null`, where a record holds only its own properties, so a field it lacks named like an `Object.prototype` member (`constructor`, `toString`) is missing, while its own fields of those names and records without a prototype read as usual, a `Date` as its day (`YYYY-MM-DD`) in `timeZone`, the runtime's by default (an invalid date as `null`), anything else (`NaN` and infinite numbers included) as text. At each level of both axes, group keys in ascending order are numbers by value, then text in natural order ignoring case in `locale` (a BCP 47 tag; Pivot Table passes the provider's locale and time zone), then booleans with `false` before `true`, then `null`.
 
 Implementation: `src/utils/pivot.ts`
-Verification: `src/utils/pivot.test.ts`, `e2e/pivot-table.spec.ts`
+Verification: `src/utils/pivot.test.ts`
 
 ### UIC-PIVOT-TABLE-1.2 - Aggregation
 
@@ -48,7 +48,7 @@ Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-tabl
 Each row header cell shall hold a `ui-pivot-table__key` with the group's key, and each value cell a `ui-pivot-table__value` with its aggregate formatted by `Intl.NumberFormat` in the provider's locale, with the field's `formatOptions` except for counts, or nothing for `null` or a column the group has no record in. Total cells publish `data-total`.
 
 Implementation: `src/components/pivot-table/pivot-columns.tsx`, `src/components/table/use-table-sort.ts`
-Verification: `src/components/pivot-table/pivot-table.test.tsx`, `src/components/pivot-table/pivot-table-columns.test.tsx`, `e2e/pivot-table.spec.ts`
+Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-table.spec.ts`
 
 ### UIC-PIVOT-TABLE-2.4 - Totals
 
@@ -92,7 +92,7 @@ Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-tabl
 The row fields, column fields and values (`PivotLayout`) shall be `layout` (controlled) or held by the table from `defaultLayout` (uncontrolled, empty by default), and every change in the field chooser calls `onLayoutChange` with the new layout. `fields` lists the fields the table offers with their `label`; a layout field missing from it reads as its id.
 
 Implementation: `src/components/pivot-table/pivot-table.tsx`, `src/components/pivot-table/pivot-fields.ts`
-Verification: `src/components/pivot-table/pivot-fields.test.ts`, `src/components/pivot-table/pivot-table.test.tsx`
+Verification: `src/components/pivot-table/pivot-table.test.tsx`
 
 ### UIC-PIVOT-TABLE-3.2 - Zones and cards
 
@@ -124,7 +124,7 @@ Verification: `src/components/pivot-table/pivot-fields.test.ts`, `src/components
 `PivotTable` shall carry the hooks below, append the caller's `className`, forward `id`, `ref` and caller `data-*` attributes to its root, and its labelling props to the table, which keeps the Table's grid semantics: the row header column names each row, and nested groups carry their level and expanded state.
 
 Implementation: `src/components/pivot-table/pivot-table.tsx`, `labs/reference/pivot-table.css`
-Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-table.spec.ts`
+Verification: `src/components/pivot-table/pivot-table.test.tsx`
 
 ## Hooks
 

@@ -30,7 +30,7 @@ Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 `loadingState` (either value) shall set `data-loading` on the outline, and `aria-busy="true"` while it shows headings; without headings it is not busy, which would hold back the loading notice's announcement. An outline without headings shows a small [Empty State](EMPTY-STATE.md) (also `ui-outline__empty`): a loading one reading the provider's `loading` string while loading, else `emptyState`, and nothing without it.
 
 Implementation: `src/components/outline/outline.tsx`, `src/utils/scroll-geometry.ts`
-Verification: `src/components/outline/outline.test.tsx`, `src/utils/scroll-geometry.test.ts`, `e2e/outline.spec.ts`
+Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ## UIC-OUTLINE-2 - Current heading
 

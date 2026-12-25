@@ -76,7 +76,7 @@ Verification: `src/components/tree-compare/tree-compare-rows.test.ts`, `src/comp
 The `ui-tree-compare__changes-only` [Switch](SWITCH.md), named by the provider's `treeChangesOnly` string, shall keep only the rows that differ and the rows above them, hiding unchanged rows with no difference below. It is controlled with `changesOnly` and `onChangesOnlyChange`, or uncontrolled from `defaultChangesOnly` (off), and the root publishes `data-changes-only` while it is on. A comparison with no rows to show reads the provider's `treeNoDifferences` string in the tree's empty state. Filtering shall retain deep ancestor context without recursive calls.
 
 Implementation: `src/components/tree-compare/tree-compare.tsx`, `src/components/tree-compare/tree-compare-rows.ts`
-Verification: `src/components/tree-compare/tree-compare-rows.test.ts`, `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-compare.spec.ts`
+Verification: `src/components/tree-compare/tree-compare-rows.test.ts`, `src/components/tree-compare/tree-compare.test.tsx`
 
 ### UIC-TREE-COMPARE-3.3 - Drawing only what changes
 
@@ -117,7 +117,7 @@ Verification: `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-com
 The tree shall be named by `aria-label` or `aria-labelledby`, by default the provider's `treeComparison` string, take `aria-describedby` and `aria-details`, and keep the tree grid's keyboard model ([UIC-TREE-3.1](TREE.md#uic-tree-31---keyboard-navigation)); the lab passes axe in the light and dark reference themes.
 
 Implementation: `src/components/tree-compare/tree-compare.tsx`
-Verification: `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-compare.spec.ts`
+Verification: `src/components/tree-compare/tree-compare.test.tsx`
 
 ### UIC-TREE-COMPARE-6.2 - Hooks and caller attributes
 

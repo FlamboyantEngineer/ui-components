@@ -226,7 +226,7 @@ Verification: `src/components/field/field-async.test.tsx`, `src/components/field
 A field with a `name` shall show the nearest form's `validationErrors` for that name (a message or a list) as errors with the validity `customError`, first among its issues and whatever its validation mode. They clear once the value differs from the value the field had when it first had that name for those errors, so renaming the field shows the new name's errors and never inherits a cleared state from the old one; a new errors object shows them again. When none of its names have an error, the field skips name tracking and needs no extra render to register its name. Removing the object clears prior tracking, so reattaching it shows its errors again. Only the map's own entries count, so a name such as `constructor` or `toString` finds no error unless the map has one under it. `useFieldState`'s `errorSources` (a control's option, not a prop of the controls built on it) names further form names the field submits under, such as a range's ends, each with the part of the value it reads: their errors show the same way and each clears once its own part changes.
 
 Implementation: `src/components/field/field-validation.ts`, `src/components/field/field-state.ts`
-Verification: `src/components/field/field-validation.test.tsx`, `src/components/field/field-control.test.tsx`
+Verification: `src/components/field/field-validation.test.tsx`
 
 ### UIC-FIELD-3.10 - Native constraint validation
 
@@ -240,7 +240,7 @@ Verification: `src/components/field/field-form.test.tsx`
 A control that shows something that has not become the value, such as a date typed in part or text that is no color, shall report it with `FieldState.setDraftIssue(issue)`, and `null` once what it shows is the value again. The draft issue comes first in the field's validation, shown as the validation mode allows (UIC-FIELD-3.7), and blocks the form like any error, while the value stays the last one accepted. A report that repeats the current issue changes nothing.
 
 Implementation: `src/components/field/field-state.ts`
-Verification: `src/components/field/field-state.test.tsx`, `src/components/form/form-validity.test.tsx`
+Verification: `src/components/field/field-state.test.tsx`
 
 ### UIC-FIELD-3.12 - Revealed before focus
 
@@ -428,7 +428,7 @@ Verification: `src/components/text-field/text-field.test.tsx`, `src/components/s
 A field control whose own input does not submit its value shall submit it through one shared part, `FieldFormValue`: hidden inputs under the field's `name`, holding one value (`null` or `undefined` submit an empty string) or one input per value of a list (an empty list submits nothing). Without a `name` it renders nothing, and a disabled field submits nothing. TextField (with `displayValue`), NumberField's radix input, PinInput, TagsInput, FileField, DateTimeField, RelativeDateField, ColorField, SelectField (list and tree), Combobox, SegmentedChoice, SignaturePad, RichTextEditor and every BooleanField variant submit through it, and ChoiceGroup submits its selected disabled choices through it.
 
 Implementation: `src/components/field/field-form-value.tsx`
-Verification: `src/components/field/field-form-value.test.tsx`, `src/components/boolean-field/boolean-field.test.tsx`
+Verification: `src/components/field/field-form-value.test.tsx`
 
 ### UIC-FIELD-8.5 - Explicit form association
 
@@ -505,21 +505,21 @@ Verification: `src/components/select-field/select-option-tooltip.test.tsx`, `e2e
 `onLeave` shall be called once focus leaves the field (UIC-FIELD-1.11): its control, its buttons and the popovers they open, after the field has committed (with `commitOnBlur`) and marked itself touched. Focus moving between a compound control's parts (a date range's segments, its calendar button) or to the field's restore and help buttons never calls it, so an external form controller marks the field touched once, as for a native blur. Every field control built on `Field` takes `onLeave` with the field's props.
 
 Implementation: `src/components/field/field-behaviour.tsx`, `src/components/field/field.tsx`, `src/components/field/field-control.ts`
-Verification: `src/components/field/field-owner.test.tsx`, `test/field-controller.test.tsx`
+Verification: `src/components/field/field-owner.test.tsx`
 
 ### UIC-FIELD-12.2 - Control handle
 
 `controlRef` shall receive a `FieldControlHandle` whose `focus()` opens what hides the field first, as a form's focus does (UIC-FIELD-3.12), then focuses its control: the control element, or for a group its chosen option or first focusable element, such as a date range's first segment. An external form controller that focuses its first invalid field through a ref (React Hook Form's `field.ref`) can pass that ref, whatever element the control renders. Every field control built on `Field` takes `controlRef` with the field's props.
 
 Implementation: `src/components/field/field-form.ts`, `src/components/field/field-behaviour.tsx`, `src/components/field/field.tsx`, `src/components/field/field-control.ts`
-Verification: `src/components/field/field-owner.test.tsx`, `test/field-controller.test.tsx`
+Verification: `src/components/field/field-owner.test.tsx`
 
 ### UIC-FIELD-12.3 - Owner errors
 
 `errorMessage` shall show an error the field's owner reports, such as an external form controller's: the first issue after a draft issue, with the validity `customError`, shown whatever the validation mode, with the invalid state and ARIA of UIC-FIELD-3.1 to UIC-FIELD-3.4, until the owner passes none or an empty string.
 
 Implementation: `src/components/field/field-state-validation.ts`, `src/components/field/field-state.ts`, `src/components/field/field-control.ts`
-Verification: `src/components/field/field-owner.test.tsx`, `test/field-controller.test.tsx`
+Verification: `src/components/field/field-owner.test.tsx`
 
 ### UIC-FIELD-12.4 - React Hook Form recipe
 

@@ -51,7 +51,7 @@ Verification: `src/components/condition-builder/condition-builder.test.tsx`, `e2
 The builder shall carry the hooks below, append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root. Inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)) the root shall publish `data-disabled` and every field, button and menu of the builder is disabled, its Alt+Arrow keys and context menus included. With `isReadOnly`, or inside a read-only property panel, the root shall publish `data-readonly` instead, the rules' fields are read-only and the buttons, menus and keys are off as in a disabled builder; `isReadOnly={false}` keeps the builder, its fields included, editable in a read-only container.
 
 Implementation: `src/components/condition-builder/condition-builder.tsx`, `src/components/condition-builder/condition-context.ts`
-Verification: `src/components/condition-builder/condition-builder.test.tsx`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/condition-builder/condition-builder.test.tsx`
 
 ### UIC-CONDITION-BUILDER-1.8 - Context menus and optional menu buttons
 

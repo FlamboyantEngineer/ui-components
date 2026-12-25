@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scratchDir, writeFiles } from './scratch.js';
@@ -219,11 +219,11 @@ describe('check-specs', () => {
       'src/sample.test.ts': '// UIC-SAMPLE-1.18 UIC-SAMPLE-1.1a\n',
     });
     expect(run(dir).stderr).toContain(
-      'UIC-SAMPLE-1.1 is not named by any test it lists in Verification:',
+      'UIC-SAMPLE-1.1 is not named by src/sample.test.ts, which its Verification: lists',
     );
     writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1, UIC-SAMPLE-1.18\n');
     const named = run(dir);
-    expect(named.stderr).not.toContain('is not named by any test');
+    expect(named.stderr).not.toContain('is not named by');
     expect(named.stderr).toContain('names UIC-SAMPLE-1.18, which no spec defines');
   });
 
@@ -260,6 +260,40 @@ describe('check-specs', () => {
     );
     expect(result.stderr).not.toContain('index.ts');
     expect(result.stderr).not.toContain('src/sample.ts');
+  });
+
+  it('UIC-TOOLING-2.2 asks a withdrawn requirement for no implementation and no verification', () => {
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
+    const headingLines = '# Sample\n\n## UIC-SAMPLE-1 - First\n\n### UIC-SAMPLE-1.1 - Gone\n\n';
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn. The host does it.\n`);
+    const withdrawn = run(dir);
+    expect(withdrawn.stderr).toBe('');
+    expect(withdrawn.status).toBe(0);
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn as a control.\n`);
+    const { stderr } = run(dir);
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Implementation: line');
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Verification: line');
+  });
+
+  it('UIC-TOOLING-2.2 requires every listed test to name the requirement', () => {
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
+    const file = join(dir, 'specs/SAMPLE.md');
+    const listed = 'Verification: `src/sample.test.ts`';
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replace(listed, `${listed}, \`src/other.test.ts\``),
+    );
+    writeFileSync(join(dir, 'src/other.test.ts'), '// UIC-SAMPLE-1\n');
+    const partly = run(dir);
+    expect(partly.status).toBe(1);
+    expect(partly.stderr).toContain(
+      'UIC-SAMPLE-1.1 is not named by src/other.test.ts, which its Verification: lists',
+    );
+    expect(partly.stderr).not.toContain('src/sample.test.ts');
+    writeFileSync(join(dir, 'src/other.test.ts'), '// UIC-SAMPLE-1.1\n');
+    expect(run(dir).status).toBe(0);
   });
 
   it('UIC-TOOLING-1.2 fails and names the missing configuration file', () => {

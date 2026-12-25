@@ -30,7 +30,7 @@ Verification: `src/components/select-field/select-field.test.tsx`, `e2e/select-f
 The field base's restore button (given `showRestoreButton`), undo and redo chords and optional field menu from `FieldMenus` shall apply to the select's value: Clear sets `null` for a single select and an empty list for a multiple select (the default `emptyValue`), and Set to default sets `defaultValue`.
 
 Implementation: `src/components/select-field/select-field.tsx`
-Verification: `src/components/select-field/select-field.test.tsx`, `e2e/select-field.spec.ts`
+Verification: `src/components/select-field/select-field.test.tsx`
 
 ### UIC-SELECT-FIELD-1.5 - Hooks and caller attributes
 
@@ -177,14 +177,14 @@ Verification: `src/components/select-field/select-search.test.tsx`
 `loadItems` may return a page, `{ items, cursor }` (the shared `RemotePage`), instead of a list. While the latest results have a `cursor`, the list shall end with React Aria's load-more row (`ui-select-field__load-more`); when it scrolls into view the select calls `loadItems(query, signal, cursor)` without waiting for `searchDelay`, appends that page's options (remembered as in UIC-SELECT-FIELD-5.3) and, while the page loads, shows the provider string `loading` in the row. A page without a `cursor` ends the list. A first page is asked for with the query and signal alone, and a loader that returns a list has one page. A cursor belongs to the search whose page returned it: it is passed back only with that search's query and source (UIC-SELECT-FIELD-5.5), and only while that search is the latest. A new source ends the running search and the next page of the results shown, and searches the latest query again from its first page; while no `loadItems` is given nothing is searched or paged. While a newer search runs, after a search fails and after a next page fails, the select offers no next page. A failed next page keeps the options already listed and draws, below them, a notice (`ui-select-field__load-failed`, inside a `role="status"` region the open list always holds) reading the provider's `searchFailed` with a `retry` button that asks for the same page again with its cursor. A failed search lists no earlier results, and a page or search that a newer search replaced is dropped whenever it settles, leaving the latest search's pages and pagination as they are.
 
 Implementation: `src/components/select-field/select-search.ts`, `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`, `src/utils/use-remote-search.ts`
-Verification: `src/components/select-field/select-search.test.tsx`, `src/components/select-field/select-search-pages.test.tsx`, `src/components/select-field/select-search-sources.test.tsx`, `src/utils/use-remote-search.test.ts`, `e2e/select-field.spec.ts`
+Verification: `src/components/select-field/select-search.test.tsx`, `src/components/select-field/select-search-pages.test.tsx`, `src/components/select-field/select-search-sources.test.tsx`, `e2e/select-field.spec.ts`
 
 ### UIC-SELECT-FIELD-5.5 - Search source
 
 `loadItems` may be a new function on every render, such as one written inline that updates the caller's state: each search and page calls the latest one, and a new function alone starts no search and keeps the options listed and their next page. The source of the results is `searchKey` (a `Key`) together with whether a loader is given: a new `searchKey`, or a loader given where there was none, is a new source (UIC-SELECT-FIELD-5.4), and an unchanged `searchKey` never searches again. A host whose loader starts reading something else, such as another category, says so with a new `searchKey`.
 
 Implementation: `src/components/select-field/select-search.ts`, `src/components/select-field/select-field.tsx`, `src/utils/use-remote-search.ts`
-Verification: `src/components/select-field/select-search-sources.test.tsx`, `src/utils/use-remote-search.test.ts`
+Verification: `src/components/select-field/select-search-sources.test.tsx`
 
 ## UIC-SELECT-FIELD-6 - Forms
 
@@ -314,7 +314,7 @@ Verification: `src/components/select-field/tree-index.test.ts`, `src/components/
 `hasChildItems` and `onLoadChildren` shall pass to the tree, so a branch whose children are not loaded expands to a loading row and loads them ([Tree](TREE.md)); the field indexes the nodes again when the caller's `items` grow.
 
 Implementation: `src/components/select-field/tree-select-popover.tsx`, `src/components/select-field/tree-select-control.tsx`
-Verification: `src/components/select-field/select-tree-field.test.tsx`, `e2e/select-tree.spec.ts`
+Verification: `src/components/select-field/select-tree-field.test.tsx`
 
 ### UIC-SELECT-FIELD-10.5 - Clear, read-only and disabled
 

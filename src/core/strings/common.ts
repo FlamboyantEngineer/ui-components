@@ -22,7 +22,6 @@ export interface CommonStrings {
   ok: string;
   /** Shown when an action fails without a message of its own. */
   actionFailed: string;
-  more: string;
   /** Names the menu half of a split button. */
   moreOptions: string;
   /** Default accessible name of a context menu. */
@@ -60,8 +59,6 @@ export interface CommonStrings {
   rowActions: string;
   scrollVertically: string;
   scrollHorizontally: string;
-  add: string;
-  refresh: string;
   edit: string;
   delete: string;
   save: string;

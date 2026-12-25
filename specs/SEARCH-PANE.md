@@ -9,7 +9,7 @@
 `SearchPane` shall render a `ui-search-pane` element, a `search` landmark named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `search` string, and described by its `aria-describedby` and `aria-details`, whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/use-search-pane.ts`
-Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`
+Verification: `src/components/search-pane/search-pane.test.tsx`
 
 ### UIC-SEARCH-PANE-1.2 - States
 
@@ -112,7 +112,7 @@ Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pan
 `SearchPane` and `SearchSnippet` shall carry the hooks below, append the caller's `className` to their roots and forward caller `data-*` attributes and `id` to them. In the reference stylesheet the pane is a size container. The query grows and shrinks with the pane; without a count the arrows sit snug against it; a narrow pane wraps the count and its arrows together at the start of a line. The replacement takes the line below, growing and shrinking, with Replace and Replace all beside it while they fit. Each snippet keeps its match in view.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/search-snippet.tsx`, `labs/reference/search-pane.css`
-Verification: `src/components/search-pane/search-pane.test.tsx`, `src/components/search-pane/search-snippet.test.tsx`, `e2e/search-pane.spec.ts`
+Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`
 
 ## Hooks
 

@@ -60,7 +60,7 @@ Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/co
 `matchCompletions(completions, query)` shall keep the completions whose label matches the query, ignoring case, composition and accents as [Text Match](TEXT-MATCH.md#uic-text-match-14---accent-insensitive-matching) does, so `jose` finds `José`, best first and otherwise in their order: labels that start with it, then labels holding its characters in order from the start of a word (after a space, `.`, `_`, `-`, `/` or `:`, or at a lowercase-to-uppercase change). A label equal to the query is left out, and an empty query keeps them all. `scoreCompletion` gives the rank: 0 for a prefix, 1 for a word prefix, more for a scattered match, `null` for none.
 
 Implementation: `src/components/completion-list/completion-match.ts`
-Verification: `src/components/completion-list/text-completions.test.tsx`, `src/components/code-editor/completion-match.test.ts`
+Verification: `src/components/completion-list/text-completions.test.tsx`
 
 ### UIC-COMPLETION-LIST-2.2 - Lookups
 
