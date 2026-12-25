@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { useDateFormatter, useLocale } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { isDate } from '../../utils/is-date.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
@@ -76,7 +77,7 @@ function SetFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
   const { column, label, value, onChange, rows, getChildRows } = props;
   const timeZone = useTimeZone();
   // A day is a calendar date: its midnight in UTC, read back in UTC.
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+  const days = getDateFormatter(locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const options = useMemo(() => {
     const held = Array.from(walkTree(rows, getChildRows));
     const hasDates = held.some((row) => isDate(getCellValue(row, column)));
