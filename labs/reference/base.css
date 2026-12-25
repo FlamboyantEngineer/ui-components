@@ -101,7 +101,8 @@
   --ref-category-9-fill: #c2410c;
   --ref-category-10-fill: #4338ca;
   --ref-category-11-fill: #a21caf;
-  --ref-category-0: var(--ref-accent-ink);
+  /* Not the accent: a chart draws its first series beside one in the info tone. */
+  --ref-category-0: #1d4ed8;
   --ref-category-1: #bf8700;
   --ref-category-2: #8250df;
   --ref-category-3: var(--ref-success);
@@ -218,6 +219,7 @@
   --ref-warning: #e3b341;
   --ref-warning-fill: #e3b341;
   --ref-tint-text: 55%;
+  --ref-category-0: #8ab4ff;
   --ref-category-1: #e3b341;
   --ref-category-2: #ab7df8;
   --ref-category-5: #39c5cf;
@@ -621,7 +623,10 @@
     .ui-timeline__item[data-selected],
     .ui-pagination__page[data-current],
     .ui-navigation-rail__link[data-current],
-    .ui-navigation-menu__link[data-current]
+    .ui-navigation-menu__link[data-current],
+    .ui-carousel__dot[data-current],
+    .ui-grid-size-picker__cell[data-in-range],
+    .ui-state-machine-view__state[data-current]
   ) {
     border-color: var(--ref-system-selected) !important;
     background: var(--ref-system-selected) !important;
@@ -642,10 +647,34 @@
     .ui-card[data-selected],
     .ui-comment-thread[data-selected],
     .ui-annotation-layer__marker[data-current],
-    .ui-diagram-canvas__node[data-selected]
+    .ui-diagram-canvas__node[data-selected],
+    .ui-color-swatch-picker__item[data-selected]
   ) {
     border-color: var(--ref-system-selected) !important;
     outline: 2px solid var(--ref-system-selected);
+  }
+
+  /*
+   * The chevrons of a state sequence are cut from two fills, which the system replaces: the states
+   * are plain boxes instead, the current one filled above and the selected one in a thicker frame.
+   */
+  .ui-state-machine-view[data-presentation='sequence'] .ui-state-machine-view__state {
+    min-width: 100% !important;
+    border: 1px solid var(--ref-system-ink) !important;
+    outline: none;
+    clip-path: none !important;
+
+    &::before {
+      display: none;
+    }
+
+    &[data-selected]:not([data-current]) {
+      background: none !important;
+      color: var(--ref-system-ink) !important;
+      outline: 2px solid var(--ref-system-selected);
+      outline-offset: -2px;
+      forced-color-adjust: auto;
+    }
   }
 
   /* The page a reader is on reads apart from the links beside it. */
@@ -673,6 +702,15 @@
     div.ui-meter__track,
     .ui-number-field__track
   ) {
+    outline: 1px solid var(--ref-system-ink);
+  }
+
+  /* A rule for each engine: one that does not know a pseudo-element drops the whole list. */
+  .ui-zoom-control__slider::-webkit-slider-runnable-track {
+    outline: 1px solid var(--ref-system-ink);
+  }
+
+  .ui-zoom-control__slider::-moz-range-track {
     outline: 1px solid var(--ref-system-ink);
   }
 
@@ -808,6 +846,7 @@
  */
 .ui-cascader-field__trigger[data-hovered],
 .ui-color-field__trigger[data-hovered],
+.ui-inline-text-field:where(:not([data-readonly])):hover,
 .ui-period-field__trigger[data-hovered],
 .ui-relative-date-field__trigger[data-hovered],
 .ui-select-field__trigger[data-hovered],

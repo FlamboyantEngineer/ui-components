@@ -13,6 +13,15 @@ test.describe('Inline Text Field lab', () => {
     );
   });
 
+  test('UIC-LABS-3.8 keeps the focus edge of a hovered field', async ({ page }) => {
+    const field = page.getByRole('textbox', { name: 'Caption empty editable' });
+    const readEdge = () => field.evaluate((node) => getComputedStyle(node).borderTopColor);
+    await field.focus();
+    const focused = await readEdge();
+    await field.hover();
+    expect(await readEdge()).toBe(focused);
+  });
+
   test('UIC-INLINE-TEXT-FIELD-1.2 UIC-INLINE-TEXT-FIELD-1.3 UIC-INLINE-TEXT-FIELD-1.5 edits a caption inside an editable document', async ({
     page,
   }) => {

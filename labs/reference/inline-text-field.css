@@ -16,7 +16,3 @@
 .ui-inline-text-field::placeholder {
   color: var(--ref-muted);
 }
-
-.ui-inline-text-field:hover:not([data-readonly]) {
-  border-color: var(--ref-border);
-}
