@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { CheckGlyph, ErrorGlyph, type GlyphComponent, OfflineGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -8,7 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useDelayedFlag } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
@@ -55,8 +55,7 @@ export function SaveStatus({
   ...rest
 }: SaveStatusProps) {
   const strings = useText(commonStrings, contentStrings);
-  const rootRef = useRef<HTMLSpanElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const isHidden = useDelayedFlag(phase === 'saved', hideSavedAfter);
   // The fade in needs no measuring before paint: its animations are read a frame later.
   const { isMounted, isEntering, isExiting } = useEnterExit(

@@ -8,6 +8,7 @@ import { measuredProperty } from '../../core/hooks.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import type { OverlaySide } from '../../utils/overlay-edge.js';
 import { capturePointer, swallowNextClick } from '../../utils/pointer-drag.js';
+import { clearTextSelection, hasTextSelectionIn } from '../../utils/text-selection.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 
 interface ToastSwipeOptions {
@@ -46,14 +47,7 @@ function readTravel(
  * axis left selected would start a native drag and drop, which takes the pointer from the swipe.
  */
 function clearSelectionIn(element: HTMLElement) {
-  const selection = element.ownerDocument.getSelection();
-  if (!selection || selection.isCollapsed) return;
-  for (let index = 0; index < selection.rangeCount; index += 1) {
-    if (selection.getRangeAt(index).intersectsNode(element)) {
-      selection.removeAllRanges();
-      return;
-    }
-  }
+  if (hasTextSelectionIn(element)) clearTextSelection(element);
 }
 
 /**
@@ -85,7 +79,7 @@ export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOpt
         current.isSwiping = true;
         capturePointer(event);
         // A text selection left by the drag would turn the next drag into a native drag and drop.
-        event.currentTarget.ownerDocument.getSelection()?.removeAllRanges();
+        clearTextSelection(event.currentTarget);
         setSwiping(true);
       }
       setTravel(Math.max(0, distance));

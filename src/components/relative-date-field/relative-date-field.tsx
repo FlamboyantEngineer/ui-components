@@ -29,7 +29,6 @@ import {
   findRelativeBoundIssue,
   formatDay,
   formatDayRange,
-  formatRelativePeriod,
   formatRelativePreset,
   isReadableRelativeValue,
   isResolvablePreset,
@@ -132,8 +131,8 @@ function labelPreset(
   if (context.kind !== 'date-range' || preset.label || preset.amount === 0) {
     return formatRelativePreset(preset, context.locale);
   }
-  const period = formatRelativePeriod(preset, context.locale);
-  return preset.amount < 0 ? strings.lastPeriod(period) : strings.nextPeriod(period);
+  const { amount, unit } = preset;
+  return amount < 0 ? strings.lastPeriod(-amount, unit) : strings.nextPeriod(amount, unit);
 }
 
 interface DescribeOptions {
@@ -326,12 +325,13 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
               if (preset) commit(resolvePreset(preset, context(getNow())));
             }}
             aside={
-              props.showCalendar ? (
+              // The list cannot open before the clock may be read, so a server sends no calendar.
+              props.showCalendar && now ? (
                 <PresetCalendar
                   kind={kind}
                   value={readable}
                   bounds={bounds}
-                  today={now ? readToday(now, timeZone) : undefined}
+                  today={readToday(now, timeZone)}
                   onPick={pickDate}
                 />
               ) : null

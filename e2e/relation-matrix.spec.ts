@@ -7,6 +7,17 @@ const cell = (matrix: Locator, row: number, column: number) =>
   matrix.locator(`[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`);
 
 test.describe('Relation Matrix lab', () => {
+  test('UIC-LABS-3.4 leaves room for more than one column beside the pinned headings on a phone', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await lab.open('relation-matrix', { section: 'States' });
+    const matrix = matrixCell(page, 'cells=read only labels=rotated').getByRole('grid');
+    const heading = matrix.getByRole('rowheader').first();
+    await expect(heading).toHaveCSS('width', '128px');
+  });
+
   test('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-1.2 UIC-RELATION-MATRIX-1.3 UIC-RELATION-MATRIX-1.4 UIC-RELATION-MATRIX-4.1 shows counts, coverage gaps and marks', async ({
     page,
     lab,

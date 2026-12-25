@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
 import { useNow } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
@@ -8,8 +8,8 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
   type SelectFieldOption,
@@ -177,8 +177,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     ...rest
   } = props;
   const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const mergedTriggerRef = useMergedRefs(triggerRef, props.triggerRef);
+  const [triggerRef, mergedTriggerRef] = useForwardedRef(props.triggerRef);
   // The list is described in slices and built in a transition when the trigger is pointed at or
   // focused, ahead of the open.
   const { locale } = useLocale();

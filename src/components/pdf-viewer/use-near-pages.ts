@@ -59,13 +59,18 @@ function observeNearPages(
   const view = root.ownerDocument.defaultView;
   let height = -1;
   let isActive = true;
+  // A scroller hidden with its panel has no height and no page near: its pages stay as they were,
+  // and shown again it is observed anew.
+  let isHidden = false;
   const observe = () => {
     if (!isActive || height === root.clientHeight) return;
+    isHidden = height > 0 && root.clientHeight === 0;
     height = root.clientHeight;
+    if (isHidden) return;
     observer.current?.disconnect();
     const created = new Observer(
       (entries) => {
-        if (observer.current !== created) return;
+        if (isHidden || observer.current !== created) return;
         setDrawnPages((previous) => {
           if (observer.current !== created) return previous;
           const near = updateNearPages(previous.near, entries, indexes.current);

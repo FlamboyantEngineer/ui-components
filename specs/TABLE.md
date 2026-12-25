@@ -653,7 +653,7 @@ Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-16.1 - Comma-separated values
 
-`formatCsv(rows, options)` shall join cells with a delimiter (`,` by default, any one character other than a quote or a line break, else it throws) and rows with Windows line breaks, as RFC 4180 does, with no final line break and no byte order mark. A cell holding the delimiter, a quote or a line break is wrapped in quotes with its quotes doubled. Unless `escapeFormulas` is false, text a spreadsheet would read as a formula, starting with `=`, `+`, `-`, `@`, a tab or a carriage return, is prefixed with an apostrophe, except a plain decimal number such as `-12.5`. `CSV_BYTE_ORDER_MARK` is the UTF-8 byte order mark a file may start with.
+`formatCsv(rows, options)` shall join cells with a delimiter (`,` by default, any one character other than a quote or a line break, else it throws) and rows with Windows line breaks, as RFC 4180 does, with no final line break and no byte order mark. A cell holding the delimiter, a quote or a line break is wrapped in quotes with its quotes doubled. Unless `escapeFormulas` is false, text a spreadsheet would read as a formula, starting with `=`, `+`, `-`, `@` (or the full-width `＝`, `＋`, `－`, `＠`, which spreadsheets in some languages read alike), a tab, a line feed or a carriage return, is prefixed with an apostrophe, except a plain decimal number such as `-12.5`. `CSV_BYTE_ORDER_MARK` is the UTF-8 byte order mark a file may start with.
 
 Implementation: `src/utils/csv.ts`
 Verification: `src/utils/csv.test.ts`

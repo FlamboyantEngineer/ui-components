@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useId, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps, PressEventProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
@@ -18,7 +10,7 @@ import { containsFocus } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { HoverCard, type HoverCardTriggerProps } from './hover-card.js';
 import { type PreviewTriggerType, restoreFocus, usePreviewOpening } from './preview-opening.js';
@@ -162,8 +154,7 @@ export function PreviewTrigger({
   const [isOpen, setOpen] = useControllableState(isOpenProp, defaultOpen, onOpenChange);
   // A preview open when the trigger turns disabled closes once and stays closed when it is enabled.
   useCloseWhenLocked(isOpen, Boolean(isDisabled), () => setOpen(false));
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const rootRefs = useMergedRefs(buttonRef, ref);
+  const [buttonRef, rootRefs] = useForwardedRef(ref);
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
   const isPreview = trigger === 'hover';
   const fallbackId = useId();

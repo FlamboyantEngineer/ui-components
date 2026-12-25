@@ -13,10 +13,9 @@ import {
   ListBox,
   ListBoxLoadMoreItem,
   ListBoxSection,
-  ListLayout,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import {
   isPickerSection,
@@ -145,9 +144,5 @@ export function PickerListBox({
     </ListBox>
   );
   if (!isVirtualized) return list;
-  return (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
-  );
+  return <ListVirtualizer layoutOptions={pickerListLayout}>{list}</ListVirtualizer>;
 }

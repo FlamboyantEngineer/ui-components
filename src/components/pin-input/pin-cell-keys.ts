@@ -4,6 +4,8 @@
 // the whole code, and the cell in the tab order.
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
+import { isCommandChord, isModifierKey } from '../../utils/key-chords.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 
 /** What a cell's keys need: where it is, where focus may go and how to erase. */
@@ -53,20 +55,14 @@ export function useWholeSelection(edits: {
   };
 }
 
-const modifierKeys = new Set(['Control', 'Meta', 'Shift', 'Alt', 'AltGraph', 'OS']);
-
 /** Ctrl or Cmd with C, X or V: the clipboard events that follow act on the whole code. */
 function isClipboardChord(event: KeyboardEvent<HTMLInputElement>) {
-  return (
-    (event.ctrlKey || event.metaKey) &&
-    !event.altKey &&
-    ['c', 'x', 'v'].includes(readCommandKey(event.nativeEvent))
-  );
+  return isCommandChord(event) && ['c', 'x', 'v'].includes(readCommandKey(event.nativeEvent));
 }
 
 /** A key that types one character, with no command modifier. */
 function isTypedCharacter(event: KeyboardEvent<HTMLInputElement>) {
-  return Array.from(event.key).length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+  return Array.from(event.key).length === 1 && !hasCommandModifier(event);
 }
 
 /**
@@ -77,15 +73,14 @@ function isTypedCharacter(event: KeyboardEvent<HTMLInputElement>) {
  */
 function handleWholeSelectionKey(event: KeyboardEvent<HTMLInputElement>, cell: CellKeyContext) {
   const { whole } = cell;
-  const isSelectAll =
-    (event.ctrlKey || event.metaKey) && !event.altKey && readCommandKey(event.nativeEvent) === 'a';
+  const isSelectAll = isCommandChord(event) && readCommandKey(event.nativeEvent) === 'a';
   if (isSelectAll) {
     event.preventDefault();
     if (cell.value !== '') whole.select();
     return true;
   }
   if (!whole.isSelected) return false;
-  if (modifierKeys.has(event.key) || isClipboardChord(event)) return true;
+  if (isModifierKey(event) || isClipboardChord(event)) return true;
   if ((event.key === 'Backspace' || event.key === 'Delete') && cell.isEditable) {
     event.preventDefault();
     whole.clear();
@@ -118,8 +113,9 @@ export function handleCellKey(event: KeyboardEvent<HTMLInputElement>, cell: Cell
     ['Home', 0],
     ['End', cell.active],
   ]);
-  const target = moves.get(event.key);
-  const isRetyped = event.key === value[index] && !event.ctrlKey && !event.metaKey && !event.altKey;
+  const isChord = hasCommandModifier(event);
+  const target = isChord ? undefined : moves.get(event.key);
+  const isRetyped = event.key === value[index] && !isChord;
   if (target === undefined && event.key !== 'Backspace' && !isRetyped) return;
   event.preventDefault();
   if (target !== undefined) cell.focusCell(target);

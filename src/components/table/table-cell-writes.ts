@@ -22,7 +22,7 @@ export function formatCellText(value: TableCellValue): string {
 }
 
 /** Plain decimal text: a sign, digits and a fraction, with no hex, binary, octal or exponent form. */
-const decimalText = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)\s*$/;
+const decimalText = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*$/;
 
 /**
  * Typed text as a cell value: a number when the cell held a number and the text is plain decimal

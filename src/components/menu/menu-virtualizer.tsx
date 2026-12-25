@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactElement, useContext, useRef } from 'react';
-import { ListLayout, Virtualizer } from '../../primitives/index.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { useFocusKeptInView } from '../../utils/use-focus-kept-in-view.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -50,8 +50,7 @@ export function useMenuVirtualization({
 export function MenuVirtualizer({ children }: { children: ReactElement }) {
   const height = estimatedRowHeights[useContext(MenuSizeContext)];
   return (
-    <Virtualizer
-      layout={ListLayout}
+    <ListVirtualizer
       layoutOptions={{
         estimatedRowHeight: height,
         estimatedHeadingHeight: height,
@@ -59,6 +58,6 @@ export function MenuVirtualizer({ children }: { children: ReactElement }) {
       }}
     >
       {children}
-    </Virtualizer>
+    </ListVirtualizer>
   );
 }

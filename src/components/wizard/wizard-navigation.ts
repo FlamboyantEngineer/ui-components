@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  type FormEvent,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -124,11 +116,9 @@ interface StepFocusRequest {
 function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const previousId = useRef(shownId);
-  useFocusRecovery(rootRef, () => (previousId.current === shownId ? null : headingRef.current));
-  useLayoutEffect(() => {
-    previousId.current = shownId;
-  }, [shownId]);
+  const recover = (_lost: Element, previousId: Key | null) =>
+    previousId === shownId ? null : headingRef.current;
+  useFocusRecovery(rootRef, recover, { committed: shownId });
   const request = useRef<StepFocusRequest | null>(null);
   useEffect(() => {
     const asked = request.current;

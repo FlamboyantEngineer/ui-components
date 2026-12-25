@@ -6,8 +6,8 @@ import { useClockTick } from '../../core/clock-tick.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import {
-  capitalizeText,
   describeRelativeTime,
   formatStableTime,
   type RelativeTimePrecision,

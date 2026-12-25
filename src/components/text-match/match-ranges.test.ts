@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { foldText } from '../../utils/fold-text.js';
 import {
   createTextFilter,
   findTermRanges,
@@ -76,6 +77,29 @@ describe('Collection filters', () => {
     expect(find('SAO')).toEqual(['São Paulo']);
     expect(find('york  new')).toEqual(['New York', 'York New Town']);
     expect(find('york paulo')).toEqual([]);
+  });
+
+  it.each([
+    { query: 'กิน', other: 'กัน', script: 'Thai' },
+    { query: 'दिन', other: 'दान', script: 'Devanagari' },
+    { query: 'பல்', other: 'பால்', script: 'Tamil' },
+  ])(
+    'UIC-TEXT-MATCH-1.6 UIC-TEXT-MATCH-1.4 keeps the vowel signs of $script, which are no accents',
+    ({ query, other }) => {
+      expect(createTextFilter(query)?.(query)).toBe(true);
+      expect(createTextFilter(query)?.(other)).toBe(false);
+      expect(findTermRanges(other, [query], { ignoreAccents: true })).toEqual([]);
+      expect(foldText(query)).not.toBe(foldText(other));
+    },
+  );
+
+  it('UIC-TEXT-MATCH-1.4 marks a Thai letter with its vowel, and finds a word without its tone', () => {
+    expect(findTermRanges('กิน', ['ก'], { ignoreAccents: true })).toEqual([
+      { start: 0, end: 2, term: 0 },
+    ]);
+    expect(createTextFilter('มา')?.('ม้า')).toBe(true);
+    expect(createTextFilter('שלום')?.('שָׁלוֹם')).toBe(true);
+    expect(foldText('ガ')).toBe(foldText('カ'));
   });
 
   it('UIC-TEXT-MATCH-1.6 filters nothing without a word in the query', () => {

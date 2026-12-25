@@ -2,6 +2,8 @@
 // value fields per group, with row, column and grand totals computed from the records.
 
 import { getCollator } from './intl-format.js';
+import { isDate } from './is-date.js';
+import { toZonedDay } from './local-day.js';
 import { summarizeNumbers } from './summarize-numbers.js';
 /** A record a pivot reads: plain data whose fields are named by key. */
 // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the caller's own records, of any shape; the pivot reads each named field as a key or a number before use
@@ -92,7 +94,7 @@ function readField(record: PivotRecord, field: string): unknown {
   return Object.hasOwn(record, field) ? record[field] : undefined;
 }
 
-function readKey(record: PivotRecord, field: string): PivotKey {
+function readKey(record: PivotRecord, field: string, timeZone: string | undefined): PivotKey {
   const value = readField(record, field);
   if (value === undefined || value === null || value === '') return null;
   // JSON has no non-finite numbers: NaN would share the empty group's `null` key.
@@ -100,6 +102,8 @@ function readKey(record: PivotRecord, field: string): PivotKey {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return value;
   }
+  // A date groups by its day, as a table's row groups do, not by its instant.
+  if (isDate(value)) return toZonedDay(value, timeZone);
   return String(value);
 }
 
@@ -114,15 +118,22 @@ function compareKeys(left: PivotKey, right: PivotKey, collator: Intl.Collator): 
   return Number(left) - Number(right);
 }
 
+/** The layout being pivoted, the collation of its text keys and the time zone of its days. */
+interface Pivoting {
+  layout: PivotLayout;
+  collator: Intl.Collator;
+  timeZone: string | undefined;
+}
+
 /** The records grouped by their key in `field`, groups in key order. */
 function groupRecords(
   records: readonly PivotRecord[],
   field: string,
-  collator: Intl.Collator,
+  { collator, timeZone }: Pivoting,
 ): KeyGroup[] {
   const groups = new Map<string, KeyGroup>();
   for (const record of records) {
-    const key = readKey(record, field);
+    const key = readKey(record, field, timeZone);
     const id = JSON.stringify(key);
     const group = groups.get(id) ?? { key, records: [] };
     group.records.push(record);
@@ -162,28 +173,22 @@ function aggregateAll(records: readonly PivotRecord[], layout: PivotLayout): Piv
   return layout.values.map((value) => aggregateValue(records, value));
 }
 
-function columnKey(record: PivotRecord, layout: PivotLayout): string {
-  return JSON.stringify(layout.columns.map((field) => readKey(record, field)));
+function columnKey(record: PivotRecord, { layout, timeZone }: Pivoting): string {
+  return JSON.stringify(layout.columns.map((field) => readKey(record, field, timeZone)));
 }
 
 /** The aggregates of records in each column they fall in, by column key. */
-function aggregateColumns(records: readonly PivotRecord[], layout: PivotLayout) {
+function aggregateColumns(records: readonly PivotRecord[], at: Pivoting) {
   const byColumn = new Map<string, PivotRecord[]>();
   for (const record of records) {
-    const key = columnKey(record, layout);
+    const key = columnKey(record, at);
     const members = byColumn.get(key) ?? [];
     members.push(record);
     byColumn.set(key, members);
   }
   return Object.fromEntries(
-    [...byColumn].map(([key, members]) => [key, aggregateAll(members, layout)]),
+    [...byColumn].map(([key, members]) => [key, aggregateAll(members, at.layout)]),
   );
-}
-
-/** The layout being pivoted and the collation of its text keys. */
-interface Pivoting {
-  layout: PivotLayout;
-  collator: Intl.Collator;
 }
 
 function buildColumns(
@@ -193,7 +198,7 @@ function buildColumns(
 ): PivotColumn[] {
   const field = at.layout.columns[path.length];
   if (field === undefined) return [{ key: JSON.stringify(path), path }];
-  return groupRecords(records, field, at.collator).flatMap((group) =>
+  return groupRecords(records, field, at).flatMap((group) =>
     buildColumns(group.records, [...path, group.key], at),
   );
 }
@@ -206,36 +211,50 @@ function buildRows(
   const { layout } = at;
   const field = layout.rows[parent.length];
   if (field === undefined) return [];
-  return groupRecords(records, field, at.collator).map((group) => {
+  return groupRecords(records, field, at).map((group) => {
     const path = [...parent, group.key];
     return {
       key: JSON.stringify(path),
       field,
       value: group.key,
       path,
-      cells: aggregateColumns(group.records, layout),
+      cells: aggregateColumns(group.records, at),
       total: aggregateAll(group.records, layout),
       children: buildRows(group.records, path, at),
     };
   });
 }
 
+/** How a pivot reads its keys, where a locale alone does not say it. */
+export interface PivotLocale {
+  /** The BCP 47 locale text keys are ordered in. */
+  locale: string;
+  /** The IANA time zone whose days `Date` values group by. Defaults to the runtime's. */
+  timeZone?: string | undefined;
+}
+
 /**
  * Pivots records: rows grouped by the layout's row fields (nested, outermost first) and columns by
  * its column fields, every cell and total aggregating the values over the records it covers. Keys
  * order numbers first (numerically), then text (naturally in `locale`, ignoring case), then
- * booleans (false before true), and empty values last as `null` keys (UIC-PIVOT-TABLE-1.1).
+ * booleans (false before true), and empty values last as `null` keys. A `Date` groups by its day,
+ * `YYYY-MM-DD`, in the given time zone (UIC-PIVOT-TABLE-1.1).
  */
 export function pivot(
   records: readonly PivotRecord[],
   layout: PivotLayout,
-  locale: string,
+  locale: string | PivotLocale,
 ): PivotResult {
-  const at = { layout, collator: getCollator(locale, { numeric: true, sensitivity: 'base' }) };
+  const reading: PivotLocale = typeof locale === 'string' ? { locale } : locale;
+  const at: Pivoting = {
+    layout,
+    collator: getCollator(reading.locale, { numeric: true, sensitivity: 'base' }),
+    timeZone: reading.timeZone,
+  };
   return {
     rows: buildRows(records, [], at),
     columns: buildColumns(records, [], at),
-    totals: aggregateColumns(records, layout),
+    totals: aggregateColumns(records, at),
     grandTotal: aggregateAll(records, layout),
   };
 }

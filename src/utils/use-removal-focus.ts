@@ -61,10 +61,7 @@ export function useRemovalFocus(
 ): RemovalFocus {
   const buttons = useRef(new Map<string, HTMLElement>());
   const removal = useRef<PendingRemoval | null>(null);
-  const fallbackRef = useRef(fallback);
-  useLayoutEffect(() => {
-    fallbackRef.current = fallback;
-  });
+  const fallbackRef = useLatest(fallback);
   const itemsRef = useLatest(items);
   useLayoutEffect(() => {
     const pending = removal.current;
@@ -75,15 +72,16 @@ export function useRemovalFocus(
     const neighbour = findNeighbour(pending.order, pending.id, listed);
     const button = neighbour === undefined ? undefined : buttons.current.get(neighbour);
     (button ?? resolveFocusTarget(fallbackRef.current))?.focus();
-  }, [items]);
+  }, [items, fallbackRef]);
   useLayoutEffect(() => {
     const registered = buttons.current;
     return () => {
       const pending = removal.current;
       if (pending && isFocusLeaving(registered, pending.root))
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
         resolveFocusTarget(fallbackRef.current)?.focus();
     };
-  }, []);
+  }, [fallbackRef]);
   return useMemo<RemovalFocus>(
     () => ({
       register(id, button) {

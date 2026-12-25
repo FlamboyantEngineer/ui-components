@@ -92,7 +92,7 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin
 
 ### UIC-PIN-INPUT-2.4 - Paste
 
-A paste into a cell shall write the pasted characters the cells take over the cells from that one on, keeping the characters after them and dropping what does not fit, and move focus to the cell after the last pasted character (the last cell when it is filled).
+A paste into a cell shall write the pasted characters the cells take over the cells from that one on, keeping the characters after them and dropping what does not fit, and move focus to the cell after the last pasted character (the last cell when it is filled). A paste of a whole code (as many accepted characters as the field has cells, or more) writes from the first cell, whichever cell takes it, so it replaces the code there.
 
 Implementation: `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin-input/pin-value.test.ts`, `e2e/pin-input.spec.ts`

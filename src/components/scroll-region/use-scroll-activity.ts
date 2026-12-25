@@ -33,8 +33,8 @@ export function useScrollActivity(
   const [isScrolling, setScrolling] = useState(false);
   const [isHovering, setHovering] = useState(false);
   const [isLingering, setLingering] = useState(false);
-  const scrollTimer = useRestartingTimer();
-  const leaveTimer = useRestartingTimer();
+  const scrollTimer = useRestartingTimer(() => setScrolling(false));
+  const leaveTimer = useRestartingTimer(() => setLingering(false));
 
   const onScroll = useCallback(() => {
     setScrolling(true);

@@ -25,7 +25,6 @@ export interface PreviewState {
 
 export interface PreviewStateOptions {
   isOpen?: boolean | undefined;
-  defaultOpen?: boolean | undefined;
   onOpenChange?: ((isOpen: boolean) => void) | undefined;
   /** Milliseconds before it opens. */
   delay: number;

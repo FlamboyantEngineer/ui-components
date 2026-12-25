@@ -21,7 +21,7 @@ import {
   useFilter,
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { useOpener } from '../../utils/use-opener.js';
 import { useOpeningCount } from '../../utils/use-opening-count.js';
@@ -286,9 +286,8 @@ export function CommandPalette({
     allowsEditable: true,
     allowsReserved: true,
   });
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const [overlayRef, rootRefs] = useForwardedRef(ref);
   useReturnFocusOnClose(open, overlayRef);
-  const rootRefs = useMergedRefs(overlayRef, ref);
   return (
     <ModalOverlay
       ref={rootRefs}

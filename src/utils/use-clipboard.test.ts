@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderInActivity } from '../../test/activity.js';
 import type { ClipboardWriter } from './clipboard.js';
 import { DEFAULT_COPY_TIMEOUT, useClipboard } from './use-clipboard.js';
 
@@ -61,6 +62,18 @@ describe('useClipboard', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('UIC-CLIPBOARD-2.1 returns to idle when an Activity hides it before the timeout', async () => {
+    const { clipboard } = createClipboard();
+    const { hide, result } = renderInActivity(() => useClipboard({ clipboard }));
+    await act(async () => {
+      await result.current.copy('Report.pdf');
+    });
+    expect(result.current.status).toBe('copied');
+    hide(true);
+    hide(false);
     expect(result.current.status).toBe('idle');
   });
 

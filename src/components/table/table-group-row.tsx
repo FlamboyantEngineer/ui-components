@@ -15,9 +15,10 @@ import {
   type CellRenderProps,
   Collection,
   Row,
-  useDateFormatter,
+  useLocale,
   useNumberFormatter,
 } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { isDate } from '../../utils/is-date.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -61,7 +62,10 @@ function renderAggregate<T extends TableRow>(
  */
 function useGroupHeading<T>(group: TableGroup<T>, format: Intl.NumberFormat): string {
   const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: useTimeZone() });
+  const days = getDateFormatter(useLocale().locale, {
+    dateStyle: 'medium',
+    timeZone: useTimeZone(),
+  });
   const { value } = group;
   const text = formatGroupValue(value);
   if (text === '') return strings.groupHeading(group.label, strings.emptyValue);

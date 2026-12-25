@@ -8,7 +8,6 @@ import {
   parseIsoDate,
   startOfWeek,
   toCalendar,
-  toCalendarDateTime,
   toZoned,
   toZoneDate,
 } from '../../primitives/index.js';
@@ -97,12 +96,6 @@ export function getDayStart(day: string, timeZone: string): number {
 export function getWallHours(instant: number, timeZone: string): number {
   const zoned = fromDate(new Date(instant), timeZone);
   return zoned.hour + zoned.minute / 60 + zoned.second / 3600 + zoned.millisecond / 3_600_000;
-}
-
-/** Whether an instant's wall-clock time occurs twice in `timeZone`, as when clocks go back. */
-export function isRepeatedTime(instant: number, timeZone: string): boolean {
-  const wall = toCalendarDateTime(fromDate(new Date(instant), timeZone));
-  return toZoned(wall, timeZone, 'earlier').compare(toZoned(wall, timeZone, 'later')) !== 0;
 }
 
 /**

@@ -20,7 +20,7 @@ Verification: `src/components/multi-date-field/multi-date-values.test.ts`, `src/
 
 ### UIC-MULTI-DATE-FIELD-1.3 - Picking
 
-Pressing a day, or Enter or Space on the focused day, shall add it to the set when it is not there and remove it when it is, then commit the set. Each chosen day publishes `data-selected` and is announced as selected, and the arrow keys move from day to day and from month to month as in a single calendar. Pressing a tag's remove button, or Delete or Backspace on a focused tag, removes that date and commits; focus moves to the next tag, and once no tag is left, to the calendar's focused day. A read-only field shows the set and changes nothing; a disabled field, or one in a disabled `Fieldset`, disables the calendar and its tags.
+Pressing a day, or Enter or Space on the focused day, shall add it to the set when it is not there and remove it when it is, then commit the set. Each chosen day publishes `data-selected` and is announced as selected, also in a disabled field, and the arrow keys move from day to day and from month to month as in a single calendar. Pressing a tag's remove button, or Delete or Backspace on a focused tag, removes that date and commits; focus moves to the next tag, and once no tag is left, to the calendar's focused day. A read-only field shows the set and changes nothing; a disabled field, or one in a disabled `Fieldset`, disables the calendar and its tags.
 
 Implementation: `src/components/multi-date-field/multi-date-parts.tsx`
 Verification: `src/components/multi-date-field/multi-date-field.test.tsx`, `e2e/multi-date-field.spec.ts`

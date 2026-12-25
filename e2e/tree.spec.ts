@@ -251,6 +251,29 @@ test.describe('Tree lab', () => {
     await lab.expectAccessible('[data-lab-tree="virtualized"]');
   });
 
+  test('UIC-PRIMITIVES-3.13 reaches the last row of a long tree with End after scrolling', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const tree = page.getByRole('treegrid', { name: 'Many folders' });
+    await tree.getByRole('row', { name: 'Crate 1', exact: true }).focus();
+    await page.keyboard.press('ArrowDown');
+    // As a wheel scrolls it: each part of the height is drawn on the way.
+    await tree.evaluate(async (node) => {
+      const step = node.clientHeight;
+      const end = node.scrollHeight * 0.85;
+      for (let top = 0; top < end; top += step) {
+        node.scrollTop = top;
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
+      }
+    });
+    await page.keyboard.press('End');
+    await expect(tree.getByRole('row', { name: 'Apple 1980.txt' })).toBeFocused();
+  });
+
   test('UIC-TREE-5.1 UIC-TREE-5.2 cascades checkbox selection through branches', async ({
     page,
     lab,

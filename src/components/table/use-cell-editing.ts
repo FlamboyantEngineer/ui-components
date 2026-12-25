@@ -14,6 +14,7 @@ import type { Key } from '../../core/props.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { TableEditAnswer } from './table-edit-refusal.js';
@@ -81,11 +82,6 @@ interface Refocus {
 }
 
 const editKeys = new Set(['F2', 'Enter']);
-
-/** Whether a modifier key is held, which makes the key another command than the plain one. */
-function hasModifier(event: KeyboardEvent): boolean {
-  return event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
-}
 
 /** The editable body cell of the table whose root is `root` that holds `target`. */
 function findEditableCell<T>(

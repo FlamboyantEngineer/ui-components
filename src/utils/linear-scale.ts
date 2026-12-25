@@ -91,13 +91,18 @@ function findDomainStep([first, last]: ScaleInterval, count: number): number | u
     : findTickStep(Math.abs(last / 2 - first / 2), count / 2);
 }
 
-/** The domain widened to whole steps; the step is found again once, as widening can change it. */
+/** Rounds of widening a domain at most; a step settles within a few. */
+const nicePasses = 10;
+
+/** The domain widened to whole steps, the step found again until widening no longer changes it. */
 function niceDomain([first, last]: ScaleInterval, count: number): ScaleInterval {
   let low = Math.min(first, last);
   let high = Math.max(first, last);
-  for (let pass = 0; pass < 2; pass += 1) {
+  let previous: number | undefined;
+  for (let pass = 0; pass < nicePasses; pass += 1) {
     const step = findDomainStep([low, high], count);
-    if (step === undefined) break;
+    if (step === undefined || step === previous) break;
+    previous = step;
     const nextLow = toMultiple(Math.floor(low / step), step);
     const nextHigh = toMultiple(Math.ceil(high / step), step);
     if (Number.isFinite(nextLow)) low = nextLow;

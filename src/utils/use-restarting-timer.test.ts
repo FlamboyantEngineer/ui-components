@@ -32,4 +32,17 @@ describe('a timer that starts over', () => {
     vi.advanceTimersByTime(200);
     expect(runs).toEqual([]);
   });
+
+  it('UIC-SCROLL-REGION-2.8 reports a wait that unmounting stops, and only then', () => {
+    const onStop = vi.fn();
+    const view = renderHook(() => useRestartingTimer(onStop));
+    view.result.current.start(100, () => {});
+    vi.advanceTimersByTime(100);
+    view.unmount();
+    expect(onStop).not.toHaveBeenCalled();
+    const { result, unmount } = renderHook(() => useRestartingTimer(onStop));
+    result.current.start(100, () => {});
+    unmount();
+    expect(onStop).toHaveBeenCalledOnce();
+  });
 });

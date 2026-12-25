@@ -13,6 +13,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, Toolbar, useLocale } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { renderCaretKeyScroller } from '../../utils/toolbar-caret-keys.js';
 import { useWheelScrolling } from '../../utils/use-scroll-strip-overflow.js';
@@ -92,7 +93,7 @@ function resolveToggleGlyph(
 
 /** Home and End move focus to the first and last enabled launcher; the toolbar has the arrows. */
 function moveToBound(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'Home' && event.key !== 'End') return;
+  if ((event.key !== 'Home' && event.key !== 'End') || hasCommandModifier(event)) return;
   const launchers = [
     ...event.currentTarget.querySelectorAll<HTMLElement>(
       `.${hooks.slotClass('launcher')}:not([disabled])`,

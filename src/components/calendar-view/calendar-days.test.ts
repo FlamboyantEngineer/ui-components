@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isRepeatedTime } from '../../utils/zone-time.js';
 import {
   type CalendarPeriod,
   compareDays,
@@ -8,7 +9,6 @@ import {
   getMonthWeeks,
   getWallHours,
   getWeekDays,
-  isRepeatedTime,
   isSameMonth,
   moveFocusedDay,
   shiftDay,

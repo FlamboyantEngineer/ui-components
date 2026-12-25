@@ -9,6 +9,7 @@ import { Focusable } from '../../primitives/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
+import { startedTextSelectionIn } from '../../utils/text-selection.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -66,8 +67,7 @@ function toggleFromQuote(event: MouseEvent<HTMLElement>, toggle: () => void) {
   // React also bubbles clicks from a mention's preview portal back to the quote.
   if (!isFromWithin(event)) return;
   if (event.defaultPrevented || isInteractiveTarget(target, currentTarget)) return;
-  const selection = currentTarget.ownerDocument.getSelection();
-  if (selection && !selection.isCollapsed && currentTarget.contains(selection.anchorNode)) return;
+  if (startedTextSelectionIn(currentTarget)) return;
   toggle();
 }
 

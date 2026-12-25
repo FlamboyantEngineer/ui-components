@@ -68,6 +68,7 @@ export type {
   PivotColumn,
   PivotKey,
   PivotLayout,
+  PivotLocale,
   PivotRecord,
   PivotResult,
   PivotRow,

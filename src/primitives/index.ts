@@ -218,12 +218,13 @@ export {
   FocusScope,
   getInteractionModality,
   setInteractionModality,
+  trackWindowInput,
   useFocusable,
   useFocusManager,
   useFocusRing,
   useFocusWithin,
 } from './focus.js';
-export { I18nProvider, useDateFormatter, useLocale, useNumberFormatter } from './i18n.js';
+export { I18nProvider, useLocale, useNumberFormatter } from './i18n.js';
 export {
   Autocomplete,
   type AutocompleteProps,
@@ -293,6 +294,7 @@ export {
   useOverlayPosition,
   useOverlayTrigger,
   useOverlayTriggerState,
+  useOwnWindowBlock,
   usePreviewTrigger,
   useTooltipTrigger,
 } from './overlays.js';

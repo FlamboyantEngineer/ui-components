@@ -10,7 +10,6 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -28,8 +27,8 @@ import {
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { scrollToStartWithin } from '../../utils/scroll-geometry.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -254,8 +253,7 @@ export function Outline(props: OutlineProps) {
   const parents = useMemo(() => entries.filter((entry) => entry.children.length > 0), [entries]);
   const { isExpanded, setExpanded } = useOutlineExpansion(parents, props);
   const { current, follow, currentAncestors } = useCurrentHeading(entries, props);
-  const rootRef = useRef<HTMLElement>(null);
-  const mergedRef = useMergedRefs(rootRef, ref);
+  const [rootRef, mergedRef] = useForwardedRef(ref);
   const keys = useOutlineKeys({ rootRef, entries, current, isExpanded, setExpanded });
   const view: OutlineMarks = {
     current,

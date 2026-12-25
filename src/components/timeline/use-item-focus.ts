@@ -3,7 +3,7 @@
 // Keeps focus on the chart when the host moves or removes the item holding it (specs/TIMELINE.md,
 // UIC-TIMELINE-2.7).
 
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
@@ -47,19 +47,15 @@ export function useItemFocus(
   chart: { rows: readonly VisibleRow[]; rowItems: TimelineLayout['rowItems'] },
 ): RegisterTimelineItem {
   const [{ buttons, items, register }] = useState(createItemButtons);
-  const previous = useRef(chart);
-  useFocusRecovery(viewportRef, (lost) => {
+  const recover = (lost: Element, { rows, rowItems }: typeof chart) => {
     const identity = items.get(lost);
     if (identity === undefined) return null;
-    const { rows, rowItems } = previous.current;
     const order = rows.flatMap(({ row }) =>
       (rowItems.get(row.id) ?? []).map(({ item }) => toKeyIdentity(item.id)),
     );
     const neighbour = findNeighbour(order, identity, new Set(buttons.keys()));
     return buttons.get(identity) ?? (neighbour === undefined ? null : buttons.get(neighbour));
-  });
-  useLayoutEffect(() => {
-    previous.current = chart;
-  });
+  };
+  useFocusRecovery(viewportRef, recover, { committed: chart });
   return register;
 }

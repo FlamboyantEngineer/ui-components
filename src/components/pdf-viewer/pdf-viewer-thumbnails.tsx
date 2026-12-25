@@ -15,15 +15,10 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
-import {
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  type Selection,
-  Virtualizer,
-} from '../../primitives/index.js';
+import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { capCanvasPixels, drawPage } from './page-bitmap.js';
@@ -182,13 +177,12 @@ function ThumbnailVirtualizer({
 }) {
   if (rowHeight === null) return children;
   return (
-    <Virtualizer
-      layout={ListLayout}
+    <ListVirtualizer
       layoutOptions={{ estimatedRowHeight: rowHeight, gap: listGap, padding: listPadding }}
       shouldObserveItemSize
     >
       {children}
-    </Virtualizer>
+    </ListVirtualizer>
   );
 }
 

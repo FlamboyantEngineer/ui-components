@@ -18,7 +18,7 @@ import {
   useHeldChartPoints,
   useHeldKeys,
 } from './chart-points.js';
-import type { SeriesChartProps } from './chart-props.js';
+import { defaultChartHeight, type SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
@@ -28,6 +28,7 @@ import type { LineChartX } from './line-x-axis.js';
 /** One drawn series' line, area and points. */
 type LinePath = LineGeometry['lines'][number];
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
@@ -221,7 +222,7 @@ export function LineChart(props: LineChartProps) {
     label,
     series,
     variant = 'line',
-    height = 240,
+    height: heightProp,
     timeZone: timeZoneProp,
     categoryLabel,
     summary,
@@ -236,6 +237,7 @@ export function LineChart(props: LineChartProps) {
   } = chartProps;
   const strings = useText(contentStrings, dashboardStrings);
   const timeZone = useTimeZone(timeZoneProp);
+  const height = readSizeProp(heightProp, defaultChartHeight, 'LineChart height');
   const { width, element, frameRef } = useChartFrame(ref);
   const format = useValueFormat(options.formatOptions, series, readLineValues);
   const [front, setFront] = useState<Key>();

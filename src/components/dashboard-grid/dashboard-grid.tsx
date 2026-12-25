@@ -16,6 +16,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useAnnouncement } from '../../utils/use-announcement.js';
 import type { MenuEntry } from '../menu/menu.js';
@@ -251,7 +252,7 @@ export function DashboardGrid({
   persistKey,
   columns: columnsProp = 12,
   minColumnWidth,
-  rowHeight = 80,
+  rowHeight: rowHeightProp,
   isEditing = false,
   tileMenu,
   tileMenuIcons,
@@ -264,6 +265,7 @@ export function DashboardGrid({
   ...rest
 }: DashboardGridProps) {
   const columns = toColumnCount(columnsProp);
+  const rowHeight = readSizeProp(rowHeightProp, 80, 'DashboardGrid rowHeight');
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const committed = useDashboardLayout(
     { items, layout, defaultLayout, onLayoutChange, persistKey },

@@ -76,3 +76,25 @@ describe('DateTimeField in calendars whose early years fall before 1 AD', () => 
     expectFourDigitYears(onChange.mock.calls);
   });
 });
+
+describe('DateTimeField in a locale that names its digits', () => {
+  it.each([
+    ['ar-SA-u-nu-latn', '٢٥', '25'],
+    ['fa-IR-u-nu-latn', '۲۵', '25'],
+    ['hi-IN-u-nu-deva', '25', '२५'],
+  ])(
+    'UIC-DATE-TIME-FIELD-1.3 reads the digits of another script in %s',
+    async (locale, typed, shown) => {
+      const user = userEvent.setup();
+      render(
+        <UiProvider locale={locale}>
+          <DateTimeField label="Due" />
+        </UiProvider>,
+      );
+      const day = document.querySelector<HTMLElement>('[data-type="day"]');
+      act(() => day?.focus());
+      await user.keyboard(typed);
+      expect(day).toHaveTextContent(shown);
+    },
+  );
+});

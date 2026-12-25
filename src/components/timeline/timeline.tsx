@@ -9,6 +9,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -290,7 +291,7 @@ export function Timeline({
   getNow,
   timeZone,
   view = 'chart',
-  rowHeight = 36,
+  rowHeight: rowHeightProp,
   onItemChange,
   canChangeItem,
   itemMenu,
@@ -306,6 +307,7 @@ export function Timeline({
   const { locale } = useLocale();
   const { selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange, ...elementProps } =
     rest;
+  const rowHeight = readSizeProp(rowHeightProp, 36, 'Timeline rowHeight');
   const selection = useItemSelection(rest, items);
   const expansion = useRowExpansion({ expandedKeys, defaultExpandedKeys, onExpandedChange }, rows);
   const [draft, setDraft] = useState<ItemDays | null>(null);

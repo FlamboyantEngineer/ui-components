@@ -32,24 +32,42 @@ export function closestHiddenSubtree(element: Element): Element | null {
   return element.closest(hiddenSubtree);
 }
 
+interface FocusRecoveryOptions {
+  /** Whether an element cannot keep focus; hidden or removed by default. */
+  isUnavailable?: (element: Element) => boolean;
+  preventScroll?: boolean;
+}
+
+type RecoveryTarget = HTMLElement | null | undefined;
+
 /**
  * Follows the element holding focus inside `rootRef`. After a commit where `isUnavailable` says
  * that element cannot keep focus (hidden or removed by default), focuses the element `recover`
- * picks for it, provided focus has stayed on it or fallen to the body.
+ * picks for it, provided focus has stayed on it or fallen to the body. `recover` also gets what the
+ * commit before had as `committed`, such as the items that say where the lost one was.
  */
+export function useFocusRecovery<C>(
+  rootRef: RefObject<Element | null>,
+  recover: (lost: Element, previous: C) => RecoveryTarget,
+  options: FocusRecoveryOptions & { committed: C },
+): void;
 export function useFocusRecovery(
   rootRef: RefObject<Element | null>,
-  recover: (lost: Element) => HTMLElement | null | undefined,
+  recover: (lost: Element) => RecoveryTarget,
+  options?: FocusRecoveryOptions,
+): void;
+export function useFocusRecovery<C>(
+  rootRef: RefObject<Element | null>,
+  recover: (lost: Element, previous?: C) => RecoveryTarget,
   {
     isUnavailable = isHiddenOrGone,
     preventScroll = false,
-  }: {
-    isUnavailable?: (element: Element) => boolean;
-    preventScroll?: boolean;
-  } = {},
+    committed,
+  }: FocusRecoveryOptions & { committed?: C } = {},
 ): void {
   const held = useRef<{ target: Element; opener: Element | null } | null>(null);
   const latestRecover = useLatest(recover);
+  const previous = useRef(committed);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
@@ -101,8 +119,12 @@ export function useFocusRecovery(
       held.current = null;
       return;
     }
-    const target = latestRecover.current(lost);
+    const target = latestRecover.current(lost, previous.current);
     held.current = null;
     target?.focus({ preventScroll });
+  });
+  // After the recovery, which compares this commit with the one before.
+  useLayoutEffect(() => {
+    previous.current = committed;
   });
 }

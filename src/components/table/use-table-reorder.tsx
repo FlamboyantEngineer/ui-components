@@ -14,11 +14,11 @@ import { createKeyIndex } from '../../utils/create-key-index.js';
 import { readKeyText } from '../../utils/from-collection-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import {
   type CollectionDragAndDropOptions,
   type CollectionDropTarget,
-  isMoveChord,
   useReorderDragAndDrop,
 } from '../../utils/use-reorder-drag-and-drop.js';
 import {
@@ -88,11 +88,6 @@ function indexRows<T extends TableRow>(rows: readonly T[]): RowIndex<T> {
     positions: indexRowPositions(rows),
   };
 }
-
-const moveKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
 
 /**
  * The key of the body or footer row of this table that holds `target`, or null. A text control in
@@ -212,8 +207,8 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
   );
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const step = moveKeys.get(event.key);
-    const key = step && isMoveChord(event) ? findRowKey(event.target, event.currentTarget) : null;
+    const step = readMoveStep(event);
+    const key = step ? findRowKey(event.target, event.currentTarget) : null;
     const row = key === null ? undefined : findMovableRow(indexed, key);
     if (!reorder || !row || !step) return;
     const move = resolveStep(indexed, row, step);

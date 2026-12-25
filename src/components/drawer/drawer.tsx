@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type RefObject, useRef } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import type { OpenStateProps, OverlayDismissProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';
@@ -31,7 +31,7 @@ import {
   useNestedOverlays,
 } from '../../utils/nested-overlays.js';
 import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useOpener } from '../../utils/use-opener.js';
 import { Button } from '../button/button.js';
 import { DialogHostEntryContext } from '../dialog/dialog.js';
@@ -224,8 +224,7 @@ function DrawerOverlay({
   ...rest
 }: DrawerProps) {
   const physicalSide = resolveOverlayEdge(side, useLocale().direction);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(overlayRef, ref);
+  const [overlayRef, rootRefs] = useForwardedRef(ref);
   const stackedLayer = useStackedLayer('drawer');
   const resolvedLayer = layer ?? stackedLayer;
   const zIndex = useLayerZIndex(resolvedLayer);

@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -13,9 +14,11 @@ import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import {
   ClearPressResponder,
+  trackWindowInput,
   UNSAFE_PortalProvider as AriaPortalProvider,
 } from '../../primitives/index.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
+import { keepOwnDescriptions } from '../../utils/own-descriptions.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { defaultLayerZIndex, isLayerAbove, type OverlayLayer } from './layers.js';
@@ -89,14 +92,25 @@ export function PortalContainerProvider({
     }),
     [parent, container, layerZIndex],
   );
-  const provided = <PortalContext value={value}>{children}</PortalContext>;
-  if (container === undefined) return provided;
+  useEffect(() => {
+    if (!container) return undefined;
+    trackWindowInput(container);
+    return keepOwnDescriptions(container);
+  }, [container]);
+  // The same wrappers with and without a container, so giving one later never mounts the children
+  // anew. Without one React Aria keeps the container of the provider outside.
   // Any element, an iframe's body too, or `null`, which React Aria renders nothing into. No realm's
   // `HTMLElement` is assumed or even read, so the server, where it does not exist, renders this too.
+  const options =
+    container === undefined
+      ? {}
+      : {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
+          getContainer: () => container as HTMLElement | null,
+        };
   return (
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
-    <AriaPortalProvider getContainer={() => container as HTMLElement | null}>
-      {provided}
+    <AriaPortalProvider {...options}>
+      <PortalContext value={value}>{children}</PortalContext>
       {container && isClient ? createPortal(visibleMarker, container) : null}
     </AriaPortalProvider>
   );

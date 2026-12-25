@@ -38,8 +38,15 @@ import { SelectionManager } from 'react-stately/private/selection/SelectionManag
 import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.js';
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
 import { isHTMLElement } from '../utils/is-element.js';
+import { keepOwnDescriptions } from '../utils/own-descriptions.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 import { setRef } from '../utils/set-ref.js';
+export {
+  GridListHeader,
+  GridListSection,
+  GridListHeader as TreeHeader,
+  TreeSection,
+} from './own-names.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -61,9 +68,7 @@ export {
   createLeafComponent,
   DefaultCollectionRenderer,
   GridLayout,
-  GridListHeader,
   GridListLoadMoreItem,
-  GridListSection,
   LayoutInfo,
   ListBoxContext,
   ListBoxItem,
@@ -85,11 +90,9 @@ export {
   TableStateContext,
   Tag,
   TagGroup,
-  TreeHeader,
   TreeItem,
   TreeItemContent,
   TreeLoadMoreItem,
-  TreeSection,
   Virtualizer,
   WaterfallLayout,
 } from 'react-aria-components';
@@ -148,14 +151,19 @@ function markCollection(element: HTMLElement | null) {
   };
 }
 
-/** The caller's ref plus the mark that keeps the page still on the collection's paging keys. */
+/**
+ * The caller's ref plus the mark that keeps the page still on the collection's paging keys, and the
+ * descriptions of its items in its own tree.
+ */
 function useCollectionRef<T extends HTMLElement>(ref: Ref<T> | undefined): RefCallback<T> {
   return useMemo(
     () => (element: T | null) => {
       const unmark = markCollection(element);
+      const forget = keepOwnDescriptions(element);
       const unset = setRef(ref, element);
       return () => {
         unmark?.();
+        forget?.();
         unset?.();
       };
     },

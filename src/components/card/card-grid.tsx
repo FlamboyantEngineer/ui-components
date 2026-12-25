@@ -2,7 +2,7 @@
 
 // Card collections: React Aria's grid list in its grid layout, one item per card.
 
-import { memo, type ReactElement, type ReactNode } from 'react';
+import { memo, type ReactElement, type ReactNode, useState } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, LoadingState, RefProps } from '../../core/props.js';
@@ -18,9 +18,11 @@ import {
   Virtualizer,
   WaterfallLayout,
 } from '../../primitives/index.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -100,19 +102,39 @@ const defaultItemSize: CardGridItemSize = { width: 200, height: 200 };
 const waterfallColumnLimit = 1000;
 const waterfallWidthLimit = 100_000;
 
-/** React Aria's virtual layout and its options for a layout and a smallest card size. */
-function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItemSize) {
-  const minItemSize = new LayoutSize(width, height);
-  return layout === 'waterfall'
-    ? ({
-        layout: WaterfallLayout,
-        layoutOptions: {
-          minItemSize,
-          maxItemSize: new LayoutSize(waterfallWidthLimit, Infinity),
-          maxColumns: waterfallColumnLimit,
-        },
-      } as const)
-    : ({ layout: GridLayout, layoutOptions: { minItemSize } } as const);
+interface CardVirtualizerProps {
+  minItemSize: CardGridItemSize;
+  children: ReactNode;
+}
+
+function readMinItemSize({ width, height }: CardGridItemSize): LayoutSize {
+  return new LayoutSize(
+    readSizeProp(width, defaultItemSize.width, 'CardGrid minItemSize.width'),
+    readSizeProp(height, defaultItemSize.height, 'CardGrid minItemSize.height'),
+  );
+}
+
+function GridVirtualizer({ minItemSize, children }: CardVirtualizerProps) {
+  const [layout] = useState(() => keepDrawnWhileHidden(new GridLayout<object>()));
+  return (
+    <Virtualizer layout={layout} layoutOptions={{ minItemSize: readMinItemSize(minItemSize) }}>
+      {children}
+    </Virtualizer>
+  );
+}
+
+function WaterfallVirtualizer({ minItemSize, children }: CardVirtualizerProps) {
+  const [layout] = useState(() => keepDrawnWhileHidden(new WaterfallLayout<object>()));
+  const layoutOptions = {
+    minItemSize: readMinItemSize(minItemSize),
+    maxItemSize: new LayoutSize(waterfallWidthLimit, Infinity),
+    maxColumns: waterfallColumnLimit,
+  };
+  return (
+    <Virtualizer layout={layout} layoutOptions={layoutOptions}>
+      {children}
+    </Virtualizer>
+  );
 }
 
 /** Each caller key set's values when last read, and what React Aria was given for them. */
@@ -217,12 +239,9 @@ function CardGridElement<T extends object>({
     </GridList>
   );
   if (!isVirtual) return grid;
-  // React Aria's virtualizer cannot change its layout class in place, so a new layout remounts it.
-  return (
-    <Virtualizer key={layout} {...toVirtualLayout(layout, minItemSize)}>
-      {grid}
-    </Virtualizer>
-  );
+  // React Aria's virtualizer cannot change its layout in place, so a new layout remounts it.
+  const CardVirtualizer = layout === 'waterfall' ? WaterfallVirtualizer : GridVirtualizer;
+  return <CardVirtualizer minItemSize={minItemSize}>{grid}</CardVirtualizer>;
 }
 
 export const CardGrid = memoizeCollection(CardGridElement);

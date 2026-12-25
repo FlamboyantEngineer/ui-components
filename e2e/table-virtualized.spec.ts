@@ -342,4 +342,41 @@ test.describe('Virtualized measured rows', () => {
       expect(end.y + end.height).toBeLessThan(view.y + view.height + 1);
     }).toPass();
   });
+
+  for (const [name, top] of [
+    ['Virtualized measured rows', 0],
+    ['Virtualized groups and summary', 900],
+  ] as const) {
+    test(`UIC-COLLECTIONS-1.8 keeps the rows of "${name}" while the page hides it`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('table', { section: name });
+      const root = page.locator('.ui-table').first();
+      await scrollTo(root, top);
+      const rows = root.getByRole('row');
+      await expect(rows.nth(3)).toBeInViewport();
+      // Each row drawn now carries a mark, which a row built anew would lack.
+      const count = await rows.evaluateAll((elements) => {
+        elements.forEach((element) => element.setAttribute('data-seen', ''));
+        return elements.length;
+      });
+      const places = () =>
+        root
+          .locator('[data-seen]')
+          .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().y));
+      const before = await places();
+      const setHidden = (isHidden: boolean) =>
+        root.evaluate((element, hidden) => {
+          element.style.display = hidden ? 'none' : '';
+        }, isHidden);
+      await setHidden(true);
+      await expect(root.locator('.ui-table__scroll')).toBeHidden();
+      await expect(root.locator('[data-seen]')).toHaveCount(count);
+      await setHidden(false);
+      await expect(rows.nth(3)).toBeInViewport();
+      await expect(root.locator('[data-seen]')).toHaveCount(count);
+      expect(await places()).toEqual(before);
+    });
+  }
 });

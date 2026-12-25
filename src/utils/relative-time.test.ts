@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inTimeZone } from '../../test/time-zones.js';
 import { getLocalTimeZone } from '../primitives/index.js';
-import {
-  capitalizeText,
-  describeRelativeTime,
-  formatAbsoluteTime,
-  formatStableTime,
-} from './relative-time.js';
+import { describeRelativeTime, formatAbsoluteTime, formatStableTime } from './relative-time.js';
 
 const now = new Date(2026, 4, 23, 10, 30, 0);
 const timeZone = getLocalTimeZone();
@@ -195,12 +190,6 @@ describe('describeRelativeTime', () => {
   it('UIC-RELATIVE-TIME-2.1 returns null for values that are not dates', () => {
     expect(describeRelativeTime('2026-02-30', options)).toBeNull();
     expect(describeRelativeTime('soon', options)).toBeNull();
-  });
-
-  it('UIC-RELATIVE-TIME-1.2 capitalizes the first letter in the locale', () => {
-    expect(capitalizeText('yesterday', 'en-US')).toBe('Yesterday');
-    expect(capitalizeText('il y a 5 minutes', 'fr-FR')).toBe('Il y a 5 minutes');
-    expect(capitalizeText('', 'en-US')).toBe('');
   });
 });
 

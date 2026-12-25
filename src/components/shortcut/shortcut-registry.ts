@@ -4,6 +4,7 @@
 
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { isModifierKey } from '../../utils/key-chords.js';
 import { isPageHolder } from '../../utils/page-holder.js';
 import { startTimer } from '../../utils/start-timer.js';
 import {
@@ -64,9 +65,6 @@ const modalSelector = [
   '[data-trigger="Select"]:not([data-exiting])',
   '[aria-modal="true"]',
 ].join(', ');
-
-/** Keys pressed on the way to a chord, which neither start nor break a sequence. */
-const modifierKeys = new Set(['Alt', 'AltGraph', 'CapsLock', 'Control', 'Meta', 'Shift']);
 
 /** Chords the browser or the system keeps, never answered without `allowsReserved`. */
 const reservedChords = [
@@ -197,7 +195,8 @@ function handleKeyDown(registry: Registry, event: KeyboardEvent) {
   // A keydown without a key, as browsers send when they autofill a field, is no press.
   if (typeof event.key !== 'string') return;
   if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-  if (modifierKeys.has(event.key) || registry.word.includes(event)) return;
+  // A modifier on the way to a chord neither starts nor breaks a sequence.
+  if (isModifierKey(event) || registry.word.includes(event)) return;
   const pending = registry.pending;
   // A key held after a sequence's first step repeats it; the sequence still awaits its next step.
   if (pending && event.repeat) {

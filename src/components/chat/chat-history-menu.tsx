@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useMemo } from 'react';
+import { type RefObject, useMemo, useState } from 'react';
 import { useNow, useTimeZone } from '../../core/clock.js';
 import { HistoryGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { Glyph, useText } from '../../core/provider.js';
@@ -11,12 +11,11 @@ import {
   Input,
   ListBox,
   ListBoxItem,
-  ListLayout,
   Text,
   TextField,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
@@ -24,10 +23,9 @@ import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.j
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import type { ChatConversation } from './chat-list-row.js';
-import { chatMatchOptions } from './chat-model.js';
 
 /** The height a row of a long menu takes until it is measured, in pixels. */
 const historyLayout = { estimatedRowSize: 32 };
@@ -72,9 +70,15 @@ function useAges(conversations: readonly ChatConversation[], getNow: (() => Date
   }, [conversations, zone, now, strings]);
 }
 
-/** Every typed term anywhere in the title, ignoring case and accents. */
-function matchesTitle(title: string, query: string): boolean {
-  return textMatchesTerms(title, splitMatchTerms(query, chatMatchOptions), chatMatchOptions);
+/** Whether a title holds every typed term, the terms read once for all the titles of a query. */
+function createTitleFilter() {
+  let typed = '';
+  let isMatch = createTextFilter(typed);
+  return (title: string, query: string) => {
+    if (query !== typed) isMatch = createTextFilter(query);
+    typed = query;
+    return isMatch?.(title) ?? true;
+  };
 }
 
 /** A conversation of the menu: its title and, with a readable time, its age. */
@@ -118,6 +122,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
   // The menu mounts its list as it opens, so a search or a chat that arrives never swaps the list.
   const isVirtualized = useOpenListVirtualization(conversations.length, { view: 'open' });
   const listRef = useHighlightKeptInView(isVirtualized);
+  const [filterTitles] = useState(createTitleFilter);
   const list = (
     <ListBox
       ref={listRef}
@@ -150,7 +155,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
     </ListBox>
   );
   return (
-    <Autocomplete filter={matchesTitle}>
+    <Autocomplete filter={filterTitles}>
       <TextField {...hooks.slot('history-search')} aria-label={strings.chatHistorySearch} autoFocus>
         <Glyph icon={SearchGlyph} className={hooks.slotClass('history-search-icon')} />
         <Input
@@ -161,9 +166,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
         />
       </TextField>
       {isVirtualized ? (
-        <Virtualizer layout={ListLayout} layoutOptions={historyLayout}>
-          {list}
-        </Virtualizer>
+        <ListVirtualizer layoutOptions={historyLayout}>{list}</ListVirtualizer>
       ) : (
         list
       )}

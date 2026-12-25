@@ -18,8 +18,8 @@ import { useInteractOutside } from '../../primitives/index.js';
 import { NestedOverlaysContext, useNestedOverlays } from '../../utils/nested-overlays.js';
 import { startTimer } from '../../utils/start-timer.js';
 import { useElementSize } from '../../utils/use-element-size.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   NavigationMenuContext,
   navigationMenuHooks as hooks,
@@ -139,8 +139,7 @@ export function NavigationMenu({
   className,
   ...rest
 }: NavigationMenuProps) {
-  const rootRef = useRef<HTMLElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const [openKey, setOpenKey] = useControllableState(openKeyProp, defaultOpenKey, onOpenKeyChange);
   // The open item's panel; an open key whose item was removed has none, so the menu shows closed.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);

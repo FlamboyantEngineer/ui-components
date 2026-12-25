@@ -38,7 +38,7 @@ export function useClipboard({
   fallback,
 }: ClipboardOptions = {}): ClipboardState {
   const [status, setStatus] = useState<CopyStatus>('idle');
-  const feedback = useRestartingTimer();
+  const feedback = useRestartingTimer(() => setStatus('idle'));
   // The latest requested copy; a newer copy, a reset or unmounting withdraws it.
   const request = useRef<AbortController | null>(null);
 

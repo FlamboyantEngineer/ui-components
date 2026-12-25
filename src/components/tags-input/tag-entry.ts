@@ -2,6 +2,7 @@
 
 import type { TextOfModules } from '../../core/strings.js';
 import type { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
+import { escapeRegExp } from '../../utils/escape-regexp.js';
 import type { FieldIssue } from '../field/field.js';
 
 /** What a field accepts as a new tag. */
@@ -39,10 +40,6 @@ interface TagValues {
 /** Text that splits into several tags: a pasted line break always splits. */
 const lineBreak = String.raw`\r\n?|\n`;
 
-function escapePattern(text: string): string {
-  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-}
-
 /** The pattern of each set of delimiters, built once: typing tests the text on every key. */
 const delimiterPatterns = new Map<string, RegExp>();
 
@@ -52,7 +49,7 @@ function createDelimiterPattern(delimiters: readonly string[]): RegExp {
   let pattern = delimiterPatterns.get(key);
   if (!pattern) {
     const sources = delimiters.flatMap((delimiter) =>
-      delimiter === '' ? [] : [escapePattern(delimiter)],
+      delimiter === '' ? [] : [escapeRegExp(delimiter)],
     );
     pattern = new RegExp([...sources, lineBreak].join('|'));
     delimiterPatterns.set(key, pattern);

@@ -100,7 +100,8 @@ describe('CodeEditor editing keys', () => {
     expect(input()).toHaveFocus();
     await user.keyboard('{ArrowRight}{Tab}');
     expect(marked()).toBe('one\ntwo |');
-    await user.keyboard('{Escape}{Tab}');
+    // A modifier pressed on its own keeps what Escape asked for.
+    await user.keyboard('{Escape}{CapsLock}{AltGraph}{Tab}');
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 

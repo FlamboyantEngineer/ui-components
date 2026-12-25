@@ -7,7 +7,7 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type FocusEvent, type ReactNode, useMemo, useRef, useState } from 'react';
+import { type FocusEvent, type ReactNode, useMemo, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -15,7 +15,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, richTextStrings } from '../../core/strings/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { FloatingToolbar } from '../floating-toolbar/floating-toolbar.js';
 import { FormatButtons, LinkButton } from './format-controls.js';
 import { getMarkItems } from './format-items.js';
@@ -105,8 +105,7 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
   const controller = useRichTextController();
   const { ref: returnFocusRef, request: returnFocus } = useFocusReturn(controller);
   const { surfaceRef } = useRichTextEditorContext('SelectionToolbar');
-  const rowRef = useRef<HTMLDivElement>(null);
-  const rowRefs = useMergedRefs(rowRef, returnFocusRef);
+  const [rowRef, rowRefs] = useForwardedRef(returnFocusRef);
   const hasEditorFocus = useEditorFocus((target) => isInsideToolbar(target, rowRef.current));
   const [hasOwnFocus, setOwnFocus] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);

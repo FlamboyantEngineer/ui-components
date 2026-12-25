@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderInLocale } from '../../../test/relative-date-fixtures.js';
+import { fr } from '../../core/locales/fr.js';
 import { UiProvider } from '../../core/provider.js';
 import { Form } from '../form/form.js';
 import { RelativeDateField } from './relative-date-field.js';
@@ -119,6 +120,29 @@ describe('RelativeDateField presets', () => {
     );
     await user.click(screen.getByRole('button', { name: /Period$/ }));
     expect(optionTexts()).toEqual(['Previous 2 weeks']);
+  });
+
+  it('UIC-RELATIVE-DATE-FIELD-2.3 words a period in the language of its message', async () => {
+    const user = userEvent.setup();
+    const presets = [
+      { amount: -7, unit: 'day' },
+      { amount: 1, unit: 'month' },
+    ] as const;
+    const { rerender } = render(
+      <UiProvider locale="de-DE">
+        <RelativeDateField label="Period" mode="date-range" presets={presets} />
+      </UiProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: /Period$/ }));
+    expect(optionTexts()).toEqual(['Last 7 days', 'Next 1 month']);
+    rerender(
+      <UiProvider locale="ar-EG" translation={fr}>
+        <RelativeDateField label="Period" mode="date-range" presets={presets} />
+      </UiProvider>,
+    );
+    // French sets a no-break space before the unit.
+    const texts = optionTexts().map((text) => text?.replaceAll('\u00a0', ' '));
+    expect(texts).toEqual(['٧ jours avant aujourd’hui', '١ mois à partir d’aujourd’hui']);
   });
 
   it('UIC-RELATIVE-DATE-FIELD-2.4 flags a reversed range and disables a reversed preset', async () => {

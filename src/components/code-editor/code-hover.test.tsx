@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -89,6 +89,12 @@ const describeBasket = (offset: number) => (offset === 12 ? 'basket: the chosen 
 
 const describeOffset = (offset: number) => `Offset ${offset}`;
 
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Editor diagnostics={problems} />
+  </Activity>
+);
+
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = layOutCopy;
@@ -160,6 +166,17 @@ describe('CodeEditor problems and hover tips', () => {
     await user.keyboard('{F8}');
     expect(input().selectionStart).toBe(2);
     expect(container.querySelector('.ui-code-editor__announcement')).toBeEmptyDOMElement();
+  });
+
+  it('UIC-CODE-EDITOR-3.6 closes the tip when an Activity hides it as the pointer left', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activityPage('visible'));
+    await user.pointer({ target: input(), coords: { clientX: 75, clientY: 25 } });
+    expect(tooltip()).not.toBeNull();
+    await user.pointer({ target: document.body });
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
+    await waitFor(() => expect(tooltip()).toBeNull());
   });
 
   it('UIC-CODE-EDITOR-3.6 shows the problems and the hover information under the pointer', async () => {
