@@ -442,6 +442,23 @@ test.describe('Select Field lab', () => {
     await expect(page.getByRole('listbox')).toBeHidden();
   });
 
+  test('UIC-SELECT-FIELD-3.2 marks the option the keyboard is on among chosen ones', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field', { section: 'Chips' });
+    await field(page, 'multiple').getByRole('button', { name: '2 selected Basket' }).focus();
+    await page.keyboard.press('Enter');
+    const chosen = page.locator('.ui-select-field__option[data-selected]');
+    const focused = page.locator('.ui-select-field__option[data-focus-visible]');
+    await expect(focused).toHaveAttribute('data-selected', 'true');
+    await expect(focused).toHaveCSS('box-shadow', /inset/);
+    await expect(chosen.and(page.locator(':not([data-focus-visible])')).first()).toHaveCSS(
+      'box-shadow',
+      'none',
+    );
+  });
+
   test('UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.5 cancels a seeded filter with one Escape', async ({
     page,
     lab,

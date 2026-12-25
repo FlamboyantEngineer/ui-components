@@ -105,6 +105,7 @@
 
 .ui-select-field__option[data-focused] {
   background: var(--accent);
+  box-shadow: none;
   color: var(--accent-foreground);
 }
 
