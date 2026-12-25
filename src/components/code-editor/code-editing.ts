@@ -119,13 +119,16 @@ export function breakLine(value: string, selection: CodeSelection, size: number)
   const lineStart = findLineStart(value, selection.start);
   const indentation = leadingSpace(value.slice(lineStart, selection.start));
   const before = value.slice(lineStart, selection.start).trimEnd().at(-1) ?? '';
-  const after = value.slice(selection.end, lineEndAt(value, selection.end)).trimStart();
+  const rest = value.slice(selection.end, lineEndAt(value, selection.end));
+  const after = rest.trimStart();
   const opens = openers.has(before);
   const inner = opens ? indentation + ' '.repeat(size) : indentation;
   const closes = opens && after.startsWith(openers.get(before) ?? '');
   const text = `\n${inner}${closes ? `\n${indentation}` : ''}`;
   const caret = selection.start + 1 + inner.length;
-  return { ...selection, text, selection: { start: caret, end: caret } };
+  // The space before the bracket goes, so it stands at the indentation.
+  const end = closes ? selection.end + rest.length - after.length : selection.end;
+  return { start: selection.start, end, text, selection: { start: caret, end: caret } };
 }
 
 /** Whether typing `character` inserts its partner: a bracket or quote before space or a closer. */

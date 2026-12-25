@@ -13,3 +13,5 @@ A `Timeline` whose table view cannot be downloaded shows an error with Retry in 
 Escape pressed to drop an input method's candidate no longer closes an annotation's open card, a field's message or its help.
 
 `CodeEditor` completion reads the whole word before the caret in any alphabet, so names with accents or in Cyrillic complete, and a diagnostic underlines the whole word at its column.
+
+Enter between two brackets of a `CodeEditor` that hold only spaces moves the closing bracket to its line's indentation, without the spaces before it.
