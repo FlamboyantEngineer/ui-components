@@ -261,7 +261,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button', { section: 'Toggles' });
+    await lab.open('button', { section: ['Toggles', 'Swapped element'] });
     const demo = matrix(page, 'button-main').locator('[data-lab-demo="toggles"]');
     const grid = demo.getByRole('button', { name: 'Show grid' });
     await expect(grid).toHaveAttribute('aria-pressed', 'true');

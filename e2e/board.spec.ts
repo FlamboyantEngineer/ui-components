@@ -425,7 +425,10 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board', { section: 'Long columns' });
+    // The sections around it make the page scroll.
+    await lab.open('board', {
+      section: ['Lanes', 'Long columns', 'A long collection in a panel', 'Card menus'],
+    });
     const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     const thumb = board
