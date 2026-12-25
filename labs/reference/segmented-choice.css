@@ -75,12 +75,6 @@
   padding: 0 12px;
   font-size: var(--ref-font-size);
 }
-.ui-segmented-choice__segment[data-hovered] {
-  background: var(--ref-hover);
-}
-.ui-segmented-choice__segment[data-pressed] {
-  background: var(--ref-pressed);
-}
 .ui-segmented-choice[data-inherited] .ui-segmented-choice__segment[data-selected] {
   color: var(--ref-muted);
 }
@@ -97,13 +91,6 @@
 }
 .ui-segmented-choice[data-inherited] .ui-segmented-choice__indicator {
   background: var(--ref-hover);
-}
-.ui-segmented-choice__segment[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-.ui-segmented-choice__segment[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
 }
 .ui-segmented-choice[data-readonly] .ui-segmented-choice__segment {
   cursor: default;

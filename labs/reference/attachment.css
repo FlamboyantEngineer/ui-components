@@ -18,11 +18,6 @@
   vertical-align: top;
 }
 
-.ui-attachment:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-attachment[data-status='error'] {
   border-color: var(--ref-danger);
 }
@@ -160,11 +155,6 @@
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__remove {
   inset-inline-end: 4px;
-}
-
-.ui-attachment[data-display='thumbnail']
-  :is(.ui-attachment__download, .ui-attachment__remove)[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 /* The tile clips an outer ring, so the image wears its ring inside, with a canvas line to stay clear on any picture. */

@@ -27,15 +27,6 @@
   text-decoration: none;
 }
 
-.ui-outline__link:hover {
-  background: var(--ref-hover);
-}
-
-.ui-outline__link:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-outline__number {
   flex: none;
   color: var(--ref-muted);
@@ -44,14 +35,6 @@
 
 .ui-outline__label {
   min-width: 0;
-}
-
-.ui-outline__item[data-current] > .ui-outline__row > .ui-outline__link {
-  background: var(--ref-selected);
-}
-
-.ui-outline__item[data-current-within]:not([data-expanded]) > .ui-outline__row > .ui-outline__link {
-  background: var(--ref-hover);
 }
 
 .ui-outline__empty {

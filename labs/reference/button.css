@@ -51,9 +51,6 @@
 .ui-button[data-pressed] {
   background: color-mix(in srgb, var(--ref-surface), var(--ref-text) var(--ref-tint-subtle));
 }
-.ui-button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
 .ui-button:is([data-variant='primary'], [data-variant='accent']) {
   background: var(--ref-accent);
   border-color: var(--ref-accent);
@@ -145,9 +142,6 @@
 .ui-button:is([data-disabled], [data-pending]) {
   cursor: not-allowed;
   filter: none;
-}
-.ui-button[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 /* While it works only its fill pales, so the spinner, all there is to see, keeps its contrast. */

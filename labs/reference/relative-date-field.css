@@ -80,10 +80,6 @@
   outline: none;
 }
 
-.ui-relative-date-field__option[data-focused] {
-  background: var(--ref-hover);
-}
-
 .ui-relative-date-field__option[data-disabled] {
   color: var(--ref-muted);
   text-decoration: line-through;

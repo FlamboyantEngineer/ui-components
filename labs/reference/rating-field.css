@@ -111,15 +111,6 @@
   inset-inline-start: 50%;
 }
 
-.ui-rating-field__radio[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-rating-field__radio:is([data-readonly], [data-disabled]) {
   cursor: default;
-}
-
-.ui-rating-field__group[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }

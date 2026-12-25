@@ -73,11 +73,6 @@
   border-color: var(--ref-accent-ink);
 }
 
-.ui-choice__button[data-focus-visible] .ui-choice__indicator {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-choice__button[data-invalid]:not([data-selected]) .ui-choice__indicator {
   border-color: var(--ref-danger);
 }

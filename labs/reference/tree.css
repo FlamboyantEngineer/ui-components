@@ -14,10 +14,6 @@
   outline: none;
 }
 
-.ui-tree[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-tree__item {
   display: flex;
   align-items: center;
@@ -43,23 +39,12 @@
   cursor: pointer;
 }
 
-.ui-tree__item[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-tree__item[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 /*
  * Row marks (data-current-mark, data-selected-mark, data-new-mark on the tree). A tint fills the row;
  * bold and underline mark the current label; a dot or caret is drawn in the state mark every row
  * reserves, the current row's first and a selected row's after it, so both show on one row. A new
  * row draws its own mark after the label.
  */
-.ui-tree[data-selected-mark='tint'] .ui-tree__item[data-selected] {
-  background: var(--ref-selected);
-}
 
 .ui-tree[data-current-mark='tint'] .ui-tree__item[data-current] {
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), transparent);
@@ -136,18 +121,6 @@
   border-inline-start-color: var(--ref-success);
 }
 
-.ui-tree__item[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
-.ui-tree__item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
-
-.ui-tree__item[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-tree__item[data-drop-target] {
   box-shadow: inset 0 0 0 2px var(--ref-accent);
 }
@@ -179,10 +152,6 @@
 
 .ui-tree__drag-handle[data-disabled] {
   visibility: hidden;
-}
-
-.ui-tree__expand[data-hovered] {
-  background: var(--ref-hover);
 }
 
 .ui-tree__expand-spacer {

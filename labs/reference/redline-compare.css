@@ -98,11 +98,6 @@
   background-image: linear-gradient(var(--ref-selected), var(--ref-selected));
 }
 
-.ui-redline-compare__row:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-redline-compare__row[data-decision] .ui-redline-compare__actions {
   border-radius: var(--ref-radius-sm);
   background: color-mix(in srgb, var(--ref-success) var(--ref-tint), transparent);

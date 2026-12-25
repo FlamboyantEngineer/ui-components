@@ -215,11 +215,6 @@
   background: transparent;
 }
 
-.ui-color-field .ui-color-field__group .ui-color-field__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-color-field__entry {
   display: flex;
 }

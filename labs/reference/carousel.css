@@ -104,10 +104,6 @@
   border-radius: 50%;
 }
 
-.ui-carousel__dot[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-carousel__dot[data-current] {
   border-color: var(--ref-accent);
   background: var(--ref-accent);
@@ -151,11 +147,6 @@
 
 .ui-carousel__thumbnail[data-current]::after {
   background: var(--ref-accent);
-}
-
-.ui-carousel__dot[data-focus-visible],
-.ui-carousel__thumbnail[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 /* Several slides a page: a hairline between the shown cards. */

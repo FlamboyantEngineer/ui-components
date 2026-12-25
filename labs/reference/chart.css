@@ -40,19 +40,6 @@
   height: var(--ref-icon-size-md);
 }
 
-.ui-chart__view-toggle[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-chart__view-toggle[data-selected] {
-  background: var(--ref-selected);
-}
-
-.ui-chart__view-toggle[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-chart__summary {
   margin: 0;
   color: var(--ref-muted);
@@ -325,15 +312,6 @@
   text-decoration: line-through;
 }
 
-.ui-chart-legend__item[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-chart-legend__item[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-chart-legend__label {
   white-space: nowrap;
 }
@@ -516,12 +494,6 @@
   pointer-events: none;
 }
 
-.ui-chart__viewport:focus-visible,
-.ui-event-chart__event:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-event-chart,
 .ui-linked-line-chart,
 .ui-linked-line-chart__channel {
@@ -627,11 +599,6 @@
   paint-order: stroke;
   stroke: var(--ref-canvas);
   stroke-width: 3px;
-}
-
-.ui-linked-line-chart__mark-name:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 /* An editable name or time centres in its control's height; the values beside it stand level. */
@@ -806,10 +773,6 @@
   stroke-width: 3px;
 }
 
-.ui-linked-line-chart__measurements tr[aria-current='true'] > :is(th, td) {
-  background: var(--ref-selected);
-}
-
 .ui-linked-line-chart__measurements tr[aria-current='true'] > th {
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -831,10 +794,6 @@
   text-align: inherit;
   text-decoration: inherit;
   cursor: pointer;
-}
-
-.ui-linked-line-chart__row-action:focus-visible {
-  outline: var(--ref-focus-ring);
 }
 
 .ui-linked-line-chart__measurements tr[id] {

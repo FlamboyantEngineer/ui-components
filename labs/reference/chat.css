@@ -166,10 +166,6 @@
   cursor: grab;
 }
 
-.ui-chat__queue-item[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-chat__queue-item[data-drop-position='before'] {
   box-shadow: 0 -2px var(--ref-accent);
 }
@@ -197,10 +193,6 @@
   border-radius: var(--ref-radius-sm);
 }
 
-.ui-chat__queue-item[data-editing] {
-  background: var(--ref-selected);
-}
-
 .ui-chat__queue-text {
   flex: 1 1 auto;
   min-width: 0;
@@ -224,10 +216,6 @@
 
 .ui-chat__queue-attachments .ui-attachment__download {
   display: none;
-}
-
-.ui-chat__queue-item[data-steering] {
-  background: var(--ref-selected);
 }
 
 /*
@@ -332,12 +320,6 @@
 .ui-chat-steps {
   min-width: 0;
   font-size: var(--ref-font-size-sm);
-}
-
-.ui-chat-reasoning__trigger[data-focus-visible],
-.ui-chat-steps__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 /* The trigger reads at the activity's size, like the tool-call lines beside it. */
@@ -661,17 +643,9 @@
   grid-template-areas: 'avatar title muted status activity time unread';
 }
 
-.ui-chat-list__conversation:is([data-hovered], [data-pressed], [data-menu-open]) {
-  background: var(--ref-hover);
-}
-
 /* Between hover and pressed, so muted text on the selected row keeps its contrast. */
 .ui-chat-list__conversation[data-selected] {
   background: color-mix(in srgb, var(--ref-hover), var(--ref-pressed));
-}
-
-.ui-chat-list__conversation[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
 }
 
 /*
@@ -962,10 +936,6 @@
   border-radius: var(--ref-radius-full);
 }
 
-.ui-chat-message-actions__reason[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-chat-message-actions__comment {
   width: 100%;
 }
@@ -1232,15 +1202,6 @@
   cursor: grabbing;
 }
 
-.ui-chat-model-picker__slider-thumb[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
-.ui-chat-model-picker__slider[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
-
 .ui-chat-model-picker__slider-info {
   margin: 0;
   color: var(--ref-muted);
@@ -1487,19 +1448,10 @@
   border-top-color: transparent;
 }
 
-.ui-chat-question .ui-chat-question__option:hover {
-  background: var(--ref-hover);
-}
-
 /* Both classes, so the fill wins over the questionnaire's tinted choice, which comes later. */
 .ui-chat-question .ui-chat-question__option[data-selected] {
   background: var(--ref-chat-question-chosen);
   box-shadow: var(--ref-chat-question-chosen-edge);
-}
-
-.ui-chat-question__option:has(.ui-choice__button[data-focus-visible]) {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 /* A read-only card shows its options without inviting a press. */
@@ -1759,11 +1711,6 @@
   background: var(--ref-pressed);
 }
 
-.ui-chat-sources__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-chat-sources__label {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -2015,11 +1962,6 @@
 .ui-chat-tool-call__json > .ui-scroll-region__viewport {
   max-height: 240px;
   border-radius: var(--ref-radius-sm);
-}
-
-.ui-chat-tool-call__json > .ui-scroll-region__viewport:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-chat-tool-call__json pre {
@@ -2296,10 +2238,6 @@
   border-radius: var(--ref-radius-lg);
   outline: none;
   cursor: default;
-}
-
-.ui-chat__history-item:is([data-hovered], [data-focused]) {
-  background: var(--ref-hover);
 }
 
 .ui-chat__history-item[data-selected] {

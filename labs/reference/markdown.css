@@ -88,11 +88,6 @@
   margin-block: 0;
 }
 
-.ui-markdown__table[data-overflowing]:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-markdown__task {
   list-style: none;
   margin-inline-start: -1.5em;

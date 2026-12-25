@@ -80,24 +80,8 @@
   padding: 4px 10px;
 }
 
-.ui-menu-item:is([data-focused], [data-open]) {
-  background: var(--ref-hover);
-}
-
-.ui-menu-item[data-pressed] {
-  background: var(--ref-pressed);
-}
-
-.ui-menu-item[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-menu-item[data-tone='danger'] {
   color: var(--ref-danger);
-}
-
-.ui-menu-item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-menu-item__check,

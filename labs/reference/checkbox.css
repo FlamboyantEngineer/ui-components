@@ -67,11 +67,6 @@
   border-color: var(--ref-accent-ink);
 }
 
-.ui-checkbox[data-focus-visible] .ui-checkbox__box {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-checkbox[data-invalid] .ui-checkbox__box {
   border-color: var(--ref-danger);
 }

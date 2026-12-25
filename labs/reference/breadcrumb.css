@@ -50,9 +50,6 @@
 .ui-breadcrumb__link[data-hovered] {
   text-decoration: underline;
 }
-.ui-breadcrumb__link[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
 .ui-breadcrumb__link[data-disabled] {
   color: var(--ref-muted);
   text-decoration: none;

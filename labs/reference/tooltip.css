@@ -100,6 +100,3 @@
 .ui-truncation-tooltip__toggle[data-hovered] {
   text-decoration: underline;
 }
-.ui-truncation-tooltip__toggle[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-}

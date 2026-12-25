@@ -53,10 +53,6 @@
   border-color: var(--ref-dirty);
 }
 
-.ui-step-list-editor__step[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-step-list-editor__step[data-drop-target][data-position='before'] {
   border-top-color: var(--ref-accent);
 }

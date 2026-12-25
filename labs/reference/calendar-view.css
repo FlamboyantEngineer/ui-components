@@ -86,10 +86,6 @@
   border-inline-start: 1px solid var(--ref-border);
 }
 
-.ui-calendar-view__day:focus-visible {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-calendar-view__day[data-outside-month] {
   background: var(--ref-surface);
   color: var(--ref-muted);
@@ -173,11 +169,6 @@
 
 .ui-calendar-view__event[data-hovered] {
   filter: brightness(0.96);
-}
-
-.ui-calendar-view__event[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
 }
 
 .ui-calendar-view__event-time {
@@ -377,10 +368,6 @@
 
 .ui-calendar-view__agenda-day + .ui-calendar-view__agenda-day {
   border-top: 1px solid var(--ref-border);
-}
-
-.ui-calendar-view__agenda-day:focus-visible {
-  box-shadow: var(--ref-focus-inset);
 }
 
 .ui-calendar-view__agenda-heading {

@@ -11,11 +11,6 @@
   border-radius: var(--ref-radius);
 }
 
-.ui-mini-app__frame:is(:focus-visible, [data-focus-visible]) {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-mini-app__status {
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);

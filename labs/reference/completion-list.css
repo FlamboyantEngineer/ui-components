@@ -86,10 +86,6 @@
   gap: 0;
 }
 
-.ui-completion-list__option[data-focused] {
-  background: var(--ref-selected);
-}
-
 /* Matches away from the view stand in as their labels, a line each: an option's height and padding. */
 .ui-completion-list__window {
   grid-column: 2;

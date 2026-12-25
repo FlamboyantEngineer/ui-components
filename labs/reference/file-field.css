@@ -26,10 +26,6 @@
   display: none;
 }
 
-.ui-file-field__download:hover {
-  background: var(--ref-hover);
-}
-
 .ui-file-field .ui-field__control {
   flex-direction: column;
   gap: 8px;

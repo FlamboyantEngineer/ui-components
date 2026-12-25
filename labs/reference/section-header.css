@@ -54,15 +54,6 @@
   cursor: pointer;
 }
 
-.ui-section-header__trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-section-header__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-section-header__chevron {
   flex: none;
   width: 16px;

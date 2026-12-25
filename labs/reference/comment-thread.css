@@ -98,10 +98,6 @@
 .ui-comment-thread__status[data-icon-only] .ui-badge__label {
   display: none;
 }
-.ui-comment-thread__status[data-icon-only]:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
 
 .ui-comment-thread__resolve {
   margin-inline-start: auto;
@@ -134,11 +130,6 @@
 .ui-comment-thread__comments {
   display: grid;
   gap: 10px;
-}
-
-.ui-comment-thread__item:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-comment-thread__more {
@@ -247,11 +238,6 @@
 /* Block Markdown sits on the card's surface: its code takes the canvas so it stands apart. */
 .ui-comment-text :is(.ui-markdown__code, .ui-markdown__code-block) {
   background: var(--ref-canvas);
-}
-
-.ui-comment-text .ui-markdown__code-block:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-comment-text__mention {
