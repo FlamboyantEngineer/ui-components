@@ -138,12 +138,17 @@ test('UIC-TABLE-5.7 grouped pointer and keyboard moves stay inside the leaf grou
   await dragHandle(page, grid.getByRole('button', { name: 'Drag Pear', exact: true }), row('Mint'));
   await expect(moved).toHaveText('pear after lime');
   const handle = grid.getByRole('button', { name: 'Drag Pear', exact: true });
+  // The keyboard drag listens for keys from the frame after the press that starts it.
+  const dropTarget = grid.locator('.ui-table__drop-indicator[data-drop-target]');
   await handle.focus();
   await page.keyboard.press('Enter');
+  await expect(dropTarget).toHaveCount(1);
   await page.keyboard.press('Escape');
+  await expect(dropTarget).toHaveCount(0);
   await expect(moved).toHaveText('pear after lime');
   await handle.focus();
   await page.keyboard.press('Enter');
+  await expect(dropTarget).toHaveCount(1);
   await page.keyboard.press('Enter');
   await expect(moved).toHaveText('pear before lime');
   await expect
