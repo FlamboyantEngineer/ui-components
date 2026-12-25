@@ -119,19 +119,28 @@ test.describe('shadcn/ui stylesheet states', () => {
     page,
     lab,
   }) => {
+    const readIn = (theme: string) =>
+      page.evaluate((name) => {
+        const area = document.createElement('div');
+        area.dataset.theme = name;
+        document.body.append(area);
+        const read = (token: string) => {
+          area.style.color = `var(${token})`;
+          return getComputedStyle(area).color;
+        };
+        return {
+          dirty: read('--ref-dirty'),
+          last: read('--ref-category-7'),
+          muted: read('--ref-muted'),
+        };
+      }, theme);
+    await lab.open('text-field', { stylesheet: 'shadcn', theme: 'dark' });
+    const onDarkPage = await readIn('dark');
     await lab.open('text-field', { stylesheet: 'shadcn', theme: 'light' });
-    const colors = await page.evaluate(() => {
-      const area = document.createElement('div');
-      area.dataset.theme = 'dark';
-      document.body.append(area);
-      const read = (token: string) => {
-        area.style.color = `var(${token})`;
-        return getComputedStyle(area).color;
-      };
-      return ['--ref-dirty', '--ref-category-2', '--ref-category-7', '--ref-muted'].map(read);
-    });
-    expect(colors[0]).toBe(colors[1]);
-    expect(colors[2]).toBe(colors[3]);
+    const inDarkArea = await readIn('dark');
+    expect(inDarkArea.dirty).toBe(onDarkPage.dirty);
+    expect(inDarkArea.dirty).not.toBe((await readIn('light')).dirty);
+    expect(inDarkArea.last).toBe(inDarkArea.muted);
   });
 
   for (const theme of themes) {

@@ -170,7 +170,9 @@ test.describe('Dropdown Menu lab', () => {
     await expect(area.locator('[data-lab-output="moved"]')).toHaveText('oslo');
     await area.getByRole('button', { name: 'Move to' }).click();
     await page.keyboard.type('zz');
-    await expect(menuPopovers(page).getByText('No city matches')).toBeVisible();
+    await expect(
+      menuPopovers(page).getByRole('menuitem', { name: 'No city matches' }),
+    ).toBeVisible();
   });
 
   test('UIC-DROPDOWN-MENU-1.9 UIC-DROPDOWN-MENU-1.10 names a value trigger and explains its lock', async ({
