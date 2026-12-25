@@ -26,7 +26,8 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel', { section: 'User menu' });
+    // The whole lab: the menu's height depends on where the page is scrolled to.
+    await lab.open('dock-panel');
     const demo = frame(page, 'user-menu');
     const foot = demo.locator('.ui-dock-panel-user-menu');
     const caret = foot.locator('.ui-dock-panel-user-menu__caret');
@@ -100,7 +101,8 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel', { section: 'User menu in a short panel' });
+    // The whole lab, for a page scrolled down to the demo.
+    await lab.open('dock-panel');
     const demo = frame(page, 'user-menu-short');
     await demo.getByRole('button', { name: 'Maria Santos Engineer' }).click();
     const popover = page.locator('.ui-dock-panel-user-menu__popover');
@@ -676,7 +678,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel', { section: 'Workspace' });
+    await lab.open('dock-panel', { section: ['Workspace', 'Content-sized host'] });
     const panel = page.getByRole('region', { name: 'Tasks', exact: true });
     const button = page.getByRole('button', { name: 'New task' });
     await expect(button).toBeVisible();

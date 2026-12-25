@@ -162,7 +162,8 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox', { section: 'Asynchronous suggestions' });
+    // The whole lab: on a short page the list opens over the button the test presses.
+    await lab.open('combobox');
     const area = labSection(page, 'Asynchronous suggestions');
     const input = area.getByRole('combobox', { name: 'City' });
     const deliver = area.locator('[data-lab-action="deliver"]');
@@ -195,7 +196,8 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox', { section: ['Open on focus', 'Custom options'] });
+    // The whole lab, so that the field starts out of view.
+    await lab.open('combobox');
     const input = labSection(page, 'Open on focus').getByRole('combobox', {
       name: 'Fruit on focus',
     });

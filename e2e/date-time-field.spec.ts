@@ -121,7 +121,8 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field', { section: 'Scrolling with the calendar open' });
+    // The whole lab, for a page that scrolls.
+    await lab.open('date-time-field');
     const arrival = labField(page, 'scroll-page');
     await arrival.scrollIntoViewIfNeeded();
     const group = arrival.getByRole('group', { name: 'Arrival' });

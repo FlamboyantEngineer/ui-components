@@ -522,7 +522,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
       page,
       lab,
     }) => {
-      await lab.open('chat-transcript', { section: 'Follow and anchor', theme });
+      await lab.open('chat-transcript', { section: behaviourSections, theme });
       await viewportOf(page, 'follow').evaluate((node) => node.scrollTo({ top: 0 }));
       await expect(
         transcript(page, 'follow').getByRole('button', { name: 'Jump to latest' }),
