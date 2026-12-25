@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useCallback, useEffect } from 'react';
+import { toAsciiDigit } from '../../utils/ascii-digits.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { toNamedDigits } from '../../utils/locale-digits.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -20,8 +21,26 @@ function toDotDecimalSign(
   return decimal === '.' || group === '.' ? null : decimal;
 }
 
-/** Any decimal digit that is not an ASCII one: the digits of a numbering system other than `latn`. */
-const ownDigit = /[^\P{Nd}0-9]/u;
+const decimalDigit = /\p{Nd}/u;
+
+/**
+ * The first digit of the text an entry goes into, the entry included, whose numbering system all of
+ * it takes: React Aria refuses a text that mixes two.
+ */
+function findLeadingDigit(whole: string): string | undefined {
+  return decimalDigit.exec(whole)?.[0];
+}
+
+/** A text with its digits written in the numbering system of `leading`, a digit of it. */
+function toDigitsLike(text: string, leading: string | undefined): string {
+  if (leading === undefined || !decimalDigit.test(text)) return text;
+  const zero = (leading.codePointAt(0) ?? 0) - Number(toAsciiDigit(leading));
+  return Array.from(text, (character) =>
+    decimalDigit.test(character)
+      ? String.fromCodePoint(zero + Number(toAsciiDigit(character)))
+      : character,
+  ).join('');
+}
 
 /**
  * The signs a typed dot becomes in a locale, by the digits of the text it goes into. Text of Latin
@@ -61,7 +80,12 @@ function writeTypedText(element: HTMLInputElement, text: string, caret: number) 
   element.setSelectionRange(caret, caret);
 }
 
-/** Text as React Aria's number field reads it, given the whole text it is part of. */
+/** What stays of the input's text when an entry replaces its selection. */
+function readKeptText({ value, selectionStart, selectionEnd }: HTMLInputElement): string {
+  return value.slice(0, selectionStart ?? value.length) + value.slice(selectionEnd ?? value.length);
+}
+
+/** Text as React Aria's number field reads it, given the whole text it is part of, itself last. */
 export type SignRewrite = (text: string, whole: string) => string;
 
 /**
@@ -92,7 +116,7 @@ export function useRewrittenEntry(
     const onBeforeInput = (event: Event) => {
       const inserted = insertedText(event as Partial<InputEvent>);
       if (!inserted) return;
-      const text = rewrite(inserted, element.value + inserted);
+      const text = rewrite(inserted, readKeptText(element) + inserted);
       if (text === inserted) return;
       const document = element.ownerDocument as Partial<Pick<Document, 'execCommand'>>;
       const isComposing = isComposingInput(event);
@@ -169,7 +193,8 @@ export function useRewrittenEntry(
  *   in every locale and format, unless it is the minus the field itself writes. Where a hyphen is no
  *   sign, or the field takes no negative numbers, React Aria refuses it as that hyphen;
  * - a digit of another script becomes the locale's where the locale names its digits
- *   (`toNamedDigits`).
+ *   (`toNamedDigits`), and elsewhere one of the digits the text already holds, so a Latin number pad
+ *   edits a number shown as `١٢`.
  */
 export function useSignRewrite(
   locale: string,
@@ -182,8 +207,10 @@ export function useSignRewrite(
       const signed = Array.from(text, (character) =>
         character === minus ? character : toAsciiMinus(character),
       ).join('');
-      const entered = toNamedDigits(signed, locale);
-      const decimal = ownDigit.test(toNamedDigits(whole, locale)) ? own : latin;
+      const leading = findLeadingDigit(toNamedDigits(whole, locale));
+      const entered = toDigitsLike(toNamedDigits(signed, locale), leading);
+      const isLatin = leading === undefined || leading === toAsciiDigit(leading);
+      const decimal = isLatin ? latin : own;
       if (decimal === null) return entered;
       return entered.replaceAll(signDot, (_, before: string) => before + decimal);
     },

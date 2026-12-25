@@ -34,6 +34,47 @@ describe('NumberField typed digits', () => {
   );
 });
 
+describe('NumberField digits of two scripts', () => {
+  it.each([
+    ['ar-EG', '5', '١٢٥', 125],
+    ['fa-IR', '5', '۱۲۵', 125],
+    ['bn-BD', '5', '১২৫', 125],
+    ['mr-IN', '5', '१२५', 125],
+    ['ne-NP', '5', '१२५', 125],
+    ['my-MM', '5', '၁၂၅', 125],
+    ['ar-EG', '.5', '١٢٫٥', 12.5],
+    ['en-US', '٥', '125', 125],
+  ])(
+    'UIC-NUMBER-FIELD-1.2 adds a typed digit to the number shown in %s: %s',
+    async (locale, typed, shown, value) => {
+      const onChange = vi.fn();
+      const { user, input } = setup(
+        <NumberField label="Amount" defaultValue={12} onChange={onChange} />,
+        locale,
+      );
+      await user.click(input);
+      await user.keyboard(`{End}${typed}`);
+      expect(input).toHaveValue(shown);
+      await user.keyboard('{Enter}');
+      expect(onChange.mock.calls).toEqual([[value]]);
+    },
+  );
+
+  it.each(['ar-EG', 'fa-IR', 'mr-IN'])(
+    'UIC-NUMBER-FIELD-1.2 reads .5 typed over the whole number in %s',
+    async (locale) => {
+      const onChange = vi.fn();
+      const { user, input } = setup(
+        <NumberField label="Amount" defaultValue={12} onChange={onChange} />,
+        locale,
+      );
+      await user.tripleClick(input);
+      await user.keyboard('.5{Enter}');
+      expect(onChange).toHaveBeenLastCalledWith(0.5);
+    },
+  );
+});
+
 describe('NumberField typed minus', () => {
   it.each(dashes)('UIC-NUMBER-FIELD-1.2 reads a typed %s as the minus', async (dash) => {
     const onCommit = vi.fn();

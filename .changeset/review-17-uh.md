@@ -17,3 +17,5 @@ A required question of a `Questionnaire` carries `aria-required` on its radio gr
 `FormLayoutDesigner` and `Questionnaire` follow a disabled or read-only container around them, as the other composites do: they publish its state and refuse every edit, and a questionnaire there never submits. `isReadOnly={false}` keeps one usable in a read-only container.
 
 A cell of a `Table` that holds a number is edited in the reader's locale: `1,5` typed in German or French is a number, as are digits of the reader's script, and the editor starts with the number written that way. A column with `parseValue` still gets the plain text.
+
+A plain `NumberField` that shows its number in Arabic, Persian, Bengali, Devanagari or Burmese digits takes the Latin digits of a number pad typed into it.
