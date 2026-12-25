@@ -17,3 +17,5 @@ Completion lists ignore accents and the way an accent is written: `@jose` offers
 `Timeline`, the time axis of a chart and `CalendarHeatmap` name their months, days and years in the Gregorian calendar they lay out, in the reader's language, where the locale's own calendar has other months: under `fa-IR` the month that starts on 1 March reads March, no longer Esfand.
 
 The initials of an `Avatar` are letters or digits: "Ana Lopez (Guest)" shows AG and a name in quotation marks or behind an invisible direction mark shows its first letter. An emoji shows only in a name without letters.
+
+Tab in a `CodeEditor` lines up after a tab character, which counts to its next stop, and indenting several lines adds no spaces to lines that hold only spaces.

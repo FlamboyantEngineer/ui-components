@@ -109,4 +109,20 @@ describe('code editing', () => {
     expect(deletePair('(a)', caret(1))).toBeNull();
     expect(deletePair('()', caret(0))).toBeNull();
   });
+
+  it('UIC-CODE-EDITOR-6.3 counts a tab to its next stop when it lines up after one', () => {
+    const tab = (value: string, offset: number, size: number) =>
+      applied(value, indentSelection(value, caret(offset), size));
+    expect(tab('\tab', 1, 2)).toBe('\t  |ab');
+    expect(tab('\tab', 2, 2)).toBe('\ta |b');
+    expect(tab('a\tb', 2, 2)).toBe('a\t  |b');
+    expect(tab('x\n\tab', 3, 4)).toBe('x\n\t  |ab');
+  });
+
+  it('UIC-CODE-EDITOR-6.3 leaves lines of spaces alone when it indents several lines', () => {
+    const indent = (value: string) =>
+      applied(value, indentSelection(value, { start: 0, end: value.length }, 2));
+    expect(indent('a\n   \nb')).toBe('[  a\n   \n  b]');
+    expect(indent(' \t\nb')).toBe('[ \t\n  b]');
+  });
 });
