@@ -139,7 +139,7 @@
   box-shadow: var(--ref-focus-inset);
 }
 
-.ui-tree[data-variant='picker'] .ui-tree__item[data-disabled] {
+.ui-tree__item[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }
 

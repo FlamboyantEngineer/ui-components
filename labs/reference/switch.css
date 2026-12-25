@@ -93,6 +93,10 @@
   border-color: var(--ref-accent-ink);
 }
 
+.ui-switch[data-invalid] .ui-switch__track {
+  border-color: var(--ref-danger);
+}
+
 .ui-switch[data-pressed] .ui-switch__track {
   box-shadow: var(--ref-focus-inset);
 }

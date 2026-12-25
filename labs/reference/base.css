@@ -660,7 +660,8 @@
 
   .ui-switch[data-selected] .ui-switch__track {
     border-color: var(--ref-system-selected) !important;
-    background: var(--ref-system-selected) !important;
+    /* Not the shorthand, which would run a read-only track's fill under its dashes. */
+    background-color: var(--ref-system-selected) !important;
     forced-color-adjust: none;
   }
 

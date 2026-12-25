@@ -174,7 +174,7 @@ Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-4.3 - Options
 
-`size` (`sm` by default, `md`, `lg`: the row spacing), `variant` (`default`, or `picker` for a tree the reader chooses one row from, whose unavailable rows the stylesheet greys out) and `wrap` (labels may wrap instead of ellipsizing) shall publish `data-size`, `data-variant` and `data-wrap` on the tree.
+`size` (`sm` by default, `md`, `lg`: the row spacing), `variant` (`default`, or `picker` for a tree the reader chooses one row from; the stylesheet greys out a disabled row in either) and `wrap` (labels may wrap instead of ellipsizing) shall publish `data-size`, `data-variant` and `data-wrap` on the tree.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `labs/reference/tree.css`
 Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
