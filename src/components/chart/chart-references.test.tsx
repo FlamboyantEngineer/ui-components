@@ -16,6 +16,8 @@ const upward: ReferenceAxis<number> = {
 };
 
 const references = () => [...document.querySelectorAll('.ui-chart__reference')];
+const labels = () =>
+  [...document.querySelectorAll('.ui-chart__reference-label')].map((label) => label.textContent);
 
 describe('placeReferences', () => {
   it('UIC-CHART-9.1 places lines and bands in the plot and leaves out what does not fit', () => {
@@ -91,11 +93,25 @@ describe('chart references', () => {
     expect(
       requireDefined(group).compareDocumentPosition(firstBar) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // The labels stand over the values, so no bar hides one.
+    const labelGroup = requireDefined(document.querySelector('.ui-chart__reference-labels'));
+    expect(labelGroup).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      firstBar.compareDocumentPosition(labelGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText('Goal', { ignore: false })).toHaveAttribute('data-tone', 'success');
     await user.tab();
     await user.tab();
     expect(document.activeElement).toHaveClass('ui-bar-chart__bar');
     expectHooksMatchSpec(document.body, 'CHART', {
-      slots: ['references', 'reference', 'reference-line', 'reference-band', 'reference-label'],
+      slots: [
+        'references',
+        'reference',
+        'reference-line',
+        'reference-band',
+        'reference-labels',
+        'reference-label',
+      ],
     });
   });
 
@@ -137,7 +153,8 @@ describe('chart references', () => {
     const keyWarnings = errors.mock.calls.filter((call) => String(call[0]).includes('same key'));
     errors.mockRestore();
     expect(keyWarnings).toEqual([]);
-    expect(references().map((reference) => reference.textContent)).toEqual(['Ceiling']);
+    expect(references()).toHaveLength(1);
+    expect(labels()).toEqual(['Ceiling']);
   });
 
   it('UIC-CHART-9.1 runs value references across horizontal bars', () => {

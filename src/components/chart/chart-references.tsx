@@ -2,7 +2,7 @@
 
 // A chart's reference lines and value bands: targets, thresholds and highlighted intervals.
 
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { Key, Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
@@ -148,60 +148,77 @@ function describeReferences<V>(
   });
 }
 
+const toReferenceData = (reference: PlacedReference, highlightedKey: string | undefined) => ({
+  kind: reference.kind,
+  axis: reference.axis,
+  highlighted: reference.key === highlightedKey,
+  tone: reference.tone,
+});
+
+/** The line or band of a reference. */
+function ReferenceShape({ reference }: { reference: PlacedReference }) {
+  const { x1, y1, x2, y2 } = reference;
+  if (reference.kind === 'line')
+    return <line {...hooks.slot('reference-line')} x1={x1} y1={y1} x2={x2} y2={y2} />;
+  return (
+    <rect
+      {...hooks.slot('reference-band')}
+      x={x1}
+      y={y1}
+      width={roundCoordinate(x2 - x1)}
+      height={roundCoordinate(y2 - y1)}
+    />
+  );
+}
+
 /**
- * The placed references, drawn under the values: decorative, since the summary names them, and
- * letting the pointer through to the values beneath.
+ * The placed references: their lines and bands under the values given as `children`, their labels
+ * over them. They are decorative, since the summary names them, and let the pointer through.
  */
 export function ChartReferences({
   placed,
   highlightedKey,
+  children,
 }: {
   placed: readonly PlacedReference[];
   highlightedKey?: string | undefined;
+  children?: ReactNode;
 }) {
-  if (placed.length === 0) return null;
+  const isShown = placed.length > 0;
   return (
-    <g {...hooks.slot('references')} aria-hidden="true" pointerEvents="none">
-      {placed.map((reference) => {
-        const data = {
-          kind: reference.kind,
-          axis: reference.axis,
-          highlighted: reference.key === highlightedKey,
-          tone: reference.tone,
-        };
-        const isHorizontal = reference.axis === 'y';
-        return (
-          <g key={reference.key} {...hooks.slot('reference', data)}>
-            {reference.kind === 'band' ? (
-              <rect
-                {...hooks.slot('reference-band')}
-                x={reference.x1}
-                y={reference.y1}
-                width={roundCoordinate(reference.x2 - reference.x1)}
-                height={roundCoordinate(reference.y2 - reference.y1)}
-              />
-            ) : (
-              <line
-                {...hooks.slot('reference-line')}
-                x1={reference.x1}
-                y1={reference.y1}
-                x2={reference.x2}
-                y2={reference.y2}
-              />
-            )}
+    <>
+      {isShown ? (
+        <g {...hooks.slot('references')} aria-hidden="true" pointerEvents="none">
+          {placed.map((reference) => (
+            <g
+              key={reference.key}
+              {...hooks.slot('reference', toReferenceData(reference, highlightedKey))}
+            >
+              <ReferenceShape reference={reference} />
+            </g>
+          ))}
+        </g>
+      ) : null}
+      {children}
+      {isShown ? (
+        <g {...hooks.slot('reference-labels')} aria-hidden="true" pointerEvents="none">
+          {placed.map((reference) => (
             <text
-              {...hooks.slot('reference-label')}
+              key={reference.key}
+              {...hooks.slot('reference-label', toReferenceData(reference, highlightedKey))}
               x={reference.labelX}
               y={reference.labelY}
-              textAnchor={isHorizontal ? 'end' : 'start'}
-              dominantBaseline={isHorizontal && reference.kind === 'line' ? 'auto' : 'hanging'}
+              textAnchor={reference.axis === 'y' ? 'end' : 'start'}
+              dominantBaseline={
+                reference.axis === 'y' && reference.kind === 'line' ? 'auto' : 'hanging'
+              }
             >
               {reference.label}
             </text>
-          </g>
-        );
-      })}
-    </g>
+          ))}
+        </g>
+      ) : null}
+    </>
   );
 }
 

@@ -31,3 +31,5 @@ Screen readers now read status messages they used to skip because the message ar
 `ScatterChart`: a repeated observation id no longer stretches the axes, and its first observation is always the one drawn.
 
 `Chat` and `LinkedLineChart`: the file names in a message excerpt and the channels of a shared axis are joined as the locale joins a list.
+
+`BarChart` and `LineChart`: the labels of reference lines and bands stand over the values in their own `ui-chart__reference-labels` group instead of behind the bars. A stylesheet that reached a label through `ui-chart__reference` reads the same data attributes on the label itself. On touch, each tap on a bar or point shows its tooltip.

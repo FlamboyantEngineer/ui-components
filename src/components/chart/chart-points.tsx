@@ -5,6 +5,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   memo,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -42,6 +43,7 @@ interface ChartPlotHandlers {
   onBlur: (event: FocusEvent<SVGSVGElement>) => void;
   onPointerOver: (event: PointerEvent<SVGSVGElement>) => void;
   onPointerOut: (event: PointerEvent<SVGSVGElement>) => void;
+  onClick: (event: MouseEvent<SVGSVGElement>) => void;
   onKeyDown: (event: KeyboardEvent<SVGSVGElement>) => void;
 }
 
@@ -200,9 +202,13 @@ export function useHeldChartPoints(
       onBlur: (event) => {
         if (keyOf.has(event.target)) setActiveKey(null);
       },
-      onPointerOver: (event) => void activate(event.target),
+      // A finger hovers only while it is down, so a tap opens the tooltip and moving focus closes it.
+      onPointerOver: (event) => {
+        if (event.pointerType !== 'touch') activate(event.target);
+      },
+      onClick: (event) => void activate(event.target),
       onPointerOut: (event) => {
-        if (keyOf.has(event.target)) setActiveKey(null);
+        if (event.pointerType !== 'touch' && keyOf.has(event.target)) setActiveKey(null);
       },
       onKeyDown: (event) => {
         // A modified arrow is a browser or host shortcut (Alt+ArrowLeft goes back), not a step.

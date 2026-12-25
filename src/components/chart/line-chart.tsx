@@ -187,25 +187,26 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
         range={[plot.left, plot.right]}
         ticks={xAxis.ticks}
       />
-      <ChartReferences placed={references} />
-      {variant === 'area'
-        ? paint.map((line) => (
-            <path
-              key={`area:${line.key}`}
-              {...lineChartHooks.slot('area', toSeriesData(series, line.series))}
-              d={line.area}
-            />
-          ))
-        : null}
-      {paint.map((line) => (
-        <path
-          key={`line:${line.key}`}
-          {...lineChartHooks.slot('line', toSeriesData(series, line.series))}
-          d={line.line}
-          fill="none"
-        />
-      ))}
-      <ChartMarks shapes={shapes} points={points} />
+      <ChartReferences placed={references}>
+        {variant === 'area'
+          ? paint.map((line) => (
+              <path
+                key={`area:${line.key}`}
+                {...lineChartHooks.slot('area', toSeriesData(series, line.series))}
+                d={line.area}
+              />
+            ))
+          : null}
+        {paint.map((line) => (
+          <path
+            key={`line:${line.key}`}
+            {...lineChartHooks.slot('line', toSeriesData(series, line.series))}
+            d={line.line}
+            fill="none"
+          />
+        ))}
+        <ChartMarks shapes={shapes} points={points} />
+      </ChartReferences>
     </ChartPlot>
   );
 });
