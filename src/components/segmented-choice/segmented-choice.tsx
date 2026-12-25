@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -255,12 +255,7 @@ function toGroupSelection({
   return { selectedKeys, onSelectionChange, selectionMode };
 }
 
-/**
- * One of a few mutually exclusive values, drawn as a run of segments, or with
- * `selectionMode="multiple"` a group of toggles that press independently. A selection indicator
- * slides between segments as the choice moves.
- */
-export function SegmentedChoice<
+function SegmentedChoiceContent<
   M extends SegmentedChoiceSelectionMode = 'single',
   K extends Key = Key,
 >({
@@ -340,3 +335,13 @@ export function SegmentedChoice<
     </ToggleButtonGroup>
   );
 }
+
+/**
+ * One of a few mutually exclusive values, drawn as a run of segments, or with
+ * `selectionMode="multiple"` a group of toggles that press independently. A selection indicator
+ * slides between segments as the choice moves.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const SegmentedChoice = /* @__PURE__ */ memo(
+  SegmentedChoiceContent,
+) as typeof SegmentedChoiceContent;

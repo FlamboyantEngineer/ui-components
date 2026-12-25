@@ -5,3 +5,5 @@
 A field with an unsaved edit stays unsaved when its host shows another value over it, such as the typed text trimmed or formatted one render later, and saves what it shows as focus leaves. A record swapped under an unsaved edit is given back to `onCommit` once.
 
 While the check of a `Wizard` step runs, a `FileUpload` or `FileField` in the step keeps its place with its buttons disabled, and a file chosen just before Next arrives once the check has answered.
+
+`RelativeDateField`, `PeriodField`, `TimeZoneField`, `ComboboxField`, `PeoplePicker`, `CascaderField`, `ChoiceGroup`, `SegmentedChoice`, `RatingField`, `ColorField`, `PinInput` and `FileField` no longer render when only another field of the form changes. An option list or value changed in place is not noticed; give a new one.

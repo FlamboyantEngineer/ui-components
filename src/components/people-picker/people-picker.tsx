@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useMemo } from 'react';
+import { memo, useCallback, useId, useMemo } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -215,12 +215,7 @@ function PersonRow({
   );
 }
 
-/**
- * A field for choosing one or more people or groups, on `ComboboxField`: it searches through `loadItems`
- * as the reader types, lists the current user, known and recent people before a search, draws each person
- * with `UserIdentity`, and shows chosen people of a multiple picker as chips with their avatars.
- */
-export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
+function PeoplePickerContent<M extends ComboboxSelectionMode = 'single'>({
   loadItems,
   currentUser,
   recent = noPeople,
@@ -275,3 +270,11 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
     />
   );
 }
+
+/**
+ * A field for choosing one or more people or groups, on `ComboboxField`: it searches through `loadItems`
+ * as the reader types, lists the current user, known and recent people before a search, draws each person
+ * with `UserIdentity`, and shows chosen people of a multiple picker as chips with their avatars.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const PeoplePicker = /* @__PURE__ */ memo(PeoplePickerContent) as typeof PeoplePickerContent;

@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
+import { memo, type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
 import { useNow } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
@@ -186,13 +186,7 @@ function usePrepareOnIntent(
 
 const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name: '' };
 
-/**
- * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
- * identifier, with its offset at a reference instant and its generic name in the locale, in
- * offset order. The value, the form value and every callback use the identifier; a value the
- * platform does not read as a zone shows as itself and is invalid.
- */
-export function TimeZoneField(props: TimeZoneFieldProps) {
+function TimeZoneFieldContent(props: TimeZoneFieldProps) {
   const {
     zones: _zones,
     referenceDate: _reference,
@@ -256,3 +250,14 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     </TriggerTextsContext>
   );
 }
+
+/**
+ * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
+ * identifier, with its offset at a reference instant and its generic name in the locale, in
+ * offset order. The value, the form value and every callback use the identifier; a value the
+ * platform does not read as a zone shows as itself and is invalid.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const TimeZoneField = /* @__PURE__ */ memo(
+  TimeZoneFieldContent,
+) as typeof TimeZoneFieldContent;

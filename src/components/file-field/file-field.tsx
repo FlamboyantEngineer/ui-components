@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
@@ -176,15 +176,7 @@ function useHeldFiles(
   }, [value, renderFileActions, renderFilePreview]);
 }
 
-/**
- * A field whose value is a list of stored files: the library's `FileUpload` chooses and checks new
- * files and hands them to the owner, who uploads them, reports the uploads in progress and adds the
- * stored files to the value. Each held file shows its preview or type glyph, its size, a download
- * link and a remove button; while the field is dirty, added files are marked and removed ones can
- * be put back. Running uploads make the field pending. It has the field base's label, validation,
- * dirty state, restore, undo and menu.
- */
-export function FileField(all: FileFieldProps) {
+function FileFieldContent(all: FileFieldProps) {
   const { rules, rest: own } = takeUploadRules(all);
   const {
     onSelect,
@@ -261,3 +253,14 @@ export function FileField(all: FileFieldProps) {
     </Field>
   );
 }
+
+/**
+ * A field whose value is a list of stored files: the library's `FileUpload` chooses and checks new
+ * files and hands them to the owner, who uploads them, reports the uploads in progress and adds the
+ * stored files to the value. Each held file shows its preview or type glyph, its size, a download
+ * link and a remove button; while the field is dirty, added files are marked and removed ones can
+ * be put back. Running uploads make the field pending. It has the field base's label, validation,
+ * dirty state, restore, undo and menu.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const FileField = /* @__PURE__ */ memo(FileFieldContent) as typeof FileFieldContent;

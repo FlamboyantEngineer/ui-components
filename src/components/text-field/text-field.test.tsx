@@ -245,6 +245,7 @@ describe('TextField', () => {
     const onCommit = vi.fn();
     function TidyingField() {
       const [value, setValue] = useState('');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the host under test tidies its value this way
       useEffect(() => setValue(value.toUpperCase()), [value]);
       return <TextField label="Name" value={value} onChange={setValue} onCommit={onCommit} />;
     }

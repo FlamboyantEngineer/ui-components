@@ -254,15 +254,21 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
   };
 }
 
+/**
+ * The upload's props with the locks of its container, and those of its command and its files'
+ * buttons: a paused upload keeps them drawn and takes nothing from them.
+ */
+function useUploadLock<P extends FileUploadProps>(given: P) {
+  const { isDisabled, isReadOnly } = useScopedLock(given);
+  const isPaused = useScopedPause(given.isReadOnly);
+  const props = { ...given, isDisabled, isReadOnly: isReadOnly && !isPaused, isPaused };
+  return { props, controls: { ...props, isDisabled: isDisabled || isPaused } };
+}
+
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
 export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileUploadControlProps) {
-  const lock = useScopedLock(given);
-  const isPaused = useScopedPause(given.isReadOnly);
-  const { isDisabled } = lock;
-  const isReadOnly = lock.isReadOnly && !isPaused;
-  const props = { ...given, isDisabled, isReadOnly, isPaused };
-  /** A paused upload keeps its command and its files' buttons drawn, and takes nothing from them. */
-  const controls = { ...props, isDisabled: isDisabled || isPaused };
+  const { props, controls } = useUploadLock(given);
+  const { isDisabled, isReadOnly } = props;
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id } = props;
   const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);

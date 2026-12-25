@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useToday } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { useText } from '../../core/provider.js';
@@ -89,12 +90,7 @@ function clampPeriod(index: PeriodIndex, lower: PeriodIndex, upper: PeriodIndex)
   return Math.min(Math.max(index, lower), upper);
 }
 
-/**
- * A field whose value is a calendar month (`YYYY-MM`) or year (`YYYY`), never a day or an instant:
- * a trigger showing the period in the locale opens a grid of a year's months or of twelve years,
- * with page buttons, bounds and the field's validation, dirty state, restore, undo and menu.
- */
-export function PeriodField(props: PeriodFieldProps) {
+function PeriodFieldContent(props: PeriodFieldProps) {
   const strings = useText(fieldStrings, tableStrings);
   const { granularity = 'month', minValue, maxValue } = props;
   const formats = usePeriodFormats(granularity);
@@ -165,5 +161,13 @@ export function PeriodField(props: PeriodFieldProps) {
     </Field>
   );
 }
+
+/**
+ * A field whose value is a calendar month (`YYYY-MM`) or year (`YYYY`), never a day or an instant:
+ * a trigger showing the period in the locale opens a grid of a year's months or of twelve years,
+ * with page buttons, bounds and the field's validation, dirty state, restore, undo and menu.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const PeriodField = /* @__PURE__ */ memo(PeriodFieldContent) as typeof PeriodFieldContent;
 
 export type { PeriodGranularity } from './period-values.js';

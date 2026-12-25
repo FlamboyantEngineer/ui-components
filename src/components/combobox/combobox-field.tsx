@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -269,12 +269,7 @@ function ComboboxCustomField(props: ComboboxCustomFieldOfAnyPagingProps) {
   );
 }
 
-/**
- * A field that picks one option or several from typed suggestions: the bare `Combobox` with the
- * field base's label, description, validation, dirty state, restore, undo and menu, and the form
- * binding every field has. With `allowsCustomValue` a single field also takes typed text.
- */
-export function ComboboxField<M extends ComboboxSelectionMode = 'single'>(
+function ComboboxFieldContent<M extends ComboboxSelectionMode = 'single'>(
   props: ComboboxFieldProps<M>,
 ) {
   if (props.allowsCustomValue === true && props.selectionMode !== 'multiple') {
@@ -286,3 +281,13 @@ export function ComboboxField<M extends ComboboxSelectionMode = 'single'>(
   const anyMode = props as ComboboxFieldOfEitherModeProps;
   return <ComboboxFieldOfEitherMode {...anyMode} />;
 }
+
+/**
+ * A field that picks one option or several from typed suggestions: the bare `Combobox` with the
+ * field base's label, description, validation, dirty state, restore, undo and menu, and the form
+ * binding every field has. With `allowsCustomValue` a single field also takes typed text.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const ComboboxField = /* @__PURE__ */ memo(
+  ComboboxFieldContent,
+) as typeof ComboboxFieldContent;
