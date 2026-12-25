@@ -49,6 +49,7 @@ export type ChatPartOptions = Pick<
   | 'textFormat'
   | 'math'
   | 'renderMath'
+  | 'images'
   | 'expandsActivity'
   | 'toolGlyphs'
   | 'animatedToolGlyphs'

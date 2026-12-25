@@ -4,6 +4,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatActivityStrings } from '../../core/strings/index.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { Markdown } from '../markdown/markdown.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import {
@@ -20,6 +21,11 @@ export interface ChatReasoningProps
     ActivityExpansionProps {
   /** How the text renders. Defaults to `markdown`. */
   format?: ChatReasoningFormat | undefined;
+  /**
+   * How images in the Markdown show: `link` (the default) loads nothing, each image a link to its
+   * source; `show` loads them.
+   */
+  images?: MarkupImagePolicy | undefined;
   /**
    * Shows a decorative busy indicator after the label while it streams. Off by default: the
    * label alone says it is busy, for a stylesheet to animate.
@@ -44,6 +50,7 @@ export function ReasoningDisclosure({
   status,
   durationMs,
   format = 'markdown',
+  images = 'link',
   showSpinner = false,
   className,
   ...rest
@@ -65,7 +72,12 @@ export function ReasoningDisclosure({
       data={{ status, format }}
     >
       {format === 'markdown' ? (
-        <Markdown source={text} isStreaming={isStreaming} className={hooks.slotClass('text')} />
+        <Markdown
+          source={text}
+          images={images}
+          isStreaming={isStreaming}
+          className={hooks.slotClass('text')}
+        />
       ) : (
         <div {...hooks.slot('text')}>{text}</div>
       )}

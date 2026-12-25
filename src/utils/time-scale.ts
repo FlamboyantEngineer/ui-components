@@ -8,7 +8,7 @@ import {
   toZoned,
   toZoneDate,
 } from '../primitives/index.js';
-import { getDateTimeFormat } from './intl-format.js';
+import { getDateTimeFormat, gregorianMonthsCalendar } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
 import { readTimeInstant } from './read-time-instant.js';
 import { type ClockTicks, findClockTicks } from './time-scale-clock.js';
@@ -201,11 +201,12 @@ function createTickWriter({
   timeZone: string;
   map: (value: string) => number;
 }) {
+  const calendar = gregorianMonthsCalendar(locale);
   /** Writes an instant; a time the clocks repeat that day names its zone, to tell the two apart. */
   const write = (at: number, unit: TimeTickUnit, date?: Intl.DateTimeFormatOptions) => {
     const zone: Intl.DateTimeFormatOptions =
       clockUnits.has(unit) && isRepeatedTime(at, timeZone) ? { timeZoneName: 'short' } : {};
-    const options = { timeZone, ...date, ...labelFormats[unit], ...zone };
+    const options = { timeZone, ...calendar, ...date, ...labelFormats[unit], ...zone };
     return getDateTimeFormat(locale, options).format(at);
   };
   const format = (value: string, unit: TimeTickUnit) => {

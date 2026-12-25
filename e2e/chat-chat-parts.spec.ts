@@ -388,4 +388,25 @@ test.describe('Chat Parts lab', () => {
     await expect(group).toHaveCount(1);
     await lab.expectAccessible('[data-lab-section="Approval while streaming"]');
   });
+  test('UIC-CHAT-26.7 loads no image of a reply until the host lets it', async ({ page }) => {
+    const requests: string[] = [];
+    await page.route('https://example.com/**', async (route) => {
+      requests.push(route.request().url());
+      await route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>',
+      });
+    });
+    const reply = demo(page, 'reply-images');
+    await reply.scrollIntoViewIfNeeded();
+    await expect(reply.getByRole('link', { name: 'a pear' })).toHaveAttribute(
+      'href',
+      'https://example.com/pear.svg',
+    );
+    await expect(reply.locator('img')).toHaveCount(0);
+    expect(requests).toEqual([]);
+    await reply.getByRole('switch', { name: 'Load images' }).press('Space');
+    await expect(reply.getByRole('img', { name: 'a pear' })).toHaveJSProperty('naturalWidth', 40);
+    expect(requests).toEqual(['https://example.com/pear.svg']);
+  });
 });

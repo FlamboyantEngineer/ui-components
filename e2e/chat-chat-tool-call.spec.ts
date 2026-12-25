@@ -311,6 +311,25 @@ test.describe('Chat Tool Call lab', () => {
       expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(summary.y + summary.height + 1);
     }
   });
+  test('UIC-CHAT-39.10 rests an animated glyph while it is scrolled out of view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-tool-call');
+    const glyph = page.locator(animated('book-open')).first();
+    const isPaused = () =>
+      glyph.evaluate((svg) => svg instanceof SVGSVGElement && svg.animationsPaused());
+    await glyph.scrollIntoViewIfNeeded();
+    await expect.poll(isPaused).toBe(false);
+    await glyph.evaluate(() => {
+      const last = document.querySelector('#lab-root')?.lastElementChild;
+      last?.scrollIntoView({ block: 'end' });
+    });
+    await expect(glyph).not.toBeInViewport();
+    await expect.poll(isPaused).toBe(true);
+    await glyph.scrollIntoViewIfNeeded();
+    await expect.poll(isPaused).toBe(false);
+  });
 });
 
 test('UIC-CHAT-39.3 draws the hand of a call that waits for approval at full strength', async ({

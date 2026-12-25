@@ -8,7 +8,8 @@ export interface CsvOptions {
   /**
    * Prefixes an apostrophe to text a spreadsheet would read as a formula: text starting with `=`,
    * `+`, `-`, `@` (or its full-width form, such as `＝`), a tab or a line break, except a plain
-   * number. Defaults to true.
+   * number. It guards the start of a cell only: for a reader that splits by another character, pass
+   * that `delimiter`. Defaults to true.
    */
   escapeFormulas?: boolean | undefined;
 }

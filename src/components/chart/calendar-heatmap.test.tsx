@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { CalendarHeatmap, type CalendarHeatmapDay } from './calendar-heatmap.js';
 
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
@@ -158,5 +159,15 @@ describe('CalendarHeatmap', () => {
     render(<CalendarHeatmap aria-label="Visits" days={[{ date: '2026-03-02', value: null }]} />);
     expect(screen.getByRole('figure')).toHaveAttribute('data-empty');
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('UIC-CHART-11.1 names its months and days in the Gregorian calendar it lays out', () => {
+    const { container } = render(
+      <UiProvider locale="fa-IR">
+        <CalendarHeatmap label="Readings" days={[{ date: '2026-03-01', value: 4 }]} />
+      </UiProvider>,
+    );
+    expect(container.querySelector('.ui-calendar-heatmap__month')).toHaveTextContent('مارس');
+    expect(screen.getByRole('img', { name: /۱ مارس ۲۰۲۶/ })).toBeInTheDocument();
   });
 });

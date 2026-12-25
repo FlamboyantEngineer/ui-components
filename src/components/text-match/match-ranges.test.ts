@@ -106,4 +106,24 @@ describe('Collection filters', () => {
     expect(find('')).toBeNull();
     expect(find('  - ')).toBeNull();
   });
+
+  it.each([
+    { query: 'lodz', text: 'Łódź', end: 4 },
+    { query: 'soren', text: 'SØREN', end: 5 },
+    { query: 'duc', text: 'Đức', end: 3 },
+    { query: 'hal', text: 'Ħal Far', end: 3 },
+    { query: 'strasse', text: 'straße 4', end: 6 },
+    { query: 'STRASSE', text: 'STRAẞE', end: 6 },
+    { query: 'łódź', text: 'Lodz', end: 4 },
+  ])(
+    'UIC-TEXT-MATCH-1.4 UIC-TEXT-MATCH-1.6 finds $text by $query and marks it',
+    ({ query, text, end }) => {
+      expect(createTextFilter(query)?.(text)).toBe(true);
+      expect(foldText(text).startsWith(foldText(query))).toBe(true);
+      expect(findTermRanges(text, [query], { ignoreAccents: true })).toEqual([
+        { start: 0, end, term: 0 },
+      ]);
+      expect(findTermRanges(text, [query])).toEqual([]);
+    },
+  );
 });

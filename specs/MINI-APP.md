@@ -20,7 +20,7 @@ Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts
 
 ### UIC-MINI-APP-1.3 - Network policy
 
-The frame's document shall carry a Content Security Policy that blocks every load and connection by default (`default-src 'none'`) and lets the mini-app's inline code, inline styles and `data:` or `blob:` images, fonts and media run. `allowedOrigins` lists the `https:` origins it may also load scripts, styles, images, fonts and media from and connect to (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`). Only entries that are exactly an `https:` origin count; an entry with a path, a query, a wildcard, another scheme or a policy keyword is ignored, so no entry widens the policy beyond the origins it names. The host page's own policy, which a `srcdoc` frame inherits, still applies. The policy governs loads and connections, not navigation: a frame that sends itself to another address is removed (UIC-MINI-APP-3.2).
+The frame's document shall carry a Content Security Policy that blocks every load and connection by default (`default-src 'none'`) and lets the mini-app's inline code, inline styles and `data:` or `blob:` images, fonts and media run. `allowedOrigins` lists the `https:` origins it may also load scripts, styles, images, fonts and media from and connect to (`fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`). Only entries that are exactly an `https:` origin count; an entry with a path, a query, a wildcard, another scheme or a policy keyword is ignored, so no entry widens the policy beyond the origins it names. The host page's own policy, which a `srcdoc` frame inherits, still applies (UIC-MINI-APP-1.5). The policy governs loads and connections, not navigation: a frame that sends itself to another address is removed (UIC-MINI-APP-3.2).
 
 Implementation: `src/components/mini-app/mini-app-document.ts`
 Verification: `src/components/mini-app/mini-app-document.test.ts`
@@ -31,6 +31,13 @@ Each `MiniApp` shall run in its own frame with its own channel, so several on on
 
 Implementation: `src/components/mini-app/mini-app.tsx`, `src/components/mini-app/use-mini-app-session.ts`, `src/components/mini-app/use-bridge-port.ts`
 Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`
+
+### UIC-MINI-APP-1.5 - A strict page policy
+
+A page whose own Content Security Policy refuses inline scripts (`script-src 'self'`) or inline styles refuses the mini-app's too, since its frame inherits that policy, and the mini-app then fails with `timeout`. `nonce` shall write the nonce of the page's policy, escaped, on the elements the frame's document makes: the bridge and `source.script` as scripts, and `source.css` as a style. The page's policy names that nonce in `script-src` and, for the stylesheet, in `style-src`, and needs no `'unsafe-inline'`. It also lists every origin of `allowedOrigins`, in each directive the mini-app loads through. Scripts, `style` elements, `style` attributes and event handler attributes written inside `source.html` get no nonce, so under such a policy the code belongs in `script` and `css`. The mini-app's code can read the nonce, which gives it nothing: its sandboxed frame has no way into the page (UIC-MINI-APP-1.2). `nonce` is read each time the mini-app starts; without it the document carries none.
+
+Implementation: `src/components/mini-app/mini-app-document.ts`, `src/components/mini-app/mini-app.tsx`
+Verification: `src/components/mini-app/mini-app-document.test.ts`, `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`
 
 ## UIC-MINI-APP-2 - Host communication
 
