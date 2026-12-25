@@ -23,6 +23,12 @@ interface Refusal {
 /** The value the input shows, and where its refusal is reported. */
 export type RefusalOwner = Pick<FieldState<number | null>, 'value' | 'setDraftIssue'>;
 
+/** How the input writes its number. */
+interface NumberFormat {
+  locale: string;
+  formatOptions?: Intl.NumberFormatOptions | undefined;
+}
+
 /** The part of React Aria's number field state that writes the input's text. */
 interface InputTextState {
   inputValue: string;
@@ -41,7 +47,7 @@ interface InputTextState {
 export function useRefusedGrouping(
   input: RefObject<HTMLInputElement | null>,
   { value, setDraftIssue }: RefusalOwner,
-  locale: string,
+  { locale, formatOptions }: NumberFormat,
 ) {
   const strings = useText(fieldStrings);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -52,10 +58,9 @@ export function useRefusedGrouping(
     ? errorIssue(strings.numberUnreadable, 'badInput')
     : null;
   useLayoutEffect(() => setDraftIssue(issue));
-  /** Refuses the text, when it must be, as its typing ends. */
-  const read = (text: string) => {
-    const isRefused = hasMalformedGrouping(text, locale);
-    if (!isRefused) return;
+  /** Refuses the text, when it must be, as its typing ends; whether it did. */
+  const read = (text: string): boolean => {
+    if (!hasMalformedGrouping(text, locale, formatOptions)) return false;
     ending.current = text;
     // React Aria reads the text later in the same event, after the browser has run the microtasks
     // of the capture listeners: later events (a step) are its own again.
@@ -63,6 +68,7 @@ export function useRefusedGrouping(
       ending.current = null;
     });
     setRefusal({ text, value });
+    return true;
   };
   const readInput = (target: EventTarget) => {
     if (target === input.current) read(input.current.value);

@@ -9,7 +9,7 @@ import { toAsciiDigit } from '../../utils/ascii-digits.js';
  * slot holds one character.
  */
 function toSlotUpperCase(character: string): string {
-  const upper = character.toLocaleUpperCase();
+  const upper = character.toUpperCase();
   return Array.from(upper).length === 1 ? upper : character;
 }
 

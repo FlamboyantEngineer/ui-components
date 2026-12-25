@@ -65,11 +65,11 @@ function toVariantCaps(caps: string): CanvasFontVariantCaps {
 
 /** The text as `text-transform` draws it: upper case, lower case or each word capitalized. */
 function transformText(text: string, transform: string): string {
-  if (transform === 'uppercase') return text.toLocaleUpperCase();
-  if (transform === 'lowercase') return text.toLocaleLowerCase();
+  if (transform === 'uppercase') return text.toUpperCase();
+  if (transform === 'lowercase') return text.toLowerCase();
   if (transform === 'capitalize') {
     return text.replaceAll(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) =>
-      space.concat(letter.toLocaleUpperCase()),
+      space.concat(letter.toUpperCase()),
     );
   }
   return text;

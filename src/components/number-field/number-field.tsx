@@ -344,3 +344,4 @@ export type {
   NumberSliderFieldProps,
 } from './number-slider.js';
 export type { NumberFieldMark, NumberFieldValueLabel } from './number-slider-parts.js';
+export { TypedTextSync, useTypedText } from './typed-text.js';

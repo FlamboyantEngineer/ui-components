@@ -195,3 +195,86 @@ describe('NumberField currency symbols that hold a dot', () => {
     });
   }
 });
+
+describe('NumberField pasted grouping', () => {
+  const paste = async (locale: string, variant: keyof typeof variants, text: string) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const { unmount } = render(
+      <UiProvider locale={locale}>{variants[variant](onCommit)}</UiProvider>,
+    );
+    const input = amountInput();
+    await user.click(input);
+    await user.paste(text);
+    await user.tab();
+    return { user, input, onCommit, unmount };
+  };
+
+  it.each([
+    ['de-DE', '1.5'],
+    ['de-DE', '12.50'],
+    ['de-DE', '1,234.5'],
+    ['en-US', '1,5'],
+    ['en-US', '1.234,5'],
+  ])('UIC-NUMBER-FIELD-1.2 refuses in %s a pasted %s', async (locale, text) => {
+    for (const variant of ['plain', 'decimal', 'units'] as const) {
+      const { input, onCommit, unmount } = await paste(locale, variant, text);
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(input).toHaveValue(text);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      unmount();
+    }
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 reads a pasted 1.234,5 in German, also over a refused text', async () => {
+    const { user, input, onCommit } = await paste('de-DE', 'plain', '1.5');
+    await user.tripleClick(input);
+    await user.paste('1.234,5');
+    await user.tab();
+    expect(onCommit).toHaveBeenLastCalledWith(1234.5);
+    expect(input).toHaveValue('1.234,5');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 lets the kept value pasted over a refused text stand', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale="de-DE">
+        <NumberField label="Amount" defaultValue={7} />
+      </UiProvider>,
+    );
+    const input = amountInput();
+    await user.tripleClick(input);
+    await user.paste('1.5');
+    expect(input).toHaveValue('1.5');
+    await user.tripleClick(input);
+    await user.paste('7');
+    await user.tab();
+    expect(input).toHaveValue('7');
+    expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('NumberField in another locale', () => {
+  it.each([
+    ['ar-EG', 'de-DE'],
+    ['en-US', 'ar-EG'],
+    ['ar-EG', 'ar-AE'],
+  ])('UIC-NUMBER-FIELD-1.2 writes its value again when %s becomes %s', async (before, after) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const page = (locale: string) => (
+      <UiProvider locale={locale}>
+        <NumberField label="Amount" defaultValue={1234.5} onChange={onChange} />
+      </UiProvider>
+    );
+    const { rerender } = render(page(before));
+    rerender(page(after));
+    const input = amountInput();
+    expect(input).toHaveValue(new Intl.NumberFormat(after).format(1234.5));
+    await user.click(input);
+    await user.keyboard('{ArrowUp}');
+    expect(input).toHaveValue(new Intl.NumberFormat(after).format(1235));
+    expect(onChange.mock.calls).toEqual([[1235]]);
+  });
+});

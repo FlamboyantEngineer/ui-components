@@ -229,3 +229,30 @@ describe('unit numbers', () => {
     }
   });
 });
+
+describe('parseQuantity digits and unit spellings', () => {
+  const minutes = { unit: 'min', conversions: { h: 60 } };
+
+  it.each([
+    ['\uff11\uff12 min', 'ja-JP'],
+    ['१२ min', 'hi-IN'],
+    ['١٢ min', 'en-US'],
+    ['12 MIN', 'tr-TR'],
+  ])('UIC-NUMBER-FIELD-3.4 reads %s in %s', (text, locale) => {
+    expect(parseQuantity(text, minutes, { locale })).toBe(12);
+  });
+
+  it.each(['\u00b5m', '\u03bcm'])(
+    'UIC-NUMBER-FIELD-3.4 reads either spelling of the unit %s',
+    (unit) => {
+      const units = { unit, conversions: { mm: 1000 } };
+      expect(parseQuantity('5 \u00b5m', units, { locale: 'en-US' })).toBe(5);
+      expect(parseQuantity('5 \u03bcm', units, { locale: 'en-US' })).toBe(5);
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-3.4 reads a unit whose accent is a character of its own', () => {
+    const units = { unit: 'pi\u00e8ce', conversions: {} };
+    expect(parseQuantity('5 pie\u0300ce', units, { locale: 'fr-FR' })).toBe(5);
+  });
+});

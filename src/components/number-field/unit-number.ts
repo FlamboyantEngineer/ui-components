@@ -1,7 +1,7 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
 import { getNumberFormat } from '../../utils/intl-format.js';
-import { bidiMarks, readLocaleSigns, toAsciiMinus } from './locale-signs.js';
+import { bidiMarks, readLocaleSigns, toAsciiMinus, toAsciiNumberText } from './locale-signs.js';
 import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */
@@ -81,7 +81,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     decimal: find('decimal', signs.decimal),
     minus: find('minusSign', '-'),
     digits,
-    exponents: exponent ? [...new Set([exponent, toAsciiDigits(exponent, digits)])] : [],
+    exponents: exponent ? [...new Set([exponent, toAsciiNumberText(exponent, { digits })])] : [],
     exponentMinus: find('exponentMinusSign', '-'),
     affixes: readAffixes(formatter, parts),
     accounting: literals.includes('(') && literals.includes(')'),
@@ -110,21 +110,12 @@ function readAffixes(formatter: Intl.NumberFormat, parts: Intl.NumberFormatPart[
   return [...new Set(affixes)].sort((a, b) => b.length - a.length);
 }
 
-/** Text with a locale's digits written as ASCII digits. */
-function toAsciiDigits(text: string, digits: readonly string[]): string {
-  let ascii = text;
-  digits.forEach((digit, value) => {
-    ascii = ascii.replaceAll(digit, String(value));
-  });
-  return ascii;
-}
-
 const plainNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /**
  * A number written as a locale and the field's format options write it (`1,234.5`, `1.234,5`,
  * `1 234,5`, `١٢٫٥`, `25%`, `١٫٢أس٤`), as a number; `NaN` when it is none. The locale's grouping is
- * ignored, its decimal sign, minus sign, digits and exponent signs read alongside ASCII ones, and the signs the format adds
+ * ignored, its decimal sign, minus sign and exponent signs read alongside ASCII ones, the digits of every script as ASCII ones, and the signs the format adds
  * (a percent or currency sign) dropped; a percent format reads the number as hundredths. The minus
  * signs people type (`toAsciiMinus`) count as a hyphen. Grouping no locale writes (`1.5` in German) is unreadable
  * (`hasMalformedGrouping`). Accounting parentheses enclose a negative magnitude when the
@@ -138,11 +129,10 @@ export function parseLocaleNumber(
   if (hasMalformedGrouping(text, locale)) return Number.NaN;
   const notation = readNotation(locale, options);
   const { group, decimal, minus, digits, affixes, accounting, scale } = notation;
-  let plain = text.replaceAll(spaces, '');
+  // The exponent separator may hold the locale's digits (`×۱۰^`), which are ASCII ones by now too.
+  let plain = toAsciiNumberText(text, { digits }).replaceAll(spaces, '');
   for (const affix of affixes) plain = plain.replaceAll(affix, '');
-  // The exponent separator may hold the locale's digits (`×۱۰^`), so it goes before they do.
   for (const exponent of notation.exponents) plain = plain.replaceAll(exponent, 'e');
-  plain = toAsciiDigits(plain, digits);
   plain = plain.replaceAll(notation.exponentMinus, '-');
   const groupSign = group.replaceAll(spaces, '');
   if (groupSign && groupSign !== decimal) {
@@ -163,13 +153,24 @@ export function parseLocaleNumber(
   return scale === 1 ? value : Number((value / scale).toPrecision(15));
 }
 
-/** The unit a text ends with, the longest first, matched exactly or else in any case. */
+/**
+ * A unit or typed text with each character that has two spellings in one: keyboards type the micro
+ * sign (`µ`, U+00B5) where `Intl` writes the Greek letter (`μ`, U+03BC), and an accent may be a
+ * character of its own.
+ */
+function foldSpelling(text: string): string {
+  return text.normalize('NFC').replaceAll('\u00b5', '\u03bc');
+}
+
+/** The unit a folded text ends with, the longest first, matched exactly or else in any case. */
 function findUnit(text: string, units: NumberFieldUnits): [string, number] | undefined {
-  const known = listUnits(units).sort(([a], [b]) => b.length - a.length);
+  const known = listUnits(units)
+    .map(([unit, factor]): [string, number] => [foldSpelling(unit), factor])
+    .sort(([a], [b]) => b.length - a.length);
   const exact = known.find(([unit]) => text.endsWith(unit));
   if (exact) return exact;
-  const folded = text.toLocaleLowerCase();
-  return known.find(([unit]) => folded.endsWith(unit.toLocaleLowerCase()));
+  const folded = text.toLowerCase();
+  return known.find(([unit]) => folded.endsWith(unit.toLowerCase()));
 }
 
 /**
@@ -183,7 +184,7 @@ export function parseQuantity(
   units: NumberFieldUnits,
   { locale, options }: { locale: string; options?: Intl.NumberFormatOptions | undefined },
 ): number | null {
-  const source = text.trim();
+  const source = foldSpelling(text.trim());
   if (!source) return null;
   const found = findUnit(source, units);
   const number = found ? source.slice(0, source.length - found[0].length) : source;

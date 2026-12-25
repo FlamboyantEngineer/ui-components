@@ -1,10 +1,7 @@
-'use client';
+// Typed percents as React Aria's parser reads them.
 
-import { type RefCallback, useCallback } from 'react';
 import { getNumberFormat } from '../../utils/intl-format.js';
-import { isComposingInput } from '../../utils/is-composing-key.js';
-import { readLocaleSigns } from './locale-signs.js';
-import { writeTypedText } from './typed-signs.js';
+import { readLocaleSigns, toAsciiMinus } from './locale-signs.js';
 
 /** The decimal signs of a locale, in its own digits and in Latin ones, and its own zero. */
 interface DecimalSigns {
@@ -14,15 +11,17 @@ interface DecimalSigns {
 }
 
 function readDecimalSigns(locale: string): DecimalSigns {
-  const { decimal, digits } = readLocaleSigns(locale);
-  return { own: decimal, latin: readLocaleSigns(locale, 'latn').decimal, zero: digits[0] ?? '0' };
+  const options = { style: 'percent' } as const;
+  const { decimal, digits } = readLocaleSigns(locale, undefined, options);
+  const latin = readLocaleSigns(locale, 'latn', options).decimal;
+  return { own: decimal, latin, zero: digits[0] ?? '0' };
 }
 
 const exponentText = /^\s*([+-]?)(\d*)(\D?)(\d*)e([+-]?\d{1,3})\s*%?\s*$/i;
 
 /** The digits of a number written with an exponent, without it, or `null` for any other text. */
 function expandExponent(text: string, sign: string): string | null {
-  const match = exponentText.exec(text);
+  const match = exponentText.exec(toAsciiMinus(text));
   if (!match) return null;
   const [, minus = '', whole = '', dot = '', fraction = '', exponent = ''] = match;
   if (whole + fraction === '' || (dot !== '' && dot !== sign)) return null;
@@ -40,7 +39,8 @@ function expandExponent(text: string, sign: string): string | null {
  * in the text, which loses the digits of a text that starts with the sign (`.5`) and miscounts those
  * of an exponent (`1e3`): the text gets its leading zero, and the exponent is written out.
  */
-function toPercentText(text: string, { own, latin, zero }: DecimalSigns): string {
+export function toPercentText(text: string, locale: string): string {
+  const { own, latin, zero } = readDecimalSigns(locale);
   const expanded = expandExponent(text, latin);
   if (expanded !== null) return expanded;
   const first = text.search(/\p{Nd}/u);
@@ -48,35 +48,4 @@ function toPercentText(text: string, { own, latin, zero }: DecimalSigns): string
   if (first < 1 || (sign !== own && sign !== latin)) return text;
   const leading = /[0-9]/.test(text[first] ?? '') ? '0' : zero;
   return text.slice(0, first - 1) + leading + text.slice(first - 1);
-}
-
-/**
- * Hands React Aria the text of a percent format as its parser reads it (`toPercentText`), as it is
- * typed (`ref`, on the input) and for text pasted over the whole (`toText`).
- */
-export function usePercentText(
-  formatOptions: Intl.NumberFormatOptions | undefined,
-  locale: string,
-) {
-  const isPercent = formatOptions?.style === 'percent';
-  const ref: RefCallback<HTMLInputElement> = useCallback(
-    (element) => {
-      if (!element || !isPercent) return undefined;
-      const signs = readDecimalSigns(locale);
-      const onInput = (event: Event) => {
-        const { value, selectionEnd } = element;
-        const text = toPercentText(value, signs);
-        if (text === value || isComposingInput(event)) return;
-        const fromEnd = value.length - (selectionEnd ?? value.length);
-        writeTypedText(element, text, Math.max(0, text.length - fromEnd));
-      };
-      // The capture phase on the input runs before React Aria's listener and React's own.
-      element.addEventListener('input', onInput, { capture: true });
-      return () => element.removeEventListener('input', onInput, { capture: true });
-    },
-    [isPercent, locale],
-  );
-  const toText = (text: string) =>
-    isPercent ? toPercentText(text, readDecimalSigns(locale)) : text;
-  return { ref, toText };
 }

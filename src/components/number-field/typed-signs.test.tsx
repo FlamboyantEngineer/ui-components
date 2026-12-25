@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
 import { NumberField } from './number-field.js';
+import { useSignRewrite } from './typed-signs.js';
 
 /** The minus sign, figure dash, en dash, small and full-width hyphen-minus (UIC-NUMBER-FIELD-9.3). */
 const dashes = ['\u2212', '\u2012', '\u2013', '\ufe63', '\uff0d'];
@@ -331,5 +332,124 @@ describe('NumberField minus from an input method or the browser', () => {
     /* eslint-enable testing-library/prefer-user-event */
     expect(onCommit.mock.calls).toEqual([[-5]]);
     expect(input).toHaveValue('-5');
+  });
+});
+
+describe('NumberField money signs of its own', () => {
+  const euros = { style: 'currency', currency: 'EUR' } as const;
+
+  it.each([
+    ['fr-CH', '12.50', 12.5],
+    ['it-CH', '12.50', 12.5],
+    ['fr-FR', '12.50', 12.5],
+    ['de-AT', '12,50', 12.5],
+  ])('UIC-NUMBER-FIELD-1.2 reads money in %s typed as %s', async (locale, typed, value) => {
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <NumberField label="Amount" formatOptions={euros} onCommit={onCommit} />,
+      locale,
+    );
+    await user.type(input, `${typed}{Enter}`);
+    expect(onCommit.mock.calls).toEqual([[value]]);
+  });
+
+  it.each(['fr-CH', 'de-AT'])(
+    'UIC-NUMBER-FIELD-1.2 takes an edit inside an amount of thousands in %s',
+    async (locale) => {
+      const onCommit = vi.fn();
+      const { user, input } = setup(
+        <NumberField
+          label="Amount"
+          formatOptions={euros}
+          defaultValue={1234.5}
+          onCommit={onCommit}
+        />,
+        locale,
+      );
+      await user.click(input);
+      const afterFour = input.value.indexOf('4') + 1;
+      input.setSelectionRange(afterFour, afterFour);
+      await user.keyboard('{Backspace}7{Enter}');
+      expect(onCommit.mock.calls).toEqual([[1237.5]]);
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-1.2 refuses 1.5 as money in Austrian German, where the dot groups', async () => {
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <NumberField label="Amount" formatOptions={euros} onCommit={onCommit} />,
+      'de-AT',
+    );
+    await user.type(input, '1.5{Enter}');
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue('1.5');
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 leaves the text each format writes as it is', () => {
+    const locales = [
+      ...['fr-CH', 'de-AT', 'de-DE', 'fr-FR', 'it-CH', 'sv-SE', 'pl-PL', 'lt-LT', 'bg-BG', 'af-ZA'],
+      ...['fi-FI', 'ar-EG', 'fa-IR', 'hi-IN', 'es-PA', 'pt-PT', 'nb-NO', 'ru-RU', 'he-IL', 'ja-JP'],
+    ];
+    const formats: Intl.NumberFormatOptions[] = [
+      {},
+      euros,
+      { style: 'currency', currency: 'BGN' },
+      { style: 'currency', currency: 'PAB' },
+      { style: 'percent' },
+      { style: 'unit', unit: 'hour' },
+      { style: 'unit', unit: 'gallon' },
+    ];
+    const rewritten: string[] = [];
+    for (const locale of locales) {
+      for (const format of formats) {
+        const { result, unmount } = renderHook(() => useSignRewrite(locale, format));
+        for (const value of [5, 1234.5, -1_234_567.25]) {
+          const text = new Intl.NumberFormat(locale, format).format(value);
+          if (result.current(text, text) !== text) rewritten.push(`${locale} ${text}`);
+        }
+        unmount();
+      }
+    }
+    expect(rewritten).toEqual([]);
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 takes an edit beside a unit that ends in a dot', async () => {
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <NumberField
+        label="Amount"
+        defaultValue={5}
+        formatOptions={{ style: 'unit', unit: 'hour' }}
+        onCommit={onCommit}
+      />,
+      'pl-PL',
+    );
+    await user.click(input);
+    await user.keyboard('{Home}2{Enter}');
+    expect(onCommit.mock.calls).toEqual([[25]]);
+  });
+});
+
+describe('NumberField cancelled composition', () => {
+  it.each([
+    ['en-US', '12', '\uff0d12'],
+    ['fr-FR', '1', '1.'],
+  ])('UIC-NUMBER-FIELD-1.2 keeps what was typed before it in %s', async (locale, typed, held) => {
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <NumberField label="Amount" defaultValue={99} onCommit={onCommit} />,
+      locale,
+    );
+    await user.clear(input);
+    await user.type(input, typed);
+    /* eslint-disable testing-library/prefer-user-event -- user-event sends no composition events */
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: held }, isComposing: true });
+    fireEvent.input(input, { target: { value: typed }, isComposing: true });
+    fireEvent.compositionEnd(input);
+    /* eslint-enable testing-library/prefer-user-event */
+    await user.tab();
+    expect(input).toHaveValue(typed);
+    expect(onCommit.mock.calls).toEqual([[Number(typed)]]);
   });
 });

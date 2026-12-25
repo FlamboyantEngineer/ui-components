@@ -6,12 +6,16 @@ import { useLatest } from '../../utils/use-latest.js';
 import { readFormatMinus, readLocaleSigns, toAsciiMinus } from './locale-signs.js';
 
 /**
- * The decimal sign a typed dot stands for in one numbering system of a locale: its own decimal sign
+ * The decimal sign a typed dot stands for in a format and one numbering system of a locale: its own decimal sign
  * when that is not the dot and the dot is not its grouping sign either (`,` in French, Norwegian or
  * Russian), else `null`, as the dot already reads as itself or groups thousands there.
  */
-function toDotDecimalSign(locale: string, numberingSystem?: string): string | null {
-  const { decimal, group } = readLocaleSigns(locale, numberingSystem);
+function toDotDecimalSign(
+  locale: string,
+  formatOptions: Intl.NumberFormatOptions | undefined,
+  numberingSystem?: string,
+): string | null {
+  const { decimal, group } = readLocaleSigns(locale, numberingSystem, formatOptions);
   return decimal === '.' || group === '.' ? null : decimal;
 }
 
@@ -25,9 +29,18 @@ const ownDigit = /[^\P{Nd}0-9]/u;
  * digits counts as Latin. Pashto groups Latin digits with the dot, so there a dot after Latin
  * digits stays a dot.
  */
-function toDotDecimalSigns(locale: string) {
-  return { own: toDotDecimalSign(locale), latin: toDotDecimalSign(locale, 'latn') };
+function toDotDecimalSigns(locale: string, formatOptions: Intl.NumberFormatOptions | undefined) {
+  return {
+    own: toDotDecimalSign(locale, formatOptions),
+    latin: toDotDecimalSign(locale, formatOptions, 'latn'),
+  };
 }
+
+/**
+ * The dots of a text that can be a decimal sign: one after a letter or a slash ends the word of a
+ * unit or currency instead (`Std.`, `лв.`, `B/.`).
+ */
+const signDot = /(^|[^\p{L}\p{M}/])\./gu;
 
 /** The text an input event inserts: typed (`data`) or pasted and dropped (`dataTransfer`). */
 function insertedText(event: Partial<Pick<InputEvent, 'data' | 'dataTransfer'>>): string | null {
@@ -38,7 +51,7 @@ function insertedText(event: Partial<Pick<InputEvent, 'data' | 'dataTransfer'>>)
  * Writes over what the reader just typed into `element`, with the caret at `caret`, while its
  * `input` event is on its way to React, which then takes the text as typed.
  */
-export function writeTypedText(element: HTMLInputElement, text: string, caret: number) {
+function writeTypedText(element: HTMLInputElement, text: string, caret: number) {
   // The value setter of input elements themselves: React tracks values set through the
   // element's own property, so text written with this one still reads to React as typed.
   // oxlint-disable-next-line typescript/unbound-method -- the prototype's own setter, called below with the input as `this`.
@@ -59,7 +72,17 @@ export type SignRewrite = (text: string, whole: string) => string;
  */
 export function useRewrittenEntry(
   input: RefObject<HTMLInputElement | null>,
-  { rewrite, onHold }: { rewrite: SignRewrite; onHold: (text: string) => void },
+  {
+    rewrite,
+    rewriteText,
+    onHold,
+  }: {
+    /** Rewrites the text about to be inserted. */
+    rewrite: SignRewrite;
+    /** Rewrites the input's whole text once it changed. */
+    rewriteText: (text: string) => string;
+    onHold: (text: string) => void;
+  },
 ): void {
   const latestHold = useLatest(onHold);
   useEffect(() => {
@@ -92,17 +115,22 @@ export function useRewrittenEntry(
     let isHeld = false;
     const onInput = (event: Event) => {
       const { value, selectionEnd } = element;
-      const text = rewrite(value, value);
+      const text = rewriteText(value);
+      const wasHeld = isHeld;
       isHeld = text !== value && isComposingInput(event);
-      if (text === value) return;
+      if (text === value) {
+        // Cancelling the composition brings back the text React saw last, which it does not report.
+        if (wasHeld) latestHold.current(value);
+        return;
+      }
       if (isHeld) {
         // React would write the field's last text over the one React Aria refuses.
         event.stopImmediatePropagation();
         latestHold.current(value);
         return;
       }
-      const before = value.slice(0, selectionEnd ?? value.length);
-      writeTypedText(element, text, rewrite(before, value).length);
+      const afterCaret = value.length - (selectionEnd ?? value.length);
+      writeTypedText(element, text, Math.max(0, text.length - afterCaret));
     };
     // The composition ends, or focus leaves it, which ends it without a word in Chromium: the text
     // held arrives now, and `onInput` rewrites it.
@@ -127,7 +155,7 @@ export function useRewrittenEntry(
       element.removeEventListener('blur', release, { capture: true });
       element.removeEventListener('keydown', onKeyDown, { capture: true });
     };
-  }, [input, latestHold, rewrite]);
+  }, [input, latestHold, rewrite, rewriteText]);
 }
 
 /**
@@ -144,7 +172,7 @@ export function useSignRewrite(
   locale: string,
   formatOptions: Intl.NumberFormatOptions | undefined,
 ): SignRewrite {
-  const { latin, own } = toDotDecimalSigns(locale);
+  const { latin, own } = toDotDecimalSigns(locale, formatOptions);
   const minus = readFormatMinus(locale, formatOptions);
   return useCallback(
     (text, whole) => {
@@ -152,7 +180,8 @@ export function useSignRewrite(
         character === minus ? character : toAsciiMinus(character),
       ).join('');
       const decimal = ownDigit.test(whole) ? own : latin;
-      return decimal === null ? signed : signed.replaceAll('.', decimal);
+      if (decimal === null) return signed;
+      return signed.replaceAll(signDot, (_, before: string) => before + decimal);
     },
     [latin, minus, own],
   );
