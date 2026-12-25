@@ -52,6 +52,14 @@ function measureCellStep({
   return { column: Math.max(1, column), row: Math.max(1, row) };
 }
 
+/** Where the grid's top left corner is on the page. */
+function measureGridStart(element: HTMLDivElement | null) {
+  if (!element) return { x: 0, y: 0 };
+  const { left, top } = element.getBoundingClientRect();
+  const { scrollX, scrollY } = getOwnerWindow(element);
+  return { x: left + scrollX, y: top + scrollY };
+}
+
 /** Whether two layout items are the same tile on the same cells. */
 export function isSameCells(a: DashboardGridItem, b: DashboardGridItem): boolean {
   return a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
@@ -128,6 +136,7 @@ export function useTileMoves({
     return {
       refocus,
       measureStep: () => measureCellStep(latest.current),
+      measureStart: () => measureGridStart(latest.current.element),
       begin: () => {
         sessions.current += 1;
         active.current = { id: sessions.current, owner: latest.current.committed.owner };

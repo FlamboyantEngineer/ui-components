@@ -153,7 +153,6 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
   const moves = useNodeMoves({
     ...options,
     selected: selection.selected,
-    zoom: view.viewport.zoom,
     replaceSelection: selection.replace,
     announce,
   });

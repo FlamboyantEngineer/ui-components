@@ -1,6 +1,6 @@
 'use client';
 
-import type { DOMAttributes } from 'react';
+import type { DOMAttributes, PointerEvent } from 'react';
 import { useLocale } from '../../primitives/index.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
@@ -25,6 +25,8 @@ interface TileMoveOptions {
   minRowSpan: number;
   /** Reads the cell step when a pointer presses the handle. */
   measureStep: () => CellStep;
+  /** Reads where the grid starts on the page, which scrolling any box around it moves. */
+  measureStart: () => Point;
   /** Starts a gesture session and returns it; a session the grid ends never previews again. */
   onStart: () => number;
   /** Shows where the tile would go, from the tile as it was when the gesture started. */
@@ -42,14 +44,19 @@ interface Cells {
   y: number;
 }
 
+/** A place on the page, in pixels. */
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface TileDrag {
   /** The gesture's session, `null` until the pointer first reaches another cell. */
   session: number | null;
   origin: DashboardGridItem;
   step: CellStep;
-  /** Where the press began. */
-  x: number;
-  y: number;
+  /** Where the press began, from the grid's start. */
+  press: Point;
   /** How far the last preview moved the tile. */
   cells: Cells;
 }
@@ -103,6 +110,11 @@ export function useTileMove(options: TileMoveOptions): DOMAttributes<HTMLButtonE
   const abandon = ({ session }: TileDrag) => {
     if (session !== null) options.onAbandon(session);
   };
+  // Measured from the grid, so whatever scrolls the grid under the pointer counts as travel.
+  const toGrid = ({ pageX, pageY }: PointerEvent): Point => {
+    const start = options.measureStart();
+    return { x: pageX - start.x, y: pageY - start.y };
+  };
   const pointer = usePointerDrag<HTMLButtonElement, TileDrag>({
     cancelsOnUnmount: true,
     cancelsOnEscape: options.isDragging,
@@ -113,16 +125,15 @@ export function useTileMove(options: TileMoveOptions): DOMAttributes<HTMLButtonE
         session: null,
         origin: options.item,
         step: options.measureStep(),
-        // Page coordinates, so a page scrolled mid-drag counts as travel.
-        x: press.pageX,
-        y: press.pageY,
+        press: toGrid(press),
         cells: { x: 0, y: 0 },
       };
     },
     onMove: (move, drag) => {
+      const at = toGrid(move);
       const cells = {
-        x: Math.round((sign * (move.pageX - drag.x)) / drag.step.column),
-        y: Math.round((move.pageY - drag.y) / drag.step.row),
+        x: Math.round((sign * (at.x - drag.press.x)) / drag.step.column),
+        y: Math.round((at.y - drag.press.y) / drag.step.row),
       };
       if (drag.cells.x === cells.x && drag.cells.y === cells.y) return;
       drag.cells = cells;
