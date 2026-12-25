@@ -580,10 +580,7 @@ describe('SplitView owners', () => {
     const onExpand = vi.fn();
     render(
       <SplitView
-        panes={[
-          { id: 'list', minSize: 20, isCollapsible: true },
-          { id: 'detail' },
-        ]}
+        panes={[{ id: 'list', minSize: 20, isCollapsible: true }, { id: 'detail' }]}
         onCollapse={onCollapse}
         onExpand={onExpand}
       >
