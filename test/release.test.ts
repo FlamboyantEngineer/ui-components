@@ -90,7 +90,12 @@ it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the
   expect(readFileSync(join(extracted, 'package/dist/index.js'), 'utf8')).toBe(
     git(['show', 'v0.1.0:dist/index.js']),
   );
-  for (const asset of ['labs/build/fonts.css', 'labs/build/vendor/fonts/sample.woff2']) {
+  for (const asset of [
+    'labs/build/reference.css',
+    'labs/build/shadcn.css',
+    'labs/build/fonts.css',
+    'labs/build/vendor/fonts/sample.woff2',
+  ]) {
     expect(readFileSync(join(extracted, 'package', asset), 'utf8')).toBe(
       git(['show', `v0.1.0:${asset}`]),
     );
@@ -120,6 +125,21 @@ it('UIC-LABS-1.4 refuses to release with untracked files, which the build would 
   expect(message).toContain('src/extra.ts');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
   expect(git(['status', '--porcelain', '--untracked-files=all']).trim()).toBe('?? src/extra.ts');
+});
+
+it('UIC-LABS-1.4 refuses to release a commit that origin/main does not have', () => {
+  const { fixture, git } = createReleaseFixture();
+  const origin = join(fixture, 'dist/origin.git');
+  git(['clone', '--quiet', '--bare', fixture, origin]);
+  git(['remote', 'set-url', 'origin', origin]);
+  git(['commit', '--allow-empty', '-m', 'Not pushed']);
+  expect(() =>
+    execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
+      cwd: fixture,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }),
+  ).toThrow('main must match origin/main');
+  expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
 });
 
 // As above, each of these runs a whole release of npm and git processes.
