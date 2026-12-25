@@ -1,21 +1,14 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import config from '../vitest.config.js';
-
-const fixtures: string[] = [];
-
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
-});
+import { scratchDir } from './scratch.js';
 
 /** Two files in one worker: a stale native observer and module state must stay with their own file. */
 function createIsolationFixture() {
-  const fixture = mkdtempSync(join(tmpdir(), 'ui-test-isolation-'));
-  fixtures.push(fixture);
+  const fixture = scratchDir('ui-test-isolation');
   symlinkSync(
     join(process.cwd(), 'node_modules'),
     join(fixture, 'node_modules'),

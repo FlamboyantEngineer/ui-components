@@ -1,19 +1,12 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
-
-const fixtures: string[] = [];
-
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
-});
+import { expect, it } from 'vitest';
+import { scratchDir } from './scratch.js';
 
 it('UIC-PRIMITIVES-2.1 preserves large failure output and stops before the next check stage', () => {
-  const fixture = mkdtempSync(join(tmpdir(), 'ui-check-test-'));
-  fixtures.push(fixture);
+  const fixture = scratchDir('ui-check-test');
   mkdirSync(join(fixture, 'scripts'), { recursive: true });
   mkdirSync(join(fixture, 'tooling/lib'), { recursive: true });
   copyFileSync(join(process.cwd(), 'scripts/check.mjs'), join(fixture, 'scripts/check.mjs'));
@@ -46,8 +39,7 @@ export function startNpm(args, options) {
 });
 
 it('UIC-PRIMITIVES-2.1 leaves out the checks named by --skip and refuses a name that is not a check', () => {
-  const fixture = mkdtempSync(join(tmpdir(), 'ui-check-test-'));
-  fixtures.push(fixture);
+  const fixture = scratchDir('ui-check-test');
   mkdirSync(join(fixture, 'scripts'), { recursive: true });
   mkdirSync(join(fixture, 'tooling/lib'), { recursive: true });
   copyFileSync(join(process.cwd(), 'scripts/check.mjs'), join(fixture, 'scripts/check.mjs'));

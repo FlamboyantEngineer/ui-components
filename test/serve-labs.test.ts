@@ -5,6 +5,7 @@ import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readUntil, SERVER_URL, stop } from './child-output.js';
 
 let server: ChildProcess;
 let baseUrl: string;
@@ -28,24 +29,11 @@ beforeAll(async () => {
     '--dir',
     labs,
   ]);
-  baseUrl = await new Promise<string>((resolve, reject) => {
-    server.stdout?.on('data', (chunk: Buffer) => {
-      const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
-      if (url) resolve(url);
-    });
-    server.once('error', reject);
-    server.once('exit', (code) => reject(new Error(`Lab server exited with ${code}`)));
-  });
+  baseUrl = await readUntil(server, SERVER_URL);
 });
 
 afterAll(async () => {
-  if (server && server.exitCode === null && server.signalCode === null) {
-    const stopped = new Promise<void>((resolve) => {
-      server.once('exit', () => resolve());
-    });
-    server.kill();
-    await stopped;
-  }
+  if (server) await stop(server);
   if (fixture) rmSync(fixture, { recursive: true, force: true });
 });
 
@@ -99,20 +87,10 @@ describe('static lab server', () => {
       env: { ...process.env, LABS_PORT: '0' },
     });
     try {
-      const url = await new Promise<string>((resolve, reject) => {
-        other.stdout.on('data', (chunk: Buffer) => {
-          const match = chunk.toString().match(/http:\/\/127\.0\.0\.1:(\d+)\//);
-          if (match) resolve(match[0]);
-        });
-        other.once('exit', (code) => reject(new Error(`Lab server exited with ${code}`)));
-      });
+      const url = await readUntil(other, SERVER_URL);
       expect(url).not.toBe('http://127.0.0.1:4173/');
     } finally {
-      const stopped = new Promise<void>((resolve) => {
-        other.once('exit', () => resolve());
-      });
-      other.kill();
-      await stopped;
+      await stop(other);
     }
   });
 
@@ -184,24 +162,4 @@ async function holdPort(): Promise<{ blocker: Server; port: number }> {
   const address = blocker.address();
   if (address === null || typeof address === 'string') throw new Error('No port held');
   return { blocker, port: address.port };
-}
-
-/** The first line of `child`'s output that matches `pattern`. */
-function readUntil(child: ChildProcess, pattern: RegExp): Promise<string> {
-  return new Promise((resolve, reject) => {
-    child.stdout?.on('data', (chunk: Buffer) => {
-      const match = pattern.exec(chunk.toString());
-      if (match) resolve(match[0]);
-    });
-    child.once('exit', (code) => reject(new Error(`Lab server exited with ${code}`)));
-  });
-}
-
-async function stop(child: ChildProcess): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  const stopped = new Promise<void>((resolve) => {
-    child.once('exit', () => resolve());
-  });
-  child.kill();
-  await stopped;
 }

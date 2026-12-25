@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ref } from 'react';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -45,12 +44,13 @@ import type {
   SortDescriptor as PrimitiveSortDescriptor,
 } from '../src/primitives/index.js';
 import type { ElementRender } from '../src/utils/render-element.js';
+import { scratchDir } from './scratch.js';
 
 // Package names built from parts so the repository scan in primitives.test.ts skips this file.
 const ARIA = `${'react-aria'}-components`;
 
 function check(files: Record<string, string>, ...args: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-public-types-'));
+  const dir = scratchDir('ui-public-types', files);
   // These are partial component trees, so the library-wide rootless registry does not apply.
   const components = args.length
     ? args
@@ -62,17 +62,9 @@ function check(files: Record<string, string>, ...args: string[]) {
           }),
         ),
       ];
-  try {
-    for (const [path, text] of Object.entries(files)) {
-      mkdirSync(join(dir, path, '..'), { recursive: true });
-      writeFileSync(join(dir, path), text);
-    }
-    return spawnSync('node', ['scripts/check-public-types.mjs', '--dir', dir, ...components], {
-      encoding: 'utf8',
-    });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  return spawnSync('node', ['scripts/check-public-types.mjs', '--dir', dir, ...components], {
+    encoding: 'utf8',
+  });
 }
 
 describe('public declarations', () => {

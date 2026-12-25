@@ -1,27 +1,18 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
-
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+import { copyFromRepository, scratchDir, writeFiles } from './scratch.js';
 
 function git(repo: string, ...args: string[]) {
   return execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe' }).trim();
 }
 
 function createRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-cleanup-'));
-  dirs.push(dir);
+  const dir = scratchDir('ui-cleanup');
   const repo = join(dir, 'checkout with spaces');
-  mkdirSync(join(repo, 'scripts'), { recursive: true });
-  copyFileSync('scripts/cleanup.mjs', join(repo, 'scripts/cleanup.mjs'));
-  copyFileSync('cleanup', join(repo, 'cleanup'));
+  copyFromRepository(repo, ['scripts/cleanup.mjs', 'cleanup']);
   git(repo, 'init', '--initial-branch=dev');
   git(repo, 'config', 'user.email', 'test@example.com');
   git(repo, 'config', 'user.name', 'Test');
@@ -60,12 +51,8 @@ it('cleans test output from its own repository and preserves sources, builds and
     'package-lock.json',
     'notes.tmp',
   ];
-  for (const file of [...removed, ...kept]) {
-    mkdirSync(dirname(join(repo, file)), { recursive: true });
-    writeFileSync(join(repo, file), 'fixture');
-  }
-  mkdirSync(join(dir, 'test-results'));
-  writeFileSync(join(dir, 'test-results/keep.txt'), 'another directory');
+  writeFiles(repo, Object.fromEntries([...removed, ...kept].map((file) => [file, 'fixture'])));
+  writeFiles(dir, { 'test-results/keep.txt': 'another directory' });
 
   runCleanup(repo, dir);
   runCleanup(repo, dir);
