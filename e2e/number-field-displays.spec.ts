@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { controlHeight, expect, matrixCell, test } from './fixtures.js';
+import { controlHeight, expect, matrixCell, test, twoFrames } from './fixtures.js';
 
 function load(page: Page) {
   return page.locator('[data-lab-field="unit-after"]');
@@ -171,12 +171,7 @@ test.describe('Number Field typed units', () => {
       if (action === 'pointer blur') {
         const outside = page.getByRole('button', { name: 'Leave accounting amount' });
         await outside.scrollIntoViewIfNeeded();
-        await page.evaluate(
-          () =>
-            new Promise<void>((resolve) => {
-              requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-            }),
-        );
+        await twoFrames(page);
         await outside.click();
       } else {
         await input.press(action);

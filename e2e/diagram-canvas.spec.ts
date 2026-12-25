@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
 function plant(page: Page): Locator {
@@ -256,12 +256,7 @@ test.describe('Diagram Canvas lab', () => {
     const entries = page.getByRole('region', { name: 'Log horizontal entries' });
     const view = labOutput(page, 'log-view');
     await entries.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await expect(view).toHaveText('0,0 at 100%');
     // How far the wheel has moved the canvas; it returns to 0 when both ends have been passed.
     let panned = 0;

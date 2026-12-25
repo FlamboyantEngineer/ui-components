@@ -1,15 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect } from './fixtures.js';
+import { expect, twoFrames } from './fixtures.js';
 
 /** Expects Escape to close a hovered `card` while the page, not the card, holds the focus. */
 export async function expectEscapeClosesHoveredCard(page: Page, trigger: Locator, card: Locator) {
   await trigger.scrollIntoViewIfNeeded();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
+  await twoFrames(page);
   await trigger.hover();
   await expect(card).toBeVisible();
   await card.hover();

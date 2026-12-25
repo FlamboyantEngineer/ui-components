@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { pasteFile } from './clipboard.js';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 /** A 2 × 1 PNG: one opaque dark pixel beside a transparent one. */
@@ -236,16 +237,7 @@ test.describe('Signature Pad lab', () => {
     await field.getByRole('button', { name: 'Clear' }).click();
     await expect(page.locator('[data-lab-output="Kind"]')).toHaveText('empty');
     await area.click();
-    await area.evaluate(
-      (node, bytes) => {
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }));
-        node.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-        );
-      },
-      [...tinyPng],
-    );
+    await pasteFile(area, 'pasted.png', tinyPng);
     await expect(page.locator('[data-lab-output="Image"]')).toHaveText('image/png 2×1');
     await expect(field.locator('.ui-signature-pad__image-message')).toBeEmpty();
     await lab.expectAccessible('[data-lab-field="live"]');
@@ -263,12 +255,7 @@ test.describe('Signature Pad lab', () => {
     const undo = field.getByRole('button', { name: 'Undo stroke' });
     await expect(undo).toHaveAttribute('data-content', 'icon');
     await field.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     // Establish keyboard modality before focusing the group, after its reveal scroll settles.
     await page.keyboard.press('Tab');
     await field.getByRole('radio', { name: 'Draw' }).focus();
@@ -335,16 +322,7 @@ test('UIC-SIGNATURE-PAD-4.2 refuses an image over the caller limit and keeps the
   );
   await expect(committed).toHaveText(onFile);
 
-  await demo.getByRole('img', { name: 'Signature on file' }).evaluate(
-    (node, bytes) => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }));
-      node.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-      );
-    },
-    [...large],
-  );
+  await pasteFile(demo.getByRole('img', { name: 'Signature on file' }), 'pasted.png', large);
   await expect(demo.locator('.ui-signature-pad__image-message')).toHaveText(
     'Choose an image of 1.0 KB or less.',
   );

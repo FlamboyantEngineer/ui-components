@@ -37,11 +37,8 @@ test.describe('Copy Button lab', () => {
   test('UIC-COPY-BUTTON-1.1 UIC-COPY-BUTTON-1.3 copies by keyboard, confirms and announces for the timeout', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.clock.install();
     await lab.open('copy-button');
     await page.clock.pauseAt(Date.now() + 1000);
@@ -77,14 +74,8 @@ test.describe('Copy Button lab', () => {
     await lab.expectAccessible('[data-lab-demo="copy"]');
   });
 
-  test('UIC-COPY-BUTTON-1.3 keeps the feedback for the chosen timeout', async ({
-    page,
-    lab,
-    baseURL,
-  }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+  test('UIC-COPY-BUTTON-1.3 keeps the feedback for the chosen timeout', async ({ page, lab }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.clock.install();
     await lab.open('copy-button');
     await page.clock.pauseAt(Date.now() + 1000);

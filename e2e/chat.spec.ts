@@ -970,9 +970,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
   await stop.click();
   await expect(viewport).not.toHaveAttribute('inert');
   await expect(composer(demo)).toContainText('Can we walk?');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-    origin: new URL(page.url()).origin,
-  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const last = message(demo, 'chrome-team-3');
   await last.hover();
   await last.getByRole('button', { name: 'Copy', exact: true }).click();
@@ -981,9 +979,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
 
 /** Rates a finished reply with a reason and copies it, checking what the host receives. */
 async function rateAndCopy(page: Page, reply: Locator) {
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-    origin: new URL(page.url()).origin,
-  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   // The actions float over the reply's top corner. A reply taller than the transcript leaves them
   // at its top edge, under the page and message headers, so bring them to the middle first.
   const bad = reply.getByRole('button', { name: 'Bad response' });

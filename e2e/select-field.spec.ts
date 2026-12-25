@@ -7,6 +7,7 @@ import {
   familySelector,
   test,
   themeSegment,
+  twoFrames,
 } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -375,12 +376,7 @@ test.describe('Select Field lab', () => {
     const long = field(page, 'long');
     const trigger = long.locator('.ui-select-field__trigger');
     await trigger.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await trigger.click();
     const text = 'A considerably longer option label than the column';
     await page.getByRole('option', { name: text, exact: true }).click();

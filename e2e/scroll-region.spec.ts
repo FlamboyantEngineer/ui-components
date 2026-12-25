@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
 function metrics(viewport: Locator) {
@@ -145,12 +145,7 @@ test.describe('Scroll Region lab', () => {
     const viewport = region.locator('.ui-scroll-region__viewport');
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     const before = await page.evaluate(() => window.scrollY);
     const start = await boxOf(thumb);
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);

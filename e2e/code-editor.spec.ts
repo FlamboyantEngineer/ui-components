@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { pasteText } from './clipboard.js';
 import { cellSelector, expect, familySelector, matrixCell, test } from './fixtures.js';
 import { boxOf, characterLefts, drag } from './rects.js';
 
@@ -450,7 +451,8 @@ test.describe('Code Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('code-editor', { section: 'Autocomplete' });
+    // The whole lab, for a page long enough to put the field at the viewport's bottom.
+    await lab.open('code-editor');
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('no viewport');
     const openNearBottom = async (name: string, label: string) => {
@@ -1074,13 +1076,7 @@ test('UIC-CODE-EDITOR-1.7 keeps the caret after lines pasted into the middle of 
   const input = page.getByRole('textbox', { name: 'Single line' });
   await input.click();
   await input.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(5, 5));
-  await page.evaluate(() => {
-    const transfer = new DataTransfer();
-    transfer.setData('text/plain', 'a\r\nb\nc');
-    document.activeElement?.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-    );
-  });
+  await pasteText(input, 'a\r\nb\nc');
   await expect(input).toHaveValue('pick(a b cfruit.ripe)');
   expect(await input.evaluate((element: HTMLTextAreaElement) => element.selectionStart)).toBe(10);
 });

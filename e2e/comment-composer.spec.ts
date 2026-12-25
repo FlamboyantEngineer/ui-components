@@ -1,3 +1,4 @@
+import { pasteText } from './clipboard.js';
 import { cellSelector, expect, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -274,13 +275,7 @@ test.describe('Comment Composer host cases', () => {
     const source = 'Ask @[Lena Ortiz](lena)\n\n````js\ncode\n````\nNext';
     await box.focus();
     await box.press('ControlOrMeta+a');
-    await box.evaluate((input, text) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', text);
-      input.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-      );
-    }, source);
+    await pasteText(box, source);
     await expect(box).toContainText('Next');
     await box.press('ControlOrMeta+a');
     for (const action of ['copy', 'cut']) {

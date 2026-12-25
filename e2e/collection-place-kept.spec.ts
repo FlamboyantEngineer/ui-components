@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, test, twoFrames } from './fixtures.js';
 
 interface Place {
   /** The number of the item, `null` while no row is in view. */
@@ -39,12 +39,7 @@ async function wheelDown(page: Page, panel: Locator, turns: number) {
   await panel.locator('[data-lab-panel]').hover();
   for (let turn = 0; turn < turns; turn += 1) {
     await page.mouse.wheel(0, 280);
-    await page.evaluate(
-      () =>
-        new Promise<void>((done) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => done()));
-        }),
-    );
+    await twoFrames(page);
   }
 }
 

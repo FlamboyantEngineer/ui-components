@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { expect, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const editor = (page: Page, cell: string) => page.locator(`[data-lab-editor="${cell}"]`);
@@ -199,12 +199,7 @@ test.describe('Completion List lab', () => {
     await lab.open('completion-list');
     const input = editor(page, 'documentation-footer');
     await input.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await input.focus();
     const list = page.getByRole('listbox', { name: 'Suggestions' });
     const options = list.getByRole('option');
@@ -271,12 +266,7 @@ test.describe('Completion List lab', () => {
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await input.pressSequentially('L');
     await expect(london).toBeVisible();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await expect(page.getByRole('option', { name: 'Lisbon', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -289,12 +279,7 @@ test.describe('Completion List lab', () => {
     await expect(page.locator('.ui-completion-list').filter({ has: london })).not.toHaveAttribute(
       'data-entering',
     );
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     const reopened = await boxOf(london);
     // A reader's pointer moves more than once; a busy browser may take the list's first move as
     // the stationary pointer it waits past. Each try leaves the option and comes back to a point

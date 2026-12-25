@@ -1,5 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { controlHeight, expect, labField, labOutput, matrixCell, test } from './fixtures.js';
+import {
+  controlHeight,
+  expect,
+  labField,
+  labOutput,
+  matrixCell,
+  test,
+  twoFrames,
+} from './fixtures.js';
 import { boxOf } from './rects.js';
 
 function cell(page: Page, stepper: string, state: string, layout = 'label-control'): Locator {
@@ -281,12 +289,7 @@ test.describe('Number Field lab', () => {
     const input = demo.getByRole('textbox', { name: 'Amount' });
     const scrubber = demo.locator('.ui-number-field__scrubber');
     await scrubber.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     const handle = await boxOf(scrubber);
     const x = handle.x + handle.width / 2;
     const y = handle.y + handle.height / 2;

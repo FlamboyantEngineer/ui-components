@@ -106,11 +106,8 @@ test.describe('Code Block lab', () => {
   test('UIC-CODE-BLOCK-2.1 UIC-CODE-BLOCK-3.1 copies code exactly and a terminal block’s commands', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await lab.open('code-block');
     const languages = page.locator('[data-lab-demo="languages"]');
     const json = languages.getByRole('group', { name: 'json' });
@@ -173,11 +170,8 @@ test.describe('Code Block lab', () => {
   test('UIC-CODE-BLOCK-1.5 keeps line numbers level with their lines and out of the text', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await lab.open('code-block');
     const demo = page.locator('[data-lab-demo="line-numbers"]');
     const script = demo.getByRole('group', { name: 'count-nights.js' });

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, matrix, matrixCell, test, twoFrames } from './fixtures.js';
 
 /** The truncation panel is portalled beside other families' controlled tooltips. */
 const tooltip = (page: Page) =>
@@ -80,12 +80,7 @@ test.describe('Truncation Tooltip lab', () => {
     await link.evaluate((element: HTMLElement) => element.focus());
     await expect(link).toBeFocused();
     // The panel would open at once; give it a frame or two to show if it were going to.
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     await expect(tooltip(page)).toHaveCount(0);
   });
 

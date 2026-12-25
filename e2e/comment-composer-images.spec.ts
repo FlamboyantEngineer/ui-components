@@ -1,3 +1,4 @@
+import { pasteFile } from './clipboard.js';
 import { expect, labTest } from './fixtures.js';
 
 const test = labTest('comment-composer');
@@ -72,16 +73,7 @@ test.describe('Comment Composer images', () => {
     const box = section.getByRole('textbox', { name: 'Comment' });
     await box.click();
     await page.keyboard.type('Before');
-    await box.evaluate(
-      (element, bytes) => {
-        const data = new DataTransfer();
-        data.items.add(new File([new Uint8Array(bytes)], 'paste.png', { type: 'image/png' }));
-        element.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-        );
-      },
-      [...pixel],
-    );
+    await pasteFile(box, 'paste.png', pixel);
     await expect(box.locator('.ui-comment-composer__image')).toHaveCount(1);
     await expect(box.getByRole('progressbar')).toHaveCount(0);
     await section.getByRole('button', { name: 'Comment', exact: true }).click();

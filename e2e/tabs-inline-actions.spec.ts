@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labTest, twoFrames } from './fixtures.js';
 
 const test = labTest('tabs', { section: 'Actions between tabs' });
 
@@ -319,12 +319,7 @@ test('UIC-TABS-3.11 keeps the overflow menu under an enlarged ancestor', async (
     // Measured again: a transform alone resizes nothing.
     element.style.width = '15.1rem';
   });
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
+  await twoFrames(page);
   await expect(more).toHaveCount(1);
   await expect(demo.getByRole('tab')).toHaveCount(tabs);
 });
