@@ -50,7 +50,14 @@ function useFollowHold(
   const hold = useRef<FollowHold | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const latestSpy = useLatest(spy);
-  useEffect(() => () => stop.current?.(), []);
+  // A hidden outline also forgets the hold, which nothing would end once it shows again.
+  useEffect(
+    () => () => {
+      stop.current?.();
+      hold.current = null;
+    },
+    [],
+  );
   const start = () => {
     stop.current?.();
     const viewport = viewportRef?.current;
