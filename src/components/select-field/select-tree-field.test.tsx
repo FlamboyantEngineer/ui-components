@@ -836,3 +836,17 @@ describe('SelectTreeField', () => {
     expect(read.mock.calls.every(([place]) => place.id === 'oslo')).toBe(true);
   });
 });
+
+it('UIC-SELECT-FIELD-9.2 closes only a row menu with Escape, then the popover', async () => {
+  const user = userEvent.setup();
+  render(<SelectField mode="tree" label="Place" items={places} getTextValue={getTextValue} />);
+  await user.click(trigger(/Place/));
+  await user.pointer({ keys: '[MouseRight]', target: row('Europe') });
+  await screen.findByRole('menu');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  expect(row('Europe')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('treegrid')).not.toBeInTheDocument());
+  expect(trigger(/Place/)).toHaveFocus();
+});

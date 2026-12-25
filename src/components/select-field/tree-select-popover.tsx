@@ -82,16 +82,17 @@ function useTreeChoosing(options: TreeChoosingOptions) {
  * popover: Down from the search field moves to the tree's first row, and Escape closes the popover
  * at once, neither clearing the search's text first nor a multiple choice in the tree. A key an
  * input method composition owns (a Down through its candidates, an Escape that drops them) is left
- * to it.
+ * to it, and so is a key of an overlay opened from the tree, such as a row's menu.
  */
 function handleDialogKey(
   event: KeyboardEvent<HTMLElement>,
   tree: HTMLElement | null,
   onClose: () => void,
 ) {
-  if (isComposingKey(event.nativeEvent)) return;
-  const isInSearch =
-    isElement(event.target) && event.target.closest(`.${hooks.slotClass('search')}`) !== null;
+  const { target } = event;
+  if (isComposingKey(event.nativeEvent) || !isElement(target)) return;
+  if (!event.currentTarget.contains(target)) return;
+  const isInSearch = target.closest(`.${hooks.slotClass('search')}`) !== null;
   if (event.key === 'ArrowDown' && isInSearch) {
     event.preventDefault();
     tree?.querySelector<HTMLElement>('[role="row"]')?.focus();
