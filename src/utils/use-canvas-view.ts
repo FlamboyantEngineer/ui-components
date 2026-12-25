@@ -15,6 +15,7 @@ import { toLocalPoint } from './element-scale.js';
 import { requireDefined } from './require-defined.js';
 import { useElementSize } from './use-element-size.js';
 import { useLatest } from './use-latest.js';
+import { usePinch } from './use-pinch.js';
 import { findWheelScroller, toWheelPixels } from './wheel-scroll.js';
 import { defaultZoomLevels, findNextZoomLevel } from './zoom-levels.js';
 
@@ -195,6 +196,13 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
     toContentPoint,
   };
   useWheel(element, state);
+  // Two fingers zoom around the point between them and carry the view along with it.
+  usePinch(element, ({ factor, from, to }) => {
+    const start = localPoint(element, from.x, from.y);
+    const at = localPoint(element, to.x, to.y);
+    if (at.x !== start.x || at.y !== start.y) panBy({ x: at.x - start.x, y: at.y - start.y });
+    if (factor !== 1) zoomBy(factor, at);
+  });
   const fitted = useRef(isGiven);
   const latestFit = useLatest(fit);
   useLayoutEffect(() => {

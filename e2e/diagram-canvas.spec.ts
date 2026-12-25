@@ -705,3 +705,33 @@ test('UIC-DIAGRAM-CANVAS-3.5 holds the view while a pointer trembles near the mi
   expect(Math.abs((await start()) - first)).toBeLessThan(20);
   await page.mouse.up();
 });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('UIC-DIAGRAM-CANVAS-3.2 zooms the diagram, not the page, with a pinch that starts on a node', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('diagram-canvas');
+    await viewportBox(page);
+    const pump = part(page, 'Pump');
+    const before = await boxOf(pump);
+    const { x, y } = await centreOf(pump);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spreads: number[]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: spreads.map((spread, id) => ({ x: x + spread, y, id })),
+      });
+    await touch('touchStart', [-20]);
+    await touch('touchStart', [-20, 20]);
+    for (const spread of [25, 30]) await touch('touchMove', [-spread, spread]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await boxOf(pump)).width / before.width).toBeCloseTo(1.5, 1);
+    // The node keeps its place under the point between the fingers.
+    const after = await centreOf(pump);
+    expect(after.x).toBeCloseTo(x, 0);
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  });
+});
