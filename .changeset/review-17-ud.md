@@ -21,3 +21,5 @@ Screen readers now read status messages they used to skip because the message ar
 `ToastRegion`: a toast under the finger that swipes it no longer runs out, and a settled `promise` toast keeps its success or danger tone where the content gives `tone: undefined`.
 
 `SearchPane` and `CodeEditor`: Ctrl+Shift+F, Ctrl+Alt+F and the like go to the application instead of opening find, and the closed replace toggle of the search pane points towards the text on a right-to-left page.
+
+`ScrollRegion`, `ScrollSpy`, `Table` and other measuring components measure again when a web font arrives late.

@@ -156,6 +156,25 @@ describe('observeViewport', () => {
     expect(frames.size).toBe(0);
   });
 
+  it('UIC-SCROLL-REGION-2.7 measures again when a font loads late', () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      const measure = vi.fn();
+      const current = observeViewport(document.createElement('div'), window, { measure });
+      runFrame();
+      measure.mockClear();
+      fonts.dispatchEvent(new Event('loadingdone'));
+      runFrame();
+      expect(measure).toHaveBeenCalledTimes(1);
+      current.disconnect();
+      fonts.dispatchEvent(new Event('loadingdone'));
+      expect(frames.size).toBe(0);
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
   it('UIC-SCROLL-REGION-2.7 watches only direct children without the subtree option', () => {
     const element = document.createElement('div');
     const current = observeViewport(element, window, { measure: vi.fn() });

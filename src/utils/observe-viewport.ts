@@ -35,8 +35,6 @@ interface ViewportObserverOptions {
    * viewport comes or goes; deeper content changes still wait for a frame.
    */
   immediate?: boolean | undefined;
-  /** Also measure when the document's fonts finish loading, which re-wraps text in place. */
-  fonts?: boolean | undefined;
   /**
    * With `subtree`, whether attribute changes inside count as content changes. Defaults to true;
    * false for a measurement that follows only nodes and text, so focus and selection attributes
@@ -54,7 +52,8 @@ export interface ViewportObserver {
 }
 
 /**
- * Observes `element` with the observers of its window `view`. Without `ResizeObserver`, content
+ * Observes `element` with the observers of its window `view`, and the fonts of its document, whose
+ * loading changes the width of text in place. Without `ResizeObserver`, content
  * changes and explicit `schedule` calls still remeasure.
  */
 export function observeViewport(
@@ -65,7 +64,6 @@ export function observeViewport(
     getExtraTargets,
     subtree = false,
     immediate = false,
-    fonts,
     attributes = true,
   }: ViewportObserverOptions,
 ): ViewportObserver {
@@ -118,7 +116,7 @@ export function observeViewport(
   });
   mutations.observe(element, subtree ? { ...contentChanges, attributes } : { childList: true });
   if (subtree) element.addEventListener('load', schedule, true);
-  const stopFonts = fonts ? listenFontsLoaded(element, schedule) : null;
+  const stopFonts = listenFontsLoaded(element, schedule);
   // An immediate observer's owner measures as it starts, so only a deferred one schedules here.
   if (immediate) watch();
   else observe();
@@ -131,7 +129,7 @@ export function observeViewport(
       observed.clear();
       mutations.disconnect();
       element.removeEventListener('load', schedule, true);
-      stopFonts?.();
+      stopFonts();
       if (frame !== null) view.cancelAnimationFrame(frame);
       frame = null;
     },

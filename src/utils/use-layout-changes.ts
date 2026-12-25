@@ -18,7 +18,6 @@ export function useLayoutChanges(ref: RefObject<HTMLElement | null>, measure: ()
     const observer = observeViewport(element, view, {
       measure: () => latest.current(),
       subtree: true,
-      fonts: true,
     });
     return () => observer.disconnect();
   }, [ref, latest]);

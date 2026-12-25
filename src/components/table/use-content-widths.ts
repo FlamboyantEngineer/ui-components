@@ -29,7 +29,6 @@ function watchGrid(
     subtree: true,
     // Focus, hover and selection move attributes between rows without changing any content.
     attributes: false,
-    fonts: true,
   });
   return () => observer.disconnect();
 }
