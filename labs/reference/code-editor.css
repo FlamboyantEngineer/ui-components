@@ -19,6 +19,11 @@
   background: var(--ref-field-fill-inactive);
 }
 
+/* The tokens keep their colors, so the whole source fades. */
+.ui-code-editor[data-disabled] .ui-code-editor__highlight {
+  opacity: var(--ref-disabled-opacity);
+}
+
 .ui-code-editor__toolbar {
   display: flex;
   align-items: center;

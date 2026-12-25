@@ -49,3 +49,5 @@ The set filter of a `Table` column of dates lists each day once, as the cells wr
 A `ContextMenu` mounts its menu when it first opens, so a tree or a list with a menu on every row draws and moves faster.
 
 `CodeEditor` draws the lines, colors and line numbers that come into view as soon as the editor grows, not only after it is scrolled.
+
+A disabled `CodeEditor`, expression field or math field fades its colored source in the reference stylesheet.
