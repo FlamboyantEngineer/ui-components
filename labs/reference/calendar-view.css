@@ -31,6 +31,7 @@
 }
 
 .ui-calendar-view__grid {
+  container: ui-calendar-view-grid / inline-size;
   overflow: hidden;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
@@ -191,6 +192,13 @@
   text-overflow: ellipsis;
 }
 
+/* A day too narrow for both shows the title; the event's name keeps the time. */
+@container ui-calendar-view-grid (max-width: 40rem) {
+  .ui-calendar-view[data-view='month'] .ui-calendar-view__event-time {
+    display: none;
+  }
+}
+
 .ui-calendar-view__more {
   align-self: flex-start;
   margin-inline-start: 4px;
@@ -212,6 +220,7 @@
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
   padding-bottom: 0;
 }
 

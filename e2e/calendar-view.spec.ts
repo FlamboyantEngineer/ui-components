@@ -72,6 +72,34 @@ test.describe('Calendar View lab', () => {
     expect((auditBox?.height ?? 0) / (timed?.height ?? 1)).toBeCloseTo(3 / 24, 2);
   });
 
+  test('UIC-CALENDAR-VIEW-2.3 keeps a long all-day title within its days', async ({ page }) => {
+    const week = matrixCell(page, 'state=events view=week');
+    const friday = week.locator('[data-date="2026-03-20"]');
+    const release = week.getByRole('button', { name: /^Release/ });
+    await release.locator('.ui-calendar-view__event-title').evaluate((title) => {
+      title.textContent = 'A release with a title much longer than the day it is on';
+    });
+    const [day, bar, timed] = [
+      await boxOf(friday),
+      await boxOf(release),
+      await boxOf(friday.locator('.ui-calendar-view__timed')),
+    ];
+    expect(bar.width).toBeLessThanOrEqual(day.width);
+    expect(timed.width).toBeLessThanOrEqual(day.width);
+  });
+
+  test('UIC-CALENDAR-VIEW-2.3 shows the titles of timed events in a narrow month', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const lunch = matrixCell(page, 'state=events view=month').getByRole('button', {
+      name: /^Team lunch.*12:00/,
+    });
+    await expect(lunch.locator('.ui-calendar-view__event-time')).toBeHidden();
+    const title = await boxOf(lunch.locator('.ui-calendar-view__event-title'));
+    expect(title.width).toBeGreaterThan(15);
+  });
+
   test('UIC-CALENDAR-VIEW-2.5 keeps events under their hour labels on clock-change days', async ({
     page,
   }) => {
