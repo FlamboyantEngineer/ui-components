@@ -33,6 +33,8 @@ export type TextFieldElement = HTMLInputElement | HTMLTextAreaElement;
  * first, and its own completion list's attributes win over these.
  */
 export interface TextFieldControlProps {
+  /** The direction of the text, where it is not the page's, as in a fixed notation. */
+  dir?: 'ltr' | 'rtl' | 'auto' | undefined;
   /** `combobox` while the caller's suggestion list belongs to the control. */
   role?: 'combobox' | undefined;
   /** The id of the caller's suggestion list. */
