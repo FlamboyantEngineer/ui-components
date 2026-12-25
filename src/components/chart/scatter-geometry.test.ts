@@ -13,6 +13,22 @@ const input = (
   ...extra,
 });
 
+/** A series that gives the id 1 twice, the second time far away. */
+const resolveRepeated = (first: number | null) =>
+  resolveScatterGeometry(
+    input([
+      {
+        series: 0,
+        id: 'a',
+        points: [
+          { id: 1, x: 1, y: first },
+          { id: 2, x: 2, y: 2 },
+          { id: 1, x: 1000, y: 1000 },
+        ],
+      },
+    ]),
+  );
+
 describe('resolveScatterGeometry', () => {
   it('UIC-CHART-10.1 keys observations by series and id, apart from where they sit', () => {
     const { marks } = resolveScatterGeometry(
@@ -32,6 +48,14 @@ describe('resolveScatterGeometry', () => {
     const keys = marks.map((mark) => mark.key);
     expect(new Set(keys).size).toBe(3);
     expect(marks.filter((mark) => mark.series === 0).map((mark) => mark.point.id)).toEqual([1, 2]);
+  });
+
+  it('UIC-CHART-10.1 spans the axes by the first observation of an id alone, drawn or missing', () => {
+    const repeated = resolveRepeated(1);
+    expect(repeated.marks.map((mark) => mark.point.x)).toEqual([1, 2]);
+    expect(repeated.xScale.domain[1]).toBeLessThan(10);
+    expect(repeated.yScale.domain[1]).toBeLessThan(10);
+    expect(resolveRepeated(null).marks.map((mark) => mark.point.x)).toEqual([2]);
   });
 
   it('UIC-CHART-10.1 leaves out values that are not finite and orders by x then y', () => {

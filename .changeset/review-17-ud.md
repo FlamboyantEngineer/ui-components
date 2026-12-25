@@ -27,3 +27,5 @@ Screen readers now read status messages they used to skip because the message ar
 `TimeZoneField`: keeps its shown zone known when the host changes `defaultValue` or `committedValue`, and no longer grows as the pointer passes over it and the full zone list arrives.
 
 `PdfViewer` and `RedlineCompare`: the sidebar, fit and resolved toggles say that they are not pressed as well as that they are. Two quick notches of Ctrl and the wheel over a PDF zoom two levels.
+
+`ScatterChart`: a repeated observation id no longer stretches the axes, and its first observation is always the one drawn.

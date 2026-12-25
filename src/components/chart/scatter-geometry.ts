@@ -91,8 +91,15 @@ function findDomain(values: Iterable<number>, low?: number, high?: number): [num
   return [low ?? from - pad, high ?? to + pad];
 }
 
-function drawnPoints(input: Pick<ScatterGeometryInput, 'series'>) {
-  return input.series.flatMap((entry) => entry.points.filter(isDrawnPoint));
+/** The drawn observations of a series, keyed: the first of each id, if both its values can be drawn. */
+function drawnPoints(entry: ScatterGeometryInput['series'][number]) {
+  const seen = new Set<string>();
+  return entry.points.flatMap((point) => {
+    const key = toValueIdentity(entry.id, JSON.stringify(toValueIdentity(point.id)));
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return isDrawnPoint(point) ? [{ key, point }] : [];
+  });
 }
 
 /** One axis; the y axis is also made to measure its tick labels before laying out the points. */
@@ -108,7 +115,7 @@ export function createScatterScale(
   const scale = createBoundedScale(
     {
       domain: findDomain(
-        drawnPoints(input).map((point) => point[axis]),
+        input.series.flatMap((entry) => drawnPoints(entry).map(({ point }) => point[axis])),
         low,
         high,
       ),
@@ -138,19 +145,9 @@ export function resolveScatterGeometry(
   const xScale = createScatterScale(input, plot, 'x');
   const ys = yScale ?? createScatterScale(input, plot, 'y');
   const marks = input.series.flatMap((entry) => {
-    const seen = new Set<string>();
-    const drawn = entry.points
-      .filter(isDrawnPoint)
-      .filter((point) => {
-        const key = toValueIdentity(entry.id, JSON.stringify(toValueIdentity(point.id)));
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((point, order) => ({ point, order }))
-      .sort((a, b) => a.point.x - b.point.x || a.point.y - b.point.y || a.order - b.order);
-    return drawn.map(({ point }, index) => ({
-      key: toValueIdentity(entry.id, JSON.stringify(toValueIdentity(point.id))),
+    const drawn = drawnPoints(entry).sort((a, b) => a.point.x - b.point.x || a.point.y - b.point.y);
+    return drawn.map(({ key, point }, index) => ({
+      key,
       series: entry.series,
       index,
       position: point.x,
