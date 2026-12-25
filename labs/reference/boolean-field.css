@@ -55,11 +55,6 @@
   color: var(--ref-on-fill);
 }
 
-.ui-boolean-field__toggle-button[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
-}
-
 .ui-boolean-field[data-readonly] .ui-boolean-field__toggle-button {
   border-style: dashed;
   cursor: default;

@@ -174,10 +174,6 @@
   color: var(--ref-accent-ink);
 }
 
-.ui-combobox__option[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
-
 .ui-combobox__option-icon {
   flex: none;
 }

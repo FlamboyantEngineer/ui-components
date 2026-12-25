@@ -37,7 +37,3 @@
   min-width: 24px;
   color: var(--ref-muted);
 }
-
-.ui-pagination[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}

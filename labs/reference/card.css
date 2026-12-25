@@ -348,9 +348,6 @@
 .ui-card-grid-item .ui-card {
   height: 100%;
 }
-.ui-card-grid-item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
 .ui-card-grid-item__checkbox {
   position: absolute;
   inset-block-start: 10px;

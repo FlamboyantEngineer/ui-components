@@ -39,10 +39,6 @@
   background: #ffffff; /* token-exempt: a signature is dark ink on paper */
 }
 
-.ui-signature-pad[data-disabled] .ui-signature-pad__image-preview {
-  opacity: var(--ref-disabled-opacity);
-}
-
 .ui-signature-pad__image-preview {
   display: block;
   max-width: 100%;

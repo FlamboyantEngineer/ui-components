@@ -291,10 +291,6 @@
   color: var(--ref-muted);
 }
 
-.ui-block-handle[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-block-handle__grip {
   display: inline-flex;
   cursor: grab;

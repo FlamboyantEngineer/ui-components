@@ -217,9 +217,6 @@
 .ui-table__column[data-align='end'] .ui-table__column-content {
   justify-content: flex-end;
 }
-.ui-table__column[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
 .ui-table__column-label {
   min-width: 0;
   display: inline-block;
@@ -269,9 +266,6 @@
 }
 .ui-table__row[data-disabled] {
   color: var(--ref-muted);
-}
-.ui-table__row[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 /*
  * A static table's pinned rows stick at their edge of the scroll area, past the sticky header or

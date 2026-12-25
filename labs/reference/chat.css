@@ -166,10 +166,6 @@
   cursor: grab;
 }
 
-.ui-chat__queue-item[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-chat__queue-item[data-drop-position='before'] {
   box-shadow: 0 -2px var(--ref-accent);
 }
@@ -1204,10 +1200,6 @@
 
 .ui-chat-model-picker__slider-thumb[data-dragging] {
   cursor: grabbing;
-}
-
-.ui-chat-model-picker__slider[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-chat-model-picker__slider-info {

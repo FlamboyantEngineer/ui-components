@@ -81,10 +81,6 @@
   opacity: 1;
 }
 
-.ui-dock-panel__handle[data-disabled] .ui-resize-handle__grip {
-  opacity: var(--ref-disabled-opacity);
-}
-
 /* The header: the tab strip and the toggle in a row, or the toggle above the launchers. */
 .ui-dock-panel__header {
   display: flex;
@@ -233,11 +229,6 @@
 .ui-dock-panel__launcher[data-hovered] {
   background: var(--ref-hover);
   color: var(--ref-text);
-}
-
-.ui-dock-panel__launcher[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
 }
 
 .ui-dock-panel__launchers[data-orientation='vertical'] > .ui-dock-panel__launcher {

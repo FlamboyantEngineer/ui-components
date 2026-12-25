@@ -79,10 +79,6 @@
   color: var(--ref-text);
   font-weight: var(--ref-font-weight-strong); /* layout-exempt: the label reserves this width */
 }
-.ui-tabs__tab[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
-}
 
 .ui-tabs__indicator {
   position: absolute;
@@ -262,10 +258,7 @@
   box-shadow: var(--ref-shadow);
 }
 
-/* A dragged tab dims; the tab it would land beside draws a bar on that side. */
-.ui-tabs__tab[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
+/* The tab a dragged one would land beside draws a bar on that side. */
 .ui-tabs__tab[data-drop-position='before'] {
   box-shadow: inset 2px 0 0 var(--ref-accent);
 }

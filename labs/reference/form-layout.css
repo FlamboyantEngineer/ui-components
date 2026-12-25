@@ -35,10 +35,6 @@
   gap: 6px;
 }
 
-.ui-form-layout-designer__palette-item[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
-
 .ui-form-layout-designer__canvas,
 .ui-form-layout-designer__children {
   display: grid;
@@ -75,10 +71,6 @@
 
 .ui-form-layout-designer__node[data-locked] {
   border-style: dashed;
-}
-
-.ui-form-layout-designer__node[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 
 .ui-form-layout-designer__node[data-position='before'] {

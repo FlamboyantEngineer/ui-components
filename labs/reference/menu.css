@@ -84,10 +84,6 @@
   color: var(--ref-danger);
 }
 
-.ui-menu-item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
-
 .ui-menu-item__check,
 .ui-menu-item__icon,
 .ui-menu-item__spinner {

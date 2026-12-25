@@ -1208,6 +1208,50 @@ button.ui-avatar-group__overflow[data-focus-visible] {
   box-shadow: var(--ref-focus-inset);
 }
 
+.ui-button[data-disabled],
+.ui-card-grid-item[data-disabled],
+.ui-cascader-field__option[data-disabled],
+.ui-chat-model-picker__slider[data-disabled],
+.ui-combobox__option[data-disabled],
+.ui-date-time-field__calendar-cell[data-unavailable][data-outside-month],
+.ui-dock-panel__handle[data-disabled] .ui-resize-handle__grip,
+.ui-file-upload__dropzone[data-disabled],
+.ui-menu-item[data-disabled],
+.ui-pagination[data-disabled],
+.ui-rating-field__group[data-disabled],
+.ui-select-field__option[data-disabled],
+.ui-shortcut-scope[data-disabled],
+.ui-signature-pad[data-disabled] .ui-signature-pad__image-preview,
+.ui-tag-group__tag[data-disabled],
+.ui-tree__item[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+}
+
+.ui-boolean-field__toggle-button[data-disabled],
+.ui-color-swatch-picker__item[data-disabled],
+.ui-dock-panel__launcher[data-disabled],
+.ui-segmented-choice__segment[data-disabled],
+.ui-tabs__tab[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.ui-block-handle[data-dragging],
+.ui-board__card[data-dragging],
+.ui-board__column[data-dragging],
+.ui-chat__queue-item[data-dragging],
+.ui-file-upload__file[data-dragging],
+.ui-form-layout-designer__node[data-dragging],
+.ui-form-layout-designer__palette-item[data-dragging],
+.ui-list-view-item[data-dragging],
+.ui-step-list-editor__step[data-dragging],
+.ui-table__column[data-dragging],
+.ui-table__row[data-dragging],
+.ui-tabs__tab[data-dragging],
+.ui-tree__item[data-dragging] {
+  opacity: var(--ref-dragging-opacity);
+}
+
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.

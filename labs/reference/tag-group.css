@@ -60,10 +60,6 @@
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
-.ui-tag-group__tag[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
-
 .ui-tag-group__label {
   /* The clip box reaches past the line box, so descenders, capitals and accents show whole. */
   padding-block: 0.25em;

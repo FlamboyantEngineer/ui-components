@@ -114,7 +114,3 @@
 .ui-rating-field__radio:is([data-readonly], [data-disabled]) {
   cursor: default;
 }
-
-.ui-rating-field__group[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
