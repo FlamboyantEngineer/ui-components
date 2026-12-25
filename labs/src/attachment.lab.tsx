@@ -158,13 +158,18 @@ function Gallery() {
   );
 }
 
+/** An address that holds no picture. */
+const broken = 'data:image/png;base64,AAAA';
+
 function RecoveringGallery() {
   const [repaired, setRepaired] = useState(false);
   const [saved, setSaved] = useState('none');
   const photos = tripAttachments
     .slice(0, 3)
     .map((file, index) =>
-      index === 0 && !repaired ? { ...file, thumbnailUrl: 'data:image/png;base64,AAAA' } : file,
+      repaired
+        ? file
+        : { ...file, ...[{ thumbnailUrl: broken, url: broken }, { thumbnailUrl: broken }][index] },
     );
   return (
     <div data-lab-demo="recovering-gallery">
@@ -317,7 +322,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Preview recovery and host downloads"
-      description="The first thumbnail fails and becomes a chip. The viewer skips that photo until you repair its preview. Download from the list or viewer to record the selected file ID."
+      description="The first photo's thumbnail and file both fail, so it becomes a chip, and the viewer skips it until you repair its preview. Only the second one's thumbnail fails, so it shows its file instead. Download from the list or viewer to record the selected file ID."
     >
       <RecoveringGallery />
     </LabSection>

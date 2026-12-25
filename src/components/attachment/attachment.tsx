@@ -15,9 +15,9 @@ import {
   type AttachmentData,
   type AttachmentStatus,
   getAttachmentGlyph,
-  getAttachmentImage,
   getAttachmentKind,
   getImageSize,
+  listAttachmentImages,
   resolveAttachmentStatus,
   toAttachmentUrl,
 } from './attachment-model.js';
@@ -84,7 +84,7 @@ function isFileAttachment(props: AttachmentProps): props is AttachmentFileProps 
  */
 export function Attachment(props: AttachmentProps) {
   const file = isFileAttachment(props);
-  const thumbnail = useThumbnail(file ? getAttachmentImage(props) : undefined);
+  const thumbnail = useThumbnail(file ? listAttachmentImages(props) : []);
   return file ? (
     <AttachmentFile {...props} thumbnail={thumbnail} />
   ) : (

@@ -58,14 +58,17 @@ interface ThumbnailState {
 }
 
 /**
- * The image to show, until it fails to load: a broken image falls back to the file chip. Only the
- * src that failed is broken, so an error of a departed src never hides the current one.
+ * The first image of `sources` that has not failed to load: a broken one gives way to the next, and
+ * the last to the file chip. A source that left is forgotten, so its error never hides another and
+ * it is tried afresh when it comes back.
  */
-export function useThumbnail(src: string | undefined): ThumbnailState {
-  const [brokenSrc, setBrokenSrc] = useState<string | undefined>(undefined);
+export function useThumbnail(sources: readonly string[]): ThumbnailState {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const broken = failed.filter((src) => sources.includes(src));
+  if (broken.length !== failed.length) setFailed(broken);
   return {
-    src: src === brokenSrc ? undefined : src,
-    onError: setBrokenSrc,
+    src: sources.find((src) => !broken.includes(src)),
+    onError: (src) => setFailed((current) => [...current, src]),
   };
 }
 

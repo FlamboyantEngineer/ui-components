@@ -124,12 +124,16 @@ export function resolveAttachmentStatus(
   return data.status ?? (data.error ? 'error' : 'complete');
 }
 
-/** The image an attachment shows, from its thumbnail or its URL, when it is an image. */
-export function getAttachmentImage(
+/**
+ * The addresses of an image attachment's picture in the order to try them, its thumbnail and then
+ * the file itself; none for any other kind.
+ */
+export function listAttachmentImages(
   data: Pick<AttachmentData, 'mediaType' | 'name' | 'url' | 'thumbnailUrl'>,
-): string | undefined {
-  if (getAttachmentKind(data.mediaType, data.name) !== 'image') return undefined;
-  return toAttachmentUrl(data.thumbnailUrl) ?? toAttachmentUrl(data.url);
+): string[] {
+  if (getAttachmentKind(data.mediaType, data.name) !== 'image') return [];
+  const addresses = [data.thumbnailUrl, data.url].map(toAttachmentUrl);
+  return [...new Set(addresses.filter((address) => address !== undefined))];
 }
 
 /** An image's size as whole pixels, when both sides are finite and at least one pixel. */
