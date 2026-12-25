@@ -14,6 +14,7 @@ import type { IconSource } from '../icon/icon.js';
 import { Label } from '../label/label.js';
 import { Link } from '../link/link.js';
 import { Menu, type MenuItemEntry } from '../menu/menu.js';
+import { TextMatch } from '../text-match/text-match.js';
 import { ReferenceTextLink } from './message-reference-link.js';
 
 /** An opaque reference carried by a message token. */
@@ -249,7 +250,7 @@ export function MessageReference({
       href={href}
       isExternal={isExternal}
       text={text}
-      content={<Label icon={icon} label={text} />}
+      content={<Label icon={icon} label={<TextMatch>{text}</TextMatch>} />}
       preview={preview}
     />
   );

@@ -7,7 +7,7 @@ import {
   memo,
   type MouseEvent,
   type PointerEvent,
-  type ReactNode,
+  type ReactElement,
   type RefCallback,
   type RefObject,
   useMemo,
@@ -188,7 +188,7 @@ export function CompletionOptions({
   /** The run's options, one flat list, so an option that moves to another chunk stays mounted. */
   const drawRun = (run: CompletionRun) => {
     const end = run.start + run.items.length;
-    const drawn: ReactNode[] = [];
+    const drawn: ReactElement[] = [];
     for (let chunk = chunks.chunkOf(run.start); chunk <= chunks.chunkOf(end - 1); chunk += 1) {
       const rows = chunks.rows(chunk);
       const from = Math.max(rows.start, run.start);
