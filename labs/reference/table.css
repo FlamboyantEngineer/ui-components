@@ -146,7 +146,6 @@
 .ui-table:not([data-virtualized])
   :is(
     .ui-table__column,
-    .ui-table__column-group,
     .ui-table__cell,
     .ui-table__footer-cell,
     .ui-table__group-cell,
@@ -325,7 +324,12 @@
   .ui-table__row,
   .ui-table__state-row,
   .ui-table__cell,
-  .ui-table__state-cell
+  .ui-table__state-cell,
+  .ui-table__footer-cell,
+  .ui-table__group-cell,
+  .ui-table__aggregate-cell,
+  .ui-table__detail-cell,
+  .ui-table__action-cell
 )[data-focus-visible] {
   outline: var(--ref-focus-ring);
   outline-offset: -2px;
@@ -412,6 +416,7 @@
 
 .ui-table__column-group {
   box-sizing: border-box;
+  align-content: center;
   height: 32px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ref-border);

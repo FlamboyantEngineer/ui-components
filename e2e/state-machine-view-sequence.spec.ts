@@ -275,3 +275,18 @@ test('UIC-STATE-MACHINE-VIEW-4.3 UIC-STATE-MACHINE-VIEW-4.4 activates labels alo
   await expect(scope.locator('svg [tabindex]')).toHaveCount(0);
   await lab.expectAccessible('[data-lab-demo="sequence"]');
 });
+
+test('UIC-STATE-MACHINE-VIEW-4.4 shows keyboard focus on the note of an empty sequence', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('state-machine-view');
+  const note = page.locator('.ui-state-machine-view__empty[tabindex="0"]').first();
+  await note.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(note).toBeFocused();
+  await expect(note).toHaveCSS('outline-style', 'solid');
+  // The viewport clips what lies outside the note, so the ring lies inside.
+  await expect(note).toHaveCSS('outline-offset', '-2px');
+});
