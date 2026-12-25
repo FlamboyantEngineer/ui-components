@@ -798,5 +798,7 @@
   "chatComposerHint": "{shortcut} para {action, select, queue {poner en cola} steer {redirigir} save {guardar} other {enviar}}",
   "chatReorderQueued": "Reordenar mensaje en cola {position}",
   "chatQueueActions": "Acciones del mensaje en cola {position}",
-  "chatSteer": "Redirigir"
+  "chatSteer": "Redirigir",
+  "itemMoved": "{name} movido a la posición {position} de {count}",
+  "itemMovedInto": "{hasContainer, select, true {{name} movido a {container}, posición {position}} other {{name} movido al nivel superior, posición {position}}}"
 }

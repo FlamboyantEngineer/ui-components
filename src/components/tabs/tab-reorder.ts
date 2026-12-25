@@ -15,6 +15,7 @@ import { isFocused } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
 import { readMoveStep } from '../../utils/key-chords.js';
 import { isSamePlace, stepBeside } from '../../utils/list-moves.js';
+import { type MoveWatch, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
 import { findTabElement, listTabKeys, type TabListModel, type TabsShared } from './tab-actions.js';
@@ -120,8 +121,12 @@ export function createTabReorder({ shared, isRtl, onReorder }: TabReorderOptions
 /**
  * The drawn list's reordering keys: Alt+Arrow keys along the list's orientation (mirrored right to
  * left) move the focused tab one place, keeping focus on it. At either end the keys do nothing.
+ * `moves` is what `MoveStatus` announces each from.
  */
-export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOptions) {
+export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOptions): {
+  onReorderKey: ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
+  moves: MoveWatch;
+} {
   const refocusKey = useRef<Key | null>(null);
 
   // A moved tab's element moves, which drops focus; give it back once the move renders.
@@ -132,8 +137,13 @@ export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOpti
     if (tab && !isFocused(tab)) tab.focus();
   });
 
-  if (!reorder || !state) return undefined;
-  return (event: KeyboardEvent<HTMLElement>) => {
+  const moves = useMoveWatch((key) => {
+    const keys = reorder?.listKeys() ?? [];
+    return toMovePlace(keys.indexOf(key), keys.length);
+  });
+
+  if (!reorder || !state) return { onReorderKey: undefined, moves };
+  const onReorderKey = (event: KeyboardEvent<HTMLElement>) => {
     const step = readMoveStep(event, reorder);
     const key = state.selectionManager.focusedKey;
     const isTab = isElement(event.target) && event.target.getAttribute('role') === 'tab';
@@ -145,8 +155,10 @@ export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOpti
       : stepTabMove(reorder.listKeys(), key, step);
     if (!move) return;
     refocusKey.current = key;
+    noteMove(moves, key, state.collection.getItem(key)?.textValue || String(key));
     reorder.onReorder(move);
   };
+  return { onReorderKey, moves };
 }
 
 /** The side of a tab, in reading order, that a point `x`, `y` within it falls on. */

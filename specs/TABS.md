@@ -154,10 +154,10 @@ Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.4 - Reordering by keyboard
 
-With `reorder`, Alt+ArrowLeft and Alt+ArrowRight on the focused tab of a horizontal list (mirrored in a right-to-left locale), or Alt+ArrowUp and Alt+ArrowDown in a vertical list, shall move it one place toward the start or the end, calling `reorder.onMove` with its neighbour as `targetKey`, and keep focus on the moved tab. At either end, and on a disabled tab, the keys are claimed and nothing moves.
+With `reorder`, Alt+ArrowLeft and Alt+ArrowRight on the focused tab of a horizontal list (mirrored in a right-to-left locale), or Alt+ArrowUp and Alt+ArrowDown in a vertical list, shall move it one place toward the start or the end, calling `reorder.onMove` with its neighbour as `targetKey`, and keep focus on the moved tab. At either end, and on a disabled tab, the keys are claimed and nothing moves. Once the tab has its new place, a visually hidden `role="status"` region beside the list announces its name and position (the provider's `itemMoved`). The place is read from what the owner renders, so a move it turns down announces nothing.
 
-Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`
-Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
+Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/utils/move-status.tsx`
+Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`, `src/utils/move-status.test.tsx`
 
 ### UIC-TABS-3.5 - Tab menu
 

@@ -6,6 +6,7 @@ import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../.
 import { type TabListState, TabListStateContext } from '../../primitives/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { MoveStatus, type MoveWatch } from '../../utils/move-status.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { TabsSharedContext } from './tab-actions.js';
@@ -104,9 +105,12 @@ function isTabKey(event: KeyboardEvent<HTMLElement>) {
  * The list's keys on its focused tab: Delete and Backspace remove it, F2 renames it and Alt+Arrow
  * moves it, each while the owner takes that action.
  */
-function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions) {
+function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: ListKeyOptions): {
+  keys: ListKeyHandlers | null;
+  moves: MoveWatch;
+} {
   const { isDisabled } = useContext(TabsSharedContext);
-  const onReorderKey = useTabReorderKeys({ state, listRef, reorder });
+  const { onReorderKey, moves } = useTabReorderKeys({ state, listRef, reorder });
   const focusedKey = () => {
     const key = state?.selectionManager.focusedKey ?? null;
     return key === null || isDisabled || state?.selectionManager.isDisabled(key) ? null : key;
@@ -135,7 +139,7 @@ function useListKeys({ state, listRef, actions: { removal, rename, reorder } }: 
       rename.start(key);
     };
   }
-  return Object.keys(handlers).length > 0 ? handlers : null;
+  return { keys: Object.keys(handlers).length > 0 ? handlers : null, moves };
 }
 
 /**
@@ -167,7 +171,7 @@ export function TabsList({
     getMenuItems,
     menuIcons,
   });
-  const keys = useListKeys({ state, listRef, actions });
+  const { keys, moves } = useListKeys({ state, listRef, actions });
   return (
     <TabListBase
       {...rest}
@@ -179,6 +183,7 @@ export function TabsList({
           <>
             <TabRenameOverlay rename={actions.rename} state={state} listRef={listRef} />
             <TabMenuOverlay menu={actions.menu} state={state} />
+            {actions.reorder ? <MoveStatus {...moves} /> : null}
           </>
         ) : null
       }

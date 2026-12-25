@@ -20,6 +20,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromColumnKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import { MoveStatus } from '../../utils/move-status.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toColumnKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
@@ -344,6 +345,8 @@ function TableElement<T extends TableRow>({
           onPageChange={view.pages.onPageChange}
         />
       ) : null}
+      {grid.reordering ? <MoveStatus {...grid.reordering.moves} /> : null}
+      {grid.columnReorder.drag ? <MoveStatus {...grid.columnReorder.moves} /> : null}
     </div>
   );
 }

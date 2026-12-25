@@ -178,7 +178,7 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
   return {
     resolved: { ...rest, virtualized },
     loads,
-    branchState,
+    refresh: { loads: options.refreshOnExpand ? loads : null, branchState },
     branches,
     serverRowCount,
     measuredRows,
@@ -230,13 +230,14 @@ function useSections<T extends TreeItemData>(
 function useRowExpansionMenu<T extends TreeItemData>(
   shown: TreeFilter<T>,
   branches: TreeBranches | null,
-  options: Pick<TreeProps<T>, 'items' | 'hasChildItems'> &
-    Pick<ReturnType<typeof useOwnerLoads<T>>, 'loads' | 'branchState'>,
+  options: Pick<TreeProps<T>, 'items' | 'hasChildItems'> & {
+    refresh: Pick<ReturnType<typeof useOwnerLoads<T>>, 'loads' | 'branchState'>;
+  },
 ) {
-  const { items, hasChildItems, loads, branchState } = options;
+  const { items, hasChildItems, refresh } = options;
   const collapsedFromRef = useRef<Key | null>(null);
   const openedRef = useRef<readonly Key[]>([]);
-  useRefreshOnExpand(shown.readerKeys, { loads, branchState, openedRef });
+  useRefreshOnExpand(shown.readerKeys, { ...refresh, openedRef });
   // The filter hands back the items themselves while it hides nothing.
   const isFiltered = shown.items !== items;
   const shownBranches = useShownBranches(branches, isFiltered ? shown : null, hasChildItems);
@@ -251,7 +252,7 @@ function useRowExpansionMenu<T extends TreeItemData>(
 
 /** Everything the tree draws from its props: the rows shown, their selection and their keys. */
 export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
-  const { resolved, loads, branchState, branches, serverRowCount, ...virtual } =
+  const { resolved, loads, refresh, branches, serverRowCount, ...virtual } =
     useResolvedProps(props);
   const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(resolved);
   const { getTextValue, getChildren: getAllChildren } = row;
@@ -278,7 +279,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     shown: items === state.items ? null : { items, getChildren },
   });
   const rename = useTreeRename({ ...parts.rename, getTextValue, items, getChildren, disabledKeys });
-  const { reordering, dragAndDrop } = useTreeReorder({
+  const { reordering, moves, dragAndDrop } = useTreeReorder({
     items,
     reorder,
     disabledKeys,
@@ -287,11 +288,8 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getTextValue,
   });
   const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
-  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, {
-    ...resolved,
-    loads: props.refreshOnExpand ? loads : null,
-    branchState,
-  });
+  const options = { ...resolved, refresh };
+  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, options);
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,
@@ -328,6 +326,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     expansion,
     selection,
     reordering,
+    moves,
     dragAndDrop,
     keys,
     renderItem,

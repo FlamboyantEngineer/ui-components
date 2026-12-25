@@ -256,8 +256,8 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const keyIndex = useTableKeyIndex(options.rows, options.getChildRows, onRowAction !== undefined);
   const { isRowDisabled } = selection;
   const reorderView = useGroupReorder(options, view, grouped);
-  const topLevelRows = view.pinned.rest;
-  const reordering = useTableReorder({ ...reorderView, topLevelRows, isRowDisabled });
+  const movable = { topLevelRows: view.pinned.rest, columns: layout.visibleColumns };
+  const reordering = useTableReorder({ ...reorderView, ...movable, isRowDisabled });
   const body = useBodyNodes(grouped, view);
   const { isGrouped } = grouped;
   const drawn = useClientVirtualized(options, view.nodes, body.nodes);

@@ -17,7 +17,7 @@ export interface TreeExpansionMenu {
 }
 
 /** What the commands last did, for the tree to act on once it has rendered the change. */
-export interface TreeExpansionMenuRefs {
+interface TreeExpansionMenuRefs {
   collapsedFromRef: RefObject<Key | null>;
   openedRef: RefObject<readonly Key[]>;
 }
