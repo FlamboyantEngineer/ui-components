@@ -4,7 +4,7 @@
 
 Charts: the table view stays as it is while the pointer moves over the plot, a focused value of a dense line chart is found at once, and a donut chart or a linked chart computes its drawing only for new data. A chart follows a set of hidden series the host changed in place, a zoom made while the plot is dragged stays, close values on a logarithmic axis keep apart however deep the zoom, and a linked chart reads a fixed window of samples again after it rolled in place.
 
-`DiagramCanvas` keeps a zoom made while its background is dragged. `StateMachineView` draws its states and transitions again only when they change.
+`DiagramCanvas` keeps a zoom made while its background is dragged. `StateMachineGraph` and `StateMachineSequence` draw their states and transitions again only when they change.
 
 `CodeEditor` stays quick with many problems, search matches or a long JSON text, does not draw again when it scrolls under an open completion list, and leaves Alt with a bracket key alone outside a Mac.
 
