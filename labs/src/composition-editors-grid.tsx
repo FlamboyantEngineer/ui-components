@@ -28,8 +28,9 @@ export function FormulaBarComposition() {
   return (
     <Stack space="md">
       <Cluster space="sm" wrap="wrap" align="end">
-        <TextField label="Cell reference" value={address} onChange={setAddress} />
+        <TextField density="compact" label="Cell reference" value={address} onChange={setAddress} />
         <CodeEditor
+          density="compact"
           label="Raw cell content"
           value={source}
           onChange={setSource}
@@ -81,7 +82,12 @@ export function TableWorkflowComposition() {
   return (
     <Stack space="md">
       <Cluster space="sm" wrap="wrap" align="end">
-        <TextField label="Group for selected rows" value={group} onChange={setGroup} />
+        <TextField
+          density="compact"
+          label="Group for selected rows"
+          value={group}
+          onChange={setGroup}
+        />
         <Button
           isDisabled={selected.size === 0 || !group.trim()}
           onPress={() =>
