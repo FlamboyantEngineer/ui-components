@@ -44,7 +44,7 @@ test('UIC-PROSE-TABLE-2.5 pins the header from the first pixel of scrolling', as
 });
 
 test('UIC-MENU-5.3 keeps virtualized menus at a stable width', async ({ page, lab }) => {
-  await lab.open('menu');
+  await lab.open('menu', { section: ['Virtualized menu', 'Virtualized and loading more'] });
   for (const label of ['5000 cities', 'Tall rows']) {
     await page.getByRole('button', { name: label, exact: true }).click();
     const menu = page.getByRole('menu', { name: label, exact: true });

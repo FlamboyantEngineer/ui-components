@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('calendar-view');
+const test = labTest('calendar-view', { section: 'Moving and resizing' });
 
 const demo = (page: Page) => page.locator('[data-lab-demo="dragging"]');
 const output = (page: Page) => demo(page).locator('[data-lab-output]');

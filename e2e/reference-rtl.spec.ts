@@ -107,7 +107,7 @@ test.describe('reference stylesheet right to left', () => {
   });
 
   test('UIC-LABS-3.1 fades skeletons toward the end', async ({ page, lab }) => {
-    await lab.open('card');
+    await lab.open('card', { section: 'Right to left' });
     const skeleton = page.locator('[data-lab-demo="rtl"] .ui-card__skeleton');
     await expect(skeleton).toHaveCSS('mask-image', /^linear-gradient\(to left,/);
   });

@@ -6,7 +6,7 @@ test.describe('Comment Thread in a host', () => {
       page,
       lab,
     }) => {
-      await lab.open('comment-thread', { stylesheet });
+      await lab.open('comment-thread', { section: 'Block Markdown', stylesheet });
       const thread = page.getByRole('group', { name: 'Shipment' });
       const code = thread.locator('pre');
       await expect(code).toContainText('Refrigerate on arrival');
@@ -29,7 +29,7 @@ test.describe('Comment Thread in a host', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Collapsible threads' });
     const thread = page.locator('[data-lab-thread="collapsible-labels"]');
     await expect(thread).toHaveAttribute('data-collapsed', 'true');
     await thread.getByRole('button', { name: 'Jon Berg' }).click();
@@ -44,7 +44,7 @@ test.describe('Comment Thread in a host', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Collapsible threads' });
     const form = page.getByRole('form', { name: 'Packing list' });
     const include = form.getByRole('switch', { name: 'Include delivery note' });
     const note = form.getByRole('textbox', { name: 'Delivery note' });
@@ -77,7 +77,7 @@ test.describe('Comment Thread in a host', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Collapsible threads' });
     const form = page.getByRole('form', { name: 'Packing list' });
     const note = form.getByRole('textbox', { name: 'Delivery note' });
     await note.fill('Keep chilled');

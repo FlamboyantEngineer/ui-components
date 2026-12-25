@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, labTest, matrix, matrixCell, test as bareTest } from './fixtures.js';
+import { expect, matrix, matrixCell, test } from './fixtures.js';
 import { boxOf, viewportBox } from './rects.js';
 
-const test = labTest('chat-list');
 const inbox = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="inbox"]');
 const grid = (page: Page) => inbox(page).getByRole('grid', { name: 'Conversations' });
 const row = (page: Page, title: string) =>
@@ -14,6 +13,7 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('chat-list', { section: ['Conversations', 'Rows'] });
     await expect(
       inbox(page).getByRole('searchbox', { name: 'Search conversations' }),
     ).toBeVisible();
@@ -34,7 +34,11 @@ test.describe('Chat List lab', () => {
     await expect(muted.getByRole('img', { name: 'Muted' })).toBeVisible();
     await lab.expectAccessible();
   });
-  test('UIC-CHAT-16.4 UIC-CHAT-16.5 selects by keyboard with the arrow keys', async ({ page }) => {
+  test('UIC-CHAT-16.4 UIC-CHAT-16.5 selects by keyboard with the arrow keys', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list', { section: 'Conversations' });
     const log = matrix(page, 'chat-list').locator('[data-lab-log="inbox"]');
     await expect(log).toHaveText('Open: Lisbon trip');
     await inbox(page).getByRole('searchbox', { name: 'Search conversations' }).focus();
@@ -65,6 +69,7 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('chat-list', { section: 'Conversations' });
     const log = matrix(page, 'chat-list').locator('[data-lab-log="inbox"]');
     const recipe = row(page, 'Recipe swap');
     await recipe.scrollIntoViewIfNeeded();
@@ -122,7 +127,8 @@ test.describe('Chat List lab', () => {
     await expect(ana).toBeFocused();
     await lab.expectAccessible('[data-lab-demo="inbox"]');
   });
-  test('UIC-CHAT-16.6 UIC-CHAT-16.9 searches by title and last message', async ({ page }) => {
+  test('UIC-CHAT-16.6 UIC-CHAT-16.9 searches by title and last message', async ({ page, lab }) => {
+    await lab.open('chat-list', { section: ['Conversations', 'Host search'] });
     const search = inbox(page).getByRole('searchbox', { name: 'Search conversations' });
     await search.fill('cafe');
     await expect(grid(page).getByRole('row')).toHaveCount(1);
@@ -139,7 +145,11 @@ test.describe('Chat List lab', () => {
     await expect(hostSearch.getByRole('row')).toHaveCount(7);
     await expect(hostSearch.getByRole('row').first().locator('mark')).toHaveText('Book');
   });
-  test('UIC-CHAT-16.8 UIC-CHAT-16.9 shows loading, empty and selected states', async ({ page }) => {
+  test('UIC-CHAT-16.8 UIC-CHAT-16.9 shows loading, empty and selected states', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list', { section: 'States' });
     const loading = cell(page, 'state=loading');
     await expect(loading).toHaveAttribute('data-loading', 'true');
     await expect(loading.locator('[aria-busy="true"]')).toHaveCount(0);
@@ -161,6 +171,7 @@ test.describe('Chat List lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('chat-list', { section: ['Loading', 'Long lists'] });
     const box = (locator: ReturnType<typeof cell>) => viewportBox(locator);
     const titles = cell(page, 'shape=titles state=isLoading');
     const placeholders = titles.locator('.ui-chat-list__skeleton');
@@ -188,34 +199,36 @@ test.describe('Chat List lab', () => {
     await expect(loadMore.locator('.ui-button__label')).toHaveCSS('opacity', '1');
     await lab.expectAccessible();
   });
-  bareTest(
-    'UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads',
-    async ({ page, lab }) => {
-      await page.clock.install();
-      await lab.open('chat-list');
-      await page.clock.pauseAt(Date.now() + 1000);
-      const slow = matrix(page, 'chat-list').locator('[data-lab-demo="slow-history"]');
-      const list = slow.locator('.ui-chat-list');
-      await page.getByRole('button', { name: 'Reload the history' }).click();
-      await expect(list).toHaveAttribute('data-loading', 'true');
-      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(6);
-      await page.clock.runFor(1500);
-      await expect(list).not.toHaveAttribute('data-loading');
-      await expect(list.getByRole('row')).toHaveCount(10);
-      await list.getByRole('button', { name: 'Load more' }).click();
-      await expect(list).toHaveAttribute('data-loading-more', 'true');
-      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(2);
-      await expect(list.getByRole('status')).toHaveText('Loading more conversations');
-      await expect(list.getByRole('button', { name: 'Loading' })).toBeFocused();
-      await page.clock.runFor(1500);
-      await expect(list.getByRole('row')).toHaveCount(20);
-      await expect(list).not.toHaveAttribute('data-loading-more');
-      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(0);
-    },
-  );
+  test('UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('chat-list', { section: 'A slow host' });
+    await page.clock.pauseAt(Date.now() + 1000);
+    const slow = matrix(page, 'chat-list').locator('[data-lab-demo="slow-history"]');
+    const list = slow.locator('.ui-chat-list');
+    await page.getByRole('button', { name: 'Reload the history' }).click();
+    await expect(list).toHaveAttribute('data-loading', 'true');
+    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(6);
+    await page.clock.runFor(1500);
+    await expect(list).not.toHaveAttribute('data-loading');
+    await expect(list.getByRole('row')).toHaveCount(10);
+    await list.getByRole('button', { name: 'Load more' }).click();
+    await expect(list).toHaveAttribute('data-loading-more', 'true');
+    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(2);
+    await expect(list.getByRole('status')).toHaveText('Loading more conversations');
+    await expect(list.getByRole('button', { name: 'Loading' })).toBeFocused();
+    await page.clock.runFor(1500);
+    await expect(list.getByRole('row')).toHaveCount(20);
+    await expect(list).not.toHaveAttribute('data-loading-more');
+    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(0);
+  });
   test('UIC-CHAT-16.6 UIC-CHAT-16.7 keeps the search and New chat inside a narrow list', async ({
     page,
+    lab,
   }) => {
+    await lab.open('chat-list', { section: 'States' });
     for (const state of ['loading', 'empty', 'custom-empty', 'selected']) {
       const list = cell(page, `state=${state}`);
       const bounds = await list.evaluate((element) => {
@@ -241,6 +254,7 @@ test.describe('Chat List history', () => {
     page,
     lab,
   }) => {
+    await lab.open('chat-list', { section: 'History' });
     await expect(history(page).getByRole('searchbox')).toHaveCount(0);
     await expect(history(page).locator('.ui-chat-list__heading')).toHaveText('Recents');
     const rows = recents(page).getByRole('row');
@@ -272,7 +286,9 @@ test.describe('Chat List history', () => {
   });
   test('UIC-CHAT-16.11 fades the last rows when enabled and loads the next page', async ({
     page,
+    lab,
   }) => {
+    await lab.open('chat-list', { section: 'History' });
     const list = history(page).locator('.ui-chat-list');
     await expect(list).toHaveAttribute('data-has-more', 'true');
     await expect(list).not.toHaveAttribute('data-edge-fades');
@@ -298,7 +314,8 @@ test.describe('Chat List history', () => {
     await expect(history(page).getByRole('button', { name: 'Load more' })).toHaveCount(0);
     expect(await opacity(19)).toBe(1);
   });
-  test('UIC-CHAT-16.7 starts a conversation from the New chat row', async ({ page }) => {
+  test('UIC-CHAT-16.7 starts a conversation from the New chat row', async ({ page, lab }) => {
+    await lab.open('chat-list', { section: 'History' });
     await history(page).getByRole('button', { name: 'New chat' }).click();
     const first = recents(page).getByRole('row').first();
     await expect(first).toHaveAccessibleName('New chat');
@@ -318,6 +335,7 @@ test.describe('Chat List lab: long lists', () => {
     page,
     lab,
   }) => {
+    await lab.open('chat-list', { section: 'Long lists' });
     await expect(longGrid(page).getByRole('row')).toHaveCount(90);
     await expect(longGrid(page)).not.toHaveAttribute('data-virtualized');
     await loadMore(page).scrollIntoViewIfNeeded();
@@ -339,7 +357,9 @@ test.describe('Chat List lab: long lists', () => {
 
   test('UIC-CHAT-16.11 UIC-CHAT-16.13 carries on at the new rows when the last page passes 100', async ({
     page,
+    lab,
   }) => {
+    await lab.open('chat-list', { section: ['Long lists', 'Conversations'] });
     const demo = matrix(page, 'chat-list').locator('[data-lab-demo="long-last-page"]');
     const grid = demo.getByRole('grid', { name: 'Last page' });
     const listed = (number: number) =>
@@ -353,7 +373,11 @@ test.describe('Chat List lab: long lists', () => {
     await expect(listed(81)).toBeInViewport();
   });
 
-  test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({ page }) => {
+  test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list', { section: 'Long lists' });
     await loadMore(page).click();
     await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');
     const search = longDemo(page).getByRole('searchbox', { name: 'Search conversations' });
@@ -385,7 +409,11 @@ test.describe('Chat List lab: long lists', () => {
     await expect(longGrid(page).getByRole('row')).toHaveCount(8);
   });
 
-  test('UIC-CHAT-5.5 opens a history menu of 300 on the current conversation', async ({ page }) => {
+  test('UIC-CHAT-5.5 opens a history menu of 300 on the current conversation', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-list', { section: 'Long lists' });
     const chat = matrix(page, 'chat-list').locator('[data-lab-demo="long-history"]');
     await chat.getByRole('button', { name: 'Chat history' }).click();
     const menu = page.getByRole('listbox', { name: 'Chat history' });

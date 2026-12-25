@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('field');
+const test = labTest('field', { section: 'Owned by an external form controller' });
 
 const output = (page: Page, name: string) => page.locator(`[data-lab-output="controller-${name}"]`);
 

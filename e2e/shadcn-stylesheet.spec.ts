@@ -55,7 +55,11 @@ for (const theme of themes) {
     lab,
   }) => {
     await page.emulateMedia({ contrast: 'no-preference', reducedMotion: 'reduce' });
-    await lab.open('combobox', { stylesheet: 'shadcn', theme });
+    await lab.open('combobox', {
+      section: ['Picking', 'Narrow rows'],
+      stylesheet: 'shadcn',
+      theme,
+    });
     const combo = page.locator('.ui-combobox__field').filter({
       has: page.getByRole('combobox', { name: 'Fruit', exact: true }),
     });
@@ -107,7 +111,11 @@ test('UIC-LABS-3.11 UIC-COMBOBOX-1.2 keeps shadcn field and option sizes at narr
 }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await lab.open('combobox', { stylesheet: 'shadcn', theme: 'light' });
+  await lab.open('combobox', {
+    section: 'Variants, sizes and states',
+    stylesheet: 'shadcn',
+    theme: 'light',
+  });
   const sizes = [
     ['xs', 24],
     ['sm', 28],
@@ -219,7 +227,7 @@ for (const theme of themes) {
     lab,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await lab.open('tabs', { stylesheet: 'shadcn', theme });
+    await lab.open('tabs', { section: 'List variants', stylesheet: 'shadcn', theme });
     const tab = matrixCell(page, 'variant=line size=md').getByRole('tab', { selected: true });
     await expect(tab).toHaveCSS('box-shadow', 'none');
     await page.keyboard.press('Tab');

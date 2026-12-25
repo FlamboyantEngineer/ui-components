@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('comment-thread');
+const test = labTest('comment-thread', { section: 'State chips' });
 
 const thread = (chip: string, mode: string) => `[data-lab-thread="status-${chip}-${mode}"]`;
 

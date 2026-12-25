@@ -6,7 +6,7 @@ for (const mode of ['date', 'date-time'] as const) {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Open state' });
     await page.clock.pauseAt(Date.now() + 1000);
     const name = `${mode} field`;
     const demo = page.locator(`[data-lab-demo="host-open-${mode}"]`);
@@ -52,7 +52,7 @@ for (const mode of ['date', 'date-time'] as const) {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: ['Open state', 'Buddhist calendar years'] });
     await page.getByRole('button', { name: `Mount an initially open ${mode} field` }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('grid', { name: /April 2026/ })).toBeVisible();
@@ -63,7 +63,7 @@ for (const mode of ['date', 'date-time'] as const) {
 }
 
 test('UIC-DATE-TIME-FIELD-4.1 keeps whole hours at hour granularity', async ({ page, lab }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Hour granularity' });
   const delivery = page.locator('[data-lab-field="hour-date-time"]');
   await expect(delivery.getByRole('spinbutton', { name: /^hour/ })).toHaveText('14');
   await expect(delivery.getByRole('spinbutton', { name: /minute/i })).toHaveCount(0);

@@ -17,7 +17,7 @@ async function topmostAt(page: Page, box: { x: number; y: number; width: number;
 
 test.describe('Menu lab', () => {
   test('UIC-MENU-4.3 hinted first press opens after ancestor scrolling', async ({ page, lab }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Hinted scrolling trigger' });
     const demo = page.locator('[data-lab-demo="hinted-scrolling-menu"]');
     const trigger = demo.getByRole('button', { name: 'Hinted choices', exact: true });
     await trigger.click();
@@ -46,7 +46,7 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Composed with JSX' });
     const trigger = labSection(page, 'Composed with JSX').getByRole('button', {
       name: 'Edit actions',
       exact: true,
@@ -69,7 +69,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Typed collection IDs' });
     const demo = page.locator('[data-lab-demo="typed-keys"]');
     const trigger = demo.getByRole('button', { name: 'Typed choices' });
     await trigger.focus();
@@ -93,7 +93,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-1.2 UIC-MENU-2.1 draws rows and icons at three sizes', async ({ page, lab }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Items by size' });
     for (const [size, row, icon] of [
       ['sm', 24, 12],
       ['md', 28, 16],
@@ -118,7 +118,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Item states by size' });
     const cell = (state: string) =>
       matrixCell(page, `state=${state} size=md`).locator(`.ui-menu-item`);
     await expect(cell('danger')).toHaveAttribute('data-tone', 'danger');
@@ -138,7 +138,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Item states by size' });
     const menu = matrixCell(page, 'state=focusable disabled size=md').locator('[role="menu"]');
     const item = menu.getByRole('menuitem', { name: 'Archive Nothing to archive' });
     await expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -189,7 +189,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Opened from a button, items as data' });
     const trigger = labSection(page, 'Opened from a button, items as data').getByRole('button', {
       name: 'File',
     });
@@ -232,7 +232,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Opened from a button, items as data' });
     const area = labSection(page, 'Opened from a button, items as data');
     const trigger = area.getByRole('button', { name: 'File' });
     await trigger.click();
@@ -251,7 +251,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Composed with JSX' });
     const trigger = labSection(page, 'Composed with JSX').getByRole('button', {
       name: 'Edit actions',
     });
@@ -282,7 +282,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Selection' });
     const area = labSection(page, 'Selection');
     await area.getByRole('button', { name: 'View' }).click();
     const kind = menuPopovers(page).getByRole('menuitemcheckbox', { name: 'Kind' });
@@ -298,7 +298,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: ['Item states by size', 'Check items'] });
     await expect(
       matrixCell(page, 'state=check item size=md').locator('.ui-menu-item'),
     ).toHaveAttribute('aria-checked', 'true');
@@ -327,7 +327,7 @@ test.describe('Menu lab', () => {
 
   test('UIC-MENU-4.3 fits a long menu to the viewport and scrolls it', async ({ page, lab }) => {
     await page.setViewportSize({ width: 800, height: 500 });
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Long menu' });
     const trigger = labSection(page, 'Long menu').getByRole('button', { name: 'Cities' });
     await trigger.scrollIntoViewIfNeeded();
     await trigger.focus();
@@ -352,7 +352,7 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 800, height: 500 });
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Long menu' });
     const area = labSection(page, 'Long menu');
     const trigger = area.getByRole('button', { name: 'Cities' });
     const popover = menuPopovers(page);
@@ -398,7 +398,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Layering' });
     await labSection(page, 'Layering').getByRole('button', { name: 'Layered menu' }).click();
     await expect(menuPopovers(page)).toHaveCSS('z-index', '130');
     const note = await boxOf(page.locator('[data-lab-tooltip-note]'));
@@ -410,7 +410,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-1.1 renders unstyled without errors', async ({ page, lab }) => {
-    await lab.open('menu', { stylesheet: 'none' });
+    await lab.open('menu', { section: 'Opened from a button, items as data', stylesheet: 'none' });
     const area = labSection(page, 'Opened from a button, items as data');
     await area.getByRole('button', { name: 'File' }).click();
     await expect(menuItem(page, 'Export as')).toBeVisible();
@@ -425,7 +425,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Opened from a button, items as data' });
     const area = labSection(page, 'Opened from a button, items as data');
     const trigger = area.getByRole('button', { name: 'File' });
     await trigger.hover();
@@ -441,7 +441,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-2.1 UIC-MENU-2.3 stays accessible in the dark theme', async ({ page, lab }) => {
-    await lab.open('menu', { theme: 'dark' });
+    await lab.open('menu', { section: 'Composed with JSX', theme: 'dark' });
     await labSection(page, 'Composed with JSX')
       .getByRole('button', { name: 'Edit actions' })
       .click();
@@ -450,7 +450,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-5.1 filters a menu from its search field', async ({ page, lab }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: ['Filterable menu', 'Search and loading states'] });
     const area = labSection(page, 'Filterable menu');
     await area.getByRole('button', { name: 'Move to' }).click();
     const search = menuPopovers(page).getByRole('searchbox', { name: 'Search' });
@@ -476,7 +476,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-5.4 marks the typed text in the matching labels', async ({ page, lab }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Highlighted matches' });
     await labSection(page, 'Highlighted matches')
       .getByRole('button', { name: 'Highlighted cities' })
       .click();
@@ -492,7 +492,7 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('menu');
+    await lab.open('menu', { section: ['Loading more', 'Search and loading states'] });
     await page.clock.pauseAt(Date.now() + 1000);
     const area = labSection(page, 'Loading more');
     await area.getByRole('button', { name: 'Paged cities' }).click();
@@ -514,7 +514,7 @@ test.describe('Menu lab', () => {
   });
 
   test('UIC-MENU-5.3 renders a long menu virtualized', async ({ page, lab }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Virtualized menu' });
     const trigger = labSection(page, 'Virtualized menu').getByRole('button', {
       name: '5000 cities',
     });
@@ -543,7 +543,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Virtualized and loading more' });
     const area = labSection(page, 'Virtualized and loading more');
     await area.getByRole('button', { name: 'Tall rows' }).click();
     const first = menuItem(page, /^Paris 1 Opens/);
@@ -573,7 +573,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Switching presentation' });
     const demo = page.locator('[data-lab-demo="switched-presentation"]');
     const apple = demo.getByRole('menuitemcheckbox', { name: 'Apple' });
     await apple.click();
@@ -596,7 +596,7 @@ test.describe('Menu lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Trailing badges' });
     const trailing = labSection(page, 'Trailing badges');
     for (const direction of ['ltr', 'rtl'] as const) {
       for (const width of ['wide', 'narrow'] as const) {

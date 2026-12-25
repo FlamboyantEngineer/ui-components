@@ -96,7 +96,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Custom HTML export' });
     const rendered = await labOutput(page, 'extension-export').evaluate((node) => {
       const html = new DOMParser().parseFromString(node.textContent ?? '', 'text/html');
       return {
@@ -111,7 +111,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await expect(box).toHaveAttribute('role', 'textbox');
     await expect(box.locator('p')).toHaveAttribute('data-placeholder', 'Write the recipe…');
@@ -132,7 +134,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('Fruit\napples pears');
     await page.keyboard.press('Control+Shift+ArrowLeft');
@@ -156,7 +160,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('a **bold** b _soft_ c `code` d ~~gone~~\n');
     await expect(box.locator('strong')).toHaveText('bold');
@@ -193,7 +199,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('- [x] packed\n\n2*3*4 and ***both***');
     await expect.poll(() => blockTypes(page)).toEqual(['taskList', 'paragraph']);
@@ -206,7 +214,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('Market day');
     const toolbar = formatToolbar(page);
@@ -247,7 +257,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('/');
     const menu = page.getByRole('listbox', { name: 'Insert commands' });
@@ -287,7 +299,9 @@ test.describe('Rich Text Editor lab', () => {
   });
 
   test('UIC-RICH-TEXT-EDITOR-8.3 inserts blocks from the insert button', async ({ page, lab }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('Before');
     await formatToolbar(page).getByRole('button', { name: 'Insert' }).click();
@@ -302,7 +316,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = await clearFull(page);
     await page.keyboard.type('Fruit\nPears and figs');
     const floating = page.getByRole('toolbar', { name: 'Selection formatting' });
@@ -332,7 +348,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const box = content(page, 'full');
     await box.locator('h1').click();
     await page.keyboard.press('Alt+Shift+ArrowDown');
@@ -379,7 +397,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const start = await blockOrder(page);
     expect(start).toEqual([
       'H1 Orchard crum',
@@ -419,7 +439,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const start = await blockOrder(page);
     const blocks = content(page, 'full').locator(':scope > *');
     await blocks.nth(1).hover();
@@ -449,7 +471,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Block handle controls' });
     const choices = [
       { name: 'grip-menu', grips: 1, menus: 1 },
       { name: 'grip', grips: 1, menus: 0 },
@@ -483,7 +505,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Block handle controls' });
     const inset = (name: string) =>
       content(page, name).evaluate(
         (node) =>
@@ -526,7 +548,9 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const field = editor(page, 'full');
     const box = content(page, 'full');
     const handle = field.locator('.ui-block-handle');
@@ -566,7 +590,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Block handle controls' });
     for (const name of ['handle-grip', 'handle-menu']) {
       const field = editor(page, name);
       const surfaceLocator = field.locator('.ui-rich-text-editor__surface');
@@ -603,7 +627,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Form' });
     const box = content(page, 'form');
     await box.locator('p').first().click();
     const trigger = editor(page, 'form').getByRole('button', { name: /Block type/ });
@@ -651,7 +675,9 @@ test.describe('Rich Text Editor lab', () => {
   });
 
   test('UIC-RICH-TEXT-EDITOR-2.3 ticks tasks', async ({ page, lab }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const tasks = content(page, 'full').locator('.ui-rich-text-editor__task-item');
     await expect(tasks.first()).toHaveAttribute('data-checked', 'true');
     await expect(tasks.nth(1).getByRole('checkbox', { name: 'Done' })).not.toBeChecked();
@@ -672,7 +698,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Custom task renderer' });
     const box = content(page, 'custom-tasks');
     const item = box.getByRole('listitem');
     await expect(item).toHaveAttribute('data-task-custom', 'true');
@@ -692,7 +718,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Custom schema' });
     const box = content(page, 'custom');
     const toolbar = formatToolbar(page, 'custom');
     await toolbar.getByRole('button', { name: /Block type/ }).click();
@@ -723,7 +749,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Extensions' });
     const box = content(page, 'extension');
     await expect(box).toHaveAttribute('data-lab-extended', 'tip');
     await expect(box.getByRole('complementary', { name: 'Tip' })).toHaveText(
@@ -744,7 +770,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Engine host' });
     const note = page.getByRole('textbox', { name: 'Short note' });
     await expect(note).toHaveClass(/ui-rich-text-engine-content/);
     await note.click();
@@ -761,7 +787,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Controlled value' });
     const box = content(page, 'controlled');
     await box.locator('p').click();
     await pressEnd(page);
@@ -781,7 +807,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Long document' });
     const field = editor(page, 'long');
     const box = content(page, 'long');
     await expect(box.locator('p')).toHaveCount(1000);
@@ -802,7 +828,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Long document' });
     const field = editor(page, 'long');
     const box = content(page, 'long');
     const surface = field.locator('.ui-rich-text-editor__surface');
@@ -856,7 +882,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'States' });
     const field = matrixCell(page, 'state=resting chrome=plain').locator('.ui-rich-text-editor');
     const document = field.getByRole('textbox', { name: /^Note/ });
     await document.click();
@@ -878,7 +904,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'States' });
     const readOnly = matrixCell(page, 'state=read-only chrome=toolbar');
     const box = readOnly.getByRole('textbox', { name: 'Note' });
     await expect(box).toHaveAttribute('contenteditable', 'false');
@@ -925,7 +951,10 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor', { theme: 'dark' });
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+      theme: 'dark',
+    });
     await clearFull(page);
     await page.keyboard.type('Dark pears');
     await page.keyboard.press('Control+Shift+ArrowLeft');
@@ -941,7 +970,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Locking open chrome' });
     const box = content(page, 'lockable');
     await box.click();
     await pressEnd(page);
@@ -963,7 +992,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Form' });
     const form = page.locator('form').filter({ has: editor(page, 'form') });
     const submittedText = async () => {
       await form.getByRole('button', { name: 'Submit' }).click();
@@ -987,7 +1016,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Form' });
     const box = content(page, 'form');
     await box.click();
     await pressEnd(page);
@@ -1020,7 +1049,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Form' });
     const form = page.locator('form').filter({ has: editor(page, 'form') });
     await content(page, 'form').click();
     await page.keyboard.press('Control+a');
@@ -1041,7 +1070,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Custom schema' });
     await page.getByRole('button', { name: 'Next edition' }).click();
     await expect(labOutput(page, 'custom-edition')).toHaveText('2');
     await content(page, 'custom').locator('p').first().click();
@@ -1058,7 +1087,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Required' });
     const field = editor(page, 'required');
     const send = page.getByRole('button', { name: 'Send' });
     await content(page, 'required').click();
@@ -1079,7 +1108,7 @@ test.describe('Rich Text Editor lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Form' });
     const box = content(page, 'form');
     await box.click();
     await page.keyboard.press('Home');
@@ -1107,7 +1136,7 @@ test.describe('Rich Text Editor lab', () => {
     // Narrower than the lab's section outline needs (UIC-LABS-2.6), so only the lab's own moves
     // and the window's narrowing move the selection.
     await page.setViewportSize({ width: 940, height: 720 });
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', { section: 'Floating toolbar on a moving editor' });
     const box = content(page, 'shifting');
     const floating = page.getByRole('toolbar', { name: 'Moving note formatting' });
     const selectedRect = () =>
@@ -1158,7 +1187,9 @@ test('UIC-RICH-TEXT-EDITOR-2.4 UIC-RICH-TEXT-EDITOR-3.4 pastes the rows of a tab
   page,
   lab,
 }) => {
-  await lab.open('rich-text-editor');
+  await lab.open('rich-text-editor', {
+    section: 'Toolbar, selection toolbar, slash menu and block handle',
+  });
   const box = await clearFull(page);
   await page.keyboard.type('Stock ');
   await box.evaluate((element) => {
@@ -1185,7 +1216,9 @@ test('UIC-RICH-TEXT-EDITOR-4.4 leaves an Escape it did not use to the page', asy
   page,
   lab,
 }) => {
-  await lab.open('rich-text-editor');
+  await lab.open('rich-text-editor', {
+    section: 'Toolbar, selection toolbar, slash menu and block handle',
+  });
   const box = await clearFull(page);
   await page.evaluate(() => {
     document.addEventListener('keydown', (event) => {
@@ -1209,7 +1242,9 @@ test('UIC-RICH-TEXT-EDITOR-9.1 keeps the block handle by its block as the text a
   page,
   lab,
 }) => {
-  await lab.open('rich-text-editor');
+  await lab.open('rich-text-editor', {
+    section: 'Toolbar, selection toolbar, slash menu and block handle',
+  });
   const box = editor(page, 'full').getByRole('textbox');
   const quote = box.locator('blockquote');
   await quote.click();
@@ -1226,7 +1261,9 @@ test('UIC-RICH-TEXT-EDITOR-9.1 keeps the block handle by its block as the text a
 });
 
 test('UIC-RICH-TEXT-EDITOR-2.4 keeps a dropped file from the browser', async ({ page, lab }) => {
-  await lab.open('rich-text-editor');
+  await lab.open('rich-text-editor', {
+    section: 'Toolbar, selection toolbar, slash menu and block handle',
+  });
   const box = editor(page, 'full').getByRole('textbox');
   const before = await box.textContent();
   const isPrevented = await box.evaluate((node) => {

@@ -18,7 +18,7 @@ test.describe('Message Composer references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: ['Record references', 'Selection and ranges'] });
     await expect(chips(page)).toHaveCount(2);
     await expect(chips(page).first().getByRole('link')).toHaveText('TRIP-4 Lisbon weekend');
     await expect(chips(page).first().getByRole('link')).toHaveAttribute('href', '#trip-4');
@@ -46,7 +46,7 @@ test.describe('Message Composer references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Record references' });
     const box = references(page).getByRole('textbox');
     await references(page).getByRole('button', { name: 'Remove TRIP-4' }).click();
     await expect(chips(page)).toHaveCount(1);
@@ -64,7 +64,7 @@ test.describe('Message Composer references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Record references' });
     const box = references(page).getByRole('textbox');
     await box.press('End');
     await insertReference(page, 'NOTE-9');
@@ -85,7 +85,7 @@ test.describe('Message Composer references', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Record references' });
     await references(page)
       .getByRole('textbox')
       .click({ position: { x: 4, y: 4 } });
@@ -102,7 +102,7 @@ test.describe('Message Composer reference icon links', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Reference icon links' });
     const demo = page.locator('[data-lab-demo="reference-links"]');
     const both = demo.locator('.ui-message-reference').first();
     await expect(both.getByRole('link')).toHaveCount(3);
@@ -127,7 +127,9 @@ test.describe('Message Composer references in running text', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', {
+      section: ['References in running text', 'References as links'],
+    });
     const demo = page.locator('[data-lab-demo="reference-flow"]');
     const paragraphs = demo.locator('p');
     await expect(paragraphs).toHaveCount(5);
@@ -149,7 +151,7 @@ test.describe('Message Composer references in running text', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'References in running text' });
     const demo = page.locator('[data-lab-demo="reference-flow"]');
     await demo.getByRole('button', { name: 'View in…' }).first().click();
     const menu = page.getByRole('menu', { name: 'View in…' });
@@ -173,7 +175,7 @@ test.describe('Message Composer link references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'References as links' });
     const links = paragraph(page).getByRole('link');
     await expect(links).toHaveText([
       'SKETCH-3 Garden layout for the north bed and the path beside it',
@@ -204,7 +206,7 @@ test.describe('Message Composer link references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'References as links' });
     const link = paragraph(page).getByRole('link', { name: /^NOTE-12/ });
     const menu = page.getByRole('menu', { name: 'Open in…' });
     await link.click();
@@ -229,7 +231,7 @@ test.describe('Message Composer link references', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'References as links' });
     const menu = page.getByRole('menu', { name: 'Open in…' });
     const trip = paragraph(page).getByRole('link', { name: /^TRIP-4/ });
     await trip.scrollIntoViewIfNeeded();
@@ -268,7 +270,7 @@ test.describe('Message Composer link references', () => {
     context,
   }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'References as links' });
     await paragraph(page).evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);

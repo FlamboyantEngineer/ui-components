@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('comment-thread');
+const test = labTest('comment-thread', { section: ['Images', 'Images without a host'] });
 
 test.describe('Comment Thread images', () => {
   test('UIC-COMMENT-THREAD-3.6 lays out an agent comment and opens its images', async ({

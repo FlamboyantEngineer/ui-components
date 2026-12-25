@@ -7,7 +7,7 @@ test.describe('Menu lab coverage', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Links and rich labels' });
     const area = labSection(page, 'Links and rich labels');
     await area.getByRole('button', { name: 'Go to' }).click();
     const menu = page.getByRole('menu', { name: 'Go to' });
@@ -27,7 +27,7 @@ test.describe('Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: ['Custom empty filtered state', 'Initial selection'] });
     await labSection(page, 'Custom empty filtered state')
       .getByRole('button', { name: 'Find a crate' })
       .click();
@@ -55,7 +55,7 @@ test.describe('Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Controlled and initially open triggers' });
     const area = labSection(page, 'Controlled and initially open triggers');
     await area.getByRole('button', { name: 'Open from the host' }).click();
     const controlled = page.getByRole('menu', { name: 'Controlled fruit' });
@@ -76,7 +76,7 @@ test.describe('Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Popover position' });
     const area = labSection(page, 'Popover position');
     const trigger = area.getByRole('button', { name: 'Placed fruit' });
     const popover = page.locator('[data-lab-popover="tuned"]');
@@ -113,7 +113,7 @@ test.describe('Menu lab coverage', () => {
     page,
     lab,
   }) => {
-    await lab.open('menu');
+    await lab.open('menu', { section: 'Built-in action icons' });
     const menu = page.getByRole('menu', { name: 'Crate actions' });
     const icon = (name: string) =>
       menu.getByRole('menuitem', { name }).locator('.ui-menu-item__icon');

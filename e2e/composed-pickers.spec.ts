@@ -24,7 +24,7 @@ test('UIC-SELECT-FIELD-15.1 groups the options and returns focus after a keyboar
 });
 
 test('UIC-COMBOBOX-7.1 picks and removes chips with composed parts', async ({ lab, page }) => {
-  await lab.open('combobox');
+  await lab.open('combobox', { section: 'Multiple combobox parts' });
   const input = page.getByRole('combobox', { name: 'Destinations' });
   const oslo = page.getByRole('option', { name: 'Oslo' });
   await input.pressSequentially('Os');

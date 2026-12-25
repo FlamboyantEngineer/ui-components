@@ -6,7 +6,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Row marks' });
     const pseudo = (row: ReturnType<typeof page.locator>, slot: string, part: string) =>
       row.locator(`.ui-tree__${slot}`).evaluate((node, which) => {
         const style = getComputedStyle(node, which);
@@ -87,7 +87,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Modal shortcuts' });
     const demo = page.locator('[data-lab-demo="modal-tree"]');
     for (const [index, modifier] of ['Control', 'Meta'].entries()) {
       await demo.getByRole('button', { name: 'Choose destination' }).click();
@@ -114,7 +114,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Primitive keys' });
     const sample = page.locator('[data-lab-typed-tree]');
     const tree = sample.getByRole('treegrid', { name: 'Primitive keys' });
     await expect(tree.getByRole('row', { name: 'Numeric child' })).toHaveAttribute(
@@ -145,7 +145,7 @@ test.describe('Tree lab', () => {
     lab,
   }) => {
     test.slow(); // axe walks every tree of the lab
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Persisted expansion' });
     const tree = page.getByRole('treegrid', { name: 'Persisted folders' });
     const row = (name: string) => tree.getByRole('row', { name });
     await row('Recipes').focus();
@@ -173,7 +173,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Selection, actions and links' });
     const demo = page.locator('[data-lab-selection]');
     await expectRowMenuReturnsFocus(
       page,
@@ -189,7 +189,7 @@ test.describe('Tree lab', () => {
   });
 
   test('UIC-TREE-1.2 indents rows by their depth', async ({ page, lab }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Variants and sizes' });
     const cell = matrixCell(page, 'variant=default size=sm');
     const x = async (name: string) =>
       (await cell.getByRole('row', { name }).locator('.ui-tree__label').boundingBox())?.x ?? 0;
@@ -203,7 +203,7 @@ test.describe('Tree lab', () => {
   });
 
   test('UIC-TREE-4.3 spaces rows by size', async ({ page, lab }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Variants and sizes' });
     const height = async (size: string) =>
       (
         await matrixCell(page, `variant=default size=${size}`)
@@ -216,7 +216,7 @@ test.describe('Tree lab', () => {
   });
 
   test('UIC-TREE-2.3 restores persisted expansion after a reload', async ({ page, lab }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Persisted expansion' });
     const tree = page.getByRole('treegrid', { name: 'Persisted folders' });
     await tree.getByRole('button', { name: 'Expand Travel' }).click();
     await expect(tree.getByRole('row', { name: 'Travel' })).toHaveAttribute(
@@ -236,7 +236,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Virtualized' });
     const tree = page.getByRole('treegrid', { name: 'Many folders' });
     await expect(tree).toHaveAttribute('data-virtualized', 'true');
     await expect(tree.getByRole('row', { name: 'Crate 1', exact: true })).toBeVisible();
@@ -255,7 +255,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Virtualized' });
     const tree = page.getByRole('treegrid', { name: 'Many folders' });
     await tree.getByRole('row', { name: 'Crate 1', exact: true }).focus();
     await page.keyboard.press('ArrowDown');
@@ -278,7 +278,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Checkbox selection' });
     const area = page.locator('[data-lab-checkbox]');
     const tree = area.getByRole('treegrid', { name: 'Destinations' });
     const row = (label: string) => tree.getByRole('row', { name: label, exact: true });
@@ -304,7 +304,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Filtering' });
     const area = page.locator('[data-lab-filter]');
     const tree = area.getByRole('treegrid', { name: 'Filtered places' });
     const names = () =>
@@ -344,7 +344,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Loading on demand' });
     const tree = page.getByRole('treegrid', { name: 'Regions' });
     await tree.getByRole('row', { name: 'North' }).focus();
     await page.keyboard.press('ArrowRight');
@@ -363,7 +363,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Loading on demand' });
     const area = page.locator('[data-lab-loading]');
     const tree = area.getByRole('treegrid', { name: 'Regions' });
     const requests = area.locator('[data-lab-output="east-requests"]');
@@ -388,7 +388,7 @@ test.describe('Tree lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Nested filtering and selection' });
     const area = page.locator('[data-lab-nested-tree]');
     const tree = area.getByRole('treegrid', { name: 'Nested levels' });
     const root = tree.getByRole('row', { name: 'Level 1', exact: true });
@@ -404,7 +404,7 @@ test.describe('Tree lab', () => {
   });
 
   test('UIC-TREE-7.1 renames a row in place with F2', async ({ page, lab }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Renaming in place' });
     const tree = page.getByRole('treegrid', { name: 'Rename places' });
     const portugal = tree.getByRole('row', { name: 'Portugal' });
     await portugal.focus();
@@ -430,7 +430,7 @@ test.describe('Tree lab', () => {
   }) => {
     // The lab locks the row on a timer; a held clock keeps a slow runner from locking it first.
     await page.clock.install();
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Locked while renaming' });
     await page.clock.pauseAt(Date.now() + 1000);
     const area = page.locator('[data-lab-locked-rename]');
     const tree = area.getByRole('treegrid', { name: 'Rename tasks' });

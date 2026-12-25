@@ -3,7 +3,10 @@ import { expect, type LabFixture, matrixCell, test } from './fixtures.js';
 import { labelOf } from './label-of.js';
 
 async function openPopover(page: Page, lab: LabFixture, theme?: string) {
-  await lab.open('emoji-picker', theme ? { theme } : {});
+  await lab.open('emoji-picker', {
+    section: ['Popover', 'Custom emoji and drawing'],
+    ...(theme && { theme }),
+  });
   await page.locator('[data-lab-trigger]').click();
   const picker = page.locator('[data-lab-picker="popover"]');
   await expect(picker.getByRole('grid')).toBeVisible();
@@ -15,7 +18,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Tabs that arrive' });
     const demo = page.locator('[data-lab-demo="arriving"]');
     const smileys = demo.getByRole('tab', { name: 'Smileys & Emotion' });
     await expect(smileys).toHaveAttribute('aria-selected', 'true');
@@ -56,7 +59,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Virtualized' });
     const demo = page.locator('[data-lab-demo="virtualized"]');
     const grid = demo.getByRole('grid', { name: 'Smileys & Emotion' });
     await expect(grid).toHaveAttribute('data-virtualized', 'true');
@@ -86,7 +89,7 @@ test.describe('Emoji Picker lab', () => {
     lab,
   }) => {
     test.slow(); // axe walks several hundred emoji cells
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'States' });
     const loading = matrixCell(page, 'state=loading skin tones=shown');
     await expect(loading.locator('.ui-emoji-picker')).toHaveAttribute('data-loading', 'true');
     await expect(loading.getByRole('status')).toHaveText('Loading');
@@ -177,7 +180,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Custom emoji and drawing' });
     const picker = page.locator('[data-lab-picker="custom"]');
     const custom = picker.getByRole('grid', { name: 'Custom' });
     await expect(custom.getByRole('row')).toHaveCount(3);
@@ -208,7 +211,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Languages' });
     const french = page.locator('[data-lab-picker="fr-FR"]');
     const smileys = french.getByRole('grid', { name: 'Smileys & Emotion' });
     await expect(smileys.getByRole('row').first()).toHaveAccessibleName('visage rieur');
@@ -228,7 +231,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Offered emoji' });
     const picker = page.locator('[data-lab-picker="offered"]');
     await expect(picker.getByRole('tab')).toHaveText([
       /Food & Drink$/,
@@ -311,7 +314,7 @@ test.describe('Emoji Picker lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Composed parts' });
     const picker = page.locator('[data-lab-picker="parts"]');
     const tones = picker.locator('.ui-emoji-picker__skin-tones');
     const search = picker.locator('.ui-emoji-picker__search');
@@ -340,7 +343,7 @@ test.describe('Emoji Picker lab', () => {
         );
       };
     });
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'States' });
     const loaded = matrixCell(page, 'state=loaded skin tones=shown');
     await expect(loaded.getByRole('grid', { name: 'Smileys & Emotion' })).toBeVisible();
   });
@@ -352,7 +355,7 @@ test.describe('Emoji Picker lifetime', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Disabled while open' });
     await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="locking-trigger"]');
     const react = demo.getByRole('button', { name: 'React', exact: true });
@@ -378,7 +381,7 @@ test.describe('Emoji Picker lifetime', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Focus on mount' });
     const demo = page.locator('[data-lab-demo="emoji-autofocus"]');
     const popupSearch = page
       .getByRole('dialog', { name: 'Popup emoji picker' })
@@ -408,7 +411,7 @@ test.describe('Emoji Picker lab, inside a dialog', () => {
     page,
     lab,
   }) => {
-    await lab.open('emoji-picker');
+    await lab.open('emoji-picker', { section: 'Inside a modal' });
     await page.getByRole('button', { name: 'Choose a status emoji' }).click();
     const modal = page.getByRole('dialog', { name: 'Status emoji' });
     await expect(modal).toBeVisible();

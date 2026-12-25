@@ -1,7 +1,7 @@
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('date-time-field');
+const test = labTest('date-time-field', { section: 'Highlights and availability' });
 
 test('UIC-DATE-TIME-FIELD-3.4 shows calendar highlights, fades other months and strikes only taken dates', async ({
   page,

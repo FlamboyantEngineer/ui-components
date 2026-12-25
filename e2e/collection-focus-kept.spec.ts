@@ -35,7 +35,7 @@ test.describe('Measured collections keep focus in view', () => {
     lab,
   }) => {
     test.slow();
-    await lab.open('board');
+    await lab.open('board', { section: 'Long columns' });
     const section = page.locator('[data-lab-section="Long columns"]');
     const cell = section.locator('.ui-board__list[data-virtualized] [role="grid"]').first();
     await expectFocusKeptMovingUp(page, cell.locator('.ui-board__card').first());
@@ -46,7 +46,7 @@ test.describe('Measured collections keep focus in view', () => {
     lab,
   }) => {
     test.slow();
-    await lab.open('list-row');
+    await lab.open('list-row', { section: 'Counting section rows' });
     const list = page.locator('[data-lab-section="Counting section rows"] [data-measured-rows]');
     await expectFocusKeptMovingUp(page, list.locator('.ui-list-view-item').first());
   });
@@ -56,7 +56,7 @@ test.describe('Measured collections keep focus in view', () => {
     lab,
   }) => {
     test.slow();
-    await lab.open('tree');
+    await lab.open('tree', { section: 'A long collection in a panel' });
     const panel = page.locator('[data-lab-demo="long-panel"]');
     await panel.getByRole('button', { name: 'Bring 300 more' }).click();
     await expect(panel.getByRole('treegrid')).toHaveAttribute('data-measured-rows', 'true');
@@ -71,7 +71,7 @@ test.describe('Measured collections keep focus in view', () => {
     page,
     lab,
   }) => {
-    await lab.open('list-row');
+    await lab.open('list-row', { section: 'A long collection in a panel' });
     const panel = page.locator('[data-lab-demo="long-panel"]');
     await panel.getByRole('button', { name: 'Bring 300 more' }).click();
     const list = panel.getByRole('grid');
@@ -92,7 +92,7 @@ test.describe('Measured collections keep focus in view', () => {
     page,
     lab,
   }) => {
-    await lab.open('tree');
+    await lab.open('tree', { section: 'Virtualizing by itself' });
     const tree = page.locator('[data-lab-demo="auto-virtualized"]').getByRole('treegrid');
     await tree.scrollIntoViewIfNeeded();
     await tree.getByRole('row').first().click();

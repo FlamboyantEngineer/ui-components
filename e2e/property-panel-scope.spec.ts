@@ -1,7 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
-
-const test = labTest('property-panel');
+import { expect, matrixCell, test } from './fixtures.js';
 
 function cell(page: Page, query: string, clear = 'without'): Locator {
   return matrixCell(page, `query=${query} clear=${clear}`);
@@ -16,7 +14,9 @@ function row(scope: Locator, label: string): Locator {
 test.describe('Property Scope lab', () => {
   test('UIC-PROPERTY-PANEL-4.1 UIC-PROPERTY-PANEL-4.2 keeps matching rows and opens the containers that hold them', async ({
     page,
+    lab,
   }) => {
+    await lab.open('property-panel', { section: 'Queries' });
     const none = cell(page, 'none');
     await expect(none.getByRole('button', { name: /^Sizes/ })).toHaveAttribute(
       'aria-expanded',
@@ -47,7 +47,8 @@ test.describe('Property Scope lab', () => {
     await expect(card.getByRole('group', { name: 'Box' })).toBeHidden();
   });
 
-  test('UIC-PROPERTY-PANEL-4.3 marks matched text in place', async ({ page }) => {
+  test('UIC-PROPERTY-PANEL-4.3 marks matched text in place', async ({ page, lab }) => {
+    await lab.open('property-panel', { section: 'Queries' });
     const mark = cell(page, 'title').locator('.ui-property-section__title mark.ui-text-match');
     await expect(mark).toHaveText('Color');
     await expect(cell(page, 'title').getByRole('button', { name: /^Colors/ })).toBeVisible();
@@ -59,6 +60,7 @@ test.describe('Property Scope lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('property-panel', { section: ['Queries', 'Host search box'] });
     await expect(cell(page, 'no match').locator('.ui-property-scope__status')).toHaveText(
       'No properties match “zinc”.',
     );
@@ -77,6 +79,7 @@ test.describe('Property Scope lab', () => {
   });
 
   test('UIC-PROPERTY-PANEL-4.6 matches through the host’s filter', async ({ page, lab }) => {
+    await lab.open('property-panel', { section: 'Custom matching' });
     const area = page.locator('[data-lab-whole-words]');
     const search = area.getByRole('searchbox', { name: 'Find a whole word' });
     await expect(area.locator('.ui-property-scope__status')).toContainText('No properties match');

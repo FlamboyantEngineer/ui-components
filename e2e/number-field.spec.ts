@@ -11,7 +11,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'A control in an affix' });
     const demo = page.locator('[data-lab-demo="unit-switch"]');
     await demo.getByRole('button', { name: 'km' }).click();
     await expect(demo.locator('[data-lab-output="unit"]')).toHaveText('mi');
@@ -23,7 +23,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Layouts and states' });
     const resting = cell(page, 'shown', 'resting');
     const input = resting.getByRole('textbox', { name: 'Weight' });
     const group = await resting.locator('.ui-number-field__group').boundingBox();
@@ -57,7 +57,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Range and step' });
     const snap = labField(page, 'snap').getByRole('textbox', { name: 'Weight' });
     await snap.fill('12');
     await expect(labOutput(page, 'Committed')).toHaveText('2.5');
@@ -97,7 +97,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Formats and locales' });
     await expect(labField(page, 'currency').getByRole('textbox')).toHaveValue('€1,234.50');
     await expect(labField(page, 'percent').getByRole('textbox')).toHaveValue('25%');
     await expect(labField(page, 'placeholder').getByRole('textbox')).toHaveAttribute(
@@ -115,7 +115,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Precise values' });
     const precise = labField(page, 'precise').getByRole('textbox', { name: 'Ratio' });
     await expect(precise).toHaveValue('1.23456');
     const rate = labField(page, 'capped').getByRole('textbox', { name: 'Rate' });
@@ -132,7 +132,7 @@ test.describe('Number Field lab', () => {
   });
 
   test('UIC-NUMBER-FIELD-1.2 refuses a German 1.5 instead of reading 15', async ({ page, lab }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Formats and locales' });
     const german = labField(page, 'german');
     const input = german.getByRole('textbox');
     await input.fill('1.5');
@@ -150,7 +150,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Formats and locales' });
     const french = labField(page, 'french').getByRole('textbox', { name: 'Hauteur' });
     await expect(french).toHaveValue('1,5');
     await french.selectText();
@@ -174,7 +174,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Dirty, restore, undo and the field menu' });
     const dirty = labField(page, 'dirty');
     const input = dirty.getByRole('textbox', { name: 'Servings' });
     await dirty.getByRole('button', { name: 'Increase Servings' }).click();
@@ -198,7 +198,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field', { theme: 'dark' });
+    await lab.open('number-field', { section: 'Layouts and states', theme: 'dark' });
     await expect(cell(page, 'shown', 'invalid').locator('.ui-number-field__group')).toHaveCSS(
       'border-top-color',
       'rgb(255, 123, 114)',
@@ -209,7 +209,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Literal affixes' });
     const rent = labField(page, 'rent');
     const input = rent.getByRole('textbox', { name: 'Rent' });
     await expect(input).toHaveValue('1,250');
@@ -226,7 +226,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: ['Fast steps', 'Fine steps'] });
     const input = labField(page, 'fast').getByRole('textbox', { name: 'Opacity' });
     await input.focus();
     await page.keyboard.press('Shift+ArrowUp');
@@ -248,7 +248,7 @@ test.describe('Number Field lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Fast steps' });
     const fast = labField(page, 'fast');
     const input = fast.getByRole('textbox', { name: 'Opacity' });
     const increase = fast.getByRole('button', { name: 'Increase Opacity' });
@@ -276,7 +276,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Lock during a scrub' });
     const demo = page.locator('[data-lab-demo="locked-scrub"]');
     const input = demo.getByRole('textbox', { name: 'Amount' });
     const scrubber = demo.locator('.ui-number-field__scrubber');
@@ -306,7 +306,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Fast steps' });
     const fast = labField(page, 'fast');
     const input = fast.getByRole('textbox', { name: 'Opacity' });
     const scrubber = fast.locator('.ui-number-field__scrubber');
@@ -328,7 +328,7 @@ test.describe('Number Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Preset steps' });
     const size = labField(page, 'font-size');
     const input = size.getByRole('textbox', { name: 'Font size' });
     const increase = size.getByRole('button', { name: 'Increase Font size' });
@@ -363,7 +363,7 @@ test.describe('Number Field lab, Arabic locale', () => {
     page,
     lab,
   }) => {
-    await lab.open('number-field');
+    await lab.open('number-field', { section: 'Formats and locales' });
     const input = labField(page, 'arabic').getByRole('textbox', { name: 'المبلغ' });
     await input.selectText();
     await input.pressSequentially('1234.5');

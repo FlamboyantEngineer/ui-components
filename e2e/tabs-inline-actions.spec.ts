@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('tabs');
+const test = labTest('tabs', { section: 'Actions between tabs' });
 
 async function attribute(element: Locator, name: string): Promise<string> {
   const value = await element.getAttribute(name);

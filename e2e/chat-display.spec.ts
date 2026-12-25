@@ -131,7 +131,7 @@ test.describe('Chat message display', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Avatar, name, time and background' });
     const cell = (id: string) => matrixCell(page, id).getByRole('article');
     const plain = cell('variant=plain author=neither time=none from=received');
     const bubble = cell('variant=bubble author=neither time=header from=received');
@@ -165,7 +165,7 @@ test.describe('Plain reply width', () => {
       page,
       lab,
     }) => {
-      await lab.open('chat-transcript', { theme });
+      await lab.open('chat-transcript', { section: 'Plain reply width', theme });
       const section = page.locator('[data-lab-section="Plain reply width"]');
       await section.scrollIntoViewIfNeeded();
       await lab.expectAccessible('[data-lab-section="Plain reply width"]');

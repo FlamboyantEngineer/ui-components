@@ -26,7 +26,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'User menu' });
     const demo = frame(page, 'user-menu');
     const foot = demo.locator('.ui-dock-panel-user-menu');
     const caret = foot.locator('.ui-dock-panel-user-menu__caret');
@@ -77,7 +77,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'User menu' });
     await frame(page, 'user-menu').getByRole('button', { name: 'Maria Santos Engineer' }).focus();
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu', { name: 'Account actions' });
@@ -100,7 +100,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'User menu in a short panel' });
     const demo = frame(page, 'user-menu-short');
     await demo.getByRole('button', { name: 'Maria Santos Engineer' }).click();
     const popover = page.locator('.ui-dock-panel-user-menu__popover');
@@ -125,7 +125,7 @@ test.describe('Dock Panel lab', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 1200, height: 800 });
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'User menu' });
     await page.addStyleTag({
       content: 'body::before, body::after { content: ""; display: block; height: 1200px }',
     });
@@ -145,7 +145,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Positions and states' });
     for (const position of ['start', 'end', 'bottom']) {
       const expanded = matrixCell(page, `position=${position} state=expanded`);
       const panel = expanded.locator('.ui-dock-panel');
@@ -201,6 +201,7 @@ test.describe('Dock Panel lab', () => {
       lab,
     }) => {
       await lab.open('dock-panel', {
+        section: 'Positions and states',
         stylesheet,
         theme: stylesheet === 'shadcn' ? 'dark' : 'light',
       });
@@ -237,7 +238,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Positions and states' });
     const expanded = matrixCell(page, 'position=end state=expanded');
     const activity = expanded.getByRole('tab', { name: /Activity/ });
     await expect(activity).toContainText('9+');
@@ -255,7 +256,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Workspace' });
     const panel = inspector(page);
     const properties = panel.getByRole('tab', { name: 'Properties', exact: true });
     await properties.focus();
@@ -295,7 +296,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Overflow' });
     const panel = frame(page, 'overflow-expanded').locator('.ui-dock-panel');
     const list = panel.getByRole('tablist');
     const selected = panel.getByRole('tab', { selected: true });
@@ -329,7 +330,7 @@ test.describe('Dock Panel lab', () => {
   });
 
   test('UIC-DOCK-PANEL-2.5 draws no fades by default', async ({ page, lab }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Overflow' });
     const panel = frame(page, 'overflow-expanded-plain').locator('.ui-dock-panel');
     const list = panel.getByRole('tablist');
     const selected = panel.getByRole('tab', { selected: true });
@@ -348,7 +349,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Overflow' });
     const panel = frame(page, 'overflow-collapsed').locator('.ui-dock-panel');
     const rail = panel.getByRole('toolbar');
     // A short rail keeps its labels and scrolls natively.
@@ -372,7 +373,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Workspace' });
     const panel = inspector(page);
     const main = frame(page, 'workspace').locator(':scope > div').first();
     const separator = panel.getByRole('separator', { name: 'Resize Inspector' });
@@ -416,7 +417,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Drag to expand' });
     for (const rtl of [false, true]) {
       const host = frame(page, rtl ? 'drag-rtl' : 'drag');
       const panel = host.locator('.ui-dock-panel');
@@ -444,7 +445,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Controlled' });
     const panel = page.getByRole('region', { name: 'Navigator', exact: true });
     const separator = panel.getByRole('separator');
     const before = Math.round((await boxOf(panel)).width);
@@ -475,7 +476,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Bottom panel' });
     const panel = page.getByRole('region', { name: 'Console', exact: true });
     const separator = panel.getByRole('separator', { name: 'Resize Console' });
     await expect(separator).toHaveAttribute('aria-orientation', 'horizontal');
@@ -503,7 +504,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Workspace' });
     const panel = inspector(page);
     await panel.getByRole('tab', { name: /People/ }).click();
     const separator = panel.getByRole('separator', { name: 'Resize Inspector' });
@@ -519,7 +520,7 @@ test.describe('Dock Panel lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Changing launchers' });
     await page.clock.pauseAt(Date.now() + 1000);
     const demo = frame(page, 'changing-launchers');
     const panel = demo.getByRole('region', { name: 'Workspace resources', exact: true });
@@ -541,7 +542,7 @@ test.describe('Dock Panel lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Changing launchers' });
     await page.clock.pauseAt(Date.now() + 1000);
     const demo = frame(page, 'changing-launchers');
     const panel = demo.getByRole('region', { name: 'Workspace resources', exact: true });
@@ -555,7 +556,7 @@ test.describe('Dock Panel lab', () => {
   });
 
   test('UIC-DOCK-PANEL-4.1 opens a pane in a drawer on a narrow frame', async ({ page, lab }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Narrow frame and external controls' });
     const panel = page.getByRole('region', { name: 'Helper', exact: true });
     await expect(panel).toHaveAttribute('data-overlay', 'true');
     await panel.getByRole('button', { name: 'Links' }).click();
@@ -575,7 +576,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Narrow frame and external controls' });
     const panel = page.getByRole('region', { name: 'Helper', exact: true });
     const launcher = panel.getByRole('button', { name: 'History' });
     const pane = page.locator('.ui-dock-panel__content', { hasText: 'Change 60' });
@@ -616,7 +617,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Narrow frame and external controls' });
     const panel = page.getByRole('region', { name: 'Helper', exact: true });
     const pane = page.locator('.ui-dock-panel__content', { hasText: 'Change 60' });
     const scrollTop = () => pane.evaluate((node) => node.scrollTop);
@@ -659,7 +660,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Collapsed by the layout' });
     const panel = page.getByRole('region', { name: 'Outline', exact: true });
     await expect(panel).toHaveAttribute('data-collapse-forced', 'true');
     await expect(panel.getByRole('button', { name: 'Expand Outline' })).toBeDisabled();
@@ -676,7 +677,7 @@ test.describe('Dock Panel lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('dock-panel');
+    await lab.open('dock-panel', { section: 'Workspace' });
     const panel = page.getByRole('region', { name: 'Tasks', exact: true });
     const button = page.getByRole('button', { name: 'New task' });
     await expect(button).toBeVisible();
@@ -692,7 +693,7 @@ test('UIC-DOCK-PANEL-1.6 UIC-DOCK-PANEL-2.6 reveals panes from the rail footer a
   page,
   lab,
 }) => {
-  await lab.open('dock-panel');
+  await lab.open('dock-panel', { section: 'Narrow frame and external controls' });
   const demo = frame(page, 'narrow');
   const panel = demo.getByRole('region', { name: 'Helper', exact: true });
   const footer = panel.getByRole('button', { name: 'Show tips' });
@@ -732,7 +733,7 @@ test('UIC-DOCK-PANEL-2.6 UIC-DOCK-PANEL-3.5 leaves each workspace intact when a 
   page,
   lab,
 }) => {
-  await lab.open('dock-panel');
+  await lab.open('dock-panel', { section: 'Switch workspaces during a drag' });
   const demo = page.locator('[data-lab-demo="switch-workspace"]');
   const panel = demo.getByRole('region', { name: 'Workspace panel' });
   await expect(panel).not.toHaveAttribute('data-expanded');
