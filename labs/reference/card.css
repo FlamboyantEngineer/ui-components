@@ -321,6 +321,11 @@
   padding: 4px;
   overflow: auto;
 }
+/* The layout that places a virtualized grid's cards brings its own space around them. */
+.ui-card-grid[data-virtualized] {
+  display: block;
+  padding: 0;
+}
 .ui-card-grid[data-empty] {
   display: block;
   color: var(--ref-muted);

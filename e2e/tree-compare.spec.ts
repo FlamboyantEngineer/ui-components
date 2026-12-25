@@ -203,6 +203,8 @@ test.describe('Tree Compare lab', () => {
     const tree = demo.getByRole('treegrid', { name: 'Chapters' });
     await expect(tree.getByRole('row', { name: 'Chapter 1', exact: true })).toBeVisible();
     await expect(tree.getByRole('row', { name: 'Chapter 150', exact: true })).toHaveCount(0);
+    // The rows keep 4 pixels from both edges without making the tree scroll sideways.
+    expect(await tree.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     await demo.getByRole('button', { name: 'Next difference' }).click();
     const first = tree.getByRole('row', { name: 'Chapter 50, revised, changed from Chapter 50' });
     await expect(first).toBeFocused();

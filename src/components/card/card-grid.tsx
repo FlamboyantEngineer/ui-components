@@ -211,7 +211,7 @@ function CardGridElement<T extends object>({
       ref={gridRef}
       layout="grid"
       renderEmptyState={renderEmpty}
-      {...gridHooks.root({ className, props: rest })}
+      {...gridHooks.root({ className, props: rest, data: { virtualized: isVirtual } })}
     >
       <CardGridCards {...{ items, children, dependencies, onLoadMore, loadingState }} />
     </GridList>

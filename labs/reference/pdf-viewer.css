@@ -195,6 +195,15 @@
   padding: 8px 4px;
 }
 
+/* A virtualizer lays rows out over the whole box, so the rows keep the side padding themselves. */
+.ui-pdf-viewer__outline[data-virtualized] {
+  padding-inline: 0;
+}
+
+.ui-pdf-viewer__outline[data-virtualized] .ui-tree__item {
+  margin-inline: 4px;
+}
+
 .ui-pdf-viewer__password {
   position: absolute;
   inset: 16px 16px auto;

@@ -97,6 +97,15 @@ p.ui-tree-compare__summary {
   background: var(--ref-raised);
 }
 
+/* A virtualizer lays rows out over the whole box, so the rows keep the side padding themselves. */
+.ui-tree-compare__tree[data-virtualized] {
+  padding-inline: 0;
+}
+
+.ui-tree-compare__tree[data-virtualized] .ui-tree__item {
+  margin-inline: 4px;
+}
+
 /* Each side indents on its own, so the row's expand button moves into the left cell. */
 .ui-tree-compare__tree .ui-tree__item {
   position: relative;

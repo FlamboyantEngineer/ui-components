@@ -43,6 +43,20 @@ test('UIC-TIME-ZONE-FIELD-1.2 lists every platform zone in a virtualized list an
   await expect(page.getByRole('searchbox')).toBeFocused();
   await expect(options.first()).toBeVisible();
   expect(await options.count()).toBeLessThan(100);
+  // The rows keep 4 pixels from both edges without making the list scroll sideways.
+  const list = page.getByRole('listbox');
+  expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  const gaps = await options.first().evaluate((option) => {
+    const box = option.closest('[role="listbox"]');
+    if (!box) return null;
+    const outer = box.getBoundingClientRect();
+    const inner = option.getBoundingClientRect();
+    return {
+      start: inner.left - outer.left - box.clientLeft,
+      end: outer.left + box.clientLeft + box.clientWidth - inner.right,
+    };
+  });
+  expect(gaps).toEqual({ start: 4, end: 4 });
   await page.keyboard.type('tokyo');
   await expect(options).toHaveCount(1);
   await page.keyboard.press('ArrowDown');

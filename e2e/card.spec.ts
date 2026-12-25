@@ -298,6 +298,8 @@ test.describe('Card lab', () => {
     expect(new Set(boxes.map((box) => box.height)).size).toBeGreaterThan(1);
     const lefts = boxes.filter((box) => box.x === columns[0]);
     expect(lefts.length).toBeGreaterThan(1);
+    const grid = demo.getByRole('grid');
+    expect(await grid.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     // WaterfallLayout moves left and right by position, up and down in collection order.
     await page.keyboard.press('ArrowRight');
     const focused = await page.evaluate(() => {

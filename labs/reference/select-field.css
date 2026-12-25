@@ -144,6 +144,13 @@
 /* A virtualized list takes the popover's width instead of sizing it from rows it lays out to that width. */
 .ui-select-field__listbox[data-virtualized] {
   contain: inline-size;
+  padding-inline: 0;
+}
+
+/* The virtualizer lays rows out over the whole box, so the rows keep the side padding themselves. */
+.ui-select-field__listbox[data-virtualized]
+  :is(.ui-select-field__option, .ui-select-field__section-header) {
+  margin-inline: 4px;
 }
 
 /* A group's options follow its heading; a rule sets each group apart from what precedes it. */
