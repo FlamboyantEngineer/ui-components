@@ -255,6 +255,13 @@ A web address, a path or an id has no place to break, so the reference styleshee
 Implementation: `labs/reference/base.css`, `labs/reference/calendar-view.css`, `labs/reference/timeline.css`, `labs/reference/merge-view.css`, `labs/reference/text-diff.css`, `labs/reference/code-editor.css`, `scripts/check-reference-tokens.mjs`
 Verification: `e2e/text-fit.spec.ts`, `test/reference-tokens.test.ts`
 
+### UIC-LABS-3.15 - Small controls on a touch screen
+
+Where the primary pointer is coarse (`@media (pointer: coarse)`), the reference stylesheet shall give its smallest controls a press area of 24 by 24 pixels around their middle without drawing them larger: a carousel's dots, a tag's remove button, a combobox's clear and list buttons, a number field's and a date field's step buttons, a message's actions, the icon buttons of a message reference and the cells of a grid size picker. A frame that clips its content (a number or date field) or a line of a list ends the area at its own edge, and there the control is still 24 pixels wide. No two of these areas overlap: the dots, the cells, the icon buttons and the lines of small tags move apart to 24 pixels between their middles, a date field's two steps sit side by side, and a rating field's radios are at least 24 pixels wide each, a half radio too, around glyphs of the same size. A calendar event's edges take up to 24 pixels and at most a third of the event each. With a mouse nothing changes. The shadcn/ui stylesheet does the same through the partials it shares.
+
+Implementation: `labs/reference/base.css`, `labs/reference/tag-group.css`, `labs/reference/carousel.css`, `labs/reference/date-time-field.css`, `labs/reference/grid-size-picker.css`, `labs/reference/rating-field.css`, `labs/reference/calendar-view.css`, `labs/reference/combobox.css`, `labs/reference/number-field.css`
+Verification: `e2e/touch-targets.spec.ts`
+
 ## UIC-LABS-4 - Lab shell for other libraries
 
 ### UIC-LABS-4.1 - Lab bar

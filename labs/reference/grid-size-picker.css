@@ -52,3 +52,9 @@
   cursor: default;
   opacity: var(--ref-disabled-opacity);
 }
+
+@media (pointer: coarse) {
+  :is(.ui-grid-size-picker__grid, .ui-grid-size-picker__row) {
+    gap: 6px;
+  }
+}

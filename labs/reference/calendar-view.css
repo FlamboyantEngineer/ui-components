@@ -439,3 +439,15 @@
     gap: 0;
   }
 }
+
+/* On touch the edges take up to a third of the event each, and leave its middle to a press. */
+@media (pointer: coarse) {
+  :is(.ui-calendar-view__event-start, .ui-calendar-view__event-end) {
+    width: min(24px, 33%);
+  }
+
+  .ui-calendar-view__timed :is(.ui-calendar-view__event-start, .ui-calendar-view__event-end) {
+    width: auto;
+    height: min(24px, 33%);
+  }
+}

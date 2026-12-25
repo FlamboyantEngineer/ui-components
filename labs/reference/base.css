@@ -1147,3 +1147,36 @@
   color: var(--ref-muted);
   cursor: not-allowed;
 }
+
+/*
+ * On a touch screen the smallest controls take a press within 24 pixels around their middle, and
+ * neighbours sit at least that far apart, here or beside their own rules (UIC-LABS-3.15). What is
+ * drawn keeps its size.
+ */
+@media (pointer: coarse) {
+  :is(
+    .ui-carousel__dot,
+    .ui-chat-message__actions .ui-button,
+    .ui-chat-message-actions .ui-button,
+    .ui-combobox__button,
+    .ui-combobox__clear,
+    .ui-date-time-field__step,
+    .ui-grid-size-picker__cell,
+    .ui-message-reference .ui-button[data-content='icon'],
+    .ui-number-field__decrement,
+    .ui-number-field__increment,
+    .ui-tag-group__remove
+  ) {
+    position: relative;
+
+    &:not(.ui-carousel__dot, .ui-grid-size-picker__cell, .ui-tag-group__remove) {
+      min-inline-size: 24px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 24px) / 2));
+    }
+  }
+}

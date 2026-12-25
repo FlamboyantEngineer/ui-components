@@ -18,4 +18,6 @@ Escape during a pointer drag gives the drag up and leaves a dialog around it ope
 
 The wheel over an overlay scrollbar's thumb scrolls the page once the viewport is within the last pixel of its range, as a wheel over the content does.
 
+On a touch screen the reference and shadcn/ui stylesheets give their smallest controls a press area of 24 by 24 pixels: carousel dots, tag remove buttons, combobox buttons, number and date steps, message actions, message reference buttons, half stars, calendar event edges and grid size cells. With a mouse nothing changes.
+
 In the dark shadcn/ui stylesheet a selected tag is filled more strongly, and a segmented choice's frame takes a field's wash, so the chosen segment is the lighter one on every ground. The completion list writes its kind tags in the text color in both stylesheets.
