@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { htmlScopeCases } from '../../../test/html-scope-fixtures.js';
 import { serializeHtml } from '../../../test/html-tree.js';
-import { defaultHtmlPolicy, sanitizeHtml } from './sanitize-html.js';
+import { defaultHtmlPolicy, type HtmlPolicy, sanitizeHtml } from './sanitize-html.js';
 
-const clean = (markup: string) => serializeHtml(sanitizeHtml(markup));
+const clean = (markup: string, policy?: HtmlPolicy) => serializeHtml(sanitizeHtml(markup, policy));
 
 describe('sanitizeHtml', () => {
   for (const sample of htmlScopeCases) {
@@ -221,6 +221,27 @@ describe('sanitizeHtml', () => {
     );
     expect(clean('<a href="/c" target="preview">c</a><a href="/d" target="_BLANK">d</a>')).toBe(
       '<a href="/c" target="preview" rel="noopener noreferrer">c</a><a href="/d" target="_BLANK" rel="noopener noreferrer">d</a>',
+    );
+  });
+
+  it('UIC-HTML-MARKUP-1.2 drops the line break right after a pre tag', () => {
+    expect(clean('<pre>\nfoo\n  bar</pre>')).toBe('<pre>foo\n  bar</pre>');
+    expect(clean('<pre>\r\n\nfoo</pre>')).toBe('<pre>\nfoo</pre>');
+    expect(clean('<pre><b>\nfoo</b>\n</pre><p>\nbar</p>')).toBe(
+      '<pre><b>\nfoo</b>\n</pre><p>\nbar</p>',
+    );
+  });
+
+  it('UIC-HTML-MARKUP-1.6 gives no window an area or a form opens a handle on the page', () => {
+    const policy = {
+      ...defaultHtmlPolicy,
+      elements: ['area', 'form'],
+      attributes: ['href', 'action', 'target', 'rel', 'ping'],
+    };
+    const html =
+      '<form action="/send" target="win">a</form><form action="/send">b</form><area href="/x" target="win" ping="https://example.com/count">';
+    expect(clean(html, policy)).toBe(
+      '<form action="/send" target="win" rel="noopener noreferrer">a</form><form action="/send">b</form><area href="/x" target="win" rel="noopener noreferrer"></area>',
     );
   });
 

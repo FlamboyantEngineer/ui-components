@@ -60,7 +60,7 @@ export function ChatCaretCases() {
       <StateMatrix
         axes={{ caret: ['default', 'streamingCaret'], reply: replies }}
         render={({ caret, reply }) => (
-          <div style={{ height: 240 }}>
+          <div style={{ height: 240, width: 320 }}>
             <Chat
               aria-label={`Conversation (${caret}, ${reply})`}
               messages={caretMessages(reply, caret)}

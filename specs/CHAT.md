@@ -737,21 +737,21 @@ A successful upload resolves with `ChatUploadResult`, the file metadata that the
 Hiding the controller in React `Activity` shall abort unfinished uploads, mark them as failed and retain the files for explicit Retry. Revealing the controller starts no upload. Completed attachments stay available and need no retained file. Removing an attachment or resetting the conversation discards the corresponding files. Late progress and results from an aborted attempt change nothing.
 
 Implementation: `src/components/chat/chat-uploads.ts`, `src/components/chat/chat-controller.ts`, `src/components/chat/chat-controller-state.ts`, `src/components/attachment/attachment-model.ts`
-Verification: `src/components/chat/chat-uploads.test.ts`, `src/components/chat/chat-controller.test.tsx`
+Verification: `src/components/chat/chat-uploads.test.tsx`, `src/components/chat/chat-controller.test.tsx`
 
 ### UIC-CHAT-14.2 - Files on the next message
 
 The next message the reader sends, or queues, shall carry the complete attachments, without their upload status, and take them out of the composer; files still uploading or failed stay for a later message. Uploaded files send a message without text. Reordering, editing and sending a queued message preserve each file’s local `id` and optional `remoteId`. On a queued edit, the controller takes only the completed uploads in the saved operation, preserving the other draft files.
 
 Implementation: `src/components/chat/chat-uploads.ts`, `src/components/chat/chat-engine.ts`
-Verification: `src/components/chat/chat-uploads.test.ts`
+Verification: `src/components/chat/chat-uploads.test.tsx`
 
 ### UIC-CHAT-14.3 - Image previews while uploading
 
-An image file attached, pasted or dropped (`image/*`) shall show at once as its thumbnail, while it uploads: the controller gives its attachment a `thumbnailUrl` from an object URL of the file, where the page offers object URLs. A `thumbnailUrl` in the upload's result replaces it and releases the object URL; without one the local thumbnail stays, and the sent or queued message keeps showing it. Removing the file before it is sent, or resetting the conversation, releases the object URLs of the composer's files. A message keeps its object URLs for the life of the page.
+An image file attached, pasted or dropped (`image/*`) shall show at once as its thumbnail, while it uploads: the controller gives its attachment a `thumbnailUrl` from an object URL of the file, where the page offers object URLs. A `thumbnailUrl` in the upload's result replaces it and releases the object URL; without one the local thumbnail stays, and the sent or queued message keeps showing it. Removing the file before it is sent, removing the queued message that holds it, resetting the conversation or unmounting the controller's component releases the object URLs of the files not sent yet; a component that was only hidden (React's `Activity`) shows them through new ones. A sent message keeps its object URLs for the life of the page.
 
 Implementation: `src/components/chat/chat-uploads.ts`, `src/components/chat/chat-engine.ts`
-Verification: `src/components/chat/chat-uploads.test.ts`, `e2e/chat-chat-controller.spec.ts`
+Verification: `src/components/chat/chat-uploads.test.tsx`, `e2e/chat-chat-controller.spec.ts`
 
 ## UIC-CHAT-15 - Integration
 
@@ -780,7 +780,7 @@ Verification: `labs/src/chat-controller-adapters.test.ts`
 Every reset changes `props.sessionKey` even when all message and part IDs repeat. Updating messages in place keeps the session key. A no-op update preserves the state and sends no notification. Stop settles the old reply before notifying abort listeners. If a listener resets the conversation, an interrupted Send now or Steer cannot send into the replacement. Commands from synchronous abort listeners during reset are ignored until the reset finishes.
 
 Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-uploads.ts`, `src/components/chat/chat-requests.ts`
-Verification: `src/components/chat/chat-controller.test.tsx`, `src/components/chat/chat-uploads.test.ts`, `e2e/chat-chat-controller.spec.ts`, `src/components/chat/chat-run.test.ts`, `src/components/chat/chat-session.test.tsx`
+Verification: `src/components/chat/chat-controller.test.tsx`, `src/components/chat/chat-uploads.test.tsx`, `e2e/chat-chat-controller.spec.ts`, `src/components/chat/chat-run.test.ts`, `src/components/chat/chat-session.test.tsx`
 
 ## Markup
 
@@ -808,7 +808,7 @@ Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec
 
 ### UIC-CHAT-16.3 - Row names
 
-A row shall be named by the provider string `conversationLabel` from its title, the presence of its one participant in words (unless it has its own `avatar`): their `presenceLabel`, or the provider's `presenceStatus` string for their `presence`, its unread count, whether it is muted, its `status` label, its `activity` and its time as the row shows it, followed by its last message. Typing the first letters of a title moves to that row. The time reads as the row shows it ([UIC-RELATIVE-TIME-2.3](RELATIVE-TIME.md)): the stable absolute text on the server and while hydrating, written with runtime-independent spaces ([UIC-INTL-FORMAT-1.3](INTL-FORMAT.md)), then the words against `getNow` (the provider's clock by default) in the reader's time zone, renamed on the shared clock when they change.
+A row shall be named by the provider string `conversationLabel` from its title, the presence of its one participant in words (unless it has its own `avatar`): their `presenceLabel`, or the provider's `presenceStatus` string for their `presence`, its unread count, whether it is muted, its `status` label, its `activity` and its time as the row shows it, followed by its last message; the name follows a last message that comes, changes or goes. Typing the first letters of a title moves to that row. The time reads as the row shows it ([UIC-RELATIVE-TIME-2.3](RELATIVE-TIME.md)): the stable absolute text on the server and while hydrating, written with runtime-independent spaces ([UIC-INTL-FORMAT-1.3](INTL-FORMAT.md)), then the words against `getNow` (the provider's clock by default) in the reader's time zone, renamed on the shared clock when they change.
 
 Implementation: `src/components/chat/chat-list-row.tsx`, `src/core/strings/chat-list.ts`, `src/components/chat/chat-list.tsx`, `src/core/clock.ts`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`, `src/components/chat/chat-list-server.test.tsx`
@@ -829,7 +829,7 @@ Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec
 
 ### UIC-CHAT-16.6 - Search
 
-Given `showSearch`, the list shall show a search field named and hinted by the provider string `searchConversations`; without it, the list has no search and filters nothing, whatever the field held when it went. Without `onSearchChange`, the list keeps the conversations whose title and last message together hold every word of the search text, in any order, ignoring case and accents, and marks the matching text ([Text Match](TEXT-MATCH.md)). With `onSearchChange`, it reports each change, shows `conversations` as given and still marks the matching text. Replacing entries in the same array refreshes the visible rows and their actions in both modes.
+Given `showSearch`, the list shall show a search field named and hinted by the provider string `searchConversations`; without it, the list has no search and filters nothing, whatever the field held when it went. Without `onSearchChange`, the list keeps the conversations whose title and last message together hold every word of the search text, in any order, ignoring case and accents, and marks the matching text ([Text Match](TEXT-MATCH.md)). With `onSearchChange`, it reports each change, shows `conversations` as given and still marks the matching text. Enter in the field never submits a form around the list. Replacing entries in the same array refreshes the visible rows and their actions in both modes.
 
 Implementation: `src/components/chat/chat-list.tsx`, `src/components/chat/chat-list-row.tsx`, `src/components/chat/chat-list-parts.tsx`
 Verification: `src/components/chat/chat-list.test.tsx`, `e2e/chat-chat-list.spec.ts`

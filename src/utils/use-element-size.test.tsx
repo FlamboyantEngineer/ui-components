@@ -415,3 +415,25 @@ test('UIC-MEASUREMENT-2.1 keeps the last size when the element leaves the docume
   });
   expect(latest()).toEqual({ width: 300, height: 40 });
 });
+
+test('UIC-MEASUREMENT-2.1 keeps the last size while the element is hidden, not one laid out at no size', async () => {
+  await mount();
+  const observer = requireDefined(FakeObserver.instances[0]);
+  const { element } = requireDefined(observer.targets[0]);
+  const reportNothing = () =>
+    act(async () => {
+      observer.report({ width: 0, height: 0 }, element);
+      frames.run();
+    });
+  // Mounted hidden: a hidden element draws no box, as jsdom says of every element.
+  await reportNothing();
+  expect(latest()).toBeNull();
+  await act(async () => observer.report({ width: 300, height: 40 }));
+  await reportNothing();
+  expect(latest()).toEqual({ width: 300, height: 40 });
+  const box = new DOMRect(0, 0, 0, 0);
+  const rects = Object.assign([box], { item: () => box });
+  vi.spyOn(element, 'getClientRects').mockReturnValue(rects);
+  await reportNothing();
+  expect(latest()).toEqual({ width: 0, height: 0 });
+});

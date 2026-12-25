@@ -86,3 +86,23 @@ test('UIC-POPOVER-1.5 demonstrates start placement with and without an arrow', a
     await expect(panel).toHaveCount(0);
   }
 });
+
+test('UIC-LABS-3.1 keeps the type of components on a page with its own type size', async ({
+  page,
+  lab,
+}) => {
+  for (const [name, part] of [
+    ['empty-state', '.ui-empty-state__description'],
+    ['list-row', '.ui-list-row[data-size="md"] .ui-list-row__primary'],
+    ['board', '.ui-board__column-title'],
+    ['tree', '.ui-tree__label'],
+    ['card', '.ui-card__body'],
+  ] as const) {
+    await lab.open(name);
+    const text = page.locator(`#lab-root ${part}`).first();
+    await expect(text, name).toHaveCSS('font-size', '14px');
+    await page.addStyleTag({ content: 'html body { font-size: 20px !important; }' });
+    await expect(page.locator('body')).toHaveCSS('font-size', '20px');
+    await expect(text, name).toHaveCSS('font-size', '14px');
+  }
+});

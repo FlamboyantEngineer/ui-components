@@ -11,11 +11,6 @@
 
 .ui-dialog__panel {
   position: relative;
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--ref-shadcn-hairline);
-  line-height: calc(1.25 / 0.875);
 }
 
 /* An alert dialog keeps the page's line height. */
@@ -75,18 +70,9 @@
   background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 
-/* Footer buttons keep their own width; the cancel button is shadcn/ui's outline button. */
+/* Footer buttons keep their own width; button.css draws the cancel button as the outline one. */
 :is(.ui-dialog__cancel, .ui-dialog__secondary, .ui-dialog__primary) {
   min-width: 0;
-}
-
-.ui-dialog__footer .ui-dialog__cancel[data-variant='secondary'] {
-  border-color: var(--border);
-  background: var(--background);
-}
-
-.ui-dialog__footer .ui-dialog__cancel[data-variant='secondary']:is([data-hovered], [data-pressed]) {
-  background: var(--muted);
 }
 
 /* Sheets */
@@ -149,15 +135,4 @@
 .ui-dialog[data-side] .ui-dialog__actions {
   flex-direction: column-reverse;
   margin-inline-start: 0;
-}
-
-:where(.dark, [data-theme='dark']) .ui-dialog__footer .ui-dialog__cancel[data-variant='secondary'] {
-  border-color: var(--input);
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-dialog__footer
-  .ui-dialog__cancel[data-variant='secondary']:is([data-hovered], [data-pressed]) {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
 }

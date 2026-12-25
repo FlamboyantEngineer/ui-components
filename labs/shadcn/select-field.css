@@ -99,14 +99,6 @@
  * radius, on the accent fill while highlighted. Group labels are 12 pixel muted text and a rule
  * between groups runs to the panel's edges.
  */
-.ui-select-field__popover {
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--ref-shadcn-hairline), var(--ref-shadow);
-  line-height: calc(1.25 / 0.875);
-}
-
 .ui-select-field__listbox,
 .ui-select-field__section {
   gap: 0;
@@ -136,23 +128,6 @@
 .ui-select-field__option[data-focused] {
   background: var(--accent);
   color: var(--accent-foreground);
-}
-
-/* A selected option keeps the room for its check at its end, where the check sits 8 pixels in. */
-.ui-select-field__option:has(> .ui-select-field__option-indicator) {
-  position: relative;
-  padding-inline-end: 32px;
-}
-
-.ui-select-field__option-indicator {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 8px;
-  display: block;
-  width: 16px;
-  height: 16px;
-  color: inherit;
-  transform: translateY(-50%);
 }
 
 /* The selected option takes no fill: its check, 8 pixels inside the row's end, marks it. */

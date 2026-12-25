@@ -62,7 +62,8 @@
 }
 
 .ui-combobox__input {
-  flex: 1 1 auto;
+  /* Starts narrow, so it shares the line of the search glyph and of the last chip. */
+  flex: 1 1 60px;
   align-self: stretch;
   min-width: 0;
   padding: 0;

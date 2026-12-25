@@ -138,6 +138,28 @@ test.describe('Card lab', () => {
     expect(chosen.fill).not.toBe(other.fill);
   });
 
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-CARD-2.3 UIC-LABS-3.13 fills a chosen card in the shadcn look (${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('card', {
+        stylesheet: 'shadcn',
+        theme,
+        section: 'Variants, densities and states',
+      });
+      const look = (variant: string, state: string) =>
+        matrixCell(page, `variant=${variant} density=default state=${state}`)
+          .locator('.ui-card')
+          .evaluate(cardLook);
+      for (const variant of ['default', 'panel']) {
+        expect((await look(variant, 'selected')).fill).not.toBe(
+          (await look(variant, 'resting')).fill,
+        );
+      }
+    });
+  }
+
   test('UIC-CARD-1.1 lets a filled body grow to the card height', async ({ page }) => {
     const card = page.locator('[data-lab-fill-frame] .ui-card');
     const cardBox = await card.boundingBox();
@@ -538,6 +560,28 @@ test.describe('Card lab', () => {
     await expect(card.getByRole('textbox', { name: 'Notes' })).toBeVisible();
     await lab.expectAccessible('[data-lab-demo="pane"]');
   });
+});
+
+test('UIC-CARD-7.1 keeps the presentation of a card that is hidden and shown again', async ({
+  page,
+}) => {
+  const card = page.locator('[data-lab-demo="pane"] .ui-card').first();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  // Inside the 8 pixels a smaller presentation holds on to, past the breakpoint at 320.
+  await card.evaluate((node) => (node.style.width = '324px'));
+  const drawFrames = () =>
+    card.evaluate(async () => {
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
+    });
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = 'none'));
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = ''));
+  await drawFrames();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
 });
 
 test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', async ({ page }) => {

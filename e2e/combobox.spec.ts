@@ -18,6 +18,9 @@ test.describe('Combobox lab', () => {
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
       const field = cell(page, 'default', 'resting', size).locator('.ui-combobox__field');
       expect((await field.boundingBox())?.height).toBe(await controlHeight(page, size));
+      // The glyph and the text share one line at the default width.
+      const search = cell(page, 'search', 'resting', size).locator('.ui-combobox__field');
+      expect((await search.boundingBox())?.height).toBe(await controlHeight(page, size));
     }
     await expect(
       cell(page, 'search', 'resting', 'md').locator('.ui-combobox__search-icon'),

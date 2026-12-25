@@ -333,6 +333,9 @@ describe('parseMarkdown', () => {
     expect(blocks('- one\n\n- two')[0]).toMatchObject({ tight: false });
     expect(blocks('- one\n\n  more\n- two')[0]).toMatchObject({ tight: false });
     expect(blocks('- one\n  - a\n\n  - b\n- two')[0]).toMatchObject({ tight: true });
+    // The item's own text after its nested list, past a blank line.
+    expect(blocks('* foo\n  * bar\n\n  baz\n')[0]).toMatchObject({ tight: false });
+    expect(blocks('- a\n  1. x\n  2. y\n\n  Then more.\n- c')[0]).toMatchObject({ tight: false });
     expect(blocks('- one\n  ```\n  a\n\n  b\n  ```')[0]).toMatchObject({ tight: true });
     expect(blocks('Text\n2. not a list')).toHaveLength(1);
     expect(blocks('Text\n1. a list')[1]).toMatchObject({ type: 'list', ordered: true });

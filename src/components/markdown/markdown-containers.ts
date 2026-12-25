@@ -12,7 +12,6 @@ import {
   readListMarker,
   stripBlockquoteMarker,
   stripColumns,
-  stripIndent,
   toContinuationLine,
 } from './markdown-lines.js';
 import type { MarkdownListItem } from './markdown-nodes.js';
@@ -39,11 +38,6 @@ function isLazyLine(state: ParagraphState, line: string, next: string | undefine
   return !interruptsParagraph(line, next) && readListMarker(line) === null;
 }
 
-/** A lazy line as its container's text; its `===` is text, since no setext underline is lazy. */
-function toLazyText(line: string): string {
-  return toContinuationLine(stripIndent(line));
-}
-
 export const readBlockquote: BlockReader = (lines, at, context) => {
   if (context.depth >= maxContainerDepth) return null;
   if (stripBlockquoteMarker(lines[at] ?? '') === null) return null;
@@ -54,7 +48,7 @@ export const readBlockquote: BlockReader = (lines, at, context) => {
     const line = lines[index] ?? '';
     const stripped = stripBlockquoteMarker(line);
     const content =
-      stripped ?? (isLazyLine(state, line, lines[index + 1]) ? toLazyText(line) : null);
+      stripped ?? (isLazyLine(state, line, lines[index + 1]) ? toContinuationLine(line) : null);
     if (content === null) break;
     inner.push(content);
     state.push(content);
@@ -90,7 +84,7 @@ function collectItem(lines: readonly string[], at: number, marker: ListMarker): 
       add(stripColumns(line, marker.contentIndent));
       index += 1;
     } else if (isLazyLine(state, line, lines[index + 1])) {
-      add(toLazyText(line));
+      add(toContinuationLine(line));
       index += 1;
     } else {
       break;
@@ -100,9 +94,14 @@ function collectItem(lines: readonly string[], at: number, marker: ListMarker): 
   return { lines: itemLines, checked, next: index };
 }
 
+/** Whether an item's line opens or continues a list nested in it. */
+function isNestedLine(line: string): boolean {
+  return indentOf(line) > 0 || readListMarker(line) !== null;
+}
+
 /**
  * Whether a blank line separates two of an item's own blocks, rather than lines inside its fenced
- * code or between the items of a list nested in it.
+ * code or between the lines of a list nested in it.
  */
 function hasLooseGap(lines: readonly string[]): boolean {
   let fence: Fence | null = null;
@@ -115,8 +114,7 @@ function hasLooseGap(lines: readonly string[]): boolean {
       sawBlank = previous !== '';
       continue;
     } else {
-      const isNested = indentOf(previous) > 0 || readListMarker(previous) !== null;
-      if (sawBlank && !isNested) return true;
+      if (sawBlank && !(isNestedLine(previous) && isNestedLine(line))) return true;
       fence = readFence(line);
     }
     previous = line;

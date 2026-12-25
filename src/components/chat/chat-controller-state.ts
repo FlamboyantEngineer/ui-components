@@ -131,14 +131,20 @@ export interface ChatSettled {
   isComplete: boolean;
 }
 
+/** The object URL that shows an image file, and the file, to make another once it is released. */
+interface ChatPreview {
+  readonly file: File;
+  readonly url: string;
+}
+
 /** The state the controller's modules share. */
 export interface ChatEngineContext {
   readonly store: ValueStore<ChatControllerState>;
   readonly getConfig: () => ChatEngineConfig;
   readonly createId: () => string;
   readonly uploads: Map<string, { file: File; controller: AbortController }>;
-  /** The object URLs that show the composer's image files before the host stores them, by id. */
-  readonly previews: Map<string, string>;
+  /** The object URLs that show image files not sent yet, in the composer and the queue, by id. */
+  readonly previews: Map<string, ChatPreview>;
   /** Responses to other replies wait here until the active stream succeeds. */
   readonly continuations: Map<string, Set<string>>;
   readonly requests: ChatRequests;

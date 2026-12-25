@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordResizes } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { TextField, type TextFieldProps } from './text-field.js';
@@ -35,6 +36,10 @@ function FilteredField(props: {
     />
   );
 }
+
+const growingNotes = (value: string) => (
+  <TextField label="Notes" multiline minRows={1} value={value} onChange={() => {}} />
+);
 
 describe('TextField', () => {
   it.each([
@@ -483,6 +488,29 @@ describe('TextField', () => {
     expect(area.style.height).toBe('2lh');
     rerender(<TextField label="Notes" multiline />);
     expect(area.style.height).toBe('');
+  });
+
+  it('UIC-TEXT-FIELD-3.3 keeps the height of a hidden text area until it shows', () => {
+    const { report } = recordResizes();
+    const { rerender } = render(growingNotes('One'));
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
+    area.style.lineHeight = '20px';
+    area.style.padding = '0px';
+    let isDrawn = true;
+    Object.defineProperty(area, 'scrollHeight', {
+      configurable: true,
+      get: () => (isDrawn ? area.value.split('\n').length * 20 : 0),
+    });
+    act(() => report(area, { width: 300, height: 20 }));
+    rerender(growingNotes('One\nTwo'));
+    expect(area.style.height).toBe('2lh');
+    isDrawn = false;
+    act(() => report(area, { width: 0, height: 0 }));
+    rerender(growingNotes('One\nTwo\nThree'));
+    expect(area.style.height).toBe('2lh');
+    isDrawn = true;
+    act(() => report(area, { width: 300, height: 40 }));
+    expect(area.style.height).toBe('3lh');
   });
 
   it('UIC-TEXT-FIELD-3.3 measures a growing text area again when fonts finish loading', () => {

@@ -8,7 +8,7 @@ import { commonStrings, mediaStrings, richTextStrings } from '../../core/strings
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemoteSearch, useRemoteSource } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
 import type { AssetPickerItem, AssetPickerLoader } from './asset-picker-types.js';
 import { AssetResults } from './asset-results.js';
@@ -73,10 +73,9 @@ export function AssetPicker({
   if (chosenKey !== null && !choice) choose(null);
   return (
     <div {...rest} {...hooks.root({ className, props: rest })} ref={ref} role="group">
-      <SearchField
+      <FilterSearchField
         {...hooks.slot('search')}
         label={strings.assetSearch}
-        isReadOnly={false}
         onChange={search.search}
       />
       <AssetResults search={search} chosenKey={chosenKey} onChoose={choose} />

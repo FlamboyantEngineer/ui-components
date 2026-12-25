@@ -36,7 +36,7 @@ Verification: `src/components/settings-dialog/settings-page.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-2.1 - Query
 
-The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page.
+The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page. Enter in the box never submits a form around the view.
 
 Implementation: `src/components/settings-dialog/settings-search.ts`, `src/components/settings-dialog/settings-view.tsx`
 Verification: `src/components/settings-dialog/settings-search.test.ts`, `src/components/settings-dialog/settings-view.test.tsx`
@@ -75,7 +75,7 @@ Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/se
 
 ### UIC-SETTINGS-DIALOG-4.3 - Refused Save
 
-In `save` mode, an `onSave` that throws or rejects with the error `createSettingsError(section, message)` makes (a `SettingsError`) shall refuse the Save without the footer error of UIC-SETTINGS-DIALOG-4.2: the dialog stays open with its draft, the values stay as they were, and the view leaves any search and opens `section`'s page, whose heading takes focus, with `message` in an [Inline Error](INLINE-ERROR.md) (`ui-settings-view__page-error`, role `alert`) under its header. The message stays until the reader changes a setting or the dialog closes; another rejection keeps the footer error.
+In `save` mode, an `onSave` that throws or rejects with the error `createSettingsError(section, message)` makes (a `SettingsError`) shall refuse the Save without the footer error of UIC-SETTINGS-DIALOG-4.2: the dialog stays open with its draft, the values stay as they were, and the view leaves any search and opens `section`'s page (its first child's page, for a section without settings of its own), whose heading takes focus, with `message` in an [Inline Error](INLINE-ERROR.md) (`ui-settings-view__page-error`, role `alert`) under its header. The message stays until the reader changes a setting, saves again or closes the dialog, and a refusal that comes after its opening was discarded is dropped. Another rejection, or a `section` that opens no page of this view, keeps the footer error with its message.
 
 Implementation: `src/components/settings-dialog/settings-dialog.tsx`, `src/components/settings-dialog/settings-refusal.ts`, `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-page.tsx`
 Verification: `src/components/settings-dialog/settings-dialog.test.tsx`

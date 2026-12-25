@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CheckGlyph, ErrorGlyph, type GlyphComponent, OfflineGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useDelayedFlag } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
+import { toFocusHolder, useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
@@ -56,6 +57,9 @@ export function SaveStatus({
 }: SaveStatusProps) {
   const strings = useText(commonStrings, contentStrings);
   const [rootRef, rootRefs] = useForwardedRef(ref);
+  // Retry leaves as the next save starts; focus waits on the message.
+  const messageRef = useRef<HTMLSpanElement>(null);
+  const retryRef = useFocusHandover<HTMLButtonElement>(() => toFocusHolder(messageRef.current));
   const isHidden = useDelayedFlag(phase === 'saved', hideSavedAfter);
   // The fade in needs no measuring before paint: its animations are read a frame later.
   const { isMounted, isEntering, isExiting } = useEnterExit(
@@ -80,7 +84,7 @@ export function SaveStatus({
       })}
       ref={rootRefs}
     >
-      <span {...hooks.slot('message')} role="status">
+      <span {...hooks.slot('message')} ref={messageRef} role="status">
         {showLabel ? (
           <>
             {glyph ? <Icon icon={glyph} className={hooks.slotClass('icon')} /> : null}
@@ -91,7 +95,13 @@ export function SaveStatus({
         ) : null}
       </span>
       {phase === 'error' && onRetry ? (
-        <Button size="xs" variant="link" className={hooks.slotClass('retry')} onPress={onRetry}>
+        <Button
+          ref={retryRef}
+          size="xs"
+          variant="link"
+          className={hooks.slotClass('retry')}
+          onPress={onRetry}
+        >
           {strings.retry}
         </Button>
       ) : null}

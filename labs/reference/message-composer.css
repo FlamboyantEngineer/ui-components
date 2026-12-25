@@ -189,6 +189,7 @@
 .ui-message-composer__end > *,
 .ui-message-composer__menu-button,
 .ui-message-composer__attach,
+.ui-message-composer__toggle,
 .ui-message-composer__emoji,
 .ui-message-composer__cancel,
 .ui-message-composer__action {
@@ -197,11 +198,6 @@
 
 .ui-message-composer__select {
   max-width: 100%;
-}
-
-/* A pressed toggle reads as selected, beyond the hover wash ghost buttons share. */
-.ui-message-composer__footer .ui-message-composer__toggle.ui-button[data-selected] {
-  background: var(--ref-selected);
 }
 
 .ui-message-composer__select-menu {

@@ -52,7 +52,7 @@ function thinkingMessages(state: ThinkingState): ChatMessageData[] {
 
 function ThinkingSample({ state }: { state: ThinkingState }) {
   return (
-    <div style={{ height: 320 }}>
+    <div style={{ height: 320, width: 320 }}>
       <Chat
         aria-label={`Conversation (${state})`}
         messages={thinkingMessages(state)}

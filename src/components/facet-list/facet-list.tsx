@@ -12,7 +12,7 @@ import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { useScopedReadOnly } from '../field/field.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { useHeadingLevel } from '../section-header/section-header.js';
 import { type FacetListOption, listFacetOptions } from './facet-options.js';
 
@@ -115,15 +115,12 @@ interface FacetSearchProps {
 function FacetSearch({ label, query, onQueryChange }: FacetSearchProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings);
   return (
-    <SearchField
+    <FilterSearchField
       size="sm"
       label={strings.filterLabel(label)}
-      isReadOnly={false}
       className={hooks.slotClass('search')}
       value={query}
       onChange={onQueryChange}
-      // The query is no value of a form around the list: Enter must not submit that form.
-      onSubmit={() => {}}
     />
   );
 }

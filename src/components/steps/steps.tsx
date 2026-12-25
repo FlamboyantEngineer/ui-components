@@ -10,6 +10,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { Button as AriaButton, useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { toFocusHolder, useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 
@@ -177,6 +178,8 @@ function Step(props: StepProps) {
       <StepText {...props} />
     </>
   );
+  // The pressed step becomes the current one, which is text; its item holds the focus instead.
+  const buttonRef = useFocusHandover<HTMLButtonElement>(toFocusHolder);
   const canPress = Boolean(onAction) && !isCurrent && status !== 'upcoming';
   return (
     <li
@@ -185,6 +188,7 @@ function Step(props: StepProps) {
     >
       {canPress ? (
         <AriaButton
+          ref={buttonRef}
           className={hooks.slotClass('step')}
           isDisabled={isDisabled}
           onPress={() => onAction?.(item.id)}

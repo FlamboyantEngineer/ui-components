@@ -1,11 +1,20 @@
 'use client';
 
-import { type RefObject, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+} from 'react';
 import { AutoGrowBatchContext } from './auto-grow-batch.js';
 import { fitAll } from './auto-grow-fit.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
 import { readLineBox } from './read-line-box.js';
-import { useElementSize } from './use-element-size.js';
+import { isUndrawnReport, useElementSize } from './use-element-size.js';
+import { useResizeObserver } from './use-resize-observer.js';
 
 export interface AutoGrowOptions {
   /** The rows the text area shows at least. Defaults to one. */
@@ -22,10 +31,30 @@ export function isAutoGrowing({ minRows, maxRows }: Pick<AutoGrowOptions, 'minRo
 }
 
 /**
+ * Whether the text area is hidden, where its text measures nothing, and how often it was shown
+ * again: a new count draws the text area again, for what it missed meanwhile.
+ */
+function useShownAgain(areaRef: RefObject<HTMLTextAreaElement | null>, isEnabled: boolean) {
+  const isHiddenRef = useRef(false);
+  const [timesShown, show] = useReducer((times: number) => times + 1, 0);
+  useResizeObserver(
+    () => (isEnabled ? [areaRef] : []),
+    (entries) => {
+      const entry = entries.at(-1);
+      if (!entry) return;
+      const wasHidden = isHiddenRef.current;
+      isHiddenRef.current = isUndrawnReport(entry);
+      if (wasHidden && !isHiddenRef.current) show();
+    },
+  );
+  return { isHiddenRef, timesShown };
+}
+
+/**
  * Grows a text area with its text between `minRows` and `maxRows` (one row and no limit by default),
  * when either is set. Past `maxRows` the text area scrolls. A new width (a stylesheet that loads
  * late, a resized container), a new font size or fonts that finish loading wrap the text anew, so it
- * measures again.
+ * measures again. A hidden text area keeps its height until it shows.
  * The height it writes is its own while it grows: once neither limit is set, or the hook unmounts,
  * the text area gets back the inline height it had before, so the stylesheet (or the caller's
  * height) sizes it again. While it measures, the box around the text area keeps its height, so a
@@ -46,8 +75,9 @@ export function useAutoGrow(
   const fittedWidth = useRef<number | null>(null);
   const reportedWidth = useRef<number | undefined>(undefined);
   const batch = useContext(AutoGrowBatchContext);
+  const { isHiddenRef, timesShown } = useShownAgain(areaRef, isEnabled);
   const fit = useCallback(() => {
-    if (!areaRef.current) return;
+    if (!areaRef.current || isHiddenRef.current) return;
     const onMeasured = (measured: number) => {
       fittedWidth.current = measured;
     };
@@ -55,7 +85,7 @@ export function useAutoGrow(
     lineHeight.current = readLineBox(areaRef.current)?.lineHeight ?? 0;
     if (batch) batch.add({ ...next, onMeasured });
     else fitAll([{ ...next, onMeasured }]);
-  }, [areaRef, minRows, maxRows, batch]);
+  }, [areaRef, isHiddenRef, minRows, maxRows, batch]);
   useLayoutEffect(() => {
     const element = areaRef.current;
     if (!isEnabled || !element) return undefined;
@@ -66,7 +96,7 @@ export function useAutoGrow(
   }, [areaRef, isEnabled]);
   useLayoutEffect(() => {
     if (isEnabled) fit();
-  }, [isEnabled, fit, value]);
+  }, [isEnabled, fit, value, timesShown]);
   useLayoutEffect(() => {
     const previous = reportedWidth.current;
     reportedWidth.current = width;

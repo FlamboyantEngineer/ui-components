@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -24,6 +24,20 @@ function treeRow(name: string) {
 }
 
 describe('SettingsView', () => {
+  it('UIC-SETTINGS-DIALOG-2.1 keeps Enter in the search box from submitting the form around the view', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Preferences" onSubmit={onSubmit}>
+        <View />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'motion{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: 'Reduce motion' })).toBeInTheDocument();
+  });
+
   it('UIC-SETTINGS-DIALOG-1.1 UIC-SETTINGS-DIALOG-5.2 draws the search box, the section tree and the page', () => {
     const { container } = render(
       <View className="host" id="prefs" data-testid="prefs" aria-label="Preferences" />,

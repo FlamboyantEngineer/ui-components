@@ -13,9 +13,6 @@
   --ref-menu-surface: var(--popover);
 
   min-width: min(128px, calc(100vw - 18px));
-  border: 0;
-  color: var(--popover-foreground);
-  box-shadow: var(--ref-shadcn-hairline), var(--ref-shadow);
 }
 
 .ui-menu-popover[data-layer='context-menu'] {
@@ -27,7 +24,7 @@
 
   gap: 0;
   min-width: min(128px, calc(100vw - 18px));
-  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  border-color: var(--ref-shadcn-hairline);
 }
 
 .ui-menu[data-size='lg'] {
@@ -93,18 +90,10 @@
   background: color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
-/* A checkable row keeps the room for its check at its end, where the check sits 8 pixels in. */
+/* A checkable row keeps the room for its check at its end (bridge.css), in a command palette too. */
 .ui-menu-item:has(> .ui-menu-item__check) {
   position: relative;
   padding-inline-end: 32px;
-}
-
-.ui-menu-item__check {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 8px;
-  color: inherit;
-  transform: translateY(-50%);
 }
 
 .ui-menu-item__shortcut {

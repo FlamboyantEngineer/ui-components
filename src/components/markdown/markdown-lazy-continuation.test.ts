@@ -67,7 +67,7 @@ describe('Markdown lazy continuation', () => {
 
   it('UIC-MARKDOWN-2.13 streams the same structure at every chunk', () => {
     const source =
-      '> # Heading\noutside\n\n- # Item\nafter\n\n> ```\n> code\nlazy\n> ```\n\n> a\nb';
+      '> # Heading\noutside\n\n- # Item\nafter\n\n> ```\n> code\nlazy\n> ```\n\n> a\nb\n\n> c\n    - d\n\n- e\n  - f\n\n  g';
     let previous: StreamingMarkdownParse | null = null;
     for (let end = 1; end <= source.length; end += 1) {
       const prefix = prepareStreamingMarkdown(source.slice(0, end));
@@ -82,6 +82,18 @@ describe('Markdown lazy continuation', () => {
     expect(parse('> a\n===\nb')).toBe('blockquote[paragraph(a\n===\nb)]');
     expect(parse('- a\n  ===')).toBe('list[item[heading(a)]]');
     expect(parse('> a\n--')).toBe('blockquote[paragraph(a\n--)]');
+  });
+
+  it('UIC-MARKDOWN-1.3 UIC-MARKDOWN-1.5 UIC-MARKDOWN-1.6 reads a deeply indented lazy line as text', () => {
+    for (const text of ['- bar', '1. bar', '# x', '---', '> x', '```', '| a |'])
+      for (const indent of ['    ', '\t', '      '])
+        expect(parse(`> foo\n${indent}${text}`)).toBe(`blockquote[paragraph(foo\n${text})]`);
+    expect(parse('> > foo\n    - bar')).toBe('blockquote[blockquote[paragraph(foo\n- bar)]]');
+    expect(parse('- a\n - b\n  - c\n   - d\n    - e')).toBe(
+      'list[item[paragraph(a)] item[paragraph(b)] item[paragraph(c)] item[paragraph(d\n- e)]]',
+    );
+    // The mark such a line gets is no character of the document.
+    expect(parse('\ufdd1- a')).toBe('paragraph(\ufffd- a)');
   });
 
   it('UIC-MARKDOWN-1.2 keeps a lazy === line as written inside inline code', () => {

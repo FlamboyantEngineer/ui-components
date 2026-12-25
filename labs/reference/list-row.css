@@ -14,6 +14,7 @@
 }
 
 .ui-list-row {
+  font-size: var(--ref-font-size);
   container: ui-list-row / inline-size;
   display: flex;
   flex-wrap: wrap;

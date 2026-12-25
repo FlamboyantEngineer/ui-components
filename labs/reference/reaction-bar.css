@@ -16,12 +16,13 @@
   line-height: 1;
 }
 
-.ui-reaction-bar__reaction[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-reaction-bar__reaction[aria-disabled='true'] {
   cursor: default;
+}
+
+/* A bar that only shows its counts is text to read, not a control that is off. */
+.ui-reaction-bar[data-readonly] .ui-button {
+  opacity: 1;
 }
 
 .ui-reaction-bar__emoji {

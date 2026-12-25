@@ -57,7 +57,7 @@ Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-g
 
 ### UIC-CHOICE-GROUP-2.2 - Keyboard
 
-Tab shall enter the group as one stop, on the selected radio, or on the first enabled radio while none is selected, and leave it with the next Tab. The arrow keys move focus to the next or previous enabled radio, wrapping at the ends (Right and Left mirrored in right-to-left locales), and select it; Space selects the focused radio. Disabled radios are skipped.
+Tab shall enter the group as one stop, on the selected radio, or on the first enabled radio while none is selected or while the selected one is disabled or not on screen, and leave it with the next Tab. The arrow keys move focus to the next or previous enabled radio, wrapping at the ends (Right and Left mirrored in right-to-left locales), and select it; Space selects the focused radio. Disabled radios are skipped.
 
 Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`, `src/components/choice-group/choice.tsx`
 Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-group.spec.ts`

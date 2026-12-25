@@ -57,6 +57,7 @@ describe('PdfViewer page failures', () => {
       within(htmlElement(alert.parentElement)).getByRole('button', { name: 'Retry' }),
     );
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getByRole('document')).toHaveFocus();
     expect(engine.render.mock.calls.length).toBeGreaterThan(drawings);
     expect(pageElement(1)).not.toHaveAttribute('data-error');
     expect(onPageError).toHaveBeenCalledTimes(1);

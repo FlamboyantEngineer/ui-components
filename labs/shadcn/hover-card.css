@@ -7,15 +7,10 @@
   width: 256px;
   max-width: calc(100vw - 24px);
   padding: 10px;
-  border: 0;
   border-radius: var(--ref-radius);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--ref-shadcn-hairline), var(--ref-shadow);
-  line-height: calc(1.25 / 0.875);
 }
 
 .ui-hover-card__arrow::before {
-  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  border-color: var(--ref-shadcn-hairline);
   background: var(--popover);
 }

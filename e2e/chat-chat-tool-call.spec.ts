@@ -31,6 +31,14 @@ test.describe('Chat Tool Call lab', () => {
       await expect(triggerOf(row)).toHaveAccessibleName(/^Read notes\/menu\.md/);
     }
   });
+  test('UIC-CHAT-39.1 wraps a long call name inside a narrow card', async ({ page, lab }) => {
+    await lab.open('chat-controller', { section: 'Reducer' });
+    const narrow = matrixCell(page, 'ending=finish events=5').locator('.ui-chat-tool-call');
+    const frame = await boxOf(narrow);
+    const label = await boxOf(narrow.locator('.ui-chat-tool-call__label'));
+    expect(label.x + label.width).toBeLessThanOrEqual(frame.x + frame.width);
+  });
+
   test('UIC-CHAT-39.1 UIC-CHAT-39.3 UIC-CHAT-39.5 UIC-CHAT-40.5 draws every status', async ({
     page,
     lab,

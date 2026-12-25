@@ -5,7 +5,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { PresenceStatus } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings } from '../../core/strings/index.js';
-import { GridListItem, Text } from '../../primitives/index.js';
+import { GridListItem } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { Attribution, type AttributionProps } from '../attribution/attribution.js';
 import { Avatar, type AvatarIdentity, resolveStatusLabel } from '../avatar/avatar.js';
@@ -158,10 +158,13 @@ function RowMarks({ conversation }: { conversation: ChatConversation }) {
   );
 }
 
-/** The row's name, from what it shows. */
+/**
+ * The row's name, from what it shows, then its last message. React Aria would join a described
+ * item's message to its name only where the row had one when it mounted.
+ */
 function useRowLabel(conversation: ChatConversation, timeOptions: ChatListTimeOptions) {
   const strings = useText(chatListStrings, commonStrings);
-  const { title, isMuted = false, participants = [], status, activity } = conversation;
+  const { title, lastMessage, isMuted = false, participants = [], status, activity } = conversation;
   // The words the row's time shows, on the server and while hydrating too.
   const { words } = useRelativeTimeText(conversation.time, timeOptions);
   const [only] = participants;
@@ -169,7 +172,7 @@ function useRowLabel(conversation: ChatConversation, timeOptions: ChatListTimeOp
     conversation.avatar || !only || participants.length > 1
       ? undefined
       : resolveStatusLabel({ status: only.presence, statusLabel: only.presenceLabel }, strings);
-  return strings.conversationLabel({
+  const label = strings.conversationLabel({
     title,
     presence,
     unreadCount: normalizeCount(conversation.unreadCount) ?? 0,
@@ -178,6 +181,7 @@ function useRowLabel(conversation: ChatConversation, timeOptions: ChatListTimeOp
     activity,
     time: words,
   });
+  return lastMessage ? `${label} ${lastMessage}` : label;
 }
 
 /**
@@ -223,9 +227,9 @@ export function ChatListRow({
         />
       ) : null}
       {lastMessage ? (
-        <Text slot="description" className={listHooks.slotClass('preview')}>
+        <span {...listHooks.slot('preview')}>
           <TextMatch>{lastMessage}</TextMatch>
-        </Text>
+        </span>
       ) : null}
       <RowMarks conversation={conversation} />
       {unread > 0 ? (

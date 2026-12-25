@@ -221,7 +221,7 @@
   "src/components/chat/chat-token-renders.test.tsx": 0.9,
   "src/components/chat/chat-tool-call.test.tsx": 2.4,
   "src/components/chat/chat-unknown-values.test.tsx": 0.6,
-  "src/components/chat/chat-uploads.test.ts": 0.9,
+  "src/components/chat/chat-uploads.test.tsx": 0.9,
   "src/components/chat/chat-virtualization.test.tsx": 8.6,
   "src/components/chat/chat.test.tsx": 42.9,
   "src/components/chat/format-tool-call.test.ts": 0.5,

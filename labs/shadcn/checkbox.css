@@ -1,6 +1,6 @@
 /*
  * shadcn/ui stylesheet: checkboxes, after the checkbox of shadcn/ui's "nova" style.
- * A 16 pixel box with a 4 pixel radius and an input border that fills with the primary color when
+ * A 16 pixel box with a 4 pixel radius and a border strong enough to be seen empty that fills with the primary color when
  * ticked, a 14 pixel tick, and the input tint in the dark. Focus and an invalid box take a 3 pixel
  * ring; a ticked invalid box keeps its primary border, in either theme. Its label is medium, 8
  * pixels from the box.
@@ -15,7 +15,7 @@
 }
 
 .ui-checkbox__box {
-  border-color: var(--ref-field-border);
+  border-color: var(--ref-border-strong);
   border-radius: var(--ref-radius-xs);
   background: transparent;
   color: var(--primary-foreground);
@@ -36,10 +36,6 @@
 
 .ui-checkbox[data-readonly]:is([data-selected], [data-indeterminate]) .ui-checkbox__box {
   background-clip: content-box;
-}
-
-.ui-checkbox[data-hovered]:not([data-selected], [data-indeterminate]) .ui-checkbox__box {
-  border-color: var(--ref-field-border);
 }
 
 .ui-checkbox[data-focus-visible] .ui-checkbox__box {

@@ -112,6 +112,7 @@ function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps)
           variant="primary"
           isPending={isPending}
           isDisabled={isFinished}
+          focusableWhenDisabled
         >
           {isLast ? (finishLabel ?? strings.finish) : strings.next}
         </Button>

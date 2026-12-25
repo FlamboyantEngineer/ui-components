@@ -1,6 +1,7 @@
 /* Card */
 
 .ui-card {
+  font-size: var(--ref-font-size);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

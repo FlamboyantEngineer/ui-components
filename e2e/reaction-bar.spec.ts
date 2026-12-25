@@ -73,6 +73,24 @@ test.describe('Reaction Bar lab', () => {
     await expect(page.locator(cell('mode=read-only reactions=empty'))).toHaveCount(0);
   });
 
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    test(`UIC-REACTION-BAR-1.3 UIC-LABS-3.13 fills the reader's own reactions (${stylesheet})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('reaction-bar', { stylesheet });
+      const fill = (mode: string, name: RegExp) =>
+        page
+          .locator(cell(`mode=${mode} reactions=several`))
+          .getByRole('button', { name })
+          .evaluate((node) => getComputedStyle(node).backgroundColor);
+      expect(await fill('interactive', /^👍/)).not.toBe(await fill('interactive', /^🎉/));
+      // Counts that cannot be pressed are still text to read, so they are not faded.
+      const count = page.locator(cell('mode=read-only reactions=several')).getByRole('button');
+      await expect(count.first()).toHaveCSS('opacity', '1');
+    });
+  }
+
   test('UIC-REACTION-BAR-1.6 is a named group', async ({ page }) => {
     await expect(page.locator('#lab-root .ui-reaction-bar').first()).toHaveAttribute(
       'role',
