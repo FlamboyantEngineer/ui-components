@@ -10,4 +10,6 @@ Screen readers hear a loading `Table` or `Outline`, a pending `Banner` and its u
 
 A `Timeline` whose table view cannot be downloaded shows an error with Retry in its place, instead of taking the page around it down.
 
-Escape and the arrow keys that belong to an input method composition no longer close an annotation's card, a field's message or its help.
+Escape pressed to drop an input method's candidate no longer closes an annotation's open card, a field's message or its help.
+
+`CodeEditor` completion reads the whole word before the caret in any alphabet, so names with accents or in Cyrillic complete, and a diagnostic underlines the whole word at its column.

@@ -27,7 +27,7 @@ const pairs = new Map<string, string>([
 
 const opening = new Set(['(', '[', '{']);
 
-const word = /[\w$]+/y;
+const word = /[\p{L}\p{M}\p{Nd}_$]+/uy;
 
 function lineBounds(value: string, line: number, starts: readonly number[]): CodeRange | null {
   const start = starts[line - 1];

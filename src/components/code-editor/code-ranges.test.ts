@@ -40,6 +40,14 @@ describe('code ranges', () => {
     expect(findDiagnosticRange(source, { message: 'x' })).toBeNull();
   });
 
+  it('UIC-CODE-EDITOR-3.4 marks a whole word with letters outside ASCII', () => {
+    const range = (text: string) => findDiagnosticRange(text, { message: 'x', line: 1, column: 1 });
+    expect(range('größe = 1')).toEqual({ start: 0, end: 5 });
+    expect(range('имя = 1')).toEqual({ start: 0, end: 3 });
+    expect(range('nai\u0308ve = 1')).toEqual({ start: 0, end: 6 });
+    expect(range('𐐀𐐁 = 1')).toEqual({ start: 0, end: 4 });
+  });
+
   it('UIC-CODE-EDITOR-6.5 pairs the bracket at the caret, skipping strings and comments', () => {
     const text = 'f(a, "(", [b])';
     const tokens = [{ text: 'f(a, ' }, { text: '"("', type: 'string' }, { text: ', [b])' }];

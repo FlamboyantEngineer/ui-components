@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchCompletions, scoreCompletion } from '../completion-list/completion-list.js';
-import { indentInsertion, parseSnippet } from './completion-match.js';
+import { findCompletionQuery, indentInsertion, parseSnippet } from './completion-match.js';
 
 const labels = (query: string, names: string[]) =>
   matchCompletions(
@@ -23,6 +23,16 @@ describe('completion matching', () => {
     ]);
     expect(labels('apple', ['apple', 'apples'])).toEqual(['apples']);
     expect(labels('', ['b', 'a'])).toEqual(['b', 'a']);
+  });
+
+  it('UIC-CODE-EDITOR-4.1 reads the whole word before the caret, in any alphabet', () => {
+    const query = (text: string) => findCompletionQuery(text, text.length);
+    expect(query('let 9fruit.app')).toBe('fruit.app');
+    expect(query('1.5')).toBe('');
+    for (const word of ['grö', 'größe', 'naïve', 'nai\u0308ve', 'имя', '𐐀𐐁1']) {
+      expect(query(`(${word}`)).toBe(word);
+    }
+    expect(findCompletionQuery('größe', 3)).toBe('grö');
   });
 
   it('UIC-CODE-EDITOR-4.8 reads snippet fields and indents the lines after the first', () => {
