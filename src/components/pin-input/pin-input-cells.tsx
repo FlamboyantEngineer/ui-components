@@ -132,7 +132,7 @@ function useCellWriter(
     }
     pendingFocus.current = null;
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
-    // A late code that differs from what was typed is the caller's own (UIC-FIELD-2.2).
+    // A late code that differs from what was typed may be the caller's own, which completes nothing.
     const isAnswer = !pending.isLate || state.value === pending.next;
     if (!isAnswer || !isPinCodeComplete(state.value, cells)) return;
     const isFinished = pending.isWhole || !isPinCodeComplete(pending.from, cells);

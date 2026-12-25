@@ -315,7 +315,20 @@ describe('useFieldState', () => {
       expect(result.current.field.isDirty).toBe(false);
     });
 
-    it('UIC-FIELD-2.2 commits no late value the reader did not make', async () => {
+    it('UIC-FIELD-2.2 commits a late answer the caller tidied', async () => {
+      const onCommit = vi.fn();
+      const { result } = renderLate({ onCommit, accept: (next) => next.toUpperCase() });
+      await act(async () => {
+        result.current.field.setValue('b');
+        result.current.field.commit();
+        await Promise.resolve();
+      });
+      expect(result.current.field.value).toBe('B');
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith('B');
+      expect(result.current.field.isDirty).toBe(false);
+    });
+
+    it('UIC-FIELD-2.2 commits once a record shown after a refused and finished edit', async () => {
       const onCommit = vi.fn();
       const { result } = renderLate({ onCommit, accept: () => 'a' });
       await act(async () => {
@@ -324,12 +337,13 @@ describe('useFieldState', () => {
         await Promise.resolve();
       });
       expect(result.current.field.value).toBe('a');
-      act(() => result.current.field.commit());
-      act(() => result.current.setValue('next record'));
-      expect(result.current.field.value).toBe('next record');
-      expect(result.current.field.isDirty).toBe(false);
-      act(() => result.current.field.commit());
       expect(onCommit).not.toHaveBeenCalled();
+      act(() => result.current.setValue('next record'));
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith('next record');
+      act(() => result.current.setValue('third record'));
+      act(() => result.current.field.commit());
+      expect(result.current.field.isDirty).toBe(false);
+      expect(onCommit).toHaveBeenCalledTimes(1);
     });
 
     it('UIC-FIELD-2.2 commits the last of two quick edits', async () => {
@@ -435,6 +449,24 @@ describe('useFieldState', () => {
     expect(result.current.isDirty).toBe(true);
     act(() => result.current.commit());
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('A');
+  });
+
+  it('UIC-FIELD-2.2 keeps an edit unsaved when the caller shows another value over it', () => {
+    const onCommit = vi.fn();
+    const { result, rerender } = renderField({ value: 'a', onCommit });
+    act(() => result.current.setValue('ab'));
+    rerender({ value: 'ab', onCommit });
+    rerender({ value: "another person's", onCommit });
+    expect(result.current.isDirty).toBe(true);
+    expect(result.current.committedValue).toBe('a');
+    act(() => result.current.commit());
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("another person's");
+
+    // Saved, so the caller's next value is taken as committed again.
+    rerender({ value: 'Loaded', onCommit });
+    expect(result.current.isDirty).toBe(false);
+    act(() => result.current.commit());
+    expect(onCommit).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-FIELD-2.3 compares values by structure', () => {

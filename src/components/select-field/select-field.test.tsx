@@ -590,7 +590,7 @@ describe('SelectField forms', () => {
     expect(new FormData(form).getAll('fruit')).toEqual(['fig']);
   });
 
-  it('UIC-FIELD-2.2 commits no value the caller shows after refusing a pick', async () => {
+  it('UIC-FIELD-2.2 commits once the value the caller shows after a pick it had not taken', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const field = (value: string) => (
@@ -610,8 +610,9 @@ describe('SelectField forms', () => {
     await user.click(await screen.findByRole('option', { name: 'Pear' }));
     expect(screen.getByRole('button', { name: /Fruit/ })).toHaveTextContent('Apple');
     await user.tab();
+    expect(onCommit).not.toHaveBeenCalled();
     rerender(field('c'));
     expect(screen.getByRole('button', { name: /Fruit/ })).toHaveTextContent('Plum');
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('c');
   });
 });
