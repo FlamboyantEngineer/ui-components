@@ -212,13 +212,13 @@
 }
 
 .ui-calendar-view:is([data-view='week'], [data-view='day']) .ui-calendar-view__week {
-  grid-template-rows: auto 60rem;
+  grid-template-rows: auto auto 60rem;
 }
 
 .ui-calendar-view:is([data-view='week'], [data-view='day']) .ui-calendar-view__day,
 .ui-calendar-view__gutter {
   display: grid;
-  grid-row: span 2;
+  grid-row: span 3;
   grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
   padding-bottom: 0;
@@ -229,11 +229,14 @@
   font-size: var(--ref-font-size-xs);
 }
 
-.ui-calendar-view__gutter .ui-calendar-view__all-day {
+/* A day's own content comes first, then its all-day events, then its hours. */
+.ui-calendar-view[data-view] .ui-calendar-view__gutter .ui-calendar-view__all-day {
+  grid-row: 1 / span 2;
   padding: 2px 4px;
 }
 
 .ui-calendar-view:is([data-view='week'], [data-view='day']) .ui-calendar-view__all-day {
+  grid-row: 2;
   min-height: 1.5rem;
   padding: 2px 0;
   border-bottom: 1px solid var(--ref-border);
@@ -241,6 +244,7 @@
 
 .ui-calendar-view__timed {
   position: relative;
+  grid-row: 3;
   background: repeating-linear-gradient(
     to bottom,
     var(--ref-border) 0 1px,
@@ -258,10 +262,10 @@
 }
 
 .ui-calendar-view__timed .ui-calendar-view__event {
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: flex-start;
-  flex-direction: column;
-  gap: 0;
-  overflow: hidden;
+  gap: 0 6px;
   padding: 1px 4px;
   border: 1px solid var(--ref-canvas);
   border-inline-start: 3px solid var(--ref-border-strong);
@@ -272,6 +276,11 @@
 
 .ui-calendar-view__timed .ui-calendar-view__event:not([data-tone='neutral']) {
   border-inline-start-color: var(--ref-tone);
+}
+
+/* The title comes first, so a short event shows it; the time follows where it fits. */
+.ui-calendar-view__timed .ui-calendar-view__event-title {
+  order: -1;
 }
 
 /* An event with start or end edges: its button fills a frame that carries the event's place. */

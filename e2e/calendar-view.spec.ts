@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labSection, labTest, matrixCell } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('calendar-view');
@@ -345,4 +345,28 @@ test.describe('Calendar View lab, Persian calendar', () => {
     await persian.locator('.ui-calendar-view__next').click();
     await expect(inMonth.first()).toHaveAttribute('data-date', '2026-03-21');
   });
+});
+
+test('UIC-CALENDAR-VIEW-1.2 UIC-CALENDAR-VIEW-3.1 keeps all-day events above the hours under a day’s own content', async ({
+  page,
+}) => {
+  const view = labSection(page, 'Day and agenda');
+  const content = await boxOf(view.locator('.ui-calendar-view__day-content'));
+  const cell = view.locator('.ui-calendar-view__day');
+  const allDay = await boxOf(cell.locator('.ui-calendar-view__all-day'));
+  const timed = await boxOf(cell.locator('.ui-calendar-view__timed'));
+  const midnight = await boxOf(view.locator('.ui-calendar-view__gutter .ui-calendar-view__timed'));
+  expect(allDay.y).toBeCloseTo(content.y + content.height, 0);
+  expect(timed.y).toBeCloseTo(allDay.y + allDay.height, 0);
+  expect(midnight.y).toBeCloseTo(timed.y, 0);
+});
+
+test('UIC-CALENDAR-VIEW-2.5 shows the title of a half-hour event', async ({ page }) => {
+  const event = labSection(page, 'Day and agenda')
+    .locator('.ui-calendar-view__timed .ui-calendar-view__event')
+    .filter({ hasText: 'Supplier call' });
+  const title = await boxOf(event.locator('.ui-calendar-view__event-title'));
+  const block = await boxOf(event);
+  expect(title.y).toBeGreaterThanOrEqual(block.y);
+  expect(title.y + title.height).toBeLessThanOrEqual(block.y + block.height);
 });
