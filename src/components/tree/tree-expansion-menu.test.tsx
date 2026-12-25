@@ -222,3 +222,53 @@ it('UIC-TREE-3.10 collapses under a filter and expands every branch once it clea
   await user.click(menuItem('Expand all'));
   expect(row('Paris')).toBeInTheDocument();
 });
+
+it('UIC-TREE-3.10 UIC-TREE-2.5 refreshes no branch on Expand all, and one the reader then expands', async () => {
+  const user = userEvent.setup();
+  const load = vi.fn<(place: Place) => Promise<void>>().mockResolvedValue();
+  render(
+    <Tree
+      aria-label="Places"
+      items={places}
+      getTextValue={getTextValue}
+      refreshOnExpand
+      onLoadChildren={load}
+    />,
+  );
+  await openMenuOn(user, 'Ocean');
+  await user.click(menuItem('Expand all'));
+  expect(row('Paris')).toBeInTheDocument();
+  expect(load).not.toHaveBeenCalled();
+  await user.click(row('Asia'));
+  await user.keyboard('{ArrowLeft}{ArrowRight}');
+  await waitFor(() => expect(load).toHaveBeenCalledOnce());
+  expect(load.mock.lastCall?.[0]).toMatchObject({ id: 'asia' });
+});
+
+it('UIC-TREE-2.5 refreshes a branch the reader expands after the owner turned Expand all down', async () => {
+  const user = userEvent.setup();
+  const load = vi.fn<(place: Place) => Promise<void>>().mockResolvedValue();
+  function OneAtATime() {
+    const [expanded, setExpanded] = useState<Set<Key>>(new Set());
+    return (
+      <Tree
+        aria-label="Places"
+        items={places}
+        getTextValue={getTextValue}
+        refreshOnExpand
+        onLoadChildren={load}
+        expandedKeys={expanded}
+        onExpandedChange={(keys) => {
+          if (keys.size < 2) setExpanded(keys);
+        }}
+      />
+    );
+  }
+  render(<OneAtATime />);
+  await openMenuOn(user, 'Asia');
+  await user.click(menuItem('Expand all'));
+  expect(row('Asia')).toHaveAttribute('aria-expanded', 'false');
+  await waitFor(() => expect(row('Asia')).toHaveFocus());
+  await user.keyboard('{ArrowRight}');
+  await waitFor(() => expect(load).toHaveBeenCalledOnce());
+});

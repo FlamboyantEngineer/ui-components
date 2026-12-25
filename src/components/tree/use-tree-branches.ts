@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { walkTree } from '../../utils/walk-tree.js';
@@ -105,11 +105,17 @@ export function useOwnerLoads<T extends TreeItemData>({
   };
 }
 
+interface RefreshOnExpandOptions {
+  loads: TreeLoads | null;
+  branchState: (key: Key) => 'loaded' | 'lazy' | null;
+  /** The branches Expand all last opened: one command must not request every branch at once. */
+  openedRef: RefObject<readonly Key[]>;
+}
+
 /** Observe the reader's committed expansion, including controlled expansion, not a filter's. First loads stay with the sentinel. */
 export function useRefreshOnExpand(
   expandedKeys: ReadonlySet<Key>,
-  loads: TreeLoads | null,
-  branchState: (key: Key) => 'loaded' | 'lazy' | null,
+  { loads, branchState, openedRef }: RefreshOnExpandOptions,
 ) {
   const previous = useRef<ReadonlySet<Key>>(new Set());
   useLayoutEffect(
@@ -124,6 +130,10 @@ export function useRefreshOnExpand(
       if (before.size) previous.current = new Set();
       return;
     }
+    // An owner that turned Expand all down has not opened them all: what opens then is the reader's.
+    const isExpandAll = openedRef.current.every((key) => expandedKeys.has(key));
+    const opened = new Set(isExpandAll ? openedRef.current : []);
+    if (isExpandAll) openedRef.current = [];
     const open = new Set<Key>();
     for (const key of before) {
       if (!expandedKeys.has(key)) loads.cancel(key);
@@ -132,10 +142,10 @@ export function useRefreshOnExpand(
       const branch = branchState(key);
       if (!branch) continue;
       open.add(key);
-      if (before.has(key)) continue;
+      if (before.has(key) || opened.has(key)) continue;
       if (branch === 'loaded' || loads.hasLoaded(key) || loads.errorOf(key))
         loads.load(key, 'expand');
     }
     previous.current = open;
-  }, [expandedKeys, loads, branchState]);
+  }, [expandedKeys, loads, branchState, openedRef]);
 }

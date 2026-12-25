@@ -225,19 +225,26 @@ function useSections<T extends TreeItemData>(
 
 /**
  * Expand all and Collapse all for the rows' menus, over the branches the tree shows, and the row
- * whose menu last collapsed them.
+ * whose menu last collapsed them. Refreshes the branches the reader expands otherwise.
  */
 function useRowExpansionMenu<T extends TreeItemData>(
   shown: TreeFilter<T>,
   branches: TreeBranches | null,
-  { items, hasChildItems }: Pick<TreeProps<T>, 'items' | 'hasChildItems'>,
+  options: Pick<TreeProps<T>, 'items' | 'hasChildItems'> &
+    Pick<ReturnType<typeof useOwnerLoads<T>>, 'loads' | 'branchState'>,
 ) {
+  const { items, hasChildItems, loads, branchState } = options;
   const collapsedFromRef = useRef<Key | null>(null);
+  const openedRef = useRef<readonly Key[]>([]);
+  useRefreshOnExpand(shown.readerKeys, { loads, branchState, openedRef });
   // The filter hands back the items themselves while it hides nothing.
   const isFiltered = shown.items !== items;
   const shownBranches = useShownBranches(branches, isFiltered ? shown : null, hasChildItems);
   return {
-    expansionMenu: useTreeExpansionMenu(shownBranches, shown.expansion, collapsedFromRef),
+    expansionMenu: useTreeExpansionMenu(shownBranches, shown.expansion, {
+      collapsedFromRef,
+      openedRef,
+    }),
     collapsedFromRef,
   };
 }
@@ -257,7 +264,6 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     expansion: useTreeExpansion(expansionOptions),
   });
   const { expansion } = filtered;
-  useRefreshOnExpand(filtered.readerKeys, props.refreshOnExpand ? loads : null, branchState);
   const { items, getChildren } = useServerRows(filtered, expansion.expandedKeys, serverRowCount);
   // A sectioned tree does not reorder (UIC-TREE-8.1).
   const reorder = features.getSection ? undefined : state.reorder;
@@ -281,7 +287,11 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getTextValue,
   });
   const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
-  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, resolved);
+  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, {
+    ...resolved,
+    loads: props.refreshOnExpand ? loads : null,
+    branchState,
+  });
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,

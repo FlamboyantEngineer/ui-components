@@ -16,6 +16,12 @@ export interface TreeExpansionMenu {
   collapseAll: (from: Key) => void;
 }
 
+/** What the commands last did, for the tree to act on once it has rendered the change. */
+export interface TreeExpansionMenuRefs {
+  collapsedFromRef: RefObject<Key | null>;
+  openedRef: RefObject<readonly Key[]>;
+}
+
 /** The keys of the tree's own entries, apart from the owner's. */
 export const treeExpansionKeys = {
   separator: 'ui-tree-expansion',
@@ -26,17 +32,20 @@ export const treeExpansionKeys = {
 /**
  * The commands, or none while they are off (`branches` is null) or the tree has no branch.
  * `expansion` is the one the tree shows, the filter's while one filters. `collapsedFromRef` receives the
- * row whose menu collapsed the tree, so focus can follow it to its branch (`useTreeHandle`).
+ * row whose menu collapsed the tree, so focus can follow it to its branch (`useTreeHandle`), and
+ * `openedRef` the branches Expand all opened, which are not refreshed (`useRefreshOnExpand`).
  */
 export function useTreeExpansionMenu(
   branches: TreeBranches | null,
   expansion: TreeExpansion,
-  collapsedFromRef: RefObject<Key | null>,
+  { collapsedFromRef, openedRef }: TreeExpansionMenuRefs,
 ): TreeExpansionMenu | null {
   const { expandedKeys, setExpandedKeys } = expansion;
   const expandAll = useCallback(() => {
-    if (branches) setExpandedKeys(new Set([...expandedKeys, ...branches.loaded]));
-  }, [branches, expandedKeys, setExpandedKeys]);
+    if (!branches) return;
+    openedRef.current = branches.loaded.filter((key) => !expandedKeys.has(key));
+    setExpandedKeys(new Set([...expandedKeys, ...branches.loaded]));
+  }, [branches, expandedKeys, setExpandedKeys, openedRef]);
   const collapseAll = useCallback(
     (from: Key) => {
       if (!branches) return;
