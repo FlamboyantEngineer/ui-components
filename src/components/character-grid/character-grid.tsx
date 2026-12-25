@@ -114,19 +114,25 @@ function getCellKey(section: string, char: string): string {
 }
 
 /**
- * The decorative preview of the character last hovered or focused, or else the first one shown
+ * The decorative preview of the character last hovered or focused while the grid shows it, or else the first one shown
  * (the one Enter in the search chooses): itself, its name and code. It reads the active character
  * from a store, so a hover re-renders the preview alone, not the grid. With no character shown it
  * is left out.
  */
 function CharacterPreview({
   active,
-  first,
+  sections,
 }: {
   active: ValueStore<CharacterGridCharacter | null>;
-  first: CharacterGridCharacter | undefined;
+  sections: readonly CharacterSection[];
 }) {
-  const character = useStoreValue(active) ?? first;
+  const shown = useMemo(
+    () =>
+      new Map(sections.flatMap(({ characters }) => characters.map((entry) => [entry.char, entry]))),
+    [sections],
+  );
+  const last = useStoreValue(active);
+  const character = (last && shown.get(last.char)) ?? sections[0]?.characters[0];
   if (!character) return null;
   return (
     <div {...hooks.slot('preview')} aria-hidden="true">
@@ -352,7 +358,7 @@ export function CharacterGrid({
           onActiveChange={active.set}
         />
       )}
-      <CharacterPreview active={active} first={sections[0]?.characters[0]} />
+      <CharacterPreview active={active} sections={sections} />
     </div>
   );
 }

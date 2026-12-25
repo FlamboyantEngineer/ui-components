@@ -193,6 +193,20 @@ describe('CharacterGrid', () => {
     });
   });
 
+  it('UIC-CHARACTER-GRID-1.4 previews no character the host took away', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <CharacterGrid categories={categories} onSelect={() => {}} />,
+    );
+    const name = () => container.querySelector('.ui-character-grid__preview-name');
+    await user.hover(cell('Euro sign'));
+    expect(name()).toHaveTextContent('Euro sign');
+    rerender(<CharacterGrid categories={categories.slice(0, 1)} onSelect={() => {}} />);
+    expect(name()).toHaveTextContent('Leftwards arrow');
+    rerender(<CharacterGrid categories={[]} onSelect={() => {}} />);
+    expect(name()).toBeNull();
+  });
+
   it('UIC-CHARACTER-GRID-1.4 previews the first match while searching and folds away with none', async () => {
     const user = userEvent.setup();
     const { container } = render(<CharacterGrid categories={categories} onSelect={() => {}} />);
