@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
@@ -1025,49 +1027,36 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.8 keeps a leaving track mounted through its exit animation', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    let finish!: () => void;
+    let run = deferred();
     let animate = false;
-    Object.defineProperty(Element.prototype, 'getAnimations', {
-      configurable: true,
-      value: () =>
-        animate
-          ? [
-              {
-                finished: new Promise<void>((resolve) => {
-                  finish = resolve;
-                }),
-              },
-            ]
-          : [],
+    stubAnimations(() => {
+      if (!animate) return [];
+      run = deferred();
+      return [new AnimationStub({ finished: run.promise })];
     });
-    try {
-      viewports.set('feed', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
-      const { container } = render(
-        <ScrollRegion id="feed" scrollbar="overlay" scrollbarVisibility="scroll">
-          Posts
-        </ScrollRegion>,
-      );
-      flushFrames();
-      animate = true;
-      fireEvent.scroll(requireDefined(document.getElementById('feed')));
-      const track = requireDefined(container.querySelector('.ui-scroll-region__track'));
-      expect(track).toHaveAttribute('data-entering', 'true');
-      await act(async () => finish());
-      expect(track).not.toHaveAttribute('data-entering');
-      step(600);
-      expect(track).toHaveAttribute('data-exiting', 'true');
-      expectHooksMatchSpec(container, 'SCROLL-REGION', { slots: ['viewport', 'track', 'thumb'] });
-      await act(async () => finish());
-      expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
-    } finally {
-      delete (Element.prototype as Partial<Element>).getAnimations;
-      vi.useRealTimers();
-    }
+    viewports.set('feed', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    const { container } = render(
+      <ScrollRegion id="feed" scrollbar="overlay" scrollbarVisibility="scroll">
+        Posts
+      </ScrollRegion>,
+    );
+    flushFrames();
+    animate = true;
+    fireEvent.scroll(requireDefined(document.getElementById('feed')));
+    const track = requireDefined(container.querySelector('.ui-scroll-region__track'));
+    expect(track).toHaveAttribute('data-entering', 'true');
+    await act(async () => run.resolve());
+    expect(track).not.toHaveAttribute('data-entering');
+    step(600);
+    expect(track).toHaveAttribute('data-exiting', 'true');
+    expectHooksMatchSpec(container, 'SCROLL-REGION', { slots: ['viewport', 'track', 'thumb'] });
+    await act(async () => run.resolve());
+    expect(container.querySelector('.ui-scroll-region__track')).toBeNull();
   });
 
   it('UIC-SCROLL-REGION-2.8 draws always-mode tracks on fitting axes with a thumb out of the tab order', () => {

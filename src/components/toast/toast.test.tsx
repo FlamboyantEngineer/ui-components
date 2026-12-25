@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
@@ -647,12 +648,9 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
   const finished = exit.promise;
   const finish = () => exit.resolve();
   let isHolding = false;
-  Object.defineProperty(Element.prototype, 'getAnimations', {
-    configurable: true,
-    value(this: Element) {
-      return isHolding && matches(this) ? [{ finished }] : [];
-    },
-  });
+  stubAnimations((element) =>
+    isHolding && matches(element) ? [new AnimationStub({ finished })] : [],
+  );
   return {
     start: () => {
       isHolding = true;
@@ -667,10 +665,6 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
 }
 
 describe('Toast updates and motion', () => {
-  afterEach(() => {
-    delete (Element.prototype as Partial<Element>).getAnimations;
-  });
-
   it('UIC-TOAST-1.5 updates a toast in place without moving it or restarting its timer', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue();

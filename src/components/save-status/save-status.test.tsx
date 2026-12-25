@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { AnimationStub } from '../../../test/animations.js';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -122,13 +122,11 @@ describe('SaveStatus', () => {
   it('UIC-SAVE-STATUS-1.4 publishes the exit while the stylesheet animates it', async () => {
     vi.useFakeTimers();
     const finished = deferred();
-    const getAnimations = vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (
-      this: Element,
-    ) {
-      return this.classList.contains('ui-save-status')
+    const getAnimations = stubAnimations((element) =>
+      element.classList.contains('ui-save-status')
         ? [new AnimationStub({ finished: finished.promise })]
-        : [];
-    });
+        : [],
+    );
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
     expect(rootOf(container)).toHaveAttribute('data-entering', 'true');
     // The enter animations are read a frame later, not before the first paint.
@@ -150,9 +148,9 @@ describe('SaveStatus', () => {
   });
 
   it('UIC-SAVE-STATUS-1.4 keeps the label it leaves while going to idle exits', async () => {
-    const getAnimations = vi
-      .spyOn(Element.prototype, 'getAnimations')
-      .mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
+    const getAnimations = stubAnimations(() => [
+      new AnimationStub({ finished: new Promise(() => {}) }),
+    ]);
     const { container, rerender } = render(
       <SaveStatus phase="error" labels={{ error: 'Disk full' }} />,
     );
