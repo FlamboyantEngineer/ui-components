@@ -41,3 +41,5 @@ A `Timeline` item's description names only the keys that `canChangeItem` allows.
 A `NavigationMenu` opens on hover again after its open item was removed.
 
 `TableHandle` reveal no longer answers `filtered` for a child of a pinned row while nothing filters.
+
+A `SplitView` pane with a `collapsedSize` is never drawn narrower than that rail.
