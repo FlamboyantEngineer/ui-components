@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { pasteFile } from './clipboard.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { pasteFile } from './clipboard.js';
 import { cellSelector, expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 

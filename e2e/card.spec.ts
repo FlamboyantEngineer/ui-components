@@ -738,7 +738,9 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
   page,
   lab,
 }) => {
-  await lab.open('card', { section: 'Adaptive cards in a resizable pane' });
+  await lab.open('card', {
+    section: ['Adaptive cards in a resizable pane', 'Header row in a selectable grid'],
+  });
   /** Each card's header controls that leave the card's box, and More's place among them. */
   const measure = (demo: string, width: number) =>
     page.locator(`[data-lab-demo="${demo}"]`).evaluate(async (root, next) => {
