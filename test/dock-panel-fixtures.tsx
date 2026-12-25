@@ -14,6 +14,7 @@ import {
   UsersGlyph,
 } from '../src/core/glyphs.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { queueFrames } from './frames.js';
 import { resizeEntry } from './observers.js';
 import { pause } from './timers.js';
 
@@ -70,29 +71,17 @@ class FakeResizeObserver {
   }
 }
 
-const frames = new Map<number, FrameRequestCallback>();
-let frameId = 0;
+let frames: ReturnType<typeof queueFrames>;
 
 /** Queues animation frames, which `flushFrames` runs, and observes sizes through a fake observer. */
 export function stubFrames() {
   FakeResizeObserver.observers = [];
-  frames.clear();
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frames.set(++frameId, callback);
-    return frameId;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
 }
 
 /** Runs the queued animation frames. */
-export function flushFrames() {
-  act(() => {
-    const queued = [...frames.values()];
-    frames.clear();
-    for (const callback of queued) callback(0);
-  });
-}
+export const flushFrames = () => frames.run();
 
 /** Gives the frame a client size and reports it to every observer watching it. */
 export function resizeFrame(width: number, height: number) {

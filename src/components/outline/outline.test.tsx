@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { queueFrames } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -259,14 +260,11 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-2.2 follows the heading the viewport is scrolled to', () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-      frames.push(callback),
-    );
+    const frames = queueFrames();
     // The heading tracking reads positions once per animation frame.
     const scroll = (element: HTMLElement) => {
       fireEvent.scroll(element);
-      act(() => frames.splice(0).forEach((callback) => callback(0)));
+      frames.run();
     };
     const tops = new Map([
       ['intro', 0],
@@ -331,13 +329,7 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-2.2 follows a viewport that mounts late or is replaced under the same ref', () => {
-    const frames = new Map<number, FrameRequestCallback>();
-    let frameId = 0;
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      frames.set(++frameId, callback);
-      return frameId;
-    });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    const frames = queueFrames();
     const { rerender } = render(<Late viewportKey={null} />);
     expect(currentName()).toBeUndefined();
     // Without layout every heading's top has reached the viewport's: the last is current.
@@ -353,11 +345,7 @@ describe('Outline', () => {
     scope.getBoundingClientRect = () => boxRect({ top: 500 });
     fireEvent.scroll(viewport);
     expect(currentName()).toBe('Scope');
-    act(() => {
-      const pending = [...frames.values()];
-      frames.clear();
-      pending.forEach((callback) => callback(0));
-    });
+    frames.run();
     expect(currentName()).toBe('Introduction');
   });
 
@@ -655,8 +643,7 @@ describe('Outline', () => {
 
 /** A viewport already laid out when the outline mounts, scrolled by `scrollTo`. */
 function laidOutViewport() {
-  const frames: FrameRequestCallback[] = [];
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+  const frames = queueFrames();
   const tops = new Map([
     ['intro', 0],
     ['scope', 300],
@@ -686,7 +673,7 @@ function laidOutViewport() {
     scrollTo(top: number) {
       scrollTop = top;
       fireEvent.scroll(viewport);
-      act(() => frames.splice(0).forEach((callback) => callback(0)));
+      frames.run();
     },
     remove: () => viewport.remove(),
   };

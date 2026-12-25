@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
+import { queueFrames } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
@@ -28,7 +29,7 @@ interface Geometry {
 const geometryKeys = ['clientHeight', 'clientWidth', 'scrollHeight', 'scrollWidth'] as const;
 const viewports = new Map<string, Geometry>();
 const tracks = { vertical: 80, horizontal: 110 };
-let frames: Map<number, FrameRequestCallback>;
+let frames: ReturnType<typeof queueFrames>;
 let resizes: ReturnType<typeof recordResizes>;
 
 function geometryOf(element: HTMLElement, key: (typeof geometryKeys)[number]): number {
@@ -47,13 +48,7 @@ beforeEach(() => {
   viewports.clear();
   tracks.vertical = 80;
   tracks.horizontal = 110;
-  frames = new Map();
-  let frameId = 0;
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frames.set(++frameId, callback);
-    return frameId;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
   resizes = recordResizes();
   for (const key of geometryKeys) {
     Object.defineProperty(HTMLElement.prototype, key, {
@@ -82,23 +77,15 @@ function layOut(id: string, sizes: Partial<Geometry> = {}) {
   return geometry;
 }
 
-function flushFrames() {
-  act(() => {
-    const pending = [...frames.values()];
-    frames.clear();
-    pending.forEach((callback) => callback(0));
-  });
-}
-
 /** Runs the frame that measures and the one that draws what it measured. */
 function settle() {
-  flushFrames();
-  flushFrames();
+  frames.run();
+  frames.run();
 }
 
 function resizeAll() {
   act(() => resizes.report());
-  flushFrames();
+  frames.run();
 }
 
 /** jsdom keeps no scroll position: give a viewport one that its scroll range clamps. */
@@ -451,7 +438,7 @@ describe('ScrollRegion', () => {
 
     vertical.focus();
     await user.keyboard('{End}');
-    flushFrames();
+    frames.run();
     expect(first.scrollTop).toBe(200);
     expect(vertical).toHaveAttribute('aria-valuenow', '200');
     expect(vertical.style.top).toBe('56px');
@@ -608,7 +595,7 @@ describe('ScrollRegion', () => {
     expect(root.style.getPropertyValue('--ui-scroll-region-content-lift')).toBe('250px');
     geometry.scrollHeight = 900;
     fireEvent.scroll(viewport);
-    flushFrames();
+    frames.run();
     expect(root.style.getPropertyValue('--ui-scroll-region-content-lift')).toBe('0px');
   });
 
@@ -654,7 +641,7 @@ describe('ScrollRegion', () => {
     const viewport = requireDefined(document.getElementById('region'));
     geometry.scrollHeight = 80;
     await act(async () => viewport.append(document.createElement('p')));
-    flushFrames();
+    frames.run();
     expect(thumb('region')).toBeNull();
     geometry.scrollHeight = 300;
     fireEvent.scroll(viewport);
@@ -689,7 +676,7 @@ describe('ScrollRegion', () => {
         await act(async () => {
           text.textContent += letter;
         });
-        flushFrames();
+        frames.run();
       }
       return commits;
     };
@@ -731,7 +718,7 @@ describe('ScrollRegion', () => {
     const { container, rerender } = render(
       <ScrollRegion id="notes" overviewLayers={[{ name: 'markers', markers }]} />,
     );
-    flushFrames();
+    frames.run();
     const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('notes'));
     expect(root).toHaveAttribute('data-overview', 'true');
@@ -781,12 +768,12 @@ describe('ScrollRegion', () => {
       }),
     );
     const { container, rerender } = render(region());
-    flushFrames();
+    frames.run();
     const root = htmlElement(container.firstElementChild);
     const image = root.style.getPropertyValue('--ui-scroll-region-overview-image');
     const before = reads;
     for (let index = 0; index < 5; index += 1) rerender(region());
-    flushFrames();
+    frames.run();
     // Equal markers neither subscribe again nor measure the viewport again.
     expect(reads).toBe(before);
     expect(root.style.getPropertyValue('--ui-scroll-region-overview-image')).toBe(image);
@@ -832,7 +819,7 @@ describe('ScrollRegion', () => {
       { name: 'a', markers: [{ top: 0, height: 10, color: 'red', priority: 0 }] },
     ];
     const { container } = render(<ScrollRegion id="notes" overviewLayers={layers} />);
-    flushFrames();
+    frames.run();
     expect(
       htmlElement(container.firstElementChild).style.getPropertyValue(
         '--ui-scroll-region-overview-image',
@@ -854,7 +841,7 @@ describe('ScrollRegion', () => {
         Lines
       </ScrollRegion>,
     );
-    flushFrames();
+    frames.run();
     const root = requireDefined(container.firstElementChild);
     expect(root).toHaveAttribute('data-scrollbar-visibility', 'scroll');
     expect(root).toHaveAttribute('data-overflow-y', 'true');
@@ -878,7 +865,7 @@ describe('ScrollRegion', () => {
         Dishes
       </ScrollRegion>,
     );
-    flushFrames();
+    frames.run();
     const root = requireDefined(container.firstElementChild);
     const track = () => container.querySelector('.ui-scroll-region__track');
     expect(track()).toBeNull();
@@ -899,7 +886,7 @@ describe('ScrollRegion', () => {
 
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
     fireEvent.pointerEnter(root, { pointerType: 'pen' });
-    flushFrames();
+    frames.run();
     act(() => requireDefined(thumb('menu')).focus());
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event has no pen pointer
     fireEvent.pointerLeave(root, { pointerType: 'pen' });
@@ -918,11 +905,11 @@ describe('ScrollRegion', () => {
         Lines
       </ScrollRegion>,
     );
-    flushFrames();
+    frames.run();
     const viewport = requireDefined(document.getElementById('log'));
     const track = () => container.querySelector('.ui-scroll-region__track');
     fireEvent.scroll(viewport);
-    flushFrames();
+    frames.run();
     act(() => requireDefined(thumb('log')).focus());
     step(1000);
     expect(track()).not.toBeNull();
@@ -951,7 +938,7 @@ describe('ScrollRegion', () => {
         Posts
       </ScrollRegion>,
     );
-    flushFrames();
+    frames.run();
     animate = true;
     fireEvent.scroll(requireDefined(document.getElementById('feed')));
     const track = requireDefined(container.querySelector('.ui-scroll-region__track'));
@@ -1267,7 +1254,7 @@ describe('ScrollRegion', () => {
     const change = async (scrollHeight: number, apply: () => void) => {
       geometry.scrollHeight = scrollHeight;
       await act(async () => apply());
-      flushFrames();
+      frames.run();
     };
     await change(800, () => {
       requireDefined(lines.firstChild).textContent = 'line 1\nline 2';

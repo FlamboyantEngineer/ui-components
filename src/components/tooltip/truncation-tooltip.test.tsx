@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { advance, pause, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
@@ -376,30 +377,23 @@ describe('TruncationTooltip', () => {
     vi.unstubAllGlobals();
     let textWidth = 80;
     stubSizes({ '*': { scrollWidth: () => textWidth, clientWidth: 100 } });
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      render(
-        <TruncationTooltip isExpandable>
-          <span>Short</span>
-        </TruncationTooltip>,
-      );
-      expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
-      textWidth = 140;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(await screen.findByRole('button', { name: 'Show more' })).toBeInTheDocument();
-      textWidth = 60;
-      act(() => {
-        screen.getByText('Short').textContent = 'Tiny';
-      });
-      await waitFor(() =>
-        expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
-      );
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(
+      <TruncationTooltip isExpandable>
+        <span>Short</span>
+      </TruncationTooltip>,
+    );
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+    textWidth = 140;
+    loadFonts();
+    expect(await screen.findByRole('button', { name: 'Show more' })).toBeInTheDocument();
+    textWidth = 60;
+    act(() => {
+      screen.getByText('Short').textContent = 'Tiny';
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
+    );
   });
 
   it('UIC-TOOLTIP-4.1 draws no control for text that fits and follows controlled state', () => {

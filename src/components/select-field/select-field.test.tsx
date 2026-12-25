@@ -6,6 +6,7 @@ import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -474,25 +475,16 @@ describe('SelectField trigger', () => {
   it('UIC-SELECT-FIELD-2.2 UIC-MEASUREMENT-3.1 measures its labels again when a font loads later', async () => {
     const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
     stubOffscreenCanvas({ measureText, font: '' });
-    const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    try {
-      const { container } = render(
-        <SelectField label="Fruit" options={fruit} placeholder="Pick" />,
-      );
-      const select = () => container.querySelector<HTMLElement>('.ui-select-field__select');
-      await waitFor(() =>
-        expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('35px'),
-      );
-      // The real font arrives wider than the fallback it was first measured in.
-      measureText.mockImplementation((text: string) => ({ width: text.length * 9 }));
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('45px');
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const loadFonts = provideFonts(Promise.resolve());
+    const { container } = render(<SelectField label="Fruit" options={fruit} placeholder="Pick" />);
+    const select = () => container.querySelector<HTMLElement>('.ui-select-field__select');
+    await waitFor(() =>
+      expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('35px'),
+    );
+    // The real font arrives wider than the fallback it was first measured in.
+    measureText.mockImplementation((text: string) => ({ width: text.length * 9 }));
+    loadFonts();
+    expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('45px');
   });
 
   it('UIC-SELECT-FIELD-2.3 shows the replaced committed option before the current value', async () => {

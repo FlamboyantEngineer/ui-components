@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appendElement } from '../../../test/elements.js';
+import { queueFrames } from '../../../test/frames.js';
 import { recordResizes } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -51,30 +52,16 @@ function Contents({
   );
 }
 
-let frames = new Map<number, FrameRequestCallback>();
-
-function flushFrames() {
-  act(() => {
-    const pending = [...frames.values()];
-    frames.clear();
-    pending.forEach((callback) => callback(0));
-  });
-}
+let frames: ReturnType<typeof queueFrames>;
 
 /** Scrolls the viewport and runs the frame the scroll spy reads in. */
 function scroll(viewport: HTMLElement) {
   fireEvent.scroll(viewport);
-  flushFrames();
+  frames.run();
 }
 
 beforeEach(() => {
-  frames = new Map();
-  let frameId = 0;
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frames.set(++frameId, callback);
-    return frameId;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
 });
 
 function toc() {
@@ -121,7 +108,7 @@ describe('useScrollSpy', () => {
       requireDefined(document.getElementById('apples')).append(document.createElement('p'));
       await Promise.resolve();
     });
-    flushFrames();
+    frames.run();
     expect(toc()).toHaveTextContent('pears');
   });
 
@@ -185,7 +172,7 @@ describe('useScrollSpy', () => {
     stubLayout(viewport);
     viewportBox.top = 400;
     act(() => resizes.report());
-    flushFrames();
+    frames.run();
     expect(toc()).toHaveTextContent('pears');
   });
 
@@ -207,7 +194,7 @@ describe('useScrollSpy', () => {
     });
     expect(read).not.toHaveBeenCalled();
     expect(toc()).toHaveTextContent('apples');
-    flushFrames();
+    frames.run();
     expect(read).toHaveBeenCalledTimes(1);
     expect(earlier).not.toHaveBeenCalled();
     expect(toc()).toHaveTextContent('pears');

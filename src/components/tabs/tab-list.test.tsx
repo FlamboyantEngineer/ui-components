@@ -148,65 +148,47 @@ describe('TabsList', () => {
     'UIC-TABS-2.4 brings each selected tab of an overflowing list into view (Strict Mode %s)',
     async (reactStrictMode) => {
       const user = userEvent.setup();
-      const scrollTo = vi.fn();
+      const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockReturnValue();
       stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
-      Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
-        configurable: true,
-        value: scrollTo,
-      });
-      try {
-        render(<Fruit defaultSelectedKey="grape" />, { reactStrictMode });
-        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
-        await user.click(screen.getByRole('tab', { name: 'Cherry' }));
-        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2));
-      } finally {
-        delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
-      }
+      render(<Fruit defaultSelectedKey="grape" />, { reactStrictMode });
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+      await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2));
     },
   );
 
   it('UIC-TABS-2.7 draws scroll buttons at the edges that hide tabs and pages the list', async () => {
-    const scrollTo = vi.fn(function (this: HTMLElement, { left }: ScrollToOptions) {
-      this.scrollLeft = left ?? 0;
-    });
+    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo');
     stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
-    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
-      configurable: true,
-      value: scrollTo,
-    });
-    try {
-      const { container } = render(<Fruit scrollButtons />);
-      const list = screen.getByRole('tablist');
-      await act(
-        () =>
-          new Promise((resolve) => {
-            requestAnimationFrame(resolve);
-          }),
-      );
-      const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
-      expect(buttons).toHaveLength(2);
-      const back = elementOf(buttons[0], 'HTMLButtonElement');
-      const forward = elementOf(buttons[1], 'HTMLButtonElement');
-      expect(back).toHaveAttribute('aria-label', 'Scroll backward');
-      expect(back).toHaveAttribute('hidden');
-      expect(forward).toHaveAttribute('aria-label', 'Scroll forward');
-      expect(forward).not.toHaveAttribute('hidden');
-      expect(forward).toHaveAttribute('tabindex', '-1');
-      expect(forward).toHaveAttribute('data-edge', 'end');
-      await userEvent.click(forward);
-      expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
-      fireEvent.scroll(list);
-      await act(
-        () =>
-          new Promise((resolve) => {
-            requestAnimationFrame(resolve);
-          }),
-      );
-      expect(back).not.toHaveAttribute('hidden');
-      expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'scroll-button'] });
-    } finally {
-      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
-    }
+    const { container } = render(<Fruit scrollButtons />);
+    const list = screen.getByRole('tablist');
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
+    const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
+    expect(buttons).toHaveLength(2);
+    const back = elementOf(buttons[0], 'HTMLButtonElement');
+    const forward = elementOf(buttons[1], 'HTMLButtonElement');
+    expect(back).toHaveAttribute('aria-label', 'Scroll backward');
+    expect(back).toHaveAttribute('hidden');
+    expect(forward).toHaveAttribute('aria-label', 'Scroll forward');
+    expect(forward).not.toHaveAttribute('hidden');
+    expect(forward).toHaveAttribute('tabindex', '-1');
+    expect(forward).toHaveAttribute('data-edge', 'end');
+    await userEvent.click(forward);
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
+    fireEvent.scroll(list);
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
+    expect(back).not.toHaveAttribute('hidden');
+    expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'scroll-button'] });
   });
 
   it('UIC-TABS-2.4 scrolls an overflowing list with the wheel and keeps the wheel from the page', () => {

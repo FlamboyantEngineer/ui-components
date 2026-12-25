@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { recordResizes } from '../../../test/observers.js';
 import { boxRect, rectList } from '../../../test/rects.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -243,25 +244,18 @@ describe('AnnotationLayer', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-1.4 follows a target moved by a font that finishes loading', async () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    try {
-      const { container, unmount } = render(<Notes withMargin={false} />);
-      targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      await nextFrame();
-      expect(marks(container)[1]).toHaveStyle({ top: '200px', left: '0px', width: '10px' });
-      const getClientRects = vi.mocked(Element.prototype.getClientRects);
-      unmount();
-      getClientRects.mockClear();
-      fonts.dispatchEvent(new Event('loadingdone'));
-      await nextFrame();
-      expect(getClientRects).not.toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const loadFonts = provideFonts();
+    const { container, unmount } = render(<Notes withMargin={false} />);
+    targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
+    loadFonts();
+    await nextFrame();
+    expect(marks(container)[1]).toHaveStyle({ top: '200px', left: '0px', width: '10px' });
+    const getClientRects = vi.mocked(Element.prototype.getClientRects);
+    unmount();
+    getClientRects.mockClear();
+    loadFonts();
+    await nextFrame();
+    expect(getClientRects).not.toHaveBeenCalled();
   });
 
   it('UIC-ANNOTATION-LAYER-1.4 measures again on demand through its handle', () => {

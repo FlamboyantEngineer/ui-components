@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { recordResizes } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -514,23 +515,16 @@ describe('TextField', () => {
   });
 
   it('UIC-TEXT-FIELD-3.3 measures a growing text area again when fonts finish loading', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
-      const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
-      area.style.lineHeight = '20px';
-      area.style.padding = '0px';
-      let lines = 1;
-      Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
-      lines = 2;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(area.style.height).toBe('2lh');
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
+    area.style.lineHeight = '20px';
+    area.style.padding = '0px';
+    let lines = 1;
+    Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
+    lines = 2;
+    loadFonts();
+    expect(area.style.height).toBe('2lh');
   });
 
   it('UIC-TEXT-FIELD-3.4 counts trimmed text with trim, as the length rules do', () => {
