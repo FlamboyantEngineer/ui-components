@@ -104,10 +104,6 @@
   border-radius: 50%;
 }
 
-.ui-carousel__dot[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-carousel__dot[data-current] {
   border-color: var(--ref-accent);
   background: var(--ref-accent);

@@ -54,10 +54,6 @@
   cursor: pointer;
 }
 
-.ui-section-header__trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-section-header__trigger[data-focus-visible] {
   outline: var(--ref-focus-ring);
   outline-offset: 1px;

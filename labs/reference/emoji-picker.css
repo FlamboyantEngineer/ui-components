@@ -70,10 +70,6 @@
   visibility: hidden;
 }
 
-.ui-emoji-picker__search-clear[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-emoji-picker__search-clear .ui-glyph {
   width: var(--ref-icon-size-md);
   height: var(--ref-icon-size-md);
@@ -157,10 +153,6 @@
   outline: none;
 }
 
-.ui-emoji-picker__cell[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-emoji-picker__cell[data-pressed] {
   background: var(--ref-pressed);
 }
@@ -230,10 +222,6 @@
   font-size: var(--ref-font-size-lg);
   line-height: 1;
   cursor: pointer;
-}
-
-.ui-emoji-picker__skin-tone[data-hovered] {
-  background: var(--ref-hover);
 }
 
 .ui-emoji-picker__skin-tone[data-selected] {

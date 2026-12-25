@@ -166,10 +166,6 @@
   outline: none;
 }
 
-.ui-pdf-viewer__thumbnail[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-pdf-viewer__thumbnail[data-selected] {
   background: var(--ref-selected);
 }

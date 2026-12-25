@@ -122,10 +122,6 @@
   cursor: pointer;
 }
 
-.ui-relation-matrix[data-actionable] .ui-relation-matrix__cell:hover {
-  background: var(--ref-hover);
-}
-
 .ui-relation-matrix__corner:focus-visible,
 .ui-relation-matrix__column:focus-visible,
 .ui-relation-matrix__row-header:focus-visible,

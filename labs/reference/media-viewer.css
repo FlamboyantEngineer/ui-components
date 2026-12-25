@@ -142,10 +142,6 @@
   color: var(--ref-accent-ink);
 }
 
-.ui-media-viewer__download:hover {
-  background: var(--ref-hover);
-}
-
 /*
  * The strip keeps its own height: thumbnails, their outlines and the horizontal scrollbar fit in it,
  * so it never scrolls vertically and the wheel moves it sideways.

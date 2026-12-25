@@ -44,10 +44,6 @@
   cursor: grab;
 }
 
-.ui-diagram-canvas__palette-item:hover:not(:disabled) {
-  background: var(--ref-hover);
-}
-
 .ui-diagram-canvas__palette-item:focus-visible {
   outline: var(--ref-focus-ring);
   outline-offset: 2px;

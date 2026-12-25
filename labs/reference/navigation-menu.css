@@ -49,12 +49,6 @@
   cursor: pointer;
 }
 
-.ui-navigation-menu__trigger[data-hovered],
-.ui-navigation-menu__item[data-open] > * > .ui-navigation-menu__trigger,
-.ui-navigation-menu__list > .ui-navigation-menu__item > .ui-navigation-menu__link[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-navigation-menu__trigger[data-disabled] {
   opacity: var(--ref-disabled-opacity);
   cursor: default;

@@ -25,10 +25,6 @@
   outline: none;
 }
 
-.ui-avatar-group__trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-avatar-group__trigger[data-pressed] {
   background: var(--ref-pressed);
 }

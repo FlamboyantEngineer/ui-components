@@ -59,11 +59,6 @@
   padding: 0 12px;
 }
 
-.ui-menubar__trigger[data-hovered],
-.ui-menubar__trigger[data-focused] {
-  background: var(--ref-hover);
-}
-
 .ui-menubar__trigger[data-open],
 .ui-menubar__trigger[data-pressed] {
   background: var(--ref-pressed);

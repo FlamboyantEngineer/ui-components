@@ -97,10 +97,6 @@
   height: var(--ref-icon-size-lg);
 }
 
-.ui-combobox__button:is([data-hovered], [data-pressed]) {
-  background: var(--ref-hover);
-}
-
 .ui-combobox__button[data-focus-visible] {
   box-shadow: var(--ref-focus-halo);
 }
@@ -176,10 +172,6 @@
 /* The reference sheet marks a choice by the row's selected state, so its check stays hidden. */
 .ui-combobox__option-indicator {
   display: none;
-}
-
-.ui-combobox__option[data-focused] {
-  background: var(--ref-hover);
 }
 
 .ui-combobox__option[data-selected] {
@@ -273,10 +265,6 @@
   color: var(--ref-accent-ink);
   cursor: default;
   outline: none;
-}
-
-.ui-combobox__create[data-focused] {
-  background: var(--ref-hover);
 }
 
 .ui-combobox__load-more {

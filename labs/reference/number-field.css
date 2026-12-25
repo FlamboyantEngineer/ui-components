@@ -64,10 +64,6 @@
   border-inline-start: 1px solid var(--ref-border);
 }
 
-:is(.ui-number-field__decrement, .ui-number-field__increment)[data-hovered] {
-  background: var(--ref-hover);
-}
-
 :is(.ui-number-field__decrement, .ui-number-field__increment)[data-pressed] {
   background: var(--ref-pressed);
 }

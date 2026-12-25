@@ -661,10 +661,6 @@
   grid-template-areas: 'avatar title muted status activity time unread';
 }
 
-.ui-chat-list__conversation:is([data-hovered], [data-pressed], [data-menu-open]) {
-  background: var(--ref-hover);
-}
-
 /* Between hover and pressed, so muted text on the selected row keeps its contrast. */
 .ui-chat-list__conversation[data-selected] {
   background: color-mix(in srgb, var(--ref-hover), var(--ref-pressed));
@@ -1487,10 +1483,6 @@
   border-top-color: transparent;
 }
 
-.ui-chat-question .ui-chat-question__option:hover {
-  background: var(--ref-hover);
-}
-
 /* Both classes, so the fill wins over the questionnaire's tinted choice, which comes later. */
 .ui-chat-question .ui-chat-question__option[data-selected] {
   background: var(--ref-chat-question-chosen);
@@ -2296,10 +2288,6 @@
   border-radius: var(--ref-radius-lg);
   outline: none;
   cursor: default;
-}
-
-.ui-chat__history-item:is([data-hovered], [data-focused]) {
-  background: var(--ref-hover);
 }
 
 .ui-chat__history-item[data-selected] {

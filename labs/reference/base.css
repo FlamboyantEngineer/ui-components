@@ -949,6 +949,69 @@
 }
 
 /*
+ * State marks: the fill, ring and fade of an item, a button or a box that is hovered, pressed, chosen,
+ * focused, disabled or dragged. A part joins each list with its own selector; order is the order the
+ * states win in, and a condition in :where() keeps a selector as light as the marks after it. The
+ * partials follow this sheet, so a mark that has to win over a rule of the same weight in one of them,
+ * or whose look has a reason of its own, is written there.
+ */
+:is(.ui-number-field__decrement, .ui-number-field__increment)[data-hovered],
+:where(.ui-list-row:not([data-disabled])) > .ui-list-row__primary:is(:hover, [data-hovered]),
+.ui-avatar-group__trigger[data-hovered],
+.ui-carousel__dot[data-hovered],
+.ui-cascader-field__option[data-focused],
+.ui-character-grid__cell[data-hovered],
+.ui-chart__view-toggle[data-hovered],
+.ui-chart-legend__item[data-hovered],
+.ui-chat__history-item:is([data-hovered], [data-focused]),
+.ui-chat-list__conversation:is([data-hovered], [data-pressed], [data-menu-open]),
+.ui-chat-question .ui-chat-question__option:hover,
+.ui-chat-quote[data-hovered],
+.ui-combobox__button:is([data-hovered], [data-pressed]),
+.ui-combobox__create[data-focused],
+.ui-combobox__option[data-focused],
+.ui-date-time-field__button:is([data-hovered], [data-pressed]),
+.ui-date-time-field__calendar-cell[data-hovered],
+.ui-date-time-field__calendar-select-option[data-focused],
+.ui-date-time-field__time-option[data-focused],
+.ui-date-time-field__time-option[data-hovered],
+.ui-diagram-canvas__palette-item:hover:not(:disabled),
+.ui-disclosure__trigger[data-hovered],
+.ui-drag-handle[data-hovered],
+.ui-emoji-picker__cell[data-hovered],
+.ui-emoji-picker__search-clear[data-hovered],
+.ui-emoji-picker__skin-tone[data-hovered],
+.ui-file-field__download:hover,
+.ui-list-view-item:is([data-hovered], [data-pressed]),
+.ui-media-viewer__download:hover,
+.ui-menu-item:is([data-focused], [data-open]),
+.ui-menubar__trigger[data-focused],
+.ui-menubar__trigger[data-hovered],
+.ui-navigation-menu__item[data-open] > * > .ui-navigation-menu__trigger,
+.ui-navigation-menu__list > .ui-navigation-menu__item > .ui-navigation-menu__link[data-hovered],
+.ui-navigation-menu__trigger[data-hovered],
+.ui-navigation-rail__group-trigger[data-hovered],
+.ui-navigation-rail__link:is([data-hovered], :hover),
+.ui-outline__item[data-current-within]:not([data-expanded]) > .ui-outline__row > .ui-outline__link,
+.ui-outline__link:hover,
+.ui-pdf-viewer__thumbnail[data-hovered],
+.ui-period-field__period[data-hovered],
+.ui-property-card__trigger[data-hovered],
+.ui-property-section__trigger[data-hovered],
+.ui-relation-matrix[data-actionable] .ui-relation-matrix__cell:hover,
+.ui-relative-date-field__option[data-focused],
+.ui-search-pane__result[data-hovered],
+.ui-section-header__trigger[data-hovered],
+.ui-segmented-choice__segment[data-hovered],
+.ui-select-field__option[data-focused],
+.ui-table__filter-clear[data-hovered],
+.ui-table__row[data-hovered],
+.ui-tree__expand[data-hovered],
+.ui-tree__item[data-hovered] {
+  background: var(--ref-hover);
+}
+
+/*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.
  */

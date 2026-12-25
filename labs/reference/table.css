@@ -71,9 +71,6 @@
   color: inherit;
   cursor: pointer;
 }
-.ui-table__filter-clear[data-hovered] {
-  background: var(--ref-hover);
-}
 .ui-table__filter[data-empty] .ui-table__filter-clear {
   visibility: hidden;
 }
@@ -276,9 +273,6 @@
 }
 .ui-table[data-reordering] .ui-table__row {
   cursor: grab;
-}
-.ui-table__row[data-hovered] {
-  background: var(--ref-hover);
 }
 .ui-table__row[data-selected] {
   background: var(--ref-selected);

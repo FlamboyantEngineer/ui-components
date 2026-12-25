@@ -124,11 +124,6 @@
   cursor: pointer;
 }
 
-.ui-navigation-rail__link:is([data-hovered], :hover),
-.ui-navigation-rail__group-trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-navigation-rail__link[data-current] {
   background: var(--ref-selected);
 }

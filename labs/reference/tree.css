@@ -43,10 +43,6 @@
   cursor: pointer;
 }
 
-.ui-tree__item[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-tree__item[data-pressed] {
   background: var(--ref-pressed);
 }
@@ -179,10 +175,6 @@
 
 .ui-tree__drag-handle[data-disabled] {
   visibility: hidden;
-}
-
-.ui-tree__expand[data-hovered] {
-  background: var(--ref-hover);
 }
 
 .ui-tree__expand-spacer {

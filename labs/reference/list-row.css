@@ -47,11 +47,6 @@
   cursor: pointer;
 }
 
-/* The guard and the hover weigh no more than the pressed and current fills, which follow. */
-:where(.ui-list-row:not([data-disabled])) > .ui-list-row__primary:is(:hover, [data-hovered]) {
-  background: var(--ref-hover);
-}
-
 .ui-list-row__primary[data-pressed] {
   background: var(--ref-pressed);
 }
@@ -250,10 +245,6 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--ref-border);
-}
-
-.ui-list-view-item:is([data-hovered], [data-pressed]) {
-  background: var(--ref-hover);
 }
 
 .ui-list-view-item[data-selected] {

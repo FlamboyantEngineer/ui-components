@@ -18,10 +18,6 @@
   outline: none;
 }
 
-.ui-drag-handle[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-drag-handle[data-focus-visible] {
   box-shadow: var(--ref-focus-halo);
 }

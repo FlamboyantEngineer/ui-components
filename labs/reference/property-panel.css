@@ -69,11 +69,6 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
-.ui-property-section__trigger[data-hovered],
-.ui-property-card__trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-property-section__trigger[data-focus-visible],
 .ui-property-card__trigger[data-focus-visible] {
   outline: var(--ref-focus-ring);

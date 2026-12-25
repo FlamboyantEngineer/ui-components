@@ -40,10 +40,6 @@
   height: var(--ref-icon-size-md);
 }
 
-.ui-chart__view-toggle[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-chart__view-toggle[data-selected] {
   background: var(--ref-selected);
 }
@@ -323,10 +319,6 @@
 
 .ui-chart-legend__item:not([data-selected]) .ui-chart-legend__label {
   text-decoration: line-through;
-}
-
-.ui-chart-legend__item[data-hovered] {
-  background: var(--ref-hover);
 }
 
 .ui-chart-legend__item[data-focus-visible] {
