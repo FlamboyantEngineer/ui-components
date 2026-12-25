@@ -149,12 +149,18 @@ function NetworkDemo() {
   );
 }
 
+/** The tally under a heading of its own, so the page's landmarks keep distinct names. */
+const nonceTallySource: MiniAppSource = {
+  ...tallySource,
+  html: tallySource.html.replace('Tally', 'Tally with a nonce'),
+};
+
 /** A mini-app that carries the page's nonce, so a page that refuses other inline code runs it. */
 function StrictPolicyDemo() {
   const [run, setRun] = useState(0);
   return (
     <div data-lab-demo="strict-policy" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
-      <MiniApp key={run} title="Tally with a nonce" source={tallySource} nonce="lab-nonce" />
+      <MiniApp key={run} title="Tally with a nonce" source={nonceTallySource} nonce="lab-nonce" />
       <Button onPress={() => setRun((count) => count + 1)}>Restart tally</Button>
     </div>
   );
