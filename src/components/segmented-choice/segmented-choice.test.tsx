@@ -246,12 +246,7 @@ describe('SegmentedChoice', () => {
       { id: '1', label: 'Text' },
     ];
     render(
-      <SegmentedChoice<number | string>
-        aria-label="Key"
-        options={options}
-        defaultValue={1}
-        onChange={onChange}
-      />,
+      <SegmentedChoice aria-label="Key" options={options} defaultValue={1} onChange={onChange} />,
     );
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
