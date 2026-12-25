@@ -313,6 +313,7 @@ test.describe('Chat List lab: long lists', () => {
     await expect(longGrid(page).getByRole('row')).toHaveCount(90);
     await expect(longGrid(page)).not.toHaveAttribute('data-virtualized');
     await loadMore(page).scrollIntoViewIfNeeded();
+    expect((await boxOf(loadMore(page))).height).toBe(34);
     const before = await top(page, 88);
     await loadMore(page).click();
     await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');

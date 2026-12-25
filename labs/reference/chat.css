@@ -817,6 +817,8 @@
 }
 
 .ui-chat-list__load-more.ui-button {
+  /* The rows of a long list never squeeze it. */
+  flex: none;
   justify-content: start;
   height: 34px;
   padding: 0 9px;
