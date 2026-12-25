@@ -331,7 +331,6 @@ describe('Menu', () => {
     await user.keyboard('{End}{ArrowRight}{Enter}');
     expect(actionKeys(onAction)).toEqual(['cherry']);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-MENU-4.1 opens from its trigger with popup attributes and arrow keys', async () => {
@@ -430,13 +429,9 @@ describe('Menu', () => {
     stubElementSize(200, 100);
     stubRowHeight();
     const reportInView = stubIntersections();
-    const cities: MenuEntry[] = Array.from({ length: 500 }, (_, index) => ({
-      id: index,
-      label: `City ${index}`,
-    }));
     const onLoadMore = vi.fn();
     const user = userEvent.setup();
-    render(<Menu aria-label="Cities" items={cities} virtualized onLoadMore={onLoadMore} />);
+    render(<Menu aria-label="Cities" items={cities(500)} virtualized onLoadMore={onLoadMore} />);
     const rows = screen.getAllByRole('menuitem');
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(20);

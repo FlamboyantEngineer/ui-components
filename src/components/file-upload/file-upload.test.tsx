@@ -106,8 +106,35 @@ const acceptLater = () =>
     setTimeout(() => resolve(null), 20);
   });
 
+const failAtOnce = (candidate: File) => {
+  if (candidate.name === 'broken.txt') throw new Error('Check failed');
+  return null;
+};
 const failOffline = (candidate: File) =>
   candidate.name === 'broken.txt' ? Promise.reject(new Error('offline')) : Promise.resolve(null);
+
+/** Offers `first.txt` and `pending.txt`, whose check waits until the test settles `validation`. */
+async function renderPendingOffer(limits: Pick<FileUploadProps, 'files' | 'maxFiles'>) {
+  const user = userEvent.setup();
+  const onSelect = vi.fn();
+  const onReject = vi.fn();
+  const validation = deferred<null>();
+  const validate = vi.fn((candidate: File) =>
+    candidate.name === 'pending.txt' ? validation.promise : null,
+  );
+  const props = {
+    label: 'Attach',
+    allowsMultiple: true,
+    onSelect,
+    onReject,
+    validateFile: validate,
+  };
+  const view = render(<FileUpload {...props} {...limits} />);
+  const first = file('first.txt', 'text/plain');
+  const pending = file('pending.txt', 'text/plain');
+  await user.upload(chooser(view.container), [first, pending]);
+  return { user, view, props, onSelect, onReject, validate, validation, first, pending };
+}
 
 describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-3.1 preserves distinct numeric and text file rows when reordered', () => {
@@ -764,26 +791,9 @@ describe('FileUpload', () => {
   it.each(['files', 'maxFiles'] as const)(
     'UIC-FILE-UPLOAD-2.6 UIC-FILE-UPLOAD-2.7 respects a smaller capacity from %s before handing on a checked offer',
     async (change) => {
-      const user = userEvent.setup();
-      const onSelect = vi.fn();
-      const onReject = vi.fn();
-      const validation = deferred<null>();
-      const validate = vi.fn((candidate: File) =>
-        candidate.name === 'pending.txt' ? validation.promise : null,
-      );
-      const props = {
-        label: 'Attach',
-        allowsMultiple: true,
-        maxFiles: 2,
-        onSelect,
-        onReject,
-        validateFile: validate,
-      };
-      const view = render(<FileUpload {...props} files={[]} />);
-      const first = file('first.txt', 'text/plain');
-      const pending = file('pending.txt', 'text/plain');
+      const { user, view, props, onSelect, onReject, validate, validation, first, pending } =
+        await renderPendingOffer({ maxFiles: 2, files: [] });
       const queued = file('queued.txt', 'text/plain');
-      await user.upload(chooser(view.container), [first, pending]);
       expect(validate).toHaveBeenLastCalledWith(pending, [first]);
       await user.upload(chooser(view.container), queued);
       const files =
@@ -815,25 +825,9 @@ describe('FileUpload', () => {
   it.each(['files', 'maxFiles'] as const)(
     'UIC-FILE-UPLOAD-2.6 UIC-FILE-UPLOAD-2.7 fills a slot opened by %s in offer order',
     async (change) => {
-      const user = userEvent.setup();
-      const onSelect = vi.fn();
-      const onReject = vi.fn();
-      const validation = deferred<null>();
-      const validate = vi.fn((candidate: File) =>
-        candidate.name === 'pending.txt' ? validation.promise : null,
-      );
-      const props = {
-        label: 'Attach',
-        allowsMultiple: true,
-        onSelect,
-        onReject,
-        validateFile: validate,
-      };
       const files = [{ id: 'owner', name: 'owner.txt' }];
-      const view = render(<FileUpload {...props} maxFiles={1} files={files} />);
-      const first = file('first.txt', 'text/plain');
-      const pending = file('pending.txt', 'text/plain');
-      await user.upload(chooser(view.container), [first, pending]);
+      const { view, props, onSelect, onReject, validate, validation, first, pending } =
+        await renderPendingOffer({ maxFiles: 1, files });
       expect(validate).toHaveBeenLastCalledWith(pending, []);
       view.rerender(
         <FileUpload
@@ -854,81 +848,59 @@ describe('FileUpload', () => {
     const onReject = vi.fn();
     const validation = deferred<string | null>();
     const validate = (candidate: File) => {
-      if (candidate.name === 'slow.txt') return validation.promise;
-      if (candidate.name === 'broken.txt') throw new Error('Check failed');
-      return null;
-    };
-    const { container } = render(
-      <FileUpload
-        label="Attach"
-        allowsMultiple
-        validateFile={validate}
-        onSelect={onSelect}
-        onReject={onReject}
-      />,
-    );
-    const broken = file('broken.txt', 'text/plain');
-    const fine = file('fine.txt', 'text/plain');
-    await user.upload(chooser(container), [broken, fine]);
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith([fine]);
-    expect(onReject).toHaveBeenCalledExactlyOnceWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
-
-    const slow = file('slow.txt', 'text/plain');
-    await user.upload(chooser(container), slow);
-    await user.upload(chooser(container), broken);
-    expect(onReject).toHaveBeenCalledTimes(1);
-    await act(async () => validation.resolve(null));
-    await waitFor(() => expect(onReject).toHaveBeenCalledTimes(2));
-    expect(onSelect.mock.calls).toEqual([[[fine]], [[slow]]]);
-    expect(onReject).toHaveBeenLastCalledWith([{ file: broken, reason: 'unchecked' }]);
-  });
-
-  it('UIC-FILE-UPLOAD-2.7 abandons an offer whose check throws behind one pending at unmount', async () => {
-    const user = userEvent.setup({ applyAccept: false });
-    const onSelect = vi.fn();
-    const onReject = vi.fn();
-    const validation = deferred<string | null>();
-    const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return validation.promise;
     };
-    const { container, unmount } = render(
+    const { container } = render(
       <FileUpload label="Attach" validateFile={validate} onSelect={onSelect} onReject={onReject} />,
     );
-    await user.upload(chooser(container), file('slow.txt', 'text/plain'));
-    await user.upload(chooser(container), file('broken.txt', 'text/plain'));
-    unmount();
-    await act(async () => validation.resolve(null));
-    expect(onSelect).not.toHaveBeenCalled();
+    const broken = file('broken.txt', 'text/plain');
+    const slow = file('slow.txt', 'text/plain');
+    await user.upload(chooser(container), slow);
+    await user.upload(chooser(container), broken);
     expect(onReject).not.toHaveBeenCalled();
+    await act(async () => validation.resolve(null));
+    await waitFor(() => expect(onReject).toHaveBeenCalledTimes(1));
+    expect(onSelect.mock.calls).toEqual([[[slow]]]);
+    expect(onReject).toHaveBeenLastCalledWith([{ file: broken, reason: 'unchecked' }]);
   });
 
-  it('UIC-FILE-UPLOAD-2.7 abandons a pending check when the upload unmounts', async () => {
-    const user = userEvent.setup();
-    const onSelect = vi.fn();
-    const onReject = vi.fn();
-    const validation = deferred<string | null>();
-    const validate = vi.fn(() => validation.promise);
-    const { container, unmount } = render(
-      <FileUpload
-        label="Attach"
-        allowsMultiple
-        validateFile={validate}
-        onSelect={onSelect}
-        onReject={onReject}
-      />,
-    );
-    await user.upload(chooser(container), [
-      file('a.txt', 'text/plain'),
-      file('later.txt', 'text/plain'),
-    ]);
-    unmount();
-    await act(async () => validation.resolve(null));
-    expect(validate).toHaveBeenCalledTimes(1);
-    expect(onSelect).not.toHaveBeenCalled();
-    expect(onReject).not.toHaveBeenCalled();
-  });
+  it.each([
+    ['the rest of an offer', [['slow.txt', 'later.txt']]],
+    ['an offer whose check throws', [['slow.txt'], ['broken.txt']]],
+  ])(
+    'UIC-FILE-UPLOAD-2.7 abandons a pending check and %s behind it when the upload unmounts',
+    async (_, offers) => {
+      const user = userEvent.setup({ applyAccept: false });
+      const onSelect = vi.fn();
+      const onReject = vi.fn();
+      const validation = deferred<string | null>();
+      const validate = vi.fn((candidate: File) => {
+        if (candidate.name === 'broken.txt') throw new Error('Check failed');
+        return validation.promise;
+      });
+      const { container, unmount } = render(
+        <FileUpload
+          label="Attach"
+          allowsMultiple
+          validateFile={validate}
+          onSelect={onSelect}
+          onReject={onReject}
+        />,
+      );
+      for (const names of offers) {
+        await user.upload(
+          chooser(container),
+          names.map((name) => file(name, 'text/plain')),
+        );
+      }
+      unmount();
+      await act(async () => validation.resolve(null));
+      expect(validate).toHaveBeenCalledTimes(1);
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(onReject).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(['isDisabled', 'isReadOnly'] as const)(
     'UIC-FILE-UPLOAD-1.4 UIC-FILE-UPLOAD-1.6 UIC-FILE-UPLOAD-2.7 abandons pending and queued checks once %s',
@@ -987,26 +959,32 @@ describe('FileUpload', () => {
     expect(second).toHaveBeenCalledWith([a]);
   });
 
-  it('UIC-FILE-UPLOAD-2.3 UIC-FILE-UPLOAD-2.7 refuses a file whose check fails, without an unhandled rejection', async () => {
-    const user = userEvent.setup({ applyAccept: false });
-    const onSelect = vi.fn();
-    const onReject = vi.fn();
-    const { container } = render(
-      <FileUpload
-        label="Attach"
-        allowsMultiple
-        validateFile={failOffline}
-        onSelect={onSelect}
-        onReject={onReject}
-      />,
-    );
-    const broken = file('broken.txt', 'text/plain');
-    const fine = file('fine.txt', 'text/plain');
-    await user.upload(chooser(container), [broken, fine]);
-    await waitFor(() => expect(onSelect).toHaveBeenCalledWith([fine]));
-    expect(onReject).toHaveBeenCalledWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
-  });
+  it.each([
+    ['throws', failAtOnce],
+    ['rejects', failOffline],
+  ])(
+    'UIC-FILE-UPLOAD-2.3 UIC-FILE-UPLOAD-2.7 refuses a file whose check %s, without an unhandled rejection',
+    async (_, validate) => {
+      const user = userEvent.setup({ applyAccept: false });
+      const onSelect = vi.fn();
+      const onReject = vi.fn();
+      const { container } = render(
+        <FileUpload
+          label="Attach"
+          allowsMultiple
+          validateFile={validate}
+          onSelect={onSelect}
+          onReject={onReject}
+        />,
+      );
+      const broken = file('broken.txt', 'text/plain');
+      const fine = file('fine.txt', 'text/plain');
+      await user.upload(chooser(container), [broken, fine]);
+      await waitFor(() => expect(onSelect).toHaveBeenCalledExactlyOnceWith([fine]));
+      expect(onReject).toHaveBeenCalledExactlyOnceWith([{ file: broken, reason: 'unchecked' }]);
+      expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
+    },
+  );
 
   it('UIC-FILE-UPLOAD-2.8 checks the first file even when the drag starts with text', () => {
     const { container } = render(

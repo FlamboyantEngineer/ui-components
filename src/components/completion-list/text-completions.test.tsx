@@ -90,14 +90,19 @@ const active = () => screen.getByRole('option', { selected: true }).textContent;
 
 const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
 
-/** A source whose lookups wait in `answers`, oldest first, until the test answers them. */
+/**
+ * A source whose lookups wait, oldest first, until the test answers them through `answers` or
+ * fails them through `failures`.
+ */
 function pendingSource() {
   const answers: Array<(options: Completion[]) => void> = [];
+  const failures: Array<(error: Error) => void> = [];
   const source = () =>
-    new Promise<Completion[]>((resolve) => {
+    new Promise<Completion[]>((resolve, reject) => {
       answers.push(resolve);
+      failures.push(reject);
     });
-  return { source, answers };
+  return { source, answers, failures };
 }
 
 describe('Completions engine', () => {
@@ -264,11 +269,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 keeps an explicitly selected first option when the pending answer reorders it', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -287,53 +288,41 @@ describe('Completions engine', () => {
     'UIC-COMPLETION-LIST-2.2 hides the options kept while pending when the next lookup %s',
     async (failure) => {
       const user = userEvent.setup();
-      const pending: Array<{
-        resolve: (options: Completion[]) => void;
-        reject: (error: Error) => void;
-      }> = [];
+      const { source: lookUp, answers, failures } = pendingSource();
       const source: CompletionSource = ({ query }) => {
         if (failure === 'throws' && query === 'al') throw new Error('Offline');
-        return new Promise<Completion[]>((resolve, reject) => {
-          pending.push({ resolve, reject });
-        });
+        return lookUp();
       };
       render(<Notes completions={source} />);
       await user.click(input());
       await user.keyboard('a');
-      await act(async () => pending.at(-1)?.resolve([{ label: 'alpha' }]));
+      await act(async () => answers.at(-1)?.([{ label: 'alpha' }]));
       await waitFor(() => expect(optionTexts()).toEqual(['alpha']));
       await user.keyboard('l');
       if (failure === 'rejects') {
         // Kept while the answer is on its way, then gone when it fails.
         expect(optionTexts()).toEqual(['alpha']);
-        await act(async () => pending.at(-1)?.reject(new Error('Offline')));
+        await act(async () => failures.at(-1)?.(new Error('Offline')));
       }
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
       await user.keyboard('p');
       expect(input()).toHaveValue('alp');
-      await act(async () => pending.at(-1)?.resolve([{ label: 'alpine' }]));
+      await act(async () => answers.at(-1)?.([{ label: 'alpine' }]));
       await waitFor(() => expect(optionTexts()).toEqual(['alpine']));
     },
   );
 
   it('UIC-COMPLETION-LIST-2.2 lets an older lookup fail without hiding a newer answer', async () => {
     const user = userEvent.setup();
-    const pending: Array<{
-      resolve: (options: Completion[]) => void;
-      reject: (error: Error) => void;
-    }> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve, reject) => {
-        pending.push({ resolve, reject });
-      });
+    const { source, answers, failures } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
-    const older = requireDefined(pending.at(-1));
+    const failOlder = requireDefined(failures.at(-1));
     await user.keyboard('l');
-    await act(async () => pending.at(-1)?.resolve([{ label: 'alpha' }]));
+    await act(async () => answers.at(-1)?.([{ label: 'alpha' }]));
     await waitFor(() => expect(optionTexts()).toEqual(['alpha']));
-    await act(async () => older.reject(new Error('Offline')));
+    await act(async () => failOlder(new Error('Offline')));
     expect(optionTexts()).toEqual(['alpha']);
   });
 

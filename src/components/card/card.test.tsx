@@ -591,7 +591,7 @@ describe('CardGrid', () => {
     expectHooksMatchSpec(container, 'CARD');
   });
 
-  it('UIC-CARD-5.2 draws the empty state and a loading item while more cards load', () => {
+  it('UIC-CARD-5.2 UIC-COLLECTIONS-1.2 draws the empty state, and a loading item, alone in an empty grid, while more cards load', () => {
     const onLoadMore = vi.fn();
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     const { container, rerender } = render(
@@ -599,32 +599,20 @@ describe('CardGrid', () => {
     );
     expect(screen.getByRole('grid')).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('grid')).toHaveTextContent('No cities');
+    const loader = () => htmlElement(container.querySelector('.ui-card-grid__loader'));
+    const loading = { loadingState: 'loadingMore', onLoadMore } as const;
+    rerender(<CardGrid aria-label="Cities" items={[]} emptyState="No cities" {...loading} />);
+    expect(screen.getByRole('grid')).not.toHaveTextContent('No cities');
+    expect(within(loader()).getByRole('status')).toHaveTextContent('Loading');
     rerender(
-      <CardGrid aria-label="Cities" loadingState="loadingMore" onLoadMore={onLoadMore}>
+      <CardGrid aria-label="Cities" {...loading}>
         <CardGridItem id="lisbon" textValue="Lisbon">
           <Card title="Lisbon" role="group" />
         </CardGridItem>
       </CardGrid>,
     );
-    const loader = container.querySelector('.ui-card-grid__loader');
-    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
+    expect(within(loader()).getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'CARD', { slots: ['loader'] });
-  });
-
-  it('UIC-CARD-5.2 UIC-COLLECTIONS-1.2 draws the loading item alone while an empty grid loads more', () => {
-    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    const { container } = render(
-      <CardGrid
-        aria-label="Cities"
-        items={[]}
-        emptyState="No cities"
-        loadingState="loadingMore"
-        onLoadMore={() => {}}
-      />,
-    );
-    expect(screen.getByRole('grid')).not.toHaveTextContent('No cities');
-    const loader = container.querySelector('.ui-card-grid__loader');
-    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
   });
 
   describe('with keys the host changes in place', () => {

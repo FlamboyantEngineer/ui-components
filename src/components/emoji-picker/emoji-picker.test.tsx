@@ -19,6 +19,11 @@ import { useActiveEmoji } from './emoji-picker-context.js';
 import { EmojiPickerPreview, EmojiPickerSearch } from './emoji-picker-parts.js';
 import { EmojiPickerSkinTones } from './skin-tone-picker.js';
 
+const stickers: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
+  shortcode: `sticker_${index}`,
+  src: `/sticker-${index}.png`,
+}));
+
 const fixture = parseEmojiData(
   [
     'smileys',
@@ -254,12 +259,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-1.6 renders only the emoji in view of a virtualized grid and reaches the last', async () => {
     stubElementSize(304, 160);
     const user = userEvent.setup();
-    const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
-      shortcode: `sticker_${index}`,
-      src: `/sticker-${index}.png`,
-    }));
     const { container } = render(
-      <EmojiPicker loadEmoji={loadFixture} customEmoji={many} virtualized />,
+      <EmojiPicker loadEmoji={loadFixture} customEmoji={stickers} virtualized />,
     );
     const grid = await screen.findByRole('grid', { name: 'Custom' });
     expect(grid).toHaveAttribute('data-virtualized', 'true');
@@ -569,11 +570,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-1.6 UIC-EMOJI-PICKER-2.1 moves down to the first emoji of a virtualized grid scrolled past it', async () => {
     stubElementSize(304, 160);
     const user = userEvent.setup();
-    const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
-      shortcode: `sticker_${index}`,
-      src: `/sticker-${index}.png`,
-    }));
-    render(<EmojiPicker loadEmoji={loadFixture} customEmoji={many} virtualized />);
+    render(<EmojiPicker loadEmoji={loadFixture} customEmoji={stickers} virtualized />);
     const grid = await screen.findByRole('grid', { name: 'Custom' });
     await user.click(within(grid).getByRole('row', { name: ':sticker_0:' }));
     await user.keyboard('{End}');

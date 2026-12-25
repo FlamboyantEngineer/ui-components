@@ -534,8 +534,6 @@ describe('DateTimeField field', () => {
   });
 });
 
-const pad = (part: number) => String(part).padStart(2, '0');
-
 describe('DateTimeField calendar', () => {
   it('UIC-DATE-TIME-FIELD-2.1 opens a calendar dialog and picks a day with the keyboard', async () => {
     const user = userEvent.setup();
@@ -621,34 +619,19 @@ describe('DateTimeField calendar', () => {
     expect(onCommit).toHaveBeenCalledWith({ start: '2026-04-06', end: '2026-04-08' });
   });
 
-  it('UIC-DATE-TIME-FIELD-2.2 sets today, now or nothing from the quick actions', async () => {
+  it('UIC-DATE-TIME-FIELD-2.2 closes on today, clears, and offers no Now in a date field', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const { unmount } = renderInLocale(
-      <DateTimeField label="Due" defaultValue="2020-01-01" onCommit={onCommit} />,
-    );
+    renderInLocale(<DateTimeField label="Due" defaultValue="2020-01-01" onCommit={onCommit} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     const today = screen.getByRole('button', { name: 'Today' });
     expect(today).toHaveClass('ui-button', 'ui-date-time-field__action');
     await user.click(today);
-    const date = new Date();
-    expect(onCommit).toHaveBeenLastCalledWith(
-      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     expect(screen.queryByRole('button', { name: 'Now' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
-    unmount();
-    const instant = vi.fn<(value: string | null) => void>();
-    renderInLocale(<DateTimeField label="When" mode="date-time" onCommit={instant} />);
-    await user.click(screen.getByRole('button', { name: /Calendar/ }));
-    await user.click(screen.getByRole('button', { name: 'Now' }));
-    const text = requireDefined(requireDefined(instant.mock.calls[0])[0]);
-    expect(text).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-    const picked = new Date(text);
-    expect(Math.abs(picked.getTime() - Date.now())).toBeLessThan(61_000);
   });
 
   describe('with the clock held', () => {

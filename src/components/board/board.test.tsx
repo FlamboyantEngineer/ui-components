@@ -185,15 +185,10 @@ describe('Board', () => {
     expectRootProps((props) => <TaskBoard {...props} />, 'ui-board', 'BOARD');
   });
 
-  it('UIC-BOARD-1.1 UIC-BOARD-1.8 UIC-BOARD-4.1 renders columns, cells and cards', async () => {
+  it('UIC-BOARD-1.1 UIC-BOARD-4.1 renders columns, cells and cards', async () => {
     const onAction = vi.fn<(key: Key) => void>();
-    const { container } = render(
-      <TaskBoard id="kitchen" className="mine" data-test="board" onAction={onAction} />,
-    );
-    const board = screen.getByRole('group', { name: 'Kitchen' });
-    expect(board).toHaveClass('ui-board', 'mine');
-    expect(board).toHaveAttribute('id', 'kitchen');
-    expect(board).toHaveAttribute('data-test', 'board');
+    const { container } = render(<TaskBoard onAction={onAction} />);
+    expect(screen.getByRole('group', { name: 'Kitchen' })).toHaveClass('ui-board');
     const titles = [...container.querySelectorAll('.ui-board__column-title')].map(
       (node) => node.textContent,
     );
@@ -222,7 +217,6 @@ describe('Board', () => {
         'card-content',
         'empty',
       ],
-      callerAttributes: ['data-test'],
     });
   });
 
