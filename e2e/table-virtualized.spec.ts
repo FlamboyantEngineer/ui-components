@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-import { boxOf } from './rects.js';
+import { boxOf, viewportBox, viewportBoxes } from './rects.js';
 
 const section = (page: Page, name: string) => page.locator(`[data-lab="${name}"]`);
 
@@ -404,6 +404,39 @@ test.describe('Virtualized measured rows', () => {
       await expect(rows.nth(3)).toBeInViewport();
       await expect(root.locator('[data-seen]')).toHaveCount(count);
       expect(await places()).toEqual(before);
+    });
+  }
+
+  for (const { title, name, scrolled } of [
+    { title: 'Virtualized measured rows', name: 'virtualized-measured', scrolled: 0 },
+    { title: 'Virtualized measured rows', name: 'virtualized-measured', scrolled: 900 },
+    { title: 'Virtualizing by itself', name: 'auto-virtualized', scrolled: 0 },
+  ]) {
+    test(`UIC-TABLE-7.5 UIC-TABLE-8.7 follows its container's width in "${title}" from ${String(scrolled)} px`, async ({
+      page,
+      lab,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await lab.open('table', { section: title });
+      const root = section(page, name);
+      if (scrolled > 0) await scrollTo(root, scrolled);
+      for (const width of [2000, 1000]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(async () => {
+          const grid = await viewportBox(root.getByRole('grid'));
+          const headers = await viewportBoxes(root.locator('.ui-table__column'));
+          const row = root.getByRole('row').filter({ has: page.locator('.ui-table__cell') });
+          const cells = await viewportBoxes(row.last().locator('.ui-table__cell'));
+          expect(headers.map(({ x }) => Math.round(x))).toEqual(
+            cells.map(({ x }) => Math.round(x)),
+          );
+          expect(headers.at(-1)?.right).toBeCloseTo(grid.right, 0);
+          const overflow = await root
+            .locator('.ui-table__scroll')
+            .evaluate((node) => node.scrollWidth - node.clientWidth);
+          expect(overflow).toBe(0);
+        }).toPass();
+      }
     });
   }
 });
