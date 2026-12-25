@@ -106,9 +106,9 @@ test.describe('Chat List lab', () => {
     await ana.dispatchEvent('pointerdown', touch);
     const anaMenu = page.getByRole('menu', { name: 'Actions for Ana Lima' });
     await expect(anaMenu).toBeVisible({ timeout: 2000 });
-    await expect(ana).toHaveAttribute('data-pressed', 'true');
-    // The finger lifts over whatever the menu put beneath it, which ends the row's press without
-    // opening the conversation.
+    // The menu ended the row's press (UIC-CONTEXT-MENU-1.3): the finger lifts over whatever the menu
+    // put beneath it without opening the conversation.
+    await expect(ana).not.toHaveAttribute('data-pressed');
     await page.evaluate((init) => {
       const under = document.elementFromPoint(init.clientX, init.clientY);
       under?.dispatchEvent(
