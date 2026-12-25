@@ -6,6 +6,7 @@ import type { Orientation, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { readBarValues, splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
 import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
@@ -14,7 +15,7 @@ import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from '
 import { barChartHooks } from './chart-hooks.js';
 import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
-import type { SeriesChartProps } from './chart-props.js';
+import { defaultChartHeight, type SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { useChartFrame } from './use-chart-box.js';
 
@@ -138,7 +139,7 @@ export function BarChart(props: BarChartProps) {
     layout = 'grouped',
     orientation = 'vertical',
     references,
-    height = 240,
+    height: heightProp,
     formatValue,
     renderTooltip,
     categoryLabel,
@@ -154,6 +155,7 @@ export function BarChart(props: BarChartProps) {
   } = chartProps;
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
+  const height = readSizeProp(heightProp, defaultChartHeight, 'BarChart height');
   const format = useValueFormat(scale.formatOptions, series, readBarValues);
   const { hidden, legend } = useSeriesLegend(series, {
     showLegend,

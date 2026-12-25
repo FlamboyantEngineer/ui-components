@@ -24,6 +24,7 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
+import { readFiniteProp } from '../../utils/number-props.js';
 import { Button } from '../button/button.js';
 import { ResizeHandle } from '../split-view/split-view.js';
 import { NavigationRailContext, navigationRailHooks as hooks } from './navigation-rail-state.js';
@@ -172,6 +173,10 @@ function useRailFocusRecovery(rootRef: RefObject<HTMLElement | null>) {
   });
 }
 
+function readWidth(value: number | undefined, prop: string): number {
+  return readFiniteProp(value, 240, `NavigationRail ${prop}`);
+}
+
 /**
  * The side navigation of an application (a `navigation` landmark): a header with a collapse
  * button, sections of links and groups, and a footer. Collapsed, it shows icons with tooltips; it
@@ -187,15 +192,17 @@ export function NavigationRail({
   onCollapsedChange,
   isResizable = false,
   width: widthProp,
-  defaultWidth = 240,
+  defaultWidth,
   onWidthChange,
-  minWidth = 180,
-  maxWidth = 400,
+  minWidth: minWidthProp,
+  maxWidth: maxWidthProp,
   persistKey,
   className,
   ...rest
 }: NavigationRailProps) {
   const bodyId = `${useId()}-body`;
+  const minWidth = readFiniteProp(minWidthProp, 180, 'NavigationRail minWidth');
+  const maxWidth = readFiniteProp(maxWidthProp, 400, 'NavigationRail maxWidth');
   const rootRef = useRef<HTMLElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   useRailFocusRecovery(rootRef);
@@ -207,8 +214,8 @@ export function NavigationRail({
     codec: booleanCodec,
   });
   const [committedWidth, setWidth] = usePersistedValue({
-    value: widthProp,
-    defaultValue: defaultWidth,
+    value: widthProp === undefined ? undefined : readWidth(widthProp, 'width'),
+    defaultValue: readWidth(defaultWidth, 'defaultWidth'),
     onChange: onWidthChange,
     persistKey: persistKey === undefined ? undefined : `${persistKey}:width`,
     codec: numberCodec,

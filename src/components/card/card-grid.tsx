@@ -29,6 +29,7 @@ import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { isSameArray } from '../../utils/use-stable-array.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { CardSelectionContext, useCardSelectionSlot } from './card-selection.js';
@@ -107,7 +108,10 @@ interface CardVirtualizerProps {
 }
 
 function readMinItemSize({ width, height }: CardGridItemSize): LayoutSize {
-  return new LayoutSize(width, height);
+  return new LayoutSize(
+    readSizeProp(width, defaultItemSize.width, 'CardGrid minItemSize.width'),
+    readSizeProp(height, defaultItemSize.height, 'CardGrid minItemSize.height'),
+  );
 }
 
 function GridVirtualizer({ minItemSize, children }: CardVirtualizerProps) {

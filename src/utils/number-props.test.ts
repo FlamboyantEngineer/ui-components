@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCountProp, readSizeProp } from './number-props.js';
+import { readCountProp, readFiniteProp, readSizeProp } from './number-props.js';
 
 describe('number props (UIC-COMPOSITION-7.1)', () => {
   it('UIC-COMPOSITION-7.1 reads a size above 0, else the fallback', () => {
@@ -7,6 +7,14 @@ describe('number props (UIC-COMPOSITION-7.1)', () => {
     expect(readSizeProp(36.5, 48, 'rowHeight')).toBe(36.5);
     for (const odd of [0, -1, Number.NaN, Infinity, -Infinity]) {
       expect(readSizeProp(odd, 48, 'rowHeight')).toBe(48);
+    }
+  });
+
+  it('UIC-COMPOSITION-7.1 reads a finite bound, 0 and below included, else the fallback', () => {
+    expect(readFiniteProp(undefined, 180, 'minWidth')).toBe(180);
+    for (const bound of [0, -1, 36.5]) expect(readFiniteProp(bound, 180, 'minWidth')).toBe(bound);
+    for (const odd of [Number.NaN, Infinity, -Infinity]) {
+      expect(readFiniteProp(odd, 180, 'minWidth')).toBe(180);
     }
   });
 

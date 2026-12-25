@@ -16,6 +16,18 @@ export function readSizeProp(value: number | undefined, fallback: number, name: 
   return fallback;
 }
 
+/**
+ * A bound, or a length a component keeps within bounds, that may be 0: the value while it is
+ * finite, else `fallback`, which is warned about in development.
+ */
+export function readFiniteProp(value: number | undefined, fallback: number, name: string): number {
+  if (value === undefined || Number.isFinite(value)) return value ?? fallback;
+  warnInDevelopment(
+    `${name} must be a finite number; ${String(value)} reads as ${String(fallback)}.`,
+  );
+  return fallback;
+}
+
 /** The whole numbers a count prop may take, and the one it takes when it is no number at all. */
 interface CountRange {
   min: number;

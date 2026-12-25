@@ -7,13 +7,14 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartFormatProps, toDatum } from './chart-format.js';
 import { scatterChartHooks } from './chart-hooks.js';
 import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
-import type { SeriesChartProps } from './chart-props.js';
+import { defaultChartHeight, type SeriesChartProps } from './chart-props.js';
 import {
   createScatterWriters,
   readScatterPlaces,
@@ -185,7 +186,7 @@ export function ScatterChart({
   series,
   xLabel,
   yLabel,
-  height = 240,
+  height: heightProp,
   xRange,
   yRange,
   formatOptions,
@@ -204,6 +205,7 @@ export function ScatterChart({
 }: ScatterChartProps) {
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
+  const height = readSizeProp(heightProp, defaultChartHeight, 'ScatterChart height');
   const format = useValueFormat(formatOptions, series, readScatterValues);
   const formatX = useValueFormat(formatOptions, series, readScatterPlaces);
   const { hidden, legend } = useSeriesLegend(series, {

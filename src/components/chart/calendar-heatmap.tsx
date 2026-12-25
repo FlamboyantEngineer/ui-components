@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import {
   type HeatmapDayFormats,
   type HeatmapValueWriter,
@@ -217,7 +218,7 @@ export function CalendarHeatmap({
   minValue,
   maxValue,
   levels = 4,
-  cellSize = 14,
+  cellSize,
   formatOptions,
   formatValue,
   renderTooltip,
@@ -249,7 +250,7 @@ export function CalendarHeatmap({
     minValue,
     maxValue,
     levels,
-    cellSize,
+    cellSize: readSizeProp(cellSize, 14, 'CalendarHeatmap cellSize'),
     width,
   });
   return (

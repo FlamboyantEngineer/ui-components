@@ -16,6 +16,9 @@ export interface ChartSummaryProps {
   showLegend?: boolean | undefined;
 }
 
+/** The drawing height of a series chart without one. */
+export const defaultChartHeight = 240;
+
 /** What the charts of one or more series share. */
 export interface SeriesChartProps
   extends

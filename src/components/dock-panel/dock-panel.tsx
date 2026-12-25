@@ -5,6 +5,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useIsHidden } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { readFiniteProp } from '../../utils/number-props.js';
 import { Tabs } from '../tabs/tabs.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
 import {
@@ -215,6 +216,10 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
   );
 }
 
+function readSize(value: number | undefined, prop: string): number {
+  return readFiniteProp(value, 320, `DockPanel ${prop}`);
+}
+
 /**
  * A panel against an edge of an application frame. Expanded, it shows one horizontal strip of
  * tabs, one per pane, beside a collapse button, above the selected pane; collapsed, a 40 pixel rail
@@ -233,9 +238,9 @@ export function DockPanel({
   userMenu,
   handleRef,
   defaultExpanded = true,
-  defaultSize = 320,
-  minSize = 200,
-  maxSize = 640,
+  defaultSize,
+  minSize: minSizeProp,
+  maxSize: maxSizeProp,
   resizableWhileCollapsed = true,
   showEdgeFades = false,
   className,
@@ -243,6 +248,8 @@ export function DockPanel({
   ...rest
 }: DockPanelProps) {
   const bodyId = `${useId()}-body`;
+  const minSize = readFiniteProp(minSizeProp, 200, 'DockPanel minSize');
+  const maxSize = readFiniteProp(maxSizeProp, 640, 'DockPanel maxSize');
   const rootRef = useRef<HTMLElement>(null);
   // The user menu's boundary, held as state so the menu renders with the mounted panel.
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -259,8 +266,9 @@ export function DockPanel({
   const state = useDockPanelState({
     ...rest,
     rootRef,
+    size: rest.size === undefined ? undefined : readSize(rest.size, 'size'),
     defaultExpanded,
-    defaultSize,
+    defaultSize: readSize(defaultSize, 'defaultSize'),
     minSize,
     enabledKeys,
     maxSize: largest,
