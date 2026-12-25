@@ -20,7 +20,7 @@ import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useTextFilter } from '../../utils/use-text-filter.js';
 import {
-  flattenPickerItems,
+  isPickerSection,
   PickerListBox,
   PickerLoadFailed,
   usePickerPopoverStyle,
@@ -109,13 +109,15 @@ function useOptionFilter(items: readonly SelectFieldItem[]): OptionFilter {
   const searchedTexts = useMemo(
     () =>
       new Map(
-        flattenPickerItems(items).map((option) => [
-          toCollectionKey(option.id),
-          [
-            ...(typeof option.description === 'string' ? [option.description] : []),
-            ...(option.keywords ?? []),
-          ],
-        ]),
+        items
+          .flatMap((item) => (isPickerSection(item) ? [...item.options] : [item]))
+          .map((option) => [
+            toCollectionKey(option.id),
+            [
+              ...(typeof option.description === 'string' ? [option.description] : []),
+              ...(option.keywords ?? []),
+            ],
+          ]),
       ),
     [items],
   );
