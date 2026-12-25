@@ -10,8 +10,9 @@
   font: var(--ref-font-size)/1.4 var(--ref-font);
 }
 
-/* Focused while its text box is: a control in the footer, such as the model picker that a closing
-   menu hands focus back to, shows its own focus instead. */
+/* No focus frame while its text box has focus: the caret shows where typing goes (UIC-LABS-3.8). A
+   control in the footer, such as the model picker that a closing menu hands focus back to, shows
+   its own focus ring under keyboard use. */
 
 .ui-message-composer[data-editing] {
   border-color: var(--ref-accent);

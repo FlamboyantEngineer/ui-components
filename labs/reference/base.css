@@ -804,7 +804,8 @@
 
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
- * A frame joins each list with its own selector; order is the order the states win in.
+ * A frame joins each list with its own selector; order is the order the states win in. Composers,
+ * message and comment, draw no focus frame: the caret shows where typing goes.
  */
 .ui-cascader-field__trigger[data-hovered],
 .ui-color-field__trigger[data-hovered],
@@ -830,7 +831,6 @@
 .ui-input-group:has(> .ui-input-group__control:focus),
 .ui-input[data-focus-visible],
 .ui-menu__search-input:focus,
-.ui-message-composer:has(.ui-message-composer__input:focus),
 .ui-number-field__group[data-focus-within],
 .ui-number-field__endpoint:focus-within,
 .ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),
@@ -851,9 +851,9 @@
 .ui-signature-pad__input[data-focused],
 .ui-table__filter:focus-within,
 .ui-tags-input__group[data-focus-within],
-.ui-text-field__input[data-focus-visible],
-.ui-text-field__input[data-focused],
-.ui-text-field__group[data-framed][data-focus-within] {
+.ui-text-field__input[data-focus-visible]:not(.ui-comment-composer *),
+.ui-text-field__input[data-focused]:not(.ui-comment-composer *),
+.ui-text-field__group[data-framed][data-focus-within]:not(.ui-comment-composer *) {
   border-color: var(--ref-focus);
   outline: var(--ref-focus-ring-thin);
 }
