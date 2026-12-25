@@ -243,10 +243,6 @@
   border-color: var(--ref-border);
 }
 
-.ui-date-time-field__calendar-select-button[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-}
-
 .ui-date-time-field__calendar-select-button .ui-glyph {
   width: var(--ref-icon-size-md);
   height: var(--ref-icon-size-md);
@@ -413,11 +409,6 @@
   outline: none;
 }
 
-.ui-date-time-field__time-column[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-date-time-field__time-column[data-unit='dayPeriod'] {
   width: max-content;
   min-width: 3rem;
@@ -431,11 +422,6 @@
   text-align: center;
   cursor: default;
   outline: none;
-}
-
-.ui-date-time-field__time-option[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-date-time-field__time-option[data-disabled] {

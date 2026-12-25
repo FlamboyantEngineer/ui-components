@@ -53,11 +53,6 @@
   overflow-wrap: anywhere;
 }
 
-.ui-code-block__code[data-overflowing]:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-code-block__token[data-token='keyword'] {
   color: var(--ref-accent-ink);
   font-weight: var(--ref-font-weight-strong);

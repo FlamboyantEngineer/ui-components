@@ -18,11 +18,6 @@
   vertical-align: top;
 }
 
-.ui-attachment:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-attachment[data-status='error'] {
   border-color: var(--ref-danger);
 }

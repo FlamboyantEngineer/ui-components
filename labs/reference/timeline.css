@@ -221,11 +221,6 @@
   border-color: var(--ref-danger);
 }
 
-.ui-timeline__item:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-timeline__progress {
   position: absolute;
   inset-block: 0;

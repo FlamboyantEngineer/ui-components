@@ -117,10 +117,6 @@
   > .ui-table__column-group {
   grid-column: span var(--ui-table-span);
 }
-.ui-table__grid[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__header {
   background: var(--ref-surface);
 }
@@ -313,20 +309,6 @@
 }
 .ui-table__row[data-status='low'] > .ui-table__cell:last-child {
   background: color-mix(in srgb, var(--ref-warning-fill) var(--ref-tint), transparent);
-}
-:is(
-  .ui-table__row,
-  .ui-table__state-row,
-  .ui-table__cell,
-  .ui-table__state-cell,
-  .ui-table__footer-cell,
-  .ui-table__group-cell,
-  .ui-table__aggregate-cell,
-  .ui-table__detail-cell,
-  .ui-table__action-cell
-)[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 .ui-table__drop-indicator[data-drop-target] {
   outline: 2px solid var(--ref-accent);
@@ -554,10 +536,6 @@
 .ui-table__detail-row {
   outline: none;
 }
-.ui-table__detail-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__detail-cell {
   padding: 12px 16px;
   border-bottom: 1px solid var(--ref-border);
@@ -592,10 +570,6 @@
 .ui-table__footer-row {
   outline: none;
 }
-.ui-table__footer-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__footer-cell {
   border-top: 1px solid var(--ref-border);
   border-bottom: 0;
@@ -628,10 +602,6 @@
 .ui-table__group-row {
   background: var(--ref-surface);
   outline: none;
-}
-.ui-table__group-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 .ui-table__group-cell,
 .ui-table__aggregate-cell {

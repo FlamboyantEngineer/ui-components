@@ -99,12 +99,6 @@
   text-underline-offset: 4px;
 }
 
-.ui-navigation-menu__trigger[data-focus-visible],
-.ui-navigation-menu__link[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 /* A column layout, as on a narrow screen: the panel opens in the flow under its trigger. */
 @container ui-navigation-menu (width <= 20rem) {
   .ui-navigation-menu__list {

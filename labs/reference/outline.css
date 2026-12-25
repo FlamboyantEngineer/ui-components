@@ -27,11 +27,6 @@
   text-decoration: none;
 }
 
-.ui-outline__link:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-outline__number {
   flex: none;
   color: var(--ref-muted);

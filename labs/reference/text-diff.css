@@ -87,11 +87,6 @@
   background-image: linear-gradient(var(--ref-selected), var(--ref-selected));
 }
 
-.ui-text-diff__line:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-text-diff__filler > td {
   background: repeating-linear-gradient(
     -45deg,

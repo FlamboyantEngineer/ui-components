@@ -326,12 +326,6 @@
   font-size: var(--ref-font-size-sm);
 }
 
-.ui-chat-reasoning__trigger[data-focus-visible],
-.ui-chat-steps__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 /* The trigger reads at the activity's size, like the tool-call lines beside it. */
 .ui-chat-reasoning .ui-chat-reasoning__trigger,
 .ui-chat-steps .ui-chat-steps__trigger {
@@ -1216,11 +1210,6 @@
   cursor: grabbing;
 }
 
-.ui-chat-model-picker__slider-thumb[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-chat-model-picker__slider[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }
@@ -1475,11 +1464,6 @@
 .ui-chat-question .ui-chat-question__option[data-selected] {
   background: var(--ref-chat-question-chosen);
   box-shadow: var(--ref-chat-question-chosen-edge);
-}
-
-.ui-chat-question__option:has(.ui-choice__button[data-focus-visible]) {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 /* A read-only card shows its options without inviting a press. */
@@ -1739,11 +1723,6 @@
   background: var(--ref-pressed);
 }
 
-.ui-chat-sources__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-chat-sources__label {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1995,11 +1974,6 @@
 .ui-chat-tool-call__json > .ui-scroll-region__viewport {
   max-height: 240px;
   border-radius: var(--ref-radius-sm);
-}
-
-.ui-chat-tool-call__json > .ui-scroll-region__viewport:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-chat-tool-call__json pre {

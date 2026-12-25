@@ -69,12 +69,6 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
-.ui-property-section__trigger[data-focus-visible],
-.ui-property-card__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-property-section[data-disabled] .ui-property-section__trigger {
   cursor: default;
   opacity: var(--ref-disabled-opacity);

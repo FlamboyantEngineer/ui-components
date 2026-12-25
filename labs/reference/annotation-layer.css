@@ -113,11 +113,6 @@
   color: var(--ref-text);
 }
 
-.ui-annotation-layer__marker:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-annotation-layer__entry > .ui-annotation-layer__card {
   justify-self: stretch;
 }

@@ -35,11 +35,6 @@
   border-color: var(--ref-accent);
 }
 
-.ui-file-upload__dropzone[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-file-upload__dropzone[data-drop-target] {
   border-style: solid;
   border-color: var(--ref-accent);

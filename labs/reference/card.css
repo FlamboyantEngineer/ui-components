@@ -348,10 +348,6 @@
 .ui-card-grid-item .ui-card {
   height: 100%;
 }
-.ui-card-grid-item[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
 .ui-card-grid-item[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }

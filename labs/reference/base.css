@@ -1054,6 +1054,116 @@ button.ui-avatar-group__overflow[data-pressed] {
   background: var(--ref-selected);
 }
 
+.ui-annotation-layer__marker:focus-visible,
+.ui-banner:focus-visible,
+.ui-boolean-field__toggle-button[data-focus-visible],
+.ui-card-grid-item[data-focus-visible],
+.ui-chart__view-toggle[data-focus-visible],
+.ui-chat-model-picker__slider-thumb[data-focus-visible],
+.ui-checkbox[data-focus-visible] .ui-checkbox__box,
+.ui-choice__button[data-focus-visible] .ui-choice__indicator,
+.ui-comment-thread__item:focus-visible,
+.ui-comment-thread__status[data-icon-only]:focus-visible,
+.ui-diagram-canvas__node:focus-visible,
+.ui-diagram-canvas__outline-link:focus-visible,
+.ui-diagram-canvas__palette-item:focus-visible,
+.ui-diagram-canvas__port:focus-visible,
+.ui-form-layout-designer__canvas:focus-visible,
+.ui-form-layout-designer__node:focus-visible,
+.ui-image-hotspots__hotspot.ui-button[data-focus-visible],
+.ui-linked-line-chart__mark-name:focus-visible,
+.ui-mini-app__frame:is(:focus-visible, [data-focus-visible]),
+.ui-navigation-menu__link[data-focus-visible],
+.ui-navigation-menu__trigger[data-focus-visible],
+.ui-number-field__thumb[data-focus-visible],
+.ui-questionnaire__item:focus-visible,
+.ui-relative-time:focus-visible,
+.ui-switch[data-focus-visible] .ui-switch__track,
+.ui-timeline__item:focus-visible {
+  outline: var(--ref-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-attachment:focus-visible,
+.ui-attribution__person:is(button)[data-focus-visible],
+.ui-calendar-view__event[data-focus-visible],
+.ui-chart-legend__item[data-focus-visible],
+.ui-color-swatch-picker__item[data-focus-visible],
+.ui-dashboard-grid__move:focus-visible,
+.ui-dashboard-grid__resize:focus-visible,
+.ui-date-time-field__time-column[data-focus-visible],
+.ui-file-upload__dropzone[data-focus-visible],
+.ui-grid-size-picker__cell:focus-visible,
+.ui-image-hotspots__viewport:focus-visible,
+.ui-media-viewer__viewport:focus-visible,
+.ui-media-viewer__viewport[data-focus-visible],
+.ui-pdf-viewer__annotation-layer .linkAnnotation > a:focus-visible,
+.ui-pdf-viewer__page-input[data-focus-visible],
+.ui-problem-list__jump[data-focus-visible],
+.ui-rating-field__radio[data-focus-visible],
+.ui-scroll-region__thumb:focus-visible,
+.ui-section-header__trigger[data-focus-visible],
+.ui-steps__step:is(button)[data-focus-visible],
+.ui-tag-group__tag[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+  outline-offset: 1px;
+}
+
+.ui-chat-quote[data-focus-visible],
+.ui-date-time-field__calendar-select-button[data-focus-visible],
+.ui-linked-line-chart__row-action:focus-visible,
+.ui-search-pane__results[data-focus-visible],
+.ui-truncation-tooltip__toggle[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+}
+
+:is(
+  .ui-table__row,
+  .ui-table__state-row,
+  .ui-table__cell,
+  .ui-table__state-cell,
+  .ui-table__footer-cell,
+  .ui-table__group-cell,
+  .ui-table__aggregate-cell,
+  .ui-table__detail-cell,
+  .ui-table__action-cell
+)[data-focus-visible],
+.ui-chart__viewport:focus-visible,
+.ui-chat-question__option:has(.ui-choice__button[data-focus-visible]),
+.ui-chat-reasoning__trigger[data-focus-visible],
+.ui-chat-sources__trigger[data-focus-visible],
+.ui-chat-steps__trigger[data-focus-visible],
+.ui-chat-tool-call__json > .ui-scroll-region__viewport:focus-visible,
+.ui-code-block__code[data-overflowing]:focus-visible,
+.ui-color-field .ui-color-field__group .ui-color-field__trigger[data-focus-visible],
+.ui-comment-text .ui-markdown__code-block:focus-visible,
+.ui-date-time-field__time-option[data-focus-visible],
+.ui-diagram-canvas__outline-item:focus-visible,
+.ui-disclosure__trigger[data-focus-visible],
+.ui-event-chart__event:focus-visible,
+.ui-markdown__table[data-overflowing]:focus-visible,
+.ui-outline__link:focus-visible,
+.ui-pdf-viewer__scroller:focus-visible,
+.ui-pdf-viewer__thumbnail[data-focus-visible],
+.ui-property-card__trigger[data-focus-visible],
+.ui-property-section__trigger[data-focus-visible],
+.ui-redline-compare__row:focus-visible,
+.ui-relation-matrix__cell:focus-visible,
+.ui-relation-matrix__column:focus-visible,
+.ui-relation-matrix__corner:focus-visible,
+.ui-relation-matrix__row-header:focus-visible,
+.ui-resize-handle:focus-visible,
+.ui-scroll-region__viewport:focus-visible,
+.ui-search-pane__result[data-focus-visible],
+.ui-table__detail-row[data-focus-visible],
+.ui-table__footer-row[data-focus-visible],
+.ui-table__grid[data-focus-visible],
+.ui-table__group-row[data-focus-visible],
+.ui-text-diff__line:focus-visible {
+  outline: var(--ref-focus-ring);
+  outline-offset: -2px;
+}
+
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.

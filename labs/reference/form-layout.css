@@ -52,12 +52,6 @@
   min-height: 3em;
 }
 
-.ui-form-layout-designer__canvas:focus-visible,
-.ui-form-layout-designer__node:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-form-layout-designer__empty {
   color: var(--ref-muted);
 }

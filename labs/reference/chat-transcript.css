@@ -534,10 +534,6 @@
   outline: none;
 }
 
-.ui-chat-quote[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-}
-
 .ui-chat-quote[data-focused] {
   border-inline-start-color: var(--ref-accent);
 }

@@ -60,11 +60,6 @@
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
-.ui-tag-group__tag[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-tag-group__tag[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }

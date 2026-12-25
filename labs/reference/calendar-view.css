@@ -175,11 +175,6 @@
   filter: brightness(0.96);
 }
 
-.ui-calendar-view__event[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-calendar-view__event-time {
   flex: none;
   color: var(--ref-muted);

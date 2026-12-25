@@ -22,11 +22,6 @@
   background: var(--ref-canvas);
 }
 
-.ui-image-hotspots__viewport:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-image-hotspots__canvas {
   flex: none;
   margin: auto;
@@ -68,11 +63,6 @@
 .ui-image-hotspots__hotspot.ui-button[data-selected] {
   background: color-mix(in srgb, var(--ref-tone) 40%, transparent);
   box-shadow: inset 0 0 0 2px var(--ref-canvas);
-}
-
-.ui-image-hotspots__hotspot.ui-button[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-image-hotspots__hotspot.ui-button[data-disabled] {

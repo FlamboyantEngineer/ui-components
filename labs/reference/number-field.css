@@ -344,11 +344,6 @@
   cursor: grabbing;
 }
 
-.ui-number-field__thumb[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-number-field__thumb-label {
   position: absolute;
   bottom: calc(100% + 6px);

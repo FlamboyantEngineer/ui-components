@@ -36,11 +36,6 @@
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
-.ui-grid-size-picker__cell:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-grid-size-picker__readout {
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);

@@ -71,10 +71,6 @@
 .ui-steps__step:is(button)[data-hovered] .ui-steps__label {
   text-decoration: underline;
 }
-.ui-steps__step:is(button)[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
 .ui-steps__step:is(button)[data-disabled] {
   cursor: default;
 }

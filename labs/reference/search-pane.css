@@ -71,10 +71,6 @@
   outline: none;
 }
 
-.ui-search-pane__results[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-}
-
 .ui-search-pane__result {
   display: flex;
   flex: none;
@@ -85,11 +81,6 @@
   border-radius: var(--ref-radius-sm);
   cursor: default;
   outline: none;
-}
-
-.ui-search-pane__result[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-search-pane__result-label {

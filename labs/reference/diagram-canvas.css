@@ -44,11 +44,6 @@
   cursor: grab;
 }
 
-.ui-diagram-canvas__palette-item:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-diagram-canvas__palette-item[data-disabled] {
   color: var(--ref-muted);
   cursor: not-allowed;
@@ -150,11 +145,6 @@
   cursor: pointer;
 }
 
-.ui-diagram-canvas__node:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-diagram-canvas__node[data-selected] {
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
@@ -195,11 +185,6 @@ button.ui-diagram-canvas__port {
 
 button.ui-diagram-canvas__port:hover {
   border-color: var(--ref-accent);
-}
-
-.ui-diagram-canvas__port:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-diagram-canvas__port[data-connect-source] {
@@ -261,11 +246,6 @@ button.ui-diagram-canvas__port:hover {
   border-top: 1px solid var(--ref-border);
 }
 
-.ui-diagram-canvas__outline-item:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-diagram-canvas__outline-item[data-selected] .ui-diagram-canvas__outline-link {
   color: var(--ref-text);
 }
@@ -310,11 +290,6 @@ button.ui-diagram-canvas__port:hover {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.ui-diagram-canvas__outline-link:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-diagram-canvas__outline-remove {

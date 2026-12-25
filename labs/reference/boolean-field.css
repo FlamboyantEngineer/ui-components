@@ -55,11 +55,6 @@
   color: var(--ref-on-fill);
 }
 
-.ui-boolean-field__toggle-button[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-boolean-field__toggle-button[data-disabled] {
   opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;
