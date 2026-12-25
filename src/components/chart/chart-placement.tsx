@@ -16,6 +16,7 @@ import { cursorSnapRadius, readCursorSample, snapCursorX } from './cursor-sampli
 import { type DrawnChannel, writeReading } from './linked-model.js';
 import { cursorKey, cursorLabel, type useChartCursors } from './use-chart-cursors.js';
 import type { useChartDifferentials } from './use-chart-differentials.js';
+import { useMarkHandover } from './use-mark-handover.js';
 import type { useReadingSelection } from './use-reading-selection.js';
 
 export interface ChartPlacement extends ReturnType<typeof useChartCursors> {
@@ -73,8 +74,11 @@ interface SliderMark {
   remove?: (() => void) | undefined;
 }
 
+const isMarkKey = (e: KeyboardEvent) =>
+  !isComposingKey(e.nativeEvent) && !e.ctrlKey && !e.altKey && !e.metaKey;
+
 function moveMarkByKey(e: KeyboardEvent, mark: SliderMark, axis: LinearScale) {
-  if (isComposingKey(e.nativeEvent) || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!isMarkKey(e)) return;
   const low = Math.min(...axis.range),
     high = Math.max(...axis.range);
   const span = axis.range[1] - axis.range[0];
@@ -98,7 +102,8 @@ function moveMarkByKey(e: KeyboardEvent, mark: SliderMark, axis: LinearScale) {
       break;
     case 'Delete':
       if (!mark.remove) return;
-      mark.remove();
+      // A key held down removes one mark, not the ones focus moves on to.
+      if (!e.repeat) mark.remove();
       break;
     default:
       return;
@@ -188,6 +193,7 @@ export function MovableChartMarks({
 }) {
   const strings = useText(commonStrings, fieldStrings);
   const bottom = lanes[0]?.y.range[0] ?? 0;
+  const handoverRef = useMarkHandover();
   return (
     <>
       {marks
@@ -197,6 +203,7 @@ export function MovableChartMarks({
           return (
             <g
               key={m.id}
+              ref={handoverRef}
               {...hooks.slot(m.kind, {
                 dragging: draggedMark === m.id,
                 highlighted:

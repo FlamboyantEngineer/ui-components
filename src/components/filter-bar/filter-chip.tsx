@@ -3,6 +3,7 @@
 import { CloseGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, queryStrings, tableStrings } from '../../core/strings/index.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import type { LoadedModule } from '../../utils/use-loaded-module.js';
 import { Button } from '../button/button.js';
 import { PickerLoadFailed } from '../field/field.js';
@@ -83,9 +84,10 @@ export function FilterChip({
               // oxlint-disable-next-line typescript/unbound-method -- slotClass is a closure from createHooks, so it needs no `this`.
               slotClass={hooks.slotClass}
             />
-          ) : (
-            <PickerLoadFailed onRetry={() => void editor.load()} />
-          )}
+          ) : null}
+          <StatusRegion>
+            {Fields ? null : <PickerLoadFailed onRetry={() => void editor.load()} />}
+          </StatusRegion>
         </Popover>
       </PopoverTrigger>
       {isReadOnly ? null : (

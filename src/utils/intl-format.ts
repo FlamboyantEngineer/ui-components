@@ -21,6 +21,14 @@ function createFormatCache<L extends string | undefined, O extends object, F>(
   };
 }
 
+/** Calendars whose months are the Gregorian months, whatever they number the years. */
+const gregorianMonthCalendars = new Set(['gregory', 'buddhist', 'japanese', 'roc', 'iso8601']);
+
+/** Whether a calendar, by its Unicode name, only numbers the years its own way (`japanese`). */
+export function hasGregorianMonths(calendar: string): boolean {
+  return gregorianMonthCalendars.has(calendar);
+}
+
 /** Formats dates and date ranges, every space written as a plain space (`normalizeIntlSpaces`). */
 interface DateFormat<D> {
   format: (date: D) => string;

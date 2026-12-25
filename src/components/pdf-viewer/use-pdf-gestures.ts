@@ -24,6 +24,9 @@ interface UsePdfGesturesOptions<V extends PdfViewport, C extends PdfTextContent>
   onSelectionChange?: ((selection: PdfSelection<V> | null) => void) | undefined;
 }
 
+/** How long a touch selection rests before it is reported: its handles send no pointer event. */
+const restDelay = 300;
+
 function toSelectionKey(selection: PdfSelection | null): string {
   if (!selection) return '';
   const { pageIndex, text, rect } = selection;
@@ -32,7 +35,8 @@ function toSelectionKey(selection: PdfSelection | null): string {
 
 /**
  * Reports each finished selection inside the viewer (on pointer and key release) and its end, once
- * per change. Watching the release rather than every `selectionchange` reports a drag once.
+ * per change. Watching the release rather than every `selectionchange` reports a drag once. The
+ * browser takes a touch over to select text, so a touch selection is finished once it rests.
  */
 function useSelectionReport<V extends PdfViewport, C extends PdfTextContent>(
   latest: RefObject<UsePdfGesturesOptions<V, C>>,
@@ -57,19 +61,45 @@ function useSelectionReport<V extends PdfViewport, C extends PdfTextContent>(
   useEffect(() => {
     const document = scrollerRef.current?.ownerDocument;
     if (!document) return undefined;
-    const onRelease = () => {
+    let isPressed = false;
+    let isTouch = false;
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    const reportSettled = () => {
       if (latest.current.onSelectionChange) report(readSelection());
+    };
+    const waitForRest = () => {
+      clearTimeout(rest);
+      if (isTouch && !isPressed) rest = setTimeout(reportSettled, restDelay);
+    };
+    const onPress = (event: PointerEvent) => {
+      isPressed = true;
+      isTouch = event.pointerType === 'touch';
+      clearTimeout(rest);
+    };
+    const onRelease = () => {
+      isPressed = false;
+      reportSettled();
+    };
+    const onCancel = () => {
+      isPressed = false;
+      waitForRest();
     };
     // A selection that ends without a release here, cleared by a click or a script, ends now.
     const onChange = () => {
       if (reported.current && !readSelection()) report(null);
+      waitForRest();
     };
+    document.addEventListener('pointerdown', onPress, true);
+    document.addEventListener('pointercancel', onCancel, true);
     document.addEventListener('pointerup', onRelease);
-    document.addEventListener('keyup', onRelease);
+    document.addEventListener('keyup', reportSettled);
     document.addEventListener('selectionchange', onChange);
     return () => {
+      clearTimeout(rest);
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('pointercancel', onCancel, true);
       document.removeEventListener('pointerup', onRelease);
-      document.removeEventListener('keyup', onRelease);
+      document.removeEventListener('keyup', reportSettled);
       document.removeEventListener('selectionchange', onChange);
     };
   }, [latest, readSelection, report, scrollerRef]);

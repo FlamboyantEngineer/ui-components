@@ -119,8 +119,9 @@ const BarPlot = memo(function BarPlot(props: BarPlotProps) {
         gridLength={isVertical ? plot.right - plot.left : plot.bottom - plot.top}
       />
       <ChartAxis {...categoryAxis} ticks={bands.ticks()} />
-      <ChartReferences placed={references} />
-      <ChartMarks shapes={shapes} points={points} />
+      <ChartReferences placed={references}>
+        <ChartMarks shapes={shapes} points={points} />
+      </ChartReferences>
     </ChartPlot>
   );
 });

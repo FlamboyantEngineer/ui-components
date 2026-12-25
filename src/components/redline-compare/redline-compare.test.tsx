@@ -336,6 +336,8 @@ describe('RedlineCompare', () => {
     expect(row.key).toBe(requireDefined(compareBlocks(before, after).rows[1]).key);
     expect(rows[1]).toHaveAttribute('data-decision', 'accepted');
     expect(accept).toHaveAttribute('aria-pressed', 'true');
+    // The other choice says that it can be pressed.
+    expect(screen.queryAllByRole('button', { pressed: false }).length).toBeGreaterThan(0);
     await user.click(accept);
     expect(onResolve).toHaveBeenCalledTimes(1);
     await user.click(within(requireDefined(rows[1])).getByRole('button', { name: 'Reject' }));

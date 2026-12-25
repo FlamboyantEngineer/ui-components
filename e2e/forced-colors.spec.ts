@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 /**
  * The colors a reader can tell a state by, of an element and its parts, each once: an extra part
@@ -39,11 +40,27 @@ const chosen: ReadonlyArray<readonly [lab: string, chosen: string, other: string
   ],
   ['tag-group', '.ui-tag-group__tag[data-selected]', '.ui-tag-group__tag:not([data-selected])'],
   ['timeline', '.ui-timeline__item[data-selected]', '.ui-timeline__item:not([data-selected])'],
+  ['carousel', '.ui-carousel__dot[data-current]', '.ui-carousel__dot:not([data-current])'],
+  [
+    'color-swatch',
+    '.ui-color-swatch-picker__item[data-selected]',
+    '.ui-color-swatch-picker__item:not([data-selected])',
+  ],
+  [
+    'state-machine-view',
+    '[data-presentation="sequence"] .ui-state-machine-view__state[data-current]',
+    '[data-presentation="sequence"] .ui-state-machine-view__state:not([data-current], [data-selected])',
+  ],
+  [
+    'state-machine-view',
+    '[data-presentation="sequence"] .ui-state-machine-view__state[data-selected]:not([data-current])',
+    '[data-presentation="sequence"] .ui-state-machine-view__state:not([data-current], [data-selected])',
+  ],
 ];
 
 for (const stylesheet of ['reference', 'shadcn'] as const) {
   for (const [name, selected, other] of chosen) {
-    test(`UIC-LABS-3.10 ${name} tells a selected element apart in forced colors (${stylesheet})`, async ({
+    test(`UIC-LABS-3.10 ${name} tells ${selected} apart in forced colors (${stylesheet})`, async ({
       page,
       lab,
     }) => {
@@ -201,3 +218,61 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
     await expect(tooltip.locator('.ui-tooltip__arrow')).toBeHidden();
   });
 }
+
+test('UIC-LABS-3.10 grid-size-picker draws the size being picked in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('grid-size-picker');
+  const cells = page.locator('#lab-root .ui-grid-size-picker__cell');
+  await cells.nth(1).hover();
+  const inRange = page.locator('#lab-root .ui-grid-size-picker__cell[data-in-range]').first();
+  await expect(inRange).toBeVisible();
+  const outside = page.locator('#lab-root .ui-grid-size-picker__cell:not([data-in-range])').first();
+  expect(await inRange.evaluate(readPaint)).not.toBe(await outside.evaluate(readPaint));
+});
+
+test('UIC-LABS-3.10 zoom-control draws its slider track in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('zoom-control');
+  const slider = page.locator('#lab-root .ui-zoom-control__slider').first();
+  await slider.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await boxOf(slider);
+  // A strip beside the thumb, across the track and above it: the pictures are equal without one.
+  const strip = { x: x + width - 12, width: 8, height: 6 };
+  const track = await page.screenshot({ clip: { ...strip, y: y + height / 2 - 3 } });
+  const above = await page.screenshot({ clip: { ...strip, y: y + 1 } });
+  expect(track.equals(above)).toBe(false);
+});
+
+test('UIC-LABS-3.10 UIC-BADGE-1.2 a bare badge draws no frame in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('badge');
+  await expect(page.locator('#lab-root .ui-badge[data-bare]').first()).toHaveCSS(
+    'border-top-width',
+    '0px',
+  );
+});
+
+test('UIC-LABS-3.10 state-machine-view keeps the boxes of a sequence apart in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('state-machine-view');
+  const states = page
+    .locator('#lab-root [data-presentation="sequence"]')
+    .first()
+    .locator('.ui-state-machine-view__state');
+  await expect(states.first()).toHaveCSS('border-top-width', '1px');
+  const first = await boxOf(states.nth(0));
+  const second = await boxOf(states.nth(1));
+  expect(first.x + first.width).toBeLessThanOrEqual(second.x + 1);
+});

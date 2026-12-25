@@ -2,7 +2,7 @@
 // render, drops pins where the reader clicks, notes finished selections and tracks the top of the
 // view. Lab-only presentation is inline.
 
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   type PdfDocumentAccess,
@@ -11,6 +11,7 @@ import {
   PdfViewer,
   type PdfVisiblePosition,
 } from '../../src/components/pdf-viewer/pdf-viewer.js';
+import { Switch } from '../../src/components/switch/switch.js';
 import { loadEngine, otherCopyUrl, sampleUrl, workerSrc } from './pdf-viewer-cases.js';
 
 interface Pin extends PdfPagePoint {
@@ -128,6 +129,29 @@ export function ReadingNotes() {
           <output data-lab-output="notes">{notes.join(' · ')}</output>
         </dd>
       </dl>
+    </div>
+  );
+}
+
+/** A reader an application keeps mounted while another view stands in its place. */
+export function KeptReader() {
+  const [isShown, setShown] = useState(true);
+  return (
+    <div data-lab-case="kept">
+      <Switch isSelected={isShown} onChange={setShown}>
+        Show the report
+      </Switch>
+      <Activity mode={isShown ? 'visible' : 'hidden'}>
+        <div style={{ height: 420, maxWidth: 1000 }}>
+          <PdfViewer
+            aria-label="Kept report"
+            source={sampleUrl}
+            loadEngine={loadEngine}
+            workerSrc={workerSrc}
+            defaultSidebarOpen
+          />
+        </div>
+      </Activity>
     </div>
   );
 }

@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { useShortcut } from '../shortcut/shortcut.js';
 import { SearchPane, type SearchPaneProps } from './search-pane.js';
 import type { SearchPaneResult } from './search-results.js';
 import type { SearchPaneHandle } from './use-search-pane.js';
@@ -242,6 +244,32 @@ describe('SearchPane', () => {
     expect(browserFind).toHaveLastReturnedWith(true);
     await waitFor(() => expect(queryBox()).toHaveFocus());
     document.removeEventListener('keydown', browserFind);
+  });
+
+  it('UIC-SEARCH-PANE-1.4 leaves Ctrl+Shift+F and Ctrl+Shift+H to the host', async () => {
+    const user = userEvent.setup();
+    const onSearchAll = vi.fn();
+    function Host() {
+      useShortcut('Ctrl+Shift+F', onSearchAll, { isGlobal: true, allowsEditable: true });
+      useShortcut('Ctrl+Shift+H', onSearchAll, { isGlobal: true, allowsEditable: true });
+      return pane({ replaceMode: 'shown' });
+    }
+    render(<Host />);
+    await user.click(queryBox());
+    await user.keyboard('{Control>}{Shift>}F{/Shift}{/Control}');
+    await user.keyboard('{Control>}{Shift>}H{/Shift}{/Control}');
+    expect(onSearchAll).toHaveBeenCalledTimes(2);
+    expect(queryBox()).toHaveFocus();
+  });
+
+  it('UIC-SEARCH-PANE-3.1 points the closed replace toggle along the reading direction', () => {
+    render(
+      <UiProvider locale="he-IL">
+        {pane({ replaceMode: 'hidable', onReplace: () => undefined })}
+      </UiProvider>,
+    );
+    const [toggle] = screen.getAllByRole('button', { expanded: false });
+    expect(toggle?.querySelector('[data-glyph="chevron-left"]')).not.toBeNull();
   });
 
   it('UIC-SEARCH-PANE-1.4 UIC-SEARCH-PANE-3.1 takes Ctrl+F and Ctrl+H inside the pane, Ctrl+H only to replace', async () => {

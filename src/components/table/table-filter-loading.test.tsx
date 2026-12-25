@@ -23,8 +23,11 @@ it(
     // Opened in one step: a user-event click waits, and the field could load meanwhile.
     act(() => button.click());
     const dialog = screen.getByRole('dialog', { name: 'Filter Name' });
-    const notice = within(dialog).getByRole('status');
-    expect(notice).toHaveTextContent('Loading');
+    // The dialog keeps an empty live region of its own beside the notice.
+    const notice = within(dialog)
+      .getAllByRole('status')
+      .find((status) => status.textContent.includes('Loading'));
+    if (!notice) throw new Error('Expected a loading notice.');
     expect(notice.parentElement).toHaveFocus();
     const field = await within(dialog).findByRole(
       'textbox',

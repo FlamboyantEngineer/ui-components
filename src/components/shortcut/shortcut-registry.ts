@@ -120,7 +120,7 @@ interface PressPath {
 function rankEntry(entry: ShortcutEntry, event: KeyboardEvent, path: PressPath) {
   const shortcut = entry.current;
   const { nodes, modal } = path;
-  if (shortcut.isDisabled || (event.repeat && !shortcut.allowsRepeat)) return null;
+  if (shortcut.isDisabled) return null;
   if (!shortcut.allowsEditable && isTextEntryTarget(nodes[0] ?? event.target)) return null;
   if (!shortcut.allowsReserved && isReserved(shortcut.steps)) return null;
   const limit = modal === -1 ? nodes.length : modal;
@@ -191,12 +191,23 @@ function matchesStep(entry: ShortcutEntry, step: number, event: KeyboardEvent): 
   return chord !== undefined && matchesChord(event, chord);
 }
 
-function handleKeyDown(registry: Registry, event: KeyboardEvent) {
+/** Whether a press may start the shortcut; a held key starts no sequence unless it allows repeats. */
+function startsAt(entry: ShortcutEntry, event: KeyboardEvent): boolean {
+  const { allowsRepeat, steps } = entry.current;
+  return (!event.repeat || allowsRepeat || steps.length === 1) && matchesStep(entry, 0, event);
+}
+
+/** Whether a keydown is a press a shortcut may answer. */
+function isShortcutPress(registry: Registry, event: KeyboardEvent): boolean {
   // A keydown without a key, as browsers send when they autofill a field, is no press.
-  if (typeof event.key !== 'string') return;
-  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+  if (typeof event.key !== 'string') return false;
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return false;
   // A modifier on the way to a chord neither starts nor breaks a sequence.
-  if (isModifierKey(event) || registry.word.includes(event)) return;
+  return !isModifierKey(event) && !registry.word.includes(event);
+}
+
+function handleKeyDown(registry: Registry, event: KeyboardEvent) {
+  if (!isShortcutPress(registry, event)) return;
   const pending = registry.pending;
   // A key held after a sequence's first step repeats it; the sequence still awaits its next step.
   if (pending && event.repeat) {
@@ -214,8 +225,11 @@ function handleKeyDown(registry: Registry, event: KeyboardEvent) {
     }
     clearPending(registry);
   }
-  const first = ranked.filter((entry) => matchesStep(entry, 0, event));
-  if (first.length > 0) advance(registry, event, first);
+  const first = ranked.filter((entry) => startsAt(entry, event));
+  const leader = first[0]?.current;
+  // The repeat of a chord that answered once stays the shortcut's, not the browser's own command.
+  if (event.repeat && leader && !leader.allowsRepeat) event.preventDefault();
+  else if (leader) advance(registry, event, first);
 }
 
 /**

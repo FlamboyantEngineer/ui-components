@@ -83,7 +83,6 @@ function useOverviewMetrics(
       measure,
       getExtraTargets: () => markerElements(layers),
       subtree: true,
-      fonts: true,
     });
     measure();
     return () => observer.disconnect();

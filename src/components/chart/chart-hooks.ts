@@ -23,6 +23,7 @@ export const chartHooks = createHooks('chart', [
   'reference',
   'reference-line',
   'reference-band',
+  'reference-labels',
   'reference-label',
 ]);
 

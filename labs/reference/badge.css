@@ -123,6 +123,14 @@
   color: var(--ref-text);
 }
 
+/* Forced colors would paint the transparent border in the text color. */
+@media (forced-colors: active) {
+  .ui-badge[data-bare],
+  .ui-badge[data-count][data-bare][data-variant] {
+    border-width: 0;
+  }
+}
+
 .ui-badge__dot {
   flex: none;
   width: 6px;

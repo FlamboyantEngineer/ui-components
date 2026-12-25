@@ -36,8 +36,6 @@ interface ViewportObserverOptions {
    * viewport comes or goes; deeper content changes still wait for a frame.
    */
   immediate?: boolean | undefined;
-  /** Also measure when the document's fonts finish loading, which re-wraps text in place. */
-  fonts?: boolean | undefined;
   /**
    * With `subtree`, whether attribute changes inside count as content changes. Defaults to true;
    * false for a measurement that follows only nodes and text, so focus and selection attributes
@@ -82,7 +80,8 @@ function watchSizes(
 }
 
 /**
- * Observes `element` with the observers of its window `view`. Without `ResizeObserver`, content
+ * Observes `element` with the observers of its window `view`, and the fonts of its document, whose
+ * loading changes the width of text in place. Without `ResizeObserver`, content
  * changes and explicit `schedule` calls still remeasure.
  */
 export function observeViewport(
@@ -93,7 +92,6 @@ export function observeViewport(
     getExtraTargets,
     subtree = false,
     immediate = false,
-    fonts,
     attributes = true,
     onChange,
   }: ViewportObserverOptions,
@@ -149,7 +147,7 @@ export function observeViewport(
     onChange?.(null);
     schedule();
   };
-  const stopFonts = fonts ? listenFontsLoaded(element, onFonts) : null;
+  const stopFonts = listenFontsLoaded(element, onFonts);
   // An immediate observer's owner measures as it starts, so only a deferred one schedules here.
   if (immediate) watch();
   else observe();
@@ -161,7 +159,7 @@ export function observeViewport(
       resize?.disconnect();
       mutations.disconnect();
       element.removeEventListener('load', onLoad, true);
-      stopFonts?.();
+      stopFonts();
       if (frame !== null) view.cancelAnimationFrame(frame);
       frame = null;
     },

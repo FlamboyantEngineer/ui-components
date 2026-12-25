@@ -257,15 +257,16 @@
 }
 
 /* References: a dashed line or a faint band across the plot in its tone, labelled in small text. */
-.ui-chart__references {
+.ui-chart__references,
+.ui-chart__reference-labels {
   pointer-events: none;
 }
 
-.ui-chart__reference {
+:is(.ui-chart__reference, .ui-chart__reference-label) {
   --ref-chart-reference: var(--ref-text);
 }
 
-.ui-chart__reference[data-tone] {
+:is(.ui-chart__reference, .ui-chart__reference-label)[data-tone] {
   --ref-chart-reference: var(--ref-tone);
 }
 
@@ -280,10 +281,14 @@
   fill-opacity: 0.12;
 }
 
+/* The label stands over the values, legible across a bar or a line. */
 .ui-chart__reference-label {
   fill: var(--ref-chart-reference);
   font-size: var(--ref-font-size-xs);
   font-weight: var(--ref-font-weight-medium);
+  paint-order: stroke;
+  stroke: var(--ref-canvas);
+  stroke-width: 3px;
 }
 
 /* Legend: one compact toggle per series; a hidden series keeps an outlined swatch. */
@@ -627,6 +632,11 @@
 .ui-linked-line-chart__mark-name:focus-visible {
   outline: var(--ref-focus-ring);
   outline-offset: 2px;
+}
+
+/* An editable name or time centres in its control's height; the values beside it stand level. */
+.ui-linked-line-chart__measurements tr:has(.ui-inline-edit) > * {
+  vertical-align: middle;
 }
 
 /* The saved label sizes the cell even while the input or its validation message is shown. */

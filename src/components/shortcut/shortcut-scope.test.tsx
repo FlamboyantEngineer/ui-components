@@ -430,6 +430,25 @@ describe('ShortcutScope and useShortcut', () => {
     expect(ran.mock.calls).toEqual([['Anywhere'], ['Owned close']]);
   });
 
+  it('UIC-SHORTCUT-4.4 claims the repeats of a held chord without running it again', () => {
+    const ran = vi.fn();
+    render(
+      <>
+        <input aria-label="Name" />
+        <Action name="Save" shortcut="Ctrl+S" onPress={ran} />
+        <Action name="Play" shortcut="Space" onPress={ran} />
+        <Action name="Inbox" shortcut={['G', 'I']} onPress={ran} />
+      </>,
+    );
+    press({ key: 's', ctrlKey: true });
+    expect(press({ key: 's', ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+    expect(press({ key: ' ', repeat: true }).defaultPrevented).toBe(true);
+    expect(press({ key: 'g', repeat: true }).defaultPrevented).toBe(false);
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    expect(press({ key: ' ', repeat: true }, field).defaultPrevented).toBe(false);
+    expect(ran.mock.calls).toEqual([['Save']]);
+  });
+
   it('UIC-SHORTCUT-4.4 rechecks a shortcut against the reserved chords when its chord changes', () => {
     const ran = vi.fn();
     const { rerender } = render(<Action name="Close" shortcut="Ctrl+W" onPress={ran} />);

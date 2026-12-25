@@ -25,7 +25,6 @@ const readings: LineChartSeries[] = [
   {
     id: 'south',
     label: 'South sensor',
-    tone: 'info',
     points: [
       { x: '2026-03-02T06:00:00Z', y: -3 },
       { x: '2026-03-02T07:00:00Z', y: null },

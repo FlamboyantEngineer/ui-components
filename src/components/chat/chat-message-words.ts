@@ -29,12 +29,16 @@ export function readMessageWords(
   return words;
 }
 
-/** What a quote shows of a message: the start of its words, else the names of its files. */
-export function readMessageExcerpt(message: ChatMessageData, format?: ChatTextFormat): string {
+/** What a quote shows of a message: the start of its words, else its files' names as `listNames` joins them. */
+export function readMessageExcerpt(
+  message: ChatMessageData,
+  format: ChatTextFormat | undefined,
+  listNames: (names: string[]) => string,
+): string {
   const excerpt = toExcerpt(readMessageWords(message, format));
   if (excerpt) return excerpt;
   const names = message.parts.flatMap((part) =>
     part.type === 'files' ? part.attachments.map((file) => file.name) : [],
   );
-  return toExcerpt(names.join(', '));
+  return toExcerpt(names.length > 0 ? listNames(names) : '');
 }

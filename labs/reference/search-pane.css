@@ -170,6 +170,15 @@
   content: '\200e';
 }
 
+/* A snippet of right-to-left text is cut at its start too, which is its right side. */
+.ui-search-snippet:dir(rtl) :is(.ui-search-snippet__lead, .ui-search-snippet__near) {
+  direction: ltr;
+}
+
+.ui-search-snippet:dir(rtl) :is(.ui-search-snippet__lead, .ui-search-snippet__near)::after {
+  content: '\200f';
+}
+
 /* The near words keep their width, unless one is so long it would push the match out of view. */
 .ui-search-snippet__near {
   flex: none;

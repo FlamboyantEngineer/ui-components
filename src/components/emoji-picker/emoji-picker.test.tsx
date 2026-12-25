@@ -764,8 +764,10 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
       '😀Smileys & Emotion',
     ]);
     expect(cells(screen.getByRole('grid', { name: 'Recently used' }))).toEqual(['red apple']);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await userEvent.type(screen.getByRole('searchbox'), 'wave');
-    expect(screen.getByRole('status')).toHaveTextContent('No results');
+    expect(status).toHaveTextContent('No results');
   });
 
   it('UIC-EMOJI-PICKER-5.4 leaves filtered emoji out of the categories, search and recent emoji', async () => {

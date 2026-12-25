@@ -7,7 +7,7 @@ import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import type { PdfPageRect, PdfRect } from './page-geometry.js';
 import type { PdfTarget } from './pdf-destination.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
-import type { LoadedPdf } from './use-pdf-document.js';
+import type { LoadedPdf, PdfLifetime } from './use-pdf-document.js';
 import type { PagePixelRect, PdfPagesController } from './use-pdf-pages.js';
 import type { PdfSearchState } from './use-pdf-search.js';
 
@@ -19,6 +19,8 @@ interface UsePdfNavigationOptions {
   defaultPage?: number | undefined;
   /** The open document; a new one opens at `defaultPage`. */
   document: object | null;
+  /** The document's lifetime: one opening request each. */
+  lifetime: PdfLifetime;
   /** A rectangle to bring into view, in points. */
   revealRect?: PdfPageRect | null | undefined;
   isReady: boolean;
@@ -85,33 +87,43 @@ function toOpeningRequest({
 /**
  * Turns each newly opened document, and changes of `page` and `revealRect`, into one pending
  * request each. A new document drops the previous document's request and page reports, and starts
- * with the caller's current request even when its value has not changed.
+ * with the caller's current request even when its value has not changed. A viewer hidden and shown
+ * again makes no request for what it was already asked.
  */
 function useNavigationRequests(
   options: Pick<
     UsePdfNavigationOptions,
-    'page' | 'defaultPage' | 'document' | 'revealRect' | 'pages'
+    'page' | 'defaultPage' | 'document' | 'lifetime' | 'revealRect' | 'pages'
   >,
   reportedRef: RefObject<number[]>,
   startRequest: () => number,
 ): RefObject<PdfTarget | null> {
-  const { page, revealRect, document } = options;
+  const { page, revealRect, document, lifetime } = options;
   const pendingRef = useRef<PdfTarget | null>(null);
+  const openedRef = useRef<PdfLifetime | null>(null);
+  const requestedPageRef = useRef<number | undefined>(undefined);
+  const requestedRectRef = useRef('');
   const latestRef = useLatest(options);
   useLayoutEffect(() => {
-    if (!document) return;
+    if (!document || openedRef.current === lifetime) return;
+    openedRef.current = lifetime;
     reportedRef.current.length = 0;
     startRequest();
     pendingRef.current = toOpeningRequest(latestRef.current);
-  }, [document, latestRef, reportedRef, startRequest]);
+  }, [document, latestRef, lifetime, reportedRef, startRequest]);
   useLayoutEffect(() => {
+    if (requestedPageRef.current === page) return;
+    requestedPageRef.current = page;
     if (page === undefined || consumeEcho(reportedRef.current, page)) return;
     startRequest();
-    if (page !== latestRef.current.pages.currentPage)
-      pendingRef.current = { pageIndex: page, rect: null };
+    // While the document loads the reader's page is not known, so the request waits.
+    const { document: opened, pages } = latestRef.current;
+    if (!opened || page !== pages.currentPage) pendingRef.current = { pageIndex: page, rect: null };
   }, [page, latestRef, reportedRef, startRequest]);
   const rectKey = toRectKey(revealRect);
   useLayoutEffect(() => {
+    if (requestedRectRef.current === rectKey) return;
+    requestedRectRef.current = rectKey;
     const rect = latestRef.current.revealRect;
     if (!rect) return;
     startRequest();

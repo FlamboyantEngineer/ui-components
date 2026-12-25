@@ -7,6 +7,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, tableStrings } from '../../core/strings/index.js';
 import { Popover } from '../../primitives/index.js';
 import { DEFAULT_POINT_OFFSET } from '../../utils/overlay-defaults.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -120,6 +121,19 @@ function toPopoverBounds({ shouldFlip = true, boundaryElement }: CompletionListP
   return boundaryElement ? { shouldFlip, boundaryElement } : { shouldFlip };
 }
 
+/** What the list says in place of options, in the popover's own live region. */
+function CompletionStatus({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <StatusRegion>
+      {children === null ? null : (
+        <div {...hooks.slot('empty')} id={id}>
+          {children}
+        </div>
+      )}
+    </StatusRegion>
+  );
+}
+
 /**
  * A list of completions for an editor that keeps focus and owns the caret: a listbox in a
  * non-modal popover against an anchor, with the active option's documentation and a footer. It
@@ -182,11 +196,8 @@ export function CompletionList(props: CompletionListProps) {
               documentationId={documentationId}
             />
           </div>
-        ) : (
-          <div {...hooks.slot('empty')} id={listId} role="status">
-            {emptyState}
-          </div>
-        )}
+        ) : null}
+        <CompletionStatus id={listId}>{items.length > 0 ? null : emptyState}</CompletionStatus>
         {documentation ? (
           <div
             {...hooks.slot('documentation')}

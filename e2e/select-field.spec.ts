@@ -666,6 +666,21 @@ test.describe('Select Field lab', () => {
   });
 });
 
+test('UIC-LABS-3.8 tells a changed field from one with a warning in dark shadcn', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('select-field', { stylesheet: 'shadcn', theme: 'dark' });
+  const hues = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return ['--ref-dirty', '--ref-warning'].map((name) =>
+      Number(/oklch\(\S+ \S+ ([\d.]+)/.exec(style.getPropertyValue(name))?.[1]),
+    );
+  });
+  const [dirty = Number.NaN, warning = Number.NaN] = hues;
+  expect(Math.abs(dirty - warning)).toBeGreaterThan(90);
+});
+
 test.describe('Select Field trigger ref', () => {
   test('UIC-SELECT-FIELD-2.4 returns focus to the trigger through its ref', async ({
     page,

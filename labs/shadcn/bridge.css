@@ -69,6 +69,8 @@
   --ref-warning-fill: var(--warning-fill);
   --ref-on-warning-fill: var(--warning-foreground);
   --ref-info: var(--info);
+  /* A changed field's violet, as in the reference look: the chart palette has an amber in the dark. */
+  --ref-dirty: oklch(0.5 0.2 295);
 
   /* Categories: the chart palette first, then the reference hues. */
   --ref-category-0: var(--chart-1);
@@ -161,6 +163,7 @@
 [data-theme='dark'] {
   --ref-field-fill: color-mix(in oklab, var(--input) 30%, transparent);
   --ref-field-fill-inactive: color-mix(in oklab, var(--input) 80%, transparent);
+  --ref-dirty: oklch(0.75 0.14 295);
 }
 
 /* The dark values the reference sheet gives only under data-theme on the root: categories five to

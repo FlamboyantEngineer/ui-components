@@ -1,9 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
 import { EmojiGrid } from './emoji-grid.js';
 import { useEmojiPickerContext } from './emoji-picker-context.js';
@@ -25,18 +25,6 @@ const categoryIcons = new Map<string, string>([
   ['symbols', '🔣'],
   ['flags', '🏁'],
 ]);
-
-function EmojiMessage({
-  children,
-  className,
-  ...rest
-}: EmojiPickerBodyProps & { children: ReactNode }) {
-  return (
-    <div {...rest} {...hooks.slot('message', undefined, className)} role="status">
-      {children}
-    </div>
-  );
-}
 
 function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
   const strings = useText(commonStrings, contentStrings);
@@ -66,21 +54,34 @@ function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
 }
 
 /** The loading or failure message, the category tabs, or the search results. */
-export function EmojiPickerBody(props: EmojiPickerBodyProps) {
+export function EmojiPickerBody({ className, ...rest }: EmojiPickerBodyProps) {
   const strings = useText(commonStrings, contentStrings);
   const { data, search, grid } = useEmojiPickerContext();
-  if (data.failed) return <EmojiMessage {...props}>{strings.emojiLoadFailed}</EmojiMessage>;
-  if (!data.emoji) return <EmojiMessage {...props}>{strings.loading}</EmojiMessage>;
-  if (!search.isSearching) return <EmojiTabs {...props} />;
-  if (search.results.length === 0) {
-    return <EmojiMessage {...props}>{strings.noResults}</EmojiMessage>;
-  }
-  return (
+  let message: string | undefined;
+  if (data.failed) message = strings.emojiLoadFailed;
+  else if (!data.emoji) message = strings.loading;
+  else if (search.isSearching && search.results.length === 0) message = strings.noResults;
+  const body = search.isSearching ? (
     <EmojiGrid
       {...grid}
-      {...props}
+      {...rest}
+      className={className}
       label={strings.emojiCategory('search')}
       entries={search.results}
     />
+  ) : (
+    <EmojiTabs {...rest} className={className} />
+  );
+  return (
+    <>
+      <StatusRegion>
+        {message === undefined ? null : (
+          <div {...rest} {...hooks.slot('message', undefined, className)}>
+            {message}
+          </div>
+        )}
+      </StatusRegion>
+      {message === undefined ? body : null}
+    </>
   );
 }

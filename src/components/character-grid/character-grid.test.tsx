@@ -298,10 +298,13 @@ describe('CharacterGrid', () => {
   it('UIC-CHARACTER-GRID-2.1 shows a status message when nothing matches', async () => {
     const user = userEvent.setup();
     const { container } = renderGrid();
+    // The live region is there before its text, or a screen reader would skip it.
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByRole('searchbox'), 'snowman');
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('No results');
-    expect(screen.getByRole('status')).toHaveClass('ui-character-grid__message');
+    expect(status).toHaveTextContent('No results');
+    expect(status.firstElementChild).toHaveClass('ui-character-grid__message');
     expectHooksMatchSpec(container, 'CHARACTER-GRID', { slots: ['message'] });
   });
 

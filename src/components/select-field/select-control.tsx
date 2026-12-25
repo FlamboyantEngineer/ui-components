@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { createContext, useContext, useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -44,6 +44,12 @@ interface SelectControlProps extends SelectConfig {
   hasChipsInside?: boolean | undefined;
   isMixed?: boolean | undefined;
 }
+
+/**
+ * The texts a trigger takes its width from in place of its options' labels, for a field that learns
+ * its options late and must not change size then.
+ */
+export const TriggerTextsContext = createContext<readonly string[] | null>(null);
 
 /** The open list's props: its items, how they are drawn, the filter and the search's state. */
 function useListProps(
@@ -90,10 +96,15 @@ function useTrigger(
   const emptyText = model.empty?.label ?? placeholder;
   const { flat } = model;
   const countText = props.isMultiple ? strings.selectedCount(flat.length) : null;
+  const fixedTexts = useContext(TriggerTextsContext);
   // Built again only when the options or the texts beside them change.
   const texts = useMemo(
-    () => [emptyText, ...(countText === null ? [] : [countText]), ...flat.map((o) => o.label)],
-    [emptyText, countText, flat],
+    () => [
+      emptyText,
+      ...(countText === null ? [] : [countText]),
+      ...(fixedTexts ?? flat.map((o) => o.label)),
+    ],
+    [emptyText, countText, fixedTexts, flat],
   );
   // A stylesheet may draw the chosen option in a font of its own, so a new choice measures again.
   const width = useWidestTextWidth(labelRef, texts, model.single?.id);

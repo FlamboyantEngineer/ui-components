@@ -60,6 +60,18 @@ export function readCommandKey(event: Pick<KeyboardEvent, 'key' | 'code'>): stri
   return (physical?.[1] ?? physical?.[2] ?? typed).toLowerCase();
 }
 
+/**
+ * Whether a press is a letter with Control or Command alone, as `f` for find. With Shift or Alt it
+ * is another shortcut, the host's or the browser's.
+ */
+export function isCommandLetter(
+  event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>,
+  letter: string,
+): boolean {
+  const { ctrlKey, metaKey, altKey, shiftKey } = event;
+  return (ctrlKey || metaKey) && !altKey && !shiftKey && readCommandKey(event) === letter;
+}
+
 /** A key press in `aria-keyshortcuts` form for each key it names: held modifiers, then the key. */
 function describeKeyPress(event: ChordKeyEvent): string[] {
   const held = [

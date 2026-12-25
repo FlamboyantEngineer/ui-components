@@ -28,6 +28,8 @@ export function SearchSnippet({ ref, snippet, className, id, ...rest }: SearchSn
     <span
       ref={ref}
       id={id}
+      // The parts follow the text's own direction, which may run against the page's.
+      dir="auto"
       {...hooks.root({
         className,
         props: rest,

@@ -41,6 +41,10 @@ test('UIC-TIME-ZONE-FIELD-1.2 lists every platform zone in a virtualized list an
   await trigger.click();
   const options = page.getByRole('listbox').getByRole('option');
   await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.locator('.ui-select-field__option-description').first()).toHaveCSS(
+    'font-variant-numeric',
+    'tabular-nums',
+  );
   await expect(options.first()).toBeVisible();
   expect(await options.count()).toBeLessThan(100);
   await page.keyboard.type('tokyo');
