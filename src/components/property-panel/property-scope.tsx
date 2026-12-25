@@ -10,6 +10,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { FilterMatchProvider, splitMatchTerms } from '../text-match/text-match.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   hasNoPropertyMatch,
   PropertyScopeContext,
@@ -103,7 +104,11 @@ export function ScopeLevel({
         <PropertyScopeProvider value={isInherited ? parent : own}>{children}</PropertyScopeProvider>
       </FilterMatchProvider>
       {isInherited ? null : (
-        <div {...hooks.slot('status')} role="status">
+        // Said apart from the drawn notice, whose text changes with every key of the query.
+        <VisuallyHidden role="status">{hasNoMatch ? strings.noResults : ''}</VisuallyHidden>
+      )}
+      {isInherited ? null : (
+        <div {...hooks.slot('status')}>
           {hasNoMatch ? (
             <EmptyState
               size="sm"

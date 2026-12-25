@@ -63,7 +63,7 @@ test.describe('Property Panel search lab', () => {
     await expect(row(frame, 'Orientation')).toBeVisible();
 
     await search.fill('zinc');
-    const status = frame.getByRole('status');
+    const status = frame.locator('.ui-property-scope__status');
     await expect(status).toHaveText(/No properties match “zinc”\./);
     await lab.expectAccessible();
     await status.getByRole('button', { name: 'Clear filter' }).click();

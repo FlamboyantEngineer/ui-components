@@ -173,7 +173,7 @@ Verification: `src/components/property-panel/property-scope.test.tsx`, `e2e/prop
 
 ### UIC-PROPERTY-PANEL-4.4 - No match
 
-The scope shall keep a status region (`role="status"`, `ui-property-scope__status`) after its content. While a query is active and every part has reported that no row matches, the region holds a small `EmptyState` with the provider string `noPropertyMatches` for the trimmed query, followed, when `onClear` is given, by a button named by the provider string `clearFilter` that calls it. Otherwise the region is empty, also in server rendering and the first client render, before the parts have reported.
+The scope shall keep a place for a notice (`ui-property-scope__status`) after its content. While a query is active and every part has reported that no row matches, it holds a small `EmptyState` with the provider string `noPropertyMatches` for the trimmed query, followed, when `onClear` is given, by a button named by the provider string `clearFilter` that calls it. Otherwise it is empty, also in server rendering and the first client render, before the parts have reported. A visually hidden status region (`role="status"`) beside it says the provider string `noResults` while the notice shows, so a reader hears it once rather than the whole sentence again after every key.
 
 Implementation: `src/components/property-panel/property-scope.tsx`, `src/core/strings.ts`
 Verification: `src/components/property-panel/property-scope.test.tsx`, `e2e/property-panel-scope.spec.ts`
@@ -298,4 +298,4 @@ Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e
 | `data-focus-visible`                | state     | `true`                  | On a trigger: keyboard focus (React Aria).                                                  |
 | `ui-property-panel__search`         | slot      |                         | The optional built-in search field, alongside header content.                               |
 | `ui-property-scope`                 | root      |                         | The div around query-filtered content, also around a panel's content.                       |
-| `ui-property-scope__status`         | slot      |                         | The no-match status region.                                                                 |
+| `ui-property-scope__status`         | slot      |                         | The no-match notice.                                                                        |
