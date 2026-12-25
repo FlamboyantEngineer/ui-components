@@ -3,8 +3,6 @@ import type {
   CanvasRect as DiagramRect,
 } from '../../utils/canvas-viewport.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
-import { requireDefined } from '../../utils/require-defined.js';
-import { centreOf } from './diagram-model.js';
 import {
   add,
   type Anchor,
@@ -16,7 +14,9 @@ import {
   resolveStraightAnchors,
   subtract,
 } from './edge-anchors.js';
+import { routeLoop } from './loop-route.js';
 import { findOrthogonalCorners } from './orthogonal-route.js';
+import { drawCurve, drawPolyline } from './route-path.js';
 
 export { resolvePortPoint } from './edge-anchors.js';
 /** How an edge runs between its ends: a straight line, horizontal and vertical runs, or a curve. */
@@ -59,39 +59,19 @@ export interface DiagramRoute {
   label: DiagramPoint;
 }
 
-const arrowLength = 8;
-const arrowHalfWidth = 4;
-const loopHeight = 48;
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-function formatPoint(point: DiagramPoint): string {
-  return `${round(point.x)} ${round(point.y)}`;
-}
-
-function formatArrow(tip: DiagramPoint, direction: DiagramPoint): string {
-  const unit = normalize(direction);
-  const base = add(tip, unit, -arrowLength);
-  const side = { x: -unit.y, y: unit.x };
-  return `M ${formatPoint(tip)} L ${formatPoint(add(base, side, arrowHalfWidth))} L ${formatPoint(add(base, side, -arrowHalfWidth))} Z`;
-}
-
-function cubicMiddle(points: readonly DiagramPoint[]): DiagramPoint {
-  const a = requireDefined(points[0]);
-  const b = requireDefined(points[1]);
-  const c = requireDefined(points[2]);
-  const d = requireDefined(points[3]);
-  return { x: (a.x + 3 * b.x + 3 * c.x + d.x) / 8, y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8 };
-}
-
-function routeCurve(from: DiagramPoint, controls: [DiagramPoint, DiagramPoint], to: DiagramPoint) {
-  return {
-    path: `M ${formatPoint(from)} C ${formatPoint(controls[0])} ${formatPoint(controls[1])} ${formatPoint(to)}`,
-    arrow: formatArrow(to, subtract(to, controls[1])),
-    label: cubicMiddle([from, ...controls, to]),
-  };
+/**
+ * How far past the middle of its route a parallel edge's label stands. Where the edge runs more
+ * down than across, labels side by side would cover each other, so each moves along its route,
+ * whose direction at the middle is `slope`, until it is its offset higher or lower.
+ */
+function findLabelShift(
+  [from, to]: [Anchor, Anchor],
+  offset: number,
+  slope: DiagramPoint = subtract(to.point, from.point),
+): number {
+  const { x, y } = subtract(to.point, from.point);
+  if (Math.abs(y) <= Math.abs(x)) return 0;
+  return offset * Math.min(3, length(slope) / Math.abs(slope.y));
 }
 
 /**
@@ -99,14 +79,21 @@ function routeCurve(from: DiagramPoint, controls: [DiagramPoint, DiagramPoint], 
  * port ends, which never move, bends through a middle point moved to the right of travel by the
  * rest, in two curves that still leave and reach each end along its side.
  */
-function routeBezier([from, to]: [Anchor, Anchor], offset: number): DiagramRoute {
+function routeBezier(anchors: [Anchor, Anchor], offset: number): DiagramRoute {
+  const [from, to] = anchors;
   const reach = Math.max(24, length(subtract(to.point, from.point)) * 0.4);
   const fromNormal = from.normal ?? normalize(subtract(to.point, from.point));
   const toNormal = to.normal ?? normalize(subtract(from.point, to.point));
   const fromControl = add(from.point, fromNormal, reach);
   const toControl = add(to.point, toNormal, reach);
   const spare = offset - ((from.slide ?? 0) + (to.slide ?? 0)) / 2;
-  if (Math.abs(spare) < 0.01) return routeCurve(from.point, [fromControl, toControl], to.point);
+  if (Math.abs(spare) < 0.01) {
+    const slope = subtract(add(toControl, to.point), add(from.point, fromControl));
+    return drawCurve(
+      [from.point, fromControl, toControl, to.point],
+      findLabelShift(anchors, offset, slope),
+    );
+  }
   const direction = normalize(subtract(to.point, from.point));
   const middle = add(
     add(from.point, subtract(to.point, from.point), 0.5),
@@ -114,78 +101,12 @@ function routeBezier([from, to]: [Anchor, Anchor], offset: number): DiagramRoute
     spare,
   );
   const half = reach / 2;
-  const first = routeCurve(from.point, [fromControl, add(middle, direction, -half)], middle);
-  const second = routeCurve(middle, [add(middle, direction, half), toControl], to.point);
+  const first = drawCurve([from.point, fromControl, add(middle, direction, -half), middle]);
+  const second = drawCurve([middle, add(middle, direction, half), toControl, to.point]);
   return {
     path: `${first.path} ${second.path.replace(/^M \S+ \S+ /, '')}`,
     arrow: second.arrow,
-    label: middle,
-  };
-}
-
-/**
- * A loop from the top of a box back to it, for an edge whose ends are the same box. Further loops
- * on the box reach higher and wider by their offset, from the same two points.
- */
-function routeLoop(rect: DiagramRect, offset: number): DiagramRoute {
-  const middle = centreOf(rect);
-  const spread = Math.min(rect.width / 4, 16);
-  const from = { x: middle.x - spread, y: rect.y };
-  const to = { x: middle.x + spread, y: rect.y };
-  const grow = Math.abs(offset);
-  const width = spread * 2.5 + grow / 2;
-  return routeCurve(
-    from,
-    [
-      { x: middle.x - width, y: rect.y - loopHeight - grow },
-      { x: middle.x + width, y: rect.y - loopHeight - grow },
-    ],
-    to,
-  );
-}
-
-/** Drops repeated points and points in the middle of a straight run. */
-function simplifyPolyline(points: readonly DiagramPoint[]): DiagramPoint[] {
-  const distinct = points.filter(
-    (point, index) =>
-      index === 0 || length(subtract(point, requireDefined(points[index - 1]))) > 1e-6,
-  );
-  return distinct.filter((point, index) => {
-    const before = distinct[index - 1];
-    const after = distinct[index + 1];
-    if (!before || !after) return true;
-    const inbound = subtract(point, before);
-    const outbound = subtract(after, point);
-    const cross = inbound.x * outbound.y - inbound.y * outbound.x;
-    const dot = inbound.x * outbound.x + inbound.y * outbound.y;
-    return Math.abs(cross) > 1e-6 || dot < 0;
-  });
-}
-
-/** The point halfway along a polyline. */
-function findPolylineMiddle(points: readonly DiagramPoint[]): DiagramPoint {
-  const segments = points
-    .slice(1)
-    .map((point, index) => [requireDefined(points[index]), point] as const);
-  let remaining = segments.reduce((total, [a, b]) => total + length(subtract(b, a)), 0) / 2;
-  for (const [a, b] of segments) {
-    const size = length(subtract(b, a));
-    if (remaining <= size && size > 0) return add(a, subtract(b, a), remaining / size);
-    remaining -= size;
-  }
-  return points[0] ?? { x: 0, y: 0 };
-}
-
-function routePolyline(points: readonly DiagramPoint[]): DiagramRoute {
-  const simple = simplifyPolyline(points);
-  const last = requireDefined(simple.at(-1));
-  const before = simple.at(-2) ?? requireDefined(simple[0]);
-  return {
-    path: simple
-      .map((point, index) => `${index === 0 ? 'M' : 'L'} ${formatPoint(point)}`)
-      .join(' '),
-    arrow: formatArrow(last, subtract(last, before)),
-    label: findPolylineMiddle(simple),
+    label: add(middle, direction, findLabelShift(anchors, offset)),
   };
 }
 
@@ -194,8 +115,10 @@ function routePolyline(points: readonly DiagramPoint[]): DiagramRoute {
  * each keeps its label apart instead, moved to the right of travel by its offset.
  */
 function routeStraight(options: DiagramRouteOptions): DiagramRoute {
-  const [from, to] = resolveStraightAnchors(options);
-  const route = routePolyline([from.point, to.point]);
+  const anchors = resolveStraightAnchors(options);
+  const [from, to] = anchors;
+  const along = findLabelShift(anchors, options.offset ?? 0);
+  const route = drawPolyline([from.point, to.point], { along });
   if (!options.source.port || !options.target.port || !options.offset) return route;
   const shift = findRightHand(from.point, to.point);
   return { ...route, label: add(route.label, shift, options.offset) };
@@ -205,18 +128,19 @@ function routeStraight(options: DiagramRouteOptions): DiagramRoute {
  * The SVG geometry of an edge between two boxes: its path, an arrowhead at the target and the
  * middle of the path for its label. Ends with a port start at the port and leave along its side;
  * ends without one use the side that faces the other end (or, for a straight edge, the point where
- * the line between the centres crosses the box). An edge from a box to itself loops over its top.
+ * the line between the centres crosses the box). An edge from a box to itself loops outside it: over
+ * its top, or between its ports.
  */
 export function routeDiagramEdge(options: DiagramRouteOptions): DiagramRoute {
   const { source, target, routing = 'bezier', offset = 0 } = options;
-  if (!source.port && !target.port && isShallowEqual(source.rect, target.rect)) {
-    return routeLoop(source.rect, offset);
+  if (isShallowEqual(source.rect, target.rect)) {
+    return routeLoop(source, target, { offset, isAngular: routing === 'orthogonal' });
   }
   if (routing === 'straight') return routeStraight(options);
   const anchors = resolveSideAnchors(options);
   if (routing === 'bezier') return routeBezier(anchors, offset);
   const [from, to] = anchors;
-  return routePolyline([
+  const corners = [
     from.point,
     ...findOrthogonalCorners(
       { point: from.point, normal: from.normal ?? normals.right },
@@ -224,5 +148,8 @@ export function routeDiagramEdge(options: DiagramRouteOptions): DiagramRoute {
       { boxes: [source.rect, target.rect], shift: offset },
     ),
     to.point,
-  ]);
+  ];
+  return drawPolyline(corners, {
+    along: findLabelShift(anchors, offset, normals.bottom),
+  });
 }

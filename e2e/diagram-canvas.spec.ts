@@ -681,3 +681,27 @@ test.describe('Diagram Canvas lab, host-owned cases', () => {
     await lab.expectAccessible('[data-lab-demo="route"]');
   });
 });
+
+test('UIC-DIAGRAM-CANVAS-3.5 holds the view while a pointer trembles near the minimap edge', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('diagram-canvas');
+  const canvas = page
+    .locator('.ui-diagram-canvas')
+    .filter({ has: page.locator('.ui-diagram-canvas__minimap') })
+    .first();
+  const minimap = canvas.locator('.ui-diagram-canvas__minimap');
+  await minimap.scrollIntoViewIfNeeded();
+  const box = await boxOf(minimap);
+  const content = canvas.locator('.ui-diagram-canvas__minimap-viewport');
+  const start = async () => Number(await content.getAttribute('x'));
+  const [x, y] = [box.x + 4, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 1, y);
+  const first = await start();
+  for (let turn = 0; turn < 12; turn += 1) await page.mouse.move(x + (turn % 2), y);
+  expect(Math.abs((await start()) - first)).toBeLessThan(20);
+  await page.mouse.up();
+});
