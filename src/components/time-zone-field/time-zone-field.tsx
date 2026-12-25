@@ -25,6 +25,7 @@ import {
   sortZones,
   type TimeZoneEntry,
 } from './time-zones.js';
+import { toZoneKeywords, toZoneLabel } from './zone-keywords.js';
 
 const timeZoneFieldHooks = createHooks('time-zone-field', []);
 
@@ -63,8 +64,6 @@ export interface TimeZoneFieldProps extends PassedProps, FieldStateOptions<strin
 
 const quarterHour = 900_000;
 
-const toLabel = (id: string) => id.replaceAll('_', ' ');
-
 /** How many of the longest labels are measured: the longest text is not always the widest. */
 const measuredCount = 8;
 
@@ -75,11 +74,11 @@ function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | 
       [...(zones ?? listPlatformZones())]
         .sort((a, b) => b.length - a.length)
         .slice(0, measuredCount)
-        .map(toLabel),
+        .map(toZoneLabel),
     [zones],
   );
   return useMemo(
-    () => (chosen === null ? longest : [...longest, toLabel(chosen)]),
+    () => (chosen === null ? longest : [...longest, toZoneLabel(chosen)]),
     [longest, chosen],
   );
 }
@@ -87,7 +86,12 @@ function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | 
 /** The listed zone as a select option: its identifier, then its offset and generic name. */
 function toOption(entry: TimeZoneEntry): SelectFieldOption {
   const details = [entry.offsetText, entry.name].filter(Boolean).join(' · ');
-  return { id: entry.id, label: toLabel(entry.id), description: details || undefined };
+  return {
+    id: entry.id,
+    label: toZoneLabel(entry.id),
+    description: details || undefined,
+    keywords: toZoneKeywords(entry),
+  };
 }
 
 /**

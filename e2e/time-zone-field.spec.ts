@@ -67,3 +67,17 @@ test('UIC-TIME-ZONE-FIELD-1.2 lists every platform zone in a virtualized list an
   await page.keyboard.press('Enter');
   await expect(trigger).toContainText('Asia/Tokyo');
 });
+
+test('UIC-TIME-ZONE-FIELD-1.2 finds a renamed zone, a stored identifier and a plain offset', async ({
+  lab,
+  page,
+}) => {
+  await lab.open('time-zone-field');
+  await page.getByRole('button', { name: /Meeting zone$/ }).click();
+  const search = page.getByRole('searchbox');
+  const options = page.getByRole('listbox').getByRole('option');
+  for (const text of ['kolkata', 'Kyiv', 'Asia/Ho_Chi_Minh', 'America/New_York', 'GMT+5:45']) {
+    await search.fill(text);
+    await expect(options).toHaveCount(1);
+  }
+});

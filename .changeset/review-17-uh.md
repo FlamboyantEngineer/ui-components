@@ -19,3 +19,5 @@ A required question of a `Questionnaire` carries `aria-required` on its radio gr
 A cell of a `Table` that holds a number is edited in the reader's locale: `1,5` typed in German or French is a number, as are digits of the reader's script, and the editor starts with the number written that way. A column with `parseValue` still gets the plain text.
 
 A plain `NumberField` that shows its number in Arabic, Persian, Bengali, Devanagari or Burmese digits takes the Latin digits of a number pad typed into it.
+
+The search of a `TimeZoneField` finds a zone by its identifier as stored (`America/New_York`), by today's name of a renamed zone (`Kolkata`, `Kyiv`, `Ho Chi Minh`) and by an offset typed plainly (`+5:45`, `UTC-3:30`) in every language. An option of a `SelectField` takes `keywords`: texts its filter finds it by that are not shown.
