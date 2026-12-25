@@ -343,3 +343,19 @@ test.describe('Pin Input lab', () => {
     await expect(rtlCells.nth(4)).toBeFocused();
   });
 });
+
+test('UIC-PIN-INPUT-1.1 UIC-LABS-3.11 frames a wrapped row of cells on every side in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('pin-input', { stylesheet: 'shadcn', section: 'Sizes' });
+  const cells = page
+    .locator('.ui-pin-input')
+    .filter({ hasText: 'Verification code sent to the address on file' })
+    .locator('.ui-pin-input__cell');
+  const tops = await cells.evaluateAll((nodes) =>
+    nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBeGreaterThan(1);
+  for (const pin of await cells.all()) await expect(pin).toHaveCSS('border-left-width', '1px');
+});
