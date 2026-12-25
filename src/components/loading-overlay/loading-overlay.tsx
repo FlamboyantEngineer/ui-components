@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useId, useRef } from 'react';
+import { createContext, type ReactNode, useContext, useId, useRef } from 'react';
 import { createHooks, splitDataAttributes } from '../../core/hooks.js';
 import { LoadingBoundaryProvider } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
@@ -90,6 +91,9 @@ const cardHooks = createHooks('loading-card', [
 ]);
 const overlayHooks = createHooks('loading-overlay');
 const regionHooks = createHooks('loading-region', ['content']);
+
+/** Whether a region around the card, which was on the page before it, reads the card out. */
+const AnnouncedContext = createContext(false);
 
 function isMeasured(progress: LoadingProgress | undefined): progress is LoadingProgress {
   return progress !== undefined && !progress.isIndeterminate;
@@ -175,13 +179,13 @@ export function LoadingCard({
   const strings = useText(commonStrings, contentStrings);
   const labelId = useId();
   const isDeterminate = isMeasured(progress);
+  const isAnnounced = useContext(AnnouncedContext);
 
   return (
     <div
       {...rest}
       {...cardHooks.root({ className, data: { determinate: isDeterminate } })}
-      role="status"
-      aria-live="polite"
+      {...(isAnnounced ? {} : { role: 'status', 'aria-live': 'polite' })}
     >
       <div {...cardHooks.slot('header')}>
         <p {...cardHooks.slot('label')} id={labelId}>
@@ -239,6 +243,20 @@ export function LoadingOverlay({
 }
 
 /**
+ * The live region of a `LoadingRegion`, there before the overlay so its card is read out. A
+ * full-screen overlay is drawn elsewhere on the page, where the card is a live region of its own,
+ * and a scrim has no card.
+ */
+function OverlayStatus({ isCardInside, children }: { isCardInside: boolean; children: ReactNode }) {
+  if (!isCardInside) return children;
+  return (
+    <StatusRegion>
+      <AnnouncedContext value>{children}</AnnouncedContext>
+    </StatusRegion>
+  );
+}
+
+/**
  * A bounded region that blocks its own content while loading: its content is marked busy and made
  * inert (no pointer, focus or assistive-technology access) and a `LoadingOverlay` covers it; focus
  * that was in the content waits on the region and returns once loading ends. With
@@ -281,14 +299,18 @@ export function LoadingRegion({
           {children}
         </LoadingBoundaryProvider>
       </div>
-      {isMounted ? (
-        <LoadingOverlay
-          {...overlayProps}
-          ref={overlayRef}
-          isEntering={isEntering}
-          isExiting={isExiting}
-        />
-      ) : null}
+      <OverlayStatus
+        isCardInside={!overlayProps.fullscreen && overlayProps.presentation !== 'scrim'}
+      >
+        {isMounted ? (
+          <LoadingOverlay
+            {...overlayProps}
+            ref={overlayRef}
+            isEntering={isEntering}
+            isExiting={isExiting}
+          />
+        ) : null}
+      </OverlayStatus>
     </div>
   );
 }

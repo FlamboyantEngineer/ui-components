@@ -6,6 +6,7 @@ import type { Tone } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { Button, type ButtonVariant } from '../button/button.js';
 import type { DialogAction, DialogCancelAction, DialogProps } from './dialog.js';
 import { dialogHooks as hooks } from './dialog-hooks.js';
@@ -159,6 +160,7 @@ export function BuiltInFooter({
   ...builtIn
 }: DialogFooterProps) {
   const message = resolveFooterMessage(error, builtIn.actionState.failure, status);
+  const isStatusShown = message.tone === 'neutral' && !isEmptyNode(message.content);
   const hasActionBar =
     actions !== undefined ||
     isCancelShown(builtIn) ||
@@ -169,13 +171,13 @@ export function BuiltInFooter({
       {isEmptyNode(footerContent) ? null : (
         <div {...hooks.slot('footer-content')}>{footerContent}</div>
       )}
-      {isEmptyNode(message.content) ? null : (
-        <div
-          key={message.tone}
-          {...hooks.slot('message', { tone: message.tone })}
-          role={message.tone === 'danger' ? 'alert' : 'status'}
-          aria-atomic="true"
-        >
+      <StatusRegion>
+        {isStatusShown ? (
+          <div {...hooks.slot('message', { tone: message.tone })}>{message.content}</div>
+        ) : null}
+      </StatusRegion>
+      {isEmptyNode(message.content) || isStatusShown ? null : (
+        <div {...hooks.slot('message', { tone: message.tone })} role="alert" aria-atomic="true">
           {message.content}
         </div>
       )}

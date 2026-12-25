@@ -1,11 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings, commonStrings } from '../../core/strings/index.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { useCardRequest } from './chat-card-request.js';
@@ -107,11 +108,8 @@ export function ChatQuestion({
   const strings = useText(chatQuestionStrings, commonStrings);
   const { rootRef, settle } = useSettledFocus(status);
   const rootRefs = useMergedRefs(rootRef, ref);
-  // The live region exists before its text arrives, so the text is announced: the empty region must
-  // be committed first.
-  const [isAnnounced, setAnnounced] = useState(false);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the empty live region commits first
-  useLayoutEffect(() => setAnnounced(true), []);
+  // The live region is on the page for a frame before its text arrives, so the text is announced.
+  const isAnnounced = useFrameFlag(status === 'pending', rootRef);
   const { name, title } = useCardName(questions);
   const isPending = status === 'pending';
   const requestKey = `question-request:${stateKey}`;

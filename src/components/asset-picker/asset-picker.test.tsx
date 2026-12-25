@@ -234,8 +234,14 @@ describe('AssetPicker', () => {
     });
     const { container } = renderPicker({ loadItems });
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     act(() => intersections.reachEnd());
-    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
+    // The status that was there before the failure reads it out.
+    await waitFor(() => expect(status).toHaveTextContent('Search is unavailable.'));
+    expect(container.querySelector('.ui-asset-picker__load-failed')).toHaveTextContent(
+      'Search is unavailable.',
+    );
     expect(within(grid()).getByRole('row', { name: 'Loaf' })).toBeVisible();
     expectHooksMatchSpec(container, 'ASSET-PICKER', {
       slots: ['search', 'results', 'load-failed', 'item', 'thumbnail', 'name', 'actions'],

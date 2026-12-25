@@ -7,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
 import { EditGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { SelectField, type SelectFieldLoader, type SelectFieldOption } from './select-field.js';
 
@@ -195,10 +196,11 @@ describe('SelectField search', () => {
     await waitFor(() => expect(screen.getByText('Loading')).toHaveClass('ui-select-field__empty'));
     release(catalogue.slice(0, 2));
     await waitFor(() => expect(optionKeys()).toEqual(['r1', 'r2']));
+    const status = requireDefined(screen.getAllByRole('status')[0]);
+    expect(status).toBeEmptyDOMElement();
     search('re');
-    const status = await screen.findByRole('status');
-    expect(status).toHaveClass('ui-select-field__loading');
-    expect(status).toHaveTextContent('Loading');
+    await waitFor(() => expect(status).toHaveTextContent('Loading'));
+    expect(status.firstElementChild).toHaveClass('ui-select-field__loading');
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['loading'] });
     release([]);
     expect(await screen.findByText('No results')).toBeInTheDocument();

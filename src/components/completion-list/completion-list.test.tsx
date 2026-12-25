@@ -253,11 +253,12 @@ describe('CompletionList', () => {
     expect(jon).toHaveAccessibleDescription('Field research, Oslo office.');
     expect(document.querySelector('.ui-completion-list__footer')).toHaveTextContent('3 matches');
     expectHooksMatchSpec(document.body, 'COMPLETION-LIST', { slots: ['documentation', 'footer'] });
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     rerender(<Harness items={[]} emptyState={'No people found'} />);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    const empty = screen.getByRole('status');
-    expect(empty).toHaveTextContent('No people found');
-    expect(empty).toHaveAttribute('id', 'people');
+    expect(status).toHaveTextContent('No people found');
+    expect(status.firstElementChild).toHaveAttribute('id', 'people');
     expectHooksMatchSpec(document.body, 'COMPLETION-LIST', { slots: ['empty'] });
   });
 

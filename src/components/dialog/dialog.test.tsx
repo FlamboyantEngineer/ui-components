@@ -1022,7 +1022,11 @@ describe('Dialog', () => {
     });
 
     it('UIC-DIALOG-5.5 shows one footer message, errors first, re-inserted when its tone changes', () => {
-      const { rerender } = render(
+      const { rerender } = render(<Dialog title="Save" isOpen primaryAction={{ label: 'Save' }} />);
+      // The live region is there before its text, or a screen reader would skip it.
+      const region = screen.getByRole('status');
+      expect(region).toBeEmptyDOMElement();
+      rerender(
         <Dialog
           title="Save"
           isOpen
@@ -1030,8 +1034,8 @@ describe('Dialog', () => {
           primaryAction={{ label: 'Save' }}
         />,
       );
-      const status = screen.getByRole('status');
-      expect(status).toHaveTextContent('Choose a destination.');
+      expect(region).toHaveTextContent('Choose a destination.');
+      const status = htmlElement(region.firstElementChild);
       expect(status).toHaveClass('ui-dialog__message');
       expect(status).toHaveAttribute('data-tone', 'neutral');
       rerender(
@@ -1047,7 +1051,7 @@ describe('Dialog', () => {
       expect(status.isConnected).toBe(false);
       expect(alert).toHaveTextContent('Save failed. Try again.');
       expect(alert).toHaveAttribute('data-tone', 'danger');
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(region).toBeEmptyDOMElement();
       expectHooksMatchSpec(document.body, 'DIALOG', { slots: ['message'] });
       rerender(
         <Dialog
@@ -1058,7 +1062,7 @@ describe('Dialog', () => {
         />,
       );
       expect(alert.isConnected).toBe(false);
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(region).toHaveTextContent('Choose a destination.');
     });
   });
 

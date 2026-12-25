@@ -212,7 +212,7 @@ Verification: `src/components/dialog/dialog.test.tsx`
 
 ### UIC-DIALOG-5.5 - Footer message
 
-The footer shall show one message: `error`, else an action's failure, as an alert (`role="alert"`, `data-tone="danger"`), else `status` as a polite status (`role="status"`, `data-tone="neutral"`). Switching between the two shall insert a fresh element, so the new role is announced.
+The footer shall show one message: `error`, else an action's failure, as an alert (`role="alert"`, `data-tone="danger"`), else `status` (`data-tone="neutral"`) inside a polite `role="status"` region the footer always holds, so a status that appears later is read. Switching between the two shall insert a fresh element, so the new message is announced.
 
 Implementation: `src/components/dialog/dialog-footer.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`

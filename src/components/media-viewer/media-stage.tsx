@@ -14,6 +14,7 @@ import { useElementSize } from '../../utils/use-element-size.js';
 import { useZoomViewport } from '../../utils/use-zoom-viewport.js';
 import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   isImageItem,
   mediaViewerHooks as hooks,
@@ -124,7 +125,8 @@ function MediaImage({
 function MediaImageLoading() {
   const strings = useText(commonStrings, mediaStrings);
   return (
-    <div {...hooks.slot('loading')} role="status">
+    // The stage's status, which outlasts the image, reads the same words out.
+    <div {...hooks.slot('loading')} aria-hidden="true">
       {strings.loading}
     </div>
   );
@@ -208,6 +210,9 @@ export function MediaStage(props: MediaStageProps) {
           </div>
         )}
       </div>
+      <VisuallyHidden role="status">
+        {isImage && request.status === 'loading' ? strings.loading : null}
+      </VisuallyHidden>
       {hasSiblings ? (
         <Button
           className={hooks.slotClass('next')}

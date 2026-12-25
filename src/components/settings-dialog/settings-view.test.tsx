@@ -134,6 +134,15 @@ describe('SettingsView', () => {
     expect(viewRoot()).toHaveAttribute('data-state', 'page');
   });
 
+  it('UIC-SETTINGS-DIALOG-2.2 reads the notice out in a region the results already had', async () => {
+    const user = userEvent.setup();
+    render(<View defaultQuery="reduc" />);
+    const [status] = screen.getAllByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'zz');
+    expect(status).toHaveTextContent('No settings match “reduczz”.');
+  });
+
   it('UIC-SETTINGS-DIALOG-2.2 shows the caller notice for a query nothing matches', () => {
     render(<View defaultQuery="quince" emptyState="Try another word" />);
     expect(htmlElement(document.querySelector('.ui-settings-view__empty'))).toHaveTextContent(

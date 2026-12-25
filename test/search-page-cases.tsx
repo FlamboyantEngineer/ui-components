@@ -108,7 +108,8 @@ export function itPagesSearches({
     await search(user, 'alpha');
     await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
     act(() => intersections.reachEnd());
-    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
+    const notice = await screen.findByText('Search is unavailable.');
+    expect(notice.closest('[role="status"]')).toBeInTheDocument();
     expect(optionLabels()).toEqual(['alpha first']);
     isOffline = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));

@@ -8,6 +8,7 @@ import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { ComboBoxStateContext, ListBoxItem, Popover } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import {
   flattenPickerItems,
@@ -246,9 +247,11 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
           </ComboboxListHeader>
         ) : null}
         <OptionList {...props} filterText={filterText} />
-        {props.loading.onRetry ? (
-          <LoadFailed inputRef={inputRef} onRetry={props.loading.onRetry} />
-        ) : null}
+        <StatusRegion>
+          {props.loading.onRetry ? (
+            <LoadFailed inputRef={inputRef} onRetry={props.loading.onRetry} />
+          ) : null}
+        </StatusRegion>
       </Popover>
     </>
   );

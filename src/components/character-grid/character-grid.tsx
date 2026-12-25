@@ -17,6 +17,7 @@ import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
@@ -336,11 +337,10 @@ export function CharacterGrid({
         }}
         autoFocus={autoFocus}
       />
-      {sections.length === 0 ? (
-        <div {...hooks.slot('message')} role="status">
-          {strings.noResults}
-        </div>
-      ) : (
+      <StatusRegion>
+        {sections.length === 0 ? <div {...hooks.slot('message')}>{strings.noResults}</div> : null}
+      </StatusRegion>
+      {sections.length === 0 ? null : (
         <CharacterSections
           aria-label={label}
           aria-labelledby={labelledBy}

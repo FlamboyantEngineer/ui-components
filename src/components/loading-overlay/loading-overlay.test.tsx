@@ -189,6 +189,8 @@ describe('LoadingRegion', () => {
     expect(content).not.toHaveAttribute('inert');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
 
+    const status = within(region).getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     rerender(
       <LoadingRegion label="Saving" isLoading hint="Writing" step={{ current: 1, total: 2 }}>
         <button type="button" onClick={onPress}>
@@ -202,10 +204,11 @@ describe('LoadingRegion', () => {
     );
     expect(region).toHaveAttribute('data-loading', 'true');
     expect(content).toHaveAttribute('inert');
-    const overlay = region.querySelector(':scope > .ui-loading-overlay');
+    const overlay = region.querySelector(':scope > [role="status"] > .ui-loading-overlay');
     expect(overlay).not.toBeNull();
     expect(overlay?.closest('[inert]')).toBeNull();
-    expect(within(region).getByRole('status')).toHaveTextContent('Saving');
+    expect(within(region).getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Saving');
     expect(region).not.toHaveAttribute('aria-busy');
     expect(region.querySelector('[aria-busy] [role="status"]')).toBeNull();
     expect(region.querySelector('.ui-loading-card__step')).toHaveTextContent('1 of 2');

@@ -1554,7 +1554,7 @@ Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-quest
 
 ### UIC-CHAT-34.3 - Announcement
 
-A pending card shall hold a visually hidden polite status (`ui-chat-question__announcement`, `role="status"`) that receives the card's name (`questionAsked` with its first question and its question count) once, right after the card mounts, so the card is announced once without making it a live region.
+A pending card shall hold a visually hidden polite status (`ui-chat-question__announcement`, `role="status"`) that receives the card's name (`questionAsked` with its first question and its question count) once, a frame after the card mounts, so the card is announced once without making it a live region.
 
 Implementation: `src/components/chat/chat-question.tsx`, `src/core/strings/chat-question.ts`
 Verification: `src/components/chat/chat-question.test.tsx`

@@ -32,11 +32,12 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
     error: strings.searchFailed,
     empty: strings.assetsEmpty,
   }[variant];
+  let status = '';
+  if (search.isLoading || search.results.length === 0) status = description;
+  else if (search.hasFailedMore) status = strings.searchFailed;
   return (
     <>
-      <VisuallyHidden role="status">
-        {search.isLoading || search.results.length === 0 ? description : ''}
-      </VisuallyHidden>
+      <VisuallyHidden role="status">{status}</VisuallyHidden>
       <CardGrid
         {...hooks.slot('results')}
         aria-label={strings.assetResults}

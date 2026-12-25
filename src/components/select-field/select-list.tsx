@@ -16,6 +16,7 @@ import {
 } from '../../primitives/index.js';
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import {
   flattenPickerItems,
@@ -142,11 +143,11 @@ function SelectPopover(props: SelectListProps) {
         containerPadding={DEFAULT_OVERLAY_GUTTER}
         style={style}
       >
-        {props.isLoading && props.items.length > 0 ? (
-          <div {...hooks.slot('loading')} role="status">
-            {strings.loading}
-          </div>
-        ) : null}
+        <StatusRegion>
+          {props.isLoading && props.items.length > 0 ? (
+            <div {...hooks.slot('loading')}>{strings.loading}</div>
+          ) : null}
+        </StatusRegion>
         {props.isFilterable ? (
           <Autocomplete
             inputValue={props.filterText}
@@ -177,11 +178,13 @@ function SelectPopover(props: SelectListProps) {
         ) : (
           <OptionList {...props} isVirtualized={isVirtualized} />
         )}
-        {props.onRetry ? (
-          <div {...hooks.slot('load-failed')}>
-            <PickerLoadFailed onRetry={props.onRetry} />
-          </div>
-        ) : null}
+        <StatusRegion>
+          {props.onRetry ? (
+            <div {...hooks.slot('load-failed')}>
+              <PickerLoadFailed onRetry={props.onRetry} />
+            </div>
+          ) : null}
+        </StatusRegion>
       </Popover>
     </>
   );

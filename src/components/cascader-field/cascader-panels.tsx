@@ -23,6 +23,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { pickerListLayout, PickerOptionContent, usePickerVirtualized } from '../field/field.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { cascaderFieldHooks as hooks } from './cascader-field-hooks.js';
 import { type CascaderOption, isCascaderBranch } from './cascader-options.js';
 
@@ -177,12 +178,34 @@ function CascaderListBox({
   );
 }
 
-/** The loading or failure status of a level whose options are not there yet. */
-function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry: () => void }) {
+/** The words for a level whose options are not there yet. */
+function useCascaderStatus() {
   const strings = useText(commonStrings, contentStrings, pickerStrings);
+  return (status: 'loading' | 'failed') =>
+    status === 'loading' ? strings.loading : strings.cascaderLoadFailed;
+}
+
+/**
+ * Reads out the status of the level that waits for its options. It stays with the panels: a live
+ * region that came with the level would be skipped.
+ */
+function CascaderAnnouncement({ panels }: Pick<CascaderPanelsProps, 'panels'>) {
+  const describe = useCascaderStatus();
+  const waiting = panels.findLast((panel) => panel.status !== 'ready');
   return (
-    <div {...hooks.slot('status', { status: panel.status })} role="status">
-      {panel.status === 'loading' ? strings.loading : strings.cascaderLoadFailed}
+    <VisuallyHidden role="status">
+      {waiting && waiting.status !== 'ready' ? describe(waiting.status) : null}
+    </VisuallyHidden>
+  );
+}
+
+/** What a level shows while its options load, or once they failed, with a retry. */
+function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry: () => void }) {
+  const strings = useText(commonStrings);
+  const describe = useCascaderStatus();
+  return (
+    <div {...hooks.slot('status', { status: panel.status })}>
+      {panel.status === 'ready' ? null : describe(panel.status)}
       {panel.status === 'failed' ? (
         <Button size="sm" className={hooks.slotClass('retry')} onPress={onRetry}>
           {strings.retry}
@@ -326,6 +349,7 @@ export function CascaderPanels(props: CascaderPanelsProps) {
           onRetry={() => onRetry(panel.level)}
         />
       ))}
+      <CascaderAnnouncement panels={panels} />
     </div>
   );
 }

@@ -184,8 +184,10 @@ describe('CascaderField', () => {
     ];
     render(<CascaderField label="Place" options={remote} loadChildren={loadChildren} />);
     await user.click(trigger());
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(status).toHaveTextContent('Loading');
     expect(calls).toHaveLength(1);
     expect(calls[0]?.option.id).toBe('east');
     // Focus waits on the branch until its options arrive.
