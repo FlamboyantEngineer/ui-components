@@ -440,4 +440,22 @@ describe('Portal', () => {
     expect(document.body.querySelector(':scope > .ui-portal')).toBeNull();
     expectHooksMatchSpec(container, 'PORTAL');
   });
+
+  it('UIC-PORTAL-1.2 keeps what is below the provider when its container is given later', async () => {
+    const user = userEvent.setup();
+    const element = document.body.appendChild(document.createElement('div'));
+    const page = (container: HTMLElement | null | undefined) => (
+      <PortalContainerProvider container={container}>
+        <input aria-label="Name" />
+      </PortalContainerProvider>
+    );
+    const { rerender } = render(page(undefined));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(input, 'abc');
+    for (const container of [element, null, undefined]) {
+      rerender(page(container));
+      expect(screen.getByRole('textbox', { name: 'Name' })).toBe(input);
+    }
+    expect(input).toHaveValue('abc');
+  });
 });

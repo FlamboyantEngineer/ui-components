@@ -97,14 +97,20 @@ export function PortalContainerProvider({
     trackWindowInput(container);
     return keepOwnDescriptions(container);
   }, [container]);
-  const provided = <PortalContext value={value}>{children}</PortalContext>;
-  if (container === undefined) return provided;
+  // The same wrappers with and without a container, so giving one later never mounts the children
+  // anew. Without one React Aria keeps the container of the provider outside.
   // Any element, an iframe's body too, or `null`, which React Aria renders nothing into. No realm's
   // `HTMLElement` is assumed or even read, so the server, where it does not exist, renders this too.
+  const options =
+    container === undefined
+      ? {}
+      : {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
+          getContainer: () => container as HTMLElement | null,
+        };
   return (
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
-    <AriaPortalProvider getContainer={() => container as HTMLElement | null}>
-      {provided}
+    <AriaPortalProvider {...options}>
+      <PortalContext value={value}>{children}</PortalContext>
       {container && isClient ? createPortal(visibleMarker, container) : null}
     </AriaPortalProvider>
   );
