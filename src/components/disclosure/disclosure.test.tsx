@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -42,6 +42,44 @@ function FruitGroup(props: Omit<Parameters<typeof Accordion>[0], 'children'>) {
 }
 
 describe('Disclosure', () => {
+  it('UIC-DISCLOSURE-1.2 shows a panel that opens again before its closing has ended', async () => {
+    const draw = (isExpanded: boolean) => (
+      <Disclosure title="Shipping" isExpanded={isExpanded}>
+        <p>Ships in two days</p>
+      </Disclosure>
+    );
+    const { container, rerender } = render(draw(true));
+    const panel = container.querySelector('.ui-disclosure__panel');
+    rerender(draw(false));
+    rerender(draw(true));
+    // The end of the closing comes in a microtask, after the panel has opened again.
+    await act(() => Promise.resolve());
+    await waitFor(() => expect(panel).not.toHaveAttribute('hidden'));
+    expect(screen.getByRole('button', { name: 'Shipping' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  it('UIC-DISCLOSURE-1.2 settles a panel an Activity hid while it slid', async () => {
+    const draw = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Disclosure title="Shipping" defaultExpanded>
+          <p>Ships in two days</p>
+        </Disclosure>
+      </Activity>
+    );
+    const { container, rerender } = render(draw('visible'));
+    const panel = htmlElement(container.querySelector('.ui-disclosure__panel'));
+    rerender(draw('hidden'));
+    // What the dropped end of the slide leaves: the height it was measured at.
+    panel.style.setProperty('--disclosure-panel-height', '92px');
+    rerender(draw('visible'));
+    await waitFor(() =>
+      expect(panel.style.getPropertyValue('--disclosure-panel-height')).toBe('auto'),
+    );
+  });
+
   it('UIC-DISCLOSURE-1.1 UIC-DISCLOSURE-4.1 draws a titled trigger in a heading and its panel', () => {
     const { container } = render(
       <Disclosure title="Shipping">

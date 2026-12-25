@@ -84,6 +84,30 @@ test.describe('Disclosure lab', () => {
     await expect(panel).toHaveAttribute('hidden', 'until-found');
   });
 
+  test('UIC-DISCLOSURE-1.2 shows a panel closed and opened again at once without motion', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('disclosure');
+    const cell = matrixCell(page, 'indicator=start state=expanded');
+    const trigger = cell.getByRole('button', { name: 'Opening hours' });
+    await trigger.evaluate((button: HTMLElement) => {
+      button.click();
+      button.click();
+    });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    // The end of the closing comes a microtask later; the panel is settled a frame after it.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    await expect(cell.locator('.ui-disclosure__panel')).not.toHaveAttribute('hidden');
+    await expect(cell.getByText(/./).last()).toBeVisible();
+  });
+
   test('UIC-DISCLOSURE-1.2 follows a second press during the slide', async ({ page }) => {
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });

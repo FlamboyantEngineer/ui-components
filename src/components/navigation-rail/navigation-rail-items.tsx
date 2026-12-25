@@ -11,13 +11,12 @@ import { commonStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   Disclosure as AriaDisclosure,
-  DisclosurePanel as AriaDisclosurePanel,
   useLocale,
 } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { getInitials } from '../../utils/initials.js';
 import { Badge } from '../badge/badge.js';
-import { DisclosureContentScope } from '../disclosure/disclosure.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { Link, renderLinkElement } from '../link/link.js';
@@ -259,13 +258,11 @@ export function NavigationRailGroup({
             <Glyph icon={glyph} className={hooks.slotClass('indicator')} />
           </AriaButton>
         </Tooltip>
-        <AriaDisclosurePanel {...hooks.slot('group-panel')}>
-          <DisclosureContentScope>
-            <CurrentItemContext value={register}>
-              <ul {...hooks.slot('list')}>{children}</ul>
-            </CurrentItemContext>
-          </DisclosureContentScope>
-        </AriaDisclosurePanel>
+        <PlainDisclosurePanel {...hooks.slot('group-panel')}>
+          <CurrentItemContext value={register}>
+            <ul {...hooks.slot('list')}>{children}</ul>
+          </CurrentItemContext>
+        </PlainDisclosurePanel>
       </AriaDisclosure>
     </li>
   );

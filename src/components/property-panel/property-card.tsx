@@ -8,10 +8,9 @@ import {
   Button as AriaButton,
   Disclosure,
   DisclosureGroupStateContext,
-  DisclosurePanel,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { DisclosureContentScope } from '../disclosure/disclosure.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { FieldScopeContext, useRevealScope } from '../field/field.js';
 import { TextMatch } from '../text-match/text-match.js';
@@ -110,13 +109,11 @@ export function PropertyCard({
           </AriaButton>
           {isEmptyNode(actions) ? null : <div {...hooks.slot('actions')}>{actions}</div>}
         </div>
-        <DisclosurePanel className={hooks.slotClass('body')}>
-          <DisclosureContentScope>
-            <FieldScopeContext value={fieldScope}>
-              <PropertyScopeProvider value={level.value}>{children}</PropertyScopeProvider>
-            </FieldScopeContext>
-          </DisclosureContentScope>
-        </DisclosurePanel>
+        <PlainDisclosurePanel className={hooks.slotClass('body')}>
+          <FieldScopeContext value={fieldScope}>
+            <PropertyScopeProvider value={level.value}>{children}</PropertyScopeProvider>
+          </FieldScopeContext>
+        </PlainDisclosurePanel>
       </Disclosure>
     </DisclosureGroupStateContext>
   );

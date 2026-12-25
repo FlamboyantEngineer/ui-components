@@ -17,6 +17,33 @@ test.describe('Chat Sources lab', () => {
     await expect(minimal.getByRole('list', { name: 'Sources (1)' })).toBeVisible();
     await expect(minimal.getByRole('link')).toHaveCount(0);
   });
+  test('UIC-CHAT-36.1 settles the panel when the page hides it while it slides', async ({
+    page,
+  }) => {
+    const cell = matrixCell(matrix(page, 'chat-sources'), 'count=several details=full');
+    const trigger = cell.getByRole('button', { name: 'Sources (3)' });
+    const panel = cell.locator('.ui-chat-sources__panel');
+    const wasExpanded = (await trigger.getAttribute('aria-expanded')) === 'true';
+    for (const isExpanded of [!wasExpanded, wasExpanded]) {
+      await trigger.evaluate(async (button: HTMLElement) => {
+        const root = document.getElementById('lab-root');
+        const slide = button.parentElement?.querySelector('.ui-chat-sources__panel');
+        if (!root || !slide) throw new Error('lab not rendered');
+        const cancelled = new Promise((resolve) => {
+          slide.addEventListener('transitioncancel', resolve, { once: true });
+        });
+        slide.addEventListener('transitionstart', () => (root.style.display = 'none'), {
+          once: true,
+        });
+        button.click();
+        await cancelled;
+        root.style.display = '';
+      });
+      await expect(trigger).toHaveAttribute('aria-expanded', String(isExpanded));
+      if (isExpanded) await expect(panel).toHaveCSS('--disclosure-panel-height', 'auto');
+      else await expect(panel).toHaveAttribute('hidden', 'until-found');
+    }
+  });
   test('UIC-CHAT-37.1 UIC-CHAT-37.2 previews a citation by keyboard and closes it with Escape', async ({
     page,
     lab,
