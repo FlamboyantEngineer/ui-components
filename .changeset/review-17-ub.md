@@ -21,3 +21,5 @@ A submenu that finds no room on either side of a narrow window shifts over its p
 In forced colors the reference stylesheet writes the current page of a navigation rail and a navigation menu in the system's selection text color.
 
 A signature given as an image keeps white paper behind it in the dark theme, and dims while the pad is disabled, in the reference stylesheet.
+
+The selection boxes of a table have the corners of a checkbox in the shadcn stylesheet, instead of looking like radio buttons.

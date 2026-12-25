@@ -29,3 +29,17 @@ for (const enabled of [false, true]) {
     await lab.expectAccessible(`[data-lab-demo="repeat-selection-${name}"]`);
   });
 }
+
+test('UIC-TABLE-3.1 draws the selection box with the corner of a checkbox in the shadcn look', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('checkbox', { stylesheet: 'shadcn' });
+  const corner = await page
+    .locator('.ui-checkbox__box')
+    .first()
+    .evaluate((box) => getComputedStyle(box).borderRadius);
+  await lab.open('table', { stylesheet: 'shadcn', section: 'Selection and row actions' });
+  const box = page.locator('.ui-table__checkbox-box').first();
+  await expect(box).toHaveCSS('border-radius', corner);
+});
