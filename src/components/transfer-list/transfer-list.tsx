@@ -48,8 +48,8 @@ export interface TransferListProps extends RefProps<HTMLDivElement>, BaseProps, 
   /** Locks every row, filter and button. */
   isDisabled?: boolean | undefined;
   /**
-   * Shows both sides, which can be read and filtered, without moves or reordering. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows both sides, which can be read and filtered, without moves or reordering. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
   /**

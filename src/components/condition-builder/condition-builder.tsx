@@ -61,8 +61,8 @@ export interface ConditionBuilderProps
    */
   menuIcons?: ConditionMenuIcons | undefined;
   /**
-   * Shows the rules without letting the reader change them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the rules without letting the reader change them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }

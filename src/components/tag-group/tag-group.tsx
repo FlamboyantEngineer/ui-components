@@ -54,8 +54,8 @@ export interface TagGroupProps<T extends object>
   /** Shown in the list while it holds no tag. */
   emptyState?: ReactNode;
   /**
-   * Shows the tags without letting the reader remove or pick them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the tags without letting the reader remove or pick them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }
