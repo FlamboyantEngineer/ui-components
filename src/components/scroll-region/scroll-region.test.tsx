@@ -69,12 +69,31 @@ afterEach(() => {
   for (const key of geometryKeys) Reflect.deleteProperty(HTMLElement.prototype, key);
 });
 
+/** Gives the viewport `id` its sizes, by default overflowing downward only; returns them to change. */
+function layOut(id: string, sizes: Partial<Geometry> = {}) {
+  const geometry = {
+    clientHeight: 100,
+    scrollHeight: 300,
+    clientWidth: 120,
+    scrollWidth: 120,
+    ...sizes,
+  };
+  viewports.set(id, geometry);
+  return geometry;
+}
+
 function flushFrames() {
   act(() => {
     const pending = [...frames.values()];
     frames.clear();
     pending.forEach((callback) => callback(0));
   });
+}
+
+/** Runs the frame that measures and the one that draws what it measured. */
+function settle() {
+  flushFrames();
+  flushFrames();
 }
 
 function resizeAll() {
@@ -101,11 +120,7 @@ function scrollTo(viewport: HTMLElement, top: number) {
   fireEvent.scroll(viewport);
 }
 
-/**
- * Fakes the timeouts and returns a user-event session that runs on the fake clock. Testing Library
- * drains each user-event call with a zero timeout that it advances only on Jest's clock, so point
- * that at Vitest's; `afterEach` unstubs it.
- */
+/** Fakes the timeouts and returns a user-event session that runs on the fake clock. */
 function fakeTimeouts() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -264,19 +279,13 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.1 UIC-SCROLL-REGION-2.2 draws focusable overlay thumbs on overflowing axes only', () => {
-    viewports.set('region', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('region');
     const { container } = render(
       <ScrollRegion id="region" scrollbar="overlay" aria-label="Fruit">
         Content
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const root = requireDefined(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('region'));
     expect(viewport).toHaveAttribute('tabindex', '0');
@@ -298,12 +307,7 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.2 UIC-SCROLL-REGION-2.3 measures a right-to-left horizontal thumb from the left edge and counts its value from the right', async () => {
     const user = userEvent.setup();
-    viewports.set('wide', {
-      clientHeight: 100,
-      scrollHeight: 100,
-      clientWidth: 100,
-      scrollWidth: 400,
-    });
+    layOut('wide', { scrollHeight: 100, clientWidth: 100, scrollWidth: 400 });
     render(
       <ScrollRegion id="wide" axis="x" scrollbar="overlay" dir="rtl">
         Content
@@ -312,8 +316,7 @@ describe('ScrollRegion', () => {
     const viewport = requireDefined(document.getElementById('wide'));
     viewport.style.direction = 'rtl';
     fireEvent.scroll(viewport);
-    flushFrames();
-    flushFrames();
+    settle();
     const horizontal = requireDefined(thumb('wide', 'horizontal'));
     // Track 110, thumb max(24, 110 * 100 / 400) = 27.5, at the right end at scroll start.
     expect(horizontal.style.width).toBe('27.5px');
@@ -337,12 +340,7 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.3 scrolls from its thumb inside a collection row rather than moving the row focus', async () => {
     const user = userEvent.setup();
-    viewports.set('nested', {
-      clientHeight: 100,
-      scrollHeight: 100,
-      clientWidth: 100,
-      scrollWidth: 400,
-    });
+    layOut('nested', { scrollHeight: 100, clientWidth: 100, scrollWidth: 400 });
     render(
       <GridList aria-label="Cards">
         <GridListItem id="first" textValue="First">
@@ -357,8 +355,7 @@ describe('ScrollRegion', () => {
     );
     const viewport = requireDefined(document.getElementById('nested'));
     fireEvent.scroll(viewport);
-    flushFrames();
-    flushFrames();
+    settle();
     const horizontal = requireDefined(thumb('nested', 'horizontal'));
     act(() => horizontal.focus());
     await user.keyboard('{ArrowRight}');
@@ -375,12 +372,7 @@ describe('ScrollRegion', () => {
   it.each([false, true])(
     'UIC-TABLE-7.2 UIC-SCROLL-REGION-2.5 measures native Table headers and releases them (groups=%s)',
     async (grouped) => {
-      viewports.set('catalog', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
+      layOut('catalog');
       vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockImplementation(
         function (this: HTMLTableSectionElement) {
           return boxRect({ height: this.rows.length * 20 });
@@ -407,42 +399,28 @@ describe('ScrollRegion', () => {
       );
       const { container, rerender } = render(region('header'));
       await screen.findByRole('columnheader', { name: 'City' });
-      flushFrames();
-      flushFrames();
+      settle();
       const root = htmlElement(requireDefined(container.firstElementChild));
       const measuredHeader = () => root.style.getPropertyValue('--ui-scroll-region-header-size');
       expect(measuredHeader()).toBe(grouped ? '40px' : '20px');
       expect(thumb('catalog')).toHaveAttribute('aria-valuemax', '200');
 
       rerender(region('none'));
-      flushFrames();
-      flushFrames();
+      settle();
       expect(measuredHeader()).toBe('0px');
       rerender(region('header'));
-      flushFrames();
-      flushFrames();
+      settle();
       expect(measuredHeader()).toBe(grouped ? '40px' : '20px');
       rerender(region('header', <p>No cities</p>));
-      flushFrames();
-      flushFrames();
+      settle();
       expect(measuredHeader()).toBe('0px');
     },
   );
 
   it('UIC-SCROLL-REGION-2.3 UIC-SCROLL-REGION-2.5 names thumbs, steps by key and keeps below a registered header', async () => {
     const user = userEvent.setup();
-    viewports.set('first', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
-    viewports.set('second', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('first');
+    layOut('second');
     vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockReturnValue(
       boxRect({
         height: 20,
@@ -458,8 +436,7 @@ describe('ScrollRegion', () => {
         </ScrollRegion>
       </UiProvider>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const first = requireDefined(document.getElementById('first'));
     const second = requireDefined(document.getElementById('second'));
     const firstRoot = htmlElement(container.children[0]);
@@ -498,19 +475,13 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.4 drags a thumb with pointer capture and forwards the wheel to the viewport', async () => {
     const user = userEvent.setup();
-    viewports.set('region', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('region');
     render(
       <ScrollRegion id="region" scrollbar="overlay">
         Content
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const viewport = requireDefined(document.getElementById('region'));
     const scrollBy = vi.fn();
     viewport.scrollBy = scrollBy as typeof viewport.scrollBy;
@@ -542,19 +513,13 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.4 keeps the page still while the wheel over a thumb can scroll the viewport', () => {
-    viewports.set('region', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('region');
     render(
       <ScrollRegion id="region" scrollbar="overlay">
         Content
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const viewport = requireDefined(document.getElementById('region'));
     trackScrollTop(viewport);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake takes the options form, the only one the code calls
@@ -576,12 +541,7 @@ describe('ScrollRegion', () => {
   it.each([{ ctrlKey: true }, { metaKey: true }])(
     'UIC-SCROLL-REGION-2.4 leaves a zoom wheel over a thumb to the browser (%o)',
     (modifier) => {
-      viewports.set('region', {
-        clientHeight: 100,
-        scrollHeight: 300,
-        clientWidth: 120,
-        scrollWidth: 120,
-      });
+      layOut('region');
       const outer = vi.fn();
       render(
         <div onWheel={outer}>
@@ -590,8 +550,7 @@ describe('ScrollRegion', () => {
           </ScrollRegion>
         </div>,
       );
-      flushFrames();
-      flushFrames();
+      settle();
       const viewport = requireDefined(document.getElementById('region'));
       trackScrollTop(viewport);
       viewport.scrollBy = vi.fn() as typeof viewport.scrollBy;
@@ -631,8 +590,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.6 lifts the horizontal track over the empty space below short content', () => {
-    const geometry = { clientHeight: 400, scrollHeight: 400, clientWidth: 120, scrollWidth: 600 };
-    viewports.set('region', geometry);
+    const geometry = layOut('region', { clientHeight: 400, scrollHeight: 400, scrollWidth: 600 });
     const { container } = render(
       <ScrollRegion id="region" axis="both" scrollbar="overlay">
         <div>Three rows</div>
@@ -643,8 +601,7 @@ describe('ScrollRegion', () => {
     screen.getByText('Three rows').getBoundingClientRect = () =>
       boxRect({ top: 50, bottom: 200, height: 150 });
     fireEvent.scroll(viewport);
-    flushFrames();
-    flushFrames();
+    settle();
     const root = htmlElement(container.firstElementChild);
     expect(thumb('region', 'horizontal')).not.toBeNull();
     expect(thumb('region')).toBeNull();
@@ -656,15 +613,13 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.7 refreshes on resize, returns focus when a thumb leaves and cleans up', () => {
-    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('region', geometry);
+    const geometry = layOut('region');
     const { unmount } = render(
       <ScrollRegion id="region" scrollbar="overlay">
         Content
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     // The overlay geometry and the edges share one observer.
     expect(resizes.observers).toHaveLength(1);
     const viewport = requireDefined(document.getElementById('region'));
@@ -688,15 +643,13 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.7 follows mutations and scrolling without ResizeObserver', async () => {
     vi.stubGlobal('ResizeObserver', undefined);
-    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('region', geometry);
+    const geometry = layOut('region');
     const { unmount } = render(
       <ScrollRegion id="region" scrollbar="overlay">
         Content
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     expect(thumb('region')).not.toBeNull();
     const viewport = requireDefined(document.getElementById('region'));
     geometry.scrollHeight = 80;
@@ -705,20 +658,14 @@ describe('ScrollRegion', () => {
     expect(thumb('region')).toBeNull();
     geometry.scrollHeight = 300;
     fireEvent.scroll(viewport);
-    flushFrames();
-    flushFrames();
+    settle();
     expect(thumb('region')).not.toBeNull();
     unmount();
     expect(frames.size).toBe(0);
   });
 
   it('UIC-SCROLL-REGION-2.7 commits nothing for content changes that move nothing', async () => {
-    viewports.set('quiet', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('quiet');
     let commits = 0;
     const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
     render(
@@ -732,8 +679,7 @@ describe('ScrollRegion', () => {
         </ScrollRegion>
       </Profiler>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     expect(thumb('quiet')).not.toBeNull();
     const text = requireDefined(screen.getByText('Some text').firstChild);
     // A change that moves the content commits once; the letters typed after it commit nothing.
@@ -755,12 +701,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.7 draws only itself when drawn again with only new children', async () => {
-    viewports.set('host', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('host');
     const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
     const region = (text: string) => (
       <ScrollRegion
@@ -773,8 +714,7 @@ describe('ScrollRegion', () => {
       </ScrollRegion>
     );
     const { rerender } = render(region('Some text'));
-    flushFrames();
-    flushFrames();
+    settle();
     expect(thumb('host')).not.toBeNull();
     const counts = await countCommits(() => {
       rerender(region('Some text'));
@@ -786,8 +726,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-3.1 paints the overview beside the native scrollbar and releases it with the markers', () => {
-    const geometry = { clientHeight: 100, scrollHeight: 1000, clientWidth: 100, scrollWidth: 100 };
-    viewports.set('notes', geometry);
+    const geometry = layOut('notes', { scrollHeight: 1000, clientWidth: 100, scrollWidth: 100 });
     const markers = [{ top: 500, height: 10, color: 'red', priority: 0 }];
     const { container, rerender } = render(
       <ScrollRegion id="notes" overviewLayers={[{ name: 'markers', markers }]} />,
@@ -854,29 +793,18 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-3.1 paints nothing for fitting content', () => {
-    viewports.set('short', {
-      clientHeight: 100,
-      scrollHeight: 100,
-      clientWidth: 100,
-      scrollWidth: 100,
-    });
+    layOut('short', { scrollHeight: 100, clientWidth: 100, scrollWidth: 100 });
     const markers = [{ top: 10, height: 10, color: 'blue', priority: 0 }];
     const { container } = render(
       <ScrollRegion id="short" overviewLayers={[{ name: 'markers', markers }]} />,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     expect(container.querySelector('[data-overview]')).toBeNull();
     expect(container.querySelector('.ui-scroll-region__overview')).toBeNull();
   });
 
   it('UIC-SCROLL-REGION-3.1 paints the overview under the overlay thumbs', () => {
-    viewports.set('overlay', {
-      clientHeight: 100,
-      scrollHeight: 1000,
-      clientWidth: 100,
-      scrollWidth: 100,
-    });
+    layOut('overlay', { scrollHeight: 1000, clientWidth: 100, scrollWidth: 100 });
     const markers = [{ top: 10, height: 10, color: 'blue', priority: 0 }];
     const { container } = render(
       <ScrollRegion
@@ -885,8 +813,7 @@ describe('ScrollRegion', () => {
         overviewLayers={[{ name: 'markers', markers }]}
       />,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overview', 'true');
     expect(root.style.getPropertyValue('--ui-scroll-region-overview-image')).toContain('blue');
@@ -899,12 +826,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-3.3 paints named layers', () => {
-    viewports.set('notes', {
-      clientHeight: 100,
-      scrollHeight: 1000,
-      clientWidth: 100,
-      scrollWidth: 100,
-    });
+    layOut('notes', { scrollHeight: 1000, clientWidth: 100, scrollWidth: 100 });
     const layers = [
       { name: 'b', markers: [{ top: 0, height: 10, color: 'blue', priority: 0 }] },
       { name: 'a', markers: [{ top: 0, height: 10, color: 'red', priority: 0 }] },
@@ -921,12 +843,7 @@ describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-2.8 shows scroll-mode tracks while scrolling and for the hide delay', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-    viewports.set('log', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('log');
     const { container } = render(
       <ScrollRegion
         id="log"
@@ -955,12 +872,7 @@ describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-2.8 shows hover-mode tracks while hovered, lingering, or with a focused thumb', async () => {
     const user = fakeTimeouts();
 
-    viewports.set('menu', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('menu');
     const { container } = render(
       <ScrollRegion id="menu" scrollbar="overlay" scrollbarVisibility="hover">
         Dishes
@@ -1000,8 +912,7 @@ describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-2.7 UIC-SCROLL-REGION-2.8 lets tracks hide after a focused thumb left with its axis', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('log', geometry);
+    const geometry = layOut('log');
     const { container } = render(
       <ScrollRegion id="log" scrollbar="overlay" scrollbarVisibility="scroll">
         Lines
@@ -1034,12 +945,7 @@ describe('ScrollRegion', () => {
       run = deferred();
       return [new AnimationStub({ finished: run.promise })];
     });
-    viewports.set('feed', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('feed');
     const { container } = render(
       <ScrollRegion id="feed" scrollbar="overlay" scrollbarVisibility="scroll">
         Posts
@@ -1060,20 +966,14 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.8 draws always-mode tracks on fitting axes with a thumb out of the tab order', () => {
-    viewports.set('note', {
-      clientHeight: 100,
-      scrollHeight: 100,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('note', { scrollHeight: 100 });
     const { container } = render(
       <ScrollRegion id="note" axis="both" scrollbar="overlay" scrollbarVisibility="always">
         Short
       </ScrollRegion>,
     );
     expect(thumb('note')).not.toBeNull();
-    flushFrames();
-    flushFrames();
+    settle();
     expect(container.firstElementChild).not.toHaveAttribute('data-overflow-y');
     const vertical = requireDefined(thumb('note'));
     expect(vertical).toHaveAttribute('tabindex', '-1');
@@ -1084,19 +984,13 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.9 pages toward a press on the track beside the thumb', async () => {
     const user = userEvent.setup();
-    viewports.set('long', {
-      clientHeight: 100,
-      scrollHeight: 400,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('long', { scrollHeight: 400 });
     const { container } = render(
       <ScrollRegion id="long" scrollbar="overlay">
         Chapters
       </ScrollRegion>,
     );
-    flushFrames();
-    flushFrames();
+    settle();
     const viewport = requireDefined(document.getElementById('long'));
     trackScrollTop(viewport);
     const track = requireDefined(container.querySelector<HTMLElement>('.ui-scroll-region__track'));
@@ -1118,12 +1012,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 publishes edge distances in native mode and none without an axis', () => {
-    viewports.set('edges', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('edges');
     const { container, rerender } = render(<ScrollRegion id="edges">Rows</ScrollRegion>);
     const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('edges'));
@@ -1171,12 +1060,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 measures a region only once the browser draws it', () => {
-    viewports.set('folded', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('folded');
     let isDrawn = false;
     Object.defineProperty(HTMLElement.prototype, 'checkVisibility', {
       configurable: true,
@@ -1196,12 +1080,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 renders no more while scrolling farther than the cap from every edge', () => {
-    viewports.set('long', {
-      clientHeight: 100,
-      scrollHeight: 1000,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('long', { scrollHeight: 1000 });
     let commits = 0;
     render(
       <Profiler id="long" onRender={() => void (commits += 1)}>
@@ -1237,8 +1116,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 follows resizes and child changes', async () => {
-    const geometry = { clientHeight: 100, scrollHeight: 100, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('grow', geometry);
+    const geometry = layOut('grow', { scrollHeight: 100 });
     const { container } = render(<ScrollRegion id="grow">Rows</ScrollRegion>);
     const root = requireDefined(container.firstElementChild);
     expect(root).not.toHaveAttribute('data-overflow-y-end');
@@ -1266,12 +1144,7 @@ describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-4.2 publishes scrolling and hovering', async () => {
     const user = fakeTimeouts();
 
-    viewports.set('busy', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('busy');
     const { container } = render(
       <ScrollRegion id="busy" scrollbarHideDelay={200}>
         Rows
@@ -1290,12 +1163,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.3 calls the edge callbacks when scrolling reaches the top or bottom', () => {
-    viewports.set('feed', {
-      clientHeight: 100,
-      scrollHeight: 300,
-      clientWidth: 120,
-      scrollWidth: 120,
-    });
+    layOut('feed');
     const onTopReached = vi.fn();
     const onBottomReached = vi.fn();
     render(
@@ -1316,8 +1184,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.4 follows new content at the bottom until the reader scrolls up', () => {
-    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('chat', geometry);
+    const geometry = layOut('chat');
     const onBottomReached = vi.fn();
     const { rerender } = render(
       <ScrollRegion id="chat" stickToBottom onBottomReached={onBottomReached}>
@@ -1350,8 +1217,7 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.4 stays pinned through a browser scroll that comes with new content', () => {
-    const geometry = { clientHeight: 100, scrollHeight: 300, clientWidth: 120, scrollWidth: 120 };
-    viewports.set('anchored', geometry);
+    const geometry = layOut('anchored');
     render(
       <ScrollRegion id="anchored" stickToBottom>
         <p>Entries</p>
@@ -1374,8 +1240,12 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-2.7 UIC-SCROLL-REGION-4.1 UIC-SCROLL-REGION-4.4 follows nested content changes that resize no child', async () => {
-    const geometry = { clientHeight: 200, scrollHeight: 400, clientWidth: 300, scrollWidth: 300 };
-    viewports.set('log', geometry);
+    const geometry = layOut('log', {
+      clientHeight: 200,
+      scrollHeight: 400,
+      clientWidth: 300,
+      scrollWidth: 300,
+    });
     const { container } = render(
       <ScrollRegion id="log" stickToBottom scrollbar="overlay">
         <div style={{ height: 100 }}>
