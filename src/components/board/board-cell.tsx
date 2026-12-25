@@ -27,6 +27,7 @@ import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import { keepItemsFindable, keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
@@ -118,7 +119,7 @@ function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
   const getVisible = layout.getVisibleLayoutInfos.bind(layout);
   layout.getVisibleLayoutInfos = (rect) =>
     getVisible(isVirtualized ? rect : new Rect(0, 0, Infinity, Infinity));
-  return layout;
+  return keepDrawnWhileHidden(layout);
 }
 
 const renderDropIndicator = createDropIndicator(hooks.slotClass('drop-indicator'));

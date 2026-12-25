@@ -11,6 +11,7 @@ import {
   TableLayout,
   Virtualizer,
 } from '../../primitives/index.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import { keepItemsFindable, keepMeasuredSizes } from '../../utils/measured-layout.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 
@@ -209,7 +210,7 @@ function createTableLayout(): TableVirtualLayout {
     getDropTargetLayoutInfo: (target: DropTargetInfoQuery) =>
       move(layout.getDropTargetLayoutInfo(target)),
   };
-  return table;
+  return keepDrawnWhileHidden(table);
 }
 
 /**

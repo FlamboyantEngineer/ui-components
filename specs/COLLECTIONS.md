@@ -52,3 +52,10 @@ A collection with `selectionMode="single"` shall show at most one item as select
 
 Implementation: `src/utils/use-held-selection.ts`, `src/components/tree/use-tree-selection.ts`, `src/components/table/use-table-selection.ts`
 Verification: `src/utils/use-held-selection.test.tsx`
+
+### UIC-COLLECTIONS-1.6 - Hidden collections
+
+A virtualized collection whose scroll container has no box, as in a tab panel, a pane or a route a host hides with `display: none`, shall keep in the document the items it drew last, except those its data no longer holds, so what they hold themselves (typed text, an open menu, a loaded picture) is there when it is shown again. Shown, it draws the items in view of the box it then has.
+
+Implementation: `src/utils/hidden-layout.ts`
+Verification: `src/utils/hidden-layout.test.tsx`, `e2e/table-virtualized.spec.ts`

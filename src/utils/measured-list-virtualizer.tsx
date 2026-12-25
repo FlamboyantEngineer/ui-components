@@ -2,6 +2,7 @@
 
 import { type ReactNode, type Ref, useImperativeHandle, useState } from 'react';
 import { ListLayout, Virtualizer } from '../primitives/index.js';
+import { keepDrawnWhileHidden } from './hidden-layout.js';
 import { keepItemsFindable, keepMeasuredSizes } from './measured-layout.js';
 import type { RevealLayout } from './use-collection-handle.js';
 
@@ -25,7 +26,9 @@ export function MeasuredListVirtualizer({
   isMeasured,
   children,
 }: MeasuredListVirtualizerProps) {
-  const [layout] = useState(() => keepItemsFindable(keepMeasuredSizes(new ListLayout())));
+  const [layout] = useState(() =>
+    keepDrawnWhileHidden(keepItemsFindable(keepMeasuredSizes(new ListLayout()))),
+  );
   const isVirtualized = height !== null;
   useImperativeHandle<RevealLayout | null, RevealLayout | null>(
     layoutRef,

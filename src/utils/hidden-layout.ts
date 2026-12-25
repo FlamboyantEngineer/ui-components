@@ -1,0 +1,82 @@
+import type { Key } from '../core/props.js';
+import type { LayoutInfo, Rect } from '../primitives/index.js';
+
+type ColumnWidths = ReadonlyMap<Key, number> | undefined;
+
+interface LayoutContext {
+  /** Only a table's hold column widths. */
+  layoutOptions?: { columnWidths?: ColumnWidths } | undefined;
+  itemSizeChanged?: boolean | undefined;
+  layoutOptionsChanged?: boolean | undefined;
+}
+
+/** What `keepDrawnWhileHidden` reads and replaces of a React Aria layout. */
+interface HidingLayout {
+  virtualizer: {
+    collection: object;
+    size: { width: number; height: number };
+    visibleRect: Rect;
+  } | null;
+  getVisibleLayoutInfos(rect: Rect): LayoutInfo[];
+  getLayoutInfo(key: Key): LayoutInfo | null;
+  update(context: LayoutContext): void;
+}
+
+/**
+ * Makes a React Aria layout keep what it last drew while its scroller has no box, and returns it
+ * (UIC-COLLECTIONS-1.6). A tab panel, a pane or a route a host hides with `display: none` measures 0
+ * by 0, in which nothing is in view: every row would leave the document with the text, the menus
+ * and the pictures it holds, and be built anew once shown. A change of size alone lays nothing out
+ * then either, so no row takes a width of 0, and a table's columns keep their widths until the table
+ * has measured itself again: rows measured in narrow columns would push others out. It wraps the
+ * instance through the layout's public methods, since library source extends no class (I1).
+ */
+export function keepDrawnWhileHidden<L extends HidingLayout>(kept: L): L {
+  const layout: HidingLayout = kept;
+  let drawn: readonly LayoutInfo[] = [];
+  let collection: object | undefined;
+  // The widths of a table's columns in view, and those it worked out for no width at all.
+  let widths: ColumnWidths;
+  let hiddenWidths: ColumnWidths;
+  const isHidden = () => {
+    const size = layout.virtualizer?.size;
+    return size !== undefined && (size.width === 0 || size.height === 0);
+  };
+  const getVisible = layout.getVisibleLayoutInfos.bind(layout);
+  layout.getVisibleLayoutInfos = (rect) => {
+    // The layout may round the rectangle in place.
+    const isView = layout.virtualizer !== null && rect.containsRect(layout.virtualizer.visibleRect);
+    const infos = getVisible(rect);
+    if (!isHidden()) {
+      // A smaller rectangle looks an item up at a point.
+      if (isView) drawn = infos;
+      return infos;
+    }
+    // Parents come before what they hold; an item that went takes what it held with it.
+    const shown = new Map<Key, LayoutInfo>();
+    const listed = drawn.map(({ key }) => layout.getLayoutInfo(key));
+    for (const info of [...listed, ...infos]) {
+      if (info && (info.parentKey === null || shown.has(info.parentKey))) shown.set(info.key, info);
+    }
+    return [...shown.values()];
+  };
+  /** The context with the widths the columns had in view, in place of those of a hidden table. */
+  const withShownWidths = (context: LayoutContext): LayoutContext => {
+    const next = context.layoutOptions?.columnWidths;
+    if (isHidden()) hiddenWidths = next;
+    if (next !== undefined && widths !== undefined && next === hiddenWidths)
+      return { ...context, layoutOptions: { ...context.layoutOptions, columnWidths: widths } };
+    widths = next;
+    return context;
+  };
+  const update = layout.update.bind(layout);
+  layout.update = (context) => {
+    const next = layout.virtualizer?.collection;
+    const hasChanged =
+      next !== collection || context.itemSizeChanged || context.layoutOptionsChanged;
+    collection = next;
+    const shown = withShownWidths(context);
+    if (hasChanged || drawn.length === 0 || !isHidden()) update(shown);
+  };
+  return kept;
+}

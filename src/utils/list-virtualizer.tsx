@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import { ListLayout, Virtualizer } from '../primitives/index.js';
+import { keepDrawnWhileHidden } from './hidden-layout.js';
 import { keepItemsFindable } from './measured-layout.js';
 
 interface ListVirtualizerProps {
@@ -17,7 +18,7 @@ export function ListVirtualizer({
   shouldObserveItemSize,
   children,
 }: ListVirtualizerProps) {
-  const [layout] = useState(() => keepItemsFindable(new ListLayout()));
+  const [layout] = useState(() => keepDrawnWhileHidden(keepItemsFindable(new ListLayout())));
   return (
     <Virtualizer
       layout={layout}

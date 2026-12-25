@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { intersectionEntry } from '../../../test/observers.js';
+import { intersectionEntry, recordResizes } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useNearPages } from './use-near-pages.js';
 
@@ -120,6 +120,34 @@ describe('useNearPages', () => {
     expect(result.current.nearPages).toBe(before);
     act(() => instances[0]?.report(page, false));
     expect(result.current.nearPages).toBe(before);
+    act(() => instances[1]?.report(page, false));
+    expect(result.current.nearPages).toEqual(new Set());
+  });
+
+  it('UIC-PDF-VIEWER-2.1 keeps the near pages while a hidden scroller has no height', () => {
+    const { Observer, instances } = createObserver();
+    const scroller = createScroller(Observer);
+    const { Observer: Resizes, observers } = recordResizes();
+    Object.defineProperty(scroller.ownerDocument.defaultView, 'ResizeObserver', {
+      configurable: true,
+      value: Resizes,
+    });
+    const resize = (height: number) => {
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: height });
+      act(() => observers.forEach((observer) => observer.callback([], observer)));
+    };
+    const page = scroller.ownerDocument.createElement('div');
+    const scrollerRef = { current: scroller };
+    const { result } = renderHook(() => useNearPages(scrollerRef));
+    act(() => result.current.registerPage(0, page));
+    act(() => instances[0]?.report(page, true));
+    const near = result.current.nearPages;
+    expect(near).toEqual(new Set([0]));
+    resize(0);
+    act(() => instances[0]?.report(page, false));
+    expect(result.current.nearPages).toBe(near);
+    // Shown again, the pages are observed anew.
+    resize(600);
     act(() => instances[1]?.report(page, false));
     expect(result.current.nearPages).toEqual(new Set());
   });
