@@ -16,6 +16,7 @@ import { fileNameText } from '../../utils/file-name-text.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { refuseFiles } from '../../utils/use-file-drop.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -84,7 +85,7 @@ export interface FileUploadProps
   errorMessage?: ReactNode;
   /**
    * Lists the files without the command and remove buttons, keeping their previews and actions.
-   * Defaults to the read-only panel, fieldset or form around it; `false` keeps it usable there.
+   * Defaults to the read-only property panel around it; `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
   /** The button that opens the chooser (the drop zone's Browse button), for an owner that focuses it. */
@@ -282,6 +283,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileU
         {...hooks.root({ className, props, data })}
         id={id}
         onDragEnterCapture={intake.onDragEnter}
+        onDragOver={isDisabled ? refuseFiles : undefined}
       >
         {isReadOnly ? null : <Command {...command} />}
         {form.message}

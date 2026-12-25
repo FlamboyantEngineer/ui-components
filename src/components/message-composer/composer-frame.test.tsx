@@ -198,6 +198,9 @@ describe('MessageComposer frame', () => {
     const transfer = dataTransfer({ files: [file('Notes.txt')] });
     fireEvent.dragEnter(root(container), { dataTransfer: transfer });
     expect(root(container)).not.toHaveAttribute('data-drop-target');
+    // Taken from the browser, which would open the file in place of the page.
+    expect(fireEvent.dragOver(input(), { dataTransfer: transfer })).toBe(false);
+    expect(fireEvent.dragOver(input(), { dataTransfer: { types: ['text/plain'] } })).toBe(true);
     fireEvent.drop(root(container), { dataTransfer: transfer });
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event pastes into the focused element, and a disabled composer takes no focus
     fireEvent.paste(input(), { clipboardData: transfer });

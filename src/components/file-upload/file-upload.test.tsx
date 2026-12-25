@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
-import { elementOf } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -275,6 +275,13 @@ describe('FileUpload', () => {
     expect(zone).toHaveAttribute('data-disabled', 'true');
     expect(screen.getByRole('button', { name: 'Browse' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Browse' }));
+    const dataTransfer = {
+      ...filesTransfer([file('Report.pdf', 'application/pdf')]),
+      dropEffect: 'copy',
+    };
+    // Taken from the browser, which would open the file, with an effect that refuses it.
+    expect(fireEvent.dragOver(htmlElement(zone), { dataTransfer })).toBe(false);
+    expect(dataTransfer.dropEffect).toBe('none');
     expect(onSelect).not.toHaveBeenCalled();
     rerender(
       <FileUpload
