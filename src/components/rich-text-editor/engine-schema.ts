@@ -53,14 +53,15 @@ function checkAttributes({ type, attrs }: Node | Mark) {
   }
 }
 
+function checkNode(node: Node) {
+  checkAttributes(node);
+  node.marks.forEach(checkAttributes);
+}
+
 /** Reads a stored document into the engine; throws a `RangeError` for one the schema refuses. */
 export function readRichTextNode(schema: Schema, document: RichTextNode): Node {
   const doc = schema.nodeFromJSON(document);
-  const check = (node: Node) => {
-    checkAttributes(node);
-    node.marks.forEach(checkAttributes);
-  };
-  check(doc);
-  doc.descendants(check);
+  checkNode(doc);
+  doc.descendants(checkNode);
   return doc;
 }

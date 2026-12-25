@@ -139,6 +139,13 @@ describe('rich-text export', () => {
   });
 });
 
+/** A stored document whose chip has `attrs`, as a host reads it. */
+const readStored = (attrs: string, marks = '[]'): RichTextDocument =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a host's stored JSON, whose attributes no type checked
+  JSON.parse(
+    `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"chip","attrs":${attrs},"marks":${marks}}]}]}`,
+  ) as RichTextDocument;
+
 describe('attributes of a stored document', () => {
   const chips: RichTextExtension = {
     name: 'chips',
@@ -164,12 +171,6 @@ describe('attributes of a stored document', () => {
     ],
   };
   const schema = createRichTextSchema({ extensions: [chips] });
-  /** A stored document whose chip has `attrs`, as a host reads it. */
-  const readStored = (attrs: string, marks = '[]'): RichTextDocument =>
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a host's stored JSON, whose attributes no type checked
-    JSON.parse(
-      `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"chip","attrs":${attrs},"marks":${marks}}]}]}`,
-    ) as RichTextDocument;
   const element = '["img",{"src":"x","onerror":"run()"}]';
 
   it('UIC-RICH-TEXT-EDITOR-2.2 refuses a list that starts with text, which a type would draw as an element', () => {

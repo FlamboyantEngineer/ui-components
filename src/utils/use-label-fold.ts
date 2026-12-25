@@ -21,6 +21,11 @@ interface LabelFoldOptions {
   findBox: (element: HTMLElement) => Element | null;
 }
 
+interface LabelFold {
+  isFolded: boolean;
+  measure: () => void;
+}
+
 /**
  * Whether an element folds its labels away, and the `measure` that decides it, for the caller to
  * call when a size or a text may have changed. The labels fold once they need more width than there
@@ -31,7 +36,7 @@ interface LabelFoldOptions {
 export function useLabelFold(
   ref: RefObject<HTMLElement | null>,
   options: LabelFoldOptions,
-): { isFolded: boolean; measure: () => void } {
+): LabelFold {
   const { isActive, findBox } = options;
   // The width the labels needed when they folded; null while they show.
   const [needed, setNeeded] = useState<number | null>(null);

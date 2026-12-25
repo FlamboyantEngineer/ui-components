@@ -44,6 +44,12 @@ function Composer({ initial, keepList }: { initial: AttachmentData[]; keepList: 
   );
 }
 
+/** The picture in the preview button of `Soup.png`. */
+function soupImage() {
+  const button = screen.getByRole('button', { name: 'View Soup.png' });
+  return requireDefined(button.querySelector('img') ?? undefined);
+}
+
 describe('AttachmentList', () => {
   it('UIC-ATTACHMENT-2.1 lists the attachments in order under the default name', () => {
     const { container } = render(<AttachmentList attachments={attachments} />);
@@ -232,18 +238,14 @@ describe('AttachmentList', () => {
       thumbnailUrl: 'blob:local-1',
     };
     render(<AttachmentList attachments={[sent]} />);
-    const image = () =>
-      requireDefined(
-        screen.getByRole('button', { name: 'View Soup.png' }).querySelector('img') ?? undefined,
-      );
-    expect(image()).toHaveAttribute('src', sent.thumbnailUrl);
-    fireEvent.error(image());
-    expect(image()).toHaveAttribute('src', sent.url);
+    expect(soupImage()).toHaveAttribute('src', sent.thumbnailUrl);
+    fireEvent.error(soupImage());
+    expect(soupImage()).toHaveAttribute('src', sent.url);
     await user.click(screen.getByRole('button', { name: 'View Soup.png' }));
     const dialog = await screen.findByRole('dialog', { name: 'Soup.png' });
     expect(within(dialog).getByRole('img', { name: 'Soup.png' })).toHaveAttribute('src', sent.url);
     await user.keyboard('{Escape}');
-    fireEvent.error(image());
+    fireEvent.error(soupImage());
     expect(screen.queryByRole('button', { name: 'View Soup.png' })).not.toBeInTheDocument();
     expect(screen.getByText('Soup.png')).toBeInTheDocument();
   });

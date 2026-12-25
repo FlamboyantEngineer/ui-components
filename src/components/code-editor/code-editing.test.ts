@@ -22,6 +22,16 @@ function applied(value: string, edit: CodeEdit | null): string {
   return `${text.slice(0, start)}[${text.slice(start, end)}]${text.slice(end)}`;
 }
 
+/** The text after Tab at a caret. */
+function tabAt(value: string, offset: number, size: number): string {
+  return applied(value, indentSelection(value, caret(offset), size));
+}
+
+/** The text after Tab over all of it. */
+function indentAll(value: string): string {
+  return applied(value, indentSelection(value, { start: 0, end: value.length }, 2));
+}
+
 describe('code editing', () => {
   it('UIC-CODE-EDITOR-6.2 keeps the indentation on a new line and adds a level after an opener', () => {
     expect(applied('  let a', breakLine('  let a', caret(7), 2))).toBe('  let a\n  |');
@@ -111,18 +121,14 @@ describe('code editing', () => {
   });
 
   it('UIC-CODE-EDITOR-6.3 counts a tab to its next stop when it lines up after one', () => {
-    const tab = (value: string, offset: number, size: number) =>
-      applied(value, indentSelection(value, caret(offset), size));
-    expect(tab('\tab', 1, 2)).toBe('\t  |ab');
-    expect(tab('\tab', 2, 2)).toBe('\ta |b');
-    expect(tab('a\tb', 2, 2)).toBe('a\t  |b');
-    expect(tab('x\n\tab', 3, 4)).toBe('x\n\t  |ab');
+    expect(tabAt('\tab', 1, 2)).toBe('\t  |ab');
+    expect(tabAt('\tab', 2, 2)).toBe('\ta |b');
+    expect(tabAt('a\tb', 2, 2)).toBe('a\t  |b');
+    expect(tabAt('x\n\tab', 3, 4)).toBe('x\n\t  |ab');
   });
 
   it('UIC-CODE-EDITOR-6.3 leaves lines of spaces alone when it indents several lines', () => {
-    const indent = (value: string) =>
-      applied(value, indentSelection(value, { start: 0, end: value.length }, 2));
-    expect(indent('a\n   \nb')).toBe('[  a\n   \n  b]');
-    expect(indent(' \t\nb')).toBe('[ \t\n  b]');
+    expect(indentAll('a\n   \nb')).toBe('[  a\n   \n  b]');
+    expect(indentAll(' \t\nb')).toBe('[ \t\n  b]');
   });
 });
