@@ -121,7 +121,8 @@ export function normalizeDashboardLayout(
 /**
  * The layout of exactly the tiles `items` names, in a layout of `columns`: placed tiles it does not
  * name are dropped, and each named tile without a place takes its place in `fallback` (else the
- * whole width, two rows high) below the bottom of the settled layout.
+ * whole width, two rows high) below the bottom of the settled layout, keeping their rows among
+ * themselves.
  */
 export function placeDashboardTiles(
   layout: readonly DashboardGridItem[],
@@ -141,12 +142,12 @@ export function placeDashboardTiles(
   if (named.size === 0) return kept;
   const defaults = new Map(fallback.map((item) => [item.id, item]));
   const added = [...named].map((id) => ({
-    ...(defaults.get(id) ?? { x: 0, w: columns, h: 2 }),
+    ...(defaults.get(id) ?? { x: 0, y: 0, w: columns, h: 2 }),
     id,
-    y: 0,
   }));
   const settled = normalizeDashboardLayout(added, columns);
-  return [...kept, ...settled.map((item) => ({ ...item, y: item.y + bottom }))];
+  const top = settled.reduce((first, item) => Math.min(first, item.y), Infinity);
+  return [...kept, ...settled.map((item) => ({ ...item, y: item.y - top + bottom }))];
 }
 
 /**

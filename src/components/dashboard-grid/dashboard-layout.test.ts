@@ -107,6 +107,28 @@ describe('dashboard layouts', () => {
     ]);
   });
 
+  it('UIC-DASHBOARD-GRID-1.2 keeps the rows of tiles that are new together', () => {
+    const fallback = [
+      { id: 'title', x: 2, y: 4, w: 10, h: 1 },
+      { id: 'nav', x: 0, y: 5, w: 3, h: 4 },
+      { id: 'body', x: 3, y: 5, w: 9, h: 4 },
+      { id: 'foot', x: 0, y: 9, w: 12, h: 1 },
+    ];
+    const names = ['foot', 'title', 'nav', 'body'];
+    const added = [
+      ['foot', 0, 5, 12, 1],
+      ['title', 2, 0, 10, 1],
+      ['nav', 0, 1, 3, 4],
+      ['body', 3, 1, 9, 4],
+    ];
+    expect(at(placeDashboardTiles([], names, { columns: 12, fallback }))).toEqual(added);
+    const held = { id: 'held', x: 0, y: 0, w: 12, h: 2 };
+    expect(at(placeDashboardTiles([held], ['held', ...names], { columns: 12, fallback }))).toEqual([
+      ['held', 0, 0, 12, 2],
+      ...added.map(([id, x, y, w, h]) => [id, x, Number(y) + 2, w, h]),
+    ]);
+  });
+
   it('UIC-DASHBOARD-GRID-1.2 uses normalized held tiles to find the first row for a new one', () => {
     const layout = placeDashboardTiles(
       [
