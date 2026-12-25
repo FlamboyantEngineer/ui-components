@@ -231,3 +231,8 @@ test.describe('Drag Handle lab', () => {
     await expect(root.locator('[data-lab-output]')).toHaveText('0');
   });
 });
+
+test('UIC-DRAG-HANDLE-1.1 draws its dots large enough to see', async ({ page }) => {
+  const icon = page.locator('.ui-drag-handle > .ui-icon').first();
+  await expect(icon).toHaveCSS('width', '16px');
+});
