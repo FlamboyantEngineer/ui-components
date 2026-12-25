@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useClockTick } from '../../core/clock-tick.js';
 import type { OpenStateProps } from '../../core/events.js';
@@ -261,13 +262,7 @@ function readPresets(
   return presets.filter(isResolvablePreset);
 }
 
-/**
- * A field that sets a date, an instant or a range of dates from relative presets (React Aria
- * `Select`), and with `showCalendar` from a calendar beside them: the trigger reads the value
- * relative to now, such as `Tomorrow` or `3 days ago`, and a preview after it gives the absolute
- * date. Picking a preset commits the value it stands for; presets outside the bounds are disabled.
- */
-export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
+function RelativeDateFieldContent<K extends RelativeDateFieldMode = 'date'>(
   props: RelativeDateFieldProps<K>,
 ) {
   const strings = useText(commonStrings, fieldStrings, tableStrings);
@@ -344,6 +339,17 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
     </Field>
   );
 }
+
+/**
+ * A field that sets a date, an instant or a range of dates from relative presets (React Aria
+ * `Select`), and with `showCalendar` from a calendar beside them: the trigger reads the value
+ * relative to now, such as `Tomorrow` or `3 days ago`, and a preview after it gives the absolute
+ * date. Picking a preset commits the value it stands for; presets outside the bounds are disabled.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const RelativeDateField = /* @__PURE__ */ memo(
+  RelativeDateFieldContent,
+) as typeof RelativeDateFieldContent;
 
 export type {
   RelativeDateComputedPreset,

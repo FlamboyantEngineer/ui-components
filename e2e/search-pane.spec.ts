@@ -149,7 +149,7 @@ test.describe('Search Pane lab', () => {
     const replace = area.getByRole('button', { name: 'Replace', exact: true });
     await expect(replace).toBeDisabled();
     const locked = area.getByRole('option', { name: /Storage \(locked\)/ });
-    await expect(locked.first()).toHaveAttribute('data-read-only', 'true');
+    await expect(locked.first()).toHaveAttribute('data-readonly', 'true');
     await expect(locked.first()).toContainText('Can’t be replaced');
     await locked.first().click();
     await expect(replace).toBeDisabled();

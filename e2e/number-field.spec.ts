@@ -374,4 +374,20 @@ test.describe('Number Field lab, Arabic locale', () => {
     await input.press('Tab');
     await expect(input).toHaveValue('٧٫٢٥');
   });
+
+  test('UIC-NUMBER-FIELD-1.2 adds Latin digits to a number shown in Arabic ones', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('number-field');
+    const input = labField(page, 'arabic').getByRole('textbox', { name: 'المبلغ' });
+    await expect(input).toHaveValue('١٢٫٥');
+    await input.press('End');
+    await input.pressSequentially('5');
+    await expect(input).toHaveValue('١٢٫٥٥');
+    await input.selectText();
+    await input.pressSequentially('.5');
+    await input.press('Enter');
+    await expect(input).toHaveValue('0.5');
+  });
 });

@@ -20,7 +20,7 @@ import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useTextFilter } from '../../utils/use-text-filter.js';
 import {
-  flattenPickerItems,
+  isPickerSection,
   PickerListBox,
   PickerLoadFailed,
   usePickerPopoverStyle,
@@ -101,26 +101,31 @@ export function SelectList(props: SelectListProps) {
 }
 
 /**
- * Tests an option's label and plain-text description against the filter text. React Aria filters
+ * Tests an option's label, plain-text description and keywords against the filter text. React Aria filters
  * the whole list again for a new function, so it stays the same one while the options do.
  */
 function useOptionFilter(items: readonly SelectFieldItem[]): OptionFilter {
   const { contains } = useTextFilter();
-  const descriptions = useMemo(
+  const searchedTexts = useMemo(
     () =>
       new Map(
-        flattenPickerItems(items).map((option) => [toCollectionKey(option.id), option.description]),
+        items
+          .flatMap((item) => (isPickerSection(item) ? [...item.options] : [item]))
+          .map((option) => [
+            toCollectionKey(option.id),
+            [
+              ...(typeof option.description === 'string' ? [option.description] : []),
+              ...(option.keywords ?? []),
+            ],
+          ]),
       ),
     [items],
   );
   return useCallback<OptionFilter>(
-    (text, query, node) => {
-      const description = descriptions.get(String(node.key));
-      return (
-        contains(text, query) || (typeof description === 'string' && contains(description, query))
-      );
-    },
-    [descriptions, contains],
+    (text, query, node) =>
+      contains(text, query) ||
+      (searchedTexts.get(String(node.key)) ?? []).some((other) => contains(other, query)),
+    [searchedTexts, contains],
   );
 }
 

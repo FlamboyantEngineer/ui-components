@@ -232,7 +232,7 @@ export function StepListEditor({
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const [steps, setSteps] = useControllableState(value, defaultValue, onChange);
   const { isDisabled, isReadOnly, data } = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(isReadOnly);
+  const scope = useReadOnlyScope(ownReadOnly);
   const [root, rootRefs] = useForwardedRef(ref);
   const actions = useStepActions({ steps, setSteps, root });
   useStepFocusRecovery(root, steps);

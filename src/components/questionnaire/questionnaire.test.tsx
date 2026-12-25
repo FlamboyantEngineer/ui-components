@@ -572,7 +572,7 @@ it('UIC-QUESTIONNAIRE-1.5 shows the answers read-only and never submits them', a
   const onSubmit = vi.fn();
   render(<KeptAnswer answers={{ note: ['Kept note'] }} isReadOnly onSubmit={onSubmit} />);
   const form = screen.getByRole('form', { name: 'Note' });
-  expect(form).toHaveAttribute('data-read-only', 'true');
+  expect(form).toHaveAttribute('data-readonly', 'true');
   expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
   const submit = screen.getByRole('button', { name: 'Submit' });
   expect(submit).toHaveAttribute('aria-disabled', 'true');
@@ -618,4 +618,14 @@ it('UIC-QUESTIONNAIRE-1.2 UIC-QUESTIONNAIRE-2.3 shows no progress for an empty s
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Submit' }));
   expect(onSubmit).toHaveBeenCalledExactlyOnceWith({});
+});
+
+it('UIC-QUESTIONNAIRE-2.2 says which questions need an answer before Next refuses them', () => {
+  render(<Trip stepped={false} />);
+  expect(screen.getByRole('radiogroup', { name: 'Which crossing?' })).toBeRequired();
+  const note = screen.getByRole('textbox', { name: 'A note for the crew' });
+  expect(note).toBeRequired();
+  // Announced only: the browser does not hold the form.
+  expect(note).toBeValid();
+  expect(question('Anything else?').querySelector('[aria-required]')).toBeNull();
 });

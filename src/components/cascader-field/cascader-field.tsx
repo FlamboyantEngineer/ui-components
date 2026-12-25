@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, memo, useEffect, useState } from 'react';
 import type { OpenStateProps } from '../../core/events.js';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -257,12 +257,7 @@ function CascaderTrigger({
   );
 }
 
-/**
- * A field for choosing one leaf of a hierarchy through adjacent panels: each option that holds
- * children opens the next level beside it, given now or loaded by the host on first opening, and
- * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
- */
-export function CascaderField(props: CascaderFieldProps) {
+function CascaderFieldContent(props: CascaderFieldProps) {
   const strings = useText(commonStrings, fieldStrings, pickerStrings, tableStrings);
   const model = useCascaderField(props);
   const { state, field, navigation } = model;
@@ -305,6 +300,16 @@ export function CascaderField(props: CascaderFieldProps) {
     </Field>
   );
 }
+
+/**
+ * A field for choosing one leaf of a hierarchy through adjacent panels: each option that holds
+ * children opens the next level beside it, given now or loaded by the host on first opening, and
+ * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const CascaderField = /* @__PURE__ */ memo(
+  CascaderFieldContent,
+) as typeof CascaderFieldContent;
 
 export type { CascaderOption, CascaderValue } from './cascader-options.js';
 export type { CascaderLoader } from './use-cascader-loads.js';

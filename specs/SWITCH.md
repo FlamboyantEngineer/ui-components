@@ -20,7 +20,7 @@ Verification: `src/components/switch/switch.test.tsx`, `e2e/switch.spec.ts`
 
 ### UIC-SWITCH-1.3 - Accessibility and form value
 
-The input shall be named by the children, or by `aria-label` or `aria-labelledby` when the switch has no text, and carry the caller's `id`. With `name`, a form submits `value` (`on` by default) while the switch is on. `isRequired` makes the switch a native constraint, so a native submit stops while it is off, unless `validationBehavior` (or the form around it) is `aria`, which reports `aria-required` and lets the submit through, or the switch is read-only, since the reader cannot turn it on. Keyboard focus publishes `data-focus-visible` on the root, so the stylesheet can ring the track.
+The input shall be named by the children, or by `aria-label` or `aria-labelledby` when the switch has no text, and carry the caller's `id`. With `name`, a form submits `value` (`on` by default) while the switch is on. `isRequired` makes the switch a native constraint, so a native submit stops while it is off, unless `validationBehavior` (or the form around it) is `aria`, which reports `aria-required` and lets the submit through, or the switch is read-only, since the reader cannot turn it on. A required switch publishes `data-required` on its root. Keyboard focus publishes `data-focus-visible` on the root, so the stylesheet can ring the track.
 
 Implementation: `src/components/switch/switch.tsx`
 Verification: `src/components/switch/switch.test.tsx`, `e2e/switch.spec.ts`
@@ -51,6 +51,7 @@ Verification: `src/components/switch/switch.test.tsx`
 | `data-selected`      | state     | `true`                 | On (React Aria).                           |
 | `data-indeterminate` | state     | `true`                 | Neither on nor off (`isIndeterminate`).    |
 | `data-invalid`       | state     | `true`                 | Invalid (`isInvalid`, React Aria).         |
+| `data-required`      | state     | `true`                 | Must be on (`isRequired`).                 |
 | `data-pressed`       | state     | `true`                 | Being pressed (React Aria).                |
 | `data-hovered`       | state     | `true`                 | Under the pointer (React Aria).            |
 | `data-focused`       | state     | `true`                 | The input has focus (React Aria).          |

@@ -89,7 +89,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Every platform zone"
-      description="Without zones the field lists every zone the browser knows, virtualized, at the current instant by the provider's clock."
+      description="Without zones the field lists every zone the browser knows, virtualized, at the current instant by the provider's clock. Type a city's name of today (Kolkata, Kyiv, Ho Chi Minh), a stored identifier (America/New_York) or a plain offset (+5:45, UTC-3:30): each finds its zone, whichever name the browser lists."
     >
       <TimeZoneField label="Meeting zone" defaultValue="America/Sao_Paulo" />
     </LabSection>

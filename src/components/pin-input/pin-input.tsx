@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
@@ -75,13 +76,7 @@ const noSeparators: readonly number[] = [];
 /** The cells a code may have; a length that is no number at all draws six. */
 const pinLengths = { min: 1, max: 64, fallback: 6 };
 
-/**
- * A field for a short code, such as a PIN or a one-time code: one single-character input per
- * character, in a group named by the label. Typing advances, Backspace erases and moves back, the
- * arrow keys move, and a paste fills the cells from the focused one. It has the field base's
- * validation, dirty state, restore, undo and menu, and reports a partly filled code.
- */
-export function PinInput({
+function PinInputContent({
   length: lengthProp,
   type = 'numeric',
   isConcealed = false,
@@ -121,3 +116,12 @@ export function PinInput({
     </Field>
   );
 }
+
+/**
+ * A field for a short code, such as a PIN or a one-time code: one single-character input per
+ * character, in a group named by the label. Typing advances, Backspace erases and moves back, the
+ * arrow keys move, and a paste fills the cells from the focused one. It has the field base's
+ * validation, dirty state, restore, undo and menu, and reports a partly filled code.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const PinInput = /* @__PURE__ */ memo(PinInputContent) as typeof PinInputContent;

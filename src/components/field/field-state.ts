@@ -24,6 +24,7 @@ import { firstDefined, useOwnValues } from './field-own-values.js';
 import {
   type FieldValidationBehavior,
   type FieldValidationMode,
+  isReadOnlyScope,
   useFieldScope,
 } from './field-scope.js';
 import { useFieldValidation } from './field-state-validation.js';
@@ -235,7 +236,7 @@ export function useFieldState<T>(
   const tracksChanges = options.tracksChanges !== false;
   const committedValue = toCommittedValue(options, { committed, value, tracksChanges });
   const isDisabled = Boolean(options.isDisabled || scope.isDisabled);
-  const isReadOnly = Boolean(options.isReadOnly || scope.isReadOnly);
+  const isReadOnly = Boolean(options.isReadOnly || isReadOnlyScope(scope));
   const isLocked = isReadOnly || isDisabled;
   const snapshot = { value, committedValue, options, isLocked, isEqual };
   const latestRef = useLatest<LatestSnapshot<T>>(snapshot);

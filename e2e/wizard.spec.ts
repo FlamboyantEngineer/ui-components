@@ -285,3 +285,33 @@ test.describe('Wizard lab', () => {
     await lab.expectAccessible(familySelector('wizard-failure-cases'));
   });
 });
+
+test('UIC-WIZARD-2.2 UIC-FILE-UPLOAD-1.8 keeps the upload of a checked step in place', async ({
+  page,
+  lab,
+}) => {
+  await page.clock.install();
+  await lab.open('wizard');
+  await page.clock.pauseAt(Date.now() + 1000);
+  const demo = page.locator('[data-lab-demo="files-wizard"]');
+  const panel = demo.locator('.ui-wizard__panel');
+  const { height } = await boxOf(panel);
+  await demo
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('notes'),
+    });
+  await demo.getByRole('button', { name: 'Next' }).click();
+  await expect(demo.locator('.ui-wizard')).toHaveAttribute('data-pending', 'true');
+  await expect(demo.getByRole('button', { name: 'Remove plan.txt' })).toBeDisabled();
+  await expect(demo.locator('.ui-file-upload__dropzone')).toBeVisible();
+  expect((await boxOf(panel)).height).toBe(height);
+  await page.clock.runFor(1000);
+  await expect(demo.getByText('notes.txt')).toHaveCount(0);
+  await page.clock.runFor(1000);
+  await expect(demo.getByText('The files are not ready yet.')).toBeVisible();
+  await expect(demo.getByRole('button', { name: 'Remove notes.txt' })).toBeEnabled();
+});

@@ -57,6 +57,7 @@ export interface FormLayoutDesignerState<D> {
   types: FormLayoutTypes<D>;
   rootAccepts?: ((type: string) => boolean) | undefined;
   palette?: readonly FormLayoutPaletteEntry<D>[] | undefined;
+  /** Shows the layout without the ways to edit it. Defaults to the read-only container around it. */
   isReadOnly?: boolean | undefined;
   isDisabled?: boolean | undefined;
 }

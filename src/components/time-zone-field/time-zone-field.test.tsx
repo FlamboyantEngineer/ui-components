@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
+import { UiProvider } from '../../core/provider.js';
 import { TimeZoneField } from './time-zone-field.js';
 import {
   type DateFormatMaker,
@@ -49,6 +50,45 @@ describe('describeZones', () => {
     expect(entries).toEqual([
       { id: 'Asia/Kolkata', offset: null, offsetText: '', name: 'India Standard Time' },
     ]);
+  });
+});
+
+describe('the zone search', () => {
+  const renamed = ['Asia/Calcutta', 'Europe/Kiev', 'Asia/Saigon', 'America/New_York'];
+
+  it.each([
+    ['kolkata', 'Asia/Calcutta'],
+    ['Kyiv', 'Europe/Kiev'],
+    ['ho chi minh', 'Asia/Saigon'],
+    ['Asia/Ho_Chi_Minh', 'Asia/Saigon'],
+    ['America/New_York', 'America/New York'],
+  ])('UIC-TIME-ZONE-FIELD-1.2 finds a zone by %s', async (text, label) => {
+    const user = userEvent.setup();
+    render(<TimeZoneField label="Zone" zones={renamed} referenceDate={july} />);
+    await user.click(trigger());
+    await user.keyboard(text);
+    expect(optionLabels()).toEqual([label]);
+  });
+
+  it.each([
+    ['en-US', 'GMT+5:45', 'Asia/Kathmandu'],
+    ['fi-FI', '+5:45', 'Asia/Kathmandu'],
+    ['fr-FR', '-02:30', 'America/St Johns'],
+    ['sv-SE', 'UTC-2:30', 'America/St Johns'],
+  ])('UIC-TIME-ZONE-FIELD-1.2 finds an offset in %s by %s', async (locale, text, label) => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale={locale}>
+        <TimeZoneField
+          label="Zone"
+          zones={['Asia/Kathmandu', 'America/St_Johns', 'UTC']}
+          referenceDate={july}
+        />
+      </UiProvider>,
+    );
+    await user.click(trigger());
+    await user.keyboard(text);
+    expect(optionLabels()).toEqual([label]);
   });
 });
 

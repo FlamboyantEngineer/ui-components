@@ -18,7 +18,7 @@ import { mergeRefs } from '../../utils/merge-props.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { refuseFiles } from '../../utils/use-file-drop.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
-import { useScopedLock } from '../field/field.js';
+import { useScopedLock, useScopedPause } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { formatMetaLine } from '../meta-line/meta-line-text.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -254,10 +254,21 @@ function toFilesNaming(props: FileUploadControlProps, fallback: string) {
   };
 }
 
+/**
+ * The upload's props with the locks of its container, and those of its command and its files'
+ * buttons: a paused upload keeps them drawn and takes nothing from them.
+ */
+function useUploadLock<P extends FileUploadProps>(given: P) {
+  const { isDisabled, isReadOnly } = useScopedLock(given);
+  const isPaused = useScopedPause(given.isReadOnly);
+  const props = { ...given, isDisabled, isReadOnly: isReadOnly && !isPaused, isPaused };
+  return { props, controls: { ...props, isDisabled: isDisabled || isPaused } };
+}
+
 /** Shares the upload control with FileField, whose displayed rows also reflect committed changes. */
 export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileUploadControlProps) {
-  const { isDisabled, isReadOnly } = useScopedLock(given);
-  const props = { ...given, isDisabled, isReadOnly };
+  const { props, controls } = useUploadLock(given);
+  const { isDisabled, isReadOnly } = props;
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id } = props;
   const strings = useText(attachmentStrings, commonStrings, contentStrings, fieldStrings);
@@ -265,9 +276,9 @@ export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileU
   const commandRef = useRef<HTMLButtonElement>(null);
   const intake = useFileIntake(props, { held: files.length, identity: listIdentity ?? files });
   const form = useFileForm({ ...props, files, commandRef });
-  const command = useFileCommand(props, intake, { ...form, commandRef });
+  const command = useFileCommand(controls, intake, { ...form, commandRef });
   const removalFocus = useRemovalFocus(files, commandRef);
-  const reordering = useUploadReorder(props, files);
+  const reordering = useUploadReorder(controls, files);
   const data = {
     variant,
     disabled: isDisabled,
@@ -283,7 +294,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileU
         {...hooks.root({ className, props, data })}
         id={id}
         onDragEnterCapture={intake.onDragEnter}
-        onDragOver={isDisabled ? refuseFiles : undefined}
+        onDragOver={controls.isDisabled ? refuseFiles : undefined}
       >
         {isReadOnly ? null : <Command {...command} />}
         {form.message}
@@ -300,7 +311,7 @@ export function FileUploadControl({ listIdentity, renderAfter, ...given }: FileU
             files={files}
             locale={locale}
             onRemove={isReadOnly ? undefined : props.onRemove}
-            isDisabled={isDisabled}
+            isDisabled={controls.isDisabled}
             removalFocus={removalFocus}
             reorder={reordering.reorder}
             renderFileActions={props.renderFileActions}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { memo, useLayoutEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { useText } from '../../core/provider.js';
@@ -205,14 +205,7 @@ function usePickerOpen(state: FieldState<string | null>, props: OpenStateProps) 
   return { isOpen: open.isOpen, changeOpen };
 }
 
-/**
- * A field for a color value, stored as lowercase hex (or in `valueFormat`) or `null`. Its trigger
- * shows a swatch and the color text (or, with `allowsTyping`, a swatch button and a text input) and
- * opens a picker: a format choice, a saturation and brightness area, a hue slider (and, with
- * `allowsTransparency` or a translucent color, an alpha slider), the format's inputs, an eye dropper, preset swatches and,
- * unless required, a Clear button. The picked color commits when the picker closes. With `name`, a hidden input submits the stored value.
- */
-export function ColorField({
+function ColorFieldContent({
   format,
   defaultFormat = 'hex',
   onFormatChange,
@@ -292,6 +285,16 @@ export function ColorField({
     </Field>
   );
 }
+
+/**
+ * A field for a color value, stored as lowercase hex (or in `valueFormat`) or `null`. Its trigger
+ * shows a swatch and the color text (or, with `allowsTyping`, a swatch button and a text input) and
+ * opens a picker: a format choice, a saturation and brightness area, a hue slider (and, with
+ * `allowsTransparency` or a translucent color, an alpha slider), the format's inputs, an eye dropper, preset swatches and,
+ * unless required, a Clear button. The picked color commits when the picker closes. With `name`, a hidden input submits the stored value.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const ColorField = /* @__PURE__ */ memo(ColorFieldContent) as typeof ColorFieldContent;
 
 export type { ColorFieldAlphaScale } from './color-field-alpha.js';
 export type { ColorFieldHueControl } from './color-field-panel.js';

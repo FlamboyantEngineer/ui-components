@@ -125,7 +125,7 @@ describe('Switch', () => {
     expect(input.checkValidity()).toBe(true);
   });
 
-  it('UIC-SWITCH-1.1 publishes an indeterminate state and reports an invalid value', () => {
+  it('UIC-SWITCH-1.1 UIC-SWITCH-1.3 publishes an indeterminate and a required state and reports an invalid value', () => {
     const { container, rerender } = render(
       <Switch isIndeterminate isRequired isInvalid validationBehavior="aria">
         Alerts
@@ -133,6 +133,7 @@ describe('Switch', () => {
     );
     const root = container.querySelector('.ui-switch');
     expect(root).toHaveAttribute('data-indeterminate', 'true');
+    expect(root).toHaveAttribute('data-required', 'true');
     expect(root).toHaveAttribute('data-invalid', 'true');
     rerender(<Switch>Alerts</Switch>);
     expect(root).not.toHaveAttribute('data-indeterminate');

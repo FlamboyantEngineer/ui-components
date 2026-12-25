@@ -137,7 +137,7 @@ export function QuestionnaireSubmit(props: QuestionnaireActionProps) {
         variant: 'primary',
         label: strings.questionSubmit,
         isShown: (state) => !state.isStepping || isLast(state),
-        isRefused: (state) => state.isReadOnly === true,
+        isRefused: (state) => state.isReadOnly || state.isDisabled,
       }}
     />
   );

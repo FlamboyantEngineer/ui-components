@@ -175,6 +175,24 @@ describe('SelectField list', () => {
     expect(onCommit).toHaveBeenCalledWith('damson');
   });
 
+  it('UIC-SELECT-FIELD-3.5 finds an option by a keyword it does not show', async () => {
+    const user = userEvent.setup();
+    const options = [
+      { id: 'ab', label: 'Aubergine', description: 'Purple', keywords: ['Eggplant', 'SKU-17'] },
+      { id: 'co', label: 'Courgette', description: 'Green' },
+    ];
+    render(<SelectField label="Crop" options={options} isFilterable />);
+    await user.click(screen.getByRole('button', { name: /Crop$/ }));
+    await user.keyboard('eggpl');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'Aubergine Purple' })).not.toHaveTextContent(
+      'Eggplant',
+    );
+    await user.clear(screen.getByRole('searchbox'));
+    await user.keyboard('sku-17');
+    expect(screen.getByRole('option')).toHaveTextContent('Aubergine');
+  });
+
   it('UIC-SELECT-FIELD-3.5 reopens with an empty filter and says when nothing matches', async () => {
     const user = userEvent.setup();
     render(<SelectField label="Fruit" options={orchard} defaultValue="damson" />);

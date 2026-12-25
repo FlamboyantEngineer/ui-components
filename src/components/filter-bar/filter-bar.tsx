@@ -153,7 +153,7 @@ export function FilterBar({
 }: FilterBarProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings, tableStrings);
   const lock = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(lock.isReadOnly);
+  const scope = useReadOnlyScope(ownReadOnly);
   const filters = useFilters({ fields, value: controlledValue, defaultValue, onChange });
   const { value, setValue, openKey } = filters;
   useCloseWhenLocked(openKey !== null, lock.isLocked, () => filters.setOpenKey(null));

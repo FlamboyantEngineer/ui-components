@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
+import { memo, type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
 import { useNow } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
@@ -25,6 +25,7 @@ import {
   sortZones,
   type TimeZoneEntry,
 } from './time-zones.js';
+import { toZoneKeywords, toZoneLabel } from './zone-keywords.js';
 
 const timeZoneFieldHooks = createHooks('time-zone-field', []);
 
@@ -63,8 +64,6 @@ export interface TimeZoneFieldProps extends PassedProps, FieldStateOptions<strin
 
 const quarterHour = 900_000;
 
-const toLabel = (id: string) => id.replaceAll('_', ' ');
-
 /** How many of the longest labels are measured: the longest text is not always the widest. */
 const measuredCount = 8;
 
@@ -75,11 +74,11 @@ function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | 
       [...(zones ?? listPlatformZones())]
         .sort((a, b) => b.length - a.length)
         .slice(0, measuredCount)
-        .map(toLabel),
+        .map(toZoneLabel),
     [zones],
   );
   return useMemo(
-    () => (chosen === null ? longest : [...longest, toLabel(chosen)]),
+    () => (chosen === null ? longest : [...longest, toZoneLabel(chosen)]),
     [longest, chosen],
   );
 }
@@ -87,7 +86,12 @@ function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | 
 /** The listed zone as a select option: its identifier, then its offset and generic name. */
 function toOption(entry: TimeZoneEntry): SelectFieldOption {
   const details = [entry.offsetText, entry.name].filter(Boolean).join(' · ');
-  return { id: entry.id, label: toLabel(entry.id), description: details || undefined };
+  return {
+    id: entry.id,
+    label: toZoneLabel(entry.id),
+    description: details || undefined,
+    keywords: toZoneKeywords(entry),
+  };
 }
 
 /**
@@ -186,13 +190,7 @@ function usePrepareOnIntent(
 
 const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name: '' };
 
-/**
- * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
- * identifier, with its offset at a reference instant and its generic name in the locale, in
- * offset order. The value, the form value and every callback use the identifier; a value the
- * platform does not read as a zone shows as itself and is invalid.
- */
-export function TimeZoneField(props: TimeZoneFieldProps) {
+function TimeZoneFieldContent(props: TimeZoneFieldProps) {
   const {
     zones: _zones,
     referenceDate: _reference,
@@ -256,3 +254,14 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     </TriggerTextsContext>
   );
 }
+
+/**
+ * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
+ * identifier, with its offset at a reference instant and its generic name in the locale, in
+ * offset order. The value, the form value and every callback use the identifier; a value the
+ * platform does not read as a zone shows as itself and is invalid.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const TimeZoneField = /* @__PURE__ */ memo(
+  TimeZoneFieldContent,
+) as typeof TimeZoneFieldContent;

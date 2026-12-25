@@ -207,7 +207,7 @@ export function ConditionBuilder({
     [baseId],
   );
   const { isDisabled, isReadOnly, isLocked } = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(isReadOnly);
+  const scope = useReadOnlyScope(ownReadOnly);
   const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
   useNodeFocusRecovery({
     rootRef,

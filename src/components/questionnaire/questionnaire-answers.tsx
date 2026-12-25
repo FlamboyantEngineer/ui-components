@@ -126,6 +126,8 @@ export function QuestionnaireChoices({
         ) : (
           <AriaRadioGroup
             {...shared}
+            isRequired={item.isRequired}
+            validationBehavior="aria"
             value={chosen[0] ?? null}
             onChange={(next) => pick(next === null ? [] : [next])}
           >
@@ -183,6 +185,7 @@ export function QuestionnaireInput({
       defaultValue={defaultValue}
       aria-labelledby={rest['aria-label'] ? labelledBy : (labelledBy ?? item.titleId)}
       aria-invalid={item.isInvalid || undefined}
+      aria-required={item.isRequired || undefined}
       onChange={(event) => {
         onChange?.(event.target.value);
         questionnaire.noteChange();

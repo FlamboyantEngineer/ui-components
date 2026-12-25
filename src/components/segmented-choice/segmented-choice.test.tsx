@@ -877,6 +877,7 @@ describe('SegmentedChoice', () => {
       { id: 'fit', label: 'Fit', icon: FitPageGlyph },
     ];
     let room = 300;
+    // Each render gives a new list, so the group measures its room again without a resize report.
     stubSizes({
       '[data-host="row"]': { clientWidth: () => room },
       '.ui-segmented-choice[data-icon-only]': { scrollWidth: 60 },
@@ -884,7 +885,7 @@ describe('SegmentedChoice', () => {
     });
     const { container, rerender } = render(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     const group = requireDefined(container.querySelector<HTMLElement>('.ui-segmented-choice'));
@@ -893,7 +894,7 @@ describe('SegmentedChoice', () => {
     room = 120;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     await waitFor(() => expect(group).toHaveAttribute('data-icon-only', 'true'));
@@ -904,14 +905,14 @@ describe('SegmentedChoice', () => {
     room = 180;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     expect(group).toHaveAttribute('data-icon-only', 'true');
     room = 220;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     await waitFor(() => expect(group).not.toHaveAttribute('data-icon-only'));

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
@@ -238,6 +238,24 @@ describe('TextField', () => {
     await user.tab();
     expect(onChange).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('UIC-FIELD-2.2 saves the text a host tidies in an effect after it took it', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function TidyingField() {
+      const [value, setValue] = useState('');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the host under test tidies its value this way
+      useEffect(() => setValue(value.toUpperCase()), [value]);
+      return <TextField label="Name" value={value} onChange={setValue} onCommit={onCommit} />;
+    }
+    render(<TidyingField />);
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(input, 'ab');
+    expect(input).toHaveValue('AB');
+    expect(input.closest('.ui-field')).toHaveAttribute('data-dirty', 'true');
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('AB');
   });
 
   it('UIC-TEXT-FIELD-2.2 reverts an edit on Escape without letting the key out', async () => {
