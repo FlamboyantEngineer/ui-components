@@ -38,8 +38,8 @@ interface ColorFieldPanelProps {
   allowsEyeDropper: boolean;
   /** How the picker edits the hue: a slider or a wheel. */
   hueControl: ColorFieldHueControl;
-  /** Reports the hex input's issue with its text, or `null` without one. */
-  onHexIssue: (issue: FieldIssue | null) => void;
+  /** Reports the issue of text typed into an input, or `null` without one. */
+  onInputIssue: (issue: FieldIssue | null) => void;
 }
 
 /** How a color field's picker edits the hue: a straight slider or a ring around a centre. */
@@ -104,7 +104,7 @@ export function ColorFieldPanel({
   swatches,
   allowsEyeDropper,
   hueControl,
-  onHexIssue,
+  onInputIssue,
 }: ColorFieldPanelProps) {
   const strings = useText(commonStrings);
   return (
@@ -142,7 +142,7 @@ export function ColorFieldPanel({
                 format={format}
                 showsAlpha={showsAlpha}
                 alphaScale={alphaScale}
-                onHexIssue={onHexIssue}
+                onIssue={onInputIssue}
               />
               {swatches.length > 0 ? (
                 <ColorSwatchPicker className={hooks.slotClass('swatches')} size="sm">

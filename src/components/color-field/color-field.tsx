@@ -105,6 +105,8 @@ function ColorTrigger({ control, state, color, text, alphaScale }: ColorTriggerP
         const value = (
           <span
             {...hooks.slot('value', { placeholder: color === null })}
+            // A color's notation runs left to right on any page, as code does.
+            dir={color === null ? undefined : 'ltr'}
             id={readout ? undefined : valueId}
           >
             {text}
@@ -178,10 +180,10 @@ function useShowsAlpha(allowsTransparency: boolean, color: string | null, isOpen
 }
 
 /**
- * The issue of text typed into the picker's hex input that is no color, shown as the field's issue:
+ * The issue of text typed into the picker's inputs that is no color or number, shown as the field's issue:
  * by the field's own text input when it has one (`allowsTyping`), which reports its own text first.
  */
-function useHexIssue(state: FieldState<string | null>, allowsTyping: boolean) {
+function useInputIssue(state: FieldState<string | null>, allowsTyping: boolean) {
   const [issue, setIssue] = useState<FieldIssue | null>(null);
   const { setDraftIssue } = state;
   useLayoutEffect(() => {
@@ -243,7 +245,7 @@ export function ColorField({
     allowsTransparency,
   });
   const display = getColorDisplay(color, shownFormat, { allowsTransparency, alphaScale });
-  const [hexIssue, setHexIssue] = useHexIssue(state, allowsTyping);
+  const [inputIssue, setInputIssue] = useInputIssue(state, allowsTyping);
   const trigger = { ...display, text: display.text || shownPlaceholder };
   return (
     <Field
@@ -265,7 +267,7 @@ export function ColorField({
                 allowsTransparency={allowsTransparency}
                 placeholder={shownPlaceholder}
                 textInput={{ autoComplete, inputMode, spellCheck, enterKeyHint }}
-                pickerIssue={hexIssue}
+                pickerIssue={inputIssue}
               />
             ) : (
               <ColorTrigger {...trigger} control={control} state={state} />
@@ -281,7 +283,7 @@ export function ColorField({
               swatches={swatches}
               allowsEyeDropper={allowsEyeDropper}
               hueControl={hueControl}
-              onHexIssue={setHexIssue}
+              onInputIssue={setInputIssue}
             />
           </DialogTrigger>
           <FieldFormValue name={props.name} value={state.value} isDisabled={state.isDisabled} />

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { ColorField } from './color-field.js';
 import type { ColorFieldFormat } from './color-values.js';
 
@@ -345,5 +346,59 @@ describe('ColorField formats and channels', () => {
       expect(onChange).not.toHaveBeenCalled();
       expect(hex).toHaveValue('#336699');
     });
+  });
+});
+
+describe('ColorField typed fractions', () => {
+  async function typeChannel(
+    [locale, format, name]: readonly [string, ColorFieldFormat, string],
+    text: string,
+  ) {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiProvider locale={locale}>
+        <ColorField
+          label="Accent"
+          format={format}
+          defaultValue="#336699"
+          allowsTransparency
+          onChange={onChange}
+        />
+      </UiProvider>,
+    );
+    const dialog = await openPicker(user);
+    const input = within(dialog).getByRole('textbox', { name });
+    await user.clear(input);
+    await user.type(input, text);
+    await user.tab();
+    return { user, input, onChange };
+  }
+
+  it.each([
+    [['en-US', 'rgb', 'Alpha'], '0.5', '1%', '#33669903'],
+    [['de-DE', 'rgb', 'Alpha'], '0,5', '1 %', '#33669903'],
+    [['en-US', 'hsl', 'Saturation'], '62.5', '63%', '#2666a6ff'],
+    [['de-DE', 'rgb', 'Grün'], '62,5', '63', '#333f99ff'],
+    [['fr-FR', 'rgb', 'Vert'], '62.5', '63', '#333f99ff'],
+  ] as const)(
+    'UIC-COLOR-FIELD-3.2 reads and rounds a fraction typed into %s: %s',
+    async (place, text, shown, color) => {
+      const { input, onChange } = await typeChannel(place, text);
+      expect(input).toHaveValue(shown.replace(' ', '\u00a0'));
+      expect(onChange).toHaveBeenLastCalledWith(color);
+    },
+  );
+
+  it('UIC-COLOR-FIELD-3.2 refuses a fraction of the other convention with a message', async () => {
+    const { user, input, onChange } = await typeChannel(['de-DE', 'rgb', 'Grün'], '62.5');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('62.5');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(messageText()).toBe('Enter a number.');
+    await user.clear(input);
+    await user.type(input, '62{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('#333e99ff');
+    expect(messageText()).toBe('');
   });
 });
