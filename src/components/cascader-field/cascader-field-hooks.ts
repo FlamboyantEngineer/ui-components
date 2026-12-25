@@ -6,6 +6,7 @@ export const cascaderFieldHooks = createHooks('cascader-field', [
   'value',
   'segment',
   'separator',
+  'chevron',
   'popover',
   'dialog',
   'panels',

@@ -151,3 +151,13 @@ test.describe('Cascader Field lab', () => {
     await expect(rack).toBeInViewport({ ratio: 0.95 });
   });
 });
+
+test('UIC-CASCADER-FIELD-1.1 ends the trigger with a chevron at its far edge', async ({ page }) => {
+  const trigger = page.locator('.ui-cascader-field__trigger').first();
+  const gap = await trigger.evaluate((node) => {
+    const chevron = node.querySelector('.ui-cascader-field__chevron')?.getBoundingClientRect();
+    return node.getBoundingClientRect().right - (chevron?.right ?? 0);
+  });
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThanOrEqual(12);
+});
