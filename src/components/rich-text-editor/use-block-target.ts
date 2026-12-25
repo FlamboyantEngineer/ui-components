@@ -6,8 +6,11 @@ import {
   useEditorState,
 } from '@handlewithcare/react-prosemirror';
 import type { Node as DocNode } from 'prosemirror-model';
-import { type FocusEvent, useEffect, useState } from 'react';
+import type { EditorState } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
+import { type FocusEvent, type RefObject, useEffect, useState } from 'react';
 import { isElement, isHTMLElement, isNode } from '../../utils/is-element.js';
+import { observeSizes } from '../../utils/observe-changes.js';
 import { findBlockAtY } from './block-at-pointer.js';
 import { findTopBlocks } from './block-commands.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
@@ -26,6 +29,34 @@ interface BlockTarget {
 interface Hovered {
   pos: number;
   doc: DocNode;
+}
+
+interface BlockTopOptions {
+  pos: number | null;
+  state: EditorState;
+  surfaceRef: RefObject<HTMLElement | null>;
+  onMeasure: (top: number | null) => void;
+}
+
+/**
+ * Measures the top of the block at `pos` in the surface: after each change of either, and whenever
+ * the document takes another size, as when a narrower window or a late image or font moves its lines.
+ */
+function useBlockTop({ pos, state, surfaceRef, onMeasure }: BlockTopOptions) {
+  const readTop = (view: EditorView) => {
+    const dom = pos === null ? null : view.nodeDOM(pos);
+    const surface = surfaceRef.current;
+    if (!isHTMLElement(dom) || !surface) return null;
+    const offset = dom.getBoundingClientRect().top - surface.getBoundingClientRect().top;
+    return offset + surface.scrollTop;
+  };
+  const measure = useEditorEventCallback((view) => onMeasure(readTop(view)));
+  useEditorEffect((view) => onMeasure(readTop(view)), [pos, state]);
+  const isPlaced = pos !== null;
+  useEditorEffect(
+    (view) => (isPlaced ? observeSizes([view.dom], () => measure()) : undefined),
+    [isPlaced, measure],
+  );
 }
 
 /**
@@ -80,16 +111,7 @@ export function useBlockTarget(isHeld: boolean): BlockTarget | null {
       surface.removeEventListener('pointerleave', leave);
     };
   }, [surfaceRef, isHeld, hoverAt]);
-  useEditorEffect(
-    (view) => {
-      const dom = pos === null ? null : view.nodeDOM(pos);
-      const surface = surfaceRef.current;
-      if (!isHTMLElement(dom) || !surface) return setTop(null);
-      const offset = dom.getBoundingClientRect().top - surface.getBoundingClientRect().top;
-      setTop(offset + surface.scrollTop);
-    },
-    [pos, state],
-  );
+  useBlockTop({ pos, state, surfaceRef, onMeasure: setTop });
 
   if (pos === null || top === null) return null;
   return {
