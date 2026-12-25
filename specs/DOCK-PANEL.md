@@ -29,7 +29,7 @@ Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.s
 
 ### UIC-DOCK-PANEL-1.4 - Pane
 
-Inside an `DockPanel`, `DockPanelPane` shall render as its tab's `TabsContent` in a `ui-dock-panel__pane` slot: an `ActionRow` of its `actions` in a `ui-dock-panel__actions` slot when it has any (`size="sm"`), its children in a `ui-dock-panel__content` slot, which is in the tab order (`tabIndex="0"`) so the keyboard can scroll it when it overflows, and its `footer` in a `ui-dock-panel__footer` slot when given. It draws no title: its tab already names it. Outside an `DockPanel` the pane renders the same parts in a visible element, which receives the pane's `ref`.
+Inside an `DockPanel`, `DockPanelPane` shall render as its tab's `TabsContent` in a `ui-dock-panel__pane` slot: an `ActionRow` of its `actions` in a `ui-dock-panel__actions` slot when it has any (`size="sm"`), its children in a `ui-dock-panel__content` slot, and its `footer` in a `ui-dock-panel__footer` slot when given. While the content overflows it is a tab stop (`tabIndex="0"`), a `group` named by the pane's label, so the keyboard can scroll it; content that fits is neither. It draws no title: its tab already names it. Outside an `DockPanel` the pane renders the same parts in a visible element, which receives the pane's `ref`.
 
 Implementation: `src/components/dock-panel/dock-panel-pane.tsx`
 Verification: `src/components/dock-panel/dock-panel.test.tsx`, `e2e/dock-panel.spec.ts`

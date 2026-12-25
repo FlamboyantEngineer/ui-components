@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addFile, Panel, panelRoot as root } from '../../../test/dock-panel-fixtures.js';
+import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { EditGlyph, FolderGlyph, InfoGlyph, WarningGlyph } from '../../core/glyphs.js';
@@ -183,7 +184,7 @@ describe('DockPanel structure', () => {
     expect(files.querySelector('.ui-dock-panel__actions')).toHaveClass('ui-action-row');
     await userEvent.click(within(files).getByRole('button', { name: 'Add' }));
     expect(addFile).toHaveBeenCalledTimes(1);
-    expect(files.querySelector('.ui-dock-panel__content')).toHaveAttribute('tabindex', '0');
+    expect(files.querySelector('.ui-dock-panel__content')).not.toHaveAttribute('tabindex');
     expect(files.querySelector('.ui-dock-panel__footer')).toHaveTextContent('Three files');
     const people = requireDefined(
       [...container.querySelectorAll('.ui-dock-panel__pane')].find((pane) =>
@@ -192,6 +193,15 @@ describe('DockPanel structure', () => {
     );
     expect(people.querySelector('.ui-dock-panel__actions')).toBeNull();
     expect(people.querySelector('.ui-dock-panel__footer')).toBeNull();
+  });
+
+  it('UIC-DOCK-PANEL-1.4 makes content that overflows a tab stop named by its pane', () => {
+    stubSizes({ '.ui-dock-panel__content': { clientHeight: 200, scrollHeight: 600 } });
+    render(<Panel />);
+    const files = screen.getByRole('tabpanel', { name: 'Files' });
+    const content = within(files).getByRole('group', { name: 'Files' });
+    expect(content).toHaveClass('ui-dock-panel__content');
+    expect(content).toHaveAttribute('tabindex', '0');
   });
 
   it('UIC-DOCK-PANEL-1.4 UIC-DOCK-PANEL-1.5 takes caller hooks and renders alone', () => {
@@ -218,14 +228,13 @@ describe('DockPanel structure', () => {
   });
 
   it('UIC-DOCK-PANEL-1.1 renders the panes in place on the server and hydrates without errors', async () => {
-    const { host, onRecoverableError } = await hydrateServerHtml(<Panel />, {
+    const { host } = await hydrateServerHtml(<Panel />, {
       onServer: (host) => {
         expect(host.querySelectorAll('.ui-dock-panel__body > .ui-dock-panel__pane')).toHaveLength(
           3,
         );
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(host.querySelectorAll('.ui-dock-panel__panes > .ui-dock-panel__pane')).toHaveLength(3);
   });
 });

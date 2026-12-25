@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useRef } from 'react';
 import { pickDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { ActionRow, type ActionRowAction } from '../action-row/action-row.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import type { IconSource } from '../icon/icon.js';
@@ -39,6 +40,21 @@ export const DockPanelPaneContext = createContext(false);
 const noActions: readonly ActionRowAction[] = Object.freeze([]);
 
 /**
+ * The content, which scrolls on its own between the actions and the footer. While it overflows it is
+ * a tab stop named by the pane, so the keyboard can reach and scroll it.
+ */
+function PaneContent({ label, children }: Pick<DockPanelPaneProps, 'label' | 'children'>) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const isOverflowing = useScrollOverflow(contentRef);
+  const scroller = isOverflowing ? { tabIndex: 0, role: 'group', 'aria-label': label } : undefined;
+  return (
+    <div ref={contentRef} {...hooks.slot('content')} {...scroller}>
+      {children}
+    </div>
+  );
+}
+
+/**
  * One pane of an `DockPanel`, which draws its tab and launcher from the pane's label, icon and
  * count. The pane is the tab's panel: optional pane-local actions, the content, and an optional
  * footer. While another pane is shown it stays mounted, hidden and inert, keeping its state.
@@ -46,7 +62,7 @@ const noActions: readonly ActionRowAction[] = Object.freeze([]);
 export function DockPanelPane({
   ref,
   id,
-  label: _label,
+  label,
   icon: _icon,
   count: _count,
   countVariant: _countVariant,
@@ -63,11 +79,7 @@ export function DockPanelPane({
       {actions.length > 0 ? (
         <ActionRow className={hooks.slotClass('actions')} actions={actions} size="sm" />
       ) : null}
-      {/* The content scrolls on its own between the actions and the footer, so the keyboard can
-          reach and scroll it. */}
-      <div {...hooks.slot('content')} tabIndex={0}>
-        {children}
-      </div>
+      <PaneContent label={label}>{children}</PaneContent>
       {isEmptyNode(footer) ? null : <div {...hooks.slot('footer')}>{footer}</div>}
     </>
   );
