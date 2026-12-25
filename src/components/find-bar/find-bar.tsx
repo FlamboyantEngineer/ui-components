@@ -16,6 +16,7 @@ import { useText } from '../../core/provider.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isFromWithin } from '../../utils/is-element.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -136,7 +137,7 @@ function FindBarFind({
   );
   const hasMatches = (matchCount ?? 0) > 0;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || isComposingKey(event.nativeEvent)) return;
+    if (event.key !== 'Enter' || !isFreeEditKey(event.nativeEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     if (!hasMatches) return;
