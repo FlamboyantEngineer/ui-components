@@ -7,6 +7,7 @@ import { useText } from '../../core/provider.js';
 import type { ChatActivityStrings } from '../../core/strings/chat-activity.js';
 import { chatActivityStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import type { ChatToolCallKind } from './chat-tool-call.js';
@@ -73,9 +74,7 @@ function describeRun(
 
 /** The phrases with the first one capitalized in the provider's locale, since they start a sentence. */
 function capitalizeFirst(phrases: readonly string[], locale: string): string[] {
-  return phrases.map((phrase, index) =>
-    index === 0 ? phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1) : phrase,
-  );
+  return phrases.map((phrase, index) => (index === 0 ? capitalizeText(phrase, locale) : phrase));
 }
 
 /**

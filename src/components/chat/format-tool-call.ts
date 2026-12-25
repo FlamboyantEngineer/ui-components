@@ -1,3 +1,4 @@
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import { formatJson } from '../code-editor/json-text.js';
 
 /** A word written in capitals, such as an acronym, keeps its case in a derived label. */
@@ -19,8 +20,7 @@ export function formatToolName(name: string): string {
     .filter(Boolean)
     .map((word) => (isCapitalized(word) ? word : word.toLowerCase()));
   const sentence = words.join(' ');
-  if (!sentence) return name;
-  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  return sentence ? capitalizeText(sentence, 'en') : name;
 }
 
 /**

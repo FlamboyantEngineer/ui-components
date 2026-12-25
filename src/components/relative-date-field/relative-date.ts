@@ -19,10 +19,10 @@ import {
   toCalendarDateTime,
   toZoneDate,
 } from '../../primitives/index.js';
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import { type BoundIssue, findOrderedBoundIssue } from '../../utils/date-bounds.js';
 import { getDateFormatter, getRelativeTimeFormat } from '../../utils/intl-format.js';
 import {
-  capitalizeText,
   describeRelativeTime,
   type RelativeTimeRelation,
   untilMidnight,

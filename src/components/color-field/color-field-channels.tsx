@@ -13,6 +13,7 @@ import {
   TextField,
   useLocale,
 } from '../../primitives/index.js';
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -56,6 +57,11 @@ export function ColorFormatChoice({ format, formats, onFormatChange }: ColorForm
       }}
     />
   );
+}
+
+/** A channel's letter, the first of its name, in capitals. */
+function toInitial(name: string, locale: string): string {
+  return [...capitalizeText(name, locale)][0] ?? '';
 }
 
 /**
@@ -102,7 +108,7 @@ function ChannelInput({
   });
   return (
     <AriaColorField ref={ref} {...hooks.slot('channel')} channel={channel} colorSpace={space}>
-      <ChannelLabel shown={name.charAt(0).toLocaleUpperCase(locale)} name={name} />
+      <ChannelLabel shown={toInitial(name, locale)} name={name} />
       <Input {...hooks.slot('input')} ref={inputRef} />
     </AriaColorField>
   );
@@ -129,7 +135,7 @@ function AlphaInput({
       ref={ref}
       isWheelDisabled
     >
-      <ChannelLabel shown={name.charAt(0).toLocaleUpperCase(locale)} name={name} />
+      <ChannelLabel shown={toInitial(name, locale)} name={name} />
       <Input {...hooks.slot('input')} ref={inputRef} />
     </NumberField>
   );
