@@ -1,7 +1,8 @@
 'use client';
 
-import { useId } from 'react';
+import { type RefObject, useContext, useEffect, useId, useRef } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
+import { dataAttributes } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import {
@@ -11,6 +12,7 @@ import {
   CalendarGridBody,
   CalendarGridHeader,
   CalendarHeaderCell,
+  CalendarStateContext,
   Heading,
   useLocale,
 } from '../../primitives/index.js';
@@ -72,6 +74,22 @@ export function toCalendarProps({
   };
 }
 
+/**
+ * Whether `date` is in the set of a disabled calendar, whose state calls no day selected (React
+ * Stately 3.51). Its cell, which React Aria draws, says so to assistive technology too.
+ */
+function useChosenWhileDisabled(date: CalendarDate, dayRef: RefObject<HTMLElement | null>) {
+  const state = useContext(CalendarStateContext);
+  const dates = state?.isDisabled && Array.isArray(state.value) ? state.value : [];
+  const isChosen = dates.some((chosen) => chosen.compare(date) === 0);
+  useEffect(() => {
+    const cell = isChosen ? dayRef.current?.closest('[role="gridcell"]') : null;
+    cell?.setAttribute('aria-selected', 'true');
+    return () => cell?.removeAttribute('aria-selected');
+  }, [isChosen, dayRef]);
+  return isChosen;
+}
+
 function DateCell({
   date,
   state,
@@ -80,13 +98,17 @@ function DateCell({
   state: DateTimeFieldDateState | undefined;
 }) {
   const id = useId();
+  const dayRef = useRef<HTMLTableCellElement>(null);
+  const isChosen = useChosenWhileDisabled(date, dayRef);
   return (
     <CalendarCell
+      ref={dayRef}
       date={date}
       {...hooks.slot('calendar-cell', { tone: state?.tone, taken: state?.isTaken })}
       render={(props) => (
         <div
           {...props}
+          {...(isChosen ? dataAttributes({ selected: true }) : {})}
           aria-describedby={
             [props['aria-describedby'], state?.description ? id : undefined]
               .filter(Boolean)

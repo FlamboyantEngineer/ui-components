@@ -29,6 +29,22 @@ test.describe('Multi Date Field lab', () => {
     await expect(output).toHaveText('["2026-04-08","2026-04-09","2026-04-20","2026-04-30"]');
   });
 
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-MULTI-DATE-FIELD-1.3 fills the chosen days of a disabled field, ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('multi-date-field', { theme, section: 'States' });
+      const chosen = page
+        .locator('[role="application"][data-disabled]')
+        .getByRole('gridcell', { selected: true })
+        .getByRole('button');
+      await expect(chosen).toHaveCount(2);
+      for (const day of await chosen.all())
+        await expect(day).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    });
+  }
+
   test('UIC-MULTI-DATE-FIELD-1.3 removes dates from their tags and keeps focus in the field', async ({
     page,
   }) => {

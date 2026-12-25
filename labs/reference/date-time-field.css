@@ -378,6 +378,11 @@
   text-decoration: none;
 }
 
+/* A chosen day of a disabled calendar keeps a fill, a fainter one than a day that can change. */
+.ui-date-time-field__calendar-cell[data-selected][data-disabled] {
+  background: var(--ref-selected);
+}
+
 .ui-date-time-field__time-range {
   display: flex;
   flex-wrap: wrap;
