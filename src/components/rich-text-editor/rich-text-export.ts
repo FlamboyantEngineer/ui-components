@@ -1,7 +1,7 @@
 // Plain text and HTML from a document, without a browser document, so a server can render them.
 
 import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
-import { escapeAttribute, escapeText } from '../../utils/escape-markup.js';
+import { escapeMarkup, escapeText } from '../../utils/escape-markup.js';
 import { voidElements } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { getEngineSchema } from './engine-schema.js';
@@ -24,7 +24,7 @@ type SpecAttributes = Readonly<Record<string, AttributeValue>>;
 function renderAttributes(attributes: SpecAttributes): string {
   return Object.entries(attributes)
     .filter(([name, value]) => attributeName.test(name) && value !== null && value !== undefined)
-    .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
+    .map(([name, value]) => ` ${name}="${escapeMarkup(String(value))}"`)
     .join('');
 }
 

@@ -1,4 +1,5 @@
 import { miniAppBridge } from './mini-app-bridge.js';
+import { escapeMarkup } from '../../utils/escape-markup.js';
 
 /** A mini-app's own code: body markup, a stylesheet and a script, each self-contained. */
 export interface MiniAppSource {
@@ -114,10 +115,10 @@ export function createMiniAppDocument({
   const css = source.css ? `<style>${escapeRawText(source.css, 'style')}</style>` : '';
   const script = source.script ? `<script>${escapeRawText(source.script, 'script')}</script>` : '';
   return [
-    `<!doctype html><html lang="${escapeAttribute(locale.locale)}" dir="${locale.direction}">`,
+    `<!doctype html><html lang="${escapeMarkup(locale.locale)}" dir="${locale.direction}">`,
     '<head><meta charset="utf-8">',
-    `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(policy)}">`,
-    `<title>${escapeText(title)}</title>`,
+    `<meta http-equiv="Content-Security-Policy" content="${escapeMarkup(policy)}">`,
+    `<title>${escapeMarkup(title)}</title>`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<script>${miniAppBridge.replace('__STATE__', () => state)}</script>`,
     `${css}</head><body>${source.html}${script}</body></html>`,

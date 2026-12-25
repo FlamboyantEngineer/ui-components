@@ -21,7 +21,7 @@ interface HidingLayout {
 
 /**
  * Makes a React Aria layout keep what it last drew while its scroller has no box, and returns it
- * (UIC-COLLECTIONS-1.6). A tab panel, a pane or a route a host hides with `display: none` measures 0
+ * (UIC-COLLECTIONS-1.8). A tab panel, a pane or a route a host hides with `display: none` measures 0
  * by 0, in which nothing is in view: every row would leave the document with the text, the menus
  * and the pictures it holds, and be built anew once shown. A change of size alone lays nothing out
  * then either, so no row takes a width of 0, and a table's columns keep their widths until the table

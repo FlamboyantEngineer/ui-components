@@ -347,7 +347,7 @@ test.describe('Virtualized measured rows', () => {
     ['Virtualized measured rows', 0],
     ['Virtualized groups and summary', 900],
   ] as const) {
-    test(`UIC-COLLECTIONS-1.6 keeps the rows of "${name}" while the page hides it`, async ({
+    test(`UIC-COLLECTIONS-1.8 keeps the rows of "${name}" while the page hides it`, async ({
       page,
       lab,
     }) => {

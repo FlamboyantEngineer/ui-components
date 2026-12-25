@@ -55,7 +55,7 @@ const collections = [
 ] as const;
 
 describe.each(collections)('keepDrawnWhileHidden in a %s', (_kind, draw) => {
-  it('UIC-COLLECTIONS-1.6 keeps what its items hold while its scroller has no box', async () => {
+  it('UIC-COLLECTIONS-1.8 keeps what its items hold while its scroller has no box', async () => {
     const { report, watched } = recordResizes();
     const resize = (width: number, height: number) => {
       stubElementSize(width, height);
