@@ -250,6 +250,13 @@ Verification: `src/components/combobox/combobox.test.tsx`
 Implementation: `src/components/combobox/combobox-search.ts`, `src/components/combobox/combobox-control.tsx`, `src/utils/use-remote-search.ts`
 Verification: `src/components/combobox/combobox-search.test.tsx`, `src/components/combobox/combobox-search-pages.test.tsx`, `src/utils/use-remote-search.test.ts`
 
+### UIC-COMBOBOX-5.9 - Tab to the controls beside the options
+
+While the open list draws a list header (UIC-COMBOBOX-5.5) or the retry of a failed next page (UIC-COMBOBOX-5.3) with a control Tab reaches, Tab in the input shall move focus to the first such control instead of picking the highlighted option and leaving the field. Tab from the last control of the header goes on to the retry when there is one, else returns to the input; Shift+Tab from the first control returns to the input. The list stays open and the text and the choice stay as they are. Once Tab has gone through the header, the next Tab in the input picks the highlighted option and leaves the field as in any combobox, so Tab never turns in a circle; a list opened again, or a retry that appears later, is visited again. Shift+Tab in the input leaves the field.
+
+Implementation: `src/components/combobox/combobox-header-tab.ts`, `src/components/combobox/combobox-list-header.tsx`, `src/components/combobox/combobox-frame.tsx`
+Verification: `src/components/combobox/combobox-header-tab.test.tsx`, `e2e/combobox.spec.ts`
+
 ## UIC-COMBOBOX-6 - Change reasons
 
 ### UIC-COMBOBOX-6.1 - Change reasons

@@ -327,6 +327,7 @@ export function ComboboxControl({
   const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });
   const createdRef = useRef<string | null>(null);
+  const headersRef = useRef(new Set<HTMLElement>());
   const naming = useChipsLabel({ aria, isEnabled: isMultiple, inputRef: input });
   const data = { variant, size, loading: model.isLoading };
   const parts = {
@@ -339,6 +340,7 @@ export function ComboboxControl({
       chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
       completion: inline.field,
       input: { ref: input, setRef: setInput },
+      headersRef,
       onKeyDown: onInputKeyDown,
     },
     suggestions: {
@@ -351,6 +353,7 @@ export function ComboboxControl({
       createdRef,
       renderEmpty: model.renderEmpty,
       inputRef: input,
+      headersRef,
       isOpen: model.isOpen,
     },
   };

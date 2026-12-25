@@ -758,3 +758,27 @@ test('UIC-COMBOBOX-5.5 ends the list header 6px below its field, populated or em
   await expect(header).toBeVisible();
   expect(await gapBelow()).toBeCloseTo(6, 0);
 });
+
+test('UIC-COMBOBOX-5.9 goes from the input into the list header and back with Tab', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('combobox');
+  const section = labSection(page, 'Filter in the list header');
+  const input = section.getByRole('combobox', { name: 'City by first letters' });
+  await input.click();
+  await page.keyboard.press('ArrowDown');
+  const listbox = page.getByRole('listbox');
+  await expect(listbox).toBeVisible();
+  await page.keyboard.press('Tab');
+  const filter = page.getByRole('textbox', { name: 'Starts with' });
+  await expect(filter).toBeFocused();
+  await page.keyboard.type('P');
+  await expect(listbox.getByRole('option', { name: 'Paris' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(input).toBeFocused();
+  await expect(listbox).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(listbox).toHaveCount(0);
+  await expect(input).not.toBeFocused();
+});
