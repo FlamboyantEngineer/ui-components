@@ -1,4 +1,4 @@
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 
 const test = labTest('mini-app');
 
@@ -300,11 +300,13 @@ test.describe('Mini App lab', () => {
     // The reloaded document starts unable to scroll and is told again that it may.
     await expect.poll(overflow).toBe('auto');
   });
+});
 
-  test('UIC-MINI-APP-1.5 runs with the nonce of a page that refuses other inline code', async ({
-    page,
-    lab,
-  }) => {
+// The lab's other frames would inherit the policy too, if they were still loading.
+bareTest(
+  'UIC-MINI-APP-1.5 runs with the nonce of a page that refuses other inline code',
+  async ({ page, lab }) => {
+    await lab.open('mini-app', { section: 'Strict page policy' });
     const demo = page.locator('[data-lab-demo="strict-policy"]');
     const root = demo.locator('.ui-mini-app');
     await expect(root).toHaveAttribute('data-status', 'ready');
@@ -336,5 +338,5 @@ test.describe('Mini App lab', () => {
     expect(lab.errors.splice(0)).toEqual([
       expect.stringContaining('Executing inline script violates'),
     ]);
-  });
-});
+  },
+);
