@@ -159,6 +159,7 @@ describe('PdfViewer selection changes', () => {
     vi.useFakeTimers();
     try {
       // The browser takes the touch over for its own selection, then moves the handles itself.
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
       fireEvent.pointerDown(run, { pointerType: 'touch' });
       select(4);
       fireEvent.pointerCancel(run, { pointerType: 'touch' });
@@ -172,7 +173,9 @@ describe('PdfViewer selection changes', () => {
       );
 
       // After a mouse press, a selection a script sets is no reader's.
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
       fireEvent.pointerDown(run, { pointerType: 'mouse' });
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
       fireEvent.pointerUp(run, { pointerType: 'mouse' });
       select(4);
       vi.advanceTimersByTime(1000);

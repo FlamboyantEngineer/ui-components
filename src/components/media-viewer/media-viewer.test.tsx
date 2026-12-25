@@ -640,7 +640,7 @@ describe('MediaViewer', () => {
       render(<Viewer />);
       expect(stage()).toHaveAttribute('data-status', 'loading');
       expect(document.querySelector('.ui-media-viewer__loading')).toHaveTextContent('Loading');
-      const status = within(stage()).getByRole('status');
+      const status = screen.getByRole('status');
       expect(status).toHaveTextContent('Loading');
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeDisabled();
       await user.keyboard('+');

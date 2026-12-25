@@ -199,11 +199,16 @@ function startsAt(entry: ShortcutEntry, event: KeyboardEvent): boolean {
   return (!event.repeat || allowsRepeat || steps.length === 1) && matchesStep(entry, 0, event);
 }
 
-function handleKeyDown(registry: Registry, event: KeyboardEvent) {
+/** Whether a keydown is a press a shortcut may answer. */
+function isShortcutPress(registry: Registry, event: KeyboardEvent): boolean {
   // A keydown without a key, as browsers send when they autofill a field, is no press.
-  if (typeof event.key !== 'string') return;
-  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-  if (modifierKeys.has(event.key) || registry.word.includes(event)) return;
+  if (typeof event.key !== 'string') return false;
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return false;
+  return !modifierKeys.has(event.key) && !registry.word.includes(event);
+}
+
+function handleKeyDown(registry: Registry, event: KeyboardEvent) {
+  if (!isShortcutPress(registry, event)) return;
   const pending = registry.pending;
   // A key held after a sequence's first step repeats it; the sequence still awaits its next step.
   if (pending && event.repeat) {

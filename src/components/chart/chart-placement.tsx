@@ -74,8 +74,11 @@ interface SliderMark {
   remove?: (() => void) | undefined;
 }
 
+const isMarkKey = (e: KeyboardEvent) =>
+  !isComposingKey(e.nativeEvent) && !e.ctrlKey && !e.altKey && !e.metaKey;
+
 function moveMarkByKey(e: KeyboardEvent, mark: SliderMark, axis: LinearScale) {
-  if (isComposingKey(e.nativeEvent) || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!isMarkKey(e)) return;
   const low = Math.min(...axis.range),
     high = Math.max(...axis.range);
   const span = axis.range[1] - axis.range[0];
