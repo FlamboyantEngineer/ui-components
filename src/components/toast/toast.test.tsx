@@ -1016,6 +1016,82 @@ describe('Toast updates and motion', () => {
     expect(titles()).toEqual(['Next']);
   });
 
+  it('UIC-TOAST-4.2 keeps a toast whose time would run out under the finger that swipes it', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const queue = createToastQueue({ defaultTimeout: 1000 });
+      render(<ToastRegion queue={queue} swipeDirection="left" swipeThreshold={40} />);
+      act(() => {
+        queue.add({ title: 'Row deleted' });
+      });
+      const toast = screen.getByRole('alertdialog', { name: 'Row deleted' });
+      pointer('pointerDown', toast, { clientX: 200, clientY: 10, pointerType: 'touch' });
+      pointer('pointerMove', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(toast).toHaveAttribute('data-swiping', 'true');
+      expect(toast).not.toHaveAttribute('data-exiting');
+      pointer('pointerUp', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
+      act(() => {
+        vi.advanceTimersByTime(999);
+      });
+      expect(toast).toBeInTheDocument();
+      expect(toast).not.toHaveAttribute('data-exiting');
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.queryByRole('alertdialog', { name: 'Row deleted' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('UIC-TOAST-1.2 keeps a toast for a lifetime longer than a browser timer takes', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const timeout = 2 ** 31 + 10;
+      const queue = createToastQueue({ defaultTimeout: timeout });
+      render(<ToastRegion queue={queue} />);
+      act(() => {
+        queue.add({ title: 'Long' });
+      });
+      act(() => {
+        vi.advanceTimersByTime(timeout - 1);
+      });
+      expect(screen.getByRole('alertdialog', { name: 'Long' })).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.queryByRole('alertdialog', { name: 'Long' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('UIC-TOAST-1.6 gives a settled toast its tone where the content leaves it undefined', async () => {
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    render(<ToastRegion queue={queue} />);
+    const contents = {
+      pending: { title: 'Saving' },
+      success: () => ({ title: 'Saved', tone: undefined }),
+      error: () => ({ title: 'Failed', tone: undefined }),
+    };
+    await act(async () => {
+      queue.promise(Promise.resolve(), contents);
+      queue.promise(Promise.reject(new Error('offline')), contents);
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('alertdialog', { name: 'Saved' })).toHaveAttribute(
+      'data-tone',
+      'success',
+    );
+    expect(await screen.findByRole('alertdialog', { name: 'Failed' })).toHaveAttribute(
+      'data-tone',
+      'danger',
+    );
+  });
+
   it('UIC-TOAST-4.2 swipes a toast away past the threshold and returns it otherwise', async () => {
     const user = userEvent.setup();
     const queue = createToastQueue({ defaultTimeout: 0 });

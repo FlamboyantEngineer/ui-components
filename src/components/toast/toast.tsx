@@ -123,8 +123,6 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
   const snapshot = useToastSnapshot(lifecycle);
   const ref = useRef<HTMLDivElement>(null);
   const { isMounted, isEntering, isExiting } = useEnterExit(ref, snapshot.isOpen);
-  const isPaused = useIsStackPaused();
-  useToastTimer(lifecycle, snapshot, isPaused);
   useToastPresence(lifecycle, isMounted);
   const { index, offset, swipeThreshold, ...stack } = useToastStackPosition(toast.key, ref);
   const { direction } = useLocale();
@@ -134,6 +132,8 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
     threshold: swipeThreshold,
     onDismiss: () => state?.close(toast.key),
   });
+  const isStackPaused = useIsStackPaused();
+  useToastTimer(lifecycle, snapshot, isStackPaused || swipe.isSwiping);
   if (!isMounted) return null;
 
   const { tone = 'info', title, description, icon, action, isPending = false } = snapshot.content;

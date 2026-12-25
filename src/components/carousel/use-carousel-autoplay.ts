@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { isNode } from '../../utils/is-element.js';
 import { usePrefersReducedMotion } from '../../utils/prefers-reduced-motion.js';
+import { startTimer } from '../../utils/start-timer.js';
 import { useLatest } from '../../utils/use-latest.js';
 
 interface CarouselAutoplayOptions {
@@ -41,27 +42,18 @@ export interface CarouselAutoplay {
   };
 }
 
-const maximumTimerDelay = 2 ** 31 - 1;
-
-/** Repeats the advance even if the host holds the index. Long waits use bounded timer chunks. */
+/** Repeats the advance even if the host holds the index. */
 function scheduleRotation(interval: number, advance: () => void): () => void {
-  let started = performance.now();
-  const schedule = (remaining: number) =>
-    setTimeout(tick, Math.min(Math.ceil(remaining), maximumTimerDelay));
-  function tick() {
-    const now = performance.now();
-    const remaining = interval - (now - started);
-    if (remaining > 0) {
-      timer = schedule(remaining);
-      return;
-    }
-    started = now;
-    // Give effect cleanup the next timer before a host callback can change or unmount the carousel.
-    timer = schedule(interval);
-    advance();
-  }
-  let timer = schedule(interval);
-  return () => clearTimeout(timer);
+  let stop: (() => void) | undefined;
+  const wait = () => {
+    stop = startTimer(interval, () => {
+      // Give effect cleanup the next timer before a host callback can change or unmount the carousel.
+      wait();
+      advance();
+    });
+  };
+  wait();
+  return () => stop?.();
 }
 
 /**
