@@ -25,6 +25,11 @@
   font-size: var(--ref-font-size-md);
 }
 
+/* Where an empty message keeps no line, it keeps no space above it either. */
+:is(.ui-property-row, .ui-field[data-density='compact']) .ui-field__message:empty {
+  margin-top: 0;
+}
+
 .ui-field__description {
   line-height: 1.5;
 }

@@ -413,3 +413,21 @@ test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.2 UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 shows th
   expect(await demo.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await lab.expectAccessible('[data-lab-described-strip]');
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-FOUR-SIDE-PROPERTY-STRIP-1.7 shows whole values under the row’s actions in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('four-side-property-strip', { stylesheet, section: 'Description and actions' });
+    const row = page.locator('.ui-four-side-property-strip');
+    const action = await viewportBox(row.getByRole('button', { name: 'Reset inset' }));
+    const label = await viewportBox(row.locator('.ui-property-row__label'));
+    expect(Math.abs(action.y + action.height / 2 - label.y - label.height / 2)).toBeLessThan(2);
+    for (const input of await row.getByRole('textbox').all()) {
+      const box = await viewportBox(input);
+      expect(box.y).toBeGreaterThanOrEqual(label.y + label.height);
+      expect(await input.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+    }
+  });
+}
