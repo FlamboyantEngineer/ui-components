@@ -29,3 +29,5 @@ The selection boxes of a table have the corners of a checkbox in the shadcn styl
 A `Table` row's name no longer repeats the names of its own controls: "East", not "Expand Expand East".
 
 A `Table` with an edit history reports no unhandled rejection for a promise of `onCellsChange` that the host handles itself.
+
+A group of a `NavigationRail` that the reader closed stays closed when `Activity` hides and shows the rail.

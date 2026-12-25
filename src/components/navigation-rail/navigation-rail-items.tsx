@@ -2,7 +2,7 @@
 
 // The sections, links and groups a navigation rail lists.
 
-import { type ReactNode, useContext, useId, useLayoutEffect } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { PressEvent } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -227,15 +227,10 @@ export function NavigationRailGroup({
 }: NavigationRailGroupProps) {
   const rail = useContext(NavigationRailContext);
   const [isOpen, setOpen] = useControllableState(expandedProp, defaultExpanded, onExpandedChange);
-  const [holdsCurrent, register] = useCurrentItems();
-  useReportCurrent(holdsCurrent);
   // The current page moving inside opens an uncontrolled group; leaving it changes nothing.
-  const isControlled = expandedProp !== undefined;
-  useLayoutEffect(() => {
-    if (holdsCurrent && !isControlled) setOpen(true);
-    // Only the current page arriving opens the group, not each render while it stays.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the current page arriving opens the group
-  }, [holdsCurrent, isControlled]);
+  const [holdsCurrent, register] = useCurrentItems(() => {
+    if (expandedProp === undefined) setOpen(true);
+  });
   const glyph = useExpandGlyph(isOpen && !rail.isCollapsed);
   const changeExpanded = (next: boolean) => {
     if (rail.isCollapsed) rail.expand();
