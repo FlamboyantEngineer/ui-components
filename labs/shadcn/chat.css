@@ -1,7 +1,7 @@
 /*
  * shadcn/ui stylesheet: chat.
- * The composer is an input group, with the input border and a small shadow and no focus ring:
- * the caret shows where typing goes (UIC-LABS-3.8). The queue box on its top edge takes the
+ * The composer is an input group, with the input border and a small shadow and, like every
+ * composer, no focus ring (UIC-LABS-3.8). The queue box on its top edge takes the
  * muted fill. Enter in an empty Other field of a question marks it invalid; the field carries the
  * message, so the choices keep their input border. A question's options are rows, so their
  * descriptions start under their labels; a chosen row takes the neutral selected fill, without an

@@ -1,8 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 
-/** Each lab's field frame: the box a value is typed or picked in, and what takes focus in it. */
-const frames: { lab: string; frame: string; focus?: string }[] = [
+/**
+ * Each lab's field frame: the box a value is typed or picked in, and what takes focus in it.
+ * Composers (`isComposer`) draw no focus frame: the caret shows where typing goes.
+ */
+const frames: { lab: string; frame: string; focus?: string; isComposer?: boolean }[] = [
   { lab: 'field', frame: '.ui-field__control > input' },
   // The input is the frame until adornments make the group the frame (data-framed).
   { lab: 'text-field', frame: '.ui-text-field__group:not([data-framed]) > .ui-text-field__input' },
@@ -24,7 +27,24 @@ const frames: { lab: string; frame: string; focus?: string }[] = [
   { lab: 'pin-input', frame: '.ui-pin-input__cell' },
   { lab: 'rich-text-editor', frame: '.ui-rich-text-editor__frame', focus: '[contenteditable]' },
   { lab: 'code-editor', frame: ".ui-code-editor[data-variant='surface']", focus: 'textarea' },
-  { lab: 'message-composer', frame: '.ui-message-composer', focus: '[contenteditable], textarea' },
+  {
+    lab: 'message-composer',
+    frame: '.ui-message-composer',
+    focus: '[contenteditable], textarea',
+    isComposer: true,
+  },
+  {
+    lab: 'comment-composer',
+    frame: '.ui-comment-composer .ui-text-field__input',
+    focus: 'textarea',
+    isComposer: true,
+  },
+  {
+    lab: 'comment-composer',
+    frame: '.ui-comment-composer .ui-message-composer',
+    focus: '[contenteditable]',
+    isComposer: true,
+  },
   { lab: 'find-bar', frame: '.ui-find-bar__replacement' },
   { lab: 'signature-pad', frame: '.ui-signature-pad__input' },
   { lab: 'property-panel', frame: '.ui-property-strip-cell > input' },
@@ -41,7 +61,7 @@ interface FrameStyle {
   opacity: number;
 }
 
-for (const { lab: name, frame, focus } of frames) {
+for (const { lab: name, frame, focus, isComposer } of frames) {
   test(`UIC-LABS-3.8 ${name} ${frame} draws from the field frame tokens`, async ({ page, lab }) => {
     await lab.open(name);
     const result = await page.evaluate(
@@ -125,6 +145,13 @@ for (const { lab: name, frame, focus } of frames) {
       if (!(target instanceof HTMLElement)) throw new Error(`Nothing to focus at ${focus}.`);
       target.focus();
     }, focus ?? 'input, textarea, button');
+    if (isComposer) {
+      expect(await probe.evaluate((element) => element.matches(':focus-within'))).toBe(true);
+      await expect(probe).toHaveCSS('border-top-color', expected.border);
+      await expect(probe).toHaveCSS('outline-style', 'none');
+      await expect(probe).toHaveCSS('box-shadow', 'none');
+      return;
+    }
     await expect(probe).toHaveCSS('border-top-color', await focusColor(page));
     expect(
       await probe.evaluate((element) => {
@@ -146,28 +173,49 @@ async function focusColor(page: Page) {
   });
 }
 
+const composers = [
+  { lab: 'chat', frame: '.ui-chat__composer', focus: '[contenteditable], textarea' },
+  { lab: 'message-composer', frame: '.ui-message-composer', focus: '[contenteditable], textarea' },
+  {
+    lab: 'comment-composer',
+    frame: '.ui-comment-composer .ui-text-field__input',
+    focus: 'textarea',
+  },
+  {
+    lab: 'comment-composer',
+    frame: '.ui-comment-composer .ui-message-composer',
+    focus: '[contenteditable]',
+  },
+];
+
 for (const stylesheet of ['reference', 'shadcn']) {
-  test(`UIC-LABS-3.8 the chat's composer keeps its border and draws no ring while focused in ${stylesheet}`, async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('chat', { stylesheet });
-    const composer = page.locator('.ui-chat__composer').first();
-    const frame = () =>
-      composer.evaluate((element) => {
-        const computed = getComputedStyle(element);
-        return {
-          border: computed.borderTopColor,
-          outline: computed.outlineStyle,
-          shadow: computed.boxShadow,
-        };
-      });
-    const rest = await frame();
-    await page.keyboard.press('Shift');
-    await composer.locator('[contenteditable], textarea').first().focus();
-    await expect(composer.locator('.ui-message-composer__input:focus')).toHaveCount(1);
-    expect(await frame()).toEqual(rest);
-    expect(rest.outline).toBe('none');
-    expect(rest.border).not.toBe(await focusColor(page));
-  });
+  for (const { lab: name, frame, focus } of composers) {
+    test(`UIC-LABS-3.8 ${name} ${frame} draws no focus frame in ${stylesheet}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open(name, { stylesheet });
+      const composer = page.locator(frame).first();
+      const look = () =>
+        composer.evaluate((element) => {
+          const computed = getComputedStyle(element);
+          return {
+            border: computed.borderTopColor,
+            outline: computed.outlineStyle,
+            shadow: computed.boxShadow,
+          };
+        });
+      const rest = await look();
+      await page.keyboard.press('Shift');
+      await composer.evaluate((element, focus) => {
+        const target = element.matches(focus) ? element : element.querySelector(focus);
+        if (!(target instanceof HTMLElement)) throw new Error(`Nothing to focus at ${focus}.`);
+        target.focus();
+      }, focus);
+      expect(await composer.evaluate((element) => element.matches(':focus-within'))).toBe(true);
+      expect(await look()).toEqual(rest);
+      expect(rest.outline).toBe('none');
+      expect(rest.border).not.toBe(await focusColor(page));
+    });
+  }
 }

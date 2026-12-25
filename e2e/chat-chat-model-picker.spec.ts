@@ -137,8 +137,10 @@ test.describe('Chat Model Picker lab', () => {
       await expect(scope.getByRole('textbox')).not.toBeFocused();
       expect(await look()).toBe(atRest);
     }
+    // The text box draws no focus frame either (UIC-LABS-3.8).
     await scope.getByRole('textbox').click();
-    expect(await look()).not.toBe(atRest);
+    await expect(scope.getByRole('textbox')).toBeFocused();
+    expect(await look()).toBe(atRest);
   });
   test('UIC-CHAT-23.4 UIC-CHAT-24.2 chooses a model and an effort by keyboard', async ({
     page,

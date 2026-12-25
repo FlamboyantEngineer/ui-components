@@ -25,8 +25,8 @@
   padding: 8px 10px;
 }
 
-.ui-text-field__input:is([data-focus-visible], [data-focused]),
-.ui-text-field__group[data-framed][data-focus-within] {
+.ui-text-field__input:is([data-focus-visible], [data-focused]):not(.ui-comment-composer *),
+.ui-text-field__group[data-framed][data-focus-within]:not(.ui-comment-composer *) {
   border-color: var(--ref-focus);
   outline: none;
   box-shadow: var(--ref-focus-halo);
