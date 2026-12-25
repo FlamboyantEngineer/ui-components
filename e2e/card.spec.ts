@@ -562,6 +562,28 @@ test.describe('Card lab', () => {
   });
 });
 
+test('UIC-CARD-7.1 keeps the presentation of a card that is hidden and shown again', async ({
+  page,
+}) => {
+  const card = page.locator('[data-lab-demo="pane"] .ui-card').first();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  // Inside the 8 pixels a smaller presentation holds on to, past the breakpoint at 320.
+  await card.evaluate((node) => (node.style.width = '324px'));
+  const drawFrames = () =>
+    card.evaluate(async () => {
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
+    });
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = 'none'));
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = ''));
+  await drawFrames();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+});
+
 test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', async ({ page }) => {
   const demo = page.locator('[data-lab-demo="shadow-card"]');
   await demo.scrollIntoViewIfNeeded();
