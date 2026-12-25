@@ -90,6 +90,8 @@ export function DifferentialMarks({
           (horizontal && lane.channel.unit ? ' ' + lane.channel.unit : '')
         }
         aria-orientation={horizontal ? 'vertical' : 'horizontal'}
+        // The plot leaves vertical touch moves to the page; this mark moves only that way.
+        style={horizontal && !mark.snapped ? { touchAction: 'none' } : undefined}
       >
         <title>{label}</title>
         <line {...line} pointerEvents={mark.snapped ? 'none' : 'stroke'} />
