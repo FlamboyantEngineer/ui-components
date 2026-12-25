@@ -276,8 +276,9 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     (_, composition) => {
       const onValue = vi.fn<StepsHandler>();
       render(<Controlled onValue={onValue} />);
+      const handle = screen.getByRole('button', { name: 'Move step 1' });
       // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(field(1, 'Action'), { key: 'ArrowDown', altKey: true, ...composition });
+      fireEvent.keyDown(handle, { key: 'ArrowDown', altKey: true, ...composition });
       expect(onValue).not.toHaveBeenCalled();
     },
   );
