@@ -98,9 +98,9 @@ function DateTags({
  * The field's control: an inline calendar whose pressed days join or leave the set, the chosen
  * dates as tags, and a hidden input per date for the form. Removing the last tag returns focus to
  * the calendar. The server draws the calendar when the field has dates, on the month of the first;
- * an empty field's calendar waits for the device's clock (its month is today's), and its control
+ * an empty field's calendar waits for the clock (its month is today's), and its control
  * meanwhile carries `data-calendar-pending` so a stylesheet can keep the calendar's room. Once the
- * clock may be read the calendar is drawn afresh, so its today mark is the device's.
+ * clock may be read the calendar is drawn afresh, with its today mark.
  */
 export function MultiDateControl(props: MultiDateControlProps) {
   const { control, state, rules, calendar } = props;
