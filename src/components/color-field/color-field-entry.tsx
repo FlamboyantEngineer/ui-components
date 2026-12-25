@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { fieldStrings } from '../../core/strings/index.js';
@@ -77,6 +77,54 @@ interface ColorDraft {
   before: string | null;
 }
 
+/** The text typed into the closed control's `input`, until it is applied or put back. */
+function useColorDraft(
+  input: RefObject<HTMLInputElement | null>,
+  {
+    state,
+    valueFormat,
+    allowsTransparency,
+    pickerIssue,
+  }: Pick<ColorEntryProps, 'state' | 'valueFormat' | 'allowsTransparency' | 'pickerIssue'>,
+) {
+  const strings = useText(fieldStrings);
+  const [draft, setDraft] = useState<ColorDraft | null>(null);
+  // A value that is not the one the text left the field with comes from elsewhere.
+  if (draft && draft.value !== state.value) setDraft(null);
+  const current = draft?.value === state.value ? draft : null;
+  const draftIssue = findDraftIssue(current?.text ?? null, {
+    valueFormat,
+    isRequired: state.isRequired,
+    strings,
+  });
+  // After every commit: the field keeps the issue it has while the report says the same.
+  useLayoutEffect(() => state.setDraftIssue(draftIssue ?? pickerIssue));
+  // The building block puts the first text back on the form's own reset listener, before a
+  // listener that cancels the reset has run: the typed text stays until the reset goes through.
+  const isResetting = useNativeReset(input, () => setDraft(null));
+  const type = (text: string) => {
+    if (isResetting()) return;
+    const typed = storeColorText(text, valueFormat, allowsTransparency);
+    const isCleared = typed === null && !text.trim() && !state.isRequired;
+    const value = typed !== null || isCleared ? typed : state.value;
+    if (value !== state.value) state.setValue(value);
+    setDraft({ text, value, before: current?.before ?? state.value });
+  };
+  const putBack = () => {
+    if (!current) return;
+    setDraft(null);
+    if (current.before !== state.value) state.setValue(current.before);
+  };
+  // Leaving the input keeps the color typed, or puts back the value text that is none started
+  // from; the field commits once focus leaves it, so Tab reaches its restore button.
+  const finish = ({ shouldCommit }: { shouldCommit: boolean }) => {
+    if (draftIssue) putBack();
+    else setDraft(null);
+    if (shouldCommit) state.commit();
+  };
+  return { text: current?.text, type, putBack, finish };
+}
+
 /**
  * The typeable closed control: a swatch button that opens the picker, then a text input showing the
  * color in its format. Typed text that is a color in any CSS form sets the value as it is typed,
@@ -101,42 +149,9 @@ export function ColorEntry({
   const alphaId = useId();
   const { spellCheck, ...typing } = textInput;
   const aria = toAriaControlProps(control);
-  const [draft, setDraft] = useState<ColorDraft | null>(null);
-  // A value that is not the one the text left the field with comes from elsewhere.
-  if (draft && draft.value !== state.value) setDraft(null);
-  const current = draft?.value === state.value ? draft : null;
-  const draftIssue = findDraftIssue(current?.text ?? null, {
-    valueFormat,
-    isRequired: state.isRequired,
-    strings,
-  });
-  // After every commit: the field keeps the issue it has while the report says the same.
-  useLayoutEffect(() => state.setDraftIssue(draftIssue ?? pickerIssue));
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMemo(() => mergeRefs<HTMLInputElement>(control.ref, input), [control.ref]);
-  // The building block puts the first text back on the form's own reset listener, before a
-  // listener that cancels the reset has run: the typed text stays until the reset goes through.
-  const isResetting = useNativeReset(input, () => setDraft(null));
-  const type = (text: string) => {
-    if (isResetting()) return;
-    const typed = storeColorText(text, valueFormat, allowsTransparency);
-    const isCleared = typed === null && !text.trim() && !state.isRequired;
-    const value = typed !== null || isCleared ? typed : state.value;
-    if (value !== state.value) state.setValue(value);
-    setDraft({ text, value, before: current?.before ?? state.value });
-  };
-  const putBack = () => {
-    if (!current) return;
-    setDraft(null);
-    if (current.before !== state.value) state.setValue(current.before);
-  };
-  // Leaving the input keeps the color typed, or puts back the value text that is none started
-  // from; the field commits once focus leaves it, so Tab reaches its restore button.
-  const finish = ({ shouldCommit }: { shouldCommit: boolean }) => {
-    if (draftIssue) putBack();
-    else setDraft(null);
-    if (shouldCommit) state.commit();
-  };
+  const draft = useColorDraft(input, { state, valueFormat, allowsTransparency, pickerIssue });
   return (
     <div {...hooks.slot('group')}>
       <AriaButton
@@ -154,14 +169,14 @@ export function ColorEntry({
         )}
         className={hooks.slotClass('entry')}
         spellCheck={toSpellCheckAttribute(spellCheck)}
-        value={current?.text ?? text}
-        onChange={type}
-        onBlur={() => finish({ shouldCommit: false })}
+        value={draft.text ?? text}
+        onChange={draft.type}
+        onBlur={() => draft.finish({ shouldCommit: false })}
         onKeyDown={(event) => {
           // Keys an input method composition owns neither apply nor drop the draft.
           if (isComposingKey(event.nativeEvent)) event.continuePropagation();
-          else if (event.key === 'Enter') finish({ shouldCommit: true });
-          else if (event.key === 'Escape' && current) putBack();
+          else if (event.key === 'Enter') draft.finish({ shouldCommit: true });
+          else if (event.key === 'Escape' && draft.text !== undefined) draft.putBack();
           else event.continuePropagation();
         }}
       >

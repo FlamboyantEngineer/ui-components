@@ -1,5 +1,5 @@
 ---
-'@flamboyantengineer/ui-components': patch
+'@flamboyantengineer/ui-components': minor
 ---
 
 Overlays, drags and fields work where the library is drawn in a frame, a popup window or a shadow root. The keys of a command palette, a searched select or a filterable menu reach the highlighted entry, overlays open beside their buttons, an open dialog blocks the page of its own window, a keyboard drag follows the keys of its window, dialogs and sections have their names and controls their descriptions, and a slider's press ends with its release. Keyboard focus shows its ring there, and an overlay that waited for content has the focus back.
