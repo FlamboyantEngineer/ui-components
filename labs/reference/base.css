@@ -1011,6 +1011,24 @@
   background: var(--ref-hover);
 }
 
+:is(.ui-number-field__decrement, .ui-number-field__increment)[data-pressed],
+.ui-avatar-group__trigger[data-pressed],
+.ui-boolean-field__toggle-button[data-pressed],
+.ui-character-grid__cell[data-pressed],
+.ui-chat-quote[data-pressed],
+.ui-disclosure__trigger[data-pressed],
+.ui-emoji-picker__cell[data-pressed],
+.ui-list-row__primary[data-pressed],
+.ui-menu-item[data-pressed],
+.ui-menubar__trigger[data-open],
+.ui-menubar__trigger[data-pressed],
+.ui-search-pane__result[data-pressed],
+.ui-segmented-choice__segment[data-pressed],
+.ui-tree__item[data-pressed],
+button.ui-avatar-group__overflow[data-pressed] {
+  background: var(--ref-pressed);
+}
+
 /*
  * Field frames: every box a value is typed or picked in shows its states alike (UIC-LABS-3.8).
  * A frame joins each list with its own selector; order is the order the states win in.

@@ -59,11 +59,6 @@
   padding: 0 12px;
 }
 
-.ui-menubar__trigger[data-open],
-.ui-menubar__trigger[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 .ui-menubar__trigger[data-focus-visible] {
   box-shadow: var(--ref-focus-inset);
 }

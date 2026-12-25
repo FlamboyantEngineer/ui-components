@@ -75,9 +75,6 @@
   padding: 0 12px;
   font-size: var(--ref-font-size);
 }
-.ui-segmented-choice__segment[data-pressed] {
-  background: var(--ref-pressed);
-}
 .ui-segmented-choice[data-inherited] .ui-segmented-choice__segment[data-selected] {
   color: var(--ref-muted);
 }

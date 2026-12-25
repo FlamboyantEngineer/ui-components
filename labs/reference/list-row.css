@@ -47,10 +47,6 @@
   cursor: pointer;
 }
 
-.ui-list-row__primary[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 .ui-list-row__primary:focus-visible {
   box-shadow: var(--ref-focus-inset);
 }

@@ -49,10 +49,6 @@
   border-color: var(--ref-border-strong);
 }
 
-.ui-boolean-field__toggle-button[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 .ui-boolean-field__toggle-button[data-selected] {
   border-color: var(--ref-accent);
   background: var(--ref-accent);

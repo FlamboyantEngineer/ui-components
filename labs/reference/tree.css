@@ -43,10 +43,6 @@
   cursor: pointer;
 }
 
-.ui-tree__item[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 /*
  * Row marks (data-current-mark, data-selected-mark, data-new-mark on the tree). A tint fills the row;
  * bold and underline mark the current label; a dot or caret is drawn in the state mark every row

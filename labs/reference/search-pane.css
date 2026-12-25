@@ -87,10 +87,6 @@
   outline: none;
 }
 
-.ui-search-pane__result[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 .ui-search-pane__result[data-selected] {
   background: var(--ref-selected);
 }
