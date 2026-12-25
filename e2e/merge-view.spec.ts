@@ -5,7 +5,6 @@ const test = labTest('merge-view');
 test.describe('Merge View lab', () => {
   test('UIC-MERGE-VIEW-1.1 UIC-MERGE-VIEW-1.2 UIC-MERGE-VIEW-2.1 UIC-MERGE-VIEW-3.1 UIC-MERGE-VIEW-4.1 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (content: string, base: string) =>
       matrixCell(page, `content=${content} base=${base}`);
@@ -32,7 +31,6 @@ test.describe('Merge View lab', () => {
     await expect(inserted.locator('.ui-merge-view__block .ui-merge-view__text')).toHaveText(
       Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n'),
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-MERGE-VIEW-2.2 UIC-MERGE-VIEW-2.3 UIC-MERGE-VIEW-2.5 takes sides and reports the result', async ({

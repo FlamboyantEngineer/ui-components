@@ -145,7 +145,7 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
 
 test('UIC-LABS-3.10 the calendar marks the chosen day in forced colors', async ({ page, lab }) => {
   await page.emulateMedia({ forcedColors: 'active' });
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Open state' });
   const demo = page.locator('[data-lab-demo="host-open-date"]');
   await demo.getByRole('button', { name: 'Open the date field', exact: true }).click();
   const day = page.getByRole('dialog').getByRole('gridcell', { selected: true });

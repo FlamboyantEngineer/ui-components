@@ -5,7 +5,6 @@ const test = labTest('load-more');
 test.describe('Load More lab', () => {
   test('UIC-LOAD-MORE-1.1 UIC-LOAD-MORE-1.2 UIC-LOAD-MORE-1.3 draws small buttons with counts and names', async ({
     page,
-    lab,
   }) => {
     const counted = matrixCell(page, 'state=idle count=12 remaining').locator('.ui-load-more');
     await expect(counted).toHaveText('Load more (12 remaining)');
@@ -22,7 +21,6 @@ test.describe('Load More lab', () => {
     const pending = matrixCell(page, 'state=pending count=no count').locator('.ui-load-more');
     await expect(pending).toHaveAttribute('aria-disabled', 'true');
     await expect(pending.locator('.ui-button__spinner')).toBeVisible();
-    await lab.expectAccessible();
   });
 
   test('UIC-LOAD-MORE-1.4 pages by keyboard, keeps focus while pending and refuses repeats', async ({
@@ -89,7 +87,7 @@ test.describe('Load More lab', () => {
     }
     await expect(demo.locator('[data-lab-output="done"]')).toBeVisible();
     await expect(button).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Loading on view"]');
   });
 
   test('UIC-LOAD-MORE-1.8 UIC-MEASUREMENT-4.3 requests the next page ahead of the scroll position', async ({

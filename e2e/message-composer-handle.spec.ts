@@ -1,7 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, labDemo, labTest } from './fixtures.js';
-
-const test = labTest('message-composer');
+import { expect, labDemo, test } from './fixtures.js';
 
 const scrolls = (input: Locator) =>
   input.evaluate((element) => element.scrollHeight > element.clientHeight + 1);
@@ -9,7 +7,9 @@ const scrolls = (input: Locator) =>
 test.describe('Message Composer rows, length and handle', () => {
   test('UIC-MESSAGE-COMPOSER-1.1 preserves the suffix and native undo of a length-limited mention', async ({
     page,
+    lab,
   }) => {
+    await lab.open('message-composer', { section: 'Length limit' });
     const limited = labDemo(page, 'max-length');
     const input = limited.getByRole('textbox', { name: 'Short message' });
     const suffix = ' A crate of ripe pears for the market';
@@ -28,6 +28,7 @@ test.describe('Message Composer rows, length and handle', () => {
     page,
     lab,
   }) => {
+    await lab.open('message-composer', { section: ['Row bounds', 'Length limit'] });
     const rows = labDemo(page, 'rows');
     const plain = rows.getByRole('textbox', { name: 'Plain message with row bounds' });
     const rich = rows.getByRole('textbox', { name: 'Rich message with row bounds' });
@@ -62,9 +63,9 @@ test.describe('Message Composer rows, length and handle', () => {
 
   test('UIC-MESSAGE-COMPOSER-4.10 reads the draft, value and selection and inserts through the handle', async ({
     page,
+    lab,
   }) => {
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await lab.open('message-composer', { section: 'Handle readout' });
     const area = labDemo(page, 'handle');
     const output = area.locator('[data-lab-output="handle"]');
     await area.getByRole('button', { name: 'Read the handle' }).click();
@@ -95,7 +96,9 @@ test.describe('Message Composer rows, length and handle', () => {
 
   test('UIC-MESSAGE-COMPOSER-4.14 keeps the focus a dialog gives the composer as it opens', async ({
     page,
+    lab,
   }) => {
+    await lab.open('message-composer', { section: ['First field of a dialog', 'Team chat'] });
     await page.getByRole('button', { name: 'Write to the team' }).click();
     const input = page.getByRole('textbox', { name: 'Message to the team' });
     await expect(input).toBeFocused();

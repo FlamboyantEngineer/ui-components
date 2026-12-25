@@ -82,7 +82,9 @@ test.describe('Chat empty conversation', () => {
     expect(overflow).toBe(false);
     // Every suggestion stays whole and within the panel.
     const panel = await boxOf(empty);
-    for (const button of await starters(scope).all()) {
+    const suggestions = starters(scope);
+    await expect(suggestions).toHaveCount(3);
+    for (const button of await suggestions.all()) {
       const box = await boxOf(button);
       expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width + 1);
     }

@@ -115,7 +115,7 @@ test.describe('Segmented Bar lab', () => {
         .locator('.ui-segmented-bar__segment')
         .evaluateAll((segments: HTMLElement[]) => segments.map((segment) => segment.style.width)),
     ).toEqual(['50%', '50%']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="running"]');
   });
 
   test('UIC-SEGMENTED-BAR-1.2 keeps many small parts and the majority inside the track', async ({
@@ -164,7 +164,6 @@ test.describe('Segmented Bar lab', () => {
   });
   test('UIC-SEGMENTED-BAR-1.6 UIC-SEGMENTED-BAR-3.1 draws the figure sizes in every shape and data case', async ({
     page,
-    lab,
   }) => {
     for (const [size, ring, track] of [
       ['xl', 48, 16],
@@ -201,6 +200,5 @@ test.describe('Segmented Bar lab', () => {
         Number.parseFloat(await label.evaluate((node) => getComputedStyle(node).fontSize)),
       ).toBeGreaterThanOrEqual(16);
     }
-    await lab.expectAccessible();
   });
 });

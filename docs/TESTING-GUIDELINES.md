@@ -58,11 +58,11 @@ The Testing Library and jest-dom plugins lint every test. These rules are off on
 
 **T17. Control time with `page.clock`.** Call `page.clock.install()` before `lab.open`, and pause the clock (`pauseAt`) only once overlays have opened, since popovers need running timers to appear.
 
-**T18. Run axe on settled overlays.** Wait until an overlay has no `data-entering` or `data-exiting` attribute before `lab.expectAccessible`: mid-transition opacity produces false contrast violations.
+**T18. Run axe on the part the test changed, settled.** Pass `lab.expectAccessible` the demo, section or overlay the test acted on: the sweep has scanned the rest of the lab, and axe takes time for every element. An overlay drawn outside its demo is named itself. Wait until an overlay has no `data-entering` or `data-exiting` attribute before `lab.expectAccessible`: mid-transition opacity produces false contrast violations.
 
 **T19. Mind the sticky lab toolbar.** The lab chrome is a sticky bar at the top of the page; a target scrolled to the top edge sits under it and the click lands on the toolbar. Bring targets into view with `scrollIntoViewIfNeeded()` and let scrolling settle (two animation frames) before pointer actions, or drive the control from the keyboard.
 
-**T20. Retry combobox typing from an empty input.** On a loaded runner the first keys can land before the list opens. Clear the input, focus it and type inside one `toPass` block, so a retry starts over rather than appending.
+**T20. Press a key once.** A picker opens on the first key a reader presses, so press or type once and wait for the list. Pressing again until it opens hides a lost first key, which is a fault to report against the component.
 
 ## Assertions
 

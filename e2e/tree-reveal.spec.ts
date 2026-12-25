@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('tree');
+const test = labTest('tree', { section: ['Revealing rows by id', 'Virtualizing by itself'] });
 
 test.describe('Tree handle', () => {
   test('UIC-TREE-9.1 UIC-TREE-9.3 reveals and focuses undrawn rows of a virtualized tree', async ({

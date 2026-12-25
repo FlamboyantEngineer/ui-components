@@ -80,7 +80,7 @@ test.describe('Visually Hidden lab', () => {
 
     await page.keyboard.press('Shift+Tab');
     await expect(demo.getByRole('link', { name: 'Drinks' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="skip"]');
   });
 
   test('UIC-VISUALLY-HIDDEN-2.2 reveals focusable matrix content only while focused', async ({
@@ -134,7 +134,7 @@ test.describe('Visually Hidden lab', () => {
         expect(await documentBox(menu)).toEqual(before.menu);
         expect(await documentBox(navigation)).toEqual(before.navigation);
         expect(await documentBox(content)).toEqual(before.content);
-        await lab.expectAccessible();
+        await lab.expectAccessible('[data-lab-demo="skip-overlay"]');
         await page.keyboard.press('Enter');
         await expect(content).toBeFocused();
         await expect(wrapper).not.toHaveAttribute('data-focus-within');

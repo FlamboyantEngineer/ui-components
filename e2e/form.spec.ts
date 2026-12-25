@@ -43,7 +43,7 @@ test.describe('Form lab', () => {
     await expect(labOutput(page, 'Booking')).toHaveText(
       'name=Ada, guests=3, courses=main, rules=true',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-form="booking"]');
   });
 
   test('UIC-FIELD-2.6 UIC-FORM-1.2 resets a submitted form and saves past a read-only error', async ({
@@ -173,7 +173,7 @@ test.describe('Form lab', () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(labOutput(page, 'Delivery')).toHaveText('nothing');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Fieldset"]');
   });
 
   test('UIC-FORM-2.1 UIC-FORM-2.2 UIC-FORM-2.3 UIC-DATE-TIME-FIELD-4.5 UIC-COLOR-FIELD-4.4 refuses an outside save while a draft does not read', async ({
@@ -233,7 +233,7 @@ test.describe('Form lab', () => {
       .poll(() => day.evaluate((element) => element.contains(document.activeElement)))
       .toBe(true);
     await expect(saved).toContainText('"color":"#336699"');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-form="external-save"]');
   });
 
   test('UIC-FIELD-2.6 keeps edits through a cancelled native reset and restores them otherwise', async ({

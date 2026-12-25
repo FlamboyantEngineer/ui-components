@@ -3,10 +3,7 @@ import { boxOf } from './rects.js';
 
 const test = labTest('marker');
 
-test('UIC-MARKER-1.1 rules a separator on both sides and a border beneath', async ({
-  page,
-  lab,
-}) => {
+test('UIC-MARKER-1.1 rules a separator on both sides and a border beneath', async ({ page }) => {
   const separator = page.getByRole('group', { name: 'separator text marker' });
   const rules = await separator.evaluate((marker) => [
     getComputedStyle(marker, '::before').height,
@@ -20,5 +17,4 @@ test('UIC-MARKER-1.1 rules a separator on both sides and a border beneath', asyn
   expect(await border.evaluate((marker) => getComputedStyle(marker).borderBottomWidth)).toBe('1px');
   const plain = page.getByRole('group', { name: 'default icon and link marker' });
   await expect(plain.getByRole('link', { name: 'Reply stopped' })).toBeVisible();
-  await lab.expectAccessible();
 });

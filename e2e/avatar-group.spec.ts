@@ -89,7 +89,7 @@ test.describe('Avatar Group lab', () => {
     await expect(dialog).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(dialog).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-group="list"]');
   });
 });
 

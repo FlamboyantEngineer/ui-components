@@ -104,7 +104,9 @@ test.describe('Segmented Choice lab', () => {
     await expect(partly.getByRole('radio', { name: 'Week' })).toBeFocused();
 
     const disabled = page.getByRole('radiogroup', { name: 'View, horizontal, disabled' });
-    for (const segment of await disabled.getByRole('radio').all()) {
+    const segments = disabled.getByRole('radio');
+    await expect(segments).toHaveCount(3);
+    for (const segment of await segments.all()) {
       await expect(segment).toBeDisabled();
     }
   });
@@ -126,7 +128,7 @@ test.describe('Segmented Choice lab', () => {
     await expect(output).toHaveText('Week, inherited from the calendar default');
     await group.getByRole('radio', { name: 'Week' }).click();
     await expect(output).toHaveText('Week, set here (pick it again to inherit)');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Inherited and explicit values"]');
   });
 
   test('UIC-SEGMENTED-CHOICE-1.6 moves the selection indicator into the picked segment', async ({
@@ -148,7 +150,7 @@ test.describe('Segmented Choice lab', () => {
       expect(Math.abs((indicator?.x ?? 0) - (segment?.x ?? 0))).toBeLessThanOrEqual(1.5);
       expect(Math.abs((indicator?.width ?? 0) - (segment?.width ?? 0))).toBeLessThanOrEqual(1.5);
     }).toPass();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Sizes and sizing"]');
   });
 
   test('UIC-SEGMENTED-CHOICE-1.7 names icon-only segments and shows their labels in tooltips', async ({
@@ -183,7 +185,7 @@ test.describe('Segmented Choice lab', () => {
     await expect(
       page.locator('.ui-tooltip:not([data-exiting])', { hasText: 'Fit page' }),
     ).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Icon-only segments"]');
   });
 
   test('UIC-SEGMENTED-CHOICE-1.7 keeps focus on a segment as icons-only switches', async ({
@@ -204,7 +206,7 @@ test.describe('Segmented Choice lab', () => {
     await toggle.dispatchEvent('click');
     await expect(width).toBeFocused();
     await expect(width).toContainText('Fit width');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="compact-toggle"]');
   });
 
   for (const container of ['column', 'row item']) {
@@ -278,7 +280,7 @@ test.describe('Segmented Choice lab', () => {
     await expect(form.getByRole('radio', { name: 'Day' })).toBeChecked();
     await form.evaluate((element: HTMLFormElement) => element.reset());
     await expect(form.getByRole('radio', { name: 'Week' })).toBeChecked();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="form"]');
   });
 
   test('UIC-SEGMENTED-CHOICE-1.9 draws counts after the labels and reads them in the names', async ({

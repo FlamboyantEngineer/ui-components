@@ -16,7 +16,7 @@ test.describe('Toast lab', () => {
     }
     await region.focus();
     await expect(region).toHaveAttribute('data-expanded', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="tones"]');
   });
 
   test('UIC-TOAST-3.1 centres the glyph, action and close button on the content', async ({
@@ -119,19 +119,20 @@ test.describe('Toast lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('toast');
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.locator('[data-lab-push="short"]').click();
     const toast = page.getByRole('alertdialog', { name: 'Copied' });
     await expect(toast).toBeVisible();
-    await expect(toast).toHaveCount(0, { timeout: 5000 });
+    await page.clock.runFor(2000);
+    await expect(toast).toHaveCount(0);
 
     await page.locator('[data-lab-push="short"]').click();
     await page.getByRole('alertdialog', { name: 'Copied' }).hover();
     await page.clock.runFor(2500);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
     await page.mouse.move(0, 0);
-    await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0, {
-      timeout: 5000,
-    });
+    await page.clock.runFor(2500);
+    await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0);
   });
 
   test('UIC-TOAST-1.2 runs a covered or hidden toast on with the time that remained', async ({

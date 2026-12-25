@@ -41,7 +41,7 @@ test.describe('Boolean Field lab', () => {
       'aria-invalid',
       'true',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-BOOLEAN-FIELD-2.1 UIC-BOOLEAN-FIELD-2.2 toggles with Space and cycles back to unset', async ({
@@ -190,7 +190,7 @@ test.describe('Boolean Field lab', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(labOutput(page, 'Saved fresh')).toHaveText('true');
     await expect(dirty).not.toHaveAttribute('data-dirty');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Dirty, restore, undo and forms"]');
   });
 
   test('UIC-BOOLEAN-FIELD-3.1 UIC-BOOLEAN-FIELD-3.2 pass axe in the dark theme, with the list open', async ({
@@ -253,7 +253,9 @@ test.describe('Boolean Field lab', () => {
     await expect(choice.getByRole('radio', { checked: true })).toHaveCount(0);
     await choice.getByText('Keep private').click();
     await expect(choice).toHaveAttribute('data-validation', 'valid');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Layouts and states"], [data-lab-section="Required: consent or an answer"]',
+    );
   });
 
   test('UIC-BOOLEAN-FIELD-1.2 sizes every variant with the field at xs, sm, md and lg', async ({
@@ -309,7 +311,6 @@ test.describe('Boolean Field lab', () => {
     await expect(
       matrixCell(page, 'variant=toggle-button state=disabled size=lg').getByRole('button'),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 });
 

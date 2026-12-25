@@ -21,7 +21,6 @@ test.describe('Label lab', () => {
 
   test('UIC-LABEL-1.1 UIC-LABEL-1.3 truncates on one line and keeps the full text', async ({
     page,
-    lab,
   }) => {
     const truncated = page.locator(`${cellSelector('option=truncate size=md')} .ui-label__label`);
     const wrapped = matrixCell(page, 'option=default size=md').locator('.ui-label__label');
@@ -30,7 +29,6 @@ test.describe('Label lab', () => {
     expect(truncatedBox?.height).toBeLessThan(wrappedBox?.height ?? 0);
     await expect(truncated).toHaveText(/narrow column$/);
     expect(await truncated.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-    await lab.expectAccessible();
   });
 
   test('UIC-LABEL-1.6 shows a cut label whole in a tooltip', async ({ page }) => {
@@ -74,7 +72,7 @@ test('UIC-LABEL-1.4 announces a changed label politely, assertively or not at al
     await demo.getByRole('button', { name: `Change the ${mode} status` }).press('Enter');
     await expect(label).toHaveText('Syncing…');
   }
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Live announcements"]');
 });
 
 test('UIC-LABEL-1.4 hides the whole label with hidden', async ({ page }) => {

@@ -46,7 +46,9 @@ test.describe('Color Field lab', () => {
     await expect(formatValue('format=hex transparency=allowed color=opaque')).toHaveText(
       '#336699FF',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Layouts and states"], [data-lab-section="Picking and clearing"], [data-lab-section="Formats"]',
+    );
   });
 
   test('UIC-COLOR-FIELD-1.3 UIC-COLOR-FIELD-2.1 picks in the popover and commits on close', async ({
@@ -279,7 +281,7 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('Escape');
     await expect(labOutput(page, 'Transparency committed')).toHaveText('#336699f2');
     await expect(translucent).toHaveAccessibleName('Fill #336699F2');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Transparency"]');
   });
 
   test('UIC-COLOR-FIELD-3.1 UIC-COLOR-FIELD-3.2 offers opacity for a translucent color, with # only beside Alpha', async ({
@@ -650,7 +652,7 @@ test.describe('Color Field lab', () => {
     await expect(page.getByRole('dialog', { name: 'Text color' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Typing a color"]');
   });
 
   test('UIC-FIELD-1.11 UIC-COLOR-FIELD-4.3 keeps a typed color uncommitted until focus leaves the field', async ({
@@ -695,7 +697,7 @@ test.describe('Color Field lab', () => {
     );
     await lab.expectAccessible('.ui-color-field__popover');
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="picking"]');
   });
 
   test('UIC-COLOR-FIELD-4.3 makes a typed color the value before it commits', async ({

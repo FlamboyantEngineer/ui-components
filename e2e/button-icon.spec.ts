@@ -5,7 +5,7 @@ test.describe('Button icon-only content', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Icon-only: Variants and sizes' });
     for (const [size, edge] of [
       ['xs', 20],
       ['sm', 24],
@@ -37,7 +37,7 @@ test.describe('Button icon-only content', () => {
   });
 
   test('UIC-BUTTON-11.3 shows pending and selected states', async ({ page, lab }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Icon-only: States' });
     await expect(
       matrixCell(page, 'variant=ghost state=pending', { family: 'button-icon-cases' }).locator(
         '.ui-button__spinner',
@@ -55,7 +55,7 @@ test.describe('Button icon-only content', () => {
       page,
       lab,
     }) => {
-      await lab.open('button', { theme });
+      await lab.open('button', { section: 'Icon-only: Hint and shortcut', theme });
       const undo = matrixCell(page, 'hint=shortcut size=md', {
         family: 'button-icon-cases',
       }).locator('.ui-button[data-content="icon"]');
@@ -86,7 +86,7 @@ test.describe('Button icon-only content', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Icon-only: Tooltip as the name' });
     const demo = matrix(page, 'button-icon-cases').locator('[data-lab-demo="tooltip-name"]');
     const rename = demo.getByRole('button', { name: 'Rename' });
     const remove = demo.getByRole('button', { name: 'Delete' });
@@ -105,7 +105,7 @@ test.describe('Button icon-only content', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Conditional icon' });
     const demo = page.locator('[data-lab-demo="conditional-icon"]');
     const edit = demo.getByRole('button', { name: 'Edit' });
     await expect(edit).toHaveAttribute('data-content', 'icon');

@@ -45,7 +45,7 @@ test.describe('Pin Input lab', () => {
     ).toBeVisible();
     await cell(page, 'resting').getByText('PIN', { exact: true }).click();
     await expect(cells(resting).first()).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-2.5 UIC-FIELD-8.3 types a code and completes once per code', async ({

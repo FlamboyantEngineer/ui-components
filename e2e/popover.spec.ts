@@ -301,7 +301,7 @@ test.describe('Popover lab', () => {
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
     await lab.expectAccessible('.ui-popover');
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Placements and arrow"]');
   });
 
   test('UIC-POPOVER-2.1 stays open on an Escape its content handled', async ({ page, lab }) => {

@@ -60,7 +60,7 @@ test.describe('Projection lab', () => {
     await page.getByRole('checkbox', { name: 'Caption' }).uncheck();
     await expect(figure.locator('figcaption')).toHaveCount(0);
     await expect(page.locator('[data-lab-title]')).toHaveText('Page title: Still life');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Scoped provider"]');
   });
 
   test('UIC-PROJECTION-1.9 starts a publisher that takes over from its own content', async ({
@@ -74,7 +74,7 @@ test.describe('Projection lab', () => {
     await expect(notes.getByRole('textbox', { name: 'Review note' })).toHaveValue('Review');
     await takeover.uncheck();
     await expect(notes.getByRole('textbox', { name: 'Draft note' })).toHaveValue('Draft');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Taking over a slot"]');
   });
 
   test('UIC-PROJECTION-1.4 moves a publisher between slots and keeps its state', async ({

@@ -47,7 +47,6 @@ test.describe('Progress Bar segments', () => {
       expect(current?.image).toContain('repeating-linear-gradient');
       expect(complete?.image).toBe('none');
       expect(complete?.color).not.toBe(pending?.color);
-      await lab.expectAccessible(family);
     });
   }
 

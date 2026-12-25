@@ -2,7 +2,7 @@ import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, labTest } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
-const test = labTest('code-editor');
+const test = labTest('code-editor', { section: 'Diagnostics in the scrollbar' });
 
 test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scrollbar track', async ({
   page,

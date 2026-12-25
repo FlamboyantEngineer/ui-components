@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('chat-transcript');
+const test = labTest('chat-transcript', { section: 'Composer beside the transcript' });
 
 const measuredHeights = (page: Page) => page.evaluate(() => window.measuredHeights ?? []);
 const composer = (page: Page) =>

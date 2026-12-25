@@ -36,7 +36,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: ['Shortcuts', 'Stopping a reply'] });
     const demo = page.locator('[data-lab-demo="shortcuts"]');
     const box = composer(page, 'shortcuts').getByRole('textbox');
     const log = demo.locator('[data-lab-output="shortcut-log"]');
@@ -72,7 +72,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: ['States', 'Rich states'] });
     const draft = cell(page, 'draft').getByRole('textbox', { name: 'Message (draft, text only)' });
     await expect(draft).toHaveValue('Can we move the review to Friday?');
     await expect(cell(page, 'draft').getByRole('button', { name: 'Send' })).toBeEnabled();
@@ -110,7 +110,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Composing' });
     const live = composer(page, 'live');
     const input = live.getByRole('textbox', { name: 'Message' });
     await input.click();
@@ -144,7 +144,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Stopping a reply' });
     const reply = composer(page, 'reply');
     await reply.getByRole('textbox').click();
     await page.keyboard.type('How warm was the crate?');
@@ -162,7 +162,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Composing' });
     const input = composer(page, 'live').getByRole('textbox');
     await input.click();
     await page.keyboard.type('Ping @le');
@@ -203,7 +203,7 @@ test.describe('Message Composer lab', () => {
       window.matchMedia = (query: string) =>
         query === coarse.media ? (coarse as MediaQueryList) : native(query);
     });
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Touch screens' });
     const touch = composer(page, 'touch');
     const input = touch.getByRole('textbox');
     await expect(touch.getByRole('button', { name: 'Send' })).toHaveAttribute(
@@ -220,7 +220,7 @@ test.describe('Message Composer lab', () => {
   });
 
   test('UIC-MESSAGE-COMPOSER-3.2 attaches dropped and pasted files', async ({ page, lab }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: ['Composing', 'Assistant chat'] });
     for (const name of ['live', 'assistant']) {
       const target = composer(page, name);
       const input = target.getByRole('textbox');
@@ -244,7 +244,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Recalling earlier prompts' });
     const input = composer(page, 'history').getByRole('textbox');
     await input.click();
     // The arrow some browsers report with key code 229 as a composition ends is the input method's.
@@ -278,7 +278,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Assistant chat' });
     const assistant = composer(page, 'assistant');
     const input = assistant.getByRole('textbox', { name: 'Prompt' });
     await input.click();
@@ -326,7 +326,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Assistant chat' });
     const input = composer(page, 'assistant').getByRole('textbox');
     await input.click();
     await page.keyboard.type('Run');
@@ -359,7 +359,7 @@ test.describe('Message Composer lab', () => {
   });
 
   test('UIC-MESSAGE-COMPOSER-4.7 pastes plain text with its spacing', async ({ page, lab }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Assistant chat' });
     const input = composer(page, 'assistant').getByRole('textbox');
     await input.click();
     await paste(input, { text: 'def f():\n    return  1', html: '<b>def</b> f():' });
@@ -373,7 +373,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Assistant chat' });
     const input = composer(page, 'assistant').getByRole('textbox');
     await input.click();
     await page.keyboard.type('nihon');
@@ -406,7 +406,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Team chat' });
     const team = composer(page, 'team');
     const input = team.getByRole('textbox');
     await input.click();
@@ -439,7 +439,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Team chat' });
     const team = composer(page, 'team');
     await team.getByRole('textbox').click();
     await page.keyboard.type('Ask @ma');
@@ -466,7 +466,7 @@ test.describe('Message Composer lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Undo per draft owner' });
     const input = composer(page, 'rich-workspace').getByRole('textbox');
     await input.click();
     await page.keyboard.type('Secret ');
@@ -488,7 +488,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: ['States', 'Composer menu'] });
     const disabled = cell(page, 'disabled', 'menu and tools');
     await expect(disabled.getByRole('button', { name: 'Add and more' })).toBeDisabled();
     const target = composer(page, 'menu');
@@ -545,7 +545,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Composer menu' });
     const target = composer(page, 'menu');
     const input = target.getByRole('textbox');
     const plus = target.getByRole('button', { name: 'Add and more' });
@@ -585,7 +585,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Composer menu' });
     const target = composer(page, 'menu-search');
     const input = target.getByRole('textbox');
     await input.click();
@@ -611,7 +611,7 @@ test.describe('Message Composer lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Composing' });
     const live = composer(page, 'live');
     const input = live.getByRole('textbox');
     await input.click();
@@ -632,7 +632,7 @@ test.describe('Message Composer lab', () => {
   }) => {
     // The composer turns disabled a second after the press: on a held clock, once the picker is open.
     await page.clock.install();
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Disabled while picking' });
     await page.clock.pauseAt(Date.now() + 60_000);
     const demo = page.locator('[data-lab-case="disabled-while-picking"]');
     await demo.getByRole('button', { name: 'Disable in a second' }).click();

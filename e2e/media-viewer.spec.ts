@@ -541,7 +541,9 @@ test.describe('Media Viewer lab', () => {
   }) => {
     await lab.open('media-viewer');
     const gallery = page.locator('[data-lab-gallery="photos"]');
-    for (const opener of await gallery.getByRole('button').all()) {
+    const openers = gallery.getByRole('button');
+    await expect(openers).toHaveCount(3);
+    for (const opener of await openers.all()) {
       const button = await opener.boundingBox();
       const image = await opener.locator('img').boundingBox();
       expect(image && button && image.y + image.height).toBeLessThanOrEqual(

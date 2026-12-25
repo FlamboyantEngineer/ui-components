@@ -73,7 +73,6 @@ test.describe('Meter', () => {
 
   test('UIC-PROGRESS-BAR-21.9 describes a capacity meter and fills right to left', async ({
     page,
-    lab,
   }) => {
     const capacity = matrix(page, 'progress-meter-cases').locator('[data-lab-demo="capacity"]');
     const meter = capacity.getByRole('meter', { name: 'Shared storage' });
@@ -86,7 +85,6 @@ test.describe('Meter', () => {
     const track = await boxOf(rtl.locator('.ui-meter__track'));
     const fill = await boxOf(rtl.locator('.ui-meter__fill'));
     expect(Math.round(fill.x + fill.width)).toBe(Math.round(track.x + track.width));
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-21.7 UIC-PROGRESS-BAR-22.2 changes tone as a stepped value crosses thresholds', async ({
@@ -109,6 +107,6 @@ test.describe('Meter', () => {
     await meter.click();
     await page.keyboard.press('Tab');
     await expect(demo.getByRole('button', { name: 'Free 10 GB' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="disk"]');
   });
 });

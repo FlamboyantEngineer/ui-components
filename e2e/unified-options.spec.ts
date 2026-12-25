@@ -68,7 +68,7 @@ test('UIC-STEPS-4.1 finishes the last step and allows returning to it', async ({
   await demo.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(demo.locator('.ui-steps')).not.toHaveAttribute('data-complete');
   await expect(demo.locator('[aria-current="step"]')).toHaveCount(1);
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-demo="import"]');
 });
 
 test('UIC-AVATAR-GROUP-3.1 keeps outlined group avatars opaque in both themes', async ({

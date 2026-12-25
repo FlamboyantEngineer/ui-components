@@ -79,6 +79,6 @@ test.describe('Toolbar Row overflow menu', () => {
     await disable.press('Space');
     await button.click();
     await expect(last).toHaveText('Link from the strip');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="disabled-tool"]');
   });
 });

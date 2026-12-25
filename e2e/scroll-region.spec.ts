@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
 function metrics(viewport: Locator) {
@@ -39,7 +39,7 @@ test.describe('Scroll Region lab', () => {
     await region.hover();
     await page.mouse.wheel(0, 60);
     await expect.poll(async () => (await metrics(region)).scrollTop).toBeGreaterThan(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Axes and scrollbars"]');
   });
 
   test('UIC-SCROLL-REGION-2.1 UIC-SCROLL-REGION-2.2 draws overlay thumbs only on overflowing axes', async ({
@@ -113,23 +113,6 @@ test.describe('Scroll Region lab', () => {
     await expect.poll(async () => (await metrics(viewport)).scrollLeft).toBe(0);
   });
 
-  test('UIC-SCROLL-REGION-2.4 drags a thumb to scroll in proportion', async ({ page, lab }) => {
-    await lab.open('scroll-region');
-    const region = page.locator('[data-lab-region="overlay"]');
-    const viewport = region.locator('.ui-scroll-region__viewport');
-    const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
-    await region.scrollIntoViewIfNeeded();
-    const track = await boxOf(
-      region.locator('.ui-scroll-region__track[data-orientation="vertical"]'),
-    );
-    const start = await boxOf(thumb);
-    const travel = track.height - start.height;
-    const x = start.x + start.width / 2;
-    await drag(page, { x, y: start.y + 4 }, { x: x + 200, y: start.y + 4 + travel / 2 }, 5);
-    const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
-    expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
-  });
-
   test('UIC-SCROLL-REGION-2.4 UIC-HOOKS-3.2 drags a thumb by touch', async ({ page, lab }) => {
     await lab.open('scroll-region');
     const region = page.locator('[data-lab-region="overlay"]');
@@ -162,12 +145,7 @@ test.describe('Scroll Region lab', () => {
     const viewport = region.locator('.ui-scroll-region__viewport');
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     const before = await page.evaluate(() => window.scrollY);
     const start = await boxOf(thumb);
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -458,7 +436,7 @@ test.describe('Scroll Region lab', () => {
     await expect(region('long scroll')).not.toHaveAttribute('data-scrolling');
     await expect(track('long scroll')).toHaveCount(0);
     await page.clock.resume();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Scrollbar visibility"]');
   });
 
   test('UIC-SCROLL-REGION-2.9 pages toward a press on the track', async ({ page, lab }) => {
@@ -651,8 +629,8 @@ test('UIC-SCROLL-REGION-4.5 reads the current section on demand', async ({ page,
   await expect(page.locator('[data-lab-output="resolved-section"]')).toHaveText(/^chapter-/);
 });
 
-for (const scale of [1.5, 0.5]) {
-  test(`UIC-SCROLL-REGION-2.4 keeps a dragged thumb under the pointer inside scale(${scale})`, async ({
+for (const scale of [1, 1.5, 0.5]) {
+  test(`UIC-SCROLL-REGION-2.4 scrolls in proportion and keeps a dragged thumb under the pointer inside scale(${scale})`, async ({
     page,
     lab,
   }) => {
@@ -670,7 +648,8 @@ for (const scale of [1.5, 0.5]) {
     const start = await boxOf(thumb);
     const travel = track.height - start.height;
     const x = start.x + start.width / 2;
-    await drag(page, { x, y: start.y + 4 }, { x, y: start.y + 4 + travel / 2 }, 5);
+    // The pointer also strays sideways, which changes nothing.
+    await drag(page, { x, y: start.y + 4 }, { x: x + 200, y: start.y + 4 + travel / 2 }, 5);
     const { scrollTop, scrollHeight, clientHeight } = await metrics(viewport);
     expect(Math.abs(scrollTop - (scrollHeight - clientHeight) / 2)).toBeLessThan(3);
     const moved = await boxOf(thumb);
@@ -742,6 +721,5 @@ test.describe('Scroll Region options', () => {
         align,
       );
     }
-    await lab.expectAccessible();
   });
 });

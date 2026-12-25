@@ -117,7 +117,7 @@ test.describe('Zoom Control lab', () => {
       await page.keyboard.press(key);
       await expect(demo.locator('[data-lab-output="zoom"]')).toHaveText(level);
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Between levels near an endpoint"]');
   });
 
   test('UIC-ZOOM-CONTROL-1.4 mirrors the slider keys right to left', async ({ page, lab }) => {
@@ -180,7 +180,9 @@ test.describe('Zoom Control lab', () => {
       await expect(
         matrixCell(page, 'state=disabled size=md').locator('.ui-zoom-control__presets'),
       ).toBeDisabled();
-      await lab.expectAccessible();
+      await lab.expectAccessible(
+        '[data-lab-section="Preset menu"], [data-lab-section="Sizes and states"]',
+      );
     });
   }
   test('UIC-ZOOM-CONTROL-1.4 UIC-ZOOM-CONTROL-1.9 sizes the slider with the control and lines it up with the buttons', async ({

@@ -1,12 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labField, labOutput, labTest, matrixCell } from './fixtures.js';
+import { expect, labField, labOutput, matrixCell, test } from './fixtures.js';
 import { boxOf } from './rects.js';
-
-const test = labTest('number-field');
 
 test('UIC-NUMBER-FIELD-5.2 preserves fractional origins and stays inside off-grid maxima', async ({
   page,
+  lab,
 }) => {
+  await lab.open('number-field', { section: 'Normalized slider value' });
   const scalar = labField(page, 'fractional-origin').getByRole('slider', {
     name: 'Fractional amount',
   });
@@ -69,6 +69,7 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
+    await lab.open('number-field', { section: 'Slider commit' });
     const brightness = labField(page, 'brightness');
     const input = brightness.getByRole('slider', { name: 'Brightness' });
     const thumb = brightness.locator('.ui-number-field__thumb');
@@ -94,7 +95,9 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-5.1 UIC-NUMBER-FIELD-5.3 drags a thumb and presses the track with the mouse', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', { section: 'Slider commit' });
     const brightness = labField(page, 'brightness');
     const thumb = brightness.locator('.ui-number-field__thumb');
     const track = brightness.locator('.ui-number-field__track');
@@ -121,7 +124,9 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-8.1 UIC-NUMBER-FIELD-8.2 UIC-NUMBER-FIELD-8.3 UIC-NUMBER-FIELD-8.4 keeps the range thumbs apart', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', { section: 'Range slider' });
     const range = labField(page, 'range');
     const start = range.getByRole('slider', { name: 'Minimum Price' });
     const end = range.getByRole('slider', { name: 'Maximum Price' });
@@ -153,6 +158,7 @@ test.describe('Number Field lab, slider display', () => {
     page,
     lab,
   }) => {
+    await lab.open('number-field', { section: ['Slider marks and formats', 'Vertical slider'] });
     const marks = labField(page, 'marks');
     const track = await boxOf(marks.locator('.ui-number-field__track'));
     const label = await boxOf(marks.locator('.ui-number-field__mark-label', { hasText: '20°' }));
@@ -192,7 +198,11 @@ test.describe('Number Field lab, slider display', () => {
 
   test('UIC-NUMBER-FIELD-7.1 UIC-NUMBER-FIELD-7.2 restores, undoes, sets the default and blocks an invalid submit', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', {
+      section: 'Slider form value, dirty state and the field menu',
+    });
     const saved = labField(page, 'saved');
     const volume = saved.getByRole('slider', { name: 'Volume' });
     await volume.focus();
@@ -226,7 +236,9 @@ test.describe('Number Field lab, slider display', () => {
 
 test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change', async ({
   page,
+  lab,
 }) => {
+  await lab.open('number-field', { section: ['Normalized slider value', 'Slider host helpers'] });
   const share = labField(page, 'normalized');
   const start = share.getByRole('slider', { name: 'Minimum Share' });
   await start.focus();
@@ -242,7 +254,9 @@ test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change
 
 test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value into inputs', async ({
   page,
+  lab,
 }) => {
+  await lab.open('number-field', { section: 'Range field and value inputs' });
   const age = labField(page, 'range-field');
   await expect(age.getByRole('slider')).toHaveCount(0);
   const start = age.getByRole('textbox', { name: 'Minimum Age' });
@@ -269,7 +283,11 @@ test('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.4 types a range and a slider value
   expect(track.width).toBeGreaterThan(80);
 });
 
-test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', async ({ page }) => {
+test('UIC-NUMBER-FIELD-5.6 runs right to left under a right-to-left locale', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('number-field', { section: 'Slider right to left' });
   for (const name of ['rtl', 'rtl-range']) {
     const demo = labField(page, name);
     const track = await boxOf(demo.locator('.ui-number-field__track'));
@@ -316,6 +334,7 @@ test.describe('Number Field lab, logarithmic slider', () => {
     page,
     lab,
   }) => {
+    await lab.open('number-field', { section: 'Logarithmic slider' });
     const demo = labField(page, 'log');
     const input = demo.getByRole('slider', { name: 'Sample size' });
     const track = demo.locator('.ui-number-field__track');
@@ -350,7 +369,9 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
   test('UIC-NUMBER-FIELD-5.8 keeps a logarithmic range apart in values and edits it from inputs', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', { section: 'Logarithmic slider' });
     const demo = labField(page, 'log-range');
     const [low, high] = [demo.getByRole('slider').first(), demo.getByRole('slider').last()];
     await low.focus();
@@ -366,7 +387,9 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
   test('UIC-NUMBER-FIELD-5.8 lays a logarithmic track vertically and right to left', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', { section: 'Logarithmic slider' });
     const vertical = labField(page, 'log-vertical');
     await vertical.scrollIntoViewIfNeeded();
     const column = await boxOf(vertical.locator('.ui-number-field__track'));
@@ -387,7 +410,9 @@ test.describe('Number Field lab, logarithmic slider', () => {
 
 test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, not over it', async ({
   page,
+  lab,
 }) => {
+  await lab.open('number-field', { section: 'Slider form value, dirty state and the field menu' });
   const saved = labField(page, 'saved');
   const thumb = saved.getByRole('slider', { name: 'Volume' });
   const track = saved.locator('.ui-number-field__track');
@@ -408,7 +433,9 @@ test('UIC-NUMBER-FIELD-5.3 draws the restore button beside the slider output, no
 
 test('UIC-NUMBER-FIELD-5.3 UIC-LABS-3.8 marks the thumbs of a refused and a warned about slider', async ({
   page,
+  lab,
 }) => {
+  await lab.open('number-field', { section: ['Range slider states', 'Slider sizes and states'] });
   for (const [state, message] of [
     ['invalid', 'This value is not allowed.'],
     ['warning', 'Check this value.'],

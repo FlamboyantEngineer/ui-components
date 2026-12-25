@@ -23,6 +23,7 @@ test.describe('Image lab', () => {
     expect(box?.height).toBe(100);
     await expect(cell('decorative')).toHaveAttribute('data-status', 'error');
     await expect(cell('decorative').getByRole('img')).toHaveCount(0);
+    // eslint-disable-next-line ui/no-untouched-lab-scan -- the sweep can scan before the pictures have loaded or failed
     await lab.expectAccessible();
   });
 

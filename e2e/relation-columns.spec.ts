@@ -10,7 +10,6 @@ const titles = (scope: Locator) =>
 test.describe('Relation Columns lab', () => {
   test('UIC-RELATION-COLUMNS-1.1 UIC-RELATION-COLUMNS-1.2 UIC-RELATION-COLUMNS-1.4 UIC-RELATION-COLUMNS-3.1 shows the columns of each path', async ({
     page,
-    lab,
   }) => {
     const cell = (path: string) => matrixCell(page, `path=${path} locale=en-US`);
     expect(await titles(cell('start'))).toEqual([
@@ -49,7 +48,6 @@ test.describe('Relation Columns lab', () => {
         .first()
         .locator('.ui-relation-columns__item-count'),
     ).toContainText('1 downstream');
-    await lab.expectAccessible();
   });
 
   test('UIC-RELATION-COLUMNS-1.3 UIC-RELATION-COLUMNS-1.6 UIC-RELATION-COLUMNS-2.1 walks relations by keyboard and starts again from an item', async ({

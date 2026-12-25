@@ -1,11 +1,11 @@
-import { expect, labOutput, labTest, matrixCell } from './fixtures.js';
-
-const test = labTest('field');
+import { expect, labOutput, matrixCell, test } from './fixtures.js';
 
 test.describe('Field lab custom controls', () => {
   test('UIC-FIELD-8.1 UIC-FIELD-2.3 UIC-FIELD-1.11 builds a control with a value contract that commits on leaving', async ({
     page,
+    lab,
   }) => {
+    await lab.open('field', { section: 'A custom control' });
     const demo = page.locator('[data-lab-demo="custom-control"]');
     const root = demo.locator('.ui-field');
     await expect(demo.getByText('A value is required.')).toBeVisible();
@@ -29,7 +29,11 @@ test.describe('Field lab custom controls', () => {
     await expect(labOutput(page, 'Reminder commits')).toHaveText('on, 45 min');
   });
 
-  test('UIC-FIELD-5.1 leaves the history to a control that keeps its own', async ({ page }) => {
+  test('UIC-FIELD-5.1 leaves the history to a control that keeps its own', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('field', { section: "A control's own history" });
     const demo = page.locator('[data-lab-demo="own-history"]');
     await demo.getByRole('button', { name: 'Add a visitor' }).click();
     await demo.getByRole('button', { name: 'Add a visitor' }).click();
@@ -42,7 +46,9 @@ test.describe('Field lab custom controls', () => {
 
   test('UIC-FIELD-1.13 UIC-FIELD-4.2 marks previous values in each change layout', async ({
     page,
+    lab,
   }) => {
+    await lab.open('field', { section: 'Previous values' });
     const inline = matrixCell(page, 'marker=text layout=inline');
     await expect(inline.locator('del')).toHaveText('Blue');
     await inline.getByRole('button', { name: 'Restore the earlier color' }).click();
@@ -68,7 +74,9 @@ test.describe('Field lab custom controls', () => {
 
   test('UIC-FIELD-3.9 UIC-FIELD-3.11 clears each name error with its part and blocks on a draft', async ({
     page,
+    lab,
   }) => {
+    await lab.open('field', { section: 'Errors for several names' });
     const demo = page.locator('[data-lab-demo="error-sources"]');
     const submit = demo.getByRole('button', { name: 'Submit prices' });
     await demo.getByRole('button', { name: 'Load server errors' }).click();

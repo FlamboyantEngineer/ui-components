@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SvgMarkup } from '../src/components/svg-markup/svg-markup.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { cellSelector, expect, matrixCell, test, twoFrames } from './fixtures.js';
 
 const attack = 'window.unsafe = true';
 
@@ -65,12 +65,7 @@ test.describe('SVG Markup lab', () => {
   }) => {
     await lab.open('svg-markup');
     const host = page.locator('#lab-host-status');
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     expect(await host.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
     const drawing = page.getByRole('img', { name: 'Drawing aimed at the page' });
     await expect(drawing.locator('set')).toHaveCount(0);
@@ -87,7 +82,6 @@ test.describe('SVG Markup lab', () => {
       const stop = svg.locator('stop').first();
       expect(await stop.evaluate((element) => getComputedStyle(element).stopColor)).toBe(color);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-SVG-MARKUP-1.4 starts animations from the drawing only, whatever the ID', async ({
@@ -237,12 +231,7 @@ test.describe('SVG Markup lab', () => {
     await page.setContent(
       `<!doctype html><body><svg><rect id="host-status" width="100" height="100" fill="green"/></svg>${drawings}</body>`,
     );
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     const host = page.locator('#host-status');
     expect(await host.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
     const fills = await page

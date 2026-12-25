@@ -254,7 +254,7 @@ test.describe('Navigation Rail lab', () => {
     await expect(rail).toHaveAttribute('data-collapsed', 'true');
     await rail.getByRole('button', { name: 'Expand navigation' }).click();
     await expect(rail.getByRole('separator')).toHaveAttribute('aria-valuenow', '360');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="bounded"]');
   });
 });
 

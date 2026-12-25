@@ -108,7 +108,7 @@ test.describe('Grid Size Picker lab', () => {
     await labField(page, 'inline')
       .getByRole('gridcell', { name: cellName(2, 2) })
       .hover();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="inline"]');
   });
 
   test('UIC-GRID-SIZE-PICKER-2.5 keeps focus on the clamped cell when the bounds shrink', async ({

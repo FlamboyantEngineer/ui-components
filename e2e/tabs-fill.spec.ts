@@ -1,7 +1,7 @@
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('tabs');
+const test = labTest('tabs', { section: ['Fill and close tabs', 'Close a linked tab'] });
 
 test('UIC-TABS-1.8 keeps long panels inside the available space and leaves the strip in place', async ({
   page,

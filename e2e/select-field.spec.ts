@@ -7,6 +7,7 @@ import {
   familySelector,
   test,
   themeSegment,
+  twoFrames,
 } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -272,7 +273,6 @@ test.describe('Select Field lab', () => {
     await expect(
       modeCell(page, 'dirty', 'multiple').locator('.ui-select-field__removed del'),
     ).toHaveText('Pear');
-    await lab.expectAccessible();
   });
 
   test('UIC-SELECT-FIELD-1.3 passes axe in the dark theme, with the list open', async ({
@@ -376,12 +376,7 @@ test.describe('Select Field lab', () => {
     const long = field(page, 'long');
     const trigger = long.locator('.ui-select-field__trigger');
     await trigger.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await trigger.click();
     const text = 'A considerably longer option label than the column';
     await page.getByRole('option', { name: text, exact: true }).click();

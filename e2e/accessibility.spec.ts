@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, type LabFixture, test, themeSegment, waitForLab } from './fixtures.js';
+import { expect, type LabFixture, test, themeSegment, twoFrames, waitForLab } from './fixtures.js';
 
 const labNames = readdirSync('labs')
   .filter((file) => file.endsWith('.html') && file !== 'index.html')
@@ -62,12 +62,7 @@ async function chooseStylesheet(page: Page, stylesheet: 'reference' | 'shadcn') 
   // Between the two stylesheets a table that loads more as it scrolls can show its end and ask for
   // its next rows, which the frame after the layout does; that load finishes before the lab counts
   // as settled.
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
+  await twoFrames(page);
   await expect(page.locator('.ui-table__loader')).toHaveCount(0);
 }
 

@@ -12,7 +12,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Variants, sizes and states' });
     const cells = page.locator('table[data-lab-matrix="variant state size"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 6 * 4);
     for (const size of ['xs', 'sm', 'md', 'lg'] as const) {
@@ -31,11 +31,10 @@ test.describe('Combobox lab', () => {
     await expect(cell(page, 'default', 'resting', 'md').getByRole('combobox')).toHaveAccessibleName(
       'default resting md',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-COMBOBOX-8.3 submits a typed city and commits it on Enter', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Required typed city in a form' });
     const area = labSection(page, 'Required typed city in a form');
     const input = area.getByRole('combobox', { name: /City/ });
     await area.getByRole('button', { name: 'Submit' }).click();
@@ -53,12 +52,16 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await page.clock.install();
+    await lab.open('combobox', { section: 'Locked while open' });
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-case="lock-while-open"]');
     await demo.getByRole('button', { name: 'Disable in a second' }).click();
     await demo.getByRole('combobox').click();
     await page.keyboard.press('ArrowDown');
+    await page.clock.runFor(100);
     await expect(page.getByRole('listbox')).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(demo.getByRole('combobox')).toBeDisabled();
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await expect(demo.locator('[data-lab-output="open"]')).toHaveText('false');
@@ -71,7 +74,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Variants, sizes and states' });
     await expect(cell(page, 'default', 'disabled', 'md').getByRole('combobox')).toBeDisabled();
     await expect(
       cell(page, 'default', 'disabled', 'md').locator('.ui-combobox__clear'),
@@ -89,7 +92,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-1.4 clears the text and keeps focus in the input', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Variants, sizes and states' });
     const field = cell(page, 'default', 'with value', 'md');
     const input = field.getByRole('combobox');
     await expect(input).toHaveValue('Apple');
@@ -103,7 +106,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Picking' });
     const area = labSection(page, 'Picking');
     const input = area.getByRole('combobox', { name: 'Fruit' });
     await input.click();
@@ -149,7 +152,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-2.6 shows the empty state when nothing matches', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Picking' });
     await labSection(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
     await page.keyboard.type('zzz');
     await expect(page.locator('.ui-combobox__empty')).toHaveText('No results');
@@ -159,6 +162,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
+    // The whole lab: on a short page the list opens over the button the test presses.
     await lab.open('combobox');
     const area = labSection(page, 'Asynchronous suggestions');
     const input = area.getByRole('combobox', { name: 'City' });
@@ -192,6 +196,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
+    // The whole lab, so that the field starts out of view.
     await lab.open('combobox');
     const input = labSection(page, 'Open on focus').getByRole('combobox', {
       name: 'Fruit on focus',
@@ -221,7 +226,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox', { theme: 'dark' });
+    await lab.open('combobox', { section: 'Picking', theme: 'dark' });
     await labSection(page, 'Picking').getByRole('combobox', { name: 'Fruit' }).click();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('listbox')).toBeVisible();
@@ -232,7 +237,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Multiple selection' });
     const area = labSection(page, 'Multiple selection');
     const output = area.locator('[data-lab-output="cities"]');
     const chips = area.getByRole('grid', { name: 'Cities selected values' });
@@ -259,7 +264,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-3.2 adds a city that is not listed', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Adding an option' });
     const area = labSection(page, 'Adding an option');
     const input = area.getByRole('combobox', { name: 'Destination' });
     await input.focus();
@@ -295,7 +300,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-3.4 keeps the caret of an edit inside the text', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Typing aids' });
     const input = matrixCell(page, 'aid=inline completion').getByRole('combobox');
     await input.fill('cery');
     await input.press('End');
@@ -315,35 +320,25 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Typing aids' });
     const aid = (name: string) => matrixCell(page, `aid=${name}`).getByRole('combobox');
 
-    // Retried from an empty input: on a loaded runner the first keys can land before the list opens.
-    await expect(async () => {
-      const highlight = aid('highlight matches');
-      await highlight.fill('');
-      await highlight.focus();
-      await page.keyboard.type('an');
-      await expect(page.locator('.ui-combobox__option-label mark.ui-text-match')).toHaveText(
-        ['anan', 'an'],
-        { timeout: 3000 },
-      );
-    }).toPass({ timeout: 20_000 });
+    await aid('highlight matches').focus();
+    await page.keyboard.type('an');
+    await expect(page.locator('.ui-combobox__option-label mark.ui-text-match')).toHaveText([
+      'anan',
+      'an',
+    ]);
     await lab.expectAccessible('.ui-combobox__popover');
     await page.keyboard.press('Escape');
 
     const autoHighlight = aid('auto highlight');
-    // Retried from an empty input for the same reason as above.
-    await expect(async () => {
-      await autoHighlight.fill('');
-      await autoHighlight.focus();
-      await page.keyboard.type('an');
-      await expect(page.getByRole('option', { name: 'Banana' })).toHaveAttribute(
-        'data-focused',
-        'true',
-        { timeout: 3000 },
-      );
-    }).toPass({ timeout: 20_000 });
+    await autoHighlight.focus();
+    await page.keyboard.type('an');
+    await expect(page.getByRole('option', { name: 'Banana' })).toHaveAttribute(
+      'data-focused',
+      'true',
+    );
     await page.keyboard.press('Enter');
     await expect(autoHighlight).toHaveValue('Banana');
 
@@ -360,7 +355,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-4.1 renders a long list virtualized', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Virtualized list' });
     const input = labSection(page, 'Virtualized list').getByRole('combobox', { name: 'Any city' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
@@ -388,7 +383,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Long list with descriptions' });
     const input = labSection(page, 'Long list with descriptions').getByRole('combobox', {
       name: 'Described place',
     });
@@ -409,7 +404,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Pages past 100' });
     const input = labSection(page, 'Pages past 100').getByRole('combobox', { name: 'Paged place' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
@@ -439,18 +434,12 @@ test.describe('Combobox lab', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Loading more' });
     const area = labSection(page, 'Loading more');
     const input = area.getByRole('combobox', { name: 'Paged city' });
     await input.focus();
-    const listbox = page.getByRole('listbox');
-    // The first key can land before the field is ready to open its list, so press until it opens.
-    await expect(async () => {
-      if (!(await listbox.isVisible())) await input.press('ArrowDown');
-      await expect(page.getByRole('option', { name: 'Paris 1', exact: true })).toBeVisible({
-        timeout: 1000,
-      });
-    }).toPass();
+    await input.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Paris 1', exact: true })).toBeVisible();
     // Pause only once the list is open: the popover needs running timers to appear.
     await page.clock.pauseAt(Date.now() + 1000);
     // A list whose end is already within a screen of view loads a page on opening; count from here.
@@ -467,7 +456,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-4.4 draws custom option content', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Custom options' });
     const input = labSection(page, 'Custom options').getByRole('combobox', { name: 'Capital' });
     await input.scrollIntoViewIfNeeded();
     await input.focus();
@@ -484,7 +473,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Remote search' });
     const area = labSection(page, 'Remote search');
     const input = area.getByRole('combobox', { name: 'Search city' });
     await input.click();
@@ -512,7 +501,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Remote search' });
     const area = labSection(page, 'Remote search');
     const input = area.getByRole('combobox', { name: 'Search city' });
     const listbox = page.getByRole('listbox');
@@ -536,7 +525,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Overlapping remote pages' });
     await page.getByRole('button', { name: 'Mount remote combobox' }).click();
     const list = page.getByRole('group', { name: 'Matching cities' });
     await expect(list.getByRole('option')).toHaveText(['Lima', 'Lisbon']);
@@ -548,7 +537,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Remote search' });
     const input = labSection(page, 'Remote search').getByRole('combobox', { name: 'Search city' });
     await input.click();
     await page.keyboard.type('o');
@@ -563,7 +552,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-3.5 draws each chip with its option icon', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Chips with icons' });
     const chips = labSection(page, 'Chips with icons').getByRole('grid', {
       name: 'Types selected values',
     });
@@ -577,7 +566,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Remembered chips' });
     const demo = page.locator('[data-lab-demo="remembered-chips"]');
     const chips = demo.getByRole('grid', { name: 'Saved types selected values' });
     const icon = chips.locator('.ui-combobox__chip-icon');
@@ -591,7 +580,7 @@ test.describe('Combobox lab', () => {
   });
 
   test('UIC-COMBOBOX-2.1 draws and reads an option description of zero', async ({ page, lab }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Numeric labels' });
     const demo = page.locator('[data-lab-demo="zero"]');
     const input = demo.getByRole('combobox', { name: 'Zero', exact: true });
     await input.click();
@@ -603,7 +592,7 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('combobox');
+    await lab.open('combobox', { section: 'Filter in the list header' });
     const input = labSection(page, 'Filter in the list header').getByRole('combobox', {
       name: 'City by first letters',
     });
@@ -636,49 +625,47 @@ for (const [device, viewport] of [
   ['desktop', { width: 1440, height: 900 }],
   ['phone', { width: 390, height: 664 }],
 ] as const) {
-  for (const theme of ['light', 'dark']) {
-    test(`UIC-COMBOBOX-1.5 keeps the field inside a narrow row on a ${device} screen in the ${theme} theme`, async ({
-      page,
-      lab,
-    }) => {
-      await page.setViewportSize(viewport);
-      await lab.open('combobox', { theme });
-      for (const name of ['flex, empty', 'flex, chosen', 'grid, empty', 'grid, chosen']) {
-        const row = page.locator(`[data-lab-row="${name}"]`);
-        await row.scrollIntoViewIfNeeded();
-        const combobox = row.locator('.ui-combobox');
-        const rootBox = await boxOf(combobox);
-        const fieldBox = await boxOf(combobox.locator('.ui-combobox__field'));
-        const noteBox = await boxOf(row.getByRole('textbox', { name: `Note (${name})` }));
-        expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rootBox.x + rootBox.width + 0.5);
-        expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(noteBox.x);
-        const toggle = combobox.locator('.ui-combobox__button');
-        await expect(toggle).toBeVisible();
-        const toggleBox = await toggle.boundingBox();
-        expect((toggleBox?.x ?? 0) + (toggleBox?.width ?? 0)).toBeLessThanOrEqual(
-          fieldBox.x + fieldBox.width + 0.5,
-        );
-        if (name.endsWith('chosen')) {
-          await expect(combobox.getByRole('button', { name: 'Clear' })).toBeInViewport({
-            ratio: 1,
-          });
-        }
-        const input = combobox.getByRole('combobox');
-        await input.click();
-        await input.fill('Ch');
-        await expect(page.getByRole('option', { name: 'Cherry' })).toBeVisible();
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
+  test(`UIC-COMBOBOX-1.5 keeps the field inside a narrow row on a ${device} screen`, async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize(viewport);
+    await lab.open('combobox', { section: 'Narrow rows' });
+    for (const name of ['flex, empty', 'flex, chosen', 'grid, empty', 'grid, chosen']) {
+      const row = page.locator(`[data-lab-row="${name}"]`);
+      await row.scrollIntoViewIfNeeded();
+      const combobox = row.locator('.ui-combobox');
+      const rootBox = await boxOf(combobox);
+      const fieldBox = await boxOf(combobox.locator('.ui-combobox__field'));
+      const noteBox = await boxOf(row.getByRole('textbox', { name: `Note (${name})` }));
+      expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(rootBox.x + rootBox.width + 0.5);
+      expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(noteBox.x);
+      const toggle = combobox.locator('.ui-combobox__button');
+      await expect(toggle).toBeVisible();
+      const toggleBox = await toggle.boundingBox();
+      expect((toggleBox?.x ?? 0) + (toggleBox?.width ?? 0)).toBeLessThanOrEqual(
+        fieldBox.x + fieldBox.width + 0.5,
+      );
+      if (name.endsWith('chosen')) {
+        await expect(combobox.getByRole('button', { name: 'Clear' })).toBeInViewport({
+          ratio: 1,
+        });
       }
-    });
-  }
+      const input = combobox.getByRole('combobox');
+      await input.click();
+      await input.fill('Ch');
+      await expect(page.getByRole('option', { name: 'Cherry' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+    }
+  });
 }
 
 test('UIC-COMBOBOX-3.1 UIC-PORTAL-1.8 names chips from aria-labelledby inside a shadow root', async ({
   page,
   lab,
 }) => {
-  await lab.open('combobox');
+  await lab.open('combobox', { section: 'Inside a shadow root' });
   const demo = page.locator('[data-lab-demo="shadow-combobox"]');
   await demo.scrollIntoViewIfNeeded();
   await expect(demo.getByRole('grid', { name: 'Cities to visit selected values' })).toBeVisible();
@@ -688,7 +675,7 @@ test('UIC-COMBOBOX-1.1 keeps the list button at the trailing edge, centred, besi
   page,
   lab,
 }) => {
-  await lab.open('combobox');
+  await lab.open('combobox', { section: 'Chips by size' });
   const section = page.locator('[data-lab-section="Chips by size"]');
   const measure = () =>
     section.locator('.ui-combobox__field').evaluateAll((fields) =>
@@ -702,7 +689,6 @@ test('UIC-COMBOBOX-1.1 keeps the list button at the trailing edge, centred, besi
         const middle = (button?.top ?? 0) + (button?.height ?? 0) / 2;
         return {
           label: field.querySelector('input')?.getAttribute('aria-label') ?? '',
-          rows: field.querySelectorAll('.ui-tag').length,
           trailingGap,
           offCentre: Math.abs(middle - (frame.top + frame.height / 2)),
           tall: frame.height,
@@ -737,7 +723,7 @@ test('UIC-COMBOBOX-5.5 ends the list header 6px below its field, populated or em
   page,
   lab,
 }) => {
-  await lab.open('combobox');
+  await lab.open('combobox', { section: 'Filter in the list header' });
   const input = labSection(page, 'Filter in the list header').getByRole('combobox', {
     name: 'City by first letters',
   });

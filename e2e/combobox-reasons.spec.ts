@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('combobox');
+const test = labTest('combobox', { section: 'Change reasons' });
 
 test.describe('Combobox change reasons', () => {
   test('UIC-COMBOBOX-6.1 UIC-COMBOBOX-6.2 reports why each callback ran', async ({ page, lab }) => {

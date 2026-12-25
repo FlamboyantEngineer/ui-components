@@ -100,7 +100,7 @@ test.describe('Search Field lab', () => {
     await input.fill('Oslo');
     await expect(message).toBeEmpty();
     await expect(input).toHaveAccessibleDescription('Type at least three letters.');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="labelled"]');
   });
 
   test('UIC-SEARCH-FIELD-2.1 keeps the input and its focus across a label layout change', async ({
@@ -134,7 +134,7 @@ test.describe('Search Field lab', () => {
     await expect(field).toHaveAttribute('data-label-layout', 'control-only');
     await expect(input).toBeFocused();
     await expect(input).toHaveValue('dXft');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="changing"]');
   });
 
   test('UIC-SEARCH-FIELD-1.4 keeps the query when Escape cancels a composition', async ({

@@ -14,7 +14,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'States' });
     const open = page.locator(cell('thread=open mode=interactive'));
     await expect(open).toHaveAttribute('data-selected', 'true');
     await expect(open.locator('blockquote')).toHaveText('Ship the tasting samples by Friday');
@@ -45,7 +45,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Long thread' });
     const thread = page.locator('[data-lab-thread="long"]');
     await expect(thread.getByRole('article')).toHaveCount(3);
     await thread.getByRole('button', { name: 'Show 4 more replies' }).click();
@@ -58,7 +58,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Live' });
     const thread = page.locator('[data-lab-thread="live"]');
     const box = thread.getByRole('textbox', { name: 'Reply' });
     await box.fill('I will bring the figs.');
@@ -95,7 +95,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Live' });
     const thread = page.locator('[data-lab-thread="live"]');
     const own = thread.getByRole('article', { name: 'Maria Santos' });
     const menu = own.getByRole('button', { name: 'Comment actions' });
@@ -133,7 +133,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Live' });
     const thread = page.locator('[data-lab-thread="live"]');
     const own = thread.getByRole('article', { name: 'Maria Santos' });
     const menu = own.getByRole('button', { name: 'Comment actions' });
@@ -160,7 +160,7 @@ test.describe('Comment Thread lab', () => {
   });
 
   test('UIC-COMMENT-THREAD-2.1 reacts and renders caller content', async ({ page, lab }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: ['Live', 'Caller content'] });
     const first = page.locator('[data-lab-thread="live"]').getByRole('article').first();
     await first.getByRole('button', { name: '👍 1, reacted by Lena Ortiz' }).click();
     await expect(
@@ -178,7 +178,7 @@ test.describe('Comment Thread lab', () => {
   });
 
   test('UIC-COMMENT-THREAD-2.1 reads times against the caller clock', async ({ page, lab }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Frozen clock' });
     const week = page.locator(`${cellSelector('fallback=7 days')} .ui-comment-thread-reply__time`);
     await expect(week).toHaveText(['12 minutes ago', '3 days ago']);
     const day = page.locator(`${cellSelector('fallback=1 day')} .ui-comment-thread-reply__time`);
@@ -189,7 +189,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Mentions, emoji and reactions' });
     const thread = page.locator('[data-lab-thread="mentions"]');
     const box = thread.getByRole('textbox', { name: 'Reply' });
     await box.click();
@@ -243,7 +243,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: ['Live', 'Mentions, emoji and reactions'] });
     for (const name of ['live', 'mentions']) {
       const layout = await page.locator(`[data-lab-thread="${name}"]`).evaluate((thread) => {
         const articles = [...thread.querySelectorAll('article')];
@@ -282,7 +282,7 @@ test.describe('Comment Thread lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Icon resolve and indented replies' });
     const thread = page.locator('[data-lab-thread="indented"]');
     const flat = page.locator('[data-lab-thread="flat"]');
     const resolve = thread.getByRole('button', { name: 'Resolve' });
@@ -325,7 +325,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Reply time zones' });
     const demo = page.locator('[data-lab-demo="reply-zones"]');
     const inherited = demo.locator(
       '[data-lab-zone-reply="inherited"] .ui-comment-thread-reply__time',
@@ -351,7 +351,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Built-in mentions' });
     const thread = page.locator('[data-lab-thread="built-in-mentions"]');
     const first = thread.getByRole('article').first();
     await first.getByRole('button', { name: 'Lena Ortiz' }).click();
@@ -381,7 +381,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Collapsible threads' });
     const demo = page.locator('[data-lab-demo="collapsible"]');
     const thread = demo.locator('[data-lab-thread="collapsible-samples"]');
     const toggle = thread.getByRole('button', { name: 'Expand' });
@@ -414,7 +414,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Inline Markdown' });
     const demo = page.locator('[data-lab-demo="markdown-comment"]');
     const markdown = demo.locator('.ui-comment-text[data-format="markdown-inline"]');
     await expect(markdown.locator('strong')).toHaveText('Ask Jon Berg');
@@ -439,7 +439,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Block Markdown' });
     const thread = page.locator('[data-lab-thread="block-markdown"]');
     const first = thread.locator('.ui-comment-text[data-format="markdown"]').first();
     await expect(first.locator('ol > li').first()).toContainText('Taste the pear sauce');
@@ -464,7 +464,7 @@ test.describe('Comment Thread reply time zones', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Activity rows' });
     const demo = page.locator('[data-lab-demo="activity"]');
     const rows = demo.locator('.ui-comment-thread__activity-item');
     await demo.getByText('Jon is typing').click();
@@ -490,7 +490,7 @@ test.describe('Comment Thread reply time zones', () => {
     page,
     lab,
   }) => {
-    await lab.open('comment-thread');
+    await lab.open('comment-thread', { section: 'Highlighted comment' });
     const demo = page.locator('[data-lab-demo="highlight"]');
     const panel = demo.locator('[data-lab-panel="highlight"]');
     const item = demo.locator('.ui-comment-thread__item[data-highlighted]');

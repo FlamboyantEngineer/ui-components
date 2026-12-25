@@ -1,4 +1,4 @@
-import { cellSelector, expect, labTest } from './fixtures.js';
+import { cellSelector, expect, labTest, test as bareTest } from './fixtures.js';
 
 const test = labTest('inline-edit');
 
@@ -115,13 +115,19 @@ test.describe('Inline Edit lab', () => {
     await expect(bakeOn.locator('.ui-inline-edit__value')).toHaveText('Jun 2, 2026');
   });
 
-  test('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page }) => {
+  bareTest('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page, lab }) => {
+    await page.clock.install();
+    await lab.open('inline-edit');
+    await page.clock.pauseAt(Date.now() + 1000);
     const lockable = page.locator('[data-lab-field="lockable"]');
     await lockable.getByRole('button', { name: 'Lock in 1.5 seconds' }).click();
     await lockable.getByRole('button', { name: /^Edit Note/ }).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('Bake at dawn');
     const note = lockable.getByRole('textbox', { name: 'Note' });
+    await expect(note).toHaveValue('Bake at dawn');
+    await page.clock.runFor(1500);
+    await page.clock.resume();
     await expect(note).toBeDisabled();
     await expect(note).toHaveValue('Bake at dawn');
     await expect(lockable.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -152,7 +158,9 @@ test.describe('Inline Edit lab', () => {
       page.locator(field('title')).getByRole('button', { name: 'Edit Title Seeded rye loaf' }),
     ).toBeVisible();
     await page.locator(cell('state=value buttons=with')).getByRole('button').click();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      `[data-lab-section="A recipe's details"], [data-lab-section="States"]`,
+    );
   });
 
   test('UIC-INLINE-EDIT-1.6 keeps and saves text typed while a save runs', async ({ page }) => {

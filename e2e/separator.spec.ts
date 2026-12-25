@@ -223,7 +223,6 @@ test.describe('Separator lab', () => {
 
   test('UIC-SEPARATOR-2.3 sets a label before or after an unbroken line, aligned by its position', async ({
     page,
-    lab,
   }) => {
     const parts = async (name: string, cell: string) => {
       const rule = matrixCell(page, cell).getByRole('separator', { name });
@@ -276,7 +275,6 @@ test.describe('Separator lab', () => {
       0,
     );
     expect(rtlAbove.label.y + rtlAbove.label.height).toBeLessThanOrEqual(rtlAbove.line.y);
-    await lab.expectAccessible();
   });
 
   test('UIC-SEPARATOR-3.3 keeps separators out of the tab sequence', async ({ page }) => {
@@ -290,7 +288,6 @@ test.describe('Separator lab', () => {
 
   test('UIC-SEPARATOR-3.4 draws decorative rules that assistive technology passes over', async ({
     page,
-    lab,
   }) => {
     const cell = (kind: string, content: string) =>
       matrixCell(page, `kind=${kind} content=${content}`);
@@ -304,7 +301,6 @@ test.describe('Separator lab', () => {
     await expect(
       page.locator('[data-lab-demo="recipe"] li .ui-separator[data-variant="dotted"]'),
     ).toHaveAttribute('role', 'none');
-    await lab.expectAccessible();
   });
 
   test('UIC-SEPARATOR-4.1 underlies toolbar row and menu separators without changing their look', async ({
@@ -326,6 +322,6 @@ test.describe('Separator lab', () => {
     await demo.getByRole('button', { name: 'Copy' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(demo.getByRole('button', { name: 'Undo' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="composed"]');
   });
 });

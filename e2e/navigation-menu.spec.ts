@@ -27,7 +27,7 @@ test.describe('Navigation Menu lab', () => {
     await expect(apples).toBeHidden();
     await fruit.hover();
     await expect(nav.getByRole('link', { name: 'Apples' })).toHaveAttribute('aria-current', 'page');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="site"]');
   });
 
   test('UIC-NAVIGATION-MENU-2.2 UIC-NAVIGATION-MENU-2.4 opens by keyboard, tabs through and closes on Escape', async ({

@@ -80,7 +80,6 @@ test.describe('Progress Bar lab', () => {
       ]);
       expect(box).toEqual([edge, edge]);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-1.8 colors each status and marks a full bar complete', async ({
@@ -112,7 +111,6 @@ test.describe('Progress Bar lab', () => {
       await expect(indeterminate).not.toHaveAttribute('data-complete');
       await expect(indeterminate).not.toHaveAttribute('aria-valuenow');
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.2 names a standalone spinner', async ({ page, lab }) => {
@@ -124,7 +122,6 @@ test.describe('Progress Bar lab', () => {
     await expect(spinner).toHaveAccessibleName('Loading recipes');
     await expect(spinner).not.toHaveAttribute('aria-hidden');
     expect(await spinner.evaluate((node: HTMLElement) => node.offsetWidth)).toBe(16);
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.2 keeps a named spinner inline in a sentence', async ({ page, lab }) => {
@@ -243,7 +240,6 @@ test.describe('Progress Bar lab', () => {
       const text = await spinner.evaluate((node) => getComputedStyle(node).color);
       expect(stroke).toBe(text);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.1 rests a spinner scrolled out of view', async ({ page, lab }) => {

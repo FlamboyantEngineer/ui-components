@@ -172,7 +172,7 @@ test.describe('shadcn/ui stylesheet states', () => {
     page,
     lab,
   }) => {
-    await lab.open('card', { stylesheet: 'shadcn' });
+    await lab.open('card', { section: 'Card grid', stylesheet: 'shadcn' });
     const box = page
       .locator('.ui-card-grid-item__checkbox:not([data-selected]) .ui-checkbox__box')
       .first();

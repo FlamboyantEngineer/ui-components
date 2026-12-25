@@ -24,7 +24,7 @@ test.describe('HTML Markup lab', () => {
       'font-family',
       /monospace/,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Content"]');
   });
 
   test('UIC-HTML-MARKUP-1.3 UIC-HTML-MARKUP-1.4 UIC-HTML-MARKUP-1.5 UIC-HTML-MARKUP-2.2 drops unsafe content', async ({
@@ -102,7 +102,7 @@ test.describe('HTML Markup lab', () => {
     await expect(find.locator('mark.ui-text-match')).toHaveText(['orchard']);
     await page.getByRole('searchbox', { name: 'Find in update' }).fill('the');
     await expect(find.locator('mark.ui-text-match')).toHaveText(['The', 'the', 'the']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Element overrides"], [data-lab-section="Find"]');
   });
 
   test('UIC-HTML-MARKUP-1.3 unwraps names an ordinary object inherits', async ({ page, lab }) => {
@@ -151,7 +151,6 @@ test.describe('HTML Markup lab', () => {
       return copy.innerHTML === element.innerHTML;
     });
     expect(reparsed).toBe(true);
-    await lab.expectAccessible('[data-lab-misnested]');
   });
 
   test('UIC-HTML-MARKUP-1.2 UIC-HTML-MARKUP-1.3 UIC-HTML-MARKUP-2.1 preserves structure after removing scope boundaries', async ({
@@ -176,8 +175,6 @@ test.describe('HTML Markup lab', () => {
         }),
       ).toBe(true);
     }
-    await lab.expectAccessible('[data-lab-removed-scope]');
-    await lab.expectAccessible('[data-lab-removed-list]');
   });
 });
 

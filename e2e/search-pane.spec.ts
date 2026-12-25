@@ -59,7 +59,7 @@ test.describe('Search Pane lab', () => {
     await expect(
       matrixCell(page, 'state=unavailable mode=none').locator('.ui-search-pane__message'),
     ).toHaveText('Open a document to search it.');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="States and modes"]');
   });
 
   test('UIC-SEARCH-PANE-1.3 UIC-SEARCH-PANE-2.1 UIC-SEARCH-PANE-2.2 steps with wrapping and chooses rows', async ({

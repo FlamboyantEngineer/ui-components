@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { cellSelector, expect, labTest } from './fixtures.js';
+import { cellSelector, expect, labTest, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('annotation-layer');
@@ -250,14 +250,7 @@ test.describe('Annotation Layer lab', () => {
     await page.mouse.move(done.x + done.width / 2, done.y + done.height / 2);
     await page.mouse.down();
     // A person holds a press for several frames; the card must not move meanwhile.
-    for (let frame = 0; frame < 2; frame += 1) {
-      await page.evaluate(
-        () =>
-          new Promise((resolve) => {
-            requestAnimationFrame(resolve);
-          }),
-      );
-    }
+    await twoFrames(page);
     expect(await offsetInDemo()).toBeCloseTo(offset, 0);
     await page.mouse.up();
     await expect(demo.locator('[data-lab-done]')).toHaveText('tins');
@@ -291,7 +284,7 @@ test.describe('Annotation Layer lab', () => {
     const empty = page.locator('[data-lab-demo="empty"] .ui-annotation-layer__margin');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty).toBeHidden();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Icons"], [data-lab-section="Empty margin"]');
   });
 
   test('UIC-ANNOTATION-LAYER-2.7 starts each marker at its own sheet edge', async ({ page }) => {

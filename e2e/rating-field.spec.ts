@@ -6,7 +6,6 @@ const test = labTest('rating-field');
 test.describe('Rating Field lab', () => {
   test('UIC-RATING-FIELD-1.1 UIC-RATING-FIELD-1.5 draws outlined and filled glyphs in every state', async ({
     page,
-    lab,
   }) => {
     const rated = matrixCell(page, 'state=rated size=md');
     await expect(rated.getByRole('radio', { name: '3 out of 5' })).toBeChecked();
@@ -36,7 +35,6 @@ test.describe('Rating Field lab', () => {
         .boundingBox();
       expect(box?.width).toBe(edge);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-RATING-FIELD-1.2 UIC-RATING-FIELD-2.1 UIC-RATING-FIELD-2.2 previews on hover and steps by halves', async ({
@@ -66,7 +64,7 @@ test.describe('Rating Field lab', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(value).toHaveText('4');
     await expect(demo.getByRole('radio', { name: '4 out of 5' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="half"]');
   });
 
   test('UIC-RATING-FIELD-2.2 fills from the right and follows the reading right to left', async ({

@@ -12,7 +12,6 @@ function stateOf(scope: Locator, name: string): Locator {
 test.describe('State Machine View lab', () => {
   test('UIC-STATE-MACHINE-VIEW-1.1 UIC-STATE-MACHINE-VIEW-1.2 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (state: string, orientation: string) =>
       matrixCell(page, `state=${state} orientation=${orientation}`);
@@ -33,7 +32,6 @@ test.describe('State Machine View lab', () => {
     expect(requireDefined(open).y).toBeGreaterThan(
       requireDefined(closed).y + requireDefined(closed).height,
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 moves the current state', async ({ page, lab }) => {
@@ -51,7 +49,7 @@ test.describe('State Machine View lab', () => {
     await stateOf(orders, 'Paid').focus();
     await page.keyboard.press('ArrowRight');
     await expect(stateOf(orders, 'Packed')).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Current state"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-3.2 adds a transition, moves and removes a state in edit mode', async ({
@@ -76,7 +74,7 @@ test.describe('State Machine View lab', () => {
     await page.keyboard.press('Delete');
     await expect(labOutput(page, 'states')).toHaveText('Closed, Open');
     await expect(labOutput(page, 'transitions')).toHaveText('closed→open, open→closed');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Edit mode"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-3.3 keeps a state apart from a transition with the same id', async ({
@@ -92,7 +90,7 @@ test.describe('State Machine View lab', () => {
     await page.keyboard.press('Delete');
     await expect(labOutput(page, 'states')).toHaveText('Closed, Locked');
     await expect(labOutput(page, 'transitions')).toHaveText('closed→locked, locked→closed');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Edit mode"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 reads the state status in the outline', async ({
@@ -111,7 +109,7 @@ test.describe('State Machine View lab', () => {
     await page.getByRole('button', { name: 'pay', exact: true }).click();
     await expect(entry('Paid')).toHaveAccessibleDescription('Current state.');
     await expect(entry('Placed')).toHaveAccessibleDescription('Initial state.');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="orders"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 starts at the initial state given and in the view given', async ({
@@ -143,7 +141,7 @@ test.describe('State Machine View lab', () => {
     ).toHaveCount(1);
     await canvas.getByRole('radio', { name: 'Outline' }).click();
     await expect(canvas.locator('.ui-diagram-canvas__outline-item')).toHaveCount(3);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Initial state and starting view"]');
   });
 });
 

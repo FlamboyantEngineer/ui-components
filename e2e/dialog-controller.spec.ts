@@ -31,7 +31,7 @@ test.describe('Dialog Controller lab', () => {
         await expect(button).toBeFocused();
       }
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Controller tones and sizes"]');
   });
 
   test('UIC-DIALOG-24.3 UIC-DIALOG-24.4 resolves results and applies updates', async ({

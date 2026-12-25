@@ -67,7 +67,7 @@ test.describe('Step List Editor lab', () => {
 
     await demo.getByRole('button', { name: 'Save steps' }).click();
     await expect(demo.locator('.ui-step-list-editor__step[data-dirty]')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Editing"]');
   });
 
   test('UIC-STEP-LIST-EDITOR-1.4 reads a column named constructor as its own values only', async ({

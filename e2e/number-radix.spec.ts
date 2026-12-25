@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('number-field');
+const test = labTest('number-field', { section: 'Number bases and units' });
 
 test('UIC-NUMBER-FIELD-4.1 UIC-NUMBER-FIELD-4.2 edits the same numeric value in each base with units', async ({
   page,

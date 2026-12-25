@@ -95,7 +95,9 @@ test.describe('Description List lab', () => {
     await expect(page.locator('[data-lab-section="Layouts and columns"] [tabindex]')).toHaveCount(
       0,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Focusable rows"], [data-lab-section="Layouts and columns"]',
+    );
   });
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 lays out wider columns and spanning rows', async ({
@@ -165,7 +167,7 @@ test.describe('Description List lab', () => {
     expect(requireDefined(boxes[1]).top).toBeGreaterThan(requireDefined(boxes[0]).top);
   });
 
-  test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page, lab }) => {
+  test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page }) => {
     const values = (locale: string) =>
       page.locator(`[data-lab-locale="${locale}"] .ui-description-list__value`);
     const expected = await page.evaluate(() => {
@@ -191,6 +193,5 @@ test.describe('Description List lab', () => {
     expect(texts.join('')).not.toMatch(/[\u00a0\u2009\u202f]/);
     await expect(values('de-DE').first()).toHaveText('1.234,5');
     await expect(values('de-DE').nth(3)).toHaveText('Apples, pears und plums');
-    await lab.expectAccessible();
   });
 });

@@ -63,7 +63,6 @@ test.describe('Chart lab', () => {
       .locator('.ui-bar-chart__bar')
       .evaluateAll((bars) => bars.slice(0, 2).map((bar) => bar.getBoundingClientRect()));
     expect(Math.abs(requireDefined(first).right - requireDefined(second).left)).toBeLessThan(1.5);
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-2.1 keeps the legend to show a hidden series left alone', async ({
@@ -168,7 +167,6 @@ test.describe('Chart lab', () => {
     await expect(
       labDemo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
     ).toBeAttached();
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-7.1 UIC-CHART-4.4 draws donut slices around the total', async ({ page, lab }) => {

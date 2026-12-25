@@ -63,7 +63,7 @@ test.describe('Inline Error lab', () => {
     await expect(demo.locator('[data-lab-output="loaded"]')).toBeVisible();
     await expect(demo.locator('[data-lab-output="attempts"]')).toHaveText('1');
     await expect(demo.getByRole('alert')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="recovery"]');
   });
 
   test('UIC-INLINE-ERROR-1.3 hands rejected and thrown retries to onRetryError and recovers', async ({
@@ -98,7 +98,6 @@ test.describe('Inline Error lab', () => {
 
   test('UIC-INLINE-ERROR-2.1 UIC-INLINE-ERROR-2.2 draws tones and pending checks with their urgency', async ({
     page,
-    lab,
   }) => {
     const cell = (tone: string, state: string) =>
       matrixCell(page, `tone=${tone} state=${state}`).locator(`.ui-inline-error`);
@@ -127,7 +126,6 @@ test.describe('Inline Error lab', () => {
     const spinner = pending.locator('.ui-inline-error__spinner');
     await expect(spinner).toBeVisible();
     expect(await spinner.evaluate((node) => getComputedStyle(node).width)).toBe('16px');
-    await lab.expectAccessible();
   });
 });
 

@@ -9,7 +9,7 @@ test.describe('Message Composer controls', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Controls' });
     const wide = composer(page, 'controls-wide');
     await expect(wide).not.toHaveAttribute('data-compact');
     await expect(wide.getByRole('button', { name: 'Approval: Ask first' })).toHaveText('Ask first');
@@ -30,7 +30,9 @@ test.describe('Message Composer controls', () => {
     await expect(picker.locator('svg[data-glyph="sparkles"]')).toBeVisible();
     // Every control stays inside the narrow composer.
     const frame = await narrow.boundingBox();
-    for (const button of await narrow.locator('.ui-message-composer__footer button').all()) {
+    const buttons = narrow.locator('.ui-message-composer__footer button');
+    await expect(buttons).toHaveCount(5);
+    for (const button of await buttons.all()) {
       const box = await button.boundingBox();
       expect(box && frame && box.x + box.width <= frame.x + frame.width + 1).toBe(true);
     }
@@ -57,7 +59,7 @@ test.describe('Message Composer controls', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Controls' });
     const target = composer(page, 'controls-content-sized');
     const row = page.locator('[data-lab-row="content-sized"]');
     const resize = (width: string) =>
@@ -81,7 +83,7 @@ test.describe('Message Composer controls', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 1100, height: 900 });
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Controls' });
     const wide = composer(page, 'controls-wide');
     const select = wide.getByRole('button', { name: 'Approval: Ask first' });
     await wide.evaluate((element) => element.scrollIntoView({ block: 'end' }));
@@ -116,7 +118,7 @@ test.describe('Message Composer controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Controls' });
     const target = composer(page, 'leading-send');
     const start = target.locator('.ui-message-composer__start');
     await expect(start.locator(':scope > *').first()).toHaveClass(/ui-message-composer__action/);
@@ -131,7 +133,7 @@ test.describe('Message Composer controls', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Controls' });
     const leading = composer(page, 'leading-send');
     const renders = page.locator('[data-lab-output="leading-send-renders"]');
     await leading.getByRole('textbox').click();

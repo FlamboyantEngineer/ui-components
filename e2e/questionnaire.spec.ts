@@ -11,13 +11,12 @@ async function choose(page: Page, name: string) {
   await page.keyboard.press('Space');
 }
 
-test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async ({ page, lab }) => {
+test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async ({ page }) => {
   const form = page.getByRole('form', { name: 'all at once questionnaire' });
   await expect(form.getByRole('radiogroup', { name: 'Which crossing suits you?' })).toBeVisible();
   await expect(form.getByRole('textbox', { name: 'A note for the crew' })).toBeVisible();
   const option = form.locator('.ui-questionnaire__choice').first();
   expect(await option.evaluate((choice) => getComputedStyle(choice).borderTopWidth)).toBe('1px');
-  await lab.expectAccessible();
 });
 
 test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', async ({
@@ -31,7 +30,7 @@ test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', asyn
   await expect(form.getByRole('progressbar')).toHaveText('Question 2 of 3');
   await expect(form.getByRole('checkbox', { name: 'A bike' })).toBeFocused();
   await expect(form.getByRole('radio', { name: 'Ferry' })).toBeHidden();
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Questionnaire layouts"]');
 });
 
 test('UIC-QUESTIONNAIRE-1.3 UIC-QUESTIONNAIRE-2.1 UIC-QUESTIONNAIRE-2.3 answers, skips and submits', async ({
@@ -63,7 +62,7 @@ test('UIC-QUESTIONNAIRE-2.2 stops at a required question and says why', async ({
     .first()
     .evaluate((text) => getComputedStyle(text).color);
   expect(danger).not.toBe(plain);
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Questionnaire layouts"]');
 });
 
 test('UIC-QUESTIONNAIRE-2.2 UIC-QUESTIONNAIRE-2.3 advances and submits with a disabled required question', async ({

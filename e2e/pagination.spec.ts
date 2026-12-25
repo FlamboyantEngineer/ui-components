@@ -29,7 +29,7 @@ test.describe('Pagination lab', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Space');
     await expect(list).toHaveText('NapierIzmir');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Paging a list"]');
   });
 
   test('UIC-PAGINATION-1.2 keeps fractional and unreadable pages on whole page buttons', async ({
@@ -95,7 +95,7 @@ test.describe('Pagination lab', () => {
     await expect(current).toHaveText('1');
     await demo.getByRole('radio', { name: '12' }).click();
     await expect(current).toHaveText('4');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="changing-count"]');
   });
 
   test('UIC-PAGINATION-1.1 localizes digits and mirrors the chevrons right to left', async ({

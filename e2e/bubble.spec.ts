@@ -10,7 +10,6 @@ const inlineOffset = (bubble: Element) =>
 
 test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges', async ({
   page,
-  lab,
 }) => {
   for (const variant of variants) {
     const start = page.getByRole('group', { name: `start ${variant} bubble` });
@@ -20,12 +19,10 @@ test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges'
     expect(await start.evaluate(inlineOffset)).toBe(0);
     expect(await end.evaluate(inlineOffset)).toBeGreaterThan(0);
   }
-  await lab.expectAccessible();
 });
 
 test('UIC-BUBBLE-1.2 overlaps reactions on the chosen edge without covering the text', async ({
   page,
-  lab,
 }) => {
   for (const side of ['bottom', 'top']) {
     for (const align of ['start', 'end']) {
@@ -46,5 +43,4 @@ test('UIC-BUBBLE-1.2 overlaps reactions on the chosen edge without covering the 
       else expect(center).toBeLessThan(middle);
     }
   }
-  await lab.expectAccessible();
 });

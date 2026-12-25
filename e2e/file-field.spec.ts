@@ -35,7 +35,7 @@ test.describe('File Field lab', () => {
       'data-validation',
       'pending',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="States and label layouts"]');
   });
 
   test('UIC-FILE-FIELD-3.2 lists removed files below the held files like file rows, with size and download', async ({
@@ -78,7 +78,7 @@ test.describe('File Field lab', () => {
     await narrow.getByRole('button', { name: 'Restore Notes.txt' }).click();
     await expect(narrow.locator('.ui-file-upload__file')).toHaveCount(2);
     await expect(narrow.locator('.ui-file-field__removed')).toHaveCount(2);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Removed files"]');
   });
 
   test('UIC-FILE-FIELD-3.2 stacks untitled removed files right below the held files', async ({
@@ -211,7 +211,7 @@ test.describe('File Field lab', () => {
       .getByRole('button', { name: 'Open' })
       .click();
     await expect(page.locator('[data-lab-output="opened"]')).toHaveText('Morning song.ogg');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Previews and actions"]');
   });
 });
 

@@ -1,7 +1,7 @@
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('tree');
+const test = labTest('tree', { section: ['Category sections', 'Virtualized sections'] });
 
 test.describe('Tree category sections', () => {
   test('UIC-TREE-8.1 draws full-width heading rows that keyboard, hover and selection pass over', async ({

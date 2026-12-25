@@ -24,14 +24,11 @@ test('UIC-SELECT-FIELD-15.1 groups the options and returns focus after a keyboar
 });
 
 test('UIC-COMBOBOX-7.1 picks and removes chips with composed parts', async ({ lab, page }) => {
-  await lab.open('combobox');
+  await lab.open('combobox', { section: 'Multiple combobox parts' });
   const input = page.getByRole('combobox', { name: 'Destinations' });
   const oslo = page.getByRole('option', { name: 'Oslo' });
-  await expect(async () => {
-    await input.fill('');
-    await input.pressSequentially('Os');
-    await expect(oslo).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await input.pressSequentially('Os');
+  await expect(oslo).toBeVisible();
   await lab.expectAccessible('.ui-combobox__popover');
   await oslo.click();
   await input.press('Escape');

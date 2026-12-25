@@ -10,13 +10,10 @@ function top(page: Page, name: string, barName = 'Editor'): Locator {
   return bar(page, barName).getByRole('menuitem', { name, exact: true });
 }
 
-/** Opens the focused top-level menu with ArrowDown, pressing again until the menu shows. */
+/** Opens the focused top-level menu with ArrowDown. */
 async function openWithArrowDown(page: Page, name: string): Promise<void> {
-  const menu = page.getByRole('menu', { name });
-  await expect(async () => {
-    if (!(await menu.isVisible())) await page.keyboard.press('ArrowDown');
-    await expect(menu).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menu', { name })).toBeVisible();
 }
 
 function isFocusInBar(page: Page, name = 'Editor'): Promise<boolean> {
@@ -51,7 +48,7 @@ test.describe('Menubar lab', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(top(page, 'Edit')).toBeFocused();
     await expect(menuPopovers(page)).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Application menubar"]');
   });
 
   test('UIC-MENUBAR-2.1 UIC-MENUBAR-2.3 opens from the keyboard and returns focus on Escape', async ({
@@ -267,13 +264,17 @@ test.describe('Menubar lab', () => {
   });
 
   test('UIC-MENUBAR-2.6 opens the other menus after the open one leaves', async ({ page, lab }) => {
+    await page.clock.install();
     await lab.open('menubar');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="changing"]');
     const bar = demo.getByRole('menubar', { name: 'Changing menus' });
     await demo.getByRole('button', { name: 'Remove File in a second' }).click();
     await bar.getByRole('menuitem', { name: 'File' }).click();
     await page.getByRole('menuitem', { name: 'Open recent' }).hover();
+    await page.clock.runFor(500);
     await expect(page.getByRole('menuitem', { name: 'Report.pdf' })).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(bar.getByRole('menuitem', { name: 'File' })).toHaveCount(0);
     await expect(page.getByRole('menu')).toHaveCount(0);
     const edit = bar.getByRole('menuitem', { name: 'Edit' });

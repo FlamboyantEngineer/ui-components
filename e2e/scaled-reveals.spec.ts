@@ -41,7 +41,7 @@ test.describe('Reveals under a scaled ancestor', () => {
     page,
     lab,
   }) => {
-    await lab.open('relation-matrix');
+    await lab.open('relation-matrix', { section: 'Large matrix' });
     const demo = page.locator('[data-lab-demo="large"]');
     await scaleDown(demo);
     const matrix = demo.getByRole('grid', { name: 'Large matrix' });
@@ -80,7 +80,7 @@ test.describe('Reveals under a scaled ancestor', () => {
   });
 
   test('UIC-TABS-2.4 centers the selected tab of a scaled strip', async ({ page, lab }) => {
-    await lab.open('tabs');
+    await lab.open('tabs', { section: 'Overflow' });
     const list = page.getByRole('tablist', { name: 'Cities' });
     await scaleDown(list);
     const middle = list.getByRole('tab', { name: 'Edinburgh castle' });
@@ -98,7 +98,7 @@ test.describe('Reveals under a scaled ancestor', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Keyboard model' });
     const feed = page.getByRole('feed', { name: 'Keyboard conversation' });
     const viewport = feed.locator(
       'xpath=ancestor::*[contains(@class,"ui-scroll-region__viewport")][1]',
@@ -259,7 +259,9 @@ test.describe('Reveals under a scaled ancestor', () => {
     page,
     lab,
   }) => {
-    await lab.open('rich-text-editor');
+    await lab.open('rich-text-editor', {
+      section: 'Toolbar, selection toolbar, slash menu and block handle',
+    });
     const editor = page.locator('[data-lab-editor="full"]');
     await scaleDown(editor);
     const quote = editor.locator('.ui-rich-text-editor__content blockquote');
