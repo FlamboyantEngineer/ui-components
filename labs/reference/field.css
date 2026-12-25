@@ -139,7 +139,7 @@
     .ui-select-field
   )
   .ui-field__control {
-  flex: 0 1 auto;
+  max-width: max-content;
 }
 
 /* A plain input or text area placed in the control slot. */

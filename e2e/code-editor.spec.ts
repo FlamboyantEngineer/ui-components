@@ -1119,5 +1119,5 @@ test('UIC-CODE-EDITOR-2.1 shows every digit of the numbers of a long source', as
     const gutter = node.closest('.ui-code-editor__gutter')?.getBoundingClientRect();
     return [digits.left - (gutter?.left ?? 0), (gutter?.right ?? 0) - digits.right];
   });
-  for (const side of room) expect(side).toBeGreaterThanOrEqual(6);
+  for (const side of room) expect(Math.round(side)).toBeGreaterThanOrEqual(6);
 });

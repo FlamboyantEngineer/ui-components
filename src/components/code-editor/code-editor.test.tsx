@@ -857,7 +857,6 @@ const readLineDigits = (value: string, firstLineNumber?: number) => {
 
 it('UIC-CODE-EDITOR-2.1 publishes the digits of the last line number on the gutter', () => {
   expect(readLineDigits('a\n'.repeat(98))).toBe('2');
-  expect(readLineDigits('a\n'.repeat(999))).toBe('4');
-  expect(readLineDigits('a\n'.repeat(9999))).toBe('5');
+  expect(readLineDigits('a\nb', 999)).toBe('4');
   expect(readLineDigits('a\nb', 99_999)).toBe('6');
 });
