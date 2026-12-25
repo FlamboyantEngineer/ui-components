@@ -537,6 +537,24 @@ describe('PinInput', () => {
     expect(values()).toEqual(['1', '2', '9', '9', '8', '7']);
   });
 
+  it('UIC-PIN-INPUT-2.4 UIC-PIN-INPUT-2.5 replaces a full code with a whole one pasted in its last cell', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    render(<PinInput label="Code" length={4} onComplete={onComplete} />);
+    await user.click(screen.getAllByRole('textbox')[0] ?? document.body);
+    await user.keyboard('1234');
+    await user.paste('56 78');
+    expect(onComplete.mock.calls).toEqual([['1234'], ['5678']]);
+    // A shorter paste still writes from its cell on.
+    await user.paste('90');
+    expect(screen.getAllByRole<HTMLInputElement>('textbox').map(({ value }) => value)).toEqual([
+      '5',
+      '6',
+      '7',
+      '9',
+    ]);
+  });
+
   it('UIC-PIN-INPUT-2.5 commits every full code and completes only a finished one', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
