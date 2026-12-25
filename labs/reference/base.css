@@ -152,6 +152,7 @@
    * --ref-focus with --ref-focus-ring-thin around it, and validation and dirty marks color it.
    */
   --ref-field-border: var(--ref-border);
+  --ref-field-border-hover: var(--ref-border-strong);
   --ref-field-fill: var(--ref-canvas);
   --ref-field-fill-inactive: var(--ref-surface);
 
@@ -813,7 +814,7 @@
 .ui-select-field__trigger[data-hovered],
 .ui-select-field__chip-frame:hover,
 .ui-select-field__native:hover:enabled {
-  border-color: var(--ref-border-strong);
+  border-color: var(--ref-field-border-hover);
 }
 
 .ui-cascader-field__trigger[data-focus-visible],

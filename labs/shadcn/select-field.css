@@ -9,7 +9,7 @@
 
 .ui-select-field__trigger,
 .ui-select-field__native {
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   font-size: var(--ref-font-size-md);
   line-height: calc(1.25 / 0.875);
   transition:
@@ -50,47 +50,15 @@
   opacity: 0.5;
 }
 
-.ui-select-field__trigger[data-hovered],
-.ui-select-field__native:hover:enabled {
-  border-color: var(--ref-field-border);
-}
-
-.ui-select-field__trigger[data-focus-visible],
-.ui-select-field__select[data-open] .ui-select-field__trigger,
-.ui-select-field__native:focus-visible {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
-.ui-select-field__select[data-invalid] .ui-select-field__trigger,
-.ui-select-field__native[aria-invalid='true'] {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
 .ui-select-field__trigger[data-disabled],
 .ui-select-field__native:disabled {
   color: inherit;
   opacity: 0.5;
 }
 
-:where(.dark, [data-theme='dark']) :is(.ui-select-field__trigger, .ui-select-field__native) {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
 :where(.dark, [data-theme='dark'])
   :is(.ui-select-field__trigger[data-hovered], .ui-select-field__native:hover:enabled) {
   background: color-mix(in oklab, var(--input) 50%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  :is(
-    .ui-select-field__select[data-invalid] .ui-select-field__trigger,
-    .ui-select-field__native[aria-invalid='true']
-  ) {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
 /*

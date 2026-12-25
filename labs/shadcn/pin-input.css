@@ -34,9 +34,6 @@
 
 .ui-pin-input__cell[data-focused] {
   z-index: 1;
-  border-color: var(--ring);
-  outline: 0;
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-pin-input__separator {

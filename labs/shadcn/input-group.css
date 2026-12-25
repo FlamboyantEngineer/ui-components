@@ -8,9 +8,8 @@
 
 .ui-input-group {
   gap: 0;
-  border-color: var(--ref-field-border);
   border-radius: var(--ref-radius);
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   transition:
     border-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
@@ -26,19 +25,8 @@
   height: var(--ref-control-height-md);
 }
 
-.ui-input-group:has(> .ui-input-group__control:focus) {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
-.ui-input-group:is([data-invalid], :has(> .ui-input-group__control[data-invalid])) {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
 .ui-input-group:is([data-disabled], :has(> .ui-input-group__control[data-disabled])) {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
+  background: var(--ref-shadcn-disabled-fill);
   opacity: 0.5;
 }
 
@@ -132,18 +120,4 @@
 .ui-input-group__button[data-size='xs']:not([data-content='icon']) {
   gap: 4px;
   padding-inline: 6px;
-}
-
-:where(.dark, [data-theme='dark']) .ui-input-group {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-input-group:is([data-invalid], :has(> .ui-input-group__control[data-invalid])) {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-input-group:is([data-disabled], :has(> .ui-input-group__control[data-disabled])) {
-  background: color-mix(in oklab, var(--input) 80%, transparent);
 }

@@ -19,14 +19,10 @@
 
 .ui-choice__indicator {
   border-color: var(--ref-field-border);
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   transition:
     border-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
-}
-
-.ui-choice__button[data-hovered]:not([data-selected]) .ui-choice__indicator {
-  border-color: var(--ref-field-border);
 }
 
 /* The dot is the fill left inside a primary border a quarter of the ring wide. */
@@ -46,34 +42,20 @@
   border-width: calc(var(--ref-choice-group-size) / 4 - 1px);
 }
 
+.ui-choice__button[data-invalid] .ui-choice__indicator {
+  box-shadow: var(--ref-shadcn-invalid-halo);
+}
+
+.ui-choice__button[data-invalid]:not([data-selected]) .ui-choice__indicator {
+  border-color: var(--ref-shadcn-invalid-edge);
+}
+
+/* Last, so an invalid radio still shows where the keyboard is; a chosen one keeps its edge. */
 .ui-choice__button[data-focus-visible] .ui-choice__indicator {
-  border-color: var(--ref-focus);
   outline: none;
   box-shadow: var(--ref-focus-halo);
 }
 
-.ui-choice__button[data-focus-visible][data-selected] .ui-choice__indicator {
-  border-color: var(--primary);
-}
-
-.ui-choice__button[data-invalid] .ui-choice__indicator {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
-.ui-choice__button[data-invalid]:not([data-selected]) .ui-choice__indicator {
-  border-color: var(--destructive);
-}
-
-:where(.dark, [data-theme='dark']) .ui-choice__button:not([data-selected]) .ui-choice__indicator {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-choice__button[data-invalid]:not([data-selected])
-  .ui-choice__indicator {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-}
-
-:where(.dark, [data-theme='dark']) .ui-choice__button[data-invalid] .ui-choice__indicator {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+.ui-choice__button[data-focus-visible]:not([data-selected]) .ui-choice__indicator {
+  border-color: var(--ref-focus);
 }

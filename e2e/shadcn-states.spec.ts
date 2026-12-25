@@ -11,7 +11,129 @@ function readFill(bar: Locator) {
     .evaluate((fill) => getComputedStyle(fill).backgroundColor);
 }
 
+/** An invalid control of a lab: its root, the part that draws the frame, and what takes focus. */
+const invalidControls = {
+  checkbox: ['.ui-checkbox[data-invalid]', '.ui-checkbox__box', 'input'],
+  switch: ['.ui-switch[data-invalid]', '.ui-switch__track', 'input'],
+  'select-field': [
+    '.ui-select-field__select[data-invalid]',
+    '.ui-select-field__trigger',
+    '.ui-select-field__trigger',
+  ],
+  'text-field': [
+    '.ui-text-field[data-validation="invalid"]:not(:has(.ui-text-field__group[data-framed]))',
+    '.ui-text-field__input',
+    '.ui-text-field__input',
+  ],
+  combobox: ['.ui-combobox:has(> [data-invalid])', '.ui-combobox__field', 'input'],
+  'number-field': [
+    '.ui-number-field[data-validation="invalid"]',
+    '.ui-number-field__group',
+    'input',
+  ],
+  'date-time-field': [
+    '.ui-date-time-field__picker[data-invalid]',
+    '.ui-date-time-field__group',
+    '[role="spinbutton"]',
+  ],
+  'tags-input': ['.ui-tags-input[data-validation="invalid"]', '.ui-tags-input__group', 'input'],
+} as const;
+
+/** The edge and shadow an element draws, and what the error and focus tokens stand for on it. */
+function readFrame(frame: Locator) {
+  return frame.evaluate((element) => {
+    const probe = document.createElement('i');
+    element.after(probe);
+    const resolve = (property: 'color' | 'box-shadow', token: string) => {
+      probe.style.setProperty(property, `var(${token})`);
+      return getComputedStyle(probe).getPropertyValue(property);
+    };
+    const tokens = {
+      invalidEdge: resolve('color', '--ref-shadcn-invalid-edge'),
+      invalidHalo: resolve('box-shadow', '--ref-shadcn-invalid-halo'),
+      focusHalo: resolve('box-shadow', '--ref-focus-halo'),
+    };
+    probe.remove();
+    const { borderTopColor, boxShadow } = getComputedStyle(element);
+    return { edge: borderTopColor, shadow: boxShadow, tokens };
+  });
+}
+
 test.describe('shadcn/ui stylesheet states', () => {
+  for (const theme of themes) {
+    test(`UIC-LABS-3.11 shows an error and keyboard focus alike on every control in ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      test.slow();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const [name, [root, part, target]] of Object.entries(invalidControls)) {
+        await lab.open(name, { stylesheet: 'shadcn', theme });
+        const control = page.locator(root).first();
+        const frame = control.locator(part).first();
+        const rest = await readFrame(frame);
+        expect(rest.edge, `${name} edge`).toBe(rest.tokens.invalidEdge);
+        expect(rest.shadow, `${name} halo`).toBe(rest.tokens.invalidHalo);
+        await page.keyboard.press('Tab');
+        await control.locator(target).first().focus();
+        await expect(frame, `${name} focus`).toHaveCSS('box-shadow', rest.tokens.focusHalo);
+      }
+    });
+  }
+
+  test('UIC-LABS-3.11 fills a disabled combobox as a disabled text field in the dark', async ({
+    page,
+    lab,
+  }) => {
+    const readBackground = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element) => getComputedStyle(element).backgroundColor);
+    await lab.open('combobox', { stylesheet: 'shadcn', theme: 'dark' });
+    const combobox = await readBackground('.ui-combobox[data-disabled] .ui-combobox__field');
+    await lab.open('text-field', { stylesheet: 'shadcn', theme: 'dark' });
+    expect(combobox).toBe(
+      await readBackground('.ui-text-field[data-disabled] .ui-text-field__input'),
+    );
+  });
+
+  test('UIC-LABS-3.11 keeps the edge of a changed or warning select under the pointer', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('select-field', { stylesheet: 'shadcn' });
+    for (const state of ['[data-dirty]', '[data-validation="warning"]']) {
+      const trigger = page
+        .locator(`.ui-select-field${state}:not([data-disabled]) .ui-select-field__trigger`)
+        .first();
+      const { edge } = await readFrame(trigger);
+      await trigger.hover();
+      await expect(trigger).toHaveAttribute('data-hovered', 'true');
+      await expect(trigger).toHaveCSS('border-top-color', edge);
+    }
+  });
+
+  test('UIC-LABS-3.11 derives the changed mark and the last category again in a dark area', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('text-field', { stylesheet: 'shadcn', theme: 'light' });
+    const colors = await page.evaluate(() => {
+      const area = document.createElement('div');
+      area.dataset.theme = 'dark';
+      document.body.append(area);
+      const read = (token: string) => {
+        area.style.color = `var(${token})`;
+        return getComputedStyle(area).color;
+      };
+      return ['--ref-dirty', '--ref-category-2', '--ref-category-7', '--ref-muted'].map(read);
+    });
+    expect(colors[0]).toBe(colors[1]);
+    expect(colors[2]).toBe(colors[3]);
+  });
+
   for (const theme of themes) {
     test(`UIC-LABS-3.11 UIC-PROGRESS-BAR-1.8 keeps each tone of a bar and a meter apart in ${theme}`, async ({
       page,

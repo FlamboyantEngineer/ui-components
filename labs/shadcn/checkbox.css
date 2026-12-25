@@ -17,7 +17,7 @@
 .ui-checkbox__box {
   border-color: var(--ref-field-border);
   border-radius: var(--ref-radius-xs);
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   color: var(--primary-foreground);
   transition:
     border-color var(--ref-duration-fast),
@@ -38,37 +38,18 @@
   background-clip: content-box;
 }
 
-.ui-checkbox[data-hovered]:not([data-selected], [data-indeterminate]) .ui-checkbox__box {
-  border-color: var(--ref-field-border);
-}
-
-.ui-checkbox[data-focus-visible] .ui-checkbox__box {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-checkbox[data-invalid] .ui-checkbox__box {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+  border-color: var(--ref-shadcn-invalid-edge);
+  box-shadow: var(--ref-shadcn-invalid-halo);
 }
 
 .ui-checkbox[data-invalid]:is([data-selected], [data-indeterminate]) .ui-checkbox__box {
   border-color: var(--primary);
 }
 
-:where(.dark, [data-theme='dark'])
-  .ui-checkbox:not([data-selected], [data-indeterminate])
-  .ui-checkbox__box {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-checkbox[data-invalid]:not([data-selected], [data-indeterminate])
-  .ui-checkbox__box {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-}
-
-:where(.dark, [data-theme='dark']) .ui-checkbox[data-invalid] .ui-checkbox__box {
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+/* Last, so an invalid box still shows where the keyboard is. */
+.ui-checkbox[data-focus-visible] .ui-checkbox__box {
+  border-color: var(--ref-focus);
+  outline: none;
+  box-shadow: var(--ref-focus-halo);
 }

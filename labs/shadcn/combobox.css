@@ -11,25 +11,14 @@
 .ui-combobox__field {
   padding-inline: 10px 3px;
   border-radius: var(--ref-radius);
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   transition:
     border-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
 }
 
-.ui-combobox__field[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
-.ui-combobox__field[data-invalid] {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
 .ui-combobox[data-disabled] .ui-combobox__field {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
+  background: var(--ref-shadcn-disabled-fill);
   color: inherit;
   opacity: 0.5;
 }
@@ -60,15 +49,6 @@
 .ui-combobox__button[data-hovered] {
   background: var(--muted);
   color: var(--foreground);
-}
-
-:where(.dark, [data-theme='dark']) .ui-combobox__field {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark']) .ui-combobox__field[data-invalid] {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
 :where(.dark, [data-theme='dark']) .ui-combobox__button[data-hovered] {
