@@ -329,6 +329,22 @@ test.describe('Chat List lab: long lists', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-CHAT-16.11 UIC-CHAT-16.13 carries on at the new rows when the last page passes 100', async ({
+    page,
+  }) => {
+    const demo = matrix(page, 'chat-list').locator('[data-lab-demo="long-last-page"]');
+    const grid = demo.getByRole('grid', { name: 'Last page' });
+    const listed = (number: number) =>
+      grid.getByRole('row', { name: new RegExp(`^Trip ${number},`) });
+    await demo.getByRole('button', { name: 'Load more' }).press('Enter');
+    await expect(grid).toHaveAttribute('data-virtualized', 'true');
+    await expect(listed(80)).toBeFocused();
+    await expect(listed(80)).toBeInViewport();
+    await page.keyboard.press('ArrowDown');
+    await expect(listed(81)).toBeFocused();
+    await expect(listed(81)).toBeInViewport();
+  });
+
   test('UIC-CHAT-16.13 reaches undrawn rows by Tab, End, Home and typing', async ({ page }) => {
     await loadMore(page).click();
     await expect(longGrid(page)).toHaveAttribute('data-virtualized', 'true');

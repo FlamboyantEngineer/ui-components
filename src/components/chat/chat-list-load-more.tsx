@@ -5,7 +5,8 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isThenable } from '../../utils/is-thenable.js';
-import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { isHTMLElement } from '../../utils/is-element.js';
+import { refocusItem } from '../../utils/use-carried-focus.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { LoadMore, type LoadMoreProps } from '../load-more/load-more.js';
@@ -35,16 +36,25 @@ function useLoadingMore(onLoadMore: LoadMoreProps['onLoadMore'], isLoadingMore: 
   return { load, isLoadingMore: isLoadingMore || requests > 0 };
 }
 
-/** The row of `key` in the list's body, else its last row, else its grid. */
-function findListedRow(body: Element | null, key: Key | undefined): HTMLElement | null {
-  const rows = [...(body?.querySelectorAll<HTMLElement>('[role="row"]') ?? [])];
-  const wanted = key === undefined ? undefined : toKeyIdentity(key);
-  return (
-    rows.find((row) => row.dataset['key'] === wanted) ??
-    rows.at(-1) ??
-    body?.querySelector<HTMLElement>('[role="grid"]') ??
-    null
-  );
+/**
+ * What takes focus once Load more is gone: the row of `key` in the list's body, else its last row,
+ * else its grid. Nothing yet, given a listed row that is not drawn (a page past the threshold
+ * mounts the list afresh): that row takes focus itself once it is.
+ */
+function findListedRow(
+  body: Element | null,
+  key: Key | undefined,
+  shown: readonly { id: Key }[],
+): HTMLElement | null {
+  // A row standing in for an empty list has no key, and cannot take focus.
+  const rows = [...(body?.querySelectorAll<HTMLElement>('[role="row"][data-key]') ?? [])];
+  const wanted = rows.find((row) => row.dataset['key'] === String(key));
+  if (wanted) return wanted;
+  if (isHTMLElement(body) && shown.some(({ id }) => id === key)) {
+    refocusItem(body, { key: String(key), control: -1, after: [], before: [] });
+    return null;
+  }
+  return rows.at(-1) ?? body?.querySelector<HTMLElement>('[role="grid"]') ?? null;
 }
 
 /**
@@ -52,13 +62,13 @@ function findListedRow(body: Element | null, key: Key | undefined): HTMLElement 
  * pressed, and when the button leaves with focus on it (the host dropped `onLoadMore`), focus moves
  * to that row, so a keyboard reader carries on from where the new rows start.
  */
-function useLoadMoreFocus(load: LoadMoreProps['onLoadMore'], lastKey: Key | undefined) {
+function useLoadMoreFocus(load: LoadMoreProps['onLoadMore'], shown: readonly { id: Key }[]) {
   const pressedAfter = useRef<Key | undefined>(undefined);
   // The button sits in the list's body, beside the grid.
   const loadMoreRef = useFocusHandover<HTMLButtonElement>((body) =>
-    findListedRow(body, pressedAfter.current),
+    findListedRow(body, pressedAfter.current, shown),
   );
-  const latestLastKey = useLatest(lastKey);
+  const latestLastKey = useLatest(shown.at(-1)?.id);
   const marked = useMemo(() => {
     if (!load) return undefined;
     return () => {
@@ -76,7 +86,7 @@ export function useListLoadMore(
   shown: readonly { id: Key }[],
 ) {
   const { load, isLoadingMore } = useLoadingMore(onLoadMore, isHostLoadingMore);
-  return { isLoadingMore, ...useLoadMoreFocus(load, shown.at(-1)?.id) };
+  return { isLoadingMore, ...useLoadMoreFocus(load, shown) };
 }
 
 /** The Load more row after the rows, while the host has more to load, pending while more load. */

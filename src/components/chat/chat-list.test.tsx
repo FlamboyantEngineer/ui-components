@@ -436,6 +436,28 @@ describe('ChatList', () => {
     expect(screen.getByRole('row', { name: /Lisbon trip/ })).toHaveFocus();
   });
 
+  it('UIC-CHAT-16.11 keeps focus where the new rows start when Load more leaves after they come', async () => {
+    const user = userEvent.setup();
+    const onLoadMore = vi.fn();
+    const { rerender } = render(
+      <ChatList conversations={conversations.slice(0, 2)} onLoadMore={onLoadMore} />,
+    );
+    screen.getByRole('button', { name: 'Load more' }).focus();
+    await user.keyboard('{Enter}');
+    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} />);
+    rerender(<ChatList conversations={conversations} />);
+    expect(row(/^Lisbon trip/)).toHaveFocus();
+  });
+
+  it('UIC-CHAT-16.11 moves focus to the grid when Load more leaves an empty list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatList conversations={[]} onLoadMore={vi.fn()} />);
+    screen.getByRole('button', { name: 'Load more' }).focus();
+    await user.keyboard('{Enter}');
+    rerender(<ChatList conversations={[]} />);
+    expect(screen.getByRole('grid', { name: 'Conversations' })).toHaveFocus();
+  });
+
   it('UIC-CHAT-16.11 follows the rows with placeholder rows while isLoadingMore', () => {
     const onLoadMore = vi.fn();
     const { container, rerender } = render(

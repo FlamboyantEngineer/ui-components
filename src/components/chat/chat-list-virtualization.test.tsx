@@ -114,16 +114,29 @@ describe('ChatList with a long list', { timeout: 15_000 }, () => {
     await waitFor(async () => expect(await row('Trip 1')).toHaveFocus());
   });
 
-  it('UIC-CHAT-16.13 UIC-CHAT-16.11 hands focus from Load more to a row of the last page', async () => {
-    const user = userEvent.setup();
-    const onLoadMore = vi.fn();
-    const { rerender } = render(list({ conversations: trips(150), onLoadMore }));
-    const loadMore = screen.getByRole('button', { name: 'Load more' });
-    act(() => loadMore.focus());
-    await user.keyboard('{Enter}');
-    expect(onLoadMore).toHaveBeenCalledOnce();
-    rerender(list({ conversations: trips(300) }));
-    expect(loadMore).not.toBeInTheDocument();
-    await waitFor(() => expect(rows()).toContain(document.activeElement));
-  });
+  it.each([
+    // A list drawn whole, which the last page takes past the threshold and mounts afresh.
+    { before: 80, after: 130 },
+    // A list drawn in part already.
+    { before: 150, after: 300 },
+  ])(
+    'UIC-CHAT-16.13 UIC-CHAT-16.11 hands focus from Load more to row $before of $after',
+    async ({ before, after }) => {
+      // Every row fits the view, as the reader has scrolled down to Load more.
+      stubElementSize(300, 36 * after);
+      vi.stubGlobal('innerHeight', 36 * after);
+      const user = userEvent.setup();
+      const onLoadMore = vi.fn();
+      const { rerender } = render(list({ conversations: trips(before), onLoadMore }));
+      const loadMore = screen.getByRole('button', { name: 'Load more' });
+      act(() => loadMore.focus());
+      await user.keyboard('{Enter}');
+      expect(onLoadMore).toHaveBeenCalledOnce();
+      rerender(list({ conversations: trips(after) }));
+      expect(loadMore).not.toBeInTheDocument();
+      await waitFor(async () => expect(await row(`Trip ${before}`)).toHaveFocus());
+      await user.keyboard('{ArrowDown}');
+      await waitFor(async () => expect(await row(`Trip ${before + 1}`)).toHaveFocus());
+    },
+  );
 });
