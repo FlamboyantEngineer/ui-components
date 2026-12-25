@@ -3,7 +3,7 @@
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 interface HydrateOptions {
   /** What the browser renders, when it differs from what the server rendered. */
@@ -14,8 +14,8 @@ interface HydrateOptions {
 
 /**
  * Renders `element` to HTML, puts it in the document and hydrates it there. `serverHtml` is that
- * HTML as the browser parsed it; `onRecoverableError` records every mismatch. The host element is
- * removed after the test, or by `unmount` and `host.remove()`.
+ * HTML as the browser parsed it. A hydration mismatch, which React recovers from and reports, fails
+ * the test. The host element is removed after the test, or by `unmount` and `host.remove()`.
  */
 export async function hydrateServerHtml(
   element: ReactNode,
@@ -32,5 +32,6 @@ export async function hydrateServerHtml(
   await act(async () => {
     await Promise.resolve();
   });
-  return { ...view, host, serverHtml, onRecoverableError };
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  return { ...view, host, serverHtml };
 }

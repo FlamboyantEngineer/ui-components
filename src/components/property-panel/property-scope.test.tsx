@@ -366,11 +366,9 @@ describe('PropertyScope', () => {
       expect(document.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
       expect(scopeStatus()).toBeEmptyDOMElement();
     };
-    const { host, rerender, onRecoverableError } = await hydrateServerHtml(
-      <Inspector query="Width" />,
-      { onServer: expectMatchesShown },
-    );
-    expect(onRecoverableError).not.toHaveBeenCalled();
+    const { host, rerender } = await hydrateServerHtml(<Inspector query="Width" />, {
+      onServer: expectMatchesShown,
+    });
     expectMatchesShown();
     const input = within(host).getByRole('textbox', { name: 'Width value' });
     await user.type(input, 'draft');

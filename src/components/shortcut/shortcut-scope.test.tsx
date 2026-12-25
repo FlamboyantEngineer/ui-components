@@ -497,9 +497,8 @@ describe('ShortcutScope and useShortcut', () => {
         </button>
       );
     }
-    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<Save />);
+    const { serverHtml } = await hydrateServerHtml(<Save />);
     expect(serverHtml).toContain('aria-keyshortcuts="Control+S"');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
       'aria-keyshortcuts',
       'Meta+S',

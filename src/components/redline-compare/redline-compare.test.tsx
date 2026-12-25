@@ -155,14 +155,13 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const { host, onRecoverableError } = await hydrateServerHtml(tree, {
+    const { host } = await hydrateServerHtml(tree, {
       onServer: (host) => {
         expect(
           host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
         ).toBeNull();
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     const anchors = [...host.querySelectorAll('a')];
     expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
       ['a', 'https://example.com/a'],

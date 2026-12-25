@@ -221,10 +221,9 @@ describe('Portal', () => {
 
   it('UIC-PORTAL-1.4 renders nothing on the server and mounts after hydration', async () => {
     const errors = vi.spyOn(console, 'error');
-    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<ToastApp />);
+    const { serverHtml } = await hydrateServerHtml(<ToastApp />);
     expect(serverHtml).not.toContain('ui-portal');
     expect(renderToString(<Portal>Alone</Portal>)).toBe('');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(wrappers()[0]).toHaveTextContent('Oslo');
   });

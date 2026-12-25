@@ -10,7 +10,7 @@ describe('HtmlMarkup filtered scope boundaries', () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const content = <HtmlMarkup markup={sample.markup} policy={sample.policy} />;
       const serverNodes: Node[] = [];
-      const { host, serverHtml, onRecoverableError } = await hydrateServerHtml(content, {
+      const { host, serverHtml } = await hydrateServerHtml(content, {
         onServer: (server) => {
           expect(server.innerHTML).toBe(renderToString(content));
           expect(server).toHaveTextContent(sample.text);
@@ -18,7 +18,6 @@ describe('HtmlMarkup filtered scope boundaries', () => {
           while (walker.nextNode()) serverNodes.push(walker.currentNode);
         },
       });
-      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(host.innerHTML).toBe(serverHtml);
       expect(serverNodes.every((node) => host.contains(node))).toBe(true);
       expect(consoleError).not.toHaveBeenCalled();

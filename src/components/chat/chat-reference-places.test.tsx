@@ -63,11 +63,10 @@ describe('ChatParts reference pills by place', () => {
         getReference={getReference}
       />
     );
-    const { onRecoverableError } = await hydrateServerHtml(element, {
+    await hydrateServerHtml(element, {
       onServer: (host) => {
         expect(host.querySelector('a a')).toBeNull();
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
   });
 });

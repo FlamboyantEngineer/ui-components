@@ -139,8 +139,7 @@ describe('Image', () => {
     const element = <Image src="/server.jpg" alt="Server" width={10} height={10} />;
     const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
     const width = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(10);
-    const { host, onRecoverableError } = await hydrateServerHtml(element);
-    expect(onRecoverableError).not.toHaveBeenCalled();
+    const { host } = await hydrateServerHtml(element);
     expect(host.querySelector('.ui-image')).toHaveAttribute('data-status', 'loaded');
     complete.mockRestore();
     width.mockRestore();

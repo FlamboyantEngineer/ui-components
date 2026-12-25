@@ -18,7 +18,6 @@ async function hydrateAcrossMidnight(element: ReactElement) {
   const view = await hydrateServerHtml(<UiProvider locale="en-US">{element}</UiProvider>, {
     onServer: () => vi.setSystemTime(clientTime),
   });
-  expect(view.onRecoverableError).not.toHaveBeenCalled();
   expect(errors).not.toHaveBeenCalled();
   return view;
 }

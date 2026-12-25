@@ -155,12 +155,11 @@ describe('Projection', () => {
   });
 
   it('UIC-PROJECTION-1.3 draws neither content nor fallback on the server, then hydrates without a flash', async () => {
-    const { host, serverHtml, onRecoverableError } = await hydrateServerHtml(<ToolsPage shown />);
+    const { host, serverHtml } = await hydrateServerHtml(<ToolsPage shown />);
     expect(serverHtml).not.toContain('No tools');
     expect(serverHtml).not.toContain('Ruler');
     expect(host).toHaveTextContent('Ruler');
     expect(host).not.toHaveTextContent('No tools');
-    expect(onRecoverableError).not.toHaveBeenCalled();
   });
 
   it('UIC-PROJECTION-1.4 shows the most recently mounted declaration and restores the previous one', () => {
