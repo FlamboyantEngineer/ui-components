@@ -17,8 +17,8 @@
       "gzip": 122020
     },
     "text-field": {
-      "raw": 380343,
-      "gzip": 118404
+      "raw": 265792,
+      "gzip": 86211
     },
     "table": {
       "raw": 682871,
@@ -29,16 +29,32 @@
       "gzip": 63324
     },
     "rich-text-editor": {
-      "raw": 671823,
-      "gzip": 206179
+      "raw": 516666,
+      "gzip": 161350
     },
     "pdf-viewer": {
-      "raw": 746082,
-      "gzip": 230822
+      "raw": 734648,
+      "gzip": 226930
     },
     "math-preview": {
       "raw": 55940,
       "gzip": 18234
+    },
+    "chat": {
+      "raw": 1358816,
+      "gzip": 436033
+    },
+    "filter-bar": {
+      "raw": 458312,
+      "gzip": 144465
+    },
+    "timeline": {
+      "raw": 574551,
+      "gzip": 179812
+    },
+    "image-hotspots": {
+      "raw": 156177,
+      "gzip": 51126
     }
   }
 }

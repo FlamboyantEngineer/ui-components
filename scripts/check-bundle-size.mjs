@@ -83,6 +83,14 @@ globalThis.loadEngine = () => import('pdfjs-dist');`,
     entry: use(['MathPreview'], `${PACKAGE}/math-preview`),
     includes: ['katex'],
   },
+  { name: 'chat', entry: use(['Chat'], `${PACKAGE}/chat`) },
+  { name: 'filter-bar', entry: use(['FilterBar'], `${PACKAGE}/filter-bar`), excludes: HEAVY },
+  { name: 'timeline', entry: use(['Timeline'], `${PACKAGE}/timeline`), excludes: HEAVY },
+  {
+    name: 'image-hotspots',
+    entry: use(['ImageHotspots'], `${PACKAGE}/image-hotspots`),
+    excludes: HEAVY,
+  },
 ];
 
 const flag = (name) => process.argv.indexOf(name);
@@ -160,11 +168,7 @@ if (shouldUpdate) {
     `\nWrote the measured baselines to ${BUDGETS}; review the change before committing it.`,
   );
 } else {
-  const comparison = compareBudgets(measured, budgets);
-  for (const note of comparison.notes) {
-    console.log(`note: ${note}; lower its baseline with \`npm run check:bundle-size -- --update\``);
-  }
-  for (const problem of comparison.problems) {
+  for (const problem of compareBudgets(measured, budgets)) {
     const consumer = problem.split(' ')[0] ?? '';
     const owners = report[consumer]?.owners.slice(0, 8) ?? [];
     problems.push(
