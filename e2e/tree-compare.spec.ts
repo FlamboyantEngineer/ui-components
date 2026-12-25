@@ -1,5 +1,6 @@
 import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, labTest } from './fixtures.js';
+import { viewportBoxes } from './rects.js';
 
 const test = labTest('tree-compare');
 
@@ -269,5 +270,13 @@ test.describe('Tree Compare lab', () => {
     await expect(demo.locator('[data-lab-output="refreshes"]')).toHaveText('1');
     await expect(first).toHaveAttribute('aria-expanded', 'true');
     await expect(demo.getByRole('row', { name: 'Node 1', exact: true })).toBeVisible();
+  });
+
+  test('UIC-TREE-COMPARE-1.1 fits a phone without a sideways scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const compare = page.locator('[data-lab-demo="parts"] .ui-tree-compare');
+    await expect(compare).toBeVisible();
+    for (const box of await viewportBoxes(compare.getByRole('row')))
+      expect(box.right).toBeLessThanOrEqual(320);
   });
 });

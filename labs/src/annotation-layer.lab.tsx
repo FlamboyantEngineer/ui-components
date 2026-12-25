@@ -22,6 +22,7 @@ import {
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { jon, lena, maria } from './people-samples.js';
 import { requireDefined } from './require-defined.js';
+import { ReviewMargin } from './review-margin.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 interface Note {
@@ -137,7 +138,7 @@ function ShadowReview() {
             {hasPhrase ? <span id="shadow-blind">bake the shell blind</span> : 'bake it'} for 15
             minutes.
           </p>
-          <AnnotationMargin aria-label="Shadow notes" renderCard={renderCard} />
+          <ReviewMargin aria-label="Shadow notes" renderCard={renderCard} />
         </AnnotationLayer>
       </ShadowRootApp>
     </>
@@ -166,7 +167,7 @@ function NumericAndTextIds() {
           Line the tin with <span id="id-types-number">paper and beans</span>, then{' '}
           <span id="id-types-text">bake the shell blind</span> for 15 minutes.
         </p>
-        <AnnotationMargin
+        <ReviewMargin
           aria-label="Notes by id type"
           renderCard={(annotation, { isCurrent }) => (
             <CommentThread
@@ -226,7 +227,7 @@ function LiveReview() {
         onCurrentKeyChange={setCurrentKey}
       >
         <Method prefix="live" isLong={isLong} />
-        <AnnotationMargin
+        <ReviewMargin
           aria-label="Review notes"
           renderCard={renderCard}
           crowding={crowding}
@@ -333,7 +334,7 @@ mountLab(
   <>
     <LabSection
       title="Anchors and cards"
-      description="A region of the plan anchored by a rectangle, two phrases anchored by element, and a note whose anchor was removed. Cards align with the first line of multi-line anchors and stack without overlap; the current card stays level with its anchor, with the default and a wider gap."
+      description="A region of the plan anchored by a rectangle, two phrases anchored by element, and a note whose anchor was removed. Cards align with the first line of multi-line anchors and stack without overlap; the current card stays level with its anchor, with the default and a wider gap. On a narrow page the cards of this lab turn into markers."
     >
       <StateMatrix
         axes={{ current: ['none', 'kitchen', 'blind'], gap: ['8', '24'] }}
@@ -345,7 +346,7 @@ mountLab(
               defaultCurrentKey={current === 'none' ? null : current}
             >
               <Method prefix={prefix} />
-              <AnnotationMargin
+              <ReviewMargin
                 aria-label={`Notes, ${current} current, gap ${gap}`}
                 gap={Number(gap)}
                 renderCard={renderCard}

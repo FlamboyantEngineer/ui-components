@@ -11,6 +11,7 @@ import {
 import { Button } from '../../src/components/button/button.js';
 import type { Key } from '../../src/core/props.js';
 import { namesOf } from './chrome/index.js';
+import { ReviewMargin } from './review-margin.js';
 
 const zooms = {
   'Actual size': [1, 1],
@@ -101,7 +102,7 @@ export function ZoomedReview() {
             <p>
               Brush with milk, <span id="zoomed-glaze">dust with sugar</span> and bake.
             </p>
-            <AnnotationMargin renderCard={() => 'Glaze note'} />
+            <ReviewMargin renderCard={() => 'Glaze note'} />
           </AnnotationLayer>
         </div>
       </div>
@@ -174,7 +175,7 @@ export function PressedControls() {
           <span id="task-oven">Heat the oven</span>, <span id="task-tins">grease the tins</span> and{' '}
           <span id="task-cool">set out a rack</span>.
         </p>
-        <AnnotationMargin
+        <ReviewMargin
           aria-label="Task notes"
           renderCard={(annotation, { isCurrent }) => {
             const note = taskNotes.find((each) => each.id === annotation.id);

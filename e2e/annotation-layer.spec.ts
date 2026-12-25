@@ -307,4 +307,14 @@ test.describe('Annotation Layer lab', () => {
     await markers.nth(1).click();
     await expect(demo.locator('.ui-annotation-layer__card')).toHaveText('Note on rest');
   });
+
+  test('UIC-ANNOTATION-LAYER-2.5 leaves the text room beside markers on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const layer = page.locator('[data-lab-demo="live"] .ui-annotation-layer');
+    await expect(layer.locator('.ui-annotation-layer__marker')).not.toHaveCount(0);
+    await expect(layer.locator('.ui-annotation-layer__card')).toHaveCount(0);
+    expect((await boxOf(layer.locator('p').first())).width).toBeGreaterThan(160);
+  });
 });
