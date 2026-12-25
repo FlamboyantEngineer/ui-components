@@ -830,7 +830,7 @@
 .ui-input-group:has(> .ui-input-group__control:focus),
 .ui-input[data-focus-visible],
 .ui-menu__search-input:focus,
-.ui-message-composer:has(.ui-message-composer__input:focus),
+.ui-message-composer:not(.ui-chat__composer):has(.ui-message-composer__input:focus),
 .ui-number-field__group[data-focus-within],
 .ui-number-field__endpoint:focus-within,
 .ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),

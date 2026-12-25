@@ -136,6 +136,8 @@
 /*
  * The composer is one rounded box: the text on top, then its controls, the start ones (such as
  * "+" or attach) and the send button round at either end. Queued messages sit on its top edge.
+ * It keeps its border while its text has focus, without a focus ring: the caret shows where
+ * typing goes (UIC-LABS-3.8).
  */
 .ui-chat__composer.ui-message-composer {
   padding: 8px;

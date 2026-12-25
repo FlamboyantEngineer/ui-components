@@ -145,3 +145,29 @@ async function focusColor(page: Page) {
     return color;
   });
 }
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-LABS-3.8 the chat's composer keeps its border and draws no ring while focused in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat', { stylesheet });
+    const composer = page.locator('.ui-chat__composer').first();
+    const frame = () =>
+      composer.evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return {
+          border: computed.borderTopColor,
+          outline: computed.outlineStyle,
+          shadow: computed.boxShadow,
+        };
+      });
+    const rest = await frame();
+    await page.keyboard.press('Shift');
+    await composer.locator('[contenteditable], textarea').first().focus();
+    await expect(composer.locator('.ui-message-composer__input:focus')).toHaveCount(1);
+    expect(await frame()).toEqual(rest);
+    expect(rest.outline).toBe('none');
+    expect(rest.border).not.toBe(await focusColor(page));
+  });
+}
