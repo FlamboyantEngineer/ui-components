@@ -28,11 +28,6 @@
   background: var(--ref-selected);
 }
 
-.ui-asset-picker__item[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-asset-picker__thumbnail {
   aspect-ratio: 4 / 3;
   border-radius: var(--ref-radius-sm);
