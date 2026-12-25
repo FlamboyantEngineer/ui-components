@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { UiProvider } from '../../core/provider.js';
 import type { PivotLayout } from '../../utils/pivot.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type PivotSort, PivotTable, type PivotTableField } from './pivot-table.js';
@@ -51,6 +52,24 @@ const cards = (zone: string) =>
 
 // Full React Aria tables and boards are slow in jsdom on a busy machine.
 describe('PivotTable', { timeout: 20_000 }, () => {
+  it('UIC-PIVOT-TABLE-1.1 heads a row with the day of its dates in the provider time zone', () => {
+    render(
+      <UiProvider timeZone="America/New_York">
+        <PivotTable
+          aria-label="Deliveries"
+          records={[{ at: new Date('2026-03-01T03:00Z') }, { at: new Date('2026-03-01T02:00Z') }]}
+          fields={[{ id: 'at', label: 'Day' }]}
+          defaultLayout={{
+            rows: ['at'],
+            columns: [],
+            values: [{ field: 'at', aggregate: 'count' }],
+          }}
+        />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('row', { name: /^2026-02-28/ })).toHaveTextContent('2026-02-282');
+  });
+
   it('UIC-PIVOT-TABLE-2.1 UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 draws a row per group and a column per key', () => {
     const { container } = render(
       <PivotTable
