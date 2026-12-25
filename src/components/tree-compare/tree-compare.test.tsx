@@ -100,6 +100,10 @@ beforeEach(() => {
   scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
+/** The glyph of a moved row's jump button. */
+const arrow = (name: string) =>
+  row(name).querySelector('.ui-tree-compare__jump .ui-glyph')?.getAttribute('data-glyph');
+
 describe('TreeCompare', () => {
   it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
     const expandedKeys = ['intro'].values();
@@ -389,6 +393,22 @@ describe('TreeCompare', () => {
     expect(screen.getByRole('button', { name: 'Next difference' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous difference' })).toBeDisabled();
   });
+
+  it.each([
+    ['en-US', 'arrow-right', 'arrow-left'],
+    ['ar-EG', 'arrow-left', 'arrow-right'],
+  ])(
+    'UIC-TREE-COMPARE-4.2 points each jump at the column it goes to in %s',
+    (locale, toRight, toLeft) => {
+      render(
+        <UiProvider locale={locale}>
+          <Compare />
+        </UiProvider>,
+      );
+      expect(arrow('Tools, moved away')).toBe(toRight);
+      expect(arrow('Tools, moved here')).toBe(toLeft);
+    },
+  );
 
   it('UIC-TREE-COMPARE-4.2 links the two positions of a moved node', async () => {
     const user = userEvent.setup();

@@ -47,6 +47,20 @@ describe('reference token check', () => {
     expect(result.status).toBe(0);
   });
 
+  it('UIC-LABS-3.1 rejects a shorthand that tells the left side from the right', () => {
+    const result = check({
+      'card.css': `.ui-card { padding: 1px 2px 1px 3px; }
+.ui-card__media { margin: 0 calc(1px + 2px) 4px auto; }
+.ui-card__title { border-radius: var(--ref-radius) 0 0 var(--ref-radius); }
+.ui-card__body { padding: 1px 2px 3px 2px; margin: 0 auto 4px; border-radius: 0 0 var(--ref-radius) var(--ref-radius); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('card.css:1: padding "1px 2px 1px 3px" gives the left');
+    expect(result.stderr).toContain('card.css:2: margin');
+    expect(result.stderr).toContain('card.css:3: border-radius');
+    expect(result.stderr).not.toContain('card.css:4');
+  });
+
   it('UIC-LABS-3.13 rejects an accent frame on a selected or current item', () => {
     const result = check({
       'card.css': `.ui-card[data-selected] { border-color: var(--ref-accent); }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef, useState } from 'react';
+import { Activity, useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -744,6 +744,23 @@ describe('Outline tracking start', () => {
     page.scrollTo(320);
     expect(currentName()).toBe('Scope');
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('scope', { reason: 'scroll' });
+    page.remove();
+  });
+
+  it('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 tracks the scroll again after it was hidden just after an entry was followed', async () => {
+    const user = userEvent.setup();
+    const page = laidOutViewport();
+    const outline = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Outline headings={tracked} viewportRef={page.ref} />
+      </Activity>
+    );
+    const { rerender } = render(outline('visible'));
+    await user.click(screen.getByRole('link', { name: 'Design' }));
+    rerender(outline('hidden'));
+    rerender(outline('visible'));
+    page.scrollTo(320);
+    expect(currentName()).toBe('Scope');
     page.remove();
   });
 

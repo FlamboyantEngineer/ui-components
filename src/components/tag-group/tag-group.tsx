@@ -97,7 +97,7 @@ const ToneContext = createContext<Tone>('neutral');
  * same props renders no tag.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const TagGroup = memo(function TagGroup<T extends object>({
+export const TagGroup = /* @__PURE__ */ memo(function TagGroup<T extends object>({
   children,
   items,
   dependencies,
@@ -182,7 +182,7 @@ interface TagContentProps {
  * A tag's label and remove button. Memoized, so a tag rendered again with the same content, such as
  * every tag when its list renders again, ends here.
  */
-const TagContent = memo(function TagContent({
+const TagContent = /* @__PURE__ */ memo(function TagContent({
   label,
   itemKey,
   isRemovable,

@@ -7,7 +7,7 @@
 
 .ui-text-field__input,
 .ui-text-field__group[data-framed] {
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   font-size: var(--ref-font-size-md);
   line-height: calc(1.25 / 0.875);
 }
@@ -25,40 +25,10 @@
   padding: 8px 10px;
 }
 
-.ui-text-field__input:is([data-focus-visible], [data-focused]),
-.ui-text-field__group[data-framed][data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
-.ui-text-field[data-validation='invalid']
-  :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
 .ui-text-field[data-disabled] :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
+  background: var(--ref-shadcn-disabled-fill);
   color: inherit;
   opacity: 0.5;
-}
-
-:where(.dark, [data-theme='dark']) :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-text-field[data-validation='invalid']
-  :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-text-field[data-disabled]
-  :is(.ui-text-field__input, .ui-text-field__group[data-framed]) {
-  background: color-mix(in oklab, var(--input) 80%, transparent);
 }
 
 /* Inside a framed group the input draws nothing of its own. */

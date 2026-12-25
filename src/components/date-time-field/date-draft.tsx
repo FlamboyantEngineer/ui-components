@@ -35,7 +35,7 @@ type ReportFill = (slot: string, fill: DraftFill) => () => void;
 const DraftContext = createContext<ReportFill | null>(null);
 
 /** A segment group's state in the building block, the one a native reset clears. */
-type SegmentGroupState = NonNullable<ContextType<typeof DateFieldStateContext>>;
+export type SegmentGroupState = NonNullable<ContextType<typeof DateFieldStateContext>>;
 
 /** A segment the reader typed, as the building block's `setSegment` takes it back. */
 interface TypedSegment {

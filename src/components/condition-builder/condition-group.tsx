@@ -61,7 +61,7 @@ function GroupActions({ groupId, depth }: { groupId: string; depth: number }) {
  * A group: the choice between matching all and any of its rules, its menu (except at the root), its
  * rules and nested groups in order, and buttons that add a rule and, above the depth limit, a group.
  */
-export const ConditionGroupView = memo(function ConditionGroupView({
+export const ConditionGroupView = /* @__PURE__ */ memo(function ConditionGroupView({
   group,
   depth,
   index,

@@ -6,7 +6,7 @@ The contract every library collection component (menus, list boxes, list views, 
 
 ### UIC-COLLECTIONS-1.1 - Virtualized rendering
 
-A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. A [Menu](MENU.md#uic-menu-53---virtualized-menu) of more than 100 data entries does so by itself.
+A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. A collection of more than 100 entries given as data does so by itself where its own spec says so, as a [Menu](MENU.md#uic-menu-53---virtualized-menu) does.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`

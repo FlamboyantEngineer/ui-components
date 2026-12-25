@@ -1,31 +1,31 @@
 # Avatar Group
 
-`AvatarGroup` stacks the avatars of a set of people, such as the assignees or reviewers of an item, overlapping one another, with a `+N` count for the ones past a maximum. It is not presence: it draws who is involved, not who is here now ([Presence Strip](AVATAR-GROUP.md) does that). Assistive technology hears everyone's names; a pressable group lists everyone in a popover.
+`AvatarGroup` stacks the avatars of a set of people, such as the assignees or reviewers of an item, overlapping one another, with a `+N` count for the ones past a maximum. Given each person's `status`, or laid out as a strip or as dots, it also shows who is here now. Assistive technology hears everyone's names; a pressable group lists everyone in a popover.
 
 ## UIC-AVATAR-GROUP-1 - Stack
 
 ### UIC-AVATAR-GROUP-1.1 - Avatars in order
 
-`AvatarGroup` shall draw an `Avatar` for each visible person, in the order of `people`, each also carrying the `ui-avatar-group__avatar` slot class and receiving the person's identity fields ([AVATAR.md](AVATAR.md)) with the group's `size` (`xs`, `sm`, `md` by default, `lg`, published in `data-size`), `variant` and `colorCount`. A person's element is kept across renders by their `id`, and repeated ids are allowed. A group with no people renders nothing. The stack's overlap belongs to the host stylesheet; later avatars paint over earlier ones.
+`AvatarGroup` shall draw an `Avatar` for each visible person, in the order of `people`, each also carrying the `ui-avatar-group__avatar` slot class and receiving the person's identity fields, `status` and `statusLabel` ([AVATAR.md](AVATAR.md)) with the group's `size` (`xs`, `sm`, `md` by default, `lg`, published in `data-size`), `variant` and `colorCount`. A person's element is kept across renders by their `id`, and repeated ids are allowed. A group with no visible person and no overflow renders nothing. The stack's overlap belongs to the host stylesheet; later avatars paint over earlier ones.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/utils/stable-keys.ts`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ### UIC-AVATAR-GROUP-1.2 - Maximum and overflow
 
-`maxVisible` shall show at most that many people from the start of the list, a whole non-negative number, all of them when it is missing. The `ui-avatar-group__overflow` element shall show `+N` for the `N` people past it, written by the provider's `overflowCount` message in the locale's digits, and is absent when `N` is zero.
+`maxVisible` shall show at most that many people from the start of the list, a whole non-negative number, all of them when it is missing. The `ui-avatar-group__overflow` element shall show `+N`, written by the provider's `overflowCount` message in the locale's number format (`+1,236`), where `N` is the number of people past `maxVisible` plus the whole, non-negative `overflowCount` of people the caller already left out. It is absent when `N` is zero.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ## UIC-AVATAR-GROUP-2 - Names and action
 
 ### UIC-AVATAR-GROUP-2.1 - Accessible names
 
-The group shall be a `role="group"` named by the trimmed `aria-label`, otherwise by every person's name joined by commas, blank names reading as the provider's `unnamed` string. Each avatar is a named image, and the overflow is a `role="img"` named by the provider's `morePeople` string with the names it hides (`2 more people: Priya Nair, Tom Li`). Without `showsList` (published in `data-shows-list`) the group has no tab stop.
+The group shall be a `role="group"` named by the trimmed `aria-label`, otherwise by the names of every person in `people` and in `hiddenNames`, joined by commas, blank names reading as the provider's `unnamed` string. Each avatar is a named image, and the overflow is a `role="img"` named by the provider's `morePeople` string from the count and the names it hides: the people past `maxVisible`, then `hiddenNames` (`3 more people: Jon Berg, Lena Ortiz, Sam Okafor`). Without `showsList` (published in `data-shows-list`) the group has no tab stop, unless its people can be pressed (UIC-AVATAR-GROUP-11.4), or name tooltips or an overflow menu add one.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/core/strings.ts`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ### UIC-AVATAR-GROUP-2.2 - Listing everyone
 
@@ -39,39 +39,39 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-g
 `AvatarGroup` shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes, `id` and `ref` to its `<span>` root.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ## UIC-AVATAR-GROUP-3 - Unified options
 
 ### UIC-AVATAR-GROUP-3.1 - Layouts
 
-layout shall select stack (default), strip or decorative dots. All layouts share people, windowing and overflow; avatar layouts support optional status, cards and person commands. Outlined avatars in groups shall have an opaque theme-matched background.
+`layout` shall select an overlapping `stack` (the default), a `strip` of spaced avatars, or `dots`: decorative color dots and an overflow count, hidden from assistive technology for use inside another named control. All layouts share people, windowing and overflow; the avatar layouts support optional status, cards and person commands. Outlined avatars in groups shall have an opaque theme-matched background.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/unified-options.spec.ts`
+Implementation: `src/components/avatar-group/avatar-group.tsx`, `labs/reference/avatar-group.css`
+Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/unified-options.spec.ts`, `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ## UIC-AVATAR-GROUP-11 - People
 
 ### UIC-AVATAR-GROUP-11.1 - Order and status
 
-`AvatarGroup` shall draw a `Avatar` for each visible person, in the order of `people`, each also carrying the `ui-avatar-group__avatar` slot class and receiving the person's avatar fields, `status` and `statusLabel` ([AVATAR.md](AVATAR.md)). A person's element is kept across renders by their `id`, and repeated ids are allowed.
+Withdrawn. UIC-AVATAR-GROUP-1.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/utils/stable-keys.ts`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
+Implementation: `src/components/avatar-group/avatar-group.tsx`
+Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-11.2 - Maximum visible and overflow
 
-`maxVisible` shall show at most that many people from the start of the list, all of them when it is missing. The `ui-avatar-group__overflow` element shall show `+N` through the provider's `overflowCount` message in the locale's number format (`+1,236`), where `N` is the number of people past `maxVisible` plus the whole, non-negative `overflowCount` of people the caller already left out. It is absent when `N` is zero. With no visible person and no overflow the strip renders nothing.
+Withdrawn. UIC-AVATAR-GROUP-1.2 says it.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
+Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-11.3 - Accessible names
 
-The `avatars` strip shall be a `role="group"` named by the trimmed `aria-label`, otherwise by the names of every person in `people` and in `hiddenNames`, joined by commas. Its overflow shall be a `role="img"` named by the provider's `morePeople` string from the count and the names it hides: the people past `maxVisible`, then `hiddenNames` (`3 more people: Jon Berg, Lena Ortiz, Sam Okafor`). Blank names read as the provider's `unnamed` string.
+Withdrawn. UIC-AVATAR-GROUP-2.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/core/strings.ts`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
+Implementation: `src/components/avatar-group/avatar-group.tsx`
+Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-11.4 - Pressing a person
 
@@ -105,10 +105,10 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 
 ### UIC-AVATAR-GROUP-12.1 - Presence layouts
 
-`layout="strip"` shall show spaced avatars; `layout="dots"` shows decorative color dots and an overflow count, hidden from assistive technology for use inside another named control. The default layout is an overlapping stack.
+Withdrawn. UIC-AVATAR-GROUP-3.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`, `labs/reference/avatar-group.css`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
+Implementation: `src/components/avatar-group/avatar-group.tsx`
+Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-12.2 - Sizes
 
@@ -119,7 +119,7 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 
 ### UIC-AVATAR-GROUP-12.3 - Hooks and caller attributes
 
-`AvatarGroup` shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes and `id` to its root.
+Withdrawn. UIC-AVATAR-GROUP-2.3 says it.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`
 Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`

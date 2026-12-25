@@ -116,7 +116,7 @@ function renderItem(item: TransferListItem) {
  * a press selects, Shift and Ctrl or Cmd extend the selection, and a double click or Enter moves.
  * Memoized: a change to the other side renders nothing here.
  */
-export const TransferPane = memo(function TransferPane({
+export const TransferPane = /* @__PURE__ */ memo(function TransferPane({
   side,
   label,
   total,

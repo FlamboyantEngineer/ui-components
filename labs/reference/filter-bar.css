@@ -37,7 +37,9 @@
   min-width: 0;
   max-width: 320px;
   border: 0;
-  border-radius: var(--ref-radius-full) 0 0 var(--ref-radius-full);
+  border-radius: 0;
+  border-start-start-radius: var(--ref-radius-full);
+  border-end-start-radius: var(--ref-radius-full);
   background: transparent;
 }
 
@@ -64,6 +66,7 @@
 
 .ui-filter-bar__editor .ui-popover__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 

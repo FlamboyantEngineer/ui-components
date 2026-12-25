@@ -106,6 +106,13 @@ describe('EmptyState', () => {
     expect(htmlElement(root).hidden).toBe(true);
   });
 
+  it('UIC-EMPTY-STATE-1.4 loads silently where a region beside it says so', () => {
+    render(<EmptyState role="presentation" variant="loading" description="Loading records..." />);
+    expect(screen.getByText('Loading records...')).toBeVisible();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(document.querySelector('[aria-live]')).toBeNull();
+  });
+
   it('UIC-EMPTY-STATE-2.1 draws a decorative illustration before the heading, or the spinner while loading', () => {
     const { container, rerender } = render(
       <EmptyState icon={FolderGlyph} title="No files" description="Upload a file to start." />,

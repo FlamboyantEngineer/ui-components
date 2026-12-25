@@ -50,7 +50,7 @@ Verification: `src/components/math-preview/math-field.test.tsx`, `e2e/math-previ
 
 ### UIC-MATH-PREVIEW-2.2 - Commit, restore and errors
 
-The source shall follow the field's value contract (`value`/`defaultValue`/`committedValue` with `onChange` and `onCommit`, UIC-FIELD-1). Enter breaks the line; focus leaving the field commits, and Escape on a changed source restores the committed source and goes no further, unless an input method is composing. When the source does not typeset, `mathInvalid` and the reason are announced through a visually hidden status (`ui-math-field__status`, `role="status"`). `isReadOnly` and `isDisabled` lock the editor as for every field.
+The source shall follow the field's value contract (`value`/`defaultValue`/`committedValue` with `onChange` and `onCommit`, UIC-FIELD-2). Enter breaks the line; focus leaving the field commits, and Escape on a changed source restores the committed source and goes no further, unless an input method is composing. When the source does not typeset, `mathInvalid` and the reason are announced through a visually hidden status (`ui-math-field__status`, `role="status"`). `isReadOnly` and `isDisabled` lock the editor as for every field.
 
 Implementation: `src/components/math-preview/math-field.tsx`
 Verification: `src/components/math-preview/math-field.test.tsx`, `e2e/math-preview.spec.ts`

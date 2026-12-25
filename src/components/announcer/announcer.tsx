@@ -92,7 +92,7 @@ function MessageList({ messages }: { messages: readonly Message[] }) {
  * The two live regions. Memoized, and given the messages and the caller's props one by one, so an
  * announcer drawn again with only new `children` leaves them alone (UIC-ANNOUNCER-1.5).
  */
-const AnnouncerRegions = memo(function AnnouncerRegions({
+const AnnouncerRegions = /* @__PURE__ */ memo(function AnnouncerRegions({
   ref,
   className,
   id,

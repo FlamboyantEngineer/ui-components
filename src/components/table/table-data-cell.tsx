@@ -20,7 +20,7 @@ import { isEditingCell } from './use-cell-editing.js';
  * children again on every change of the table's state, such as focus or selection moving, so the
  * content draws again only when the row or the column object changes.
  */
-const TableCellContent = memo(function TableCellContent({
+const TableCellContent = /* @__PURE__ */ memo(function TableCellContent({
   row,
   column,
 }: {

@@ -48,7 +48,8 @@
 .ui-rich-text-editor__content {
   position: relative;
   min-height: 96px;
-  padding: 10px 12px 10px 0;
+  padding-block: 10px;
+  padding-inline: 0 12px;
   outline: none;
   overflow-wrap: break-word;
   white-space: pre-wrap;

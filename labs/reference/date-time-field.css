@@ -34,7 +34,8 @@
   column-gap: 4px;
   min-width: 0;
   min-height: var(--ref-control-height);
-  padding: 0 4px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 4px;
   line-height: 1.25;
 }
 
@@ -48,9 +49,13 @@
   font-size: var(--ref-font-size-sm);
 }
 
+/*
+ * The segments stay one run of inline text, so a time keeps its order in a right-to-left page:
+ * React Aria writes direction marks around it, which reach no further than a line of text.
+ */
 .ui-date-time-field__input {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  align-content: center;
   min-height: calc(var(--ref-control-height) - 2px);
   white-space: nowrap;
 }
@@ -227,7 +232,8 @@
   align-items: center;
   gap: 2px;
   height: 1.5rem;
-  padding: 0 4px 0 6px;
+  padding-block: 0;
+  padding-inline: 6px 4px;
   border: 1px solid transparent;
   border-radius: var(--ref-radius-sm);
   background: none;

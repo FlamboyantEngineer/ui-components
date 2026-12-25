@@ -49,7 +49,8 @@
 .ui-reaction-bar__summary {
   gap: 4px;
   min-height: 20px;
-  padding: 1px 6px 1px 3px;
+  padding-block: 1px;
+  padding-inline: 3px 6px;
   border-radius: var(--ref-radius-full);
   background: var(--ref-raised);
   box-shadow: var(--ref-shadow);

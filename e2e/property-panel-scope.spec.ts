@@ -59,13 +59,13 @@ test.describe('Property Scope lab', () => {
     page,
     lab,
   }) => {
-    await expect(cell(page, 'no match').getByRole('status')).toHaveText(
+    await expect(cell(page, 'no match').locator('.ui-property-scope__status')).toHaveText(
       'No properties match “zinc”.',
     );
     await expect(
       cell(page, 'no match', 'with').getByRole('button', { name: 'Clear filter' }),
     ).toBeVisible();
-    await expect(cell(page, 'none').getByRole('status')).toBeHidden();
+    await expect(cell(page, 'none').locator('.ui-property-scope__status')).toBeHidden();
 
     const host = page.locator('[data-lab-host-search]');
     const search = host.getByRole('searchbox', { name: 'Find a setting' });

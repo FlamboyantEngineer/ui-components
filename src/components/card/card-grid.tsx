@@ -18,6 +18,7 @@ import {
   Virtualizer,
   WaterfallLayout,
 } from '../../primitives/index.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
@@ -233,7 +234,8 @@ function CardGridElement<T extends object>({
       ref={gridRef}
       layout="grid"
       renderEmptyState={renderEmpty}
-      {...gridHooks.root({ className, props: rest })}
+      style={isVirtual ? containedListWidth : undefined}
+      {...gridHooks.root({ className, props: rest, data: { virtualized: isVirtual } })}
     >
       <CardGridCards {...{ items, children, dependencies, onLoadMore, loadingState }} />
     </GridList>
@@ -256,7 +258,7 @@ interface CardGridItemContentProps {
  * The item's content, offering its selection checkbox to the card it holds. Memoized: React Aria
  * draws every item again when one item of the grid changes, and the unchanged ones end here.
  */
-const CardGridItemContent = memo(function CardGridItemContent({
+const CardGridItemContent = /* @__PURE__ */ memo(function CardGridItemContent({
   hasCheckbox,
   isSelected,
   children,

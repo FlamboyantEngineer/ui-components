@@ -63,6 +63,16 @@ describe('AssetPicker', () => {
     expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
   });
 
+  it('UIC-ASSET-PICKER-1.1 says once that images load', async () => {
+    const { promise, resolve } = deferred<AssetPickerItem[]>();
+    renderPicker({ loadItems: () => promise });
+    const said = screen.getAllByRole('status').filter((region) => region.textContent !== '');
+    expect(said).toHaveLength(1);
+    expect(said[0]).toHaveTextContent('Loading');
+    await act(async () => resolve(assets));
+    expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+  });
+
   it('UIC-ASSET-PICKER-1.1 browses with the empty query and searches as the reader types', async () => {
     const user = userEvent.setup();
     const { loadItems, container } = renderPicker();

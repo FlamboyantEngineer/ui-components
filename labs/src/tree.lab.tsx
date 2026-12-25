@@ -371,7 +371,7 @@ mountLab(
   <>
     <LabSection
       title="Variants and sizes"
-      description="Each variant at each row size. Archive.zip is disabled: the picker greys it out, the default variant keeps its text."
+      description="Each variant at each row size. Archive.zip is disabled and greyed out in both."
     >
       <StateMatrix
         axes={{ variant: variants, size: sizes }}

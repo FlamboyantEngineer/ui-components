@@ -154,7 +154,9 @@ function FilePreview({
 }
 
 /** One listed file, memoized: a file's progress report draws its own row alone. */
-const FileRow = memo(function FileRow(props: FileUploadRowOptions & { item: FileUploadItem }) {
+const FileRow = /* @__PURE__ */ memo(function FileRow(
+  props: FileUploadRowOptions & { item: FileUploadItem },
+) {
   const strings = useText(commonStrings, fieldStrings);
   const { item, locale, onRemove, removalFocus, reorder, isDisabled, renderFileActions } = props;
   const status = getFileUploadStatus(item);

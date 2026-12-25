@@ -31,7 +31,7 @@ interface AnnotationCardEntryProps {
  * again only when one of its props changes, so a margin drawn again with the same annotations,
  * places and `renderCard` draws no card.
  */
-export const AnnotationCardEntry = memo(function AnnotationCardEntry({
+export const AnnotationCardEntry = /* @__PURE__ */ memo(function AnnotationCardEntry({
   annotation,
   index,
   isCurrent,

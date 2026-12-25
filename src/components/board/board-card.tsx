@@ -70,4 +70,6 @@ function BoardCardContentElement<T>({
 
 /** The caller's content of a card, drawn again only for another item, state or `renderCard`. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const BoardCardContent = memo(BoardCardContentElement) as typeof BoardCardContentElement;
+export const BoardCardContent = /* @__PURE__ */ memo(
+  BoardCardContentElement,
+) as typeof BoardCardContentElement;

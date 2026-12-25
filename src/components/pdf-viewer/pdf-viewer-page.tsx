@@ -207,4 +207,6 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
 
 /** A page renders again only when one of its own props changes, not for each change of the viewer. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
-export const PdfViewerPage = memo(PdfViewerPageContent) as typeof PdfViewerPageContent;
+export const PdfViewerPage = /* @__PURE__ */ memo(
+  PdfViewerPageContent,
+) as typeof PdfViewerPageContent;

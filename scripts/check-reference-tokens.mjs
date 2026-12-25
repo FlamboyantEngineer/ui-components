@@ -7,10 +7,12 @@
 // sizes or places a box (UIC-LABS-3.6), and a control takes its height from the control scale at
 // every size (UIC-LABS-3.7). Containers and container queries are named (UIC-LABS-3.1). A literal
 // z-index stays on the in-page scale. A selected or current item is filled, never framed in the
-// accent (UIC-LABS-3.13).
+// accent (UIC-LABS-3.13). A shorthand gives the left and the right side the same value, so a rule
+// that tells them apart is written with logical properties (UIC-LABS-3.1).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
 import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
@@ -142,6 +144,21 @@ for (const declaration of declarations) {
   if (isStateRule && layoutProperty.test(property) && !isLayoutExempt) {
     problems.push(
       `${where(declaration)}: ${property} changes with a state, so the state moves the layout; mark it with color, background, outline, shadow or a positioned part`,
+    );
+  }
+  // A shorthand names the physical sides, so unlike sides stay put when the page reads right to left.
+  const [top, right = top, bottom = top, left = right] = postcss.list.space(value);
+  const isLopsided =
+    property === 'border-radius'
+      ? !value.includes('/') && (top !== right || bottom !== left)
+      : /^(?:padding|margin|border-width)$/.test(property) && right !== left;
+  if (isLopsided) {
+    const logical =
+      property === 'border-radius'
+        ? 'border-start-start-radius and its siblings'
+        : property.replace(/^border/, 'border-inline').replace(/^(padding|margin)$/, '$1-inline');
+    problems.push(
+      `${where(declaration)}: ${property} "${value}" gives the left and right side unlike values; use ${logical}`,
     );
   }
   if (isExempt) continue;

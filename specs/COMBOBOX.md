@@ -50,10 +50,10 @@ Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/comb
 
 ### UIC-COMBOBOX-2.2 - Filtering
 
-With `defaultItems`, the combobox shall show the options whose label contains the typed text, ignoring case, and drop sections left empty. With `items`, it shows exactly the given suggestions, so the caller filters them, for example after fetching them from `onInputChange` while `loadingState` is `loading`. The typed text is held by `inputValue` (controlled) or `defaultInputValue`, and every change of it calls `onInputChange` with the text and its reason ([UIC-COMBOBOX-6.1](#uic-combobox-61---change-reasons)).
+With `defaultItems`, the combobox shall show the options whose label contains the typed text, ignoring case and accents whatever the locale's alphabet, and drop sections left empty. With `items`, it shows exactly the given suggestions, so the caller filters them, for example after fetching them from `onInputChange` while `loadingState` is `loading`. The typed text is held by `inputValue` (controlled) or `defaultInputValue`, and every change of it calls `onInputChange` with the text and its reason ([UIC-COMBOBOX-6.1](#uic-combobox-61---change-reasons)).
 
-Implementation: `src/components/combobox/combobox-suggestions.tsx`
-Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
+Implementation: `src/utils/use-text-filter.ts`, `src/components/combobox/combobox-suggestions.tsx`
+Verification: `src/utils/use-text-filter.test.tsx`, `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-2.3 - Opening
 

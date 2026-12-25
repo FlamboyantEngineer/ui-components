@@ -147,7 +147,9 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
 
 /** A thumbnail draws again only when its own page, nearness or document changes. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
-const PdfThumbnailCanvas = memo(PdfThumbnailCanvasContent) as typeof PdfThumbnailCanvasContent;
+const PdfThumbnailCanvas = /* @__PURE__ */ memo(
+  PdfThumbnailCanvasContent,
+) as typeof PdfThumbnailCanvasContent;
 
 function ThumbnailPage({ pageIndex }: ThumbnailItem) {
   return use(DrawThumbnailContext)(pageIndex);

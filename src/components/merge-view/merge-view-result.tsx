@@ -6,7 +6,7 @@ import { analysisStrings } from '../../core/strings/index.js';
 import { AutoGrowBatch } from '../../utils/auto-grow-batch.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import {
   type ConflictMarkers,
   getCleanLines,
@@ -55,7 +55,7 @@ export function getConflictId(baseId: string, conflict: number): string {
 }
 
 /** One conflict, memoized on plain values, so typing in one conflict draws only that conflict. */
-const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
+const ConflictBlock = /* @__PURE__ */ memo(function ConflictBlock(props: ConflictBlockProps) {
   const { block, conflict, total, state, labels, id, isCurrent, onResolve } = props;
   const strings = useText(analysisStrings);
   const markers: ConflictMarkers = { ours: labels.ours, theirs: labels.theirs };
@@ -98,7 +98,7 @@ const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
           ))}
         </span>
       </div>
-      <TextField
+      <PlainTextField
         className={hooks.slotClass('editor')}
         label={strings.mergeViewConflictResult(position)}
         labelLayout="control-only"
@@ -115,7 +115,7 @@ const ConflictBlock = memo(function ConflictBlock(props: ConflictBlockProps) {
 });
 
 /** A clean chunk's merged lines, which an edit of a conflict leaves as they are. */
-const CleanBlock = memo(function CleanBlock({ block }: { block: MergeBlock }) {
+const CleanBlock = /* @__PURE__ */ memo(function CleanBlock({ block }: { block: MergeBlock }) {
   return (
     <div {...hooks.slot('block', { kind: block.chunk.kind })}>
       <pre {...hooks.slot('text')} dir="auto">

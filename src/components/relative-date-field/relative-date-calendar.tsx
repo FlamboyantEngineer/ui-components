@@ -74,7 +74,7 @@ export function PresetCalendar({ kind, value, bounds, today, onPick }: PresetCal
           if (range) pick({ start: range.start.toString(), end: range.end.toString() });
         }}
       >
-        <CalendarBody />
+        <CalendarBody timeZone={bounds.timeZone} />
       </RangeCalendar>
     );
   }
@@ -85,7 +85,7 @@ export function PresetCalendar({ kind, value, bounds, today, onPick }: PresetCal
       value={values.date}
       onChange={(date: CalendarDate) => pick(date.toString())}
     >
-      <CalendarBody />
+      <CalendarBody timeZone={bounds.timeZone} />
     </Calendar>
   );
 }

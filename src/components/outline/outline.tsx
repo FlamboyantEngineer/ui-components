@@ -148,7 +148,7 @@ function revealHeading(scope: Node, id: string, viewport: HTMLElement | null) {
   if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
 }
 
-const OutlineList = memo(function OutlineList(props: {
+const OutlineList = /* @__PURE__ */ memo(function OutlineList(props: {
   entries: readonly OutlineEntry[];
   id?: string | undefined;
   hidden?: boolean | undefined;
@@ -163,7 +163,7 @@ const OutlineList = memo(function OutlineList(props: {
 });
 
 /** One entry, drawn again only when its own marks change (UIC-OUTLINE-2.3). */
-const OutlineItem = memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
+const OutlineItem = /* @__PURE__ */ memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
   const strings = useText(commonStrings, contentStrings, richTextStrings);
   const context = requireDefined(useContext(OutlineContext));
   const { heading, children } = entry;

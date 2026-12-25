@@ -39,7 +39,8 @@
   align-items: center;
   gap: 6px;
   max-width: 280px;
-  padding: 0 6px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 6px;
   color: var(--ref-muted);
 }
 .ui-table__filter-icon {

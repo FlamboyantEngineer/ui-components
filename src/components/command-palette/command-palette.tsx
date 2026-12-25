@@ -18,7 +18,6 @@ import {
   Modal as AriaModal,
   ModalOverlay,
   SearchField,
-  useFilter,
 } from '../../primitives/index.js';
 import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
@@ -26,6 +25,7 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { useOpener } from '../../utils/use-opener.js';
 import { useOpeningCount } from '../../utils/use-opening-count.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
 import { matchesChord, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
@@ -130,7 +130,7 @@ function CommandPaletteDialog({
   ...menu
 }: CommandPaletteDialogProps) {
   const strings = useText(commonStrings, contentStrings);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   const [query, setQuery] = useControllableState(
     inputValue,
     defaultInputValue ?? '',

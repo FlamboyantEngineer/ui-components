@@ -76,7 +76,7 @@ function useDatesCheck(rules: MultiDateRules) {
  * validation, dirty state, restore, undo and menu.
  * Memoized: a parent render with the same props renders nothing, the calendar included.
  */
-export const MultiDateField = memo(function MultiDateField({
+export const MultiDateField = /* @__PURE__ */ memo(function MultiDateField({
   minValue,
   maxValue,
   isDateUnavailable,

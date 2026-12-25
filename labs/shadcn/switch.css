@@ -74,15 +74,9 @@
   margin: 2px;
 }
 
-.ui-switch[data-focus-visible] .ui-switch__track {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-switch[data-invalid] .ui-switch__track {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+  border-color: var(--ref-shadcn-invalid-edge);
+  box-shadow: var(--ref-shadcn-invalid-halo);
 }
 
 :where(.dark, [data-theme='dark']) .ui-switch:not([data-selected]) .ui-switch__track {
@@ -97,7 +91,9 @@
   background: var(--primary-foreground);
 }
 
-:where(.dark, [data-theme='dark']) .ui-switch[data-invalid] .ui-switch__track {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+/* Last, so an invalid switch still shows where the keyboard is. */
+.ui-switch[data-focus-visible] .ui-switch__track {
+  border-color: var(--ref-focus);
+  outline: none;
+  box-shadow: var(--ref-focus-halo);
 }

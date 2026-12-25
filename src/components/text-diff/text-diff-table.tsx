@@ -85,7 +85,7 @@ function NumberCell({ side, value }: { side: 'old' | 'new'; value: number | null
  * A line's row and its widget's. Memoized on the line and plain values, so moving between changes
  * or opening a fold draws only the rows whose state changed.
  */
-const LineRows = memo(function LineRows({
+const LineRows = /* @__PURE__ */ memo(function LineRows({
   line,
   side,
   isCurrent,
@@ -135,7 +135,7 @@ function lineProps(options: TableOptions, change: number | null) {
 }
 
 /** Folded unchanged lines: the new side, or the unified table, offers to show them. */
-const FoldRows = memo(function FoldRows({
+const FoldRows = /* @__PURE__ */ memo(function FoldRows({
   fold,
   side,
   onExpand,

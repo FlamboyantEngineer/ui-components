@@ -93,7 +93,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 4px 4px 12px;
+  padding-block: 4px;
+  padding-inline: 12px 4px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
   background: var(--ref-raised);

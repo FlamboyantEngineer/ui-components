@@ -183,7 +183,11 @@ interface CodeLineProps {
  * One line of code. Its record stays the same object while its text and tokens stay, so a block
  * that grows, such as one still streaming, draws only the lines that changed.
  */
-const CodeLine = memo(function CodeLine({ line, number, lineBreak }: CodeLineProps) {
+const CodeLine = /* @__PURE__ */ memo(function CodeLine({
+  line,
+  number,
+  lineBreak,
+}: CodeLineProps) {
   if (number === undefined) {
     return (
       <>

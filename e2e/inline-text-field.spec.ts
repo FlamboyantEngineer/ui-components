@@ -1,6 +1,9 @@
+import type { Locator } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 
 const test = labTest('inline-text-field');
+
+const color = (field: Locator) => field.evaluate((node) => getComputedStyle(node).color);
 
 test.describe('Inline Text Field lab', () => {
   test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page }) => {
@@ -20,6 +23,17 @@ test.describe('Inline Text Field lab', () => {
     const focused = await readEdge();
     await field.hover();
     expect(await readEdge()).toBe(focused);
+  });
+
+  test('UIC-INLINE-TEXT-FIELD-1.6 mutes a disabled caption and shows no frame under the pointer', async ({
+    page,
+  }) => {
+    const disabled = page.getByRole('textbox', { name: 'Caption filled disabled' });
+    const editable = page.getByRole('textbox', { name: 'Caption filled editable' });
+    expect(await color(disabled)).not.toBe(await color(editable));
+    await disabled.hover();
+    await expect(disabled).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(disabled).toHaveCSS('cursor', 'not-allowed');
   });
 
   test('UIC-INLINE-TEXT-FIELD-1.2 UIC-INLINE-TEXT-FIELD-1.3 UIC-INLINE-TEXT-FIELD-1.5 edits a caption inside an editable document', async ({

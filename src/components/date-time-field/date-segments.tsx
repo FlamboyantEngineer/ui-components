@@ -6,6 +6,8 @@ import { normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { toNamedDigits } from '../../utils/locale-digits.js';
 import { DraftAwareSegment } from './date-draft.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
+import { useDayPeriodKeys } from './day-period-keys.js';
+import { useSegmentKeys } from './segment-keys.js';
 import { useSegmentWheel } from './time-segment-steps.js';
 
 /** Hands the segment a digit of any script as one of those the locale names, which it reads. */
@@ -30,10 +32,12 @@ function useNamedDigits(ref: RefObject<HTMLElement | null>) {
   }, [locale, ref]);
 }
 
-/** One segment; the wheel over a time segment steps it. */
+/** One segment; the wheel over a time segment steps it, Enter in it commits, and AM or PM is typed. */
 function SteppingSegment({ segment }: { segment: ComponentProps<typeof DateSegment>['segment'] }) {
   const ref = useRef<HTMLDivElement>(null);
   useSegmentWheel(ref, segment);
+  useSegmentKeys(ref, segment.type);
+  useDayPeriodKeys(ref, segment.type === 'dayPeriod');
   useNamedDigits(ref);
   return (
     <DateSegment ref={ref} segment={segment} className={hooks.slotClass('segment')}>

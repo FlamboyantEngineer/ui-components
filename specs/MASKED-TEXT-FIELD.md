@@ -20,7 +20,7 @@ Verification: `src/components/masked-text-field/text-mask.test.ts`, `src/compone
 
 ### UIC-MASKED-TEXT-FIELD-1.3 - Completeness
 
-A value shall be complete when it fills every slot; the root then publishes `data-complete`. A value that is neither empty nor complete reports the provider's `maskIncomplete` message with the validity `patternMismatch`, before the caller's `validate`, and shows as the field shows any error (UIC-FIELD-4); an empty value passes, and requiring one is the field's (`isRequired`).
+A value shall be complete when it fills every slot; the root then publishes `data-complete`. A value that is neither empty nor complete reports the provider's `maskIncomplete` message with the validity `patternMismatch`, before the caller's `validate`, and shows as the field shows any error (UIC-FIELD-3); an empty value passes, and requiring one is the field's (`isRequired`).
 
 Implementation: `src/components/masked-text-field/masked-text-field.tsx`, `src/core/strings.ts`
 Verification: `src/components/masked-text-field/text-mask.test.ts`, `src/components/masked-text-field/masked-text-field.test.tsx`, `e2e/masked-text-field.spec.ts`

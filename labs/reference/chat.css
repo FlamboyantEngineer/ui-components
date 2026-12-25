@@ -903,7 +903,8 @@
 
 .ui-chat-list__load-more .ui-button__spinner {
   --ref-spinner-size: var(--ref-icon-size-md);
-  inset: 0 10px 0 auto;
+  inset-block: 0;
+  inset-inline: auto 10px;
 }
 
 /* Chat Message Actions. The copy status stays visually hidden; a check mark takes the success color. */
@@ -1463,7 +1464,8 @@
   flex-direction: column;
   gap: 2px;
   margin-inline: calc(-1 * var(--ref-chat-question-inset));
-  padding: 10px var(--ref-chat-question-mark) 10px var(--ref-chat-question-inset);
+  padding-block: 10px;
+  padding-inline: var(--ref-chat-question-inset) var(--ref-chat-question-mark);
   border: 0;
   border-radius: var(--ref-radius-lg);
   background: none;
@@ -1691,7 +1693,8 @@
   position: relative;
   display: grid;
   gap: 2px;
-  padding: 10px var(--ref-chat-question-mark) 10px var(--ref-chat-question-inset);
+  padding-block: 10px;
+  padding-inline: var(--ref-chat-question-inset) var(--ref-chat-question-mark);
   border-radius: var(--ref-radius-lg);
   background: var(--ref-chat-question-chosen);
   box-shadow: var(--ref-chat-question-chosen-edge);
@@ -2185,7 +2188,8 @@
 
 /* In a row, the arguments and the result are each a rounded card, as code in a reply is. */
 .ui-chat-tool-call[data-variant='row'] .ui-chat-tool-call__part {
-  padding: 6px 4px 8px 12px;
+  padding-block: 6px 8px;
+  padding-inline: 12px 4px;
   border-radius: var(--ref-radius-xl);
   background: var(--ref-surface);
 }

@@ -79,6 +79,33 @@ test.describe('reference stylesheet right to left', () => {
     await lab.expectAccessible('[data-lab-demo="rtl"]');
   });
 
+  test('UIC-LABS-3.1 pads and rounds one-sided parts on the reading side', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('redline-compare');
+    const row = page.locator('[data-lab-demo="rtl"] .ui-redline-compare__row').first();
+    await expect(row).toHaveCSS('padding-left', '12px');
+    await expect(row).toHaveCSS('padding-right', '0px');
+
+    const turnPage = () => page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    await lab.open('filter-bar');
+    await turnPage();
+    const chip = page.locator('.ui-filter-bar__chip-button').first();
+    await expect(chip).toHaveCSS('border-top-right-radius', '999px');
+    await expect(chip).toHaveCSS('border-top-left-radius', '0px');
+
+    await lab.open('chat-question');
+    await turnPage();
+    const option = page.locator('.ui-chat-question__option').first();
+    const sides = await option.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    });
+    // The check stands at the end, on the left, so that side keeps the wider padding.
+    expect(sides).toBeGreaterThan(0);
+  });
+
   test('UIC-LABS-3.1 fades skeletons toward the end', async ({ page, lab }) => {
     await lab.open('card');
     const skeleton = page.locator('[data-lab-demo="rtl"] .ui-card__skeleton');

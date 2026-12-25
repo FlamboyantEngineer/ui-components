@@ -79,6 +79,21 @@ test.describe('Select Field tree choices lab', () => {
     await expect(output(page, 'single')).toHaveText('null');
   });
 
+  test('UIC-SELECT-FIELD-10.1 moves down from the search to the first row of a long tree scrolled away', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field', { section: 'Tree choices: Long tree' });
+    const trigger = field(page, 'long').locator('.ui-select-field__trigger');
+    const dialog = await openPopover(page, trigger, 'Place');
+    await dialog.getByRole('treegrid').hover();
+    await page.mouse.wheel(0, 5000);
+    await expect(dialog.getByRole('row', { name: 'Place 1', exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(dialog.getByRole('row', { name: 'Place 1', exact: true })).toBeFocused();
+  });
+
   test('UIC-SELECT-FIELD-10.2 UIC-SELECT-FIELD-10.3 chooses a branch with cascading checkboxes and removes its chip', async ({
     page,
     lab,

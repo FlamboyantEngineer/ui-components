@@ -23,10 +23,10 @@ import { useAnnounce } from '../announcer/announcer.js';
 import type { FieldIssues } from '../field/field.js';
 import { errorIssue } from '../field/field-issue.js';
 import {
+  type PlainTextFieldProps,
   SubmittingTextField,
   type TextFieldControlProps,
   type TextFieldElement,
-  type TextFieldProps,
 } from '../text-field/text-field.js';
 import {
   deleteAcrossLiterals,
@@ -47,7 +47,7 @@ import {
 export type MaskedTextFieldFormValue = 'raw' | 'formatted';
 
 export interface MaskedTextFieldProps extends Omit<
-  TextFieldProps,
+  PlainTextFieldProps,
   | 'type'
   | 'multiline'
   | 'minRows'
@@ -55,8 +55,6 @@ export interface MaskedTextFieldProps extends Omit<
   | 'textAreaRef'
   | 'transformInput'
   | 'displayValue'
-  | 'completions'
-  | 'renderCompletion'
   | 'allowsReveal'
   | 'isRevealed'
   | 'defaultRevealed'
@@ -302,6 +300,8 @@ function MaskedTextFieldContent({
  * Backspace and Delete next to a separator remove the nearest character past it.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const MaskedTextField = memo(MaskedTextFieldContent) as typeof MaskedTextFieldContent;
+export const MaskedTextField = /* @__PURE__ */ memo(
+  MaskedTextFieldContent,
+) as typeof MaskedTextFieldContent;
 
 export type { MaskToken } from './text-mask.js';

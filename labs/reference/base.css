@@ -153,6 +153,7 @@
    * --ref-focus with --ref-focus-ring-thin around it, and validation and dirty marks color it.
    */
   --ref-field-border: var(--ref-border);
+  --ref-field-border-hover: var(--ref-border-strong);
   --ref-field-fill: var(--ref-canvas);
   --ref-field-fill-inactive: var(--ref-surface);
 
@@ -782,7 +783,8 @@
 
   .ui-switch[data-selected] .ui-switch__track {
     border-color: var(--ref-system-selected) !important;
-    background: var(--ref-system-selected) !important;
+    /* Not the shorthand, which would run a read-only track's fill under its dashes. */
+    background-color: var(--ref-system-selected) !important;
     forced-color-adjust: none;
   }
 
@@ -952,13 +954,13 @@
  */
 .ui-cascader-field__trigger[data-hovered],
 .ui-color-field__trigger[data-hovered],
-.ui-inline-text-field:where(:not([data-readonly])):hover,
+.ui-inline-text-field:where(:not([data-readonly], [data-disabled])):hover,
 .ui-period-field__trigger[data-hovered],
 .ui-relative-date-field__trigger[data-hovered],
 .ui-select-field__trigger[data-hovered],
 .ui-select-field__chip-frame:hover,
 .ui-select-field__native:hover:enabled {
-  border-color: var(--ref-border-strong);
+  border-color: var(--ref-field-border-hover);
 }
 
 .ui-cascader-field__trigger[data-focus-visible],

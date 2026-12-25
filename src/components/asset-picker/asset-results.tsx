@@ -51,7 +51,10 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}
         loadingState={search.isLoadingMore ? 'loadingMore' : undefined}
-        emptyState={<EmptyState variant={variant} size="sm" description={description} />}
+        emptyState={
+          // The region above says it.
+          <EmptyState role="presentation" variant={variant} size="sm" description={description} />
+        }
       >
         {(item) => (
           <CardGridItem id={item.id} textValue={item.name} {...hooks.slot('item')}>

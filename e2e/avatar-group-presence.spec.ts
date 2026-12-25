@@ -1,7 +1,7 @@
 import { expect, matrix, matrixCell, test } from './fixtures.js';
 
 test.describe('AvatarGroup presence layouts', () => {
-  test('UIC-AVATAR-GROUP-11.2 UIC-AVATAR-GROUP-12.2 windows the people and sizes the overflow', async ({
+  test('UIC-AVATAR-GROUP-1.2 UIC-AVATAR-GROUP-12.2 windows the people and sizes the overflow', async ({
     page,
     lab,
   }) => {
@@ -36,7 +36,7 @@ test.describe('AvatarGroup presence layouts', () => {
     await expect(one.locator('.ui-avatar-group__overflow')).toHaveCount(0);
   });
 
-  test('UIC-AVATAR-GROUP-11.1 UIC-AVATAR-GROUP-11.3 names the group, the people and the overflow', async ({
+  test('UIC-AVATAR-GROUP-1.1 UIC-AVATAR-GROUP-2.1 names the group, the people and the overflow', async ({
     page,
     lab,
   }) => {
@@ -88,7 +88,7 @@ test.describe('AvatarGroup presence layouts', () => {
     await expect(strip.locator('.ui-avatar-group__overflow')).toHaveCount(0);
   });
 
-  test('UIC-AVATAR-GROUP-12.1 keeps dots decorative inside a control', async ({ page, lab }) => {
+  test('UIC-AVATAR-GROUP-3.1 keeps dots decorative inside a control', async ({ page, lab }) => {
     await lab.open('avatar-group');
     const control = page.getByRole('button', { name: 'Photos, 3 people here' });
     const strip = control.locator('.ui-avatar-group');

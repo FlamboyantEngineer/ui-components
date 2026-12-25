@@ -141,6 +141,29 @@ test.describe('Switch lab', () => {
     await expect(field.getByRole('switch', { name: '0', exact: true })).toHaveCount(1);
   });
 
+  test('UIC-SWITCH-1.2 edges an invalid track apart from a valid one', async ({ page, lab }) => {
+    await lab.open('switch');
+    const edge = (selector: string) =>
+      page
+        .locator(`${selector} .ui-switch__track`)
+        .first()
+        .evaluate((track) => getComputedStyle(track).borderTopColor);
+    expect(await edge('.ui-switch[data-invalid]')).not.toBe(
+      await edge('.ui-switch:not([data-invalid], [data-selected], [data-disabled])'),
+    );
+  });
+
+  test('UIC-SWITCH-1.2 UIC-LABS-3.10 keeps the dashes of a read-only track that is on in forced colors', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await lab.open('switch', { section: 'Values and states' });
+    const track = cell(page, 'read-only', 'on').locator('.ui-switch__track');
+    await expect(track).toHaveCSS('border-top-style', 'dashed');
+    await expect(track).toHaveCSS('background-clip', 'content-box');
+  });
+
   for (const stylesheet of ['reference', 'shadcn'] as const) {
     for (const theme of ['light', 'dark'] as const) {
       test(`UIC-SWITCH-1.2 dashes the edge of a read-only track where it shows (${stylesheet}, ${theme})`, async ({

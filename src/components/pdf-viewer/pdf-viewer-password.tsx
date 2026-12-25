@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import type { PdfPasswordRequest } from './use-pdf-document.js';
 
@@ -31,7 +31,7 @@ export function PdfViewerPassword({ request }: PdfViewerPasswordProps) {
         request.submit(password);
       }}
     >
-      <TextField
+      <PlainTextField
         type="password"
         label={strings.password}
         description={strings.passwordRequired}

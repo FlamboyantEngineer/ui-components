@@ -13,7 +13,7 @@ Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.s
 
 ### UIC-FILE-FIELD-1.2 - One file or several
 
-Without `allowsMultiple` or `acceptDirectory` the field shall hold one file: the chooser offers one, `maxFiles` defaults to 1 and the command reads `addFile`, and several files offered at once follow `multipleFileBehavior` (UIC-FILE-UPLOAD-1.2). With `allowsMultiple`, or `acceptDirectory`, whose chooser picks a folder and whose drops read folders for their files, the chooser offers several, the command reads `addFiles` and there is no count limit unless `maxFiles` sets one.
+Without `allowsMultiple` or `acceptDirectory` the field shall hold one file: the chooser offers one, `maxFiles` defaults to 1 and the command reads `addFile`, and several files offered at once follow `multipleFileBehavior` (UIC-FILE-UPLOAD-2.6). With `allowsMultiple`, or `acceptDirectory`, whose chooser picks a folder and whose drops read folders for their files, the chooser offers several, the command reads `addFiles` and there is no count limit unless `maxFiles` sets one.
 
 Implementation: `src/components/file-field/file-field.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`

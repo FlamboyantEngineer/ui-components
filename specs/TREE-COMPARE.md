@@ -96,7 +96,7 @@ Verification: `src/components/tree-compare/tree-compare-rows.test.ts`, `src/comp
 
 ### UIC-TREE-COMPARE-4.2 - Moved rows link their positions
 
-Each moved row shall draw a `ui-tree-compare__jump` icon button in the tree's actions slot, named by the provider's `treeGoToNewPosition` string at the old position and `treeGoToOldPosition` at the new one, which moves focus to the row at the node's other position, expanding the rows above it first. Pressing the moved row or pressing Enter on it does the same.
+Each moved row shall draw a `ui-tree-compare__jump` icon button in the tree's actions slot, named by the provider's `treeGoToNewPosition` string at the old position and `treeGoToOldPosition` at the new one, which moves focus to the row at the node's other position, expanding the rows above it first. Its arrow points at the column of that position, in either reading direction. Pressing the moved row or pressing Enter on it does the same.
 
 Implementation: `src/components/tree-compare/tree-compare.tsx`, `src/components/tree-compare/tree-compare-parts.tsx`, `src/components/tree-compare/use-tree-compare-navigation.ts`
 Verification: `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-compare.spec.ts`

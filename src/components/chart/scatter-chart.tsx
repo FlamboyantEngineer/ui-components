@@ -108,7 +108,7 @@ function createMarkText(options: {
  * The axes and the observations, each a focusable point named by its series and coordinates. It
  * skips a render while its inputs are unchanged.
  */
-const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
+const ScatterPlot = /* @__PURE__ */ memo(function ScatterPlot(props: ScatterPlotProps) {
   const { geometry, width, height, series } = props;
   const { plot, marks, xScale, yScale } = geometry;
   const points = useChartPoints(marks);

@@ -17,7 +17,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { useTranscriptNotice } from '../chat-transcript/chat-transcript.js';
 import { Form } from '../form/form.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import type { ToolCallApprovalState } from './use-tool-call-approval.js';
 
@@ -173,7 +173,7 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
         state.sendDenial();
       }}
     >
-      <TextField
+      <PlainTextField
         className={hooks.slotClass('reason')}
         label={strings.toolCallDenyReason}
         value={state.reason}

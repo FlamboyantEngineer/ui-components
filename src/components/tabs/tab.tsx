@@ -219,7 +219,7 @@ function areTabPropsEqual(before: TabsTriggerProps, now: TabsTriggerProps): bool
  * nothing, also for a label of text pieces made again: React Aria rebuilds its collection, and
  * commits once more, for every collection item that renders with a new props object.
  */
-export const TabsTrigger = memo(function TabsTrigger({
+export const TabsTrigger = /* @__PURE__ */ memo(function TabsTrigger({
   id,
   ...props
 }: TabsTriggerProps): ReactElement {

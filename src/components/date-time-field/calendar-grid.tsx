@@ -1,11 +1,11 @@
 'use client';
 
 import { type RefObject, useContext, useEffect, useId, useRef } from 'react';
-import { useIsClockReadable } from '../../core/clock.js';
+import { useToday } from '../../core/clock.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { dataAttributes } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
-import { commonStrings } from '../../core/strings/index.js';
+import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import {
   CalendarCell,
   type CalendarDate,
@@ -19,6 +19,7 @@ import {
 } from '../../primitives/index.js';
 import { readCountProp } from '../../utils/number-props.js';
 import { Button } from '../button/button.js';
+import { readTodayProps } from './calendar-today.js';
 import { MonthCaption, WeekHead, WeekRows } from './calendar-weeks.js';
 import { CalendarHeadingSelects } from './date-time-calendar-heading.js';
 import type { DateTimeFieldDateState } from './date-time-field.js';
@@ -51,6 +52,8 @@ export interface CalendarOptions {
 interface CalendarBodyProps {
   options?: CalendarOptions | undefined;
   getDateState?: ((date: string) => DateTimeFieldDateState | undefined) | undefined;
+  /** The field's time zone, in which the provider's clock gives today. Defaults to the provider's. */
+  timeZone?: string | undefined;
 }
 
 /** The months shown side by side: a whole number from 1 to 3, else 1. */
@@ -93,17 +96,18 @@ function useChosenWhileDisabled(date: CalendarDate, dayRef: RefObject<HTMLElemen
 
 function DateCell({
   date,
+  isToday,
   state,
 }: {
   date: CalendarDate;
+  isToday: boolean;
   state: DateTimeFieldDateState | undefined;
 }) {
   const id = useId();
   const dayRef = useRef<HTMLTableCellElement>(null);
   const isChosen = useChosenWhileDisabled(date, dayRef);
-  // React Aria reads the clock to mark today, which a server and the client hydrating it may read
-  // on different days: until the clock may be read no day is today, and a label may differ.
-  const isReadable = useIsClockReadable();
+  const { locale } = useLocale();
+  const { today: word } = useText(fieldStrings);
   return (
     <CalendarCell
       ref={dayRef}
@@ -112,8 +116,7 @@ function DateCell({
       render={(props) => (
         <div
           {...props}
-          {...(isReadable ? {} : { 'data-today': undefined })}
-          suppressHydrationWarning={!isReadable}
+          {...readTodayProps(props, { date, isToday, locale, word })}
           {...(isChosen ? dataAttributes({ selected: true }) : {})}
           aria-describedby={
             [props['aria-describedby'], state?.description ? id : undefined]
@@ -171,7 +174,8 @@ function CalendarHeader({ heading }: { heading: DateTimeFieldCalendarHeading }) 
  * The heading (text or selects) with month navigation, and one grid per visible month, each
  * captioned with its month when several show and with a week number before each week on request.
  */
-export function CalendarBody({ options = {}, getDateState }: CalendarBodyProps) {
+export function CalendarBody({ options = {}, getDateState, timeZone }: CalendarBodyProps) {
+  const today = useToday(timeZone);
   const { heading = 'text', weekNumbers } = options;
   const months = readVisibleMonths(options.months);
   return (
@@ -203,7 +207,13 @@ export function CalendarBody({ options = {}, getDateState }: CalendarBodyProps) 
                   : undefined
               }
             >
-              {(date) => <DateCell date={date} state={getDateState?.(date.toString())} />}
+              {(date) => (
+                <DateCell
+                  date={date}
+                  isToday={date.toString() === today}
+                  state={getDateState?.(date.toString())}
+                />
+              )}
             </CalendarGridBody>
           </CalendarGrid>
         ))}

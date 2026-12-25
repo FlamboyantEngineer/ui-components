@@ -1,13 +1,8 @@
 'use client';
 
-import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import {
-  type Completion,
-  type CompletionSource,
-  type TextCompletions,
-  useTextCompletions,
-} from '../completion-list/completion-list.js';
+import type { TextCompletions } from '../completion-list/completion-list.js';
 import type { FieldState } from '../field/field.js';
 import { textFieldHooks as hooks, type TextFieldInputProps } from './text-field-parts.js';
 import { type InputTransform, useInputTransform } from './use-input-transform.js';
@@ -18,8 +13,8 @@ interface TextFieldInputOptions {
   placeholder: string | undefined;
   transformInput: ((text: string) => string) | undefined;
   displayValue: string | undefined;
-  /** A vocabulary or a source of completions for the text before the caret. */
-  completions: readonly Completion[] | CompletionSource | undefined;
+  /** The control's completions, when the field offers any. */
+  completion: TextCompletions | null;
   /** The caller's key handler, which runs after the field's for keys the completion list did not use. */
   onKeyDown: ((event: KeyboardEvent) => void) | undefined;
 }
@@ -35,12 +30,6 @@ export interface TextFieldInput {
   transform: InputTransform;
   /** Takes the control's text after each edit: the transform, then the completion lookup. */
   onChange: (text: string) => void;
-  /** The input or text area, for completions. */
-  controlRef: RefObject<HTMLInputElement | HTMLTextAreaElement | null>;
-  /** The text field element, which the completion list opens under. */
-  boxRef: RefObject<HTMLDivElement | null>;
-  /** The control's completions, when the field offers any. */
-  completion: TextCompletions | null;
 }
 
 /** Enter commits a single line; Escape puts the committed value back and stops there. */
@@ -57,7 +46,8 @@ function createEditKeyHandler(state: FieldState<string>, multiline: boolean) {
 }
 
 /** The control's keys: the completion list first, then the field's edit keys, then the caller's. */
-function createKeyHandler(options: TextFieldInputOptions, completion: TextCompletions | null) {
+function createKeyHandler(options: TextFieldInputOptions) {
+  const { completion } = options;
   const editKeys = createEditKeyHandler(options.state, options.multiline);
   return (event: KeyboardEvent<HTMLElement>) => {
     if (completion?.model.handleKeyDown(event) || completion?.model.revealOnTab(event)) return;
@@ -72,18 +62,8 @@ function createKeyHandler(options: TextFieldInputOptions, completion: TextComple
  * focus.
  */
 export function useTextFieldInput(options: TextFieldInputOptions): TextFieldInput {
-  const { state, placeholder, transformInput, displayValue, completions } = options;
+  const { state, placeholder, transformInput, displayValue, completion } = options;
   const [isFocused, setIsFocused] = useState(false);
-  const controlRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const textCompletions = useTextCompletions({
-    completions,
-    inputRef: controlRef,
-    isLocked: state.isReadOnly || state.isDisabled,
-    // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
-    setValue: state.setValue,
-  });
-  const completion = completions ? textCompletions : null;
   const transform = useInputTransform({
     transform: transformInput,
     value: state.value,
@@ -102,7 +82,7 @@ export function useTextFieldInput(options: TextFieldInputOptions): TextFieldInpu
         setIsFocused(false);
         completion?.model.close();
       },
-      onKeyDown: createKeyHandler(options, completion),
+      onKeyDown: createKeyHandler(options),
       onCompositionStart: transform.onCompositionStart,
       onCompositionEnd: transform.onCompositionEnd,
     },
@@ -113,8 +93,5 @@ export function useTextFieldInput(options: TextFieldInputOptions): TextFieldInpu
       transform.onChange(text);
       completion?.model.track('input');
     },
-    controlRef,
-    boxRef,
-    completion,
   };
 }

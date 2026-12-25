@@ -162,7 +162,7 @@ interface DashboardGridCellProps {
  * One tile's place in the grid. It renders again only when its own cells, its move or the grid's
  * shared state change, so a preview leaves the tiles it does not move alone.
  */
-const DashboardGridCell = memo(
+const DashboardGridCell = /* @__PURE__ */ memo(
   function DashboardGridCell({ shared, item, moving, render }: DashboardGridCellProps) {
     const value = useMemo(() => ({ ...shared, item, moving }), [shared, item, moving]);
     return <DashboardGridContext value={value}>{render(item)}</DashboardGridContext>;

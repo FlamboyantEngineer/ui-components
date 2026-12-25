@@ -452,3 +452,15 @@ test.describe('Tree lab', () => {
     );
   });
 });
+
+test('UIC-TREE-3.2 UIC-TREE-4.3 fades a disabled row in either variant', async ({ page, lab }) => {
+  await lab.open('tree', { section: 'Variants and sizes' });
+  for (const variant of ['default', 'picker']) {
+    const tree = page.getByRole('treegrid', { name: `${variant} md` });
+    await expect(tree.locator('.ui-tree__item[data-disabled]')).toHaveCSS('opacity', '0.55');
+    await expect(tree.locator('.ui-tree__item:not([data-disabled])').first()).toHaveCSS(
+      'opacity',
+      '1',
+    );
+  }
+});

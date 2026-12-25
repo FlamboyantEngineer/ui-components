@@ -120,7 +120,7 @@ function useItemKeys(options: {
  * pointer drag and arrow keys and, for a bar, resizes from its handles and with Shift and arrows.
  * Memoized: a drag step, a selection or a hover elsewhere leaves it alone.
  */
-export const TimelineItemButton = memo(function TimelineItemButton({
+export const TimelineItemButton = /* @__PURE__ */ memo(function TimelineItemButton({
   placed,
   predecessors,
   scale,

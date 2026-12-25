@@ -10,7 +10,6 @@ import {
   useState,
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, pickerStrings } from '../../core/strings/index.js';
@@ -20,8 +19,7 @@ import { isElement } from '../../utils/is-element.js';
 import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useStoreValue } from '../../utils/use-store-value.js';
-import { createValueStore, type ValueStore } from '../../utils/value-store.js';
+import { createValueStore } from '../../utils/value-store.js';
 import { useScopedLock } from '../field/field.js';
 import { SearchField, type SearchFieldProps } from '../search-field/search-field.js';
 import {
@@ -29,9 +27,10 @@ import {
   type CharacterGridCharacter,
   filterCharacterCategories,
   formatCharacterCode,
-  formatCodePoints,
 } from './character-filter.js';
 import { toFontProperties } from './character-font.js';
+import { characterGridHooks as hooks } from './character-grid-hooks.js';
+import { CharacterPreview, type CharacterSection } from './character-preview.js';
 import { useRecentCharacters } from './use-recent-characters.js';
 
 export type { CharacterGridCategory, CharacterGridCharacter } from './character-filter.js';
@@ -61,25 +60,6 @@ export interface CharacterGridProps
   /** How many cells make a row of each section. Without it, the host's stylesheet decides. */
   columns?: number | undefined;
 }
-
-interface CharacterSection {
-  key: string;
-  label: string;
-  characters: readonly CharacterGridCharacter[];
-}
-
-const hooks = createHooks('character-grid', [
-  'search',
-  'grid',
-  'section',
-  'heading',
-  'cell',
-  'message',
-  'preview',
-  'preview-char',
-  'preview-name',
-  'preview-code',
-]);
 
 // Grid keys stay inside the grid, even at its edges where React Aria lets them bubble, so they
 // never reach the menu or toolbar that holds it.
@@ -114,30 +94,6 @@ function getCellKey(section: string, char: string): string {
   return encodeURIComponent(JSON.stringify([section, char]));
 }
 
-/**
- * The decorative preview of the character last hovered or focused, or else the first one shown
- * (the one Enter in the search chooses): itself, its name and code. It reads the active character
- * from a store, so a hover re-renders the preview alone, not the grid. With no character shown it
- * is left out.
- */
-function CharacterPreview({
-  active,
-  first,
-}: {
-  active: ValueStore<CharacterGridCharacter | null>;
-  first: CharacterGridCharacter | undefined;
-}) {
-  const character = useStoreValue(active) ?? first;
-  if (!character) return null;
-  return (
-    <div {...hooks.slot('preview')} aria-hidden="true">
-      <span {...hooks.slot('preview-char')}>{character.char}</span>
-      <span {...hooks.slot('preview-name')}>{character.name}</span>
-      <span {...hooks.slot('preview-code')}>{formatCodePoints(character.char)}</span>
-    </div>
-  );
-}
-
 interface CharacterSectionsProps extends Pick<
   AriaLabellingProps,
   'aria-label' | 'aria-labelledby'
@@ -156,7 +112,7 @@ interface CharacterSectionsProps extends Pick<
  * The grid list: one section per category, headed by its label, one cell per character. Every cell is
  * drawn, so the list is skipped while its props stay the same.
  */
-const CharacterSections = memo(function CharacterSections({
+const CharacterSections = /* @__PURE__ */ memo(function CharacterSections({
   sections,
   columns,
   gridRef,
@@ -352,7 +308,7 @@ export function CharacterGrid({
           onActiveChange={active.set}
         />
       )}
-      <CharacterPreview active={active} first={sections[0]?.characters[0]} />
+      <CharacterPreview active={active} sections={sections} />
     </div>
   );
 }

@@ -329,4 +329,4 @@ function BoardCellElement<T extends { id: Key }>(props: BoardCellProps<T>) {
  * cell whose cards and state stay the same is not drawn again (UIC-BOARD-1.11).
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const BoardCell = memo(BoardCellElement) as typeof BoardCellElement;
+export const BoardCell = /* @__PURE__ */ memo(BoardCellElement) as typeof BoardCellElement;

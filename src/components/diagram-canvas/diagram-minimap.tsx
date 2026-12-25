@@ -30,7 +30,7 @@ function toViewBoxPoint(
 }
 
 /** The overview's nodes, drawn again only when the nodes or the selection change, not on a pan. */
-const DiagramMinimapNodes = memo(function DiagramMinimapNodes({
+const DiagramMinimapNodes = /* @__PURE__ */ memo(function DiagramMinimapNodes({
   nodes,
   selected,
 }: {

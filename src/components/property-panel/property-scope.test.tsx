@@ -292,8 +292,7 @@ describe('PropertyScope', () => {
     const user = userEvent.setup();
     const onClear = vi.fn();
     const { container, rerender } = render(panel('', onClear));
-    const status = screen.getByRole('status');
-    expect(status).toHaveClass('ui-property-scope__status');
+    const status = htmlElement(scopeStatus());
     expect(status).toBeEmptyDOMElement();
 
     rerender(panel(' colr ', onClear));
@@ -308,6 +307,18 @@ describe('PropertyScope', () => {
 
     rerender(panel('col'));
     expect(status).toBeEmptyDOMElement();
+  });
+
+  it('UIC-PROPERTY-PANEL-4.4 says once that nothing matches while the query grows', () => {
+    const { rerender } = render(panel('x'));
+    const region = screen.getByRole('status');
+    expect(region).toHaveTextContent(/^No results$/);
+    const words = region.firstChild;
+    rerender(panel('xy'));
+    expect(region.firstChild).toBe(words);
+    expect(region).toHaveTextContent(/^No results$/);
+    rerender(panel(''));
+    expect(region).toBeEmptyDOMElement();
   });
 
   it('UIC-PROPERTY-PANEL-4.5 appends the caller class and forwards id and data attributes', () => {
@@ -359,9 +370,9 @@ describe('PropertyScope', () => {
     expect(rowByLabel('Width')).toHaveAttribute('hidden');
     expect(rowByLabel('Height')).toHaveAttribute('hidden');
     expect(document.querySelector('.ui-property-section')).toHaveAttribute('hidden');
-    expect(screen.getByRole('status')).toHaveTextContent('/');
+    expect(scopeStatus()).toHaveTextContent('/');
     rerender(<Scope query="_ / " />);
-    expect(screen.getByRole('status')).toHaveTextContent('_ /');
+    expect(scopeStatus()).toHaveTextContent('_ /');
     rerender(<Scope query="-" />);
     expect(rowByLabel('Width')).not.toHaveAttribute('hidden');
     expect(rowByLabel('Height')).toHaveAttribute('hidden');
@@ -413,7 +424,8 @@ describe('PropertyScope', () => {
         </PropertySection>
       </PropertyScope>,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('No properties match');
+    expect(scopeStatus()).toHaveTextContent('No properties match');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expect(document.querySelector('.ui-property-section')).toHaveAttribute('hidden');
   });
 
