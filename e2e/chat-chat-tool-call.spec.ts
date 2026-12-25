@@ -312,3 +312,37 @@ test.describe('Chat Tool Call lab', () => {
     }
   });
 });
+
+test('UIC-CHAT-39.3 draws the hand of a call that waits for approval at full strength', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chat-tool-call', { section: 'Statuses' });
+  const icon = page
+    .locator(
+      '.ui-chat-tool-call[data-status="approval-requested"] .ui-trace__line > .ui-trace__icon',
+    )
+    .first();
+  await expect(icon).toHaveCSS('opacity', '1');
+});
+
+test('UIC-CHAT-39.8 centers the chevron of a row on its line', async ({ page, lab }) => {
+  await lab.open('chat-tool-call', { section: 'Variants' });
+  const row = card(page, 'variant=row status=succeeded');
+  const chevron = await boxOf(row.locator('.ui-disclosure__indicator'));
+  const title = await boxOf(row.locator('.ui-chat-tool-call__label'));
+  const middle = ({ y, height }: { y: number; height: number }) => y + height / 2;
+  expect(Math.abs(middle(chevron) - middle(title))).toBeLessThanOrEqual(1);
+});
+
+test('UIC-CHAT-11.4 UIC-LABS-3.11 outlines the ways to refuse on the shadcn/ui card', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chat-tool-call', { stylesheet: 'shadcn', section: 'Approval options' });
+  const call = card(page, 'options=deny scope=none');
+  const fill = (node: Element) => getComputedStyle(node).backgroundColor;
+  const deny = call.getByRole('button', { name: 'Deny' });
+  expect(await deny.evaluate(fill)).not.toBe(await call.evaluate(fill));
+  await expect(deny).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+});
