@@ -1,7 +1,16 @@
-import { act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { Activity, createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { renderController, settle } from '../../../test/chat-controller-fixtures.js';
-import type { ChatUploadContext, ChatUploadResult } from './chat-controller.js';
+import {
+  createTestSend,
+  renderController,
+  settle,
+} from '../../../test/chat-controller-fixtures.js';
+import {
+  type ChatUploadContext,
+  type ChatUploadResult,
+  useChatController,
+} from './chat-controller.js';
 
 /** An `upload` whose calls the test settles one by one. */
 function createTestUpload() {
@@ -272,6 +281,81 @@ describe('useChatController attachments', () => {
       expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
       act(() => result.current.resetConversation());
       expect(revoked).toEqual(['blob:local-1', 'blob:local-2', 'blob:local-3']);
+    });
+
+    it('UIC-CHAT-14.3 releases the previews of a queued message that is removed or edited away, not of a sent one', async () => {
+      const { upload, calls } = createTestUpload();
+      const { result } = renderController({ upload });
+      act(() => result.current.send({ text: 'Start' }));
+      for (const text of ['One', 'Two', 'Three']) {
+        act(() => result.current.props.composer.onAttach?.([photo()]));
+        calls.at(-1)?.resolve({ url: '/soup.png' });
+        await settle();
+        act(() => result.current.send({ text }));
+      }
+      const [one, two, three] = result.current.queue;
+      if (!one || !two || !three) throw new Error('Expected three queued messages');
+      expect(revoked).toEqual([]);
+      const { onQueueChange } = result.current.props.composer;
+      act(() => onQueueChange?.([two, three], { type: 'remove', id: one.id }));
+      expect(revoked).toEqual(['blob:local-1']);
+      const edited = { ...two, attachments: [] };
+      act(() =>
+        onQueueChange?.([edited, three], {
+          type: 'edit',
+          id: two.id,
+          text: two.text,
+          tokens: [],
+          attachments: [],
+        }),
+      );
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      act(() => result.current.steer(three.id));
+      act(() => result.current.resetConversation());
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+    });
+
+    it('UIC-CHAT-14.3 releases the previews of files not sent yet as the chat unmounts', async () => {
+      const { upload, calls } = createTestUpload();
+      const { result, unmount } = renderController({ upload });
+      act(() => result.current.send({ text: 'Start' }));
+      act(() => result.current.props.composer.onAttach?.([photo()]));
+      calls[0]?.resolve({ url: '/soup.png' });
+      await settle();
+      act(() => result.current.send({ text: 'Queued' }));
+      act(() => result.current.props.composer.onAttach?.([photo(), notes()]));
+      unmount();
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+    });
+
+    it('UIC-CHAT-14.3 shows the previews again after the chat was hidden', async () => {
+      const { upload, calls } = createTestUpload();
+      let mode: 'hidden' | 'visible' = 'visible';
+      const { send } = createTestSend();
+      const { result, rerender } = renderHook(
+        () => useChatController({ upload, send, currentUserId: 'ana', assistantId: 'helper' }),
+        {
+          wrapper: ({ children }: { children: ReactNode }) =>
+            createElement(Activity, { mode }, children),
+        },
+      );
+      act(() => result.current.send({ text: 'Start' }));
+      act(() => result.current.props.composer.onAttach?.([photo()]));
+      calls[0]?.resolve({ url: '/soup.png' });
+      await settle();
+      act(() => result.current.send({ text: 'Queued' }));
+      act(() => result.current.props.composer.onAttach?.([photo()]));
+      mode = 'hidden';
+      rerender();
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      mode = 'visible';
+      rerender();
+      const pictures = [
+        ...result.current.queue.flatMap((message) => message.attachments ?? []),
+        ...result.current.props.composer.attachments,
+      ].map((file) => file.thumbnailUrl);
+      expect(pictures).toEqual(['blob:local-3', 'blob:local-4']);
+      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
     });
   });
 

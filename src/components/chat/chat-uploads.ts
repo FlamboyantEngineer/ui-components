@@ -42,7 +42,7 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
       patchAttachment(engine, id, {
         ...data,
         // The host's own thumbnail replaces the local one; without it the local one stays.
-        thumbnailUrl: data.thumbnailUrl ?? engine.previews.get(id),
+        thumbnailUrl: data.thumbnailUrl ?? engine.previews.get(id)?.url,
         id,
         status: 'complete',
         progress: undefined,
@@ -73,15 +73,57 @@ function previewOf(engine: ChatEngineContext, id: string, file: File): string | 
     // Without object URLs (a test page or a locked-down frame) the file shows its progress alone.
     return undefined;
   }
-  engine.previews.set(id, url);
+  engine.previews.set(id, { file, url });
   return url;
 }
 
 function revokePreview(engine: ChatEngineContext, id: string) {
-  const url = engine.previews.get(id);
-  if (url === undefined) return;
+  const preview = engine.previews.get(id);
+  if (!preview) return;
   engine.previews.delete(id);
-  URL.revokeObjectURL(url);
+  URL.revokeObjectURL(preview.url);
+}
+
+/** Leaves the object URLs of a message that goes out to it: it shows them for the life of the page. */
+export function handOverPreviews(engine: ChatEngineContext, files: readonly AttachmentData[] = []) {
+  for (const file of files) engine.previews.delete(file.id);
+}
+
+/** Releases the object URLs of files neither the composer nor the queue holds any more. */
+export function releaseUnheldPreviews(engine: ChatEngineContext) {
+  const { attachments, queue } = engine.store.get();
+  const held = [...attachments, ...queue.flatMap((message) => message.attachments ?? [])];
+  const ids = new Set(held.map((file) => file.id));
+  for (const id of engine.previews.keys()) if (!ids.has(id)) revokePreview(engine, id);
+}
+
+/**
+ * Releases the object URLs of every file not sent yet, as the controller's component unmounts. The
+ * files stay, for a component that was only hidden: `restorePreviews` shows them again.
+ */
+export function suspendPreviews(engine: ChatEngineContext) {
+  for (const { url } of engine.previews.values()) URL.revokeObjectURL(url);
+}
+
+/** Shows the files `suspendPreviews` left without a picture through new object URLs. */
+export function restorePreviews(engine: ChatEngineContext) {
+  if (engine.previews.size === 0) return;
+  const renewed = new Map<string, string | undefined>();
+  for (const [id, { file, url }] of [...engine.previews]) {
+    engine.previews.delete(id);
+    renewed.set(url, previewOf(engine, id, file));
+  }
+  const renew = (file: AttachmentData): AttachmentData =>
+    file.thumbnailUrl !== undefined && renewed.has(file.thumbnailUrl)
+      ? { ...file, thumbnailUrl: renewed.get(file.thumbnailUrl) }
+      : file;
+  const { attachments, queue } = engine.store.get();
+  patchState(engine, {
+    attachments: attachments.map(renew),
+    queue: queue.map((message) =>
+      message.attachments ? { ...message, attachments: message.attachments.map(renew) } : message,
+    ),
+  });
 }
 
 /** Adds the files to the composer, uploading, and uploads each one. */
@@ -161,8 +203,6 @@ export function takeUploadedFiles(
   const takes = (entry: AttachmentData) => isUploadedFile(entry) && (!ids || ids.has(entry.id));
   const taken = attachments.filter(takes);
   if (!taken.length) return [];
-  // A sent or queued message keeps showing its files' local thumbnails.
-  for (const file of taken) engine.previews.delete(file.id);
   patchState(engine, { attachments: attachments.filter((entry) => !takes(entry)) });
   return taken.map(toUploadedFile);
 }

@@ -748,7 +748,7 @@ Verification: `src/components/chat/chat-uploads.test.ts`
 
 ### UIC-CHAT-14.3 - Image previews while uploading
 
-An image file attached, pasted or dropped (`image/*`) shall show at once as its thumbnail, while it uploads: the controller gives its attachment a `thumbnailUrl` from an object URL of the file, where the page offers object URLs. A `thumbnailUrl` in the upload's result replaces it and releases the object URL; without one the local thumbnail stays, and the sent or queued message keeps showing it. Removing the file before it is sent, or resetting the conversation, releases the object URLs of the composer's files. A message keeps its object URLs for the life of the page.
+An image file attached, pasted or dropped (`image/*`) shall show at once as its thumbnail, while it uploads: the controller gives its attachment a `thumbnailUrl` from an object URL of the file, where the page offers object URLs. A `thumbnailUrl` in the upload's result replaces it and releases the object URL; without one the local thumbnail stays, and the sent or queued message keeps showing it. Removing the file before it is sent, removing the queued message that holds it, resetting the conversation or unmounting the controller's component releases the object URLs of the files not sent yet; a component that was only hidden (React's `Activity`) shows them through new ones. A sent message keeps its object URLs for the life of the page.
 
 Implementation: `src/components/chat/chat-uploads.ts`, `src/components/chat/chat-engine.ts`
 Verification: `src/components/chat/chat-uploads.test.ts`, `e2e/chat-chat-controller.spec.ts`
