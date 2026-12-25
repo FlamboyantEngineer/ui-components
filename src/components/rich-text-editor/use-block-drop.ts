@@ -7,6 +7,7 @@ import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { type RefObject, useState } from 'react';
 import { isHTMLElement, isNode } from '../../utils/is-element.js';
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { readBlockStarts } from './block-starts.js';
 
 /** A dragged block: its position in the document it was dragged from. */
@@ -22,12 +23,12 @@ interface BlockGap {
   top: number;
 }
 
-/** The top-level block at `index`'s box, if it is drawn. */
-function blockRect(view: EditorView, doc: DocNode, index: number): DOMRect | null {
+/** The element of the top-level block at `index`, if it is drawn. */
+function findBlock(view: EditorView, doc: DocNode, index: number): HTMLElement | null {
   const pos = readBlockStarts(doc)[index];
   if (pos === undefined) return null;
   const dom = view.nodeDOM(pos);
-  return isHTMLElement(dom) ? dom.getBoundingClientRect() : null;
+  return isHTMLElement(dom) ? dom : null;
 }
 
 /**
@@ -40,16 +41,16 @@ function findGap(view: EditorView, surface: HTMLElement, clientY: number): Block
   let high = doc.childCount;
   while (low < high) {
     const middle = (low + high) >> 1;
-    const rect = blockRect(view, doc, middle);
+    const rect = findBlock(view, doc, middle)?.getBoundingClientRect();
     if (!rect) return null;
     if (clientY < rect.top + rect.height / 2) high = middle;
     else low = middle + 1;
   }
   const atEnd = low === doc.childCount;
-  const rect = blockRect(view, doc, atEnd ? low - 1 : low);
-  if (!rect) return null;
-  const edge = atEnd ? rect.bottom : rect.top;
-  return { index: low, top: edge - surface.getBoundingClientRect().top + surface.scrollTop };
+  const block = findBlock(view, doc, atEnd ? low - 1 : low);
+  if (!block) return null;
+  const { top, height } = measureInScroller(block, surface);
+  return { index: low, top: atEnd ? top + height : top };
 }
 
 /** The index of the top-level block starting at `pos`. */

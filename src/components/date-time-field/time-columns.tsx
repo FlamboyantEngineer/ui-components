@@ -6,6 +6,7 @@ import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 import type { DateTimeFieldGranularity } from './date-values.js';
@@ -74,9 +75,8 @@ function useOptionText(hourCycle: 12 | 24) {
 function centerInColumn(chosen: HTMLElement | null) {
   const list = chosen?.closest<HTMLElement>('[role="listbox"]');
   if (!chosen || !list) return;
-  const frame = list.getBoundingClientRect();
-  const box = chosen.getBoundingClientRect();
-  list.scrollTop += box.top - frame.top - (frame.height - box.height) / 2;
+  const box = measureInScroller(chosen, list);
+  list.scrollTop = box.top - (list.clientHeight - box.height) / 2;
 }
 
 interface TimeColumnListProps {

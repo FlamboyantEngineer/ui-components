@@ -8,6 +8,7 @@ import {
 import type { Node as DocNode } from 'prosemirror-model';
 import { type FocusEvent, useEffect, useState } from 'react';
 import { isElement, isHTMLElement, isNode } from '../../utils/is-element.js';
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { findBlockAtY } from './block-at-pointer.js';
 import { findTopBlocks } from './block-commands.js';
 import { useRichTextEditorContext } from './rich-text-context.js';
@@ -85,8 +86,7 @@ export function useBlockTarget(isHeld: boolean): BlockTarget | null {
       const dom = pos === null ? null : view.nodeDOM(pos);
       const surface = surfaceRef.current;
       if (!isHTMLElement(dom) || !surface) return setTop(null);
-      const offset = dom.getBoundingClientRect().top - surface.getBoundingClientRect().top;
-      setTop(offset + surface.scrollTop);
+      setTop(measureInScroller(dom, surface).top);
     },
     [pos, state],
   );

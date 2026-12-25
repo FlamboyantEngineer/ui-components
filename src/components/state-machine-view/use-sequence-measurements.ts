@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useState } from 'react';
+import { measureScale } from '../../utils/element-scale.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import type { SequenceMeasurements } from './sequence-layout.js';
 import type { StateMachineModelProps, StateMachineSequenceOptions } from './state-machine-model.js';
@@ -39,6 +40,8 @@ function readStatePadding(element: HTMLElement) {
 
 function readSizes(root: HTMLElement, states: boolean): Sizes {
   const sizes = new Map<string, { width: number; height: number }>();
+  // The drawing is laid out in the root's own pixels, whatever scale an ancestor draws it at.
+  const scale = measureScale(root);
   const selector = hooks.slotClass(states ? 'state-position' : 'transition-label');
   for (const element of root.querySelectorAll<HTMLElement>(`.${selector}`)) {
     const key = element.getAttribute('data-key');
@@ -50,8 +53,8 @@ function readSizes(root: HTMLElement, states: boolean): Sizes {
     if (!rect.width || !rect.height) continue;
     const padding = states ? readStatePadding(element) : { width: 0, height: 0 };
     sizes.set(key, {
-      width: Math.max(rect.width, label.scrollWidth) + padding.width,
-      height: rect.height + padding.height,
+      width: Math.max(rect.width / scale.x, label.scrollWidth) + padding.width,
+      height: rect.height / scale.y + padding.height,
     });
   }
   return sizes;

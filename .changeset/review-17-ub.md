@@ -61,3 +61,5 @@ In the reference stylesheet a `Table`'s summary, group, aggregate, detail and ac
 Below a width of 30rem a `StepListEditor` stacks the boxes of each step, and a `TreeCompare` fits a 320 pixel page, in the reference stylesheet.
 
 Avatars, calendar days, tags, chips and other boxes with text in the reference and shadcn stylesheets grow with the reader's font size.
+
+A table's covered edges, a state machine's sequence, a zoomed image or PDF, the block handle of a `RichTextEditor`, overlay scrollbars and the time columns stay in place under an ancestor scale or zoom.
