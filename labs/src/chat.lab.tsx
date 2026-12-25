@@ -22,6 +22,7 @@ import { ChatProgressCases } from './chat-progress-cases.js';
 import { ChatQueueCases } from './chat-queue-cases.js';
 import { ChatReferenceCases } from './chat-reference-cases.js';
 import { ana, ben, mia, planner } from './chat-samples.js';
+import { ChatSearchCases } from './chat-search-cases.js';
 import { ChatSidebarCases } from './chat-sidebar-cases.js';
 import { ChatStateCases } from './chat-state-cases.js';
 import { ChatSurfaceCases } from './chat-surface-cases.js';
@@ -99,6 +100,7 @@ mountLab(
     <ChatPeopleCases />
     <ChatGroupCases />
     <ChatChromeCases />
+    <ChatSearchCases />
     <ChatSurfaceCases />
     <ChatStateCases />
     <ChatDisplayCases />

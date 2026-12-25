@@ -149,8 +149,13 @@ describe('left chat bubble glyphs', () => {
 });
 
 describe('view navigation glyphs', () => {
-  it('UIC-PROVIDER-2.1 exports pan, zoom and orbit under their provider keys', () => {
-    const exports = { PanGlyph: 'pan', ZoomGlyph: 'zoom', OrbitGlyph: 'orbit' };
+  it('UIC-PROVIDER-2.1 exports pan, zoom, zoom to fit and orbit under their provider keys', () => {
+    const exports = {
+      PanGlyph: 'pan',
+      ZoomGlyph: 'zoom',
+      ZoomFitGlyph: 'zoom-fit',
+      OrbitGlyph: 'orbit',
+    };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }
@@ -163,10 +168,25 @@ describe('view navigation glyphs', () => {
     expect(axis.every((stroke) => stroke.dashArray !== undefined)).toBe(true);
   });
 
-  it('UIC-PROVIDER-2.1 draws pan and zoom apart from the move and expand arrows', () => {
+  it('UIC-PROVIDER-2.1 exports the vertical centers alignment and the cube under their provider keys', () => {
+    const exports = { AlignVerticalCentersGlyph: 'align-vertical-centers', CubeGlyph: 'cube' };
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+  });
+
+  it('UIC-PROVIDER-2.1 draws the ruler laid diagonally with five ticks', () => {
+    const [outline, ...ticks] = glyphPaths.rulerPath.split('M').filter(Boolean);
+    expect(outline?.endsWith('Z')).toBe(true);
+    expect(ticks).toHaveLength(5);
+  });
+
+  it('UIC-PROVIDER-2.1 draws pan and the zooms apart from search and the move and expand arrows', () => {
     const drawn = [
       glyphPaths.panPath,
       glyphPaths.zoomPerspectivePath,
+      glyphPaths.zoomFitPath,
+      glyphPaths.magnifyingGlassPath,
       glyphPaths.arrowsUpDownPath,
       glyphPaths.arrowsPointingOutPath,
     ];

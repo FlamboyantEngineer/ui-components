@@ -80,11 +80,13 @@ export {
   UnlinkGlyph,
 } from './text-glyphs.js';
 export {
+  AlignVerticalCentersGlyph,
   Bars3BarGlyph,
   ChatBubbleCheckGlyph,
   ChatBubbleGlyph,
   ChatBubblePlusGlyph,
   ChatBubbleXMarkGlyph,
+  CubeGlyph,
   FitHeightGlyph,
   LayoutAddBelowGlyph,
   LayoutHalvesGlyph,
@@ -97,5 +99,6 @@ export {
   PageLandscapeGlyph,
   PagePortraitGlyph,
   PanGlyph,
+  ZoomFitGlyph,
   ZoomGlyph,
 } from './view-glyphs.js';

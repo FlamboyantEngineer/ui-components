@@ -21,6 +21,7 @@ import {
 } from '../context-menu/context-menu.js';
 import { Link, linkTextHookProps } from '../link/link.js';
 import { Menu, type MenuItemEntry } from '../menu/menu.js';
+import { TextMatch } from '../text-match/text-match.js';
 
 /** How far a pointer may travel between press and release and still count as a click, in pixels. */
 const clickTolerance = 4;
@@ -121,7 +122,7 @@ function MenuTextLink({
           aria-haspopup="menu"
           aria-expanded={isOpen}
         >
-          {text}
+          <TextMatch>{text}</TextMatch>
         </span>
       </span>
       <ContextMenu controller={controller} triggerRef={targetRef} aria-label={label}>
@@ -141,10 +142,10 @@ export function ReferenceTextLink({ href, isExternal, ...props }: ReferenceTextL
     <span {...props.slotProps}>
       {href ? (
         <Link href={href} isExternal={isExternal}>
-          {props.text}
+          <TextMatch>{props.text}</TextMatch>
         </Link>
       ) : (
-        props.text
+        <TextMatch>{props.text}</TextMatch>
       )}
     </span>
   );
