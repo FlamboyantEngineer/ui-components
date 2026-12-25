@@ -15,7 +15,7 @@ const name = (row: LongRow) => row.name;
 
 export function LongPanelList() {
   return (
-    <LongCollectionPanel name="long-panel">
+    <LongCollectionPanel>
       {(rows) => (
         <ListView aria-label="Items, long panel" items={rows}>
           {(row) => <ListViewItem title={row.name} />}
@@ -27,7 +27,7 @@ export function LongPanelList() {
 
 export function LongPanelTree() {
   return (
-    <LongCollectionPanel name="long-panel">
+    <LongCollectionPanel>
       {(rows) => <Tree aria-label="Items, long panel" items={rows} getTextValue={name} />}
     </LongCollectionPanel>
   );
@@ -120,7 +120,7 @@ const noteColumns: TableColumn<LongRow>[] = [
 
 export function LongPanelTable() {
   return (
-    <LongCollectionPanel name="long-panel">
+    <LongCollectionPanel>
       {(rows) => (
         <Table aria-label="Items, long panel" rows={rows} columns={noteColumns} rowHeight="auto" />
       )}
@@ -132,7 +132,7 @@ const boardColumns: BoardColumn[] = [{ id: 'todo', title: 'To do' }];
 
 export function LongPanelBoard() {
   return (
-    <LongCollectionPanel name="long-panel" initialCount={400}>
+    <LongCollectionPanel initialCount={400}>
       {(rows) => (
         <Board
           aria-label="Items, long panel"

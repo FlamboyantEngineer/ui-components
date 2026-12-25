@@ -85,21 +85,15 @@ function isOrdered(dates: DateRangeValue | null): boolean {
   return !dates || dates.start <= dates.end;
 }
 
-interface ControllerFormProps {
-  /** Loads the form's defaults; defaults to a saved booking that arrives after 300 ms. */
-  loadDefaults?: (() => Promise<BookingValues>) | undefined;
-  onSave?: ((values: BookingValues) => void) | undefined;
-}
-
 /**
  * A booking form owned by React Hook Form: a text, number, select and date range field, each
  * through `useControlledField`. Defaults load asynchronously, Save validates and focuses the first
  * invalid field, Reset puts the loaded values back, and leaving a field (the whole range, not one
  * of its dates) marks it touched.
  */
-export function ControllerForm({ loadDefaults = loadSavedBooking, onSave }: ControllerFormProps) {
+export function ControllerForm() {
   const { control, handleSubmit, reset, formState } = useForm<BookingValues>({
-    defaultValues: loadDefaults,
+    defaultValues: loadSavedBooking,
     mode: 'onTouched',
   });
   const [saved, setSaved] = useState('nothing');
@@ -121,10 +115,9 @@ export function ControllerForm({ loadDefaults = loadSavedBooking, onSave }: Cont
       data-lab-demo="field-controller"
       noValidate
       onSubmit={(event) =>
-        void handleSubmit((values) => {
-          setSaved(`${values.title}, ${String(values.seats)} seats`);
-          onSave?.(values);
-        })(event)
+        void handleSubmit((values) => setSaved(`${values.title}, ${String(values.seats)} seats`))(
+          event,
+        )
       }
       style={{ display: 'grid', gap: 12, maxWidth: 420 }}
     >

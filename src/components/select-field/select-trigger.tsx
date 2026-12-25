@@ -35,9 +35,9 @@ interface SelectTriggerProps {
   onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-function OptionIcon({ option, slot }: { option: ChosenSelectOption; slot: 'value-icon' }) {
+function OptionIcon({ option }: { option: ChosenSelectOption }) {
   return option.icon ? (
-    <Icon {...toIconProps(option.icon)} className={hooks.slotClass(slot)} />
+    <Icon {...toIconProps(option.icon)} className={hooks.slotClass('value-icon')} />
   ) : null;
 }
 
@@ -69,7 +69,7 @@ function TriggerFrame({
     <div {...hooks.slot('frame')} onKeyDownCapture={onKeyDownCapture}>
       {previous ? (
         <FieldPreviousValue className={hooks.slotClass('previous')}>
-          <OptionIcon option={previous} slot="value-icon" />
+          <OptionIcon option={previous} />
           {previous.label}
         </FieldPreviousValue>
       ) : null}
@@ -81,7 +81,7 @@ function TriggerFrame({
           })}
           id={valueProps?.id}
         >
-          {chosen ? <OptionIcon option={chosen} slot="value-icon" /> : null}
+          {chosen ? <OptionIcon option={chosen} /> : null}
           <TruncationTooltip {...hooks.slot('value-label')} ref={labelRef}>
             {chosen?.label ?? summary ?? placeholder}
           </TruncationTooltip>
