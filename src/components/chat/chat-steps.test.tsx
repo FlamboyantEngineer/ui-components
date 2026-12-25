@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import { ChatSteps, type ChatStepsProps } from './chat-steps.js';
 
 function Steps(props: Omit<ChatStepsProps, 'children'>) {
@@ -198,11 +199,7 @@ describe('ChatSteps', () => {
     });
 
     it('UIC-CHAT-8.6 keeps the still glyph and the busy indicator for reduced motion', () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
+      stubReducedMotion();
       const { container } = render(
         <Steps isRunning title="Inspecting…" glyphKind="search" actions={inspected} />,
       );

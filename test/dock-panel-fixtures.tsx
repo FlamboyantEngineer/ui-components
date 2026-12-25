@@ -15,6 +15,7 @@ import {
 } from '../src/core/glyphs.js';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { queueFrames } from './frames.js';
+import { stubMedia } from './match-media.js';
 import { resizeEntry } from './observers.js';
 import { pause } from './timers.js';
 
@@ -109,7 +110,7 @@ export function stubSheet() {
       disconnect() {}
     },
   );
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  stubMedia();
 }
 
 /** Ends the drawer's slide. */

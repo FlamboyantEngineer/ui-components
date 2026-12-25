@@ -161,6 +161,7 @@ import { requireDefined } from '../src/utils/require-defined.js';
 import { assistantPeople, getNow, helper } from './chat-fixtures.js';
 import { nameQuestion } from './chat-question-fixtures.js';
 import { toolCallBase } from './chat-tool-call-fixtures.js';
+import { stubMedia } from './match-media.js';
 import { IntersectionObserverStub } from './observers.js';
 
 /** Hands the element a ref receives to `onElement`; a callback fits every root's element type. */
@@ -1104,11 +1105,7 @@ describe('root refs', () => {
   beforeEach(() => {
     // jsdom has neither; a drawer watches its snap points and the reduced-motion setting.
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
+    stubMedia();
   });
 
   it.each(Object.entries({ ...cases, ...fieldCases, ...inputCases, ...panelCases, ...restCases }))(

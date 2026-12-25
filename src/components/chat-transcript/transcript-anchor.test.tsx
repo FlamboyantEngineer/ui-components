@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import {
   distanceToBottom,
   type FrameClock,
@@ -11,7 +12,6 @@ import {
   resizeContent,
   scrollViewport,
   stubFrameClock,
-  stubReducedMotion,
   type TranscriptLayout,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
@@ -142,7 +142,7 @@ describe('ChatTranscript anchor mode', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.5 jumps to the sent message for a reader who asks for reduced motion', () => {
-    stubReducedMotion(true);
+    stubReducedMotion();
     const { rerender } = render(<Chat />);
     rerender(<Chat extra={1} />);
     expect(clock.isWaiting()).toBe(false);

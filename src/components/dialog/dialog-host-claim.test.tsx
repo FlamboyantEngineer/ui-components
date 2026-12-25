@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, Suspense, use, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
+import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
 import { Drawer } from '../drawer/drawer.js';
@@ -45,7 +46,7 @@ function Pair() {
 describe('DialogHost entry claimed by one dialog', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    stubMedia();
   });
 
   it('UIC-DIALOG-25.4 leaves a trigger dialog inside a Drawer closed until pressed', async () => {

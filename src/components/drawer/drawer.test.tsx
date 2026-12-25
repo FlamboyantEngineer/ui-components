@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubMedia } from '../../../test/match-media.js';
 import {
   expectAutoFocusInside,
   expectEscapeSharedWithContent,
@@ -74,7 +75,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  stubMedia();
 });
 
 const backdrop = () => document.querySelector('.ui-drawer__backdrop');

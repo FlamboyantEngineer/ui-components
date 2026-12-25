@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import {
   distanceToBottom,
   getViewport,
@@ -7,7 +8,6 @@ import {
   offsetInViewport,
   resizeContent,
   scrollViewport,
-  stubReducedMotion,
   type TranscriptLayout,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
@@ -18,7 +18,7 @@ let layout: TranscriptLayout;
 
 beforeEach(() => {
   layout = installTranscriptLayout({ viewportHeight: 200, messageHeight: 50 });
-  stubReducedMotion(true);
+  stubReducedMotion();
 });
 
 afterEach(() => {

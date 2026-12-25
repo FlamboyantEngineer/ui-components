@@ -10,6 +10,7 @@ import {
   expectReplacedValueDropsCompletions,
 } from '../../../test/completion-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubCoarsePointer } from '../../../test/match-media.js';
 import { collectPackages } from '../../../test/module-imports.js';
 import {
   type Completion,
@@ -22,15 +23,6 @@ import { MessageComposer, type MessageComposerProps } from './message-composer.j
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const action = () => screen.getByRole('button');
 const root = (container: HTMLElement) => container.querySelector('.ui-message-composer');
-
-/** Makes the primary pointer coarse, as on a touch screen. */
-function stubCoarsePointer() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(pointer: coarse)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
 
 const people: Completion[] = [
   { label: 'Maria Santos', insertText: '@Maria ' },

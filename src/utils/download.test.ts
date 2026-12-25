@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appendElement } from '../../test/elements.js';
+import { provideObjectUrls } from '../../test/missing-features.js';
 import { DOWNLOAD_URL_LIFETIME, downloadBlob, downloadUrl } from './download.js';
 
 const clicks: Array<{ href: string; download: string; hidden: boolean; attached: boolean }> = [];
+let urls: ReturnType<typeof provideObjectUrls>;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -17,17 +19,7 @@ beforeEach(() => {
       attached: this.isConnected,
     });
   });
-  let created = 0;
-  Object.defineProperty(URL, 'createObjectURL', {
-    configurable: true,
-    value: vi.fn(() => `blob:${location.origin}/file-${++created}`),
-  });
-  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(URL, 'createObjectURL');
-  Reflect.deleteProperty(URL, 'revokeObjectURL');
+  urls = provideObjectUrls();
 });
 
 describe('downloadBlob', () => {
@@ -35,17 +27,17 @@ describe('downloadBlob', () => {
     expect(downloadBlob(new Blob(['a,b']), 'Budget – Q1.csv')).toBe(true);
     expect(clicks).toEqual([
       {
-        href: `blob:${location.origin}/file-1`,
+        href: 'blob:local-1',
         download: 'Budget – Q1.csv',
         hidden: true,
         attached: true,
       },
     ]);
     expect(document.querySelector('a')).toBeNull();
-    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(urls.revoked).toEqual([]);
     vi.advanceTimersByTime(DOWNLOAD_URL_LIFETIME);
     expect(DOWNLOAD_URL_LIFETIME).toBe(40_000);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith(`blob:${location.origin}/file-1`);
+    expect(urls.revoked).toContain('blob:local-1');
   });
 });
 
@@ -60,9 +52,9 @@ describe('downloadUrl', () => {
       { href: new URL('/exports/Notes.txt', page).href, download: '' },
       { href: 'data:text/plain,hello', download: 'hello.txt' },
     ]);
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(urls.made.size).toBe(0);
     vi.advanceTimersByTime(DOWNLOAD_URL_LIFETIME);
-    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(urls.revoked).toEqual([]);
     expect(location.href).toBe(page);
     expect(document.querySelector('a')).toBeNull();
   });

@@ -6,6 +6,7 @@ import { deferred } from '../../../test/deferred.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideObjectUrls } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -1034,9 +1035,7 @@ describe('FileUpload', () => {
 
   describe('previews', () => {
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
-      const createObjectURL = vi.fn(() => 'blob:photo');
-      const revokeObjectURL = vi.fn<(url: string) => void>();
-      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+      const { made, revoked } = provideObjectUrls();
       const photo = file('photo.png', 'image/png');
       const listed: FileUploadItem[] = [
         { id: 'photo', name: 'photo.png', file: photo },
@@ -1050,14 +1049,14 @@ describe('FileUpload', () => {
         ...container.querySelectorAll<HTMLImageElement>('.ui-file-upload__file-preview'),
       ];
       expect(previews.map((image) => image.getAttribute('src'))).toEqual([
-        'blob:photo',
+        'blob:local-1',
         '/thumbs/old.png',
       ]);
       expect(previews[0]).toHaveAttribute('alt', '');
-      expect(createObjectURL).toHaveBeenCalledWith(photo);
+      expect(made.get('blob:local-1')).toBe(photo);
       expectHooksMatchSpec(container, 'FILE-UPLOAD', { slots: ['file-preview'] });
       unmount();
-      await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:photo'));
+      await waitFor(() => expect(revoked).toContain('blob:local-1'));
     });
 
     it('UIC-FILE-UPLOAD-3.5 loads thumbnails lazily and shows the type glyph once one fails', () => {
@@ -1093,13 +1092,7 @@ describe('FileUpload', () => {
     });
 
     it('UIC-FILE-UPLOAD-3.5 revokes every thumbnail URL it creates, through a Strict Mode remount', () => {
-      let created = 0;
-      const createObjectURL = vi.fn(() => {
-        created += 1;
-        return `blob:photo-${created}`;
-      });
-      const revokeObjectURL = vi.fn<(url: string) => void>();
-      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+      const { made, revoked } = provideObjectUrls();
       const listed: FileUploadItem[] = [
         { id: 'photo', name: 'photo.png', file: file('photo.png', 'image/png') },
       ];
@@ -1109,13 +1102,11 @@ describe('FileUpload', () => {
         </StrictMode>,
       );
       const shown = container.querySelector('.ui-file-upload__file-preview')?.getAttribute('src');
-      expect(shown).toBe(`blob:photo-${created}`);
-      expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
+      expect(shown).toBe([...made.keys()].at(-1));
+      expect(revoked).not.toContain(shown);
       unmount();
       // Each address made after a commit is released by that effect's cleanup, none left behind.
-      const urls = Array.from({ length: created }, (_, index) => `blob:photo-${index + 1}`);
-      expect(new Set(revokeObjectURL.mock.calls.map(([url]) => url))).toEqual(new Set(urls));
-      expect(revokeObjectURL).toHaveBeenCalledTimes(created);
+      expect(revoked.toSorted()).toEqual([...made.keys()]);
     });
   });
 

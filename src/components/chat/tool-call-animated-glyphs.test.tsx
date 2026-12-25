@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import { entriesOf } from '../../../test/records.js';
 import { SparklesGlyph, sparklesPath } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -13,15 +14,6 @@ const groupGlyph = (container: HTMLElement) => container.querySelector('.ui-chat
 /** The markup with its instance ids (`useId`) blanked, so two renders compare by shape. */
 function withoutIds(markup: string | undefined): string | undefined {
   return markup?.replaceAll(/ui-glyph[\w-]*/g, 'id');
-}
-
-/** Makes the reader ask for reduced motion. */
-function stubReducedMotion() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(prefers-reduced-motion: reduce)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
 }
 
 /** The animated glyph a running call of each kind shows by default. */

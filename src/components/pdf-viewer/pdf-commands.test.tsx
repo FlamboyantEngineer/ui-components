@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { provideObjectUrls } from '../../../test/missing-features.js';
 import {
   createEngine,
   renderReady,
@@ -12,6 +13,8 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { toPdfFileName } from './pdf-commands.js';
 import type { PdfRenderParams } from './pdf-engine.js';
 
+let urls: ReturnType<typeof provideObjectUrls>;
+
 async function chooseCommand(name: string) {
   await userEvent.click(screen.getByRole('button', { name: 'More options' }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name }));
@@ -19,17 +22,7 @@ async function chooseCommand(name: string) {
 
 describe('PdfViewer commands', () => {
   beforeEach(() => {
-    let created = 0;
-    Object.defineProperty(URL, 'createObjectURL', {
-      configurable: true,
-      value: vi.fn(() => `blob:page-${++created}`),
-    });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(URL, 'createObjectURL');
-    Reflect.deleteProperty(URL, 'revokeObjectURL');
+    urls = provideObjectUrls();
   });
 
   it('UIC-PDF-VIEWER-9.1 offers the document commands once the document has opened', async () => {
@@ -74,12 +67,12 @@ describe('PdfViewer commands', () => {
     await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
     const link = requireDefined(clicked[0]);
     expect(link.download).toBe('Report.pdf');
-    expect(link.href).toBe('blob:page-1');
+    expect(link.href).toBe('blob:local-1');
     expect(engine.pdf.getData).toHaveBeenCalled();
     // The file's address is released once the download has had time to start.
-    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:page-1');
+    expect(urls.revoked).not.toContain('blob:local-1');
     step(40_000);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
+    expect(urls.revoked).toContain('blob:local-1');
   });
 
   it('UIC-PDF-VIEWER-9.3 prints every page as an image in a hidden frame and removes it after', async () => {
@@ -105,7 +98,7 @@ describe('PdfViewer commands', () => {
     await waitFor(() => expect(frameDocument.images).toHaveLength(3));
     expect(frameDocument.body).toBeNull();
     const image = requireDefined(frameDocument.images[0]);
-    expect(image.src).toBe('blob:page-1');
+    expect(image.src).toBe('blob:local-1');
     expect(image.parentElement?.style.height).toBe('100vh');
     expect(engine.render).toHaveBeenCalledWith(
       expect.objectContaining({ viewport: expect.objectContaining({ scale: 150 / 72 }) }),
@@ -115,7 +108,7 @@ describe('PdfViewer commands', () => {
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     frameWindow.dispatchEvent(new Event('afterprint'));
     expect(frame.isConnected).toBe(false);
-    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(3);
+    expect(urls.revoked).toHaveLength(3);
     // Each page drawn for the print is released, as no page needs to stay parsed for it.
     for (const page of await Promise.all([1, 2, 3].map((n) => engine.pdf.getPage(n)))) {
       expect(page.cleanup).toHaveBeenCalled();
@@ -184,20 +177,10 @@ function holdPrintedPages(engine: TestEngine) {
 
 describe('PdfViewer print failures', () => {
   beforeEach(() => {
-    let created = 0;
-    Object.defineProperty(URL, 'createObjectURL', {
-      configurable: true,
-      value: vi.fn(() => `blob:page-${++created}`),
-    });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    urls = provideObjectUrls();
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) =>
       callback(new Blob(['png'])),
     );
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(URL, 'createObjectURL');
-    Reflect.deleteProperty(URL, 'revokeObjectURL');
   });
 
   it('UIC-PDF-VIEWER-9.3 releases the frame and the pages drawn so far when a later page fails', async () => {
@@ -210,12 +193,12 @@ describe('PdfViewer print failures', () => {
     expect(document.querySelector('iframe')).not.toBeNull();
     await act(async () => requireDefined(tasks[0]).resolve());
     await waitFor(() => expect(tasks).toHaveLength(2));
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(urls.made.size).toBe(1);
     const failure = new Error('The page could not be drawn.');
     await act(async () => requireDefined(tasks[1]).reject(failure));
     await waitFor(() => expect(onCommandError).toHaveBeenCalledWith('print', failure));
     expect(document.querySelector('iframe')).toBeNull();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
+    expect(urls.revoked).toContain('blob:local-1');
   });
 
   it('UIC-PDF-VIEWER-9.3 reports a page that cannot be encoded', async () => {
@@ -239,7 +222,7 @@ describe('PdfViewer print failures', () => {
     view.unmount();
     expect(requireDefined(tasks[1]).cancel).toHaveBeenCalled();
     expect(document.querySelector('iframe')).toBeNull();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:page-1');
+    expect(urls.revoked).toContain('blob:local-1');
     await act(async () => requireDefined(tasks[1]).reject(new Error('Rendering cancelled.')));
     expect(onCommandError).not.toHaveBeenCalled();
   });

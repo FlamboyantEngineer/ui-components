@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
@@ -168,7 +169,7 @@ describe('preview Escape outside its trigger and card', () => {
     'UIC-HOVER-CARD-1.3 closes a preview inside a %s first, and the overlay on the next Escape',
     async (_name, draw) => {
       vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      stubMedia();
       const user = userEvent.setup();
       const onOpenChange = vi.fn();
       render(

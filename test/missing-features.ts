@@ -19,3 +19,16 @@ export function provideFonts(ready?: Promise<void>) {
       fonts.dispatchEvent(new Event('loadingdone'));
     });
 }
+
+/** Object URLs that count: what each address was made for, and the addresses released, in order. */
+export function provideObjectUrls() {
+  const made = new Map<string, Blob | MediaSource>();
+  const revoked: string[] = [];
+  provide(URL, 'createObjectURL', (source: Blob | MediaSource) => {
+    const url = `blob:local-${made.size + 1}`;
+    made.set(url, source);
+    return url;
+  });
+  provide(URL, 'revokeObjectURL', (url: string) => revoked.push(url));
+  return { made, revoked };
+}

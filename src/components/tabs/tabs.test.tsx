@@ -6,6 +6,7 @@ import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -537,7 +538,7 @@ describe('Tabs', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Apple' }));
     await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' }));
 
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
+    stubReducedMotion();
     await userEvent.click(screen.getByRole('tab', { name: 'Banana' }));
     await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'auto' }));
   });
