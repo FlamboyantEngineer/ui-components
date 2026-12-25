@@ -33,8 +33,11 @@ test.describe('Condition Builder lab', () => {
     for (const frame of await incomplete.locator('.ui-select-field__chip-frame').all()) {
       await expect(frame).not.toHaveCSS('border-top-color', danger);
     }
-    await expect(refused).toHaveCSS('border-inline-start-color', danger);
-    await expect(refused).toHaveCSS('border-inline-start-width', '2px');
+    const edge = await refused.evaluate((rule) => {
+      const { borderInlineStartColor, borderInlineStartWidth } = getComputedStyle(rule, '::before');
+      return { color: borderInlineStartColor, width: borderInlineStartWidth };
+    });
+    expect(edge).toEqual({ color: danger, width: '2px' });
     const depth = page.locator('[data-lab-demo="depth"]');
     await expect(depth.getByRole('button', { name: 'Add group' })).toHaveCount(1);
   });

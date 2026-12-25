@@ -293,7 +293,7 @@
   border: 1px dashed var(--ref-danger);
   border-radius: var(--ref-radius-sm);
   color: var(--ref-danger);
-  line-height: 20px;
+  line-height: 1.25rem;
 }
 
 .ui-field-previous-value__value > :is(svg, img, .ui-icon) {

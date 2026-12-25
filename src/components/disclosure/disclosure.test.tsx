@@ -41,17 +41,26 @@ function FruitGroup(props: Omit<Parameters<typeof Accordion>[0], 'children'>) {
   );
 }
 
+const drawExpanded = (isExpanded: boolean) => (
+  <Disclosure title="Shipping" isExpanded={isExpanded}>
+    <p>Ships in two days</p>
+  </Disclosure>
+);
+
+const drawActivity = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Disclosure title="Shipping" defaultExpanded>
+      <p>Ships in two days</p>
+    </Disclosure>
+  </Activity>
+);
+
 describe('Disclosure', () => {
   it('UIC-DISCLOSURE-1.2 shows a panel that opens again before its closing has ended', async () => {
-    const draw = (isExpanded: boolean) => (
-      <Disclosure title="Shipping" isExpanded={isExpanded}>
-        <p>Ships in two days</p>
-      </Disclosure>
-    );
-    const { container, rerender } = render(draw(true));
+    const { container, rerender } = render(drawExpanded(true));
     const panel = container.querySelector('.ui-disclosure__panel');
-    rerender(draw(false));
-    rerender(draw(true));
+    rerender(drawExpanded(false));
+    rerender(drawExpanded(true));
     // The end of the closing comes in a microtask, after the panel has opened again.
     await act(() => Promise.resolve());
     await waitFor(() => expect(panel).not.toHaveAttribute('hidden'));
@@ -62,19 +71,12 @@ describe('Disclosure', () => {
   });
 
   it('UIC-DISCLOSURE-1.2 settles a panel an Activity hid while it slid', async () => {
-    const draw = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <Disclosure title="Shipping" defaultExpanded>
-          <p>Ships in two days</p>
-        </Disclosure>
-      </Activity>
-    );
-    const { container, rerender } = render(draw('visible'));
+    const { container, rerender } = render(drawActivity('visible'));
     const panel = htmlElement(container.querySelector('.ui-disclosure__panel'));
-    rerender(draw('hidden'));
+    rerender(drawActivity('hidden'));
     // What the dropped end of the slide leaves: the height it was measured at.
     panel.style.setProperty('--disclosure-panel-height', '92px');
-    rerender(draw('visible'));
+    rerender(drawActivity('visible'));
     await waitFor(() =>
       expect(panel.style.getPropertyValue('--disclosure-panel-height')).toBe('auto'),
     );

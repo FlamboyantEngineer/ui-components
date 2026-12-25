@@ -700,7 +700,7 @@
   }
 
   .ui-annotation-layer__mark[data-current] {
-    border-block-end-width: 4px;
+    outline: 2px solid var(--ref-system-selected);
   }
 
   /* The system draws a transparent border in the ink: a caret keeps its shape, a card its gap. */

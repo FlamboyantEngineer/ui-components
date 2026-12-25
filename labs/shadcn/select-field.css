@@ -161,3 +161,9 @@
 .ui-select-field__option[data-selected]:not([data-focused]) {
   background: transparent;
 }
+
+/* A read-only control keeps the reference sheet's quiet fill in place of the editable one. */
+.ui-select-field[data-readonly] .ui-select-field__trigger,
+.ui-select-field[data-readonly] .ui-select-field__native[aria-readonly='true'] {
+  background: var(--ref-field-fill-inactive);
+}

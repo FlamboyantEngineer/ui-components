@@ -16,6 +16,8 @@ export function readScrollPositions(element: HTMLElement): () => void {
   };
 }
 
+const isShown = (node: Element) => node.getClientRects().length > 0;
+
 /**
  * Remembers where each scroller within `element` was last scrolled to, as a function that puts those
  * positions back. A hidden scroller reads as unscrolled and takes no position, so it keeps its own
@@ -23,7 +25,6 @@ export function readScrollPositions(element: HTMLElement): () => void {
  */
 export function trackScrollPositions(element: HTMLElement): () => void {
   const positions = new Map<Element, { top: number; left: number }>();
-  const isShown = (node: Element) => node.getClientRects().length > 0;
   element.addEventListener(
     'scroll',
     ({ target }) => {

@@ -137,3 +137,8 @@
   color: inherit;
   transform: translateY(-50%);
 }
+
+/* A read-only control keeps the reference sheet's quiet fill in place of the editable one. */
+.ui-combobox[data-readonly] .ui-combobox__field {
+  background: var(--ref-field-fill-inactive);
+}

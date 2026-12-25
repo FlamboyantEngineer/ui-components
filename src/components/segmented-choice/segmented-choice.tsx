@@ -177,7 +177,7 @@ function pickOnArrow(
     }
     const focused = getComposedActiveElement(group);
     // By place, as each option draws one segment: two ids may read the same in writing.
-    const place = [...group.querySelectorAll('[role="radio"]')].findIndex((el) => el === focused);
+    const place = focused ? [...group.querySelectorAll('[role="radio"]')].indexOf(focused) : -1;
     const option = options[place];
     if (option) onArrowPick(option.id);
   };

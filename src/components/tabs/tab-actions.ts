@@ -163,7 +163,7 @@ export function findTabElement(list: HTMLElement | null, key: Key): HTMLElement 
 }
 
 /** Whether the tab `key` refuses focus, through the list's `disabledKeys` or with every tab. */
-export function isTabDisabled(shared: TabsShared, key: Key): boolean {
+function isTabDisabled(shared: TabsShared, key: Key): boolean {
   return shared.isDisabled || shared.disabledKeys.has(key);
 }
 

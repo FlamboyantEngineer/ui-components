@@ -30,6 +30,8 @@ const selectedRows = () =>
     .filter((element) => element.getAttribute('aria-selected') === 'true')
     .map((element) => element.getAttribute('aria-label'));
 
+const leaf = (id: string) => ({ id, name: id });
+
 describe('Tree selection', () => {
   it('UIC-TREE-5.2 cascades and clears a deeply nested loaded selection without recursion', () => {
     let leaf: Food = { id: '19999', name: 'Leaf' };
@@ -214,7 +216,6 @@ describe('Tree selection', () => {
 
   it('UIC-TREE-5.2 takes the enabled rows under a disabled one along with their branch', async () => {
     const user = userEvent.setup();
-    const leaf = (id: string) => ({ id, name: id });
     const items = [
       {
         id: 'Pantry',
