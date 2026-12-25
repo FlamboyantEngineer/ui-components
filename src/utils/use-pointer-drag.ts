@@ -3,7 +3,12 @@
 import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { containsComposed } from './composed-focus.js';
 import { nodeOf } from './is-element.js';
-import { capturePointer, releasePointer } from './pointer-drag.js';
+import {
+  capturePointer,
+  listenPointerRelease,
+  releasePointer,
+  swallowNextClick,
+} from './pointer-drag.js';
 import { useLatest } from './use-latest.js';
 
 interface PointerDragOptions<E extends Element, T> {
@@ -19,10 +24,10 @@ interface PointerDragOptions<E extends Element, T> {
   /** Also call `onCancel` when the element unmounts mid-gesture. Defaults to false. */
   cancelsOnUnmount?: boolean | undefined;
   /**
-   * True while the gesture is a drag rather than a press: Escape then abandons it, wherever focus
-   * is, and reaches nothing else, such as a dialog around the element.
+   * Whether the gesture is a drag by now rather than a press: Escape then abandons it, wherever
+   * focus is, and reaches nothing else, such as a dialog around the element.
    */
-  cancelsOnEscape?: boolean | undefined;
+  cancelsOnEscape?: ((state: T) => boolean) | undefined;
   /** Return the gesture's starting data, or null to refuse the press. */
   onStart: (event: PointerEvent<E>) => T | null;
   onMove: (event: PointerEvent<E>, state: T) => void;
@@ -107,7 +112,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
   const active = useRef<PointerDrag<E, T> | null>(null);
   const onCancel = useLatest(options.onCancel);
   const cancelsOnUnmount = useLatest(options.cancelsOnUnmount ?? false);
-  const cancelsOnEscape = useLatest(options.cancelsOnEscape ?? false);
+  const cancelsOnEscape = useLatest(options.cancelsOnEscape);
   const isDisabled = options.isDisabled ?? false;
   const cancel = useCallback(() => {
     const drag = active.current;
@@ -158,8 +163,11 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
       const unwatch = watchDocument(element, pointerId, {
         onRelease: abandon,
         onEscape: () => {
-          if (!cancelsOnEscape.current) return false;
+          if (!cancelsOnEscape.current?.(state)) return false;
           abandon();
+          // The button is still down: its release clicks nothing the abandoned drag started over.
+          const onRelease = () => swallowNextClick(element);
+          listenPointerRelease({ element, pointerId, onRelease, onCancel: () => {} });
           return true;
         },
       });

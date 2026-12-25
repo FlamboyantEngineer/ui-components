@@ -55,6 +55,8 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
     );
   };
   const pointerProps = usePointerDrag<HTMLElement, BackgroundStart>({
+    cancelsOnEscape: (active) => active.isMoved,
+    onCancel: () => setMarquee(null),
     onStart: (event) => {
       const viewport = event.currentTarget;
       const box = viewport.getBoundingClientRect();

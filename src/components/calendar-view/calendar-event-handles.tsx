@@ -181,7 +181,7 @@ export function useEventDrag(options: EventDragOptions) {
     resetKey,
     // An event or edge that leaves mid-drag, as when it stops being editable, clears its preview.
     cancelsOnUnmount: true,
-    cancelsOnEscape: isDragging,
+    cancelsOnEscape: () => isDragging,
     onStart: (press: PointerEvent<HTMLElement>) => {
       dragged.current = false;
       const grid = press.currentTarget.closest('[role="grid"]');

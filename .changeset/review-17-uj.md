@@ -11,3 +11,5 @@ Screen readers hear where an item went when Alt with an arrow key moves a `Tree`
 Two fingers zoom and pan a `DiagramCanvas` and a `StateMachineView` on a touch screen, and zoom the page over a linked, measurement or event chart.
 
 A held Delete or Backspace removes one node of a `DiagramCanvas` or `FormLayoutDesigner`, or one tab, instead of every neighbour focus goes on to. In the canvas and the designer those keys with Alt, Control or Command are left to the browser.
+
+Escape during a pointer drag gives the drag up and leaves a dialog around it open, now also for the nodes, connections, marquee and pan of a `DiagramCanvas`, a chart's zoom interval, pan and marks, a `Carousel`'s and a toast's swipe, a table's column resizer and a `SplitView` or `ResizeHandle` separator. A press that has not moved leaves Escape to the page.

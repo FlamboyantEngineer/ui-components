@@ -117,7 +117,7 @@ export function useTileMove(options: TileMoveOptions): DOMAttributes<HTMLButtonE
   };
   const pointer = usePointerDrag<HTMLButtonElement, TileDrag>({
     cancelsOnUnmount: true,
-    cancelsOnEscape: options.isDragging,
+    cancelsOnEscape: () => options.isDragging,
     onStart: (press) => {
       press.preventDefault();
       press.stopPropagation();

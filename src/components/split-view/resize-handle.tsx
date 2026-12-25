@@ -88,6 +88,7 @@ interface Drag {
   start: number;
   startValue: number;
   scale: number;
+  isMoved: boolean;
 }
 
 type ResizeInteractionOptions = ResizeKeyboardInput &
@@ -142,6 +143,7 @@ function useResizeInteraction(options: ResizeInteractionOptions) {
     onResizingChange?.(next);
   };
   const move = (event: PointerEvent<HTMLDivElement>, active: Drag) => {
+    active.isMoved ||= axisCoordinate(event) !== active.start;
     if (active.scale <= 0) return;
     const delta = (axisCoordinate(event) - active.start) * active.scale * sign;
     const next = clamp(active.startValue + delta, minValue, maxValue);
@@ -153,6 +155,7 @@ function useResizeInteraction(options: ResizeInteractionOptions) {
     isDisabled: options.isDisabled,
     resetKey,
     cancelsOnUnmount: true,
+    cancelsOnEscape: (active) => active.isMoved,
     onCancel: () => {
       changeResizing(false);
       onChangeCancel?.();
@@ -165,7 +168,7 @@ function useResizeInteraction(options: ResizeInteractionOptions) {
       // split's own pixels, so the travel is measured against the split the handle sits in.
       const split = measureScale(findLaidOutParent(event.currentTarget));
       const scale = getUnitsPerPixel() / (orientation === 'vertical' ? split.x : split.y);
-      return { start: axisCoordinate(event), startValue: value, scale };
+      return { start: axisCoordinate(event), startValue: value, scale, isMoved: false };
     },
     onMove: move,
     // The browser cancelling the gesture, or taking its capture, abandons it like a reset does.
