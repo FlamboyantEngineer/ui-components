@@ -435,7 +435,7 @@ it('UIC-CHART-15.3 edits a position in source units where the axis shows others'
   );
   await user.click(screen.getByRole('button', { name: /^Edit Cursor A/ }));
   const input = screen.getByRole('textbox', { name: /Cursor A/ });
-  expect(input).toHaveValue('1230');
+  expect(input).toHaveValue('1,230');
   await user.clear(input);
   await user.type(input, '1240{Enter}');
   expect(change).toHaveBeenLastCalledWith([{ id: 'A', value: 1240 }]);
