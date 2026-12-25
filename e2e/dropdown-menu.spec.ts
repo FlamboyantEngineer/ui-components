@@ -339,3 +339,18 @@ test('UIC-DROPDOWN-MENU-1.5 navigates submenus inside a dialog and restores focu
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
 });
+
+test('UIC-DROPDOWN-MENU-1.7 UIC-LABS-3.11 joins a split button at every size in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dropdown-menu', { stylesheet: 'shadcn', section: 'Split buttons' });
+  for (const size of ['xs', 'sm', 'md', 'lg']) {
+    const split = matrixCell(page, `action=primary size=${size}`);
+    const action = split.locator('.ui-dropdown-menu__action');
+    await expect(action, size).toHaveCSS('border-start-end-radius', '0px');
+    await expect(action, size).not.toHaveCSS('border-start-start-radius', '0px');
+    const toggle = split.locator('.ui-dropdown-menu__toggle');
+    await expect(toggle, size).toHaveCSS('border-start-start-radius', '0px');
+  }
+});

@@ -11,7 +11,8 @@
   height: var(--ref-control-height-md);
   padding: 0 10px;
   border: 1px solid var(--ref-border);
-  border-radius: var(--ref-radius);
+  /* A size may set its own radius here; joined, round and bare buttons keep theirs over it. */
+  border-radius: var(--ref-button-radius, var(--ref-radius));
   background: var(--ref-surface);
   color: var(--ref-text);
   font: inherit;
