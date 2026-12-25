@@ -1,6 +1,7 @@
 // Validates specs/ against the format in specs/README.md, with the requirement ID and hook prefixes
 // of the repository's tooling.config.mjs (specs/TOOLING.md, UIC-TOOLING-2.2):
-//   - unique <prefix>- requirement IDs with Implementation: and Verification: lines;
+//   - unique <prefix>- requirement IDs with Implementation: and Verification: lines, which a
+//     withdrawn requirement needs no longer;
 //   - every requirement sits under its own group heading, numbered from 1 without gaps, and groups
 //     ascend;
 //   - every referenced path exists, and a referenced test names the requirement ID;
@@ -49,6 +50,8 @@ function checkRequirement(file, requirement) {
   const { id, lines } = requirement;
   const implementation = lines.find((line) => line.startsWith('Implementation:'));
   const verification = lines.find((line) => line.startsWith('Verification:'));
+  const isWithdrawn = lines.find((line) => line !== '')?.startsWith('Withdrawn.');
+  if (isWithdrawn && !implementation && !verification) return;
   if (!implementation) problems.push(`${file}: ${id} has no Implementation: line`);
   if (!verification) problems.push(`${file}: ${id} has no Verification: line`);
   if (!implementation || !verification) return;

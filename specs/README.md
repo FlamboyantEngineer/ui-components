@@ -34,7 +34,7 @@ Every component directory is the `Implementation:` of some requirement, and so i
   - `Implementation:` lists the files that implement the requirement, each in backticks.
   - `Verification:` lists the tests that verify it, each in backticks. At least one of those tests names the requirement ID in a test title or comment.
   - Within a group, requirements are numbered from 1 without gaps and appear in number order, and groups appear in ascending order (gaps between group numbers are allowed). A requirement sits under its own group's heading.
-  - IDs are never reused. A withdrawn requirement keeps its heading with the statement `Withdrawn.` and its last verification.
+  - IDs are never reused. A withdrawn requirement keeps its heading with a statement that starts with `Withdrawn.` and may say where the behaviour went. It needs no `Implementation:` or `Verification:` line and no test.
 
 - Optional test sequences use `### UIC-<AREA>-T<n>.<m> - <Title>` headings for multi-step browser checks.
 - A component spec ends with a `## Hooks` section holding one table:

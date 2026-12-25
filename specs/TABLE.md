@@ -581,43 +581,25 @@ Verification: `src/components/table/table-groups.test.ts`
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.2 - Copying
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.3 - Pasting
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.4 - Clearing
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.5 - Filling
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.6 - Typing and moving
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.7 - Reading and checking values
 
@@ -630,24 +612,15 @@ Verification: `src/components/table/table-cell-writes.test.ts`, `e2e/table.spec.
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ## UIC-TABLE-15 - Host selection workflows
 
 ### UIC-TABLE-15.1 - Selection bar
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-15.2 - Bulk edit
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ## UIC-TABLE-16 - CSV utilities
 
@@ -669,15 +642,9 @@ Verification: `src/components/table/table-export.test.ts`
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-16.4 - Partial rows and the file
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ## UIC-TABLE-17 - Edit history
 

@@ -56,22 +56,13 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/unified-
 
 Withdrawn. UIC-AVATAR-GROUP-1.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-11.2 - Maximum visible and overflow
 
 Withdrawn. UIC-AVATAR-GROUP-1.2 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-11.3 - Accessible names
 
 Withdrawn. UIC-AVATAR-GROUP-2.1 says it.
-
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-11.4 - Pressing a person
 
@@ -107,9 +98,6 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 
 Withdrawn. UIC-AVATAR-GROUP-3.1 says it.
 
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
-
 ### UIC-AVATAR-GROUP-12.2 - Sizes
 
 `size` (`xs`, `sm`, `md` by default, `lg`) shall publish `data-size` on the root and size every presence avatar. `colorCount` reaches every avatar and dot.
@@ -120,9 +108,6 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 ### UIC-AVATAR-GROUP-12.3 - Hooks and caller attributes
 
 Withdrawn. UIC-AVATAR-GROUP-2.3 says it.
-
-Implementation: `src/components/avatar-group/avatar-group.tsx`
-Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ## UIC-AVATAR-GROUP-13 - Composition
 

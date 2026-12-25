@@ -285,6 +285,21 @@ describe('check-specs', () => {
     expect(result.stderr).not.toContain('src/sample.ts');
   });
 
+  it('UIC-TOOLING-2.2 asks a withdrawn requirement for no implementation and no verification', () => {
+    const headings = ['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1'];
+    expect(check(headings).status).toBe(0);
+    const dir = requireDefined(dirs.at(-1));
+    const headingLines = '# Sample\n\n## UIC-SAMPLE-1 - First\n\n### UIC-SAMPLE-1.1 - Gone\n\n';
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn. The host does it.\n`);
+    const withdrawn = run(dir);
+    expect(withdrawn.stderr).toBe('');
+    expect(withdrawn.status).toBe(0);
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn as a control.\n`);
+    const { stderr } = run(dir);
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Implementation: line');
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Verification: line');
+  });
+
   it('UIC-TOOLING-1.2 fails and names the missing configuration file', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
     dirs.push(dir);

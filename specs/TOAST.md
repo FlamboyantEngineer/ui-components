@@ -70,9 +70,6 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 Withdrawn. A page that wants its toasts elsewhere than the window's corner gives their `ToastRegion` a container of its own (UIC-TOAST-2.4).
 
-Implementation: `src/components/toast/toast.tsx`
-Verification: `src/components/toast/toast.test.tsx`
-
 ### UIC-TOAST-2.4 - Overlay layer
 
 `ToastRegion` shall sit on the shared `toast` overlay layer ([Portal](PORTAL.md)): it portals into the container that a `Portal` below the same `PortalContainerProvider` or `PortalHost` would use (the document body unless one chooses another, any element of the page or of a same-origin frame such as the frame's body, and nothing while the chosen one is not ready or on the server, so server rendering and hydration under a `PortalHost` or a pending container render nothing and never read browser globals), and carries the `toast` layer's z-index in effect there (160 unless `layerZIndex` replaces it) as a functional inline style. Toasts therefore stack above drawers, dialogs, menus and tooltips whatever order they mount in, and their actions and dismiss buttons take pointer presses where they overlap one. The region is a React Aria top layer, so while a modal or drawer is open its toasts stay exposed to assistive technology, focus can move into them (F6, then Tab), and pressing them does not dismiss the open overlay.

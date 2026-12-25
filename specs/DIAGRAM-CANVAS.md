@@ -100,9 +100,6 @@ Verification: `src/components/diagram-canvas/diagram-canvas.test.tsx`, `e2e/diag
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ## UIC-DIAGRAM-CANVAS-4 - Selection and moving
 
 ### UIC-DIAGRAM-CANVAS-4.1 - Selection
