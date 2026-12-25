@@ -29,3 +29,5 @@ Screen readers now read status messages they used to skip because the message ar
 `PdfViewer` and `RedlineCompare`: the sidebar, fit and resolved toggles say that they are not pressed as well as that they are. Two quick notches of Ctrl and the wheel over a PDF zoom two levels.
 
 `ScatterChart`: a repeated observation id no longer stretches the axes, and its first observation is always the one drawn.
+
+`Chat` and `LinkedLineChart`: the file names in a message excerpt and the channels of a shared axis are joined as the locale joins a list.
