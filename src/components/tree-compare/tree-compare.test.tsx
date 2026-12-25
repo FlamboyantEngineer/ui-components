@@ -390,6 +390,24 @@ describe('TreeCompare', () => {
     expect(screen.getByRole('button', { name: 'Previous difference' })).toBeDisabled();
   });
 
+  it.each([
+    ['en-US', 'arrow-right', 'arrow-left'],
+    ['ar-EG', 'arrow-left', 'arrow-right'],
+  ])(
+    'UIC-TREE-COMPARE-4.2 points each jump at the column it goes to in %s',
+    (locale, toRight, toLeft) => {
+      render(
+        <UiProvider locale={locale}>
+          <Compare />
+        </UiProvider>,
+      );
+      const arrow = (name: string) =>
+        row(name).querySelector('.ui-tree-compare__jump .ui-glyph')?.getAttribute('data-glyph');
+      expect(arrow('Tools, moved away')).toBe(toRight);
+      expect(arrow('Tools, moved here')).toBe(toLeft);
+    },
+  );
+
   it('UIC-TREE-COMPARE-4.2 links the two positions of a moved node', async () => {
     const user = userEvent.setup();
     render(<Compare defaultExpandedKeys={['setup']} />);
