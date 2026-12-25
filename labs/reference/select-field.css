@@ -318,7 +318,8 @@
   flex: none;
 }
 
-.ui-select-field .ui-select-field__chip-frame .ui-select-field__trigger {
+/* Four classes, so the room the icons and the restore button take below widens no trigger here. */
+.ui-select-field .ui-select-field__chip-frame .ui-select-field__select .ui-select-field__trigger {
   flex: 1 1 auto;
   width: auto;
   height: calc(var(--ref-control-height) - 6px);

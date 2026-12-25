@@ -107,3 +107,8 @@
 .ui-select-field[data-readonly] .ui-select-field__native[aria-readonly='true'] {
   background: var(--ref-field-fill-inactive);
 }
+
+/* Inside the chip frame, which draws the field's box, the trigger has no fill of its own. */
+.ui-select-field .ui-select-field__chip-frame .ui-select-field__trigger {
+  background: transparent;
+}
