@@ -5,7 +5,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { resolveDestination } from './pdf-destination.js';
 import type { PdfLinkService, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import { useLinkService } from './pdf-link-service.js';
-import type { LoadedPdf } from './use-pdf-document.js';
+import type { LoadedPdf, PdfLifetime } from './use-pdf-document.js';
 import type { PdfNavigationOrder } from './use-pdf-navigation.js';
 import type { PdfPagesController } from './use-pdf-pages.js';
 
@@ -15,6 +15,8 @@ interface UsePdfLinksOptions<
 > {
   /** The open document as the reader turned it. */
   view: LoadedPdf<V, C> | null;
+  /** The document's lifetime: `destination` is gone to once in each. */
+  lifetime: PdfLifetime;
   /** A destination the document defines, gone to each time it changes. */
   destination?: string | null | undefined;
   /** The viewer's order of navigation requests. */
@@ -75,15 +77,23 @@ export function usePdfLinks<V extends PdfViewport, C extends PdfTextContent>(
   );
   const linkService = useLinkService({ followDestination, goToPage, readPosition });
 
-  const { destination } = options;
+  const { destination, lifetime } = options;
   const document = options.view?.document;
-  const wasSet = useRef(false);
+  const followedRef = useRef<{ lifetime: PdfLifetime; destination: string } | null>(null);
   useEffect(() => {
-    if (destination && document) followDestination(destination);
-    // Clearing the destination drops its lookup.
-    else if (wasSet.current && !destination) latestRef.current.navigation.startRequest();
-    wasSet.current = Boolean(destination);
-  }, [destination, document, followDestination, latestRef]);
+    const followed = followedRef.current;
+    if (!destination) {
+      // Clearing the destination drops its lookup.
+      if (followed) latestRef.current.navigation.startRequest();
+      followedRef.current = null;
+    } else if (
+      document &&
+      (followed?.lifetime !== lifetime || followed.destination !== destination)
+    ) {
+      followedRef.current = { lifetime, destination };
+      followDestination(destination);
+    }
+  }, [destination, document, followDestination, latestRef, lifetime]);
 
   return { linkService, followDestination, goToPage };
 }

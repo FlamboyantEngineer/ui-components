@@ -21,7 +21,7 @@ import {
   workerSrc,
 } from './pdf-viewer-cases.js';
 import { FailingPage } from './pdf-viewer-failure-cases.js';
-import { ReadingNotes } from './pdf-viewer-reading-cases.js';
+import { KeptReader, ReadingNotes } from './pdf-viewer-reading-cases.js';
 import { CallerZoom } from './pdf-viewer-zoom-cases.js';
 
 const notAPdf = new TextEncoder().encode('This file is not a PDF.');
@@ -308,6 +308,12 @@ mountLab(
       description="The caller reads the last page's text before it renders, drops a pin where the reader clicks a page, keeps the finished selection to note it, and shows the page and offset at the top of the view. Opening the other copy closes the first document's handle. Switch copies while a document loads to cancel it before any further page or outline requests start."
     >
       <ReadingNotes />
+    </LabSection>
+    <LabSection
+      title="Hidden and shown again"
+      description="React's Activity hides the reader and shows it again. Scroll, switch the report off and on: it closes while hidden, opens again and returns to the place it was left at."
+    >
+      <KeptReader />
     </LabSection>
     <LabSection
       title="Caller-owned zoom"

@@ -101,6 +101,26 @@ describe('PdfViewer page failures', () => {
     expect(third?.cleanup).not.toHaveBeenCalled();
   });
 
+  it('UIC-PDF-VIEWER-2.6 shows the failure of a page whose drawing throws at once', async () => {
+    const onPageError = vi.fn();
+    const engine = createEngine();
+    const failure = new Error('The page cannot start drawing.');
+    engine.render.mockImplementation((params: PdfRenderParams) => {
+      if (pageIndexOf(params) === 1) throw failure;
+      return { promise: Promise.resolve(), cancel: vi.fn() };
+    });
+    const pages = await Promise.all([1, 2].map((n) => engine.pdf.getPage(n)));
+    pages[0]?.getTextContent.mockImplementation(() => {
+      throw new Error('No text');
+    });
+    pages[0]?.getAnnotations.mockImplementation(() => {
+      throw new Error('No annotations');
+    });
+    renderViewer({ onPageError }, engine);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Page 2 could not be drawn.');
+    expect(onPageError).toHaveBeenCalledExactlyOnceWith(1, failure);
+  });
+
   it('UIC-PDF-VIEWER-2.6 does not treat a cancelled drawing as a failure', async () => {
     const onPageError = vi.fn();
     const engine = createEngine();

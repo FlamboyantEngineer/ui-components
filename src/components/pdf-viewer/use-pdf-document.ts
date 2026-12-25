@@ -36,6 +36,8 @@ export interface LoadedPdf<
   rotation: number;
   /** Leaves the pages' annotations and links undrawn (UIC-PDF-VIEWER-2.5). */
   hidesAnnotations?: boolean | undefined;
+  /** The document's lifetime is over: the engine destroyed it, and drawing from it would throw. */
+  isClosed(): boolean;
   /** Each page's size at 100% zoom and the reader's rotation, in points. */
   sizes: PdfSize[];
   /** A page's text content, fetched once and shared by its text layer and the search. */
@@ -64,6 +66,16 @@ export interface PdfPasswordRequest {
   submit(password: string): void;
 }
 
+/**
+ * The reader's stay with a source: the same object for as long as it lasts, a new one for every
+ * source and retry. A viewer hidden and shown again opens its document anew within the same one.
+ */
+export interface PdfLifetime {
+  source: PdfSource | null;
+  /** How many times the source was retried. */
+  attempt: number;
+}
+
 export interface PdfDocumentResult<
   V extends PdfViewport = PdfViewport,
   C extends PdfTextContent = PdfTextContent,
@@ -71,6 +83,7 @@ export interface PdfDocumentResult<
   status: PdfDocumentStatus;
   loaded: LoadedPdf<V, C> | null;
   password: PdfPasswordRequest | null;
+  lifetime: PdfLifetime;
   retry(): void;
 }
 
@@ -147,6 +160,7 @@ async function loadPdf<V extends PdfViewport, C extends PdfTextContent>(
     outline: outline ?? [],
     rotation: 0,
     sizes,
+    isClosed: () => control.isCancelled,
     getTextContent: createTextCache(pages),
     getViewport: createViewportCache(pages, 0),
   };
@@ -219,7 +233,7 @@ export function usePdfDocument<V extends PdfViewport, C extends PdfTextContent>(
   const [result, setResult] = useState<LoadResult<V, C> | null>(null);
   const [password, setPassword] = useState<PasswordState | null>(null);
   const latest = useLatest(options);
-  const [lifetime, setLifetime] = useState({ source, attempt });
+  const [lifetime, setLifetime] = useState<PdfLifetime>({ source, attempt });
   if (lifetime.source !== source || lifetime.attempt !== attempt) {
     setLifetime({ source, attempt });
     setResult(null);
@@ -245,6 +259,9 @@ export function usePdfDocument<V extends PdfViewport, C extends PdfTextContent>(
     return () => {
       control.isCancelled = true;
       void control.task?.destroy();
+      // A viewer that is hidden and shown again waits for the next load, not a destroyed document.
+      setResult(null);
+      setPassword(null);
     };
   }, [source, attempt, latest]);
 
@@ -256,6 +273,7 @@ export function usePdfDocument<V extends PdfViewport, C extends PdfTextContent>(
     status,
     loaded: current?.loaded ?? null,
     password: request,
+    lifetime,
     retry: () => setAttempt((count) => count + 1),
   };
 }

@@ -175,10 +175,12 @@ export function createEngine({
   outline = null,
   destinations = {},
 }: TestEngineOptions = {}) {
-  const render = vi.fn((_params: PdfRenderParams) => ({
-    promise: Promise.resolve(),
-    cancel: vi.fn(),
-  }));
+  let isDestroyed = false;
+  // Drawing from a destroyed document throws at once, as the real engine does.
+  const render = vi.fn((_params: PdfRenderParams) => {
+    if (isDestroyed) throw new TypeError('The document is destroyed');
+    return { promise: Promise.resolve(), cancel: vi.fn() };
+  });
   const pages = lines.map((pageLines, index) => ({
     ...createPage(pageLines, links[index] ?? []),
     render,
@@ -192,8 +194,12 @@ export function createEngine({
     getPageIndex: vi.fn(async (ref: { num: number }) => ref.num),
     getData,
   };
-  const destroy = vi.fn(async () => undefined);
+  const destroy = vi.fn(async () => {
+    isDestroyed = true;
+    return undefined;
+  });
   const getDocument = vi.fn((_params: PdfDocumentParams) => {
+    isDestroyed = false;
     const task = createLoadingTask(
       () => (failure ? Promise.reject(failure) : Promise.resolve(pdf)),
       password,

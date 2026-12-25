@@ -9,7 +9,7 @@ import { type NearPages, useNearPages } from './use-near-pages.js';
 
 interface UsePdfPagesOptions {
   scrollerRef: RefObject<HTMLElement | null>;
-  /** The open document; a new one starts at its first page. */
+  /** The document's lifetime; a new one starts at its first page (`PdfDocumentResult.lifetime`). */
   document: object | null;
   pageCount: number;
 }
@@ -108,7 +108,8 @@ function revealInScroller(scroller: HTMLElement, element: HTMLElement) {
 
 /**
  * The reader's place: recorded on scroll (once per frame) and before a zoom, restored after it, and
- * reset to the top for a new document.
+ * reset to the top for a new document. A document opened again within its lifetime, after the viewer
+ * was hidden, returns to the place once its pages are laid out.
  */
 function useScrollAnchor({
   scrollerRef,
@@ -128,7 +129,11 @@ function useScrollAnchor({
     if (pending) pending.view.cancelAnimationFrame(pending.id);
   }, []);
 
+  const documentRef = useRef<object | null>(null);
   useLayoutEffect(() => {
+    // Shown again after being hidden, the viewer keeps the place it had in the same document.
+    if (documentRef.current === document) return cancelFrame;
+    documentRef.current = document;
     cancelFrame();
     anchor.current = null;
     const scroller = scrollerRef.current;
@@ -158,6 +163,8 @@ function useScrollAnchor({
     const page = saved ? elements.current.get(saved.pageIndex) : undefined;
     if (scroller && saved && page) scrollToAnchor(scroller, page, saved);
   }, [elements, scrollerRef]);
+
+  useLayoutEffect(() => restoreAnchor(), [pageCount, restoreAnchor]);
 
   const handleScroll = useCallback(() => {
     const view = scrollerRef.current?.ownerDocument.defaultView;

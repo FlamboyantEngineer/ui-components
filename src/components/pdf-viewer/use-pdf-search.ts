@@ -20,12 +20,14 @@ import {
   type PdfMatchRange,
   type PdfSearchOptions,
 } from './pdf-search.js';
-import type { LoadedPdf } from './use-pdf-document.js';
+import type { LoadedPdf, PdfLifetime } from './use-pdf-document.js';
 import { usePdfPageTexts } from './use-pdf-page-texts.js';
 import type { PdfPagesController } from './use-pdf-pages.js';
 
 interface UsePdfSearchOptions {
   loaded: Pick<LoadedPdf, 'pages' | 'getTextContent'> | null;
+  /** The document's lifetime, which its extracted text lasts for. */
+  lifetime: PdfLifetime;
   isDocumentError?: boolean;
   pages: Pick<PdfPagesController, 'currentPage' | 'nearPages' | 'scrollToPage'>;
   /** The caller's query; `undefined` keeps the query in the viewer. */
@@ -142,7 +144,11 @@ function useCurrentMatch(options: UsePdfSearchOptions, matches: readonly PdfMatc
 
   // A new query starts at its first match on or after the current page, also for the caller.
   const latest = useLatest(options);
+  const startedRef = useRef<readonly PdfMatch[] | null>(null);
   useEffect(() => {
+    // Shown again after being hidden, the viewer keeps the match the reader is on.
+    if (startedRef.current === matches) return;
+    startedRef.current = matches;
     const { pages: latestPages, onMatchIndexChange: report } = latest.current;
     if (matches.length > 0) report?.(findMatchFrom(matches, latestPages.currentPage));
   }, [matches, latest]);
@@ -186,7 +192,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
   // letters of a query in a long document never waits for every page to be searched.
   const searched = useDeferredValue(query);
   const isSearching = query.trim() !== '';
-  const extraction = usePdfPageTexts(loaded, query.trim());
+  const extraction = usePdfPageTexts(loaded, options.lifetime, query.trim());
   const texts = extraction?.texts ?? null;
   const search = useSearchOptions(options);
   const { matchCase, ignoreAccents, wholeWords, highlightAll } = search.options;

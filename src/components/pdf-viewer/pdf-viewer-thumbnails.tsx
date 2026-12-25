@@ -124,6 +124,7 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
 
   useEffect(() => {
     const pdfPage = view.pages[pageIndex];
+    if (view.isClosed()) return undefined;
     if (!canvas || !pdfPage || pixels.width === 0 || page.width === 0) return undefined;
     const rotation = toPageRotation(pdfPage, view.rotation);
     const viewport = pdfPage.getViewport({ scale: width / page.width, rotation });

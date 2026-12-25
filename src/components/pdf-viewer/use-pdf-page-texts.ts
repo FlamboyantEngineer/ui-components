@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { mapBounded } from './map-bounded.js';
 import { createPageText, type PdfPageText } from './pdf-search.js';
-import { type LoadedPdf, pdfRequestLimit } from './use-pdf-document.js';
+import { type LoadedPdf, type PdfLifetime, pdfRequestLimit } from './use-pdf-document.js';
 
 type TextDocument = Pick<LoadedPdf, 'pages' | 'getTextContent'>;
 interface ExtractedTexts {
-  loaded: TextDocument;
+  lifetime: PdfLifetime;
   texts: readonly PdfPageText[];
   /** The pages whose text request failed, asked for again on the next query. */
   failed: readonly number[];
@@ -23,12 +23,12 @@ function pagesToExtract(loaded: TextDocument, query: string, result: ExtractedTe
 }
 
 /**
- * Extracts once per document, keeping partial results and the pages that failed. Each new query
+ * Extracts once per document lifetime, keeping partial results and the pages that failed. Each new query
  * asks again for the failed pages only, keeping the matches found meanwhile.
  */
-export function usePdfPageTexts(loaded: TextDocument | null, query: string) {
+export function usePdfPageTexts(loaded: TextDocument | null, lifetime: PdfLifetime, query: string) {
   const [extracted, setExtracted] = useState<ExtractedTexts | null>(null);
-  const result = extracted?.loaded === loaded ? extracted : null;
+  const result = extracted?.lifetime === lifetime ? extracted : null;
   useEffect(() => {
     if (!loaded || !query) return undefined;
     const indexes = pagesToExtract(loaded, query, result);
@@ -51,11 +51,11 @@ export function usePdfPageTexts(loaded: TextDocument | null, query: string) {
       indexes.forEach((pageIndex, at) => {
         texts[pageIndex] = found[at] ?? emptyText;
       });
-      setExtracted({ loaded, texts, failed: failed.sort((a, b) => a - b), query });
+      setExtracted({ lifetime, texts, failed: failed.sort((a, b) => a - b), query });
     });
     return () => {
       isCancelled = true;
     };
-  }, [loaded, query, result]);
+  }, [lifetime, loaded, query, result]);
   return result;
 }
