@@ -60,6 +60,8 @@ export interface TextFieldControlProps {
 
 /** The field's ref to its control, and the caller's refs to either element. */
 interface TextFieldControlRefs {
+  /** The field's own hold on the control, for completions. */
+  control: RefObject<TextFieldElement | null>;
   field: (node: HTMLElement | null) => void;
   input: Ref<HTMLInputElement> | undefined;
   textArea: Ref<HTMLTextAreaElement> | undefined;
@@ -71,7 +73,6 @@ interface TextFieldEdit {
   /** The text the control shows. */
   text: string;
   transform: { ref: (node: TextFieldElement | null) => void };
-  controlRef: RefObject<TextFieldElement | null>;
 }
 
 export const textFieldHooks = createHooks(
@@ -226,12 +227,9 @@ export function TextFieldControl({
   controlProps,
   ...grow
 }: TextFieldControlElementProps) {
-  const { field, input: inputRef, textArea } = refs;
+  const { control, field, input: inputRef, textArea } = refs;
   const transform = edit.transform.ref;
-  const own = useMemo(
-    () => mergeRefs(field, transform, edit.controlRef),
-    [field, transform, edit.controlRef],
-  );
+  const own = useMemo(() => mergeRefs(field, transform, control), [field, transform, control]);
   const areaRef = useMemo(() => mergeRefs<HTMLTextAreaElement>(own, textArea), [own, textArea]);
   const lineRef = useMemo(() => mergeRefs<HTMLInputElement>(own, inputRef), [own, inputRef]);
   const props = withControlProps(edit.input, controlProps);

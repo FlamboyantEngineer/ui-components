@@ -22,12 +22,8 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import type { FieldIssues } from '../field/field.js';
 import { errorIssue } from '../field/field-issue.js';
-import {
-  SubmittingTextField,
-  type TextFieldControlProps,
-  type TextFieldElement,
-  type TextFieldProps,
-} from '../text-field/text-field.js';
+import { type PlainTextFieldProps, SubmittingTextField } from '../text-field/plain-text-field.js';
+import type { TextFieldControlProps, TextFieldElement } from '../text-field/text-field-parts.js';
 import {
   deleteAcrossLiterals,
   dropsKeptCharacters,
@@ -47,7 +43,7 @@ import {
 export type MaskedTextFieldFormValue = 'raw' | 'formatted';
 
 export interface MaskedTextFieldProps extends Omit<
-  TextFieldProps,
+  PlainTextFieldProps,
   | 'type'
   | 'multiline'
   | 'minRows'
@@ -55,8 +51,6 @@ export interface MaskedTextFieldProps extends Omit<
   | 'textAreaRef'
   | 'transformInput'
   | 'displayValue'
-  | 'completions'
-  | 'renderCompletion'
   | 'allowsReveal'
   | 'isRevealed'
   | 'defaultRevealed'

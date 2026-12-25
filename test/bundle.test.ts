@@ -54,6 +54,17 @@ describe('component tree shaking', () => {
       expect(modules).not.toContain('src/components/date-time-field/date-time-pickers.tsx');
     },
   );
+
+  it.each(['masked-text-field', 'inline-edit', 'dialog'])(
+    'UIC-HOOKS-3.1 UIC-TEXT-FIELD-5.1 leaves the completion list out of a bundle of %s',
+    async (component) => {
+      const modules = await retainedModules(
+        `export * from './src/components/${component}/index.ts'`,
+      );
+      expect(modules).toContain('src/components/text-field/plain-text-field.tsx');
+      expect(modules.filter((path) => path.includes('/completion-list/'))).toEqual([]);
+    },
+  );
 });
 
 describe('icon tree shaking', () => {

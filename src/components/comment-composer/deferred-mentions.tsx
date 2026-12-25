@@ -6,7 +6,7 @@
 import { createContext, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { attachPastedFiles, useFileDrop } from '../../utils/use-file-drop.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/plain-text-field.js';
 import { type CommentImages, parseCommentImages } from './comment-images.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
 
@@ -87,7 +87,7 @@ export function ComposerField({
     const { className, label, placeholder, value, onChange, isDisabled, autoFocus, minRows } =
       field;
     return (
-      <TextField
+      <PlainTextField
         {...{ className, label, placeholder, value, onChange, isDisabled, autoFocus, minRows }}
         labelLayout="control-only"
         multiline

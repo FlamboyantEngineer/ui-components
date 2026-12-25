@@ -8,7 +8,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { Badge } from '../badge/badge.js';
 import { Icon } from '../icon/icon.js';
 import { QuestionnaireChoice, useQuestionnaireItem } from '../questionnaire/questionnaire.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/plain-text-field.js';
 import {
   chatQuestionHooks as hooks,
   type ChatQuestionOption,
@@ -62,7 +62,7 @@ export function QuestionTextField({
   const { questionnaire } = useQuestionnaireItem('QuestionTextField');
   const { isReadOnly } = questionnaire;
   return (
-    <TextField
+    <PlainTextField
       className={hooks.slotClass(slot)}
       label={label}
       labelLayout="control-only"

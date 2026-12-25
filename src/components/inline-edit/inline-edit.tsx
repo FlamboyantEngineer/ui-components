@@ -11,7 +11,7 @@ import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { Button } from '../button/button.js';
 import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/plain-text-field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { useInlineEdit } from './use-inline-edit.js';
 
@@ -91,7 +91,7 @@ function TextEditor<T>(props: InlineEditEditorProps<T>) {
   const strings = useText(commonStrings, contentStrings, viewStrings);
   const text = String(value ?? '');
   return (
-    <TextField
+    <PlainTextField
       label={label}
       labelLayout="control-only"
       value={text}

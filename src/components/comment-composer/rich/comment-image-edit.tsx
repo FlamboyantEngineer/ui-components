@@ -15,7 +15,7 @@ import type { MenuEntry } from '../../menu/menu.js';
 import type { ComposerImageView } from '../../message-composer/rich/composer-images.js';
 import { Popover } from '../../popover/popover.js';
 import { ProgressBar } from '../../progress-bar/progress-bar.js';
-import { TextField } from '../../text-field/text-field.js';
+import { PlainTextField } from '../../text-field/plain-text-field.js';
 import { commentComposerHooks as hooks } from '../comment-composer-hooks.js';
 import {
   cancelImageUpload,
@@ -198,7 +198,7 @@ function DescriptionEditor({
           save();
         }}
       >
-        <TextField
+        <PlainTextField
           label={strings.imageDescription}
           labelLayout="control-only"
           value={draft}

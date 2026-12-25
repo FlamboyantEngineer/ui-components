@@ -6,7 +6,7 @@ import { analysisStrings } from '../../core/strings/index.js';
 import { AutoGrowBatch } from '../../utils/auto-grow-batch.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/plain-text-field.js';
 import {
   type ConflictMarkers,
   getCleanLines,
@@ -98,7 +98,7 @@ const ConflictBlock = /* @__PURE__ */ memo(function ConflictBlock(props: Conflic
           ))}
         </span>
       </div>
-      <TextField
+      <PlainTextField
         className={hooks.slotClass('editor')}
         label={strings.mergeViewConflictResult(position)}
         labelLayout="control-only"

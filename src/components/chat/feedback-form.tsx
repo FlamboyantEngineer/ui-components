@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatActionsStrings, commonStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/plain-text-field.js';
 import { actionHooks } from './message-actions-bar.js';
 import type { FeedbackDetails } from './message-commands.js';
 
@@ -46,7 +46,7 @@ export function FeedbackForm({ reasons, onSubmit, onSkip }: FeedbackFormProps) {
         </div>
       ) : null}
       {/* The comment is never saved on its own, so it is never dirty: no Restore, and Escape closes. */}
-      <TextField
+      <PlainTextField
         label={strings.feedbackComment}
         multiline
         value={comment}
