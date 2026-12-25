@@ -16,9 +16,7 @@
   border: 0;
   border-radius: var(--ref-radius);
   color: var(--popover-foreground);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
-    var(--ref-shadow);
+  box-shadow: var(--ref-shadcn-hairline), var(--ref-shadow);
 }
 
 .ui-menu-popover[data-layer='context-menu'] {

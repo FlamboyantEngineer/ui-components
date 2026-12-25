@@ -99,6 +99,9 @@
   --ref-focus-inset: inset 0 0 0 2px var(--ref-focus);
 
   --ref-disabled-opacity: 0.5;
+
+  /* The ring that edges a floating panel in place of a border. */
+  --ref-shadcn-hairline: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
 }
 
 /*
@@ -175,6 +178,20 @@
   [data-theme] {
     --ref-border: var(--ref-border-strong);
     --ref-field-border: var(--ref-border-strong);
+    --ref-shadcn-hairline: 0 0 0 1px var(--ref-border-strong);
+  }
+}
+
+/* Forced colors drop every shadow, so the panels edged by the ring alone take a border there. */
+@media (forced-colors: active) {
+  .ui-popover,
+  .ui-select-field__popover,
+  .ui-combobox__popover,
+  .ui-menu-popover,
+  .ui-dialog__panel,
+  .ui-command-palette__panel,
+  .ui-hover-card {
+    border: 1px solid !important;
   }
 }
 

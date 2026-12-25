@@ -603,6 +603,16 @@
     --ref-system-on-selected: HighlightText; /* token-exempt: a system color in forced colors */
   }
 
+  /* A tooltip is a fill without an edge, and its arrow is drawn with transparent borders, which the
+     system paints. */
+  .ui-tooltip {
+    border: 1px solid;
+  }
+
+  .ui-tooltip__arrow {
+    display: none;
+  }
+
   /*
    * The system also replaces every background with its own, so a state or a mark that a partial
    * draws with nothing but a fill would vanish. What a fill alone marks as chosen takes the system

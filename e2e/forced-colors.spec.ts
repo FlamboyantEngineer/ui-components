@@ -107,3 +107,46 @@ for (const [name, track] of [
     await expect(edge).toHaveCSS('outline-style', 'solid');
   });
 }
+
+const loadingSection = 'Overlays over content that loads';
+const panels: ReadonlyArray<
+  readonly [panel: string, lab: string, opener: RegExp, section: string | undefined]
+> = [
+  ['.ui-dialog__panel', 'portal', /^Loading dialog$/, loadingSection],
+  ['.ui-menu-popover', 'portal', /^Loading menu$/, loadingSection],
+  ['.ui-select-field__popover', 'portal', /^Loading town/, loadingSection],
+  ['.ui-popover', 'popover', /./, undefined],
+];
+
+for (const [panel, name, opener, section] of panels) {
+  test(`UIC-LABS-3.10 shadcn/ui edges ${panel} in forced colors and under more contrast`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open(name, { stylesheet: 'shadcn', section });
+    await page.locator('#lab-root').getByRole('button', { name: opener }).first().click();
+    const surface = page.locator(panel).first();
+    await expect(surface).toBeVisible();
+    const usual = await surface.evaluate((element) => getComputedStyle(element).boxShadow);
+    await page.emulateMedia({ contrast: 'more' });
+    await expect(surface).not.toHaveCSS('box-shadow', usual);
+    await page.emulateMedia({ contrast: null, forcedColors: 'active' });
+    await expect(surface).toHaveCSS('border-top-style', 'solid');
+    await expect(surface).toHaveCSS('border-top-width', '1px');
+  });
+}
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-LABS-3.10 a tooltip has an edge and no arrow in forced colors (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await lab.open('tooltip', { stylesheet });
+    await page.keyboard.press('Tab');
+    await page.locator('#lab-root').getByRole('button').first().focus();
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toHaveCSS('border-top-style', 'solid');
+    await expect(tooltip.locator('.ui-tooltip__arrow')).toBeHidden();
+  });
+}

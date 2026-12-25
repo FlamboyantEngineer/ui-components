@@ -14,7 +14,7 @@
   border: 0;
   background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+  box-shadow: var(--ref-shadcn-hairline);
   line-height: calc(1.25 / 0.875);
 }
 
