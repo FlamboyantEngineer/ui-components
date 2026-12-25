@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -15,6 +15,7 @@ import {
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.js';
+import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
@@ -22,6 +23,7 @@ import { filterBarHooks as hooks } from './filter-bar-hooks.js';
 import { FilterChip, UnavailableFilterChip } from './filter-chip.js';
 import { createFilterCondition, type FilterCondition, type FilterField } from './filter-model.js';
 import { type FilterEditorLoad, useFilterEditor } from './use-filter-editor.js';
+import { useOpenChip } from './use-open-chip.js';
 
 export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /** The fields records can be filtered by, in the order the add menu lists them. */
@@ -112,10 +114,8 @@ function useFilters({
     defaultValue,
     (next) => onChange?.([...next]),
   );
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const { openKey, setOpenKey } = useOpenChip(value);
   const chips = listChips(value, fields);
-  // The open chip's condition left: a chip that takes its key later opens only when asked.
-  if (openKey !== null && !chips.some((chip) => chip.key === openKey)) setOpenKey(null);
   const add = (id: Key) => {
     const field = fields.find((candidate) => candidate.id === id);
     if (!field) return;
@@ -148,6 +148,7 @@ export function FilterBar({
   const scope = useReadOnlyScope(lock.isReadOnly);
   const filters = useFilters({ fields, value: controlledValue, defaultValue, onChange });
   const { value, setValue, openKey } = filters;
+  useCloseWhenLocked(openKey !== null, lock.isLocked, () => filters.setOpenKey(null));
   const editor = useFilterEditor(openKey !== null);
   const addRef = useRef<HTMLButtonElement>(null);
   /** Sets what is left after a removal; focus goes to the add button, which stays. */

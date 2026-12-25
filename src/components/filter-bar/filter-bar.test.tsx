@@ -156,6 +156,34 @@ describe('FilterBar', () => {
     expect(chipsInDocument()[1]).not.toHaveAttribute('data-open');
   });
 
+  it('UIC-FILTER-BAR-2.2 closes the editor of a condition the host removes before another of its field', async () => {
+    const user = userEvent.setup();
+    const title = (value: string): FilterCondition => ({
+      field: 'title',
+      operator: 'contains',
+      value,
+    });
+    const { rerender } = render(bar([title('one'), title('two'), title('three'), title('four')]));
+    await user.click(screen.getByRole('button', { name: /^Title.*two/ }));
+    await screen.findByRole('dialog', { name: 'Title' });
+    // One after it leaves the open one where it is.
+    rerender(bar([title('one'), title('two'), title('three')]));
+    expect(screen.getByRole('dialog', { name: 'Title' })).toBeVisible();
+    rerender(bar([title('two'), title('three')]));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('UIC-FILTER-BAR-2.2 keeps the editor closed after the bar was locked for a while', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Controlled />);
+    await user.click(screen.getByRole('button', { name: 'Pages is at least' }));
+    await screen.findByRole('dialog', { name: 'Pages' });
+    rerender(<Controlled isReadOnly />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    rerender(<Controlled />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('UIC-FILTER-BAR-2.3 adds a filter from the menu and opens its editor', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn();
