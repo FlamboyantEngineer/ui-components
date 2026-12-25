@@ -54,11 +54,12 @@ describe('CommentComposer mentions', () => {
     expect(within(list).getAllByRole('option')).toHaveLength(3);
     expect(within(list).getAllByRole('option')[0]).toHaveAccessibleName('Ana Lopez Pastry');
     await user.keyboard('l');
-    await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(1));
+    // The notice of the search takes the list's place meanwhile.
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     expect(search).toHaveBeenLastCalledWith('l', expect.any(AbortSignal));
     expect(box).toHaveAttribute(
       'aria-activedescendant',
-      within(list).getByRole('option', { name: 'Lena Ortiz' }).id,
+      screen.getByRole('option', { name: 'Lena Ortiz' }).id,
     );
     expectHooksMatchSpec(container, 'COMMENT-COMPOSER', { slots: ['field', 'actions', 'submit'] });
   });
