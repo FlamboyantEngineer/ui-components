@@ -1,0 +1,14 @@
+/*
+ * shadcn/ui stylesheet: tags. A chosen tag takes the primary color, as a badge that is on does; the
+ * muted fill of the others leaves an avatar without a picture the background's own.
+ */
+
+.ui-tag-group__tag[data-selected] {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.ui-tag-group__tag .ui-avatar:not([data-variant='outlined']) .ui-avatar__initials {
+  background: var(--background);
+}
