@@ -1,0 +1,5 @@
+/* Time zone field: a select field. Its trigger shows an offset in even digits, as the list does. */
+
+.ui-time-zone-field {
+  font-variant-numeric: tabular-nums;
+}
