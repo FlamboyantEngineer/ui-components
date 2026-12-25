@@ -229,7 +229,7 @@ test.describe('Mini App lab', () => {
       'navigation',
     );
     const count = await frames.count();
-    expect(count).toBe(7);
+    expect(count).toBe(8);
     for (let index = 0; index < count; index += 1) {
       const frame = frames.nth(index);
       // Browsers pause rendering in frames of another origin while they are off screen.
@@ -303,6 +303,7 @@ test.describe('Mini App lab', () => {
 
   test('UIC-MINI-APP-1.5 runs with the nonce of a page that refuses other inline code', async ({
     page,
+    lab,
   }) => {
     const demo = page.locator('[data-lab-demo="strict-policy"]');
     const root = demo.locator('.ui-mini-app');
@@ -331,5 +332,9 @@ test.describe('Mini App lab', () => {
       });
     });
     expect(refused).toBe('script-src-elem');
+    await expect.poll(() => lab.errors.length).toBe(1);
+    expect(lab.errors.splice(0)).toEqual([
+      expect.stringContaining('Executing inline script violates'),
+    ]);
   });
 });
