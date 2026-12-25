@@ -89,7 +89,7 @@ const headings = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 /** Elements that close an open paragraph. */
 const paragraphClosers = new Set([
   ...headings,
-  ...'address article aside blockquote dd details div dl dt fieldset figcaption figure footer form header hr li main nav ol p pre section summary table ul'.split(
+  ...'address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption figure footer form header hgroup hr li main menu nav ol p pre search section summary table ul'.split(
     ' ',
   ),
 ]);
@@ -106,6 +106,8 @@ const impliedEnds: ReadonlyMap<string, ImpliedEnd> = new Map([
   ['dt', impliedEnd('dt dd', 'dl table td th')],
   ['dd', impliedEnd('dt dd', 'dl table td th')],
   ['a', impliedEnd('a', 'table td th')],
+  ['nobr', impliedEnd('nobr', 'table td th caption')],
+  ['button', impliedEnd('button', 'table td th caption')],
   ...headings.map((tag) => [tag, impliedEnd(headings.join(' '), 'p table')] as const),
 ]);
 
@@ -157,6 +159,8 @@ function closesOnReparse(stack: Stack, tag: string, rule: ImpliedEnd): boolean {
 
 function openElement(stack: Stack, token: MarkupOpenToken): void {
   const tag = token.tag.toLowerCase();
+  // An HTML parser opens no form while another is open.
+  if (tag === 'form' && findOpen(stack, [tag]) > 0) return;
   const element: RawElement = { tag, attributes: token.attributes, children: [] };
   if (tableParts.has(tag)) {
     if (!prepareTablePart(stack, tag)) return;
@@ -200,10 +204,14 @@ export function buildHtmlTree(markup: string): RawNode[] {
       isEmpty: (token) => token.isSelfClosing || voidElements.has(token.tag.toLowerCase()),
     },
   );
+  let isAfterPre = false;
   for (const token of tokens) {
-    if (token.type === 'text') addText(stack, token.text);
+    // An HTML parser drops a line break right after `<pre>`.
+    if (token.type === 'text')
+      addText(stack, isAfterPre ? token.text.replace(/^\r?\n/, '') : token.text);
     else if (token.type === 'close') closeElement(stack, token.tag.toLowerCase());
     else openElement(stack, token);
+    isAfterPre = token.type === 'open' && token.tag.toLowerCase() === 'pre';
   }
   return root.children;
 }

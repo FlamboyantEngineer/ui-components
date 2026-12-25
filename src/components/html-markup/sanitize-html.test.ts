@@ -224,6 +224,14 @@ describe('sanitizeHtml', () => {
     );
   });
 
+  it('UIC-HTML-MARKUP-1.2 drops the line break right after a pre tag', () => {
+    expect(clean('<pre>\nfoo\n  bar</pre>')).toBe('<pre>foo\n  bar</pre>');
+    expect(clean('<pre>\r\n\nfoo</pre>')).toBe('<pre>\nfoo</pre>');
+    expect(clean('<pre><b>\nfoo</b>\n</pre><p>\nbar</p>')).toBe(
+      '<pre><b>\nfoo</b>\n</pre><p>\nbar</p>',
+    );
+  });
+
   it('UIC-HTML-MARKUP-1.6 gives no window an area or a form opens a handle on the page', () => {
     const policy = {
       ...defaultHtmlPolicy,
