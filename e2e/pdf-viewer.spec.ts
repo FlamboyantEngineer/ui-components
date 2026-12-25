@@ -667,7 +667,10 @@ test.describe('PDF Viewer lab', () => {
   }) => {
     const reader = await openCase(page, lab, 'reader', 'find');
     const status = reader.locator('.ui-find-bar__status');
-    await reader.getByRole('searchbox', { name: 'Find in document' }).fill('pear');
+    const search = reader.getByRole('searchbox', { name: 'Find in document' });
+    await search.fill('pea');
+    await expect(status).toHaveText('1 of 2');
+    await search.fill('pear');
     await expect(status).toHaveText('1 of 2');
     await reader.getByRole('button', { name: 'Find options' }).click();
     const menu = page.getByRole('menu', { name: 'Find options' });
@@ -675,13 +678,18 @@ test.describe('PDF Viewer lab', () => {
       'aria-checked',
       'true',
     );
-    await menu.getByRole('menuitemcheckbox', { name: 'Whole words' }).click();
+    const wholeWords = menu.getByRole('menuitemcheckbox', { name: 'Whole words' });
+    await wholeWords.click();
+    await expect(wholeWords).toHaveAttribute('aria-checked', 'true');
     await expect(status).toHaveText('1 of 2');
     await menu.getByRole('menuitemcheckbox', { name: 'Match case' }).click();
     await expect(status).toHaveText('1 of 1');
     await lab.expectAccessible('.ui-menu-popover');
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
+    // The start of a word is no whole word.
+    await search.fill('Pea');
+    await expect(status).toHaveText('No results');
 
     // The caller's find controls are in another case.
     const find = page.locator('[data-lab-case="find"]');

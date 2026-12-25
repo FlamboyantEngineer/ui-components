@@ -158,8 +158,9 @@ test('UIC-TABS-3.11 disabled tabs, RTL arrows and ordinary action keys stay sepa
   await page.keyboard.press('Shift+Tab');
   await expect(demo.getByRole('tab', { name: 'Drafts', exact: true })).toBeFocused();
   await demo.getByRole('button', { name: 'Toggle disabled' }).click();
-  for (const tab of await demo.getByRole('tab').all())
-    await expect(tab).toHaveAttribute('aria-disabled', 'true');
+  const tabs = demo.getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  for (const tab of await tabs.all()) await expect(tab).toHaveAttribute('aria-disabled', 'true');
   await action.click();
   await expect(demo.locator('[data-lab-output="selection"]')).toHaveText(
     'Selected drafts; added 1',

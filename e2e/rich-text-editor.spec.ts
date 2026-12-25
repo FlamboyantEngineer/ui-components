@@ -695,7 +695,12 @@ test.describe('Rich Text Editor lab', () => {
     await lab.open('rich-text-editor');
     const box = content(page, 'custom');
     const toolbar = formatToolbar(page, 'custom');
-    await expect(toolbar.getByRole('option', { name: 'Code block' })).toHaveCount(0);
+    await toolbar.getByRole('button', { name: /Block type/ }).click();
+    const blocks = page.getByRole('listbox', { name: /Block type/ });
+    await expect(blocks.getByRole('option', { name: 'Heading 2' })).toBeVisible();
+    await expect(blocks.getByRole('option', { name: 'Code block' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(blocks).toHaveCount(0);
     await expect(box.locator('mark')).toHaveText('basket');
     await box.locator('p').first().click();
     await pressEnd(page);
@@ -901,7 +906,9 @@ test.describe('Rich Text Editor lab', () => {
     );
     // Nothing in a disabled editor is a tab stop, its task checkboxes and links included.
     await expect(disabled.getByRole('link', { name: 'Wash' })).toHaveAttribute('tabindex', '-1');
-    for (const checkbox of await disabled.getByRole('checkbox', { name: 'Done' }).all()) {
+    const checkboxes = disabled.getByRole('checkbox', { name: 'Done' });
+    await expect(checkboxes).toHaveCount(2);
+    for (const checkbox of await checkboxes.all()) {
       await expect(checkbox).toBeDisabled();
     }
     await disabled.getByText('Note', { exact: true }).click();

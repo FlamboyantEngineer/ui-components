@@ -103,7 +103,9 @@ test.describe('Segmented Choice lab', () => {
     await expect(partly.getByRole('radio', { name: 'Week' })).toBeFocused();
 
     const disabled = page.getByRole('radiogroup', { name: 'View, horizontal, disabled' });
-    for (const segment of await disabled.getByRole('radio').all()) {
+    const segments = disabled.getByRole('radio');
+    await expect(segments).toHaveCount(3);
+    for (const segment of await segments.all()) {
       await expect(segment).toBeDisabled();
     }
   });

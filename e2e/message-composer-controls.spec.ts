@@ -30,7 +30,9 @@ test.describe('Message Composer controls', () => {
     await expect(picker.locator('svg[data-glyph="sparkles"]')).toBeVisible();
     // Every control stays inside the narrow composer.
     const frame = await narrow.boundingBox();
-    for (const button of await narrow.locator('.ui-message-composer__footer button').all()) {
+    const buttons = narrow.locator('.ui-message-composer__footer button');
+    await expect(buttons).toHaveCount(5);
+    for (const button of await buttons.all()) {
       const box = await button.boundingBox();
       expect(box && frame && box.x + box.width <= frame.x + frame.width + 1).toBe(true);
     }

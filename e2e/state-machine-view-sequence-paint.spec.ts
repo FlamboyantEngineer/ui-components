@@ -68,7 +68,9 @@ for (const density of ['default', 'compact']) {
       'true',
     );
 
-    for (const label of await scope.locator('.ui-state-machine-view__transition-label').all()) {
+    const labels = scope.locator('.ui-state-machine-view__transition-label');
+    await expect(labels).toHaveCount(9);
+    for (const label of await labels.all()) {
       await label.scrollIntoViewIfNeeded();
       expect(
         await label.evaluate((element) => {

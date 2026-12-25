@@ -139,7 +139,9 @@ for (const density of ['default', 'compact']) {
       expect(new Set(data.states.map(({ y }) => y)).size).toBe(1);
       expect(data.rowHeight).toBe(density === 'compact' ? 32 : 44);
       const first = requireDefined(data.states[0]);
-      for (const label of await scope.locator('.ui-state-machine-view__transition-label').all()) {
+      const labels = scope.locator('.ui-state-machine-view__transition-label');
+      await expect(labels).toHaveCount(9);
+      for (const label of await labels.all()) {
         const box = await boxOf(label);
         const direction = await label.getAttribute('data-direction');
         if (direction === 'forward') expect(box.y + box.height).toBeLessThan(first.y);

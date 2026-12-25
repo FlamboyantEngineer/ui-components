@@ -1035,7 +1035,9 @@ test.describe('Chat lab: presets', () => {
     );
     await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
     // Margins on both sides in a standard chat; the assistant's replies take the whole width.
-    for (const article of await standard.locator('article.ui-chat-message[data-origin]').all()) {
+    const articles = standard.locator('article.ui-chat-message[data-origin]');
+    await expect(articles).toHaveCount(7);
+    for (const article of await articles.all()) {
       await expect(article).toHaveAttribute('data-width', 'inset');
       await expect(article).toHaveCSS('max-width', '85%');
     }

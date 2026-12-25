@@ -44,7 +44,9 @@ test.describe('Field lab', () => {
 
     const narrow = page.locator('[data-lab-filter-row="compact-narrow"]');
     const row = await boxOf(narrow);
-    for (const part of await narrow.locator('.ui-field, .ui-button').all()) {
+    const parts = narrow.locator('.ui-field, .ui-button');
+    await expect(parts).toHaveCount(5);
+    for (const part of await parts.all()) {
       const rect = await boxOf(part);
       expect(rect.x + rect.width).toBeLessThanOrEqual(row.x + row.width + 1);
     }

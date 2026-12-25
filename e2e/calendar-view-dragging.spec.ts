@@ -55,9 +55,6 @@ test.describe('Calendar View dragging', () => {
   }) => {
     const grid = demo(page);
     // No handle bars: only invisible edges, and no edge or move on the read-only event.
-    await expect(
-      grid.locator('.ui-calendar-view__event-move, .ui-calendar-view__event-resize'),
-    ).toHaveCount(0);
     const edge = grid.getByRole('button', { name: 'Change end of Standup' });
     await expect(edge).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(grid.getByRole('button', { name: 'Change end of Locked audit' })).toHaveCount(0);

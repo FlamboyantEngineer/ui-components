@@ -413,14 +413,22 @@ test.describe('Card lab', () => {
     const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
     await grid.scrollIntoViewIfNeeded();
     await expect(output('shown')).toHaveText('4');
-    await grid.evaluate((node) => {
-      const frame = node.parentElement;
-      if (frame) frame.scrollTop = frame.scrollHeight;
-    });
+    const scrollToEnd = () =>
+      grid.evaluate((node) => {
+        const frame = node.parentElement;
+        if (frame) frame.scrollTop = frame.scrollHeight;
+      });
+    await scrollToEnd();
     await expect(output('loading')).toHaveText('true');
     await expect(grid.locator('.ui-card-grid__loader')).toContainText('Loading');
     await expect(output('requests')).toHaveText('1');
-    // While a request loads, the grid asks for no more, however often the page renders.
+    // While a request loads, the grid asks for no more, however often its end comes into view.
+    await grid.evaluate((node) => {
+      if (node.parentElement) node.parentElement.scrollTop = 0;
+    });
+    await expect(grid.getByRole('row').first()).toBeInViewport();
+    await scrollToEnd();
+    await expect(grid.locator('.ui-card-grid__loader')).toBeInViewport();
     await expect(output('requests')).toHaveText('1');
     const deliver = demo.getByRole('button', { name: 'Deliver page' });
     for (const shown of ['8', '12']) {

@@ -706,7 +706,6 @@ test('UIC-COMBOBOX-1.1 keeps the list button at the trailing edge, centred, besi
         const middle = (button?.top ?? 0) + (button?.height ?? 0) / 2;
         return {
           label: field.querySelector('input')?.getAttribute('aria-label') ?? '',
-          rows: field.querySelectorAll('.ui-tag').length,
           trailingGap,
           offCentre: Math.abs(middle - (frame.top + frame.height / 2)),
           tall: frame.height,
