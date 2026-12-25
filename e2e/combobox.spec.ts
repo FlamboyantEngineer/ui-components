@@ -506,7 +506,8 @@ test.describe('Combobox lab', () => {
     const input = area.getByRole('combobox', { name: 'Search city' });
     const listbox = page.getByRole('listbox');
     await input.click();
-    await page.keyboard.type('par');
+    // In one edit: keys apart by more than the search delay would search each part.
+    await input.fill('par');
     await listbox.getByRole('option', { name: 'Paris' }).click();
     await expect(input).toHaveValue('Paris');
     await input.fill('li');
