@@ -15,6 +15,7 @@ import { Popover } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isNode } from '../../utils/is-element.js';
 import { DEFAULT_OVERLAY_GAP } from '../../utils/overlay-defaults.js';
+import { splitLabelling } from '../../utils/split-labelling.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useLayerZIndex } from '../portal/portal.js';
 import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
@@ -99,7 +100,7 @@ export function FloatingToolbar({
     event.stopPropagation();
     onClose();
   };
-  const { 'aria-label': label, 'aria-labelledby': labelledBy, ...props } = rest;
+  const { labelling, rest: props } = splitLabelling(rest);
   return (
     <Popover
       ref={ref}
@@ -127,8 +128,7 @@ export function FloatingToolbar({
           }
           onBlur?.(event);
         }}
-        aria-label={label}
-        aria-labelledby={labelledBy}
+        {...labelling}
         justify="start"
         space="xs"
         onKeyDown={onKeyDown}

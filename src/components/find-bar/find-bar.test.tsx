@@ -440,3 +440,10 @@ describe('FindBar', () => {
     expectRootProps((props) => <FindBar {...props} />, 'ui-find-bar', 'FIND-BAR');
   });
 });
+
+it('UIC-FIND-BAR-1.1 carries the description the caller names', () => {
+  render(<FindBar aria-describedby="hint" aria-details="more" />);
+  const bar = screen.getByRole('search');
+  expect(bar).toHaveAttribute('aria-describedby', 'hint');
+  expect(bar).toHaveAttribute('aria-details', 'more');
+});

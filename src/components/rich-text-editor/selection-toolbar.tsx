@@ -144,6 +144,8 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
       rowClassName={hooks.slotClass('row')}
       aria-label={label}
       aria-labelledby={rest['aria-labelledby']}
+      aria-describedby={rest['aria-describedby']}
+      aria-details={rest['aria-details']}
       onFocus={() => setOwnFocus(true)}
       onBlur={onBlur}
     >

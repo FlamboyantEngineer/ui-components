@@ -323,3 +323,15 @@ describe('ToolbarRow refs', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
   });
 });
+
+it("UIC-TOOLBAR-ROW-1.1 puts the caller's description on the toolbar, beside its name", () => {
+  render(
+    <ToolbarRow aria-label="Tools" aria-describedby="hint" aria-details="more">
+      <button type="button">Edit</button>
+    </ToolbarRow>,
+  );
+  const toolbar = screen.getByRole('toolbar', { name: 'Tools' });
+  expect(toolbar).toHaveAttribute('aria-describedby', 'hint');
+  expect(toolbar).toHaveAttribute('aria-details', 'more');
+  expect(rowOf(toolbar)).not.toHaveAttribute('aria-describedby');
+});

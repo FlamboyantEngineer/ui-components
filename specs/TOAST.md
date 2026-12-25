@@ -54,7 +54,7 @@ Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
 
 ### UIC-TOAST-2.1 - Landmark
 
-`ToastRegion` shall render in place only its [Announcer](ANNOUNCER.md)'s two visually hidden live regions while its queue is empty (on the server too) and, while it has toasts, portal a `ui-toast-region` landmark (`role="region"`, named by `aria-label` or by React Aria's localised count of notifications) into the overlay container ([UIC-TOAST-2.4](#uic-toast-24---overlay-layer)), holding the toasts in an ordered list (`ui-toast-list`). The landmark is reachable with React Aria's landmark navigation (F6). Showing a toast never moves focus.
+`ToastRegion` shall render in place only its [Announcer](ANNOUNCER.md)'s two visually hidden live regions while its queue is empty (on the server too) and, while it has toasts, portal a `ui-toast-region` landmark (`role="region"`, named by `aria-label` or by React Aria's localised count of notifications, and described by `aria-describedby` and `aria-details`) into the overlay container ([UIC-TOAST-2.4](#uic-toast-24---overlay-layer)), holding the toasts in an ordered list (`ui-toast-list`). The landmark is reachable with React Aria's landmark navigation (F6). Showing a toast never moves focus.
 
 Implementation: `src/components/toast/toast.tsx`
 Verification: `src/components/toast/toast.test.tsx`, `e2e/toast.spec.ts`
