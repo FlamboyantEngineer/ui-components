@@ -107,6 +107,58 @@ test.describe('Portal lab, in another window or a shadow root', () => {
     });
   }
 
+  for (const { place, section, find } of places) {
+    test(`UIC-PORTAL-1.7 names dialogs and sections and describes drag handles in ${place}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal', { section });
+      const app = find(page);
+      await expect(app.getByRole('rowgroup', { name: 'North' })).toBeVisible();
+      await expect(app.getByRole('button', { name: 'Drag Aveiro' })).toHaveAccessibleDescription(
+        /start dragging/,
+      );
+      await app.getByRole('button', { name: 'Edit town' }).click();
+      await expect(app.getByRole('dialog', { name: 'Town details' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(app.getByRole('dialog')).toHaveCount(0);
+    });
+  }
+
+  for (const { place, section, find } of places) {
+    test(`UIC-PORTAL-1.8 follows the caret and the selected text in ${place}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal', { section });
+      const app = find(page);
+      await app.getByRole('textbox', { name: 'Formula' }).focus();
+      await page.keyboard.press('End');
+      await expect(app.locator('.ui-code-editor__bracket')).toHaveText(['(', ')']);
+
+      const opened = app.getByText('Card opened:');
+      const text = await boxOf(app.getByText('The river runs through three towns.'));
+      const y = text.y + text.height / 2;
+      await page.mouse.move(text.x + 2, y);
+      await page.mouse.down();
+      await page.mouse.move(text.x + 90, y, { steps: 5 });
+      await page.mouse.up();
+      await expect(opened).toHaveText('Card opened: 0');
+      await app.getByText('The river runs through three towns.').click();
+      await expect(opened).toHaveText('Card opened: 1');
+    });
+  }
+
+  test('UIC-PORTAL-1.7 ends a press on a slider track in a frame', async ({ page, lab }) => {
+    await lab.open('portal', { section: appSection });
+    const frame = page.frameLocator('iframe[title="App frame"]');
+    const thumb = frame.locator('.ui-number-field__thumb');
+    await frame.locator('.ui-number-field__track').click({ position: { x: 2, y: 2 } });
+    await expect(frame.getByText('Saved volume: 40')).toHaveCount(0);
+    await expect(thumb).not.toHaveAttribute('data-dragging');
+    await expect(frame.getByRole('slider', { name: 'Volume' })).not.toHaveValue('40');
+  });
+
   for (const { side, height, top } of [
     { side: 'under', height: 900, top: 60 },
     { side: 'over', height: 440, top: 300 },

@@ -4,18 +4,24 @@
 import { type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../src/components/button/button.js';
+import { Card, CardContent } from '../../src/components/card/index.js';
+import { CodeEditor } from '../../src/components/code-editor/index.js';
 import { CommandPalette } from '../../src/components/command-palette/command-palette.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/index.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
-import { ListView, ListViewItem } from '../../src/components/list-row/index.js';
+import { ListView, ListViewItem, ListViewSection } from '../../src/components/list-row/index.js';
+import { NumberField } from '../../src/components/number-field/number-field.js';
 import { PortalContainerProvider } from '../../src/components/portal/portal.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection } from './chrome/index.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
+// The frame has no style sheet of the lab's, so a slider's track takes its size here.
+const trackStyle = '<style>.ui-number-field__track { width: 200px; height: 16px }</style>';
+
 const frameSource = (title: string) =>
-  `<!doctype html><html lang="en"><title>${title}</title><main aria-label="${title}"><h1>${title}</h1></main></html>`;
+  `<!doctype html><html lang="en"><title>${title}</title>${trackStyle}<main aria-label="${title}"><h1>${title}</h1></main></html>`;
 
 /** Renders `children` into a same-origin frame, whose body holds their overlays. */
 export function FrameApp({
@@ -114,6 +120,57 @@ function SearchedLists() {
   );
 }
 
+/** A dialog, a sectioned list and a row's handle, which are named and described by other elements. */
+function NamedParts() {
+  return (
+    <>
+      <DialogTrigger>
+        <Button>Edit town</Button>
+        <Dialog title="Town details">
+          <p>The title names the dialog.</p>
+        </Dialog>
+      </DialogTrigger>
+      <ListView aria-label="Sectioned towns">
+        <ListViewSection id="north" title="North">
+          <ListViewItem id="porto" title="Porto" />
+        </ListViewSection>
+      </ListView>
+    </>
+  );
+}
+
+/** A slider whose owner saves once the reader lets go. */
+function SavedVolume() {
+  const [saved, setSaved] = useState(40);
+  return (
+    <>
+      <NumberField
+        label="Volume"
+        display="slider"
+        defaultValue={40}
+        onChangeEnd={(value) => setSaved(value ?? 0)}
+      />
+      <p>Saved volume: {saved}</p>
+    </>
+  );
+}
+
+/** Text the reader selects, in a card that opens on a click, and code whose brackets match. */
+function SelectedText() {
+  const [opened, setOpened] = useState(0);
+  return (
+    <>
+      <Card title="Rivers" onAction={() => setOpened((count) => count + 1)}>
+        <CardContent>
+          <p>The river runs through three towns.</p>
+        </CardContent>
+      </Card>
+      <p>Card opened: {opened}</p>
+      <CodeEditor label="Formula" defaultValue="f(a)" />
+    </>
+  );
+}
+
 function WindowControls() {
   return (
     <>
@@ -121,6 +178,9 @@ function WindowControls() {
       <Button>First</Button>
       <Button>Second</Button>
       <ReorderedTowns />
+      <NamedParts />
+      <SavedVolume />
+      <SelectedText />
     </>
   );
 }
@@ -162,7 +222,7 @@ export function PortalWindowApps() {
     <>
       <LabSection
         title="An app in another window's document"
-        description="Focus rings, reordering and searched lists from the keyboard in a same-origin frame."
+        description="Focus rings, reordering, searched lists, names and descriptions in a same-origin frame."
       >
         <FrameApp title="App frame" height={480}>
           <WindowControls />

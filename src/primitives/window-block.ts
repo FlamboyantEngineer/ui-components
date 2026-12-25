@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect } from 'react';
 import { ariaHideOutside } from 'react-aria/private/overlays/ariaHideOutside';
+import { hold, type Holds } from '../utils/hold.js';
 import { getOwnerWindow } from '../utils/owner-window.js';
 
 // React Aria hides and locks the script's own document around an open overlay. An overlay in a
@@ -10,24 +11,8 @@ import { getOwnerWindow } from '../utils/owner-window.js';
 /** React Aria leaves an element with this attribute, and what holds it, visible around an overlay. */
 const visibleAttribute = 'data-react-aria-top-layer';
 
-/** How many open overlays hold each lock, and how to undo it. */
-type Locks = WeakMap<Element, { holders: number; undo: () => void }>;
-
-const scrollLocks: Locks = new WeakMap();
-const shownFrames: Locks = new WeakMap();
-
-/** Holds a lock on `element` until the last of its holders lets go. */
-function hold(locks: Locks, element: Element, start: () => () => void): () => void {
-  const lock = locks.get(element) ?? { holders: 0, undo: start() };
-  lock.holders += 1;
-  locks.set(element, lock);
-  return () => {
-    lock.holders -= 1;
-    if (lock.holders > 0) return;
-    locks.delete(element);
-    lock.undo();
-  };
-}
+const scrollLocks: Holds<Element> = new WeakMap();
+const shownFrames: Holds<Element> = new WeakMap();
 
 /** Stops the page of `root` from scrolling, leaving room for its scroll bar. */
 function lockScrolling(root: HTMLElement): () => void {

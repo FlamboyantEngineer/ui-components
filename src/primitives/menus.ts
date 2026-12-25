@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   useSlottedContext,
 } from 'react-aria-components';
+import { isElement } from '../utils/is-element.js';
 import { getOwnerWindow, getTreeRoot } from '../utils/owner-window.js';
 
 export { useMenuTrigger } from 'react-aria';
@@ -95,11 +96,11 @@ function OwnTreeField({ children }: { children: ReactNode }): ReactElement {
     ...field,
     onFocus: inOwnTree(field?.onFocus),
     onBlur: inOwnTree(field?.onBlur),
-    onKeyDown: (event: KeyboardEvent<Element>) => {
-      const { currentTarget } = event;
-      waits.get(currentTarget)?.abort();
+    onKeyDown: (event: KeyboardEvent) => {
+      const input: unknown = event.currentTarget;
+      if (isElement(input)) waits.get(input)?.abort();
       const entry = onKeyDown(event);
-      if (entry) passKeyUp(currentTarget, entry);
+      if (entry && isElement(input)) passKeyUp(input, entry);
     },
   };
   return createElement(FieldInputContext, { value }, children);

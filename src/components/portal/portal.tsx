@@ -18,6 +18,7 @@ import {
   UNSAFE_PortalProvider as AriaPortalProvider,
 } from '../../primitives/index.js';
 import { omitUndefined } from '../../utils/omit-undefined.js';
+import { keepOwnDescriptions } from '../../utils/own-descriptions.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { defaultLayerZIndex, isLayerAbove, type OverlayLayer } from './layers.js';
@@ -92,7 +93,9 @@ export function PortalContainerProvider({
     [parent, container, layerZIndex],
   );
   useEffect(() => {
-    if (container) trackWindowInput(container);
+    if (!container) return undefined;
+    trackWindowInput(container);
+    return keepOwnDescriptions(container);
   }, [container]);
   const provided = <PortalContext value={value}>{children}</PortalContext>;
   if (container === undefined) return provided;

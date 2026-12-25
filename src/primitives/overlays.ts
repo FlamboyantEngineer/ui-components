@@ -52,8 +52,8 @@ export {
   useTooltipTrigger,
 } from 'react-aria';
 export type { Placement, QueuedToast, TooltipTriggerState } from 'react-aria-components';
+export { Dialog } from './own-names.js';
 export {
-  Dialog,
   DialogContext,
   DialogTrigger,
   OverlayTriggerStateContext,
@@ -88,7 +88,7 @@ function BlockedWindow({
 }: {
   overlayRef: RefObject<Element | null>;
   isBlocking: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   useOwnWindowBlock(overlayRef, isBlocking);
   return children;
