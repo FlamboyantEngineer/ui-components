@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity } from 'react';
 import { describe, expect, it } from 'vitest';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -66,6 +67,23 @@ describe('Field message tooltip', () => {
     await waitFor(() => expect(root).not.toHaveAttribute('data-focused'));
     act(() => input.focus());
     expect(tooltip()).not.toBeNull();
+  });
+
+  it('UIC-FIELD-3.13 stays closed after an Activity hid the field as the pointer left', async () => {
+    const user = userEvent.setup();
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <TextField options={options} messageDisplay="tooltip" />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.hover(input);
+    expect(tooltip()).not.toBeNull();
+    await user.unhover(input);
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    await waitFor(() => expect(tooltip()).toBeNull());
   });
 
   it('UIC-FIELD-3.13 shows while the pointer rests on the field and lists every issue', async () => {

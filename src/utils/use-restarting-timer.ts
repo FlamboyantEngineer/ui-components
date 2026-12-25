@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { startTimer } from './start-timer.js';
+import { useLatest } from './use-latest.js';
 
 /** One timer: starting it again replaces the wait that is running. */
 interface RestartingTimer {
@@ -33,9 +34,22 @@ function createRestartingTimer(): RestartingTimer {
   };
 }
 
-/** A timer that starts over on each `start` and stops when the component unmounts. */
-export function useRestartingTimer(): RestartingTimer {
+/**
+ * A timer that starts over on each `start` and stops when the component unmounts. `onStop` runs
+ * when that ends a wait under way: a hidden `Activity` keeps the component's state, so it resets
+ * what the end of the wait would have reset.
+ */
+export function useRestartingTimer(onStop?: () => void): RestartingTimer {
   const [timer] = useState(createRestartingTimer);
-  useEffect(() => timer.cancel, [timer]);
+  const stopped = useLatest(onStop);
+  useEffect(
+    () => () => {
+      if (!timer.isRunning()) return;
+      timer.cancel();
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest `onStop` is the one to run, not the one of the render that ran the effect
+      stopped.current?.();
+    },
+    [timer, stopped],
+  );
   return timer;
 }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, Profiler, type ReactNode } from 'react';
+import { Activity, createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -1272,6 +1272,22 @@ describe('ScrollRegion', () => {
       requireDefined(document.getElementById('grow')).append(document.createElement('p')),
     );
     expect(root).not.toHaveAttribute('data-overflow-y-end');
+  });
+
+  it('UIC-SCROLL-REGION-4.2 stops scrolling when an Activity hides the region', () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <ScrollRegion id="hidden">Rows</ScrollRegion>
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    const viewport = requireDefined(document.getElementById('hidden'));
+    fireEvent.scroll(viewport);
+    const root = requireDefined(viewport.closest('.ui-scroll-region'));
+    expect(root).toHaveAttribute('data-scrolling', 'true');
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    expect(root).not.toHaveAttribute('data-scrolling');
   });
 
   it('UIC-SCROLL-REGION-4.2 publishes scrolling and hovering', async () => {

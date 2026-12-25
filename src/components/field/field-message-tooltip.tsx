@@ -46,7 +46,7 @@ export function useFieldMessageTooltip(
 ): FieldMessageTooltip {
   const [isHovered, setIsHovered] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const closing = useRestartingTimer();
+  const closing = useRestartingTimer(() => setIsHovered(false));
   const isShown = display === 'tooltip' && message !== null && message !== dismissed;
   const isOpen = isShown && (isFocused || isHovered);
   return {
