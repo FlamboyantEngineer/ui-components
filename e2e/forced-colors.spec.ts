@@ -61,6 +61,57 @@ for (const stylesheet of ['reference', 'shadcn'] as const) {
   }
 }
 
+/** The contrast ratio of an element's text on its own fill, laid over the page's canvas. */
+function readContrast(element: Element): number {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) throw new Error('No canvas to blend the colors on');
+  const blend = (...layers: string[]) => {
+    for (const layer of layers) {
+      context.fillStyle = layer;
+      context.fillRect(0, 0, 1, 1);
+    }
+    const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+    const linear = [red, green, blue].map((value) => {
+      const share = value / 255;
+      return share <= 0.040_45 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * (linear[0] ?? 0) + 0.7152 * (linear[1] ?? 0) + 0.0722 * (linear[2] ?? 0);
+  };
+  const canvas = getComputedStyle(document.body).backgroundColor;
+  const { backgroundColor, color } = getComputedStyle(element);
+  const fill = blend(canvas, backgroundColor);
+  const text = blend(canvas, backgroundColor, color);
+  return (Math.max(fill, text) + 0.05) / (Math.min(fill, text) + 0.05);
+}
+
+/** The chosen things that take the system selection fill, whose text must read on it. */
+const filled: ReadonlyArray<readonly [lab: string, chosen: string]> = [
+  ['navigation-rail', '.ui-navigation-rail__link[data-current]'],
+  ['navigation-menu', '.ui-navigation-menu__link[data-current]'],
+  ['segmented-choice', '.ui-segmented-choice__segment[data-selected]'],
+  ['button', '.ui-button[data-selected]'],
+  ['tag-group', '.ui-tag-group__tag[data-selected]'],
+  ['timeline', '.ui-timeline__item[data-selected]'],
+  ['pagination', '.ui-pagination__page[data-current]'],
+];
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  for (const [name, selected] of filled) {
+    test(`UIC-LABS-3.10 ${name} writes a chosen element in readable text in forced colors (${stylesheet})`, async ({
+      page,
+      lab,
+    }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await lab.open(name, { stylesheet });
+      const marked = page.locator(`#lab-root ${selected}`).first();
+      await expect(marked).toBeAttached();
+      await expect(async () => {
+        expect(await marked.evaluate(readContrast)).toBeGreaterThanOrEqual(4.5);
+      }).toPass();
+    });
+  }
+}
+
 test('UIC-LABS-3.10 the calendar marks the chosen day in forced colors', async ({ page, lab }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   await lab.open('date-time-field');

@@ -17,3 +17,5 @@ Escape pressed to drop an input method's candidate no longer closes an annotatio
 Enter between two brackets of a `CodeEditor` that hold only spaces moves the closing bracket to its line's indentation, without the spaces before it.
 
 A submenu that finds no room on either side of a narrow window shifts over its parent menu by the least it needs, instead of being cut off.
+
+In forced colors the reference stylesheet writes the current page of a navigation rail and a navigation menu in the system's selection text color.

@@ -649,7 +649,10 @@
   }
 
   /* The page a reader is on reads apart from the links beside it. */
-  :is(.ui-breadcrumb__link, .ui-link)[data-current] {
+  :is(
+    .ui-breadcrumb__link,
+    .ui-link:not(.ui-navigation-rail__link, .ui-navigation-menu__link)
+  )[data-current] {
     color: var(--ref-system-ink) !important;
   }
 
