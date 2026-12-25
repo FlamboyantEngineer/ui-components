@@ -34,6 +34,15 @@
   cursor: default;
 }
 
+/* Ink is dark on white paper, so an image keeps white behind it in the dark theme too. */
+.ui-signature-pad__image .ui-signature-pad__image-surface:has(.ui-signature-pad__image-preview) {
+  background: #ffffff; /* token-exempt: a signature is dark ink on paper */
+}
+
+.ui-signature-pad[data-disabled] .ui-signature-pad__image-preview {
+  opacity: var(--ref-disabled-opacity);
+}
+
 .ui-signature-pad__image-preview {
   display: block;
   max-width: 100%;

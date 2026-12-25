@@ -19,3 +19,5 @@ Enter between two brackets of a `CodeEditor` that hold only spaces moves the clo
 A submenu that finds no room on either side of a narrow window shifts over its parent menu by the least it needs, instead of being cut off.
 
 In forced colors the reference stylesheet writes the current page of a navigation rail and a navigation menu in the system's selection text color.
+
+A signature given as an image keeps white paper behind it in the dark theme, and dims while the pad is disabled, in the reference stylesheet.
