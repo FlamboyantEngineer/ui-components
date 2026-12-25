@@ -4,6 +4,10 @@
     "absolute": 2048
   },
   "consumers": {
+    "everything": {
+      "raw": 2797407,
+      "gzip": 913095
+    },
     "button-root": {
       "raw": 132329,
       "gzip": 43137
