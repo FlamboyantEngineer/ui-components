@@ -3,6 +3,27 @@ import { colorDistance, paintedFill } from './painted-fill.js';
 import { boxOf } from './rects.js';
 
 test.describe('Segmented Choice lab', () => {
+  test('UIC-SEGMENTED-CHOICE-1.3 ends a label without room in an ellipsis', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('segmented-choice');
+    const labels = page.locator(
+      `${cellSelector('size=md width=narrow')} .ui-segmented-choice__label`,
+    );
+    const cut = await labels.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => node.scrollWidth > node.clientWidth)
+        .map((node) => {
+          const { display, textOverflow } = getComputedStyle(node);
+          return `${display} ${textOverflow}`;
+        }),
+    );
+    expect(cut.length).toBeGreaterThan(0);
+    // Only a block of text ends in the ellipsis: a flex or grid box cuts a letter in half.
+    expect(new Set(cut)).toEqual(new Set(['block ellipsis']));
+  });
+
   test('UIC-SEGMENTED-CHOICE-1.3 draws three heights and shares or hugs the width', async ({
     page,
     lab,

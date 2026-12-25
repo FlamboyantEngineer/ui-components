@@ -283,10 +283,9 @@
   max-width: 100%;
 }
 
+/* A block of text, so a cut value ends in an ellipsis (the shared list in the base sheet). */
 .ui-field-previous-value__value {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-block;
   min-width: 0;
   box-sizing: border-box;
   height: 22px;
@@ -294,6 +293,12 @@
   border: 1px dashed var(--ref-danger);
   border-radius: var(--ref-radius-sm);
   color: var(--ref-danger);
+  line-height: 20px;
+}
+
+.ui-field-previous-value__value > :is(svg, img, .ui-icon) {
+  margin-inline-end: 4px;
+  vertical-align: middle;
 }
 
 .ui-field-previous-value .ui-field-restore-button {
