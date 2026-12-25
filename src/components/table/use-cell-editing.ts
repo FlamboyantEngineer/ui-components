@@ -12,9 +12,9 @@ import {
 } from 'react';
 import type { Key } from '../../core/props.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
-import { hasModifier } from '../../utils/key-chords.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { TableEditAnswer } from './table-edit-refusal.js';

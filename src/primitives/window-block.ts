@@ -17,7 +17,10 @@ const shownFrames: Holds<Element> = new WeakMap();
 /** Stops the page of `root` from scrolling, leaving room for its scroll bar. */
 function lockScrolling(root: HTMLElement): () => void {
   const { overflow, scrollbarGutter } = root.style;
-  if (getOwnerWindow(root).innerWidth > root.clientWidth) root.style.scrollbarGutter = 'stable';
+  const hasScrollBar = getOwnerWindow(root).innerWidth > root.clientWidth;
+  // eslint-disable-next-line ui/no-static-inline-style -- the page is the host's; React Aria locks its own this way
+  if (hasScrollBar) root.style.scrollbarGutter = 'stable';
+  // eslint-disable-next-line ui/no-static-inline-style -- as above
   root.style.overflow = 'hidden';
   return () => Object.assign(root.style, { overflow, scrollbarGutter });
 }

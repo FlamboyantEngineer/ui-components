@@ -21,6 +21,7 @@ import { isHTMLElement } from '../../utils/is-element.js';
 import { isSameList } from '../../utils/is-same-list.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { observeMutations } from '../../utils/observe-changes.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
@@ -44,7 +45,6 @@ import {
   type FormValidityStore,
 } from './form-validity.js';
 import { ownFormReset } from './own-form-reset.js';
-import { useLatest } from '../../utils/use-latest.js';
 
 /** The HTTP method a native submit uses. */
 export type FormMethod = 'get' | 'post' | 'dialog';

@@ -192,7 +192,7 @@ test.describe('Pin Input lab', () => {
     const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('12');
-    await pasteText(cells(otp).nth(2), '35-79-0-8');
+    await pasteText(cells(otp).nth(2), '35-79-0');
     expect(await readValues(otp)).toEqual(['1', '2', '3', '5', '7', '9']);
     await expect(cells(otp).nth(5)).toBeFocused();
     await expect(labOutput(page, 'Completed')).toHaveText('123579');

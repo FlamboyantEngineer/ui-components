@@ -1,6 +1,6 @@
-import { renderInActivity } from '../../test/activity.js';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderInActivity } from '../../test/activity.js';
 import type { ClipboardWriter } from './clipboard.js';
 import { DEFAULT_COPY_TIMEOUT, useClipboard } from './use-clipboard.js';
 

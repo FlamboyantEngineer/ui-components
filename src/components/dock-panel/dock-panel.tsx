@@ -4,8 +4,8 @@ import { type ReactNode, type Ref, useId, useMemo, useRef, useState } from 'reac
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useIsHidden } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { readFiniteProp } from '../../utils/number-props.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Tabs } from '../tabs/tabs.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
 import {
@@ -216,8 +216,14 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
   );
 }
 
-function readSize(value: number | undefined, prop: string): number {
-  return readFiniteProp(value, 320, `DockPanel ${prop}`);
+/** The panel's sizes, a size that is not a number read as its default. */
+function readSizes({ size, defaultSize, minSize, maxSize }: DockPanelProps) {
+  return {
+    size: size === undefined ? undefined : readFiniteProp(size, 320, 'DockPanel size'),
+    defaultSize: readFiniteProp(defaultSize, 320, 'DockPanel defaultSize'),
+    minSize: readFiniteProp(minSize, 200, 'DockPanel minSize'),
+    maxSize: readFiniteProp(maxSize, 640, 'DockPanel maxSize'),
+  };
 }
 
 /**
@@ -229,27 +235,25 @@ function readSize(value: number | undefined, prop: string): number {
  * and below `collapseBelow` the panel stays collapsed. The selection, expanded state and size are
  * each controlled or held by the panel, which saves them under `persistKey`.
  */
-export function DockPanel({
-  ref,
-  label,
-  position = 'end',
-  children,
-  railFooter,
-  userMenu,
-  handleRef,
-  defaultExpanded = true,
-  defaultSize,
-  minSize: minSizeProp,
-  maxSize: maxSizeProp,
-  resizableWhileCollapsed = true,
-  showEdgeFades = false,
-  className,
-  id,
-  ...rest
-}: DockPanelProps) {
+export function DockPanel(props: DockPanelProps) {
+  const {
+    ref,
+    label,
+    position = 'end',
+    children,
+    railFooter,
+    userMenu,
+    handleRef,
+    defaultExpanded = true,
+    resizableWhileCollapsed = true,
+    showEdgeFades = false,
+    className,
+    id,
+    ...rest
+  } = props;
   const bodyId = `${useId()}-body`;
-  const minSize = readFiniteProp(minSizeProp, 200, 'DockPanel minSize');
-  const maxSize = readFiniteProp(maxSizeProp, 640, 'DockPanel maxSize');
+  const sizes = readSizes(props);
+  const { minSize } = sizes;
   const rootRef = useRef<HTMLElement>(null);
   // The user menu's boundary, held as state so the menu renders with the mounted panel.
   const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -257,19 +261,16 @@ export function DockPanel({
   const [isResizing, setResizing] = useState(false);
   const { isOverlay, isCollapseForced, largest } = useDockPanelBounds(rootRef, {
     ...rest,
+    ...sizes,
     position,
-    minSize,
-    maxSize,
   });
   const panes = readPanes(children);
   const enabledKeys = readEnabledKeys(panes);
   const state = useDockPanelState({
     ...rest,
+    ...sizes,
     rootRef,
-    size: rest.size === undefined ? undefined : readSize(rest.size, 'size'),
     defaultExpanded,
-    defaultSize: readSize(defaultSize, 'defaultSize'),
-    minSize,
     enabledKeys,
     maxSize: largest,
   });

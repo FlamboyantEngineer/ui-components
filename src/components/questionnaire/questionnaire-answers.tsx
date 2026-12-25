@@ -9,8 +9,8 @@ import {
   Input as AriaInput,
   RadioGroup as AriaRadioGroup,
 } from '../../primitives/index.js';
-import { hasModifier } from '../../utils/key-chords.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import {
   Choice,
   ChoiceContext,

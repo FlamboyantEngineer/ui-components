@@ -9,10 +9,10 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, timelineStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { readSizeProp } from '../../utils/number-props.js';
 import { TimelineChart, type TimelineChartActions } from './timeline-chart.js';
 import {
   applyItemDays,

@@ -97,7 +97,7 @@ test.describe('Portal lab, in another window or a shadow root', () => {
       await page.keyboard.press('Escape');
       await expect(palette).toHaveCount(0);
 
-      await app.getByRole('button', { name: 'Town' }).click();
+      await app.getByRole('button', { name: /\bTown\b/ }).click();
       await expect(app.getByRole('searchbox')).toBeFocused();
       await page.keyboard.type('town c');
       await page.keyboard.press('ArrowDown');

@@ -28,6 +28,12 @@ const listIssues = (_validation: FieldValidation, issues: readonly { message: st
   </ul>
 );
 
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <TextField options={options} messageDisplay="tooltip" />
+  </Activity>
+);
+
 describe('Field message tooltip', () => {
   it('UIC-FIELD-3.13 keeps the message region and shows the message in a tooltip while focused', async () => {
     const user = userEvent.setup();
@@ -71,18 +77,13 @@ describe('Field message tooltip', () => {
 
   it('UIC-FIELD-3.13 stays closed after an Activity hid the field as the pointer left', async () => {
     const user = userEvent.setup();
-    const page = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <TextField options={options} messageDisplay="tooltip" />
-      </Activity>
-    );
-    const { rerender } = render(page('visible'));
+    const { rerender } = render(activityPage('visible'));
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.hover(input);
     expect(tooltip()).not.toBeNull();
     await user.unhover(input);
-    rerender(page('hidden'));
-    rerender(page('visible'));
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
     await waitFor(() => expect(tooltip()).toBeNull());
   });
 

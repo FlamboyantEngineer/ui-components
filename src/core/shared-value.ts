@@ -5,8 +5,8 @@
 // copy, so a change is told to the others as the stored text, which each reads with its codec.
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import type { StorageOwner, UiStorage } from './storage.js';
 import { useLatest } from '../utils/use-latest.js';
+import type { StorageOwner, UiStorage } from './storage.js';
 
 type Listener = (text: string | null) => void;
 

@@ -3,7 +3,6 @@ import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { pipeEdges, pipeNodes } from '../../test/diagram-fixtures.js';
-import { CascaderField } from '../components/cascader-field/cascader-field.js';
 import { DiagramCanvas } from '../components/diagram-canvas/diagram-canvas.js';
 import { DockPanel, DockPanelPane } from '../components/dock-panel/dock-panel.js';
 import { Outline } from '../components/outline/outline.js';
@@ -32,6 +31,7 @@ function watchPrevented() {
 const button = (name: string) => () => screen.getByRole('button', { name });
 
 interface Place {
+  place: string;
   drawn: ReactElement;
   find: () => HTMLElement;
   keys: readonly string[];
@@ -40,8 +40,9 @@ interface Place {
 }
 
 /** Each place whose arrow keys move focus: what it draws and the element the keys are pressed on. */
-const places: Readonly<Record<string, Place>> = {
-  'a toolbar': {
+const places: readonly Place[] = [
+  {
+    place: 'a toolbar',
     drawn: (
       <ToolbarRow aria-label="Tools">
         <button type="button">Bold</button>
@@ -52,7 +53,8 @@ const places: Readonly<Record<string, Place>> = {
     find: button('Italic'),
     keys: sides,
   },
-  'a segmented choice': {
+  {
+    place: 'a segmented choice',
     drawn: (
       <SegmentedChoice
         aria-label="View"
@@ -63,7 +65,8 @@ const places: Readonly<Record<string, Place>> = {
     find: () => screen.getByRole('radio', { name: 'board' }),
     keys: sides,
   },
-  'an outline': {
+  {
+    place: 'an outline',
     drawn: (
       <Outline
         headings={['Aims', 'Scope', 'Terms'].map((label) => ({ id: label, label, level: 1 }))}
@@ -72,7 +75,8 @@ const places: Readonly<Record<string, Place>> = {
     find: () => screen.getByRole('link', { name: 'Scope' }),
     keys: ['ArrowUp', 'ArrowDown', ...sides, ...bounds],
   },
-  'the launchers of a dock panel': {
+  {
+    place: 'the launchers of a dock panel',
     drawn: (
       <DockPanel label="Tools" defaultExpanded={false}>
         {['Alpha', 'Bravo', 'Charlie'].map((label) => (
@@ -85,7 +89,8 @@ const places: Readonly<Record<string, Place>> = {
     find: button('Bravo'),
     keys: ['ArrowUp', 'ArrowDown', ...bounds],
   },
-  'a state sequence': {
+  {
+    place: 'a state sequence',
     drawn: (
       <StateMachineSequence
         aria-label="Order"
@@ -96,27 +101,30 @@ const places: Readonly<Record<string, Place>> = {
     find: button('Sent'),
     keys: [...sides, ...bounds],
   },
-  'a PIN field': {
+  {
+    place: 'a PIN field',
     drawn: <PinInput label="Code" length={4} defaultValue="1234" />,
     find: () => screen.getByRole('textbox', { name: 'Character 2 of 4' }),
     keys: [...sides, ...bounds],
   },
-  'a tags input': {
+  {
+    place: 'a tags input',
     drawn: <TagsInput label="Topics" defaultValue={['maps', 'rivers']} />,
     find: () => screen.getByRole('textbox', { name: 'Topics' }),
     keys: ['ArrowLeft'],
   },
-  'a diagram node': {
+  {
+    place: 'a diagram node',
     drawn: <DiagramCanvas nodes={pipeNodes} edges={pipeEdges} />,
     find: () => screen.getByRole('group', { name: 'Valve' }),
     keys: sides,
     // Alt with an arrow walks the edges (UIC-DIAGRAM-CANVAS-3.4).
     modifiers: ['Control', 'Meta'],
   },
-};
+];
 
-const cases = Object.entries(places).flatMap(([place, { modifiers = anyModifier, ...rest }]) =>
-  modifiers.map((modifier) => ({ place, modifier, ...rest })),
+const cases = places.flatMap(({ modifiers = anyModifier, ...rest }) =>
+  modifiers.map((modifier) => ({ modifier, ...rest })),
 );
 
 describe('arrow, Home and End chords of the browser', () => {

@@ -2,8 +2,8 @@
 
 import { type RefObject, useEffect, useState } from 'react';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
-import { isBoxInView } from './box-in-view.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { isBoxInView } from './box-in-view.js';
 
 interface TargetInViewOptions {
   isOpen: boolean;

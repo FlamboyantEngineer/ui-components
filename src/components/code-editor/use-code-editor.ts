@@ -68,7 +68,7 @@ export interface CodeEditorModel {
   /** The latest message read out after moving to a problem. */
   announcement: string;
   /** Records the caret for bracket matching; `null` while the text area has no focus. */
-  setCaret(caret: number | null): void;
+  setCaret: (caret: number | null) => void;
   /** Handles the editing keys; returns whether a key was used. */
   handleKeyDown: ReturnType<typeof useCodeKeys>;
   /** Makes an edit as one undo step of the text area, then selects the edit's selection. */

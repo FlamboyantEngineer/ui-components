@@ -6,8 +6,9 @@ import type { RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import type { TextOfModules } from '../../core/strings.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
-import { requireDefined } from '../../utils/require-defined.js';
 import { readSizeProp } from '../../utils/number-props.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { ChartEmpty, ChartFrame, type ChartSeries } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { type ChartFormatProps, toDatum } from './chart-format.js';
@@ -176,6 +177,15 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
   );
 });
 
+/** The axes' names, one object while they stay, so the memoized plot is not drawn again. */
+function useAxisNames(xLabel: string | undefined, yLabel: string | undefined) {
+  const strings = useText(contentStrings, dashboardStrings);
+  return useShallowStable({
+    x: xLabel ?? strings.chartXAxis,
+    y: yLabel ?? strings.chartYAxis,
+  });
+}
+
 /**
  * A scatter chart of independent observations of one or more series on two numeric axes. Each
  * observation is a focusable point named by its series, its label and its coordinates, with a
@@ -203,7 +213,6 @@ export function ScatterChart({
   ref,
   ...rest
 }: ScatterChartProps) {
-  const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
   const height = readSizeProp(heightProp, defaultChartHeight, 'ScatterChart height');
   const format = useValueFormat(formatOptions, series, readScatterValues);
@@ -214,10 +223,7 @@ export function ScatterChart({
     defaultHiddenKeys,
     onHiddenKeysChange,
   });
-  const xName = xLabel ?? strings.chartXAxis;
-  const yName = yLabel ?? strings.chartYAxis;
-  // One object while the names stay, so the memoized plot skips the renders that change nothing.
-  const axisNames = useMemo(() => ({ x: xName, y: yName }), [xName, yName]);
+  const axisNames = useAxisNames(xLabel, yLabel);
   const writers = useMemo(
     () => createScatterWriters({ series, format, formatX, formatValue, formatAxisValue }),
     [series, format, formatX, formatValue, formatAxisValue],

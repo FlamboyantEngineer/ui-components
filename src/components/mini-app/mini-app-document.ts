@@ -1,5 +1,5 @@
-import { miniAppBridge } from './mini-app-bridge.js';
 import { escapeMarkup } from '../../utils/escape-markup.js';
+import { miniAppBridge } from './mini-app-bridge.js';
 
 /** A mini-app's own code: body markup, a stylesheet and a script, each self-contained. */
 export interface MiniAppSource {

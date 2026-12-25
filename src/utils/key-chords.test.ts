@@ -11,6 +11,12 @@ const press = (key: string, held: string[] = []) => ({
   nativeEvent: { isComposing: held.includes('composing'), keyCode: 0 },
 });
 
+/** The step Alt with `key` asks for along a horizontal and a vertical list. */
+const step = (key: string, isRtl: boolean) =>
+  (['horizontal', 'vertical'] as const).map((orientation) =>
+    readMoveStep(press(key, ['Alt']), { orientation, isRtl }),
+  );
+
 describe('key chords', () => {
   it.each([
     [['Alt'], true],
@@ -24,10 +30,6 @@ describe('key chords', () => {
   });
 
   it('UIC-BOARD-3.2 UIC-TABS-3.4 steps along the orientation, mirrored right to left', () => {
-    const step = (key: string, isRtl: boolean) =>
-      (['horizontal', 'vertical'] as const).map((orientation) =>
-        readMoveStep(press(key, ['Alt']), { orientation, isRtl }),
-      );
     expect(step('ArrowLeft', false)).toEqual([-1, undefined]);
     expect(step('ArrowLeft', true)).toEqual([1, undefined]);
     expect(step('ArrowRight', true)).toEqual([-1, undefined]);

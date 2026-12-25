@@ -82,6 +82,11 @@ const arrowDirections = new Map<string, DiagramDirection>([
   ['ArrowRight', 'right'],
 ]);
 
+/** An arrow key's direction; with Control or Meta it is the browser's, and Alt walks the edges. */
+function readDirection(event: KeyboardEvent): DiagramDirection | undefined {
+  return event.ctrlKey || event.metaKey ? undefined : arrowDirections.get(event.key);
+}
+
 /** Selection on press, and a drag that moves the node (and the selection holding it). */
 function useNodePointer(id: Key, controller: RefObject<DiagramController>, isEditing: boolean) {
   return usePointerDrag<HTMLElement, PointerStart>({
@@ -169,8 +174,7 @@ function useNodeKeys(node: DiagramNode, controller: RefObject<DiagramController>
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
     const { selection, moves, connect, isEditing } = controller.current;
-    // Control or Meta with an arrow is the browser's; Alt walks the edges.
-    const direction = event.ctrlKey || event.metaKey ? undefined : arrowDirections.get(event.key);
+    const direction = readDirection(event);
     let isHandled = true;
     if (direction && (!isEditing || event.altKey)) navigate(direction);
     else if (direction) moves.step(node.id, { direction, large: event.shiftKey });

@@ -13,8 +13,8 @@ import { useLocale } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { readMoveStep } from '../../utils/key-chords.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { stepColumnMove, type TableColumnMove } from './table-columns.js';
 import type { TableColumn } from './table-rows.js';
 

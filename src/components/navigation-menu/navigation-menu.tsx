@@ -18,8 +18,8 @@ import { useInteractOutside } from '../../primitives/index.js';
 import { NestedOverlaysContext, useNestedOverlays } from '../../utils/nested-overlays.js';
 import { startTimer } from '../../utils/start-timer.js';
 import { useElementSize } from '../../utils/use-element-size.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   NavigationMenuContext,
   navigationMenuHooks as hooks,

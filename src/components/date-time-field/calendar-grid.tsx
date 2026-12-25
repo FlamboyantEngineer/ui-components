@@ -82,7 +82,7 @@ export function toCalendarProps({
 function useChosenWhileDisabled(date: CalendarDate, dayRef: RefObject<HTMLElement | null>) {
   const state = useContext(CalendarStateContext);
   const dates = state?.isDisabled && Array.isArray(state.value) ? state.value : [];
-  const isChosen = dates.some((chosen) => chosen.compare(date) === 0);
+  const isChosen = dates.some((chosen: CalendarDate) => chosen.compare(date) === 0);
   useEffect(() => {
     const cell = isChosen ? dayRef.current?.closest('[role="gridcell"]') : null;
     cell?.setAttribute('aria-selected', 'true');

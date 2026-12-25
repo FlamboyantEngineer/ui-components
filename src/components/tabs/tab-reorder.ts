@@ -13,10 +13,10 @@ import {
 import type { Key, Orientation } from '../../core/props.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { isSamePlace, stepBeside } from '../../utils/list-moves.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
-import { readMoveStep } from '../../utils/key-chords.js';
 import { findTabElement, listTabKeys, type TabListModel, type TabsShared } from './tab-actions.js';
 
 /** A reorder request: move the tab `key` to the slot before or after the tab `targetKey`. */

@@ -9,9 +9,9 @@ import { contentStrings, queryStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { createFilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import {

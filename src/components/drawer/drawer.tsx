@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import type { OpenStateProps, OverlayDismissProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';

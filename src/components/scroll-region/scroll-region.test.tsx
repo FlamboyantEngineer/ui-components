@@ -162,6 +162,12 @@ const region = () => (
   />
 );
 
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <ScrollRegion id="hidden">Rows</ScrollRegion>
+  </Activity>
+);
+
 describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-1.1 frames a viewport that takes native props while the root takes hooks', () => {
     const ref = createRef<HTMLDivElement>();
@@ -1275,18 +1281,13 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.2 stops scrolling when an Activity hides the region', () => {
-    const page = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <ScrollRegion id="hidden">Rows</ScrollRegion>
-      </Activity>
-    );
-    const { rerender } = render(page('visible'));
+    const { rerender } = render(activityPage('visible'));
     const viewport = requireDefined(document.getElementById('hidden'));
     fireEvent.scroll(viewport);
     const root = requireDefined(viewport.closest('.ui-scroll-region'));
     expect(root).toHaveAttribute('data-scrolling', 'true');
-    rerender(page('hidden'));
-    rerender(page('visible'));
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
     expect(root).not.toHaveAttribute('data-scrolling');
   });
 

@@ -5,8 +5,8 @@
 import { type ComponentProps, type KeyboardEvent, memo } from 'react';
 import type { Key } from '../../core/props.js';
 import { isElement } from '../../utils/is-element.js';
-import { isTextControlKey } from '../../utils/text-control-keys.js';
 import { isMoveChord } from '../../utils/key-chords.js';
+import { isTextControlKey } from '../../utils/text-control-keys.js';
 import type { BoardCellOptions } from './board-cell.js';
 
 /** Whether a keydown's target is in a nested collection's row, such as a board drawn in the card. */

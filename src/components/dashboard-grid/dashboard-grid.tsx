@@ -16,9 +16,9 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useAnnouncement } from '../../utils/use-announcement.js';
-import { readSizeProp } from '../../utils/number-props.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {

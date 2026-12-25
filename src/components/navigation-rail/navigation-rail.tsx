@@ -15,6 +15,7 @@ import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { booleanCodec, numberCodec } from '../../utils/json-codec.js';
+import { readFiniteProp } from '../../utils/number-props.js';
 import {
   closestHiddenSubtree,
   isHiddenOrGone,
@@ -24,7 +25,6 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
-import { readFiniteProp } from '../../utils/number-props.js';
 import { Button } from '../button/button.js';
 import { ResizeHandle } from '../split-view/split-view.js';
 import { NavigationRailContext, navigationRailHooks as hooks } from './navigation-rail-state.js';
@@ -177,6 +177,13 @@ function readWidth(value: number | undefined, prop: string): number {
   return readFiniteProp(value, 240, `NavigationRail ${prop}`);
 }
 
+function readBounds(min: number | undefined, max: number | undefined) {
+  return [
+    readFiniteProp(min, 180, 'NavigationRail minWidth'),
+    readFiniteProp(max, 400, 'NavigationRail maxWidth'),
+  ] as const;
+}
+
 /**
  * The side navigation of an application (a `navigation` landmark): a header with a collapse
  * button, sections of links and groups, and a footer. Collapsed, it shows icons with tooltips; it
@@ -201,8 +208,7 @@ export function NavigationRail({
   ...rest
 }: NavigationRailProps) {
   const bodyId = `${useId()}-body`;
-  const minWidth = readFiniteProp(minWidthProp, 180, 'NavigationRail minWidth');
-  const maxWidth = readFiniteProp(maxWidthProp, 400, 'NavigationRail maxWidth');
+  const [minWidth, maxWidth] = readBounds(minWidthProp, maxWidthProp);
   const [rootRef, rootRefs] = useForwardedRef(ref);
   useRailFocusRecovery(rootRef);
   const [isCollapsed, setCollapsed] = usePersistedValue({

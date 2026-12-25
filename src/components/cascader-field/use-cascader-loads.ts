@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { callSettling } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useLifetimeSignal } from '../../utils/use-lifetime-signal.js';
-import { type CascaderOption, toCascaderPathKey } from './cascader-options.js';
 import { useOpeningCount } from '../../utils/use-opening-count.js';
+import { type CascaderOption, toCascaderPathKey } from './cascader-options.js';
 
 /**
  * Loads the options under a branch: called with the branch, the path down to it and a signal that

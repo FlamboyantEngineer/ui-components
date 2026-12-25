@@ -89,6 +89,12 @@ const describeBasket = (offset: number) => (offset === 12 ? 'basket: the chosen 
 
 const describeOffset = (offset: number) => `Offset ${offset}`;
 
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Editor diagnostics={problems} />
+  </Activity>
+);
+
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = layOutCopy;
@@ -164,17 +170,12 @@ describe('CodeEditor problems and hover tips', () => {
 
   it('UIC-CODE-EDITOR-3.6 closes the tip when an Activity hides it as the pointer left', async () => {
     const user = userEvent.setup();
-    const page = (mode: 'visible' | 'hidden') => (
-      <Activity mode={mode}>
-        <Editor diagnostics={problems} />
-      </Activity>
-    );
-    const { rerender } = render(page('visible'));
+    const { rerender } = render(activityPage('visible'));
     await user.pointer({ target: input(), coords: { clientX: 75, clientY: 25 } });
     expect(tooltip()).not.toBeNull();
     await user.pointer({ target: document.body });
-    rerender(page('hidden'));
-    rerender(page('visible'));
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
     await waitFor(() => expect(tooltip()).toBeNull());
   });
 

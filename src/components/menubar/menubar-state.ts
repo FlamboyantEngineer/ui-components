@@ -16,9 +16,9 @@ import {
 } from 'react';
 import type { Orientation } from '../../core/props.js';
 import { isFocusLost } from '../../utils/focus-target.js';
-import { hasModifier } from '../../utils/key-chords.js';
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { wrapIndex } from '../../utils/wrap-index.js';

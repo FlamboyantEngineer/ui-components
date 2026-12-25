@@ -2,9 +2,9 @@
 
 // Each document's registered shortcuts, and which one a key press answers.
 
-import { isModifierKey } from '../../utils/key-chords.js';
 import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { isModifierKey } from '../../utils/key-chords.js';
 import { isPageHolder } from '../../utils/page-holder.js';
 import { startTimer } from '../../utils/start-timer.js';
 import {

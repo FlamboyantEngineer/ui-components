@@ -13,12 +13,12 @@ import {
 } from '../../core/strings/index.js';
 import { containsFocus } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import type { ToolCallApprovalState } from './use-tool-call-approval.js';
-import { useLatest } from '../../utils/use-latest.js';
 
 /** The reader's decision on an approval: approved once, denied, or always allowed. */
 export type ChatToolCallDecision = 'approved' | 'denied' | 'always';

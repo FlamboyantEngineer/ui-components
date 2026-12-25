@@ -1,9 +1,9 @@
 'use client';
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from 'react';
-import { isModifierKey } from '../../utils/key-chords.js';
-import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
+import { isModifierKey } from '../../utils/key-chords.js';
 import { getShortcutPlatform, readCommandKey } from '../shortcut/shortcut.js';
 import {
   breakLine,

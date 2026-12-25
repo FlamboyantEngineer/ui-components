@@ -1,6 +1,6 @@
 'use client';
 
-import { type JSX } from 'react';
+import type { JSX } from 'react';
 import { useTooltipTrigger } from '../../primitives/index.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { ManualTooltip, useManualTooltipState } from '../tooltip/tooltip.js';

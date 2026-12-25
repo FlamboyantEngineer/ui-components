@@ -61,7 +61,7 @@ export function ColorFormatChoice({ format, formats, onFormatChange }: ColorForm
 
 /** A channel's letter, the first of its name, in capitals. */
 function toInitial(name: string, locale: string): string {
-  return [...capitalizeText(name, locale)][0] ?? '';
+  return Array.from(capitalizeText(name, locale))[0] ?? '';
 }
 
 /**

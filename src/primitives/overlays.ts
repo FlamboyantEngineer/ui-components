@@ -34,15 +34,17 @@ import {
 } from 'react-aria-components';
 import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
+import { mergeRefs } from '../utils/merge-props.js';
 import { useOpenerGuard, useOpenerRecovery } from '../utils/opener-recovery.js';
-import { keepOverlayFocus } from '../utils/overlay-focus.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
+import { keepOverlayFocus } from '../utils/overlay-focus.js';
 import { keepArrowPlacement, keepOverlayPlacement } from '../utils/overlay-placement.js';
 import { settleCancelledAnimations } from '../utils/settle-animations.js';
-import { mergeRefs } from '../utils/merge-props.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
 import { useOwnWindowBlock } from './window-block.js';
 
+export { Dialog } from './own-names.js';
+export { useOwnWindowBlock } from './window-block.js';
 export {
   UNSAFE_PortalProvider,
   useInteractOutside,
@@ -52,7 +54,6 @@ export {
   useTooltipTrigger,
 } from 'react-aria';
 export type { Placement, QueuedToast, TooltipTriggerState } from 'react-aria-components';
-export { Dialog } from './own-names.js';
 export {
   DialogContext,
   DialogTrigger,
@@ -74,7 +75,6 @@ export {
   UNSTABLE_ToastStateContext,
 } from 'react-aria-components';
 export { useOverlayTriggerState } from 'react-stately';
-export { useOwnWindowBlock } from './window-block.js';
 
 /** What a popover and a dialog's overlay share: focus after a fallback and exits that end. */
 const keepOverlay = mergeRefs(keepOverlayFocus, settleCancelledAnimations);
@@ -139,6 +139,7 @@ export function Popover({
   const setGroup = useCallback((popover: HTMLElement | null) => {
     groupRef.current = popover?.parentElement ?? null;
   }, []);
+  // eslint-disable-next-line react-hooks/refs -- `BlockedWindow` reads the ref in an effect only
   return createElement(AriaPopover, {
     ...props,
     ref: useMergedRefs(keepPlacedOverlay, setGroup, ref),
@@ -176,12 +177,14 @@ export function ModalOverlay({
   ...props
 }: ModalOverlayProps & RefAttributes<HTMLDivElement>): ReactElement {
   const overlayRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line react-hooks/refs -- `BlockedWindow` reads the ref in an effect only
   return createElement(AriaModalOverlay, {
     ...props,
     ref: useMergedRefs(keepOverlay, overlayRef, ref),
     render: (domProps, state) =>
       createElement(
         BlockedWindow,
+
         { overlayRef, isBlocking: state.state.isOpen },
         render ? render(domProps, state) : createElement('div', domProps),
       ),

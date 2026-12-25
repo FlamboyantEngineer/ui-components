@@ -27,8 +27,8 @@ import {
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { scrollToStartWithin } from '../../utils/scroll-geometry.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { EmptyState } from '../empty-state/empty-state.js';

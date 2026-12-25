@@ -17,8 +17,8 @@ import {
 } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { createListCodec } from '../../utils/json-codec.js';
-import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { EmojiPickerBody } from './emoji-picker-body.js';
@@ -194,7 +194,7 @@ function TriggeredEmojiPicker({ ref: callerRef, ...props }: EmojiPickerProps) {
   useEffect(() => {
     const root = rootRef.current;
     if (root && !containsFocus(root)) root.focus();
-  }, []);
+  }, [rootRef]);
   return (
     <EmojiPickerDismissContext value={overlay ? () => overlay.close() : null}>
       <EmojiPicker autoFocus id={trigger?.id} {...props} ref={ref} />

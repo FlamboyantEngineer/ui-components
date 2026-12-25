@@ -4,8 +4,8 @@
 // that recall.
 
 import { useSyncExternalStore } from 'react';
-import { hasModifier } from '../../utils/key-chords.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { formatAriaKeyShortcuts, matchesChord, type ShortcutChord } from '../shortcut/shortcut.js';
 import type { MessageComposerChords, MessageComposerShortcuts } from './message-composer.js';
 import type { RecallDirection } from './use-composer-state.js';

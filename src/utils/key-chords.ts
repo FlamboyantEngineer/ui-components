@@ -1,8 +1,8 @@
 // What a key press asks for by its modifiers and its key: a move, a step through a history, or
 // nothing but a modifier on its own. Where a press may come from is each caller's own rule.
 
-import type { Orientation } from '../core/props.js';
 import { readCommandKey } from '../components/shortcut/shortcut-match.js';
+import type { Orientation } from '../core/props.js';
 import { type CompositionKey, isComposingKey } from './is-composing-key.js';
 
 type HeldKeys = Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;

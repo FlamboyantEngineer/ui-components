@@ -9,8 +9,8 @@ import {
   fieldStrings,
   queryStrings,
 } from '../../core/strings/index.js';
-import { readMoveStep } from '../../utils/key-chords.js';
 import { isFromWithin } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Menu } from '../menu/menu.js';

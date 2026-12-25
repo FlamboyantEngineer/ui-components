@@ -8,8 +8,8 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
-import { useLatest } from '../../utils/use-latest.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLatest } from '../../utils/use-latest.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
   type SelectFieldOption,

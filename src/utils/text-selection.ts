@@ -1,3 +1,4 @@
+import { isFocused } from './composed-focus.js';
 import { isShadowRoot } from './is-element.js';
 import { getOwnerDocument, getTreeRoot } from './owner-window.js';
 
@@ -14,7 +15,7 @@ interface SelectingRoot {
 }
 
 /** Chromium answers for a selection inside a shadow root on the root itself. */
-function answersForItself(root: object): root is SelectingRoot {
+function answersForItself(root: Node): root is Node & SelectingRoot {
   return 'getSelection' in root && typeof root.getSelection === 'function';
 }
 
@@ -80,7 +81,7 @@ export function followShadowedCaret(field: Element | null, onMove: () => void): 
   const stop = new AbortController();
   if (field && root && isShadowRoot(root)) {
     const onEvent = () => {
-      if (root.activeElement === field) onMove();
+      if (isFocused(field)) onMove();
     };
     for (const type of ['selectionchange', 'select', 'keyup', 'pointerup', 'focusin'])
       root.addEventListener(type, onEvent, { signal: stop.signal });

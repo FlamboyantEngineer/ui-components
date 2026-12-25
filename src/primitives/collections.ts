@@ -41,6 +41,12 @@ import { isHTMLElement } from '../utils/is-element.js';
 import { keepOwnDescriptions } from '../utils/own-descriptions.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 import { setRef } from '../utils/set-ref.js';
+export {
+  GridListHeader,
+  GridListSection,
+  GridListHeader as TreeHeader,
+  TreeSection,
+} from './own-names.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -90,12 +96,6 @@ export {
   Virtualizer,
   WaterfallLayout,
 } from 'react-aria-components';
-export {
-  GridListHeader,
-  GridListHeader as TreeHeader,
-  GridListSection,
-  TreeSection,
-} from './own-names.js';
 export type { ITableCollection, ListState, Node } from 'react-stately';
 // The collection node a leaf item builds, and the shared hidden description an item names by id.
 // `TagRow` builds its tags from them (src/components/tag-group/tag-row.tsx).

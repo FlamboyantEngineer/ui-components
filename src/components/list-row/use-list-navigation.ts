@@ -18,8 +18,8 @@ import {
 } from 'react';
 import { stepIndex } from '../../utils/arrow-keys.js';
 import { isFocusLost } from '../../utils/focus-target.js';
-import { hasModifier } from '../../utils/key-chords.js';
 import { isNode } from '../../utils/is-element.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import type { ListHandle } from './list-row.js';

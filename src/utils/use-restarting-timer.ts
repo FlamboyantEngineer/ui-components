@@ -46,7 +46,7 @@ export function useRestartingTimer(onStop?: () => void): RestartingTimer {
     () => () => {
       if (!timer.isRunning()) return;
       timer.cancel();
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest `onStop` is the one to run, not the one of the render that ran the effect
+       
       stopped.current?.();
     },
     [timer, stopped],
