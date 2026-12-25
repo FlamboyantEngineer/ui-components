@@ -13,6 +13,11 @@
   max-width: 100%;
 }
 
+/* On its own, without a field to size it, it takes the base type. */
+.ui-select-field__select:not(.ui-field *) {
+  font-size: var(--ref-font-size);
+}
+
 .ui-select-field__frame {
   display: flex;
   align-items: center;
@@ -107,6 +112,10 @@
   min-width: var(--ui-trigger-width);
   border-radius: var(--ref-radius);
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
+}
+
+.ui-select-field__popover .ui-tree {
+  font-size: inherit;
 }
 
 .ui-select-field__search {

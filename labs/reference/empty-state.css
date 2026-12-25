@@ -1,6 +1,7 @@
 /* Empty State */
 
 .ui-empty-state {
+  font-size: var(--ref-font-size);
   display: grid;
   justify-items: center;
   gap: 4px;

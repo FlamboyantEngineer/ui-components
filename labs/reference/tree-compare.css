@@ -16,6 +16,7 @@
 
 /* Two trees side by side indent less than one tree. */
 .ui-tree-compare .ui-tree {
+  font-size: inherit;
   --ref-indent: 16px;
 }
 

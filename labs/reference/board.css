@@ -5,6 +5,7 @@
  * under the shared overlay scrollbar, when they need more room.
  */
 .ui-board {
+  font-size: var(--ref-font-size);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

@@ -3,6 +3,7 @@
 /* A tree scrolls in the height its container bounds, drawn in full or virtualized, as the list view
    and the card grid do; without a bounded height it grows to its rows and follows the page's scroll. */
 .ui-tree {
+  font-size: var(--ref-font-size);
   display: flex;
   flex-direction: column;
   position: relative;
