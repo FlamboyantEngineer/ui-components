@@ -348,7 +348,8 @@
 
 /* A label that runs long wraps rather than clipping what the step is doing. */
 .ui-chat-reasoning__label,
-.ui-chat-steps__label {
+.ui-chat-steps__label,
+.ui-chat-tool-call__label.ui-trace__title {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1948,7 +1949,6 @@
 
 .ui-chat-tool-call__label {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .ui-chat-tool-call__status,
