@@ -32,7 +32,7 @@
   font-size: var(--ref-font-size);
 }
 
-.ui-badge[data-variant='subtle']:not([data-tone='neutral']) {
+.ui-badge[data-variant='subtle']:not([data-tone='neutral'], [data-bare]) {
   border-color: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-border), var(--ref-canvas));
   background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-subtle), var(--ref-canvas));
 }
@@ -42,7 +42,7 @@
   background: var(--ref-muted);
   color: var(--ref-canvas);
 }
-.ui-badge[data-variant='solid']:not([data-tone='neutral']) {
+.ui-badge[data-variant='solid']:not([data-tone='neutral'], [data-bare]) {
   background: var(--ref-tone-fill);
   color: var(--ref-on-tone-fill);
 }
@@ -50,7 +50,7 @@
 .ui-badge[data-variant='outline'] {
   background: transparent;
 }
-.ui-badge[data-variant='outline']:not([data-tone='neutral']) {
+.ui-badge[data-variant='outline']:not([data-tone='neutral'], [data-bare]) {
   border-color: var(--ref-tone-fill);
   color: var(--ref-tone);
 }
@@ -121,6 +121,9 @@
   border-color: transparent;
   background: none;
   color: var(--ref-text);
+}
+.ui-badge[data-bare][data-variant]:not([data-tone='neutral']) {
+  color: var(--ref-tone);
 }
 
 /* Forced colors would paint the transparent border in the text color. */
