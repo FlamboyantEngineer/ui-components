@@ -4,6 +4,7 @@
 // Copy takes them all (UIC-CHAT-TRANSCRIPT-1.6).
 
 import { type RefObject, useEffect } from 'react';
+import { readTextSelection } from '../../utils/text-selection.js';
 import type { TranscriptRuntime, TranscriptSettings } from './transcript-runtime.js';
 
 /** A selection by its first and last message, and whether it began at the first one. */
@@ -15,17 +16,14 @@ export interface TranscriptSelection {
 
 /** The document's selection as far as it covers mounted messages, or `null`. */
 function readSelection({ feed, mounted }: TranscriptRuntime): TranscriptSelection | null {
-  const selection = feed.current?.ownerDocument.getSelection();
-  if (!feed.current || !selection || selection.isCollapsed || selection.rangeCount === 0)
-    return null;
-  const range = selection.getRangeAt(0);
+  const selection = feed.current && readTextSelection(feed.current);
+  if (!feed.current || !selection) return null;
+  const { range, isForward } = selection;
   if (!range.intersectsNode(feed.current)) return null;
   const isSelected = (element: HTMLElement) => range.intersectsNode(element);
   const first = mounted.keys[mounted.elements.findIndex(isSelected)];
   const last = mounted.keys[mounted.elements.findLastIndex(isSelected)];
   if (first === undefined || last === undefined) return null;
-  const isForward =
-    selection.anchorNode === range.startContainer && selection.anchorOffset === range.startOffset;
   return { first, last, isForward };
 }
 

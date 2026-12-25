@@ -1,5 +1,5 @@
 import { containsFocus } from '../../utils/composed-focus.js';
-import { getOwnerWindow } from '../../utils/owner-window.js';
+import { hasTextSelectionIn } from '../../utils/text-selection.js';
 
 /** The pages that draw: those near the view, and those that keep only their text and overlay. */
 export interface DrawnPages {
@@ -19,10 +19,7 @@ export const undrawnPages: DrawnPages = { near: noPages, kept: noPages };
  * ends counts, since Copy reads its text too.
  */
 function holdsReader(element: Element): boolean {
-  if (containsFocus(element)) return true;
-  const selection = getOwnerWindow(element).getSelection();
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
-  return selection.getRangeAt(0).intersectsNode(element);
+  return containsFocus(element) || hasTextSelectionIn(element);
 }
 
 /**

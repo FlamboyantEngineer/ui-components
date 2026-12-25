@@ -18,6 +18,7 @@ import { Button as AriaButton } from '../../primitives/index.js';
 import { isElement, isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { clickOwnerSelector } from '../../utils/is-interactive-target.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
+import { startedTextSelectionIn } from '../../utils/text-selection.js';
 
 /** What the whole card does when it is pressed: follow `href`, or run `onAction`. */
 export interface CardActionOptions {
@@ -66,8 +67,7 @@ function isCardClick(target: Element, card: Element): boolean {
   const control = target.closest(clickOwnerSelector);
   if (control && card.contains(control)) return false;
   if (isInEditor(target)) return false;
-  const selection = card.ownerDocument.getSelection();
-  return !selection || selection.isCollapsed || !card.contains(selection.anchorNode);
+  return !startedTextSelectionIn(card);
 }
 
 /** Repeats a click on the action element, with the same button and modifier keys. */

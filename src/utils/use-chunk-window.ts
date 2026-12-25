@@ -19,6 +19,7 @@ import { containsFocus } from './composed-focus.js';
 import { isSameSet } from './is-same-list.js';
 import { getOwnerWindow } from './owner-window.js';
 import { getRenderedParent } from './rendered-parent.js';
+import { readTextSelection } from './text-selection.js';
 
 /** How many rows one chunk holds. */
 const CHUNK_ROWS = 50;
@@ -88,9 +89,8 @@ interface Watched {
 
 /** The nodes holding the ends of the document's selection, when it is not collapsed. */
 function selectionEnds(element: Element): Node[] {
-  const selection = getOwnerWindow(element).getSelection();
-  if (!selection || selection.isCollapsed) return [];
-  return [selection.anchorNode, selection.focusNode].filter((node) => node !== null);
+  const range = readTextSelection(element)?.range;
+  return range ? [range.startContainer, range.endContainer] : [];
 }
 
 /**
