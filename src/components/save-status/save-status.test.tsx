@@ -5,6 +5,7 @@ import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { advance, step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { SaveStatus } from './save-status.js';
@@ -167,13 +168,11 @@ describe('SaveStatus', () => {
   });
 
   it('UIC-SAVE-STATUS-1.5 UIC-SAVE-STATUS-1.6 forwards the class, id and data attributes', () => {
-    const { container } = render(
-      <SaveStatus phase="saving" className="extra" id="status" data-editor="notes" />,
+    expectRootProps(
+      (props) => <SaveStatus {...props} phase="saving" />,
+      'ui-save-status',
+      'SAVE-STATUS',
     );
-    expect(rootOf(container)).toHaveClass('ui-save-status', 'extra');
-    expect(rootOf(container)).toHaveAttribute('id', 'status');
-    expect(rootOf(container)).toHaveAttribute('data-editor', 'notes');
-    expect(label(container)).toHaveClass('ui-truncation-tooltip');
-    expectHooksMatchSpec(container, 'SAVE-STATUS', { callerAttributes: ['data-editor'] });
+    expect(label(document.body)).toHaveClass('ui-truncation-tooltip');
   });
 });

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Card } from '../card/card.js';
 import {
@@ -190,30 +191,25 @@ describe('SectionHeader', () => {
     expect(region.querySelector('[aria-busy], [aria-disabled]')).toBeNull();
   });
 
-  it('UIC-SECTION-HEADER-1.5 appends caller classes and forwards ids and data attributes', () => {
-    const { container } = render(
-      <>
-        <SectionHeader title="Orchard" className="caller" id="orchard" data-owner="garden" />
-        <Section
-          title="Meadow"
-          className="caller-section"
-          id="meadow"
-          data-owner="field"
-          data-space="huge"
-        >
+  it('UIC-SECTION-HEADER-1.5 appends the caller class and forwards id and data attributes', () => {
+    expectRootProps(
+      (props) => <SectionHeader {...props} title="Orchard" />,
+      'ui-section-header',
+      'SECTION-HEADER',
+    );
+  });
+
+  it('UIC-SECTION-HEADER-1.5 forwards the same to a section and keeps its own spacing', () => {
+    const section = expectRootProps(
+      (props) => (
+        <Section {...props} title="Meadow" data-space="huge">
           Grass
         </Section>
-      </>,
+      ),
+      'ui-section',
+      'SECTION-HEADER',
     );
-    const [header, section] = Array.from(container.children);
-    expect(header).toHaveClass('ui-section-header', 'caller');
-    expect(header).toHaveAttribute('id', 'orchard');
-    expect(header).toHaveAttribute('data-owner', 'garden');
-    expect(section).toHaveClass('ui-section', 'caller-section');
-    expect(section).toHaveAttribute('id', 'meadow');
-    expect(section).toHaveAttribute('data-owner', 'field');
     expect(section).toHaveAttribute('data-space', '2xl');
-    expectHooksMatchSpec(container, 'SECTION-HEADER', { callerAttributes: ['data-owner'] });
   });
 
   it('UIC-SECTION-HEADER-1.7 frames a section as a Card with the same header parts and name', async () => {

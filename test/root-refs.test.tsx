@@ -1,12 +1,12 @@
+// Every component hands `ref` to its root. A component whose own test calls `expectRootProps`, which
+// checks the ref too, has no row here.
+
 import { render, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ActionRow } from '../src/components/action-row/action-row.js';
 import { AnnotationLayer, AnnotationMargin } from '../src/components/annotation-layer/index.js';
 import { Attachment } from '../src/components/attachment/attachment.js';
-import { AttachmentList } from '../src/components/attachment/attachment-list.js';
 import { Avatar } from '../src/components/avatar/avatar.js';
-import { BooleanField } from '../src/components/boolean-field/boolean-field.js';
 import { Button } from '../src/components/button/button.js';
 import { Card, CardGrid, CardGridItem, CardTitle } from '../src/components/card/index.js';
 import { CascaderField } from '../src/components/cascader-field/cascader-field.js';
@@ -21,28 +21,18 @@ import { ChatParts } from '../src/components/chat/chat-parts.js';
 import { ChatPlan } from '../src/components/chat/chat-plan.js';
 import { ChatQuestion } from '../src/components/chat/chat-question.js';
 import { ChatReasoning } from '../src/components/chat/chat-reasoning.js';
-import { ChatSources } from '../src/components/chat/chat-sources.js';
 import { ChatStatusLine } from '../src/components/chat/chat-status-line.js';
 import { ChatSteps } from '../src/components/chat/chat-steps.js';
 import { ChatToolCall } from '../src/components/chat/chat-tool-call.js';
-import { ChatDateSeparator } from '../src/components/chat-transcript/chat-date-separator.js';
-import { ChatMessage } from '../src/components/chat-transcript/chat-message.js';
 import { ChatQuote } from '../src/components/chat-transcript/chat-quote.js';
-import { ChatReadReceipts } from '../src/components/chat-transcript/chat-read-receipts.js';
-import { ChatTranscript } from '../src/components/chat-transcript/chat-transcript.js';
-import { ChatTypingIndicator } from '../src/components/chat-transcript/chat-typing-indicator.js';
-import { ChatUnreadDivider } from '../src/components/chat-transcript/chat-unread-divider.js';
 import { Choice, ChoiceGroup } from '../src/components/choice-group/index.js';
-import { CodeBlock } from '../src/components/code-block/code-block.js';
 import { CodeEditor } from '../src/components/code-editor/code-editor.js';
-import { ColorField } from '../src/components/color-field/color-field.js';
 import {
   ColorSwatchPicker,
   ColorSwatchPickerItem,
 } from '../src/components/color-swatch/color-swatch-picker.js';
 import { CommandPalette } from '../src/components/command-palette/command-palette.js';
 import { CompletionList } from '../src/components/completion-list/completion-list.js';
-import { ConditionBuilder } from '../src/components/condition-builder/condition-builder.js';
 import { ContextMenu } from '../src/components/context-menu/context-menu.js';
 import { createMenuController } from '../src/components/context-menu/menu-controller.js';
 import { DateTimeField } from '../src/components/date-time-field/date-time-field.js';
@@ -56,7 +46,6 @@ import {
   DisclosureTitle,
 } from '../src/components/disclosure/index.js';
 import { DockPanel, DockPanelPane } from '../src/components/dock-panel/index.js';
-import { DragHandle } from '../src/components/drag-handle/drag-handle.js';
 import { Drawer, DrawerTrigger } from '../src/components/drawer/drawer.js';
 import {
   EmojiPicker,
@@ -65,23 +54,15 @@ import {
   EmojiPickerSearch,
   EmojiPickerSkinTones,
 } from '../src/components/emoji-picker/index.js';
-import { FacetList } from '../src/components/facet-list/facet-list.js';
 import { FieldPreviousValue } from '../src/components/field/field-previous-value.js';
 import { FileField } from '../src/components/file-field/file-field.js';
-import { FileUpload } from '../src/components/file-upload/file-upload.js';
-import { FilterBar } from '../src/components/filter-bar/filter-bar.js';
-import { FindBar } from '../src/components/find-bar/find-bar.js';
-import { FourSidePropertyStrip } from '../src/components/four-side-property-strip/four-side-property-strip.js';
 import { GridSizePicker } from '../src/components/grid-size-picker/grid-size-picker.js';
 import { HoverCard, HoverCardTrigger } from '../src/components/hover-card/hover-card.js';
 import { PreviewTrigger } from '../src/components/hover-card/preview-trigger.js';
-import { HtmlMarkup } from '../src/components/html-markup/html-markup.js';
-import { Image } from '../src/components/image/image.js';
 import { ImageHotspots } from '../src/components/image-hotspots/image-hotspots.js';
 import { InlineEdit } from '../src/components/inline-edit/inline-edit.js';
 import { ListView, ListViewItem, ListViewSection } from '../src/components/list-row/index.js';
-import { LoadingCard, LoadingRegion } from '../src/components/loading-overlay/index.js';
-import { Markdown } from '../src/components/markdown/markdown.js';
+import { LoadingRegion } from '../src/components/loading-overlay/index.js';
 import { MaskedTextField } from '../src/components/masked-text-field/masked-text-field.js';
 import { MediaViewer } from '../src/components/media-viewer/media-viewer.js';
 import { Menu, MenuItem, MenuSection, MenuSeparator } from '../src/components/menu/index.js';
@@ -94,7 +75,6 @@ import {
   MessageComposerSendButton,
   MessageComposerToggle,
 } from '../src/components/message-composer/index.js';
-import { MetaLine } from '../src/components/meta-line/meta-line.js';
 import { MultiDateField } from '../src/components/multi-date-field/multi-date-field.js';
 import {
   NavigationMenu,
@@ -107,11 +87,7 @@ import {
   NavigationRailItem,
   NavigationRailSection,
 } from '../src/components/navigation-rail/index.js';
-import { NumberField } from '../src/components/number-field/number-field.js';
-import { Pagination } from '../src/components/pagination/pagination.js';
-import { PeoplePicker } from '../src/components/people-picker/people-picker.js';
 import { PeriodField } from '../src/components/period-field/period-field.js';
-import { PinInput } from '../src/components/pin-input/pin-input.js';
 import { Popover, PopoverTrigger } from '../src/components/popover/popover.js';
 import { PortalHost } from '../src/components/portal/portal.js';
 import { ProblemList } from '../src/components/problem-list/problem-list.js';
@@ -126,24 +102,12 @@ import {
   PropertyStrip,
   PropertyStripCell,
 } from '../src/components/property-panel/index.js';
-import { PropertyScope } from '../src/components/property-panel/property-panel.js';
-import { ProseTable } from '../src/components/prose-table/prose-table.js';
-import { Rating, RatingField } from '../src/components/rating-field/index.js';
+import { RatingField } from '../src/components/rating-field/index.js';
 import { RelativeDateField } from '../src/components/relative-date-field/relative-date-field.js';
-import { RelativeTime } from '../src/components/relative-time/relative-time.js';
 import { FormatToolbar, InsertMenuButton } from '../src/components/rich-text-editor/index.js';
 import { RichTextEditor } from '../src/components/rich-text-editor/rich-text-editor.js';
-import { SaveStatus } from '../src/components/save-status/save-status.js';
 import { SearchField } from '../src/components/search-field/search-field.js';
-import { Section, SectionHeader } from '../src/components/section-header/section-header.js';
-import { SelectField } from '../src/components/select-field/select-field.js';
-import { KeyHints } from '../src/components/shortcut/shortcut.js';
-import { SignaturePad } from '../src/components/signature-pad/signature-pad.js';
 import { StepListEditor } from '../src/components/step-list-editor/step-list-editor.js';
-import { SvgMarkup } from '../src/components/svg-markup/svg-markup.js';
-import { TagsInput } from '../src/components/tags-input/tags-input.js';
-import { InlineTextDiff } from '../src/components/text-diff/inline-text-diff.js';
-import { TextField } from '../src/components/text-field/text-field.js';
 import { TimeZoneField } from '../src/components/time-zone-field/time-zone-field.js';
 import { createToastQueue, ToastRegion } from '../src/components/toast/toast.js';
 import {
@@ -153,10 +117,8 @@ import {
 } from '../src/components/toolbar-row/toolbar-row.js';
 import { Tour } from '../src/components/tour/tour.js';
 import { TransferList } from '../src/components/transfer-list/transfer-list.js';
-import { VisuallyHidden } from '../src/components/visually-hidden/visually-hidden.js';
-import { Wizard } from '../src/components/wizard/wizard.js';
 import { ZoomControl } from '../src/components/zoom-control/zoom-control.js';
-import { EditGlyph as ActionEditGlyph, PlusGlyph } from '../src/core/glyphs.js';
+import { PlusGlyph } from '../src/core/glyphs.js';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { assistantPeople, getNow, helper } from './chat-fixtures.js';
 import { nameQuestion } from './chat-question-fixtures.js';
@@ -205,17 +167,9 @@ const cases = {
     element: (ref) => <Attachment ref={ref} {...report} />,
     root: 'ui-attachment',
   },
-  AttachmentList: {
-    element: (ref) => <AttachmentList ref={ref} attachments={[report]} />,
-    root: 'ui-attachment-list',
-  },
   ChatCitation: {
     element: (ref) => <ChatCitation ref={ref} source={source} index={1} />,
     root: 'ui-chat-citation',
-  },
-  ChatDateSeparator: {
-    element: (ref) => <ChatDateSeparator ref={ref} date="2026-04-20" getNow={getNow} />,
-    root: 'ui-chat-date-separator',
   },
   ChatHeader: {
     element: (ref) => <ChatHeader ref={ref} title="Trip helper" participants={[helper]} />,
@@ -224,14 +178,6 @@ const cases = {
   ChatList: {
     element: (ref) => <ChatList ref={ref} conversations={[conversation]} getNow={getNow} />,
     root: 'ui-chat-list',
-  },
-  ChatMessage: {
-    element: (ref) => (
-      <ChatMessage ref={ref} id="m1">
-        Hello
-      </ChatMessage>
-    ),
-    root: 'ui-chat-message',
   },
   ChatMessageActions: {
     element: (ref) => <ChatMessageActions ref={ref} onReply={() => {}} />,
@@ -255,27 +201,15 @@ const cases = {
     ),
     root: 'ui-chat-question',
   },
-  ChatQuote: {
-    element: (ref) => <ChatQuote ref={ref} authorName="Ana" excerpt="Lunch at noon?" />,
-    root: 'ui-chat-quote',
-  },
   ChatQuoteButton: {
     element: (ref) => (
       <ChatQuote ref={ref} authorName="Ana" excerpt="Lunch at noon?" onPress={() => {}} />
     ),
     root: 'ui-chat-quote',
   },
-  ChatReadReceipts: {
-    element: (ref) => <ChatReadReceipts ref={ref} readers={[{ id: 'ana', name: 'Ana' }]} />,
-    root: 'ui-chat-read-receipts',
-  },
   ChatReasoning: {
     element: (ref) => <ChatReasoning ref={ref} text="Thinking it through" status="complete" />,
     root: 'ui-chat-reasoning',
-  },
-  ChatSources: {
-    element: (ref) => <ChatSources ref={ref} sources={[source]} />,
-    root: 'ui-chat-sources',
   },
   ChatStatusLine: {
     element: (ref) => <ChatStatusLine ref={ref} text="Searching" />,
@@ -288,18 +222,6 @@ const cases = {
   ChatToolCall: {
     element: (ref) => <ChatToolCall ref={ref} {...toolCallBase} status="succeeded" />,
     root: 'ui-chat-tool-call',
-  },
-  ChatTranscript: {
-    element: (ref) => <ChatTranscript ref={ref} aria-label="Messages" />,
-    root: 'ui-chat-transcript',
-  },
-  ChatTypingIndicator: {
-    element: (ref) => <ChatTypingIndicator ref={ref} names={['Ana']} />,
-    root: 'ui-chat-typing-indicator',
-  },
-  ChatUnreadDivider: {
-    element: (ref) => <ChatUnreadDivider ref={ref} />,
-    root: 'ui-chat-unread-divider',
   },
   CommandPalette: {
     element: (ref) => (
@@ -449,7 +371,6 @@ const cases = {
 
 /** Fields: each forwards `ref` to the root of the `Field` it renders. */
 const fieldCases = {
-  BooleanField: { element: (ref) => <BooleanField ref={ref} label="Ripe" />, root: 'ui-field' },
   RatingField: { element: (ref) => <RatingField ref={ref} label="Quality" />, root: 'ui-field' },
   PeriodField: { element: (ref) => <PeriodField ref={ref} label="Period" />, root: 'ui-field' },
   TimeZoneField: { element: (ref) => <TimeZoneField ref={ref} label="Zone" />, root: 'ui-field' },
@@ -457,16 +378,7 @@ const fieldCases = {
     element: (ref) => <CascaderField ref={ref} label="Place" options={[]} />,
     root: 'ui-field',
   },
-  ChoiceGroup: {
-    element: (ref) => (
-      <ChoiceGroup ref={ref} label="Size">
-        <Choice value="small">Small</Choice>
-      </ChoiceGroup>
-    ),
-    root: 'ui-field',
-  },
   CodeEditor: { element: (ref) => <CodeEditor ref={ref} label="Query" />, root: 'ui-field' },
-  ColorField: { element: (ref) => <ColorField ref={ref} label="Color" />, root: 'ui-field' },
   DateTimeField: { element: (ref) => <DateTimeField ref={ref} label="Due" />, root: 'ui-field' },
   FileField: {
     element: (ref) => <FileField ref={ref} label="Attachments" onSelect={() => {}} />,
@@ -480,8 +392,6 @@ const fieldCases = {
     element: (ref) => <MultiDateField ref={ref} label="Days" />,
     root: 'ui-field',
   },
-  NumberField: { element: (ref) => <NumberField ref={ref} label="Count" />, root: 'ui-field' },
-  PinInput: { element: (ref) => <PinInput ref={ref} label="Code" length={4} />, root: 'ui-field' },
   RelativeDateField: {
     element: (ref) => <RelativeDateField ref={ref} label="Due" />,
     root: 'ui-field',
@@ -490,18 +400,6 @@ const fieldCases = {
     element: (ref) => <RichTextEditor ref={ref} label="Notes" />,
     root: 'ui-field',
   },
-  SelectField: {
-    element: (ref) => (
-      <SelectField ref={ref} label="Fruit" options={[{ id: 'apple', label: 'Apple' }]} />
-    ),
-    root: 'ui-field',
-  },
-  SignaturePad: {
-    element: (ref) => <SignaturePad ref={ref} label="Signature" />,
-    root: 'ui-field',
-  },
-  TagsInput: { element: (ref) => <TagsInput ref={ref} label="Tags" />, root: 'ui-field' },
-  TextField: { element: (ref) => <TextField ref={ref} label="Street" />, root: 'ui-field' },
 } satisfies Record<string, RootRefCase>;
 
 /** Inputs that are not built on `Field`. */
@@ -526,14 +424,6 @@ const inputCases = {
     ),
     root: 'ui-choice',
   },
-  ColorSwatchPicker: {
-    element: (ref) => (
-      <ColorSwatchPicker ref={ref} aria-label="Colors">
-        <ColorSwatchPickerItem color="#ff0000" />
-      </ColorSwatchPicker>
-    ),
-    root: 'ui-color-swatch-picker',
-  },
   ColorSwatchPickerItem: {
     element: (ref) => (
       <ColorSwatchPicker aria-label="Colors">
@@ -554,19 +444,9 @@ const inputCases = {
     element: (ref) => <FieldPreviousValue ref={ref}>Apple</FieldPreviousValue>,
     root: 'ui-field-previous-value',
   },
-  FileUpload: {
-    element: (ref) => <FileUpload ref={ref} label="Attach" onSelect={() => {}} />,
-    root: 'ui-file-upload',
-  },
   GridSizePicker: {
     element: (ref) => <GridSizePicker ref={ref} onSelect={() => {}} />,
     root: 'ui-grid-size-picker',
-  },
-  PeoplePicker: {
-    element: (ref) => (
-      <PeoplePicker ref={ref} label="Owner" loadItems={() => Promise.resolve([])} />
-    ),
-    root: 'ui-people-picker',
   },
   SearchField: {
     element: (ref) => <SearchField ref={ref} label="Search" />,
@@ -581,23 +461,6 @@ function inComposer(control: ReactElement) {
 
 /** Panels, collections, content and the composer's controls. */
 const panelCases = {
-  ActionRow: {
-    element: (ref) => (
-      <ActionRow
-        ref={ref}
-        actions={[{ id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: () => {} }]}
-      />
-    ),
-    root: 'ui-action-row',
-  },
-  AnnotationLayer: {
-    element: (ref) => (
-      <AnnotationLayer ref={ref} annotations={[]}>
-        <p>Text</p>
-      </AnnotationLayer>
-    ),
-    root: 'ui-annotation-layer',
-  },
   AnnotationMargin: {
     element: (ref) => (
       <AnnotationLayer annotations={[]}>
@@ -624,14 +487,6 @@ const panelCases = {
   CharacterGrid: {
     element: (ref) => <CharacterGrid ref={ref} categories={[]} onSelect={() => {}} />,
     root: 'ui-character-grid',
-  },
-  CodeBlock: {
-    element: (ref) => <CodeBlock ref={ref} code="let a = 1;" language="ts" />,
-    root: 'ui-code-block',
-  },
-  ConditionBuilder: {
-    element: (ref) => <ConditionBuilder ref={ref} fields={[]} />,
-    root: 'ui-condition-builder',
   },
   DescriptionRow: {
     element: (ref) => (
@@ -696,32 +551,9 @@ const panelCases = {
     ),
     root: 'ui-dock-panel__pane',
   },
-  DragHandle: {
-    element: (ref) => <DragHandle ref={ref} aria-label="Drag" />,
-    root: 'ui-drag-handle',
-  },
-  FacetList: {
-    element: (ref) => (
-      <FacetList ref={ref} label="City" options={[{ value: 'oslo', label: 'Oslo', count: 2 }]} />
-    ),
-    root: 'ui-facet-list',
-  },
-  FilterBar: {
-    element: (ref) => <FilterBar ref={ref} fields={[]} value={[]} />,
-    root: 'ui-filter-bar',
-  },
-  FindBar: { element: (ref) => <FindBar ref={ref} />, root: 'ui-find-bar' },
-  HtmlMarkup: {
-    element: (ref) => <HtmlMarkup ref={ref} markup="<p>Hello</p>" />,
-    root: 'ui-html-markup',
-  },
   InlineEdit: {
     element: (ref) => <InlineEdit ref={ref} label="Title" value="Rye loaf" onSave={() => {}} />,
     root: 'ui-inline-edit',
-  },
-  InlineTextDiff: {
-    element: (ref) => <InlineTextDiff ref={ref} segments={[{ kind: 'text', text: 'red' }]} />,
-    root: 'ui-inline-text-diff',
   },
   ListView: {
     element: (ref) => (
@@ -749,12 +581,10 @@ const panelCases = {
     ),
     root: 'ui-list-view-section',
   },
-  LoadingCard: { element: (ref) => <LoadingCard ref={ref} />, root: 'ui-loading-card' },
   LoadingRegion: {
     element: (ref) => <LoadingRegion ref={ref}>Body</LoadingRegion>,
     root: 'ui-loading-region',
   },
-  Markdown: { element: (ref) => <Markdown ref={ref} source="Hello" />, root: 'ui-markdown' },
   MediaViewer: {
     element: (ref) => (
       <MediaViewer
@@ -798,7 +628,6 @@ const panelCases = {
     element: (ref) => inComposer(<MessageComposerToggle ref={ref} label="Plan" icon={PlusGlyph} />),
     root: 'ui-message-composer__toggle',
   },
-  MetaLine: { element: (ref) => <MetaLine ref={ref} items={['Apple']} />, root: 'ui-meta-line' },
   ToolbarRowGroup: {
     element: (ref) => (
       <ToolbarRow aria-label="Format">
@@ -825,12 +654,10 @@ const anchor = { current: null as Element | null };
 
 /** Navigation, property panels, records, editors' parts and the remaining content. */
 const restCases = {
-  Avatar: { element: (ref) => <Avatar ref={ref} name="Ana Lima" />, root: 'ui-avatar' },
   AvatarButton: {
     element: (ref) => <Avatar ref={ref} name="Ana Lima" onPress={() => {}} />,
     root: 'ui-avatar',
   },
-  Image: { element: (ref) => <Image ref={ref} src="/photo.jpg" alt="Photo" />, root: 'ui-image' },
   ImageHotspots: {
     element: (ref) => (
       <ImageHotspots
@@ -876,23 +703,11 @@ const restCases = {
     element: (ref) => <RichTextEditor label="Notes" toolbar={<FormatToolbar ref={ref} />} />,
     root: 'ui-format-toolbar',
   },
-  FourSidePropertyStrip: {
-    element: (ref) => (
-      <FourSidePropertyStrip ref={ref} label="Padding" renderSide={(side) => <span>{side}</span>} />
-    ),
-    root: 'ui-four-side-property-strip',
-  },
   InsertMenuButton: {
     element: (ref) => (
       <RichTextEditor label="Notes" toolbar={<InsertMenuButton ref={ref} items={[]} />} />
     ),
     root: 'ui-insert-menu-button',
-  },
-  KeyHints: {
-    element: (ref) => (
-      <KeyHints ref={ref} hints={[{ keys: ['Enter'], action: 'Send' }]} platform="windows" />
-    ),
-    root: 'ui-key-hints',
   },
   NavigationMenu: {
     element: (ref) => (
@@ -921,14 +736,6 @@ const restCases = {
       </NavigationMenu>
     ),
     root: 'ui-navigation-menu__link',
-  },
-  NavigationRail: {
-    element: (ref) => (
-      <NavigationRail ref={ref} aria-label="Main">
-        <NavigationRailItem label="Plan" href="/plan" />
-      </NavigationRail>
-    ),
-    root: 'ui-navigation-rail',
   },
   NavigationRailGroup: {
     element: (ref) => (
@@ -962,8 +769,6 @@ const restCases = {
     element: (ref) => <Meter ref={ref} aria-label="Storage" value={40} />,
     root: 'ui-meter',
   },
-  Rating: { element: (ref) => <Rating ref={ref} value={3} />, root: 'ui-rating' },
-  Pagination: { element: (ref) => <Pagination ref={ref} pageCount={3} />, root: 'ui-pagination' },
   PortalHost: { element: (ref) => <PortalHost ref={ref}>Body</PortalHost>, root: 'ui-portal-host' },
   ProblemList: { element: (ref) => <ProblemList ref={ref} />, root: 'ui-problem-list' },
   PropertyCard: {
@@ -1006,14 +811,6 @@ const restCases = {
     ),
     root: 'ui-property-row',
   },
-  PropertyScope: {
-    element: (ref) => (
-      <PropertyScope ref={ref} query="">
-        <PropertyRow label="Width">10</PropertyRow>
-      </PropertyScope>
-    ),
-    root: 'ui-property-scope',
-  },
   PropertySection: {
     element: (ref) => (
       <PropertySection ref={ref} title="Page setup">
@@ -1042,58 +839,17 @@ const restCases = {
     ),
     root: 'ui-property-strip-cell',
   },
-  ProseTable: {
-    element: (ref) => (
-      <ProseTable ref={ref} header={[{ id: 'fruit', content: 'Fruit' }]} rows={[]} />
-    ),
-    root: 'ui-prose-table',
-  },
-  RelativeTime: {
-    element: (ref) => <RelativeTime ref={ref} value="2026-04-20T10:00:00" getNow={getNow} />,
-    root: 'ui-relative-time',
-  },
-  SaveStatus: { element: (ref) => <SaveStatus ref={ref} phase="saved" />, root: 'ui-save-status' },
-  Section: {
-    element: (ref) => (
-      <Section ref={ref} title="Stops">
-        Body
-      </Section>
-    ),
-    root: 'ui-section',
-  },
-  SectionHeader: {
-    element: (ref) => <SectionHeader ref={ref} title="Stops" />,
-    root: 'ui-section-header',
-  },
   StepListEditor: {
     element: (ref) => (
       <StepListEditor ref={ref} columns={[{ id: 'step', label: 'Step' }]} defaultValue={[]} />
     ),
     root: 'ui-step-list-editor',
   },
-  SvgMarkup: {
-    element: (ref) => <SvgMarkup ref={ref} markup="<svg><circle r='2'/></svg>" />,
-    root: 'ui-svg-markup',
-  },
   TransferList: {
     element: (ref) => (
       <TransferList ref={ref} aria-label="Cities" items={[{ id: 'oslo', label: 'Oslo' }]} />
     ),
     root: 'ui-transfer-list',
-  },
-  VisuallyHidden: {
-    element: (ref) => <VisuallyHidden ref={ref}>Remove</VisuallyHidden>,
-    root: 'ui-visually-hidden',
-  },
-  Wizard: {
-    element: (ref) => (
-      <Wizard
-        ref={ref}
-        aria-label="Trip"
-        steps={[{ id: 'where', label: 'Where', content: 'Body' }]}
-      />
-    ),
-    root: 'ui-wizard',
   },
   ZoomControl: {
     element: (ref) => <ZoomControl ref={ref} levels={[50, 100]} defaultValue={100} />,

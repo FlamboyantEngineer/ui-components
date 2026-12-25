@@ -5,6 +5,7 @@ import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { Form } from '../form/form.js';
 import { BooleanField, type BooleanFieldVariant } from './boolean-field.js';
@@ -212,13 +213,12 @@ describe('BooleanField', () => {
   });
 
   it('UIC-BOOLEAN-FIELD-1.6 forwards the class name, data attributes and id to its root', () => {
-    const { container } = render(
-      <BooleanField id="ripe" label="Ripe" className="inline" data-test="ripe" />,
+    expectRootProps(
+      (props) => <BooleanField {...props} label="Ripe" />,
+      'ui-boolean-field',
+      'BOOLEAN-FIELD',
     );
-    expect(fieldOf(container)).toHaveClass('ui-boolean-field', 'inline');
-    expect(fieldOf(container)).toHaveAttribute('data-test', 'ripe');
-    expect(screen.getByRole('checkbox')).toHaveAttribute('id', 'ripe-control');
-    expectHooksMatchSpec(container, 'BOOLEAN-FIELD', { callerAttributes: ['data-test'] });
+    expect(screen.getByRole('checkbox')).toHaveAttribute('id', 'caller-id-control');
   });
 
   it('UIC-BOOLEAN-FIELD-1.4 UIC-BOOLEAN-FIELD-3.5 describes an unset switch by its caption', () => {
