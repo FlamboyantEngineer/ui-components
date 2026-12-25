@@ -212,6 +212,50 @@ describe('Tree selection', () => {
     expect(row('Fruit')).not.toHaveAttribute('data-indeterminate');
   });
 
+  it('UIC-TREE-5.2 takes the enabled rows under a disabled one along with their branch', async () => {
+    const user = userEvent.setup();
+    const leaf = (id: string) => ({ id, name: id });
+    const items = [
+      {
+        id: 'Pantry',
+        name: 'Pantry',
+        children: [
+          { id: 'Shelf', name: 'Shelf', children: [leaf('Rice'), leaf('Oats')] },
+          leaf('Jar'),
+        ],
+      },
+      leaf('Attic'),
+    ];
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
+    render(
+      <Tree
+        aria-label="House"
+        items={items}
+        getTextValue={(item) => item.name}
+        defaultExpandedKeys={['Pantry', 'Shelf']}
+        selectionMode="multiple"
+        checkboxSelection
+        selectionPropagation
+        disabledKeys={['Shelf']}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    const reported = () => new Set(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]));
+    await user.click(box('Pantry'));
+    expect(reported()).toEqual(new Set(['Pantry', 'Rice', 'Oats', 'Jar']));
+    // One of them left out again leaves the branch mixed, and stays out.
+    await user.click(box('Rice'));
+    expect(reported()).toEqual(new Set(['Oats', 'Jar']));
+    expect(row('Pantry')).toHaveAttribute('data-indeterminate', 'true');
+    await user.click(box('Rice'));
+    expect(reported()).toEqual(new Set(['Pantry', 'Rice', 'Oats', 'Jar']));
+    await user.click(box('Pantry'));
+    expect(reported()).toEqual(new Set());
+    row('Attic').focus();
+    await user.keyboard('{Control>}a{/Control}');
+    expect(reported()).toEqual(new Set(['Pantry', 'Rice', 'Oats', 'Jar', 'Attic']));
+  });
+
   it('UIC-TREE-6.2 selects all of the shown rows only while a filter hides others', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn<(keys: Selection) => void>();
