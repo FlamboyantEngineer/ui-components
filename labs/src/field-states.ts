@@ -46,10 +46,11 @@ export function useLabFieldState<T>(
   values: SampleValues<T>,
 ): Partial<FieldInputProps<T>> {
   const [held, setHeld] = useState(values.edited);
+  // By content: a range is a new array on each render.
   const reject =
     (target: T, issue: FieldIssue) =>
     (value: T): FieldIssue | null =>
-      Object.is(value, target) ? issue : null;
+      JSON.stringify(value) === JSON.stringify(target) ? issue : null;
   const byState: Record<FieldStateName, Partial<FieldInputProps<T>>> = {
     resting: { defaultValue: values.value },
     required: { defaultValue: values.empty, isRequired: true },

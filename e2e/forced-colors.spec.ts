@@ -1,18 +1,28 @@
 import { expect, test } from './fixtures.js';
 
 /**
- * The colors a reader can tell a state by, of an element and its parts, each once: an extra part
- * that paints the page's own color tells nothing.
+ * The colors a reader can tell a state by, of an element and its parts, each once. A fill is laid
+ * over the page first: the system keeps a color's transparency, and white on white tells nothing.
  */
 function readPaint(root: Element): string {
+  const context = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('This browser draws no canvas');
   const canvas = getComputedStyle(document.body).backgroundColor;
+  const paint = (color: string) => {
+    for (const fill of [canvas, color]) {
+      context.fillStyle = fill;
+      context.fillRect(0, 0, 1, 1);
+    }
+    return context.getImageData(0, 0, 1, 1).data.join(' ');
+  };
   const colors = [root, ...root.querySelectorAll('*')].flatMap((element) => {
     const style = getComputedStyle(element);
-    const background = style.backgroundColor.endsWith(', 0)') ? canvas : style.backgroundColor;
+    const outline =
+      style.outlineStyle === 'none' ? '' : `${style.outlineStyle} ${style.outlineColor}`;
     return [
-      `fill ${background}`,
+      `fill ${paint(style.backgroundColor)}`,
       `text ${style.color}`,
-      `frame ${style.borderTopColor} ${style.outlineStyle} ${style.outlineColor}`,
+      `frame ${style.borderTopColor} ${outline}`,
     ];
   });
   return [...new Set(colors)].sort().join();
@@ -39,11 +49,25 @@ const chosen: ReadonlyArray<readonly [lab: string, chosen: string, other: string
   ],
   ['tag-group', '.ui-tag-group__tag[data-selected]', '.ui-tag-group__tag:not([data-selected])'],
   ['timeline', '.ui-timeline__item[data-selected]', '.ui-timeline__item:not([data-selected])'],
+  ['tree', '.ui-tree__item[data-selected]', '.ui-tree__item:not([data-selected], [data-current])'],
+  ['tree', '.ui-tree__item[data-current]', '.ui-tree__item:not([data-selected], [data-current])'],
+  ['table', '.ui-table__row[data-selected]', '.ui-table__row:not([data-selected])'],
+  ['list-row', '.ui-list-row[data-current]', '.ui-list-row:not([data-current])'],
+  [
+    'chat-list',
+    '.ui-chat-list__conversation[data-selected]',
+    '.ui-chat-list__conversation:not([data-selected])',
+  ],
+  [
+    'search-pane',
+    '.ui-search-pane__result[data-selected]',
+    '.ui-search-pane__result:not([data-selected])',
+  ],
 ];
 
 for (const stylesheet of ['reference', 'shadcn'] as const) {
   for (const [name, selected, other] of chosen) {
-    test(`UIC-LABS-3.10 ${name} tells a selected element apart in forced colors (${stylesheet})`, async ({
+    test(`UIC-LABS-3.10 ${name} tells ${selected} apart in forced colors (${stylesheet})`, async ({
       page,
       lab,
     }) => {
@@ -81,6 +105,7 @@ const drawn: ReadonlyArray<readonly [lab: string, part: string]> = [
   ['number-field', '.ui-number-field__fill'],
   ['switch', '.ui-switch__thumb'],
   ['separator', '.ui-separator'],
+  ['steps', '.ui-steps__connector'],
 ];
 
 for (const [name, part] of drawn) {
@@ -107,3 +132,57 @@ for (const [name, track] of [
     await expect(edge).toHaveCSS('outline-style', 'solid');
   });
 }
+
+test('UIC-LABS-3.10 tells a focused row from a chosen one in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('tree');
+  const rows = page.locator('#lab-root .ui-tree[data-selected-mark="tint"] .ui-tree__item');
+  const chosen = rows.and(page.locator('[data-selected]')).first();
+  await expect(chosen).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
+  await chosen.focus();
+  await expect(chosen).toHaveCSS('outline-style', 'double');
+});
+
+test('UIC-LABS-3.10 marks inserted words and annotated text by a line in forced colors', async ({
+  page,
+  lab,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('text-diff');
+  await expect(page.locator('.ui-inline-text-diff__added').first()).toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  );
+  await lab.open('annotation-layer');
+  const mark = page.locator('.ui-annotation-layer__mark').first();
+  await expect(mark).toHaveCSS('background-color', /, 0\)$/);
+  await expect(mark).toHaveCSS('border-bottom-style', 'solid');
+});
+
+test('UIC-LABS-3.10 draws no transparent border in forced colors', async ({ page, lab }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await lab.open('tree');
+  const caret = page.locator(
+    '#lab-root .ui-tree[data-current-mark="caret"] .ui-tree__item:not([data-current]) .ui-tree__state-mark',
+  );
+  const edge = await caret
+    .first()
+    .evaluate((mark) => getComputedStyle(mark, '::before').borderInlineStartColor);
+  expect(edge).toBe('rgba(0, 0, 0, 0)');
+  await lab.open('board');
+  const card = page.locator('#lab-root .ui-board__card').first();
+  await card.scrollIntoViewIfNeeded();
+  const canvas = await card.evaluate((node) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'Canvas';
+    node.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  await expect(card).toHaveCSS('border-bottom-color', canvas);
+});
