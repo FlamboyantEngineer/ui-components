@@ -108,11 +108,6 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
       if (event.isPrimary === false) abandon();
       drag.onPointerDown(event);
     },
-    // A touch's implicit capture on what it started over passes to the viewport; only the
-    // viewport's own loss of the capture abandons the swipe.
-    onLostPointerCapture: (event: PointerEvent<HTMLElement>) => {
-      if (event.target === event.currentTarget) drag.onLostPointerCapture(event);
-    },
   };
   return {
     isEnabled,

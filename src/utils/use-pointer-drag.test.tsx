@@ -47,7 +47,7 @@ function Gesture({
   });
   return (
     <button type="button" {...handlers}>
-      Move
+      <span>Move</span>
     </button>
   );
 }
@@ -207,6 +207,21 @@ describe('usePointerDrag', () => {
     fireEvent.lostPointerCapture(button, { pointerId });
     await user.pointer({ keys: '[/MouseLeft]' });
     expect(onEnd.mock.calls).toEqual([[true], [true]]);
+  });
+
+  it('UIC-DRAG-INTERACTIONS-1.3 goes on when a child loses the capture of a touch to the element', async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    render(<Gesture capture={false} onStart={onStart} onMove={vi.fn()} onEnd={onEnd} />);
+    const button = screen.getByRole('button', { name: 'Move' });
+    observeCapture(button);
+    await user.pointer({ keys: '[TouchA>]', target: screen.getByText('Move') });
+    const pointerId = requireDefined(onStart.mock.calls[0])[0];
+    fireEvent.lostPointerCapture(screen.getByText('Move'), { pointerId });
+    expect(onEnd).not.toHaveBeenCalled();
+    fireEvent.lostPointerCapture(button, { pointerId });
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('UIC-DRAG-INTERACTIONS-1.6 starts no text selection while a gesture is active', async () => {

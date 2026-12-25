@@ -150,12 +150,12 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
       if (stale) options.onEnd?.(event, stale.state, true);
       const state = options.onStart(event);
       if (state === null) return;
-      const { pointerId } = event;
+      const { pointerId, currentTarget: element } = event;
       const abandon = () => {
         const drag = cancel();
         if (drag) onCancel.current?.(drag.state);
       };
-      const unwatch = watchDocument(event.currentTarget, pointerId, {
+      const unwatch = watchDocument(element, pointerId, {
         onRelease: abandon,
         onEscape: () => {
           if (!cancelsOnEscape.current) return false;
@@ -163,13 +163,7 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
           return true;
         },
       });
-      active.current = {
-        pointerId,
-        element: event.currentTarget,
-        state,
-        resetKey: options.resetKey,
-        unwatch,
-      };
+      active.current = { pointerId, element, state, resetKey: options.resetKey, unwatch };
       if (options.capture !== false) capturePointer(event);
     },
     onPointerMove: (event: PointerEvent<E>) => {
@@ -181,6 +175,9 @@ export function usePointerDrag<E extends Element, T>(options: PointerDragOptions
     },
     onPointerUp: (event: PointerEvent<E>) => finish(event, false),
     onPointerCancel: (event: PointerEvent<E>) => finish(event, true),
-    onLostPointerCapture: (event: PointerEvent<E>) => finish(event, true),
+    // Taking over the capture a touch has from its press is a loss for the child, which bubbles here.
+    onLostPointerCapture: (event: PointerEvent<E>) => {
+      if (event.target === event.currentTarget) finish(event, true);
+    },
   };
 }
