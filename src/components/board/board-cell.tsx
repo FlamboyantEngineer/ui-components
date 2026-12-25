@@ -27,7 +27,7 @@ import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
-import { keepMeasuredSizes } from '../../utils/measured-layout.js';
+import { keepItemsFindable, keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -105,7 +105,7 @@ type CardLayoutOptions = NonNullable<ConstructorParameters<typeof ListLayout>[0]
  * layout instance, since library source extends no class (I1).
  */
 function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
-  const layout = keepMeasuredSizes(new ListLayout<unknown, CardLayoutOptions>());
+  const layout = keepItemsFindable(keepMeasuredSizes(new ListLayout<unknown, CardLayoutOptions>()));
   let isVirtualized = true;
   const update = layout.update.bind(layout);
   layout.update = (context) => {

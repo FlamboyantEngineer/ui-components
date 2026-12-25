@@ -2,11 +2,12 @@
 
 // Menus, menu triggers, submenus and filtering.
 
-import { createElement, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { createElement, type ReactElement, type ReactNode } from 'react';
 import {
   Autocomplete as AriaAutocomplete,
   type AutocompleteProps,
   FieldInputContext,
+  type KeyboardEvent,
   useSlottedContext,
 } from 'react-aria-components';
 import { getOwnerWindow, getTreeRoot } from '../utils/owner-window.js';
@@ -94,8 +95,8 @@ function OwnTreeField({ children }: { children: ReactNode }): ReactElement {
     ...field,
     onFocus: inOwnTree(field?.onFocus),
     onBlur: inOwnTree(field?.onBlur),
-    onKeyDown: (event: KeyboardEvent<Element>) => {
-      const { currentTarget } = event;
+    onKeyDown: (event: KeyboardEvent) => {
+      const { currentTarget }: { currentTarget: Element } = event;
       waits.get(currentTarget)?.abort();
       const entry = onKeyDown(event);
       if (entry) passKeyUp(currentTarget, entry);
@@ -105,6 +106,7 @@ function OwnTreeField({ children }: { children: ReactNode }): ReactElement {
 }
 
 /** React Aria's `Autocomplete`, whose keys reach the entries in a shadow root or another window. */
-export function Autocomplete<T>({ children, ...props }: AutocompleteProps<T>): ReactElement {
-  return createElement(AriaAutocomplete<T>, props, createElement(OwnTreeField, null, children));
+export function Autocomplete<T>(props: AutocompleteProps<T>): ReactElement {
+  const children = createElement(OwnTreeField, null, props.children);
+  return createElement(AriaAutocomplete<T>, { ...props, children });
 }

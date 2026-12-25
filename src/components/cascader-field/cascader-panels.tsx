@@ -5,18 +5,12 @@ import { ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, pickerStrings } from '../../core/strings/index.js';
-import {
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  Text,
-  useLocale,
-  Virtualizer,
-} from '../../primitives/index.js';
+import { ListBox, ListBoxItem, Text, useLocale } from '../../primitives/index.js';
 import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -170,11 +164,7 @@ function CascaderListBox({
     </ListBox>
   );
   if (!isVirtualized) return list;
-  return (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
-  );
+  return <ListVirtualizer layoutOptions={pickerListLayout}>{list}</ListVirtualizer>;
 }
 
 /** The loading or failure status of a level whose options are not there yet. */

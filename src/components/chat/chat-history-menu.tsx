@@ -11,12 +11,11 @@ import {
   Input,
   ListBox,
   ListBoxItem,
-  ListLayout,
   Text,
   TextField,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { readTimeInstant } from '../../utils/read-time-instant.js';
@@ -161,9 +160,7 @@ function ChatHistoryList({ conversations, currentId, getNow, onSelect }: ChatHis
         />
       </TextField>
       {isVirtualized ? (
-        <Virtualizer layout={ListLayout} layoutOptions={historyLayout}>
-          {list}
-        </Virtualizer>
+        <ListVirtualizer layoutOptions={historyLayout}>{list}</ListVirtualizer>
       ) : (
         list
       )}

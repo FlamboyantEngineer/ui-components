@@ -147,3 +147,10 @@ In a same-origin frame or a popup window, every overlay React Aria places shall 
 
 Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-placement.ts`
 Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.13 - The focused item of a virtualized collection
+
+A virtualized list, tree, table, board cell, menu or picker list shall keep drawing its focused item, and the focus on it, when items are added above it, however many, so Enter acts on the item the reader chose. End, Home and the page keys shall reach their item however far the collection was scrolled. React Stately 3.51 loses an item that is pushed out of the area it laid out and stops looking for one beyond that area; the library's layouts find it until a pinned version does.
+
+Implementation: `src/utils/measured-layout.ts`, `src/utils/list-virtualizer.tsx`, `src/utils/measured-list-virtualizer.tsx`
+Verification: `src/utils/measured-layout.test.tsx`, `e2e/tree.spec.ts`
