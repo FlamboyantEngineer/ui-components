@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -87,20 +87,16 @@ function useStepFocusRecovery(
   root: RefObject<HTMLDivElement | null>,
   steps: readonly StepListEditorStep[],
 ) {
-  const previous = useRef(steps);
-  const recover = (lost: Element) => {
+  const recover = (lost: Element, previous: typeof steps) => {
     const id = lost.closest(`.${hooks.slotClass('step')}`)?.getAttribute('data-key');
     if (id === null || id === undefined) return null;
     const listed = new Set(steps.map((step) => step.id));
-    const order = previous.current.map((step) => step.id);
+    const order = previous.map((step) => step.id);
     const next = listed.has(id) ? id : findNeighbour(order, id, listed);
     if (next === undefined) return findAddButton(root.current);
     return findFocusPart(findStepElement(root.current, next), 'field');
   };
-  useFocusRecovery(root, recover, { isUnavailable: isGone });
-  useLayoutEffect(() => {
-    previous.current = steps;
-  }, [steps]);
+  useFocusRecovery(root, recover, { committed: steps, isUnavailable: isGone });
 }
 
 /** The edits a step's menu, its keys and its drag make, each followed by a focus move. */

@@ -3,7 +3,7 @@
 // Keeps focus in a condition builder when the host removes the rule or group holding it
 // (specs/CONDITION-BUILDER.md, UIC-CONDITION-BUILDER-3.3).
 
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { isGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { findNeighbour } from '../../utils/use-removal-focus.js';
 import {
@@ -44,15 +44,11 @@ export function useNodeFocusRecovery(options: {
   findTarget: (elementId: string) => HTMLElement | null;
 }) {
   const { rootRef, tree, elementId, findTarget } = options;
-  const previous = useRef(tree);
-  const recover = (lost: Element) => {
+  const recover = (lost: Element, previous: ConditionGroup) => {
     const prefix = elementId('');
     const node = lost.closest(`[id^="${prefix}"]`);
-    const standIn = node && findStandIn(node.id.slice(prefix.length), previous.current, tree);
+    const standIn = node && findStandIn(node.id.slice(prefix.length), previous, tree);
     return standIn && findTarget(elementId(standIn.id, standIn.part));
   };
-  useFocusRecovery(rootRef, recover, { isUnavailable: isGone });
-  useLayoutEffect(() => {
-    previous.current = tree;
-  }, [tree]);
+  useFocusRecovery(rootRef, recover, { committed: tree, isUnavailable: isGone });
 }

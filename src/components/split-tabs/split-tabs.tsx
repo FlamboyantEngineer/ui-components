@@ -170,11 +170,10 @@ function findFocusAfterRemoval(
  * its tabs, else of the view beside it.
  */
 function useViewFocusRecovery(root: RefObject<HTMLElement | null>, layout: SplitTabsNode) {
-  const previous = useRef(layout);
-  useFocusRecovery(root, (lost) => {
+  const recover = (lost: Element, previous: SplitTabsNode) => {
     const tab = lost.closest(`.${hooks.slotClass('group')}`)?.querySelector('[role="tab"]');
     const key = tab?.getAttribute('data-key');
-    const closed = listSplitTabsGroups(previous.current).find((group) =>
+    const closed = listSplitTabsGroups(previous).find((group) =>
       group.tabs.some((entry) => toCollectionKey(entry) === key),
     );
     const groups = listSplitTabsGroups(layout);
@@ -183,12 +182,10 @@ function useViewFocusRecovery(root: RefObject<HTMLElement | null>, layout: Split
     const heir = groups.find((group) => group.tabs.some((entry) => closed.tabs.includes(entry)));
     const target = heir
       ? resolveSplitTabsSelection(heir)
-      : findFocusAfterRemoval(previous.current, layout, closed.tabs)?.key;
+      : findFocusAfterRemoval(previous, layout, closed.tabs)?.key;
     return findFocusTarget(root.current, target);
-  });
-  useLayoutEffect(() => {
-    previous.current = layout;
-  }, [layout]);
+  };
+  useFocusRecovery(root, recover, { committed: layout });
 }
 
 /**

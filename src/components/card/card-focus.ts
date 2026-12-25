@@ -2,7 +2,7 @@
 
 // Keeps focus in a card whose focused element a collapse or a smaller presentation took away.
 
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { cardHooks as hooks } from './card-hooks.js';
 
@@ -26,12 +26,12 @@ export function useFocusRescue(
   presentation: string,
   isExpanded: boolean,
 ) {
-  const shown = useRef({ presentation, isExpanded });
-  const recover = () => {
+  const committed = { presentation, isExpanded };
+  const recover = (_lost: Element, previous: typeof committed) => {
     const root = rootRef.current;
-    const hasPresentationChanged = shown.current.presentation !== presentation;
+    const hasPresentationChanged = previous.presentation !== presentation;
     // The host may take a control out of a card that stays as it is; its focus is the host's.
-    if (!root || (!hasPresentationChanged && shown.current.isExpanded === isExpanded)) return null;
+    if (!root || (!hasPresentationChanged && previous.isExpanded === isExpanded)) return null;
     const own = (candidate: HTMLElement) =>
       !isGone(candidate) &&
       !candidate.matches(':disabled') &&
@@ -40,9 +40,5 @@ export function useFocusRescue(
       .map((selector) => [...root.querySelectorAll<HTMLElement>(selector)].find(own))
       .find(Boolean);
   };
-  useFocusRecovery(rootRef, recover, { isUnavailable: isGone });
-  // After the recovery, which compares this commit with the one before.
-  useLayoutEffect(() => {
-    shown.current = { presentation, isExpanded };
-  }, [presentation, isExpanded]);
+  useFocusRecovery(rootRef, recover, { committed, isUnavailable: isGone });
 }
