@@ -2,60 +2,36 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { createDataTransfer, type DragTransfer } from '../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { canMoveIntoCellar, CELLAR, PANTRY, type Shelf } from '../../../test/tree-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { applyTreeMove, type TreeMove } from '../../utils/tree-reorder.js';
 import { Tree } from './tree.js';
 import type { TreeProps } from './tree-props.js';
 
-interface Shelf {
-  id: string;
+/** The shelves as this tree shows them, each named after its id. */
+interface NamedShelf extends Shelf {
   name: string;
-  children?: Shelf[];
+  children?: NamedShelf[];
 }
 
-function shelf(id: string, children?: Shelf[]): Shelf {
-  const made: Shelf = { id, name: id[0]?.toUpperCase() + id.slice(1) };
-  if (children) made.children = children;
-  return made;
-}
+const named = (shelves: readonly Shelf[]): NamedShelf[] =>
+  shelves.map(({ id, children }) => ({
+    id,
+    name: id[0]?.toUpperCase() + id.slice(1),
+    ...(children && { children: named(children) }),
+  }));
 
-/** `plum` is fixed, `fig` disabled, `berries` an open branch; `garden` sits beside `pantry`. */
-const PANTRY: Shelf[] = [
-  shelf('pantry', [
-    shelf('apple'),
-    shelf('pear'),
-    shelf('plum'),
-    shelf('fig'),
-    shelf('kiwi'),
-    shelf('berries', [shelf('currant')]),
-  ]),
-  shelf('garden'),
-];
+const pantry = named(PANTRY);
+const cellar = named(CELLAR);
 
-/** Boxes take items, the cellar takes boxes; `box-c` is closed over its child; `box-fixed` is fixed. */
-const CELLAR: Shelf[] = [
-  shelf('cellar', [
-    shelf('box-a', [shelf('jar'), shelf('box-inner', [])]),
-    shelf('box-b', []),
-    shelf('box-c', [shelf('tin')]),
-    shelf('bottle'),
-    shelf('flask'),
-    shelf('box-fixed', []),
-  ]),
-];
-
-const canMoveIntoCellar = (item: Shelf, parent: Shelf | null) =>
-  parent?.id === 'cellar'
-    ? item.id.startsWith('box')
-    : Boolean(parent?.id.startsWith('box')) && !item.id.startsWith('box');
-
-function ShelfTree(props: Partial<TreeProps<Shelf>>) {
+function ShelfTree(props: Partial<TreeProps<NamedShelf>>) {
   return (
     <Tree
       aria-label="Shelves"
-      items={PANTRY}
+      items={pantry}
       getTextValue={(item) => item.name}
       expandedKeys={['pantry', 'berries']}
       disabledKeys={['fig']}
@@ -65,54 +41,6 @@ function ShelfTree(props: Partial<TreeProps<Shelf>>) {
 }
 
 const row = (name: string) => screen.getByRole('row', { name });
-
-interface TransferItem {
-  kind: 'string';
-  type: string;
-  data: string;
-  getAsString: (callback: (value: string) => void) => void;
-  getAsFile: () => null;
-}
-
-function createTransferItem(type: string, data: string): TransferItem {
-  return {
-    kind: 'string',
-    type,
-    data,
-    getAsString: (callback) => callback(data),
-    getAsFile: () => null,
-  };
-}
-
-/** A minimal DataTransfer: jsdom has none. */
-function createTransfer() {
-  const items: TransferItem[] = [];
-  const list = Object.assign(items, {
-    add: (data: string, type: string) => items.push(createTransferItem(type, data)),
-    clear: () => {
-      items.length = 0;
-    },
-  });
-  const transfer = {
-    dropEffect: 'none',
-    effectAllowed: 'all',
-    items: list,
-    files: [] as File[],
-    dragImages: 0,
-    get types() {
-      return items.map((item) => item.type);
-    },
-    getData: (type: string) => items.find((item) => item.type === type)?.data ?? '',
-    setData: (type: string, data: string) => list.add(data, type),
-    clearData: () => list.clear(),
-    setDragImage: () => {
-      transfer.dragImages += 1;
-    },
-  };
-  return transfer;
-}
-
-type Transfer = ReturnType<typeof createTransfer>;
 
 const ROW_HEIGHT = 20;
 
@@ -137,7 +65,7 @@ function pointOn(name: string, at: number): number {
   return index * ROW_HEIGHT + Math.round(at * (ROW_HEIGHT - 1));
 }
 
-function fire(type: string, target: Element, transfer: Transfer, y = 0) {
+function fire(type: string, target: Element, transfer: DragTransfer, y = 0) {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: y });
   Object.defineProperty(event, 'dataTransfer', { value: transfer });
   act(() => {
@@ -148,14 +76,14 @@ function fire(type: string, target: Element, transfer: Transfer, y = 0) {
 
 const entered = new Set<Element>();
 
-function startDrag(name: string, transfer = createTransfer()) {
+function startDrag(name: string, transfer = createDataTransfer()) {
   layout();
   fire('dragstart', row(name), transfer, pointOn(name, 0.5));
   return transfer;
 }
 
 /** Moves the pointer over a row, as a browser does: dragenter on the row, then dragover. */
-function dragOver(transfer: Transfer, name: string, at: number) {
+function dragOver(transfer: DragTransfer, name: string, at: number) {
   layout();
   const y = pointOn(name, at);
   entered.add(row(name));
@@ -164,7 +92,7 @@ function dragOver(transfer: Transfer, name: string, at: number) {
 }
 
 /** Leaves the tree: dragleave on every element the drag entered. */
-function leave(transfer: Transfer) {
+function leave(transfer: DragTransfer) {
   for (const element of entered) fire('dragleave', element, transfer);
   entered.clear();
 }
@@ -176,7 +104,7 @@ async function settleDrop() {
   });
 }
 
-async function drop(transfer: Transfer, source: string, name: string, at: number) {
+async function drop(transfer: DragTransfer, source: string, name: string, at: number) {
   dragOver(transfer, name, at);
   fire('drop', row(name), transfer, pointOn(name, at));
   entered.clear();
@@ -185,7 +113,7 @@ async function drop(transfer: Transfer, source: string, name: string, at: number
 }
 
 /** A drag that ends without a drop (Escape, or a release outside the tree). */
-function endDrag(transfer: Transfer, source: string) {
+function endDrag(transfer: DragTransfer, source: string) {
   leave(transfer);
   fire('dragend', row(source), transfer);
 }
@@ -204,9 +132,9 @@ function dropTargets() {
 }
 
 /** The sibling order a move produces, read through the pure utility. */
-function orderAfter(items: Shelf[], move: TreeMove | undefined, parent: string): string[] {
+function orderAfter(items: NamedShelf[], move: TreeMove | undefined, parent: string): string[] {
   if (!move) return [];
-  const find = (level: readonly Shelf[]): Shelf | undefined => {
+  const find = (level: readonly NamedShelf[]): Shelf | undefined => {
     for (const item of level) {
       if (item.id === parent) return item;
       const found = item.children ? find(item.children) : undefined;
@@ -218,7 +146,7 @@ function orderAfter(items: Shelf[], move: TreeMove | undefined, parent: string):
 }
 
 function Owner() {
-  const [items, setItems] = useState([shelf('apple'), shelf('pear'), shelf('plum')]);
+  const [items, setItems] = useState(named([{ id: 'apple' }, { id: 'pear' }, { id: 'plum' }]));
   return (
     <ShelfTree
       items={items}
@@ -312,7 +240,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
   it('UIC-TREE-REORDER-1.1 announces moves between parents when the owner allows them', () => {
     render(
       <ShelfTree
-        items={CELLAR}
+        items={cellar}
         expandedKeys={['cellar', 'box-a']}
         reorder={{ canMoveInto: canMoveIntoCellar, onMove() {} }}
       />,
@@ -342,7 +270,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     expectHooksMatchSpec(container, 'TREE', { slots: ['drop-indicator'] });
     await drop(transfer, 'Apple', 'Kiwi', 0.9);
     expect(moves).toHaveLength(1);
-    expect(orderAfter(PANTRY, moves[0], 'pantry')).toEqual([
+    expect(orderAfter(pantry, moves[0], 'pantry')).toEqual([
       'pear',
       'plum',
       'fig',
@@ -356,7 +284,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     const second = startDrag('Kiwi');
     await drop(second, 'Kiwi', 'Apple', 0.1);
     expect(moves).toHaveLength(2);
-    expect(orderAfter(PANTRY, moves[1], 'pantry')).toEqual([
+    expect(orderAfter(pantry, moves[1], 'pantry')).toEqual([
       'kiwi',
       'apple',
       'pear',
@@ -399,7 +327,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     expect(row('Apple')).not.toHaveAttribute('data-dragging');
 
     // A drag that did not start in this tree is not a reorder.
-    const foreign = createTransfer();
+    const foreign = createDataTransfer();
     foreign.setData('text/plain', 'Elsewhere');
     dragOver(foreign, 'Kiwi', 0.9);
     expect(dropTargets()).toEqual([]);
@@ -439,7 +367,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     expect(onMove).toHaveBeenCalledTimes(1);
     const move = onMove.mock.lastCall?.[0];
     expect(move).toEqual({ keys: ['apple', 'pear'], targetKey: 'kiwi', position: 'after' });
-    const applied = move ? applyTreeMove(PANTRY, move) : PANTRY;
+    const applied = move ? applyTreeMove(pantry, move) : pantry;
     expect(applied[0]?.children?.map((item) => item.id)).toEqual([
       'plum',
       'fig',
@@ -472,7 +400,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       const [expanded, setExpanded] = useState<Set<string | number>>(new Set(['cellar', 'box-a']));
       return (
         <ShelfTree
-          items={CELLAR}
+          items={cellar}
           expandedKeys={expanded}
           onExpandedChange={setExpanded}
           reorder={{
@@ -564,7 +492,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     const view = (locale?: string) => (
       <UiProvider locale={locale}>
         <ShelfTree
-          items={CELLAR}
+          items={cellar}
           expandedKeys={['cellar', 'box-a']}
           onExpandedChange={onExpandedChange}
           reorder={{

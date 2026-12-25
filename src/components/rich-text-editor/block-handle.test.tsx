@@ -54,6 +54,17 @@ function handle() {
 // Each paragraph 20px tall with a 10px gap, from the viewport's top.
 const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
 
+/** Lays the paragraphs out so, moved up as the surface scrolls. */
+function layOutBlocks() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const index = ['One', 'Two', 'Three'].indexOf(this.textContent);
+    const scroll = surface()?.scrollTop ?? 0;
+    return this.tagName === 'P' && index >= 0 ? rect(index * 30 - scroll, 20) : rect(0, 0);
+  });
+}
+
 const notesEditor = (isReadOnly: boolean) => (
   <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
     <ViewProbe />
@@ -88,13 +99,7 @@ describe('BlockHandle', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.1 picks the block level with the pointer in the gutter, across gaps and scrolling', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      const index = ['One', 'Two', 'Three'].indexOf(this.textContent);
-      const scroll = surface()?.scrollTop ?? 0;
-      return this.tagName === 'P' && index >= 0 ? rect(index * 30 - scroll, 20) : rect(0, 0);
-    });
+    layOutBlocks();
     const { user } = renderHandle();
     const gutter = htmlElement(surface());
     const topAt = async (clientY: number) => {
@@ -121,9 +126,13 @@ describe('BlockHandle', () => {
     expect(handle()).toBeNull();
   });
 
-  it('UIC-RICH-TEXT-EDITOR-9.1 renders nothing in a read-only editor', () => {
-    renderHandle({ isReadOnly: true });
+  it('UIC-RICH-TEXT-EDITOR-9.1 renders nothing in a read-only editor', async () => {
+    layOutBlocks();
+    const { user } = renderHandle({ isReadOnly: true });
     selectRange(2);
+    expect(handle()).toBeNull();
+    const gutter = htmlElement(surface());
+    await user.pointer({ target: gutter, coords: { clientX: 4, clientY: 5 } });
     expect(handle()).toBeNull();
   });
 

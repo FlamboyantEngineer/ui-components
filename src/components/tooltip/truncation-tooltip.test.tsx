@@ -2,11 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
-import { advance, useFakeClock } from '../../../test/timers.js';
+import { advance, pause, useFakeClock } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -244,10 +246,8 @@ describe('TruncationTooltip', () => {
     expect(tooltip()).not.toBeNull();
     // An input method owns Escape while it composes; user-event cannot set isComposing.
     fireEvent.compositionStart(note);
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing
-    fireEvent.keyDown(note, { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
-    fireEvent.keyDown(note, { key: 'Escape', keyCode: 229 });
+    pressComposing(note, 'Escape');
+    pressComposing(note, 'Escape', 'after');
     expect(keys).toEqual(['composing', 'Escape']);
     expect(tooltip()).not.toBeNull();
     expect(note).toHaveFocus();
@@ -347,12 +347,7 @@ describe('TruncationTooltip', () => {
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expectHooksMatchSpec(container, 'TOOLTIP', { slots: ['ui-truncation-tooltip__toggle'] });
     await user.hover(elementOf(text, 'Element'));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 600);
-        }),
-    );
+    await pause(600);
     expect(tooltip()).toBeNull();
 
     await user.click(less);
@@ -381,30 +376,23 @@ describe('TruncationTooltip', () => {
     vi.unstubAllGlobals();
     let textWidth = 80;
     stubSizes({ '*': { scrollWidth: () => textWidth, clientWidth: 100 } });
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      render(
-        <TruncationTooltip isExpandable>
-          <span>Short</span>
-        </TruncationTooltip>,
-      );
-      expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
-      textWidth = 140;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(await screen.findByRole('button', { name: 'Show more' })).toBeInTheDocument();
-      textWidth = 60;
-      act(() => {
-        screen.getByText('Short').textContent = 'Tiny';
-      });
-      await waitFor(() =>
-        expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
-      );
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(
+      <TruncationTooltip isExpandable>
+        <span>Short</span>
+      </TruncationTooltip>,
+    );
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+    textWidth = 140;
+    loadFonts();
+    expect(await screen.findByRole('button', { name: 'Show more' })).toBeInTheDocument();
+    textWidth = 60;
+    act(() => {
+      screen.getByText('Short').textContent = 'Tiny';
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument(),
+    );
   });
 
   it('UIC-TOOLTIP-4.1 draws no control for text that fits and follows controlled state', () => {

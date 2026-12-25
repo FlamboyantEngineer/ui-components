@@ -1,7 +1,7 @@
-import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { message, renderChat } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { step } from '../../../test/timers.js';
 import {
   installTranscriptLayout,
   uninstallTranscriptLayout,
@@ -26,9 +26,7 @@ describe('Chat conversation switch', () => {
     const { rerenderWith } = renderChat({ conversationId: 'a', messages, hasOlder: true, ...a });
     expect(a.onLoadOlder).toHaveBeenCalledTimes(1);
     rerenderWith({ conversationId: 'b', messages, hasOlder: true, ...b });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(b.onLoadOlder).toHaveBeenCalledTimes(1);
     expect(b.onRead).toHaveBeenLastCalledWith('m2');
     expect(a.onRead).not.toHaveBeenCalled();

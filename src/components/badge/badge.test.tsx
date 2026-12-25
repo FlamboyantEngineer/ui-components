@@ -89,25 +89,15 @@ describe('Badge', () => {
     expectHooksMatchSpec(container, 'BADGE');
   });
 
-  it('UIC-BADGE-1.6 appends the caller class and forwards id, visibility and data attributes', () => {
+  it('UIC-BADGE-1.6 keeps its own tone, names itself and forwards visibility', () => {
     const { container, rerender } = render(
-      <Badge
-        className="caller"
-        id="kind"
-        data-owner="probe"
-        data-tone="caller"
-        aria-label="Kind: report"
-      >
+      <Badge data-tone="caller" aria-label="Kind: report">
         Report
       </Badge>,
     );
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-badge', 'caller');
-    expect(root).toHaveAttribute('id', 'kind');
-    expect(root).toHaveAttribute('data-tone', 'neutral');
-    expect(root).toHaveAttribute('data-owner', 'probe');
+    expect(container.firstElementChild).toHaveAttribute('data-tone', 'neutral');
     expect(screen.getByText('Kind: report')).toHaveClass('ui-badge__accessible-label');
-    expectHooksMatchSpec(container, 'BADGE', { callerAttributes: ['data-owner'] });
+    expectHooksMatchSpec(container, 'BADGE');
 
     rerender(
       <Badge hidden aria-hidden>

@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -215,12 +216,7 @@ describe('SettingsView', () => {
     await user.click(treeRow('Network'));
     await user.keyboard('{End}{Enter}');
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(treeRow('About')).toHaveFocus();
   });
 

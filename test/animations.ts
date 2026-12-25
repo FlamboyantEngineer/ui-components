@@ -1,6 +1,8 @@
 // A complete stand-in for the Web Animations objects jsdom lacks, so tests that hand a component
 // running or finished animations keep the browser's contract instead of asserting a partial object.
 
+import { vi } from 'vitest';
+
 interface AnimationInit {
   playState?: AnimationPlayState;
   /** Settles when the animation ends (a rejection cancels it); defaults to already finished. */
@@ -47,4 +49,11 @@ export class AnimationStub extends EventTarget implements Animation {
   reverse(): void {}
 
   updatePlaybackRate(_playbackRate: number): void {}
+}
+
+/** Gives every element the animations `next` answers with for it; the next test has none again. */
+export function stubAnimations(next: (element: Element) => Animation[]) {
+  return vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (this: Element) {
+    return next(this);
+  });
 }

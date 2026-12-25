@@ -1,19 +1,17 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { article, message, renderChat } from '../../../test/chat-fixtures.js';
+import { box, message, pressAction, renderChat } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 installEditorDom();
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const banner = () => document.querySelector('.ui-chat__banner');
 
 const messages = [message('m1', 'sam', { text: 'Draft' }), message('m2', 'ana', { text: 'Hi' })];
 
 async function startEdit(user: ReturnType<typeof renderChat>['user']) {
-  await user.hover(article('m1'));
-  await user.click(within(article('m1')).getByRole('button', { name: 'Edit' }));
+  await pressAction(user, 'm1', 'Edit');
   await waitFor(() => expect(box()).toHaveFocus());
 }
 
@@ -107,8 +105,7 @@ describe('Chat edit and reply sessions', () => {
     const onSend = vi.fn(() => first.promise);
     const { user, rerenderWith } = renderChat({ messages, onSend, conversationId: 'a' });
     const reply = async () => {
-      await user.hover(article('m2'));
-      await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
+      await pressAction(user, 'm2', 'Reply');
       await waitFor(() => expect(box()).toHaveFocus());
     };
     await reply();
@@ -126,8 +123,7 @@ describe('Chat edit and reply sessions', () => {
     const first = deferred();
     const onSend = vi.fn(() => first.promise);
     const { user } = renderChat({ messages, onSend });
-    await user.hover(article('m2'));
-    await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm2', 'Reply');
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('Sure{Enter}');
     await user.keyboard(' thing');
@@ -149,8 +145,7 @@ it.each(['{Enter}', '{Control>}{Enter}{/Control}'])(
       isPending: true,
       onQueueChange: vi.fn(),
     });
-    await user.hover(article('m2'));
-    await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm2', 'Reply');
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard(`Sure${chord}{Control>}a{/Control}Sure`);
     await act(async () => pending.resolve());

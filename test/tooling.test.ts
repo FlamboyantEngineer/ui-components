@@ -1,47 +1,26 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ESLint, type Linter } from 'eslint';
 import { resolveConfig } from 'prettier';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createBaseConfig } from '../tooling/eslint.mjs';
 import { readManifest } from './manifest.js';
+import { scratchDir } from './scratch.js';
 
 const repository = process.cwd();
 const bin = join(repository, 'tooling', 'bin.mjs');
-const dirs: string[] = [];
-
 /** A scratch repository with these files and this tooling.config.mjs body. */
 function scratch(config: string, files: Record<string, string>) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-tooling-'));
-  dirs.push(dir);
-  writeFileSync(join(dir, 'tooling.config.mjs'), config);
-  for (const [name, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, name)), { recursive: true });
-    writeFileSync(join(dir, name), text);
-  }
-  return dir;
+  return scratchDir('ui-tooling', { 'tooling.config.mjs': config, ...files });
 }
 
 function run(dir: string, ...args: string[]) {
   return spawnSync(process.execPath, [bin, ...args], { cwd: dir, encoding: 'utf8' });
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe('shared tooling', () => {
   it('UIC-TOOLING-1.1 ships the tooling folder and exports its configuration', () => {

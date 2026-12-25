@@ -1,9 +1,11 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { cloneElement, createRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import {
   getViewport,
   installTranscriptLayout,
@@ -184,10 +186,8 @@ describe('ChatTranscript keyboard', () => {
     );
     const field = screen.getByRole('textbox', { name: 'Reason' });
     act(() => field.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(field, { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(field, { key: 'Escape', keyCode: 229 });
+    pressComposing(field, 'Escape');
+    pressComposing(field, 'Escape', 'after');
     expect(field).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(message('First')).toHaveFocus();
@@ -262,13 +262,9 @@ describe('ChatTranscript keyboard', () => {
     const last = message('Third');
     act(() => last.focus());
     await user.keyboard('{PageDown}');
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     scrollViewport(getViewport(), 0);
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
+    step(150);
     expect(last).toHaveFocus();
   });
 
@@ -281,9 +277,7 @@ describe('ChatTranscript keyboard', () => {
     scrollViewport(getViewport(), 0);
     const composer = screen.getByRole('textbox', { name: 'Composer' });
     act(() => composer.focus());
-    act(() => {
-      vi.advanceTimersByTime(150);
-    });
+    step(150);
     expect(composer).toHaveFocus();
   });
 
@@ -305,13 +299,9 @@ describe('ChatTranscript keyboard', () => {
     act(() => last.focus());
     await user.keyboard('{PageUp}');
     scrollViewport(viewport, 120);
-    act(() => {
-      vi.advanceTimersByTime(149);
-    });
+    step(149);
     expect(last).toHaveFocus();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(within(feed).getByText('Message 4').closest('article')).toHaveFocus();
     expect(viewport.scrollTop).toBe(120);
   });
@@ -423,8 +413,7 @@ it('UIC-CHAT-TRANSCRIPT-3.3 lets a field in a message use Tab before moving on',
   await user.tab();
   expect(field).toHaveValue('alpha');
   expect(field).toHaveFocus();
-  // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
-  fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+  pressComposing(field, 'Tab');
   expect(field).toHaveFocus();
   await user.tab();
   expect(screen.getByRole('button', { name: 'Copy' })).toHaveFocus();

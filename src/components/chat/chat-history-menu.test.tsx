@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderChat } from '../../../test/chat-fixtures.js';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { toHistoryAge } from './chat-history-menu.js';
@@ -56,12 +57,10 @@ describe('Chat history menu', () => {
     const search = await open();
     await user.type(search, 'tick');
     await expectActive(search, 'Tickets');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onHistorySelect).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(search, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(search).toHaveValue('tick');
     await user.keyboard('{Enter}');

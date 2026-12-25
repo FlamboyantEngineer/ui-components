@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { startTransition, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { pause } from '../../../test/timers.js';
 import { fr } from '../../core/locales/fr.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -133,12 +135,7 @@ describe('TagsInput', () => {
     await user.type(note, ' only');
     onChange.mockClear();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        }),
-    );
+    await pause();
     expect(new FormData(form).getAll('fruit')).toEqual(['Apple', 'Fig']);
     expect(note).toHaveValue('Ripe only');
     expect(onChange).not.toHaveBeenCalled();
@@ -209,10 +206,8 @@ describe('TagsInput', () => {
     await user.type(input, 'Kiwi,, Lime; Ma');
     expect(tagTexts()).toEqual(['Fig', 'Kiwi', 'Lime']);
     expect(input).toHaveValue(' Ma');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set a key code on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Enter', 'after');
     expect(tagTexts()).toHaveLength(3);
     await user.clear(input);
     await user.type(input, '  {Enter}');
@@ -460,30 +455,33 @@ describe('TagsInput', () => {
     expect(message(container)).toBe('“Pear” is already added.');
   });
 
-  it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag in another case', () => {
-    const { container } = render(
-      <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'fig']} validationMode="immediate" />,
-    );
-    expect(message(container)).toBe('“fig” is already added.');
-  });
-
-  it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag', () => {
-    const { container, rerender } = render(
-      <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} validationMode="immediate" />,
-    );
-    expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
-    expect(message(container)).toBe('“Fig” is already added.');
-    rerender(<TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} allowsDuplicates />);
-    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
-  });
+  it.each(['Fig', 'fig'])(
+    'UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag as %s',
+    (tag) => {
+      const { container } = render(
+        <TagsInput label="Fruit" value={['Fig', 'Kiwi', tag]} validationMode="immediate" />,
+      );
+      expect(fieldOf(container)).toHaveAttribute('data-validation', 'invalid');
+      expect(message(container)).toBe(`“${tag}” is already added.`);
+    },
+  );
 
   it('UIC-TAGS-INPUT-3.3 accepts duplicates as separate tags when allowed', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<TagsInput label="Fruit" defaultValue={['Fig']} allowsDuplicates onChange={onChange} />);
+    const { container } = render(
+      <TagsInput
+        label="Fruit"
+        defaultValue={['Fig']}
+        validationMode="immediate"
+        allowsDuplicates
+        onChange={onChange}
+      />,
+    );
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 'Fig{Enter}Fig{Enter}');
     expect(tagTexts()).toEqual(['Fig', 'Fig', 'Fig']);
+    expect(fieldOf(container)).toHaveAttribute('data-validation', 'valid');
     await user.click(htmlElement(screen.getAllByRole('button', { name: /^Remove/ })[1]));
     expect(onChange).toHaveBeenLastCalledWith(['Fig', 'Fig']);
   });
@@ -677,7 +675,7 @@ describe('TagsInput', () => {
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveFocus();
   });
 
-  it('UIC-TAGS-INPUT-4.4 shows dirty state, restores, undoes and clears from the menu', async () => {
+  it('UIC-TAGS-INPUT-4.4 undoes, redoes and clears a value that keeps its saved copy', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <FieldMenus>
@@ -860,8 +858,7 @@ describe('TagsInput', () => {
       const { rerender } = render(<EditableField value={['Apple', 'Fig']} />);
       await user.dblClick(screen.getByText('Fig'));
       const editor = screen.getByRole('textbox', { name: 'Edit Fig' });
-      // eslint-disable-next-line testing-library/prefer-user-event -- an Enter an input method sends while it composes
-      fireEvent.keyDown(editor, { key: 'Enter', isComposing: true });
+      pressComposing(editor, 'Enter');
       expect(editor).toBeInTheDocument();
       rerender(<EditableField value={['Fig']} />);
       expect(screen.queryByRole('textbox', { name: 'Edit Fig' })).not.toBeInTheDocument();

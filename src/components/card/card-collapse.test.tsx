@@ -2,9 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type SVGProps, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Board } from '../board/board.js';
@@ -30,9 +32,7 @@ function installResizeObserver() {
   return async (element: Element, width: number, height = 200) => {
     await act(async () => {
       resizes.report(element, { width, height });
-      await new Promise((done) => {
-        setTimeout(done, 0);
-      });
+      await pause(0);
     });
   };
 }
@@ -395,8 +395,7 @@ describe('Card adaptive presentation', () => {
     await user.click(more);
     const field = screen.getByRole('textbox', { name: 'Filter' });
     act(() => field.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as part of a composition
-    expect(fireEvent.keyDown(field, { key: 'Escape', isComposing: true })).toBe(true);
+    expect(pressComposing(field, 'Escape')).toBe(true);
     expect(more).toHaveAttribute('aria-expanded', 'true');
     expect(field).toHaveFocus();
 

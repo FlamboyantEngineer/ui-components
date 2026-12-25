@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -245,21 +246,19 @@ describe('CodeEditor completion sources', () => {
     await user.keyboard('{End}pi');
     await screen.findByRole('option', { name: /pick/ });
     const composing = [
-      { key: 'Enter', keyCode: 229 },
-      { key: 'Tab', isComposing: true },
-      { key: 'Escape', isComposing: true },
-    ];
-    for (const key of composing) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229 on a keydown
-      expect(fireEvent.keyDown(input(), key)).toBe(true);
+      ['Enter', 'after'],
+      ['Tab', 'during'],
+      ['Escape', 'during'],
+    ] as const;
+    for (const [key, how] of composing) {
+      expect(pressComposing(input(), key, how)).toBe(true);
     }
     expect(input()).toHaveValue('let a = pi');
     expect(screen.getByRole('option', { name: /pick/ })).toBeVisible();
     await user.keyboard('{Enter}');
     expect(marked()).toBe('let a = pick([fruit], count)');
-    for (const key of composing.slice(0, 2)) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- as above
-      expect(fireEvent.keyDown(input(), key)).toBe(true);
+    for (const [key, how] of composing.slice(0, 2)) {
+      expect(pressComposing(input(), key, how)).toBe(true);
     }
     expect(marked()).toBe('let a = pick([fruit], count)');
     // The caller still sees the keys.
@@ -267,8 +266,7 @@ describe('CodeEditor completion sources', () => {
     await user.keyboard('{Tab}');
     expect(marked()).toBe('let a = pick(fruit, [count])');
     await user.keyboard('{End}');
-    // eslint-disable-next-line testing-library/prefer-user-event -- as above
-    expect(fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(pressComposing(input(), 'Enter', 'after')).toBe(true);
     expect(input()).toHaveValue('let a = pick(fruit, count)');
   });
 

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -219,24 +220,17 @@ describe('Banner', () => {
     expectHooksMatchSpec(container, 'BANNER');
 
     const fade = deferred();
-    Object.defineProperty(Element.prototype, 'getAnimations', {
-      configurable: true,
-      value(this: Element) {
-        return this.hasAttribute('data-exiting') ? [{ finished: fade.promise }] : [];
-      },
-    });
-    try {
-      rerender(<Notice isOpen />);
-      const root = screen.getByRole('status').closest('.ui-banner');
-      expect(root).not.toHaveAttribute('data-entering');
-      rerender(<Notice isOpen={false} />);
-      expect(screen.getByRole('status').closest('.ui-banner')).toBe(root);
-      expect(root).toHaveAttribute('data-exiting', 'true');
-      await act(async () => fade.resolve());
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    } finally {
-      delete (Element.prototype as Partial<Element>).getAnimations;
-    }
+    stubAnimations((element) =>
+      element.hasAttribute('data-exiting') ? [new AnimationStub({ finished: fade.promise })] : [],
+    );
+    rerender(<Notice isOpen />);
+    const root = screen.getByRole('status').closest('.ui-banner');
+    expect(root).not.toHaveAttribute('data-entering');
+    rerender(<Notice isOpen={false} />);
+    expect(screen.getByRole('status').closest('.ui-banner')).toBe(root);
+    expect(root).toHaveAttribute('data-exiting', 'true');
+    await act(async () => fade.resolve());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('UIC-BANNER-3.3 appends the caller class and forwards id and data attributes', () => {

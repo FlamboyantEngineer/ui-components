@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../../test/composition.js';
 import { dataTransfer } from '../../../../test/data-transfer.js';
 import { htmlElement } from '../../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../../test/hooks.js';
@@ -381,11 +382,9 @@ describe('RichMessageComposer', () => {
     const { user, onSubmit } = renderComposer({ defaultValue: { text: 'にほん', tokens: [] } });
     await user.click(box());
     fireEvent.compositionStart(box());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(box(), { key: 'Enter', isComposing: true });
+    pressComposing(box(), 'Enter');
     fireEvent.compositionEnd(box());
-    // eslint-disable-next-line testing-library/prefer-user-event -- the Enter some browsers report as a composition ends
-    fireEvent.keyDown(box(), { key: 'Enter', keyCode: 229 });
+    pressComposing(box(), 'Enter', 'after');
     expect(onSubmit).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledWith({ text: 'にほん', tokens: [] });
@@ -395,17 +394,15 @@ describe('RichMessageComposer', () => {
     const onCancel = vi.fn();
     const view = renderComposer({ editValue: { text: 'Draft', tokens: [] }, onCancel });
     await view.user.click(box());
-    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229
-      fireEvent.keyDown(box(), { key: 'Escape', ...composing });
+    for (const how of ['during', 'after'] as const) {
+      pressComposing(box(), 'Escape', how);
     }
     expect(onCancel).not.toHaveBeenCalled();
     view.unmount();
     const { user } = renderComposer({ history: [{ text: 'Earlier message', tokens: [] }] });
     await user.click(box());
-    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229
-      fireEvent.keyDown(box(), { key: 'ArrowUp', ...composing });
+    for (const how of ['during', 'after'] as const) {
+      pressComposing(box(), 'ArrowUp', how);
     }
     expect(box()).toHaveTextContent('');
     await user.keyboard('{ArrowUp}');

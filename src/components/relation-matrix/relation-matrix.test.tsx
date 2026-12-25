@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type KeyboardEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -115,8 +116,7 @@ describe('RelationMatrix', () => {
     expect(first).toHaveFocus();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{Enter}');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing.
-    fireEvent.keyDown(first, { key: 'Enter', isComposing: true });
+    pressComposing(first, 'Enter');
     expect(onCellAction).not.toHaveBeenCalled();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{ArrowRight}');
@@ -152,14 +152,10 @@ describe('RelationMatrix', () => {
     expect(within(grid).getByRole('columnheader')).toHaveFocus();
   });
 
-  it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-1.5 UIC-RELATION-MATRIX-4.1 renders a grid of headers and cells', () => {
-    const { container } = render(
-      <Matrix id="coverage" className="mine" data-test="matrix" rowsLabel="Requirements" />,
-    );
+  it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-4.1 renders a grid of headers and cells', () => {
+    const { container } = render(<Matrix rowsLabel="Requirements" />);
     const grid = screen.getByRole('grid', { name: 'Coverage' });
-    expect(grid).toHaveClass('ui-relation-matrix', 'mine');
-    expect(grid).toHaveAttribute('id', 'coverage');
-    expect(grid).toHaveAttribute('data-test', 'matrix');
+    expect(grid).toHaveClass('ui-relation-matrix');
     expect(grid).toHaveAttribute('aria-rowcount', '4');
     expect(grid).toHaveAttribute('aria-colcount', '3');
     expect(grid).toHaveAttribute('data-column-labels', 'rotated');
@@ -175,10 +171,7 @@ describe('RelationMatrix', () => {
     expect(
       within(htmlElement(screen.getAllByRole('row')[1])).getAllByRole('gridcell'),
     ).toHaveLength(2);
-    expectHooksMatchSpec(container, 'RELATION-MATRIX', {
-      slots: 'all',
-      callerAttributes: ['data-test'],
-    });
+    expectHooksMatchSpec(container, 'RELATION-MATRIX', { slots: 'all' });
   });
 
   it('UIC-RELATION-MATRIX-1.2 shows relation counts and marks uncovered rows and columns', () => {

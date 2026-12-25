@@ -1,5 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { nextFrame } from '../../../test/frames.js';
 import { useContentWidths } from './use-content-widths.js';
 
 function Measurement({ value }: { value: string }) {
@@ -77,14 +78,6 @@ function Rows({ names, suffix = '' }: { names: readonly string[]; suffix?: strin
     </div>
   );
 }
-
-const nextFrame = () =>
-  act(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => resolve());
-      }),
-  );
 
 describe('content column measurements', () => {
   it('UIC-TABLE-4.5 measures committed headers and updates after cell text changes without retaining clones', async () => {

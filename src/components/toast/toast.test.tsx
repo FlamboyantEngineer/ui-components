@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
-import { advance, useFakeClock } from '../../../test/timers.js';
+import { advance, step, useFakeClock } from '../../../test/timers.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -612,20 +613,6 @@ describe('Toast', () => {
     expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
   });
 
-  it('UIC-TOAST-3.5 forwards a region class, id and data attributes', () => {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    render(<ToastRegion queue={queue} className="caller" id="alerts" data-test="region" />);
-    act(() => {
-      queue.add({ tone: 'success', title: 'Saved' });
-    });
-    const region = screen.getByRole('region');
-    expect(region).toHaveClass('ui-toast-region', 'caller');
-    expect(region).toHaveAttribute('id', 'alerts');
-    expect(region).toHaveAttribute('data-test', 'region');
-    expect(document.querySelector('.ui-toast-region')).toBe(region);
-    expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
-  });
-
   it('UIC-TOAST-1.1 refuses a queue that createToastQueue did not make', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -647,12 +634,9 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
   const finished = exit.promise;
   const finish = () => exit.resolve();
   let isHolding = false;
-  Object.defineProperty(Element.prototype, 'getAnimations', {
-    configurable: true,
-    value(this: Element) {
-      return isHolding && matches(this) ? [{ finished }] : [];
-    },
-  });
+  stubAnimations((element) =>
+    isHolding && matches(element) ? [new AnimationStub({ finished })] : [],
+  );
   return {
     start: () => {
       isHolding = true;
@@ -667,10 +651,6 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
 }
 
 describe('Toast updates and motion', () => {
-  afterEach(() => {
-    delete (Element.prototype as Partial<Element>).getAnimations;
-  });
-
   it('UIC-TOAST-1.5 updates a toast in place without moving it or restarting its timer', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue();
@@ -1026,20 +1006,14 @@ describe('Toast updates and motion', () => {
       const toast = screen.getByRole('alertdialog', { name: 'Row deleted' });
       pointer('pointerDown', toast, { clientX: 200, clientY: 10, pointerType: 'touch' });
       pointer('pointerMove', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
-      act(() => {
-        vi.advanceTimersByTime(5000);
-      });
+      step(5000);
       expect(toast).toHaveAttribute('data-swiping', 'true');
       expect(toast).not.toHaveAttribute('data-exiting');
       pointer('pointerUp', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
-      act(() => {
-        vi.advanceTimersByTime(999);
-      });
+      step(999);
       expect(toast).toBeInTheDocument();
       expect(toast).not.toHaveAttribute('data-exiting');
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
+      step(1);
       expect(screen.queryByRole('alertdialog', { name: 'Row deleted' })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -1055,13 +1029,9 @@ describe('Toast updates and motion', () => {
       act(() => {
         queue.add({ title: 'Long' });
       });
-      act(() => {
-        vi.advanceTimersByTime(timeout - 1);
-      });
+      step(timeout - 1);
       expect(screen.getByRole('alertdialog', { name: 'Long' })).toBeInTheDocument();
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
+      step(1);
       expect(screen.queryByRole('alertdialog', { name: 'Long' })).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();

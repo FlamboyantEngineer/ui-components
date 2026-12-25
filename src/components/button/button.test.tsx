@@ -7,6 +7,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { advance } from '../../../test/timers.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import {
@@ -172,15 +173,11 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: /Save/ });
     expect(button.parentElement).toBe(container);
     await user.hover(button);
-    await act(async () => {
-      vi.advanceTimersByTime(500);
-    });
+    await advance(500);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Save every change');
     expect(button).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
     expectHooksMatchSpec(document.body, 'TOOLTIP', { slots: ['content'] });
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
+    await advance(5000);
   });
 
   it('UIC-BUTTON-1.6 leaves a hinted button to the caller tooltip or hover card around it', async () => {
@@ -197,14 +194,10 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: /Save/ });
     await user.pointer({ target: document.body });
     await user.hover(button);
-    await act(async () => {
-      vi.advanceTimersByTime(500);
-    });
+    await advance(500);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Saved to the shared folder');
     await user.unhover(button);
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
+    await advance(5000);
 
     rerender(
       <HoverCardTrigger>
@@ -220,14 +213,10 @@ describe('Button', () => {
       { target: document.body, coords: { clientX: 1, clientY: 1 } },
       { target: person },
     ]);
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
+    await advance(1000);
     expect(screen.getByRole('dialog', { name: 'About Ana Lima' })).toBeInTheDocument();
     expect(person).toHaveAttribute('aria-expanded', 'true');
-    await act(async () => {
-      vi.advanceTimersByTime(5000);
-    });
+    await advance(5000);
   });
 
   it('UIC-BUTTON-1.6 explains a focusable disabled button but not a natively disabled one', async () => {
@@ -490,7 +479,7 @@ describe('Button', () => {
 
     const onPress = vi.fn();
     const ref = { current: null as HTMLButtonElement | HTMLAnchorElement | null };
-    const states: boolean[] = [];
+    const drawn = vi.fn();
     render(
       <Button
         ref={ref}
@@ -500,7 +489,7 @@ describe('Button', () => {
         shortcut="Ctrl+B"
         onPress={onPress}
         render={(props, state) => {
-          states.push(state.isHovered, state.isPressed, state.isFocusVisible, state.isPending);
+          drawn(state);
           return <button type="button" {...mergeProps(props, { 'data-caller': 'yes' })} />;
         }}
       >
@@ -514,9 +503,13 @@ describe('Button', () => {
     expect(button).toHaveAttribute('data-variant', 'primary');
     expect(button).toHaveAttribute('role', 'menuitemcheckbox');
     expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+B');
+    const atRest = { isHovered: false, isPressed: false, isFocusVisible: false, isPending: false };
+    expect(drawn).toHaveBeenLastCalledWith(expect.objectContaining(atRest));
+    await user.hover(button);
+    expect(drawn).toHaveBeenLastCalledWith(expect.objectContaining({ ...atRest, isHovered: true }));
     await user.click(button);
     expect(onPress).toHaveBeenCalledTimes(1);
-    expect(states).toContain(false);
+    expect(drawn).toHaveBeenCalledWith(expect.objectContaining({ isPressed: true }));
     expectHooksMatchSpec(document.body, 'BUTTON', { callerAttributes: ['data-caller'] });
   });
 

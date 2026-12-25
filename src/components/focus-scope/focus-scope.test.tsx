@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import {
@@ -213,9 +214,7 @@ describe('FocusScope', () => {
     await user.click(focused('Open'));
     await user.click(focused('Close'));
     expect(focused('Summary')).toHaveFocus();
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
+    await nextFrame();
     expect(focused('Summary')).toHaveFocus();
   });
 

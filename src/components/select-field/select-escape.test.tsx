@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { appleAndPear } from '../../../test/option-fixtures.js';
 import { Dialog } from '../dialog/dialog.js';
 import { SelectField } from './select-field.js';
@@ -42,8 +43,7 @@ describe('SelectField filtered cancellation', () => {
     await user.click(screen.getByRole('button', { name: 'Pear Fruit' }));
     const search = screen.getByRole('searchbox', { name: 'Search' });
     await user.type(search, 'app');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send an input method's isComposing key.
-    fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    pressComposing(search, 'Escape');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(search).toHaveValue('app');
   });

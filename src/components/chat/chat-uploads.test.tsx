@@ -1,11 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { Activity, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import {
   createTestSend,
   renderController,
   settle,
 } from '../../../test/chat-controller-fixtures.js';
+import { provideObjectUrls } from '../../../test/missing-features.js';
 import {
   type ChatUploadContext,
   type ChatUploadResult,
@@ -216,23 +217,9 @@ describe('useChatController attachments', () => {
   });
 
   describe('with object URLs', () => {
-    let made = 0;
-    const revoked: string[] = [];
+    let urls: ReturnType<typeof provideObjectUrls>;
     beforeEach(() => {
-      made = 0;
-      revoked.length = 0;
-      Object.defineProperty(URL, 'createObjectURL', {
-        configurable: true,
-        value: () => `blob:local-${++made}`,
-      });
-      Object.defineProperty(URL, 'revokeObjectURL', {
-        configurable: true,
-        value: (url: string) => revoked.push(url),
-      });
-    });
-    afterEach(() => {
-      Reflect.deleteProperty(URL, 'createObjectURL');
-      Reflect.deleteProperty(URL, 'revokeObjectURL');
+      urls = provideObjectUrls();
     });
 
     it('UIC-CHAT-14.3 shows an image at once while it uploads and keeps it on the sent message', async () => {
@@ -260,7 +247,7 @@ describe('useChatController attachments', () => {
         ],
       });
       act(() => result.current.resetConversation());
-      expect(revoked).toEqual([]);
+      expect(urls.revoked).toEqual([]);
     });
 
     it('UIC-CHAT-14.3 releases a preview the host replaces, removes or resets away', async () => {
@@ -272,15 +259,15 @@ describe('useChatController attachments', () => {
       expect(result.current.props.composer.attachments[0]?.thumbnailUrl).toBe(
         'https://example.com/soup-small.png',
       );
-      expect(revoked).toEqual(['blob:local-1']);
+      expect(urls.revoked).toEqual(['blob:local-1']);
       act(() =>
         result.current.props.composer.onRemoveAttachment?.(
           result.current.props.composer.attachments[1]?.id ?? '',
         ),
       );
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
       act(() => result.current.resetConversation());
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2', 'blob:local-3']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2', 'blob:local-3']);
     });
 
     it('UIC-CHAT-14.3 releases the previews of a queued message that is removed or edited away, not of a sent one', async () => {
@@ -295,10 +282,10 @@ describe('useChatController attachments', () => {
       }
       const [one, two, three] = result.current.queue;
       if (!one || !two || !three) throw new Error('Expected three queued messages');
-      expect(revoked).toEqual([]);
+      expect(urls.revoked).toEqual([]);
       const { onQueueChange } = result.current.props.composer;
       act(() => onQueueChange?.([two, three], { type: 'remove', id: one.id }));
-      expect(revoked).toEqual(['blob:local-1']);
+      expect(urls.revoked).toEqual(['blob:local-1']);
       const edited = { ...two, attachments: [] };
       act(() =>
         onQueueChange?.([edited, three], {
@@ -309,10 +296,10 @@ describe('useChatController attachments', () => {
           attachments: [],
         }),
       );
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
       act(() => result.current.steer(three.id));
       act(() => result.current.resetConversation());
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
     });
 
     it('UIC-CHAT-14.3 releases the previews of files not sent yet as the chat unmounts', async () => {
@@ -325,7 +312,7 @@ describe('useChatController attachments', () => {
       act(() => result.current.send({ text: 'Queued' }));
       act(() => result.current.props.composer.onAttach?.([photo(), notes()]));
       unmount();
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
     });
 
     it('UIC-CHAT-14.3 shows the previews again after the chat was hidden', async () => {
@@ -348,7 +335,7 @@ describe('useChatController attachments', () => {
       act(() => result.current.props.composer.onAttach?.([photo()]));
       mode = 'hidden';
       rerender();
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
       mode = 'visible';
       rerender();
       const pictures = [
@@ -356,7 +343,7 @@ describe('useChatController attachments', () => {
         ...result.current.props.composer.attachments,
       ].map((file) => file.thumbnailUrl);
       expect(pictures).toEqual(['blob:local-3', 'blob:local-4']);
-      expect(revoked).toEqual(['blob:local-1', 'blob:local-2']);
+      expect(urls.revoked).toEqual(['blob:local-1', 'blob:local-2']);
     });
   });
 

@@ -1,13 +1,10 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { scratchDir } from './scratch.js';
 
 const script = join(process.cwd(), 'scripts', 'check-reference-tokens.mjs');
-const dirs: string[] = [];
-
 const base = `:root {
   --ref-text: #1f2328;
   --ref-canvas: #ffffff;
@@ -22,16 +19,9 @@ const base = `:root {
 `;
 
 function check(partials: Record<string, string>, baseCss = base) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-tokens-'));
-  dirs.push(dir);
-  writeFileSync(join(dir, 'base.css'), baseCss);
-  for (const [name, css] of Object.entries(partials)) writeFileSync(join(dir, name), css);
+  const dir = scratchDir('ui-tokens', { 'base.css': baseCss, ...partials });
   return spawnSync(process.execPath, [script, '--dir', dir], { encoding: 'utf8' });
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe('reference token check', () => {
   it('UIC-LABS-3.5 passes the repository reference stylesheet', () => {

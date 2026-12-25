@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { toAnchorTop } from './anchor-geometry.js';
 import { AnnotationContext } from './annotation-context.js';
@@ -102,12 +103,7 @@ describe('AnnotationMargin', () => {
     const user = userEvent.setup();
     render(<MenuCards onNote={() => screen.getByRole('button', { name: 'Outside' }).focus()} />);
     await user.click(screen.getByRole('button', { name: 'Note second' }));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        }),
-    );
+    await pause();
     expect(screen.getByRole('status')).toHaveTextContent('null');
   });
 

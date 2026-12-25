@@ -176,6 +176,7 @@ describe('PeriodField', () => {
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(trigger(/^Period/)).toHaveAccessibleName('Period March 2026');
+    expect(onCommit).not.toHaveBeenCalled();
   });
 
   it('UIC-PERIOD-FIELD-1.1 names Gregorian months where the locale counts other months', async () => {

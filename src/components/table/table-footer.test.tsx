@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -119,28 +120,19 @@ describe('Table summary row', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-12.1 UIC-TABLE-7.3 keeps the summary row of a virtualized table out of view on the page', () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-    const sizes = { clientWidth: 600, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(600, 200);
     const many = Array.from({ length: 500 }, (_, index) => ({
       id: `fruit-${index}`,
       name: `Fruit ${index + 1}`,
       weight: 1,
     }));
-    try {
-      renderFruit({ rows: many, virtualized: true, rowHeight: 28 });
-      const footer = requireDefined(document.querySelector('.ui-table__footer'));
-      const summary = within(htmlElement(footer)).getByRole('row');
-      expect(summary).toHaveTextContent('500 fruit500 g');
-      expect(screen.queryByRole('row', { name: /Fruit 500/ })).not.toBeInTheDocument();
-      // The header, 500 rows and the summary: the summary is the grid's last row.
-      expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '502');
-      expect(summary).toHaveAttribute('aria-rowindex', '502');
-    } finally {
-      for (const name of Object.keys(sizes)) {
-        Reflect.deleteProperty(HTMLElement.prototype, name);
-      }
-    }
+    renderFruit({ rows: many, virtualized: true, rowHeight: 28 });
+    const footer = requireDefined(document.querySelector('.ui-table__footer'));
+    const summary = within(htmlElement(footer)).getByRole('row');
+    expect(summary).toHaveTextContent('500 fruit500 g');
+    expect(screen.queryByRole('row', { name: /Fruit 500/ })).not.toBeInTheDocument();
+    // The header, 500 rows and the summary: the summary is the grid's last row.
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '502');
+    expect(summary).toHaveAttribute('aria-rowindex', '502');
   });
 });

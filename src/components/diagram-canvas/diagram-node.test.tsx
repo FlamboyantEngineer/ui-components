@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provide } from '../../../test/missing-features.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -720,7 +721,8 @@ describe('DiagramCanvas nodes', () => {
     const preview = container.querySelector('.ui-diagram-canvas__connection-preview');
     expect(preview?.getAttribute('d')).toMatch(/^M 160 24 C .* 200 120$/);
     expectHooksMatchSpec(container, 'DIAGRAM-CANVAS', { slots: ['connection-preview'] });
-    document.elementFromPoint = vi.fn(() => node('Tank'));
+    let under: Element | null = node('Tank');
+    provide(document, 'elementFromPoint', () => under);
     await release(user, outlet, { clientX: 320, clientY: 220 });
     expect(onConnect).toHaveBeenCalledWith({
       source: 'pump',
@@ -731,7 +733,7 @@ describe('DiagramCanvas nodes', () => {
     expect(container.querySelector('.ui-diagram-canvas__connection-preview')).toBeNull();
     await drag(user, outlet, { clientX: 200, clientY: 120 });
     const inlet = screen.getByRole('button', { name: 'Valve, inlet' });
-    document.elementFromPoint = () => inlet;
+    under = inlet;
     await release(user, outlet, { clientX: 300, clientY: 24 });
     expect(onConnect).toHaveBeenLastCalledWith({
       source: 'pump',
@@ -740,7 +742,7 @@ describe('DiagramCanvas nodes', () => {
       targetPort: 'in',
     });
     await drag(user, outlet, { clientX: 200, clientY: 120 });
-    document.elementFromPoint = vi.fn(() => null);
+    under = null;
     await release(user, outlet, { clientX: 900, clientY: 900 });
     expect(onConnect).toHaveBeenCalledTimes(2);
     expect(status()).toHaveTextContent('Connection cancelled');

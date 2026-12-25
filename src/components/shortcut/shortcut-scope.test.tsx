@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { step } from '../../../test/timers.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -269,9 +270,7 @@ describe('ShortcutScope and useShortcut', () => {
       await user.keyboard('dd');
       expect(ran).toHaveBeenCalledTimes(2);
       await user.keyboard('j');
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      step(1000);
       await user.keyboard('d');
       expect(ran).toHaveBeenCalledTimes(3);
       await user.keyboard('j{ArrowUp}d');
@@ -298,9 +297,7 @@ describe('ShortcutScope and useShortcut', () => {
     press({ key: 'i' });
     expect(ran).toHaveBeenCalledTimes(1);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(press({ key: 'i' }).defaultPrevented).toBe(false);
     press({ key: 'g' });
     press({ key: 'x' });
@@ -317,9 +314,7 @@ describe('ShortcutScope and useShortcut', () => {
     const ran = vi.fn();
     render(<Action name="Inbox" shortcut={['G', 'I']} onPress={ran} sequenceTimeout={Infinity} />);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(60_000);
-    });
+    step(60_000);
     press({ key: 'i' });
     expect(ran).toHaveBeenCalledTimes(1);
   });
@@ -334,14 +329,10 @@ describe('ShortcutScope and useShortcut', () => {
       </>,
     );
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(press({ key: 'i' }).defaultPrevented).toBe(false);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     press({ key: 'd' });
     expect(ran.mock.calls).toEqual([['Drafts']]);
   });

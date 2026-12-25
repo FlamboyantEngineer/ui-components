@@ -1,8 +1,9 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
+import { provide } from '../../../test/missing-features.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextField, type TextFieldType } from '../text-field/text-field.js';
 import {
@@ -77,9 +78,14 @@ function Notes({
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
 const optionTexts = () => screen.queryAllByRole('option').map((option) => option.textContent);
 
-afterEach(() => {
-  Reflect.deleteProperty(document, 'execCommand');
-});
+/** The browser's own edit command: types `text` at the caret of the focused field. */
+function typeAtCaret(command: string, _ui?: boolean, text = '') {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return false;
+  field.setRangeText(text, field.selectionStart ?? 0, field.selectionEnd ?? 0, 'end');
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  return command === 'insertText';
+}
 
 const throwing: CompletionSource = ({ query }) => {
   if (query === 'ba') throw new Error('Offline');
@@ -90,14 +96,19 @@ const active = () => screen.getByRole('option', { selected: true }).textContent;
 
 const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
 
-/** A source whose lookups wait in `answers`, oldest first, until the test answers them. */
+/**
+ * A source whose lookups wait, oldest first, until the test answers them through `answers` or
+ * fails them through `failures`.
+ */
 function pendingSource() {
   const answers: Array<(options: Completion[]) => void> = [];
+  const failures: Array<(error: Error) => void> = [];
   const source = () =>
-    new Promise<Completion[]>((resolve) => {
+    new Promise<Completion[]>((resolve, reject) => {
       answers.push(resolve);
+      failures.push(reject);
     });
-  return { source, answers };
+  return { source, answers, failures };
 }
 
 describe('Completions engine', () => {
@@ -264,11 +275,7 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 keeps an explicitly selected first option when the pending answer reorders it', async () => {
     const user = userEvent.setup();
-    const answers: Array<(options: Completion[]) => void> = [];
-    const source: CompletionSource = () =>
-      new Promise((resolve) => {
-        answers.push(resolve);
-      });
+    const { source, answers } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -287,53 +294,41 @@ describe('Completions engine', () => {
     'UIC-COMPLETION-LIST-2.2 hides the options kept while pending when the next lookup %s',
     async (failure) => {
       const user = userEvent.setup();
-      const pending: Array<{
-        resolve: (options: Completion[]) => void;
-        reject: (error: Error) => void;
-      }> = [];
+      const { source: lookUp, answers, failures } = pendingSource();
       const source: CompletionSource = ({ query }) => {
         if (failure === 'throws' && query === 'al') throw new Error('Offline');
-        return new Promise<Completion[]>((resolve, reject) => {
-          pending.push({ resolve, reject });
-        });
+        return lookUp();
       };
       render(<Notes completions={source} />);
       await user.click(input());
       await user.keyboard('a');
-      await act(async () => pending.at(-1)?.resolve([{ label: 'alpha' }]));
+      await act(async () => answers.at(-1)?.([{ label: 'alpha' }]));
       await waitFor(() => expect(optionTexts()).toEqual(['alpha']));
       await user.keyboard('l');
       if (failure === 'rejects') {
         // Kept while the answer is on its way, then gone when it fails.
         expect(optionTexts()).toEqual(['alpha']);
-        await act(async () => pending.at(-1)?.reject(new Error('Offline')));
+        await act(async () => failures.at(-1)?.(new Error('Offline')));
       }
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
       await user.keyboard('p');
       expect(input()).toHaveValue('alp');
-      await act(async () => pending.at(-1)?.resolve([{ label: 'alpine' }]));
+      await act(async () => answers.at(-1)?.([{ label: 'alpine' }]));
       await waitFor(() => expect(optionTexts()).toEqual(['alpine']));
     },
   );
 
   it('UIC-COMPLETION-LIST-2.2 lets an older lookup fail without hiding a newer answer', async () => {
     const user = userEvent.setup();
-    const pending: Array<{
-      resolve: (options: Completion[]) => void;
-      reject: (error: Error) => void;
-    }> = [];
-    const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve, reject) => {
-        pending.push({ resolve, reject });
-      });
+    const { source, answers, failures } = pendingSource();
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
-    const older = requireDefined(pending.at(-1));
+    const failOlder = requireDefined(failures.at(-1));
     await user.keyboard('l');
-    await act(async () => pending.at(-1)?.resolve([{ label: 'alpha' }]));
+    await act(async () => answers.at(-1)?.([{ label: 'alpha' }]));
     await waitFor(() => expect(optionTexts()).toEqual(['alpha']));
-    await act(async () => older.reject(new Error('Offline')));
+    await act(async () => failOlder(new Error('Offline')));
     expect(optionTexts()).toEqual(['alpha']);
   });
 
@@ -482,13 +477,8 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.4 inserts as a browser edit when the browser offers one', async () => {
     const user = userEvent.setup();
-    const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
-      const control = elementOf(document.activeElement, 'HTMLTextAreaElement');
-      control.setRangeText(text ?? '', control.selectionStart, control.selectionEnd, 'end');
-      control.dispatchEvent(new Event('input', { bubbles: true }));
-      return command === 'insertText';
-    });
-    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+    const execCommand = vi.fn(typeAtCaret);
+    provide(document, 'execCommand', execCommand);
     render(<Notes completions={fruit} />);
     await user.click(input());
     await user.keyboard('ba');
@@ -497,21 +487,12 @@ describe('Completions engine', () => {
     expect(execCommand).toHaveBeenCalledWith('insertText', false, 'banana');
     expect(input()).toHaveValue('banana');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-    Reflect.deleteProperty(document, 'execCommand');
   });
 
   it('UIC-COMPLETION-LIST-2.4 reports a browser edit once when the field rewrites it', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    Object.defineProperty(document, 'execCommand', {
-      configurable: true,
-      value: (_command: string, _ui: boolean, text: string) => {
-        const control = elementOf(document.activeElement, 'HTMLInputElement');
-        control.setRangeText(text, control.selectionStart ?? 0, control.selectionEnd ?? 0, 'end');
-        control.dispatchEvent(new Event('input', { bubbles: true }));
-        return true;
-      },
-    });
+    provide(document, 'execCommand', typeAtCaret);
     render(
       <TextField
         label="Fruit"
@@ -651,7 +632,7 @@ describe('Completions engine', () => {
       control.dispatchEvent(new Event('input', { bubbles: true }));
       return command === 'insertText';
     });
-    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+    provide(document, 'execCommand', execCommand);
     render(
       <TextField
         label="Email"
@@ -667,7 +648,6 @@ describe('Completions engine', () => {
     await user.keyboard('{Enter}');
     expect(execCommand).toHaveBeenCalledWith('insertText', false, 'team alice@example.com');
     expect(field).toHaveValue('team alice@example.com');
-    Reflect.deleteProperty(document, 'execCommand');
   });
 
   it('UIC-COMPLETION-LIST-2.2 reads the word before the caret in linear time after one long token', async () => {

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import type { CallbackResult } from '../../core/props.js';
 import { alert, confirm, Dialog, prompt } from './dialog.js';
@@ -131,36 +132,26 @@ describe('DialogHost closing a controller modal', () => {
       const controller = createDialogController();
       render(<DialogHost controller={controller} />);
       const exit = deferred();
-      let animations: Array<{ finished: Promise<void>; playState: string }> = [];
-      Object.defineProperty(Element.prototype, 'getAnimations', {
-        configurable: true,
-        value: () => animations,
+      let animations: Animation[] = [];
+      stubAnimations(() => animations);
+      let answer!: Promise<unknown>;
+      act(() => {
+        answer = open(controller);
       });
-      try {
-        let answer!: Promise<unknown>;
-        act(() => {
-          answer = open(controller);
-        });
-        await screen.findByRole(role);
-        animations = [{ finished: exit.promise, playState: 'running' }];
-        await user.keyboard('{Escape}');
-        await answer;
-        expect(controller.getSnapshot()).toEqual([]);
-        await waitFor(() =>
-          expect(document.querySelector('.ui-dialog')).toHaveAttribute('data-exiting', 'true'),
-        );
-        animations = [];
-        await act(async () => {
-          exit.resolve();
-          await exit.promise;
-        });
-        await waitFor(() => expect(document.querySelector('.ui-dialog')).toBeNull());
-      } finally {
-        Object.defineProperty(Element.prototype, 'getAnimations', {
-          configurable: true,
-          value: () => [],
-        });
-      }
+      await screen.findByRole(role);
+      animations = [new AnimationStub({ finished: exit.promise })];
+      await user.keyboard('{Escape}');
+      await answer;
+      expect(controller.getSnapshot()).toEqual([]);
+      await waitFor(() =>
+        expect(document.querySelector('.ui-dialog')).toHaveAttribute('data-exiting', 'true'),
+      );
+      animations = [];
+      await act(async () => {
+        exit.resolve();
+        await exit.promise;
+      });
+      await waitFor(() => expect(document.querySelector('.ui-dialog')).toBeNull());
     },
   );
 

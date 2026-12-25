@@ -132,6 +132,18 @@ const twoSections = (allowsMultipleExpanded?: boolean) => (
   </PropertyPanel>
 );
 
+/** An open section of a color and one of a width, closed unless told otherwise. */
+const fillAndStroke = (isStrokeOpen = false) => (
+  <>
+    <PropertySection id="fill" title="Fill">
+      <PropertyRow label="Color">red</PropertyRow>
+    </PropertySection>
+    <PropertySection id="stroke" title="Stroke" defaultExpanded={isStrokeOpen}>
+      <PropertyRow label="Width">2</PropertyRow>
+    </PropertySection>
+  </>
+);
+
 describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.1 is a named section with an optional header and a body', () => {
     const { container, rerender } = render(
@@ -295,8 +307,6 @@ describe('PropertyPanel', () => {
         </PropertySection>
       </PropertyPanel>,
     );
-    const panel = screen.getByRole('region', { name: 'Shape' });
-    expect(panel.querySelector('.ui-property-panel__body')).toHaveClass('ui-property-panel__body');
     const fill = screen.getByRole('button', { name: /Fill/ });
     const stroke = screen.getByRole('button', { name: /Stroke/ });
     expect(fill).toHaveAttribute('aria-expanded', 'true');
@@ -370,12 +380,7 @@ describe('PropertyPanel', () => {
     const onExpandedChange = vi.fn<(keys: Set<Key>) => void>();
     render(
       <PropertyPanel aria-label="Shape" onExpandedChange={onExpandedChange}>
-        <PropertySection id="fill" title="Fill">
-          <PropertyRow label="Color">red</PropertyRow>
-        </PropertySection>
-        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
-          <PropertyRow label="Width">2</PropertyRow>
-        </PropertySection>
+        {fillAndStroke()}
       </PropertyPanel>,
     );
     const fill = screen.getByRole('button', { name: /Fill/ });
@@ -388,22 +393,12 @@ describe('PropertyPanel', () => {
   });
 
   it('UIC-PROPERTY-PANEL-1.4 server-renders the sections that start open when the panel manages them', () => {
-    const sections = (
-      <>
-        <PropertySection id="fill" title="Fill">
-          <PropertyRow label="Color">red</PropertyRow>
-        </PropertySection>
-        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
-          <PropertyRow label="Width">2</PropertyRow>
-        </PropertySection>
-      </>
-    );
     for (const panel of [
       <PropertyPanel key="listener" aria-label="Shape" onExpandedChange={() => {}}>
-        {sections}
+        {fillAndStroke()}
       </PropertyPanel>,
       <PropertyPanel key="accordion" aria-label="Shape" allowsMultipleExpanded={false}>
-        {sections}
+        {fillAndStroke()}
       </PropertyPanel>,
     ]) {
       const view = renderToString(panel);
@@ -425,12 +420,7 @@ describe('PropertyPanel', () => {
         expandedKeys={keys}
         onExpandedChange={onExpandedChange}
       >
-        <PropertySection id="fill" title="Fill">
-          <PropertyRow label="Color">red</PropertyRow>
-        </PropertySection>
-        <PropertySection id="stroke" title="Stroke">
-          <PropertyRow label="Width">2</PropertyRow>
-        </PropertySection>
+        {fillAndStroke(true)}
       </PropertyPanel>
     );
     const { rerender } = render(panel);
@@ -446,12 +436,7 @@ describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.4 changes nothing for allowsMultipleExpanded at its default', () => {
     render(
       <PropertyPanel aria-label="Shape" allowsMultipleExpanded>
-        <PropertySection id="fill" title="Fill">
-          <PropertyRow label="Color">red</PropertyRow>
-        </PropertySection>
-        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
-          <PropertyRow label="Width">2</PropertyRow>
-        </PropertySection>
+        {fillAndStroke()}
       </PropertyPanel>,
     );
     expect(screen.getByRole('button', { name: /Fill/ })).toHaveAttribute('aria-expanded', 'true');

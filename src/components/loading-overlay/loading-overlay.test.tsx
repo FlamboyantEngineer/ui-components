@@ -1,11 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
 import { LoadingCard, LoadingOverlay, LoadingRegion } from './loading-overlay.js';
@@ -315,10 +317,6 @@ function Saving() {
 }
 
 describe('LoadingOverlay presence', () => {
-  afterEach(() => {
-    delete (Element.prototype as Partial<Element>).getAnimations;
-  });
-
   it('UIC-LOADING-OVERLAY-2.3 covers the viewport from a portal when fullscreen', () => {
     const { container } = render(<LoadingOverlay fullscreen label="Opening the cookbook" />);
     expect(container.querySelector('.ui-loading-overlay')).toBeNull();
@@ -369,18 +367,15 @@ describe('LoadingOverlay presence', () => {
     expectHooksMatchSpec(container, 'LOADING-OVERLAY');
 
     const exit = deferred();
-    let animations: Array<{ finished: Promise<void> }> = [];
-    Object.defineProperty(Element.prototype, 'getAnimations', {
-      configurable: true,
-      value: () => animations,
-    });
+    let animations: Animation[] = [];
+    stubAnimations(() => animations);
     rerender(
       <LoadingRegion isLoading label="Loading">
         Content
       </LoadingRegion>,
     );
     expect(cover()).not.toHaveAttribute('data-exiting');
-    animations = [{ finished: exit.promise }];
+    animations = [new AnimationStub({ finished: exit.promise })];
     rerender(<LoadingRegion label="Loading">Content</LoadingRegion>);
     const region = container.querySelector('.ui-loading-region');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
@@ -406,13 +401,9 @@ describe('LoadingOverlay presence', () => {
     expect(region).not.toHaveAttribute('data-loading');
     expect(content).not.toHaveAttribute('inert');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(299);
-    });
+    step(299);
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(region?.querySelector('.ui-loading-region__content')).toHaveAttribute(
       'aria-busy',
       'true',
@@ -431,25 +422,19 @@ describe('LoadingOverlay presence', () => {
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+    step(200);
     rerender(
       <LoadingRegion delay={300} label="Loading">
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
 
     rerender(<LoadingOverlay delay={300} label="Loading" />);
     expect(container.querySelector('.ui-loading-overlay')).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(container.querySelector('.ui-loading-overlay')).not.toBeNull();
   });
 });

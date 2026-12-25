@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { signatureImage } from '../../../test/signature-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { SignaturePad } from './signature-pad.js';
@@ -229,9 +230,7 @@ describe('SignaturePad image mode', () => {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
     paste(screen.getByRole('img', { name: 'Signature' }), [png()]);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await pause(0);
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { pressComposingKeys } from '../../../test/composition.js';
+import { pressComposing, pressComposingKeys } from '../../../test/composition.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -439,8 +439,7 @@ describe('PdfViewer', () => {
 
       const field = screen.getByRole('searchbox');
       await userEvent.type(field, 'pear');
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(field, { key: 'ArrowRight', isComposing: true });
+      pressComposing(field, 'ArrowRight');
       expect(field).toHaveFocus();
       await userEvent.keyboard('{ArrowLeft}');
       expect(field).toHaveFocus();

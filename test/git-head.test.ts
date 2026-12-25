@@ -1,28 +1,20 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import {
   readGitHead,
   readResolvedCommit,
   removeGitHead,
   stampGitHead,
 } from '../scripts/lib/git-head.mjs';
-
-const fixtures: string[] = [];
-
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
-});
+import { scratchDir, writeFiles } from './scratch.js';
 
 const manifest = `${JSON.stringify({ name: 'fixture', version: '0.1.0', private: true }, null, 2)}\n`;
 
 function createFixture(withGit: boolean) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-git-head-test-'));
-  fixtures.push(dir);
-  writeFileSync(join(dir, 'package.json'), manifest);
+  const dir = scratchDir('ui-git-head-test', { 'package.json': manifest });
   if (!withGit) return dir;
   const git = (args: string[]) =>
     execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
@@ -68,8 +60,7 @@ it('UIC-LABS-1.13 stamps the commit a resolved Git dependency names when the pac
 it('UIC-LABS-1.13 never stamps the commit of a repository the package folder sits inside', () => {
   const outer = createFixture(true);
   const dir = join(outer, 'unpacked');
-  mkdirSync(dir);
-  writeFileSync(join(dir, 'package.json'), manifest);
+  writeFiles(dir, { 'package.json': manifest });
   expect(readGitHead(dir)).toBeNull();
   expect(stampGitHead(dir)).toBeNull();
   expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe(manifest);

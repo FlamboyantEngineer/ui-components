@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../test/timers.js';
 import { Button } from '../components/button/button.js';
 import { CommandPalette } from '../components/command-palette/command-palette.js';
 import { Dialog } from '../components/dialog/dialog.js';
@@ -178,9 +179,7 @@ async function closeInner() {
 }
 
 function settle() {
-  act(() => {
-    vi.advanceTimersByTime(100);
-  });
+  step(100);
 }
 
 describe('An inner popover closing in a dialog', () => {

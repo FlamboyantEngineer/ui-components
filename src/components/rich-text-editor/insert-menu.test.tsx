@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -104,18 +105,16 @@ describe('InsertMenu', () => {
     // The engine itself leaves keys alone while it composes; the menu must too, including the
     // Enter some browsers report with key code 229 as a composition ends.
     fireEvent.compositionStart(content);
-    for (const key of [
-      { key: 'Enter', isComposing: true },
-      { key: 'Tab', keyCode: 229 },
-      { key: 'ArrowDown', isComposing: true },
-      { key: 'Escape', isComposing: true },
-    ]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229 on a keydown
-      fireEvent.keyDown(content, key);
+    for (const [key, how] of [
+      ['Enter', 'during'],
+      ['Tab', 'after'],
+      ['ArrowDown', 'during'],
+      ['Escape', 'during'],
+    ] as const) {
+      pressComposing(content, key, how);
     }
     fireEvent.compositionEnd(content);
-    // eslint-disable-next-line testing-library/prefer-user-event -- as above
-    fireEvent.keyDown(content, { key: 'Enter', keyCode: 229 });
+    pressComposing(content, 'Enter', 'after');
     expect(list()).not.toBeNull();
     expect(options.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
     expect(value()?.content).toEqual([

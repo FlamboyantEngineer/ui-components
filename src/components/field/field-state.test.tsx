@@ -11,17 +11,12 @@ import {
   useState,
 } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { type FieldStateOptions, useFieldState } from './field-state.js';
 
 /** Lets debounced checks start and settle. */
-const settle = () =>
-  act(
-    () =>
-      new Promise((done) => {
-        setTimeout(done, 10);
-      }),
-  );
+const settle = () => pause();
 
 function renderField<T>(options: FieldStateOptions<T>) {
   return renderHook((props: FieldStateOptions<T>) => useFieldState(props), {
@@ -130,12 +125,7 @@ describe('useFieldState', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Atlas');
     const second = sample('Borealis', new Promise<void>(() => {}));
     act(() => startTransition(() => editor.current?.show(second)));
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        }),
-    );
+    await pause(50);
     expect(first.validateAsync).toHaveBeenCalledWith('Atlas', expect.any(AbortSignal));
     expect(second.validateAsync).not.toHaveBeenCalled();
   });

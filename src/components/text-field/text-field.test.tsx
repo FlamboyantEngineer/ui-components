@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { recordResizes } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -201,10 +203,8 @@ describe('TextField', () => {
     expect(onCommit).toHaveBeenLastCalledWith('Figs!');
     await user.clear(input);
     await user.type(input, 'Kiwi');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set a key code on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Enter', 'after');
     expect(onCommit).toHaveBeenCalledTimes(2);
     await user.keyboard('{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('Kiwi');
@@ -532,23 +532,16 @@ describe('TextField', () => {
   });
 
   it('UIC-TEXT-FIELD-3.3 measures a growing text area again when fonts finish loading', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
-      const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
-      area.style.lineHeight = '20px';
-      area.style.padding = '0px';
-      let lines = 1;
-      Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
-      lines = 2;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(area.style.height).toBe('2lh');
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
+    area.style.lineHeight = '20px';
+    area.style.padding = '0px';
+    let lines = 1;
+    Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
+    lines = 2;
+    loadFonts();
+    expect(area.style.height).toBe('2lh');
   });
 
   it('UIC-TEXT-FIELD-3.4 counts trimmed text with trim, as the length rules do', () => {

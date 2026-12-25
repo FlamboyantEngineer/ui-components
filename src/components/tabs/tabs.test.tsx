@@ -4,8 +4,11 @@ import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { stubReducedMotion } from '../../../test/match-media.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -13,13 +16,6 @@ import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { Tabs, TabsContent, TabsList, type TabsProps, TabsTrigger } from './tabs.js';
-
-/** Gives the document a font set whose `loadingdone` the test fires; returns the firing. */
-function stubFonts() {
-  const fonts = new EventTarget();
-  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-  return () => fonts.dispatchEvent(new Event('loadingdone'));
-}
 
 function Fruit(props: Omit<TabsProps, 'children'> & { listLabel?: string }) {
   const { listLabel = 'Fruit', ...rest } = props;
@@ -512,7 +508,7 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-2.4 marks an overflowing list and scrolls the selected tab toward its middle', async () => {
-    const scrollTo = vi.fn();
+    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockReturnValue();
     stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
@@ -526,39 +522,26 @@ describe('Tabs', () => {
       const [left, width] = boxes.get(this.textContent ?? '') ?? [0, 0];
       return new DOMRect(left - (this.parentElement?.scrollLeft ?? 0), 0, width, 30);
     });
-    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
-      configurable: true,
-      value: scrollTo,
-    });
-    try {
-      const { container } = render(<Fruit defaultSelectedKey="banana" />);
-      const list = screen.getByRole('tablist');
-      expect(list).toHaveAttribute('data-overflowing', 'true');
-      // Banana's middle (225) minus the list's middle (100).
-      await waitFor(() =>
-        expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'smooth' }),
-      );
-      expectHooksMatchSpec(container, 'TABS');
+    const { container } = render(<Fruit defaultSelectedKey="banana" />);
+    const list = screen.getByRole('tablist');
+    expect(list).toHaveAttribute('data-overflowing', 'true');
+    // Banana's middle (225) minus the list's middle (100).
+    await waitFor(() =>
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'smooth' }),
+    );
+    expectHooksMatchSpec(container, 'TABS');
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Cherry' }));
-      // Cherry's middle (450) would need 350 of scroll; the range (500 - 200) stops it at 300.
-      await waitFor(() =>
-        expect(scrollTo).toHaveBeenLastCalledWith({ left: 300, behavior: 'smooth' }),
-      );
-      await userEvent.click(screen.getByRole('tab', { name: 'Apple' }));
-      await waitFor(() =>
-        expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' }),
-      );
+    await userEvent.click(screen.getByRole('tab', { name: 'Cherry' }));
+    // Cherry's middle (450) would need 350 of scroll; the range (500 - 200) stops it at 300.
+    await waitFor(() =>
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 300, behavior: 'smooth' }),
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Apple' }));
+    await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' }));
 
-      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
-      await userEvent.click(screen.getByRole('tab', { name: 'Banana' }));
-      await waitFor(() =>
-        expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'auto' }),
-      );
-    } finally {
-      vi.unstubAllGlobals();
-      Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
-    }
+    stubReducedMotion();
+    await userEvent.click(screen.getByRole('tab', { name: 'Banana' }));
+    await waitFor(() => expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'auto' }));
   });
 
   it('UIC-TABS-2.4 follows tab content that changes outside a render and fonts that load', async () => {
@@ -569,43 +552,27 @@ describe('Tabs', () => {
         clientWidth: 200,
       },
     });
-    const loadFonts = stubFonts();
-    try {
-      render(<Fruit />);
-      const list = screen.getByRole('tablist');
-      expect(list).not.toHaveAttribute('data-overflowing');
-      const badge = document.createElement('span');
-      badge.textContent = ' (12 new)';
-      act(() => screen.getByRole('tab', { name: 'Cherry' }).append(badge));
-      await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
-      act(() => badge.remove());
-      await waitFor(() => expect(list).not.toHaveAttribute('data-overflowing'));
-      textWidth = 20;
-      act(() => {
-        loadFonts();
-      });
-      await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(<Fruit />);
+    const list = screen.getByRole('tablist');
+    expect(list).not.toHaveAttribute('data-overflowing');
+    const badge = document.createElement('span');
+    badge.textContent = ' (12 new)';
+    act(() => screen.getByRole('tab', { name: 'Cherry' }).append(badge));
+    await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
+    act(() => badge.remove());
+    await waitFor(() => expect(list).not.toHaveAttribute('data-overflowing'));
+    textWidth = 20;
+    loadFonts();
+    await waitFor(() => expect(list).toHaveAttribute('data-overflowing', 'true'));
   });
 
   it('UIC-TABS-2.4 leaves a list that fits unmarked and unscrolled', async () => {
-    const scrollTo = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
-      configurable: true,
-      value: scrollTo,
-    });
-    try {
-      render(<Fruit defaultSelectedKey="cherry" />);
-      expect(screen.getByRole('tablist')).not.toHaveAttribute('data-overflowing');
-      await new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      });
-      expect(scrollTo).not.toHaveBeenCalled();
-    } finally {
-      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
-    }
+    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockReturnValue();
+    render(<Fruit defaultSelectedKey="cherry" />);
+    expect(screen.getByRole('tablist')).not.toHaveAttribute('data-overflowing');
+    await nextFrame();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('UIC-TABS-1.1 keeps a custom panel mounted but hidden outside the selected tab', async () => {

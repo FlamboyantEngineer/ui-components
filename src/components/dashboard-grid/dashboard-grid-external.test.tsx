@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -230,11 +231,7 @@ describe('DashboardGrid layout changes during a gesture', () => {
     rerender(owned('second'));
     await user.pointer({ coords: { pageX: 0, pageY: 160 } });
     await user.pointer({ keys: '[/MouseLeft]' });
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    await pause(50);
     expect(onLayoutChange).not.toHaveBeenCalled();
     expect(JSON.parse(storage.getItem('second') ?? '[]')).toEqual([tileA, companion]);
     expect(storage.getItem('first')).toBeNull();

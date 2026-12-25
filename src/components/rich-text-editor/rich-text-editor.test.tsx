@@ -746,11 +746,17 @@ describe('RichTextEditor', () => {
     expect(value()?.content?.[0]?.content?.[0]?.text).toBe('Pick pears now');
   });
 
-  it('UIC-RICH-TEXT-EDITOR-3.4 UIC-FIELD-5.3 keeps one history for edits, outside changes and the field undo', async () => {
+  it('UIC-RICH-TEXT-EDITOR-3.4 UIC-RICH-TEXT-EDITOR-4.2 UIC-FIELD-5.3 keeps one history for edits, outside changes and the field undo', async () => {
     const user = userEvent.setup();
     render(<LoadableNotes />);
+    const paragraph = getContent().querySelector('p');
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
+    expect(paragraph?.isConnected).toBe(false);
+    // The same document again is no further step.
+    await user.click(screen.getByRole('button', { name: 'Load' }));
+    expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
+    expect(getFieldUndo(getContent())?.canUndo).toBe(true);
     await user.click(getContent());
     await user.keyboard('{Control>}z{/Control}');
     expect(getContent()).toHaveTextContent(/^Pick pears$/);
@@ -957,33 +963,6 @@ describe('RichTextEditor', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
-  });
-
-  it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {
-    const user = userEvent.setup();
-    const { seen, Probe } = controllerProbe();
-    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe from this test's controllerProbe (a JSX use the rule does not count)
-    function Controlled() {
-      const [value, setValue] = useState(pearNote);
-      return (
-        <>
-          <RichTextEditor label="Notes" value={value} onChange={setValue}>
-            <Probe />
-          </RichTextEditor>
-          <button type="button" onClick={() => setValue(sampleDocument)}>
-            Load
-          </button>
-        </>
-      );
-    }
-    render(<Controlled />);
-    const paragraph = getContent().querySelector('p');
-    await user.click(screen.getByRole('button', { name: 'Load' }));
-    expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
-    expect(seen.current?.can({ type: 'undo' })).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Load' }));
-    expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
-    expect(paragraph?.isConnected).toBe(false);
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.2 keeps the caret when another part of the document changes', async () => {

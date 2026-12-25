@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import {
   getViewport,
   installTranscriptLayout,
@@ -72,9 +73,7 @@ describe('ChatTranscript history', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['history'] });
     rerender(<History {...props} first={11} />);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(screen.getByRole('status')).toHaveTextContent('10 older messages loaded');
     expect(onLoadOlder).toHaveBeenCalledTimes(1);
     scrollViewport(viewport, 0);
@@ -179,9 +178,7 @@ describe('ChatTranscript history', () => {
       </ChatTranscript>
     );
     const { rerender } = render(thread());
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(onRead).toHaveBeenLastCalledWith('w-f');
     rerender(thread('w-a'));
     expect(article('w-a')).toHaveAttribute('data-highlighted', 'true');

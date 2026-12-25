@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -235,12 +236,10 @@ describe('SelectField list', () => {
     const search = screen.getByRole('searchbox');
     await user.type(search, 'man');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onCommit).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(search, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(search).toHaveValue('man');
     await user.keyboard('{Enter}');
@@ -267,10 +266,8 @@ describe('SelectField list', () => {
     render(<SelectField label="Fruit" options={orchard} defaultValue="kiwi" />);
     const button = trigger('Kiwi Fruit');
     act(() => button.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(button, { key: 'm', keyCode: 229 });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(button, { key: 'm', isComposing: true });
+    pressComposing(button, 'm', 'after');
+    pressComposing(button, 'm');
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 

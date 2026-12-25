@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -203,8 +204,7 @@ describe('BarChart', () => {
     const notes = screen.getByRole('textbox', { name: 'Notes' });
     act(() => notes.focus());
     await user.hover(requireDefined(bars()[1]));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(notes, { key: 'Escape', isComposing: true, keyCode: 229 });
+    pressComposing(notes, 'Escape');
     expect(tooltip()).not.toBeNull();
     expect(outer).toHaveBeenCalledTimes(1);
     await user.keyboard('{Escape}');

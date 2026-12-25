@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { AnimationStub } from '../../../test/animations.js';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -56,14 +57,8 @@ function pressShortcut(init: KeyboardEventInit = { key: 'k', ctrlKey: true }) {
 function stubExitAnimation() {
   const exit = deferred();
   vi.stubGlobal('CSSTransition', class {});
-  Element.prototype.getAnimations = () => [new AnimationStub({ finished: exit.promise })];
-  return {
-    end: () => exit.resolve(),
-    restore: () => {
-      Reflect.deleteProperty(Element.prototype, 'getAnimations');
-      vi.unstubAllGlobals();
-    },
-  };
+  stubAnimations(() => [new AnimationStub({ finished: exit.promise })]);
+  return { end: () => exit.resolve() };
 }
 
 /** A button that opens a controlled palette, with the open state shown beside it. */
@@ -88,6 +83,10 @@ function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: 
 function items() {
   return screen.getAllByRole('menuitem').map((item) => item.textContent);
 }
+
+const controlledPalette = (isOpen: boolean, defaultInputValue?: string) => (
+  <CommandPalette items={commands} isOpen={isOpen} defaultInputValue={defaultInputValue} />
+);
 
 describe('CommandPalette', () => {
   it('UIC-COMMAND-PALETTE-1.1 renders nothing while closed and the dialog parts while open', () => {
@@ -219,9 +218,9 @@ describe('CommandPalette', () => {
   });
 
   it.each([
-    { name: 'during a composition', init: { isComposing: true } },
-    { name: 'that confirms a candidate', init: { keyCode: 229 } },
-  ])('UIC-COMMAND-PALETTE-2.1 runs no command on an Enter $name', async ({ init }) => {
+    { name: 'during a composition', how: 'during' },
+    { name: 'that confirms a candidate', how: 'after' },
+  ] as const)('UIC-COMMAND-PALETTE-2.1 runs no command on an Enter $name', async ({ how }) => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     const onOpenChange = vi.fn();
@@ -236,8 +235,7 @@ describe('CommandPalette', () => {
     const search = screen.getByRole('searchbox');
     await user.keyboard('o');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', ...init });
+    pressComposing(search, 'Enter', how);
     expect(onAction).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
@@ -449,41 +447,30 @@ describe('CommandPalette', () => {
   ])('UIC-COMMAND-PALETTE-2.6 starts afresh when reopened after an %s exit', async (_, finish) => {
     const user = userEvent.setup();
     const animation = stubExitAnimation();
-    try {
-      const palette = (isOpen: boolean, defaultInputValue?: string) => (
-        <CommandPalette items={commands} isOpen={isOpen} defaultInputValue={defaultInputValue} />
-      );
-      const { rerender } = render(palette(true));
-      await user.type(screen.getByRole('searchbox'), 'zzz');
-      rerender(palette(false));
-      expect(screen.getByRole('dialog', { hidden: true })).toBeInTheDocument();
-      if (finish) await act(async () => animation.end());
-      expect(screen.queryAllByRole('dialog', { hidden: true })).toHaveLength(finish ? 0 : 1);
-      rerender(palette(true, 'go'));
-      expect(screen.getByRole('searchbox')).toHaveValue('go');
-      expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0);
-    } finally {
-      animation.restore();
-    }
+    const { rerender } = render(controlledPalette(true));
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    rerender(controlledPalette(false));
+    expect(screen.getByRole('dialog', { hidden: true })).toBeInTheDocument();
+    if (finish) await act(async () => animation.end());
+    expect(screen.queryAllByRole('dialog', { hidden: true })).toHaveLength(finish ? 0 : 1);
+    rerender(controlledPalette(true, 'go'));
+    expect(screen.getByRole('searchbox')).toHaveValue('go');
+    expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0);
   });
 
   it('UIC-COMMAND-PALETTE-1.3 UIC-COMMAND-PALETTE-2.6 reopens on its chord while it is still leaving', async () => {
     const user = userEvent.setup();
-    const animation = stubExitAnimation();
-    try {
-      const onOpenChange = vi.fn();
-      render(<CommandPalette items={commands} onOpenChange={onOpenChange} />);
-      pressShortcut();
-      const search = screen.getByRole('searchbox');
-      await waitFor(() => expect(search).toHaveFocus());
-      await user.keyboard('zzz{Control>}k{/Control}');
-      expect(onOpenChange).toHaveBeenLastCalledWith(false);
-      await user.keyboard('{Control>}k{/Control}');
-      expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
-      expect(screen.getByRole('searchbox')).toHaveValue('');
-    } finally {
-      animation.restore();
-    }
+    stubExitAnimation();
+    const onOpenChange = vi.fn();
+    render(<CommandPalette items={commands} onOpenChange={onOpenChange} />);
+    pressShortcut();
+    const search = screen.getByRole('searchbox');
+    await waitFor(() => expect(search).toHaveFocus());
+    await user.keyboard('zzz{Control>}k{/Control}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await user.keyboard('{Control>}k{/Control}');
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
+    expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 
   it('UIC-COMMAND-PALETTE-3.1 names the dialog and the field from props or strings', () => {
@@ -655,8 +642,7 @@ describe('CommandPalette', () => {
       const { rerender } = render(<Palette entries={settings} isOpen />);
       await user.keyboard('disp{Enter}');
       const search = screen.getByRole('searchbox');
-      // eslint-disable-next-line testing-library/prefer-user-event -- a Backspace an input method sends while it composes
-      fireEvent.keyDown(search, { key: 'Backspace', isComposing: true });
+      pressComposing(search, 'Backspace');
       expect(screen.getByRole('menu', { name: 'Display' })).toBeInTheDocument();
       rerender(<Palette entries={settings.slice(0, 2)} isOpen />);
       expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();

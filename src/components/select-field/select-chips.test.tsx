@@ -7,7 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { FieldMenus } from '../field/menus/index.js';
-import { SelectField, type SelectFieldOption } from './select-field.js';
+import { SelectField, type SelectFieldOption, type SelectFieldProps } from './select-field.js';
 
 const fruit: SelectFieldOption[] = [
   { id: 'apple', label: 'Apple', icon: PlusGlyph },
@@ -15,6 +15,13 @@ const fruit: SelectFieldOption[] = [
   { id: 'plum', label: 'Plum' },
   { id: 'fig', label: 'Fig' },
 ];
+
+/** A field of several fruits, with the props the case is about. */
+function FruitField(
+  props: Partial<Extract<SelectFieldProps<'multiple'>, { mode?: 'list' | undefined }>>,
+) {
+  return <SelectField label="Fruit" options={fruit} {...props} selectionMode="multiple" />;
+}
 
 function chips() {
   return screen.getByRole('grid', { name: 'Fruit selected values' });
@@ -28,14 +35,7 @@ function chipLabels() {
 
 describe('SelectField chips', () => {
   it('UIC-SELECT-FIELD-4.1 shows each chosen value as a chip in value order', () => {
-    const { container } = render(
-      <SelectField
-        label="Fruit"
-        selectionMode="multiple"
-        options={fruit}
-        defaultValue={['apple', 'fig', 'kiwi']}
-      />,
-    );
+    const { container } = render(<FruitField defaultValue={['apple', 'fig', 'kiwi']} />);
     expect(chips()).toHaveClass('ui-select-field__chip-list');
     expect(chips().closest('.ui-select-field__chips')).not.toBeNull();
     expect(chipLabels()).toEqual(['Apple', 'Fig', 'kiwi']);
@@ -48,28 +48,13 @@ describe('SelectField chips', () => {
   });
 
   it('UIC-SELECT-FIELD-4.1 names the chips from the field label when no label is drawn', () => {
-    render(
-      <SelectField
-        label="Fruit"
-        labelLayout="control-only"
-        selectionMode="multiple"
-        options={fruit}
-        defaultValue={['pear']}
-      />,
-    );
+    render(<FruitField labelLayout="control-only" defaultValue={['pear']} />);
     expect(chipLabels()).toEqual(['Pear']);
   });
 
   it('UIC-SELECT-FIELD-4.1 moves between chips with the arrow keys', async () => {
     const user = userEvent.setup();
-    render(
-      <SelectField
-        label="Fruit"
-        selectionMode="multiple"
-        options={fruit}
-        defaultValue={['apple', 'pear']}
-      />,
-    );
+    render(<FruitField defaultValue={['apple', 'pear']} />);
     const [apple, pear] = within(chips()).getAllByRole('row');
     act(() => apple?.focus());
     await user.keyboard('{ArrowRight}');
@@ -79,15 +64,7 @@ describe('SelectField chips', () => {
   it('UIC-SELECT-FIELD-4.2 removes a value from its button or with Delete and commits', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    render(
-      <SelectField
-        label="Fruit"
-        selectionMode="multiple"
-        options={fruit}
-        defaultValue={['apple', 'pear', 'fig']}
-        onCommit={onCommit}
-      />,
-    );
+    render(<FruitField defaultValue={['apple', 'pear', 'fig']} onCommit={onCommit} />);
     await user.click(screen.getByRole('button', { name: 'Remove Pear' }));
     expect(onCommit).toHaveBeenLastCalledWith(['apple', 'fig']);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -100,15 +77,7 @@ describe('SelectField chips', () => {
 
   it('UIC-SELECT-FIELD-4.2 offers no removal on read-only and disabled selects', () => {
     for (const lock of [{ isReadOnly: true }, { isDisabled: true }]) {
-      const { unmount } = render(
-        <SelectField
-          label="Fruit"
-          selectionMode="multiple"
-          options={fruit}
-          defaultValue={['apple']}
-          {...lock}
-        />,
-      );
+      const { unmount } = render(<FruitField defaultValue={['apple']} {...lock} />);
       const apple = within(chips()).getByRole('row', { name: 'Apple' });
       expect(apple).not.toHaveAttribute('data-allows-removing');
       expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
@@ -124,11 +93,8 @@ describe('SelectField chips', () => {
     function Picked() {
       const [value, setValue] = useState<Key[]>(['pear', 'plum']);
       return (
-        <SelectField
-          label="Fruit"
-          selectionMode="multiple"
+        <FruitField
           showRestoreButton
-          options={fruit}
           committedValue={['apple', 'pear']}
           value={value}
           onChange={setValue}
@@ -155,10 +121,7 @@ describe('SelectField chips', () => {
     function Picked({ changeLayout }: { changeLayout?: 'hidden' }) {
       const [value, setValue] = useState<Key[]>(['plum']);
       return (
-        <SelectField
-          label="Fruit"
-          selectionMode="multiple"
-          options={fruit}
+        <FruitField
           changeLayout={changeLayout}
           committedValue={['apple', 'pear']}
           value={value}
@@ -200,14 +163,7 @@ describe('SelectField chips', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(
-      <SelectField
-        label="Fruit"
-        selectionMode="multiple"
-        chipPlacement="inside"
-        options={fruit}
-        defaultValue={['apple', 'pear']}
-        onChange={onChange}
-      />,
+      <FruitField chipPlacement="inside" defaultValue={['apple', 'pear']} onChange={onChange} />,
     );
     const root = container.querySelector('.ui-select-field');
     expect(root).toHaveAttribute('data-chip-placement', 'inside');
@@ -231,9 +187,7 @@ describe('SelectField chips', () => {
   });
 
   it('UIC-SELECT-FIELD-4.4 keeps the chips below a single select’s default and a below select', () => {
-    const { container, rerender } = render(
-      <SelectField label="Fruit" selectionMode="multiple" options={fruit} defaultValue={['fig']} />,
-    );
+    const { container, rerender } = render(<FruitField defaultValue={['fig']} />);
     expect(container.querySelector('.ui-select-field')).toHaveAttribute(
       'data-chip-placement',
       'below',

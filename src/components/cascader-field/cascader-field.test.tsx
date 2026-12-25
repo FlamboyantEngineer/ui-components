@@ -4,6 +4,7 @@ import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { CascaderField, type CascaderOption, type CascaderValue } from './cascader-field.js';
 import type { CascaderLoader } from './use-cascader-loads.js';
@@ -432,12 +433,7 @@ describe('CascaderField', () => {
     expect(trigger()).toHaveAccessibleName('Place Select an option');
     act(() => form?.reset());
     // The field resets once the form's reset event has passed.
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 5);
-        }),
-    );
+    await pause(5);
     expect(trigger()).toHaveAccessibleName('Place North / Hills / Oak Rise');
     rerender(
       <form>

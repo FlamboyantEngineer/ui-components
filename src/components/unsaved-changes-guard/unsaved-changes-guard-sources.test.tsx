@@ -92,26 +92,30 @@ describe('UnsavedChangesGuard sources', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
   });
 
-  it('UIC-UNSAVED-CHANGES-GUARD-2.7 keeps the reader here when a later source loses its save', async () => {
-    const user = userEvent.setup();
-    const first = deferred();
-    const notesSave = vi.fn();
-    const sources = {
-      Profile: { isDirty: true, onSave: () => first.promise },
-      Notes: { isDirty: true, onSave: notesSave },
-    } satisfies Sources;
-    const { leave, update } = setup(sources);
-    const result = leave();
-    await screen.findByRole('alertdialog');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    update({ ...sources, Notes: { isDirty: true } });
-    expect(actionNames()).toEqual(['Stay', 'Discard', 'Save']);
-    await act(async () => first.resolve());
-    expect(await settled(result)).toBe('pending');
-    expect(notesSave).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    await waitFor(() => expect(actionNames()).toEqual(['Stay', 'Discard']));
-  });
+  it.each([false, true])(
+    'UIC-UNSAVED-CHANGES-GUARD-2.7 UIC-UNSAVED-CHANGES-GUARD-3.1 keeps the reader here when a later source loses its save (nested %s)',
+    async (isNested) => {
+      const user = userEvent.setup();
+      const first = deferred();
+      const notesSave = vi.fn();
+      const sources = {
+        Profile: { isDirty: true, onSave: () => first.promise },
+        Notes: { isDirty: true, onSave: notesSave },
+      } satisfies Sources;
+      const { leave, update } = setup(sources, { isNested });
+      const result = leave();
+      await screen.findByRole('alertdialog');
+      expect(listed()).toBe('ProfileNotes');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      update({ ...sources, Notes: { isDirty: true } });
+      expect(actionNames()).toEqual(['Stay', 'Discard', 'Save']);
+      await act(async () => first.resolve());
+      expect(await settled(result)).toBe('pending');
+      expect(notesSave).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      await waitFor(() => expect(actionNames()).toEqual(['Stay', 'Discard']));
+    },
+  );
 
   it('UIC-UNSAVED-CHANGES-GUARD-2.7 saves with the current actions of the current sources', async () => {
     const user = userEvent.setup();
@@ -218,26 +222,6 @@ describe('UnsavedChangesGuard sources', () => {
     update({ Profile: { isDirty: true } });
     expect(actionNames()).toEqual(['Stay', 'Discard']);
     expect(await settled(result)).toBe('pending');
-  });
-
-  it('UIC-UNSAVED-CHANGES-GUARD-2.7 UIC-UNSAVED-CHANGES-GUARD-3.1 keeps the reader here when a nested source loses its save', async () => {
-    const user = userEvent.setup();
-    const first = deferred();
-    const notesSave = vi.fn();
-    const sources = {
-      Profile: { isDirty: true, onSave: () => first.promise },
-      Notes: { isDirty: true, onSave: notesSave },
-    } satisfies Sources;
-    const { leave, update } = setup(sources, { isNested: true });
-    const result = leave();
-    await screen.findByRole('alertdialog');
-    expect(listed()).toBe('ProfileNotes');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    update({ ...sources, Notes: { isDirty: true } });
-    await act(async () => first.resolve());
-    expect(await settled(result)).toBe('pending');
-    expect(notesSave).not.toHaveBeenCalled();
-    await waitFor(() => expect(actionNames()).toEqual(['Stay', 'Discard']));
   });
 
   it.each([

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { CommentComposer, type CommentComposerProps } from './comment-composer.js';
@@ -277,11 +278,7 @@ describe('CommentComposer submission', () => {
     );
     await user.type(box(), 'Fig');
     expect(storage.getItem('draft')).toBeNull();
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 350);
-      });
-    });
+    await pause(350);
     expect(storage.getItem('draft')).toBe('"Fig"');
     await user.type(box(), 's');
     expect(storage.getItem('draft')).toBe('"Fig"');

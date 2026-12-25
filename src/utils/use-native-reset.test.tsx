@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../test/elements.js';
 import { ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
+import { pause } from '../../test/timers.js';
 import { listenForNativeReset, useNativeReset } from './use-native-reset.js';
 
 function Control({ form, onReset }: { form?: string; onReset: () => void }) {
@@ -11,13 +12,7 @@ function Control({ form, onReset }: { form?: string; onReset: () => void }) {
   return <input ref={ref} form={form} aria-label="Note" />;
 }
 
-const settle = () =>
-  act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      }),
-  );
+const settle = () => pause(5);
 
 function resetForm(id: string, cancel = false) {
   const form = elementOf(document.getElementById(id), 'HTMLFormElement');

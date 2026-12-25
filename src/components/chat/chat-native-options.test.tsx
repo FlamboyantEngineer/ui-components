@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   article,
   assistantPeople,
+  box,
   message,
   renderChat,
   type TestChatProps,
@@ -10,8 +11,6 @@ import {
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 installEditorDom();
-
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 
 describe('Chat native presentation and hints', () => {
   it('UIC-CHAT-4.2 UIC-CHAT-5.2 hides decorative identity and spinner without losing text, busy state or search', () => {

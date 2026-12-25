@@ -2,6 +2,7 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { UiProvider } from '../../core/provider.js';
 import { NumberField } from './number-field.js';
 import { useSignRewrite } from './typed-signs.js';
@@ -328,8 +329,8 @@ describe('NumberField minus from an input method or the browser', () => {
     fireEvent.input(input, { target: { value: '\uff0d5' }, isComposing: true });
     expect(input).toHaveValue('\uff0d5');
     // The Enter that confirms a candidate and a Tab in the composition are the input method's.
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    fireEvent.keyDown(input, { key: 'Tab', isComposing: true });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Tab');
     expect(input).toHaveValue('\uff0d5');
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.compositionEnd(input);

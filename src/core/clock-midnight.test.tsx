@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { step } from '../../test/timers.js';
 import { CalendarView } from '../components/calendar-view/calendar-view.js';
 import { useToday } from './clock.js';
 import { UiProvider } from './provider.js';
@@ -9,9 +10,7 @@ function Today() {
 }
 
 function sleepOvernight() {
-  act(() => {
-    vi.advanceTimersByTime(12 * 3_600_000);
-  });
+  step(12 * 3_600_000);
 }
 
 const readCurrentDays = () =>

@@ -273,12 +273,18 @@ describe('MediaViewer', () => {
     expect(drawn).not.toContain('Guide.pdf');
   });
 
-  it('UIC-MEDIA-VIEWER-1.3 shows the type glyph once a thumbnail fails', () => {
+  it('UIC-MEDIA-VIEWER-1.3 loads thumbnails lazily and shows the type glyph once one fails', () => {
     render(<Viewer />);
     const strip = screen.getByRole('group', { name: 'Thumbnails' });
     const harbour = within(strip).getByRole('button', { name: 'Harbour.jpg' });
     const image = elementOf(harbour.querySelector('img'), 'HTMLImageElement');
-    expect(image).toHaveAttribute('loading', 'lazy');
+    for (const picture of strip.querySelectorAll('img')) {
+      expect(picture).toHaveAttribute('loading', 'lazy');
+    }
+    expect(document.querySelector('.ui-media-viewer__image')).not.toHaveAttribute(
+      'loading',
+      'lazy',
+    );
     fireEvent.error(image);
     expect(harbour.querySelector('img')).toBeNull();
     expect(harbour.querySelector('[data-glyph="file-image"]')).toHaveClass(
@@ -743,17 +749,6 @@ describe('MediaViewer', () => {
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeDisabled();
       loadImage(800, 600);
       expect(stage()).toHaveAttribute('data-status', 'loaded');
-    });
-
-    it('UIC-MEDIA-VIEWER-1.3 loads thumbnails lazily', () => {
-      render(<Viewer />);
-      const thumbnails = document.querySelectorAll('.ui-media-viewer__thumbnail-image');
-      expect(thumbnails.length).toBeGreaterThan(0);
-      for (const thumbnail of thumbnails) expect(thumbnail).toHaveAttribute('loading', 'lazy');
-      expect(document.querySelector('.ui-media-viewer__image')).not.toHaveAttribute(
-        'loading',
-        'lazy',
-      );
     });
   });
 });

@@ -163,6 +163,8 @@ describe('SelectionToolbar', () => {
       'https://example.com/pears{Enter}',
     );
     expect(screen.queryByRole('textbox', { name: 'Link address' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveTextContent(/^pears$/);
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com/pears');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

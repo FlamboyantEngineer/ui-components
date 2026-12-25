@@ -1,26 +1,14 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, win32 } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import local from '../eslint-rules/index.js';
 import { findMissingRootRefs } from '../scripts/lib/root-refs.mjs';
 import { runNpm } from '../tooling/lib/npm.mjs';
 import { relativePosix } from '../tooling/lib/script.mjs';
 import { createTarGz, extractTarGz } from '../tooling/lib/tar.mjs';
-
-const dirs: string[] = [];
-
-function tempDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-script-lib-'));
-  dirs.push(dir);
-  return dir;
-}
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
+import { scratchDir } from './scratch.js';
 
 /** The local plugin's rules as this file drives them: one visitor, a minimal fake context and node. */
 interface LocalRules {
@@ -32,7 +20,7 @@ type LocalRuleCreate = (context: object) => Record<string, (node: object) => voi
 
 describe('script helpers', () => {
   it('UIC-LABS-1.2 writes and reads gzipped tar archives without a tar binary', () => {
-    const dir = tempDir();
+    const dir = scratchDir('ui-script-lib');
     const deep = join('labs', 'build', 'a'.repeat(90), `${'b'.repeat(60)}.js`);
     mkdirSync(join(dir, 'labs', 'build', 'a'.repeat(90)), { recursive: true });
     writeFileSync(join(dir, deep), 'export {};\n');
@@ -46,7 +34,7 @@ describe('script helpers', () => {
   });
 
   it('UIC-TOOLING-1.4 rejects a truncated file before replacing its destination', () => {
-    const dir = tempDir();
+    const dir = scratchDir('ui-script-lib');
     const archive = join(dir, 'notes.tgz');
     const notes = join(dir, 'notes.txt');
     writeFileSync(notes, 'new notes');
@@ -58,7 +46,7 @@ describe('script helpers', () => {
   });
 
   it('UIC-LABS-1.2 refuses an archive entry that leaves the target directory', () => {
-    const dir = tempDir();
+    const dir = scratchDir('ui-script-lib');
     const header = Buffer.alloc(512);
     header.write('../escape.txt', 0);
     header.write('0000644\0', 100);
@@ -96,7 +84,7 @@ describe('script helpers', () => {
   });
 
   it('UIC-COMPOSITION-2.5 reports a rooted component without a ref and a stale rootless entry', () => {
-    const dir = tempDir();
+    const dir = scratchDir('ui-script-lib');
     const entry = join(dir, 'index.d.ts');
     writeFileSync(
       entry,

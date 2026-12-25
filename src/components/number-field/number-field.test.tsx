@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf, fieldOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -490,10 +491,8 @@ describe('NumberField', () => {
     await user.keyboard('{ArrowDown}');
     expect(input).toHaveValue('19');
     // An input method composing in the input owns its arrows.
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'ArrowDown', shiftKey: true, isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set a key code on a keydown
-    fireEvent.keyDown(input, { key: 'ArrowDown', shiftKey: true, keyCode: 229 });
+    pressComposing(input, { key: 'ArrowDown', shiftKey: true });
+    pressComposing(input, { key: 'ArrowDown', shiftKey: true }, 'after');
     expect(input).toHaveValue('19');
     expect(onCommit).toHaveBeenLastCalledWith(19);
     await user.keyboard('{Shift>}{ArrowDown}{/Shift}');

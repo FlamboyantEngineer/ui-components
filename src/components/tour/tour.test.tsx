@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
@@ -276,8 +277,7 @@ describe('Tour', () => {
     render(<Page onSkip={onSkip} />);
     const step = await screen.findByRole('dialog', { name: 'Search' });
     await waitFor(() => expect(step).toHaveFocus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(step, { key: 'Escape', isComposing: true });
+    pressComposing(step, 'Escape');
     expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onSkip).toHaveBeenLastCalledWith(0);

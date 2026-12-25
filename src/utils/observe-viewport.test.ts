@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { queueFrames } from '../../test/frames.js';
+import { provideFonts } from '../../test/missing-features.js';
 import { observeViewport } from './observe-viewport.js';
 import { requireDefined } from './require-defined.js';
 
@@ -22,14 +24,7 @@ class FakeMutationObserver implements MutationObserver {
   }
 }
 
-let frames = new Map<number, FrameRequestCallback>();
-let nextFrame = 0;
-
-function runFrame() {
-  const pending = [...frames.values()];
-  frames.clear();
-  for (const callback of pending) callback(0);
-}
+let frames: ReturnType<typeof queueFrames>;
 
 /** A mutation record of `type` on `target`, with nothing added, removed or changed. */
 function mutationRecord(type: MutationRecordType, target: Node = document.body): MutationRecord {
@@ -57,18 +52,11 @@ function resize() {
 }
 
 beforeEach(() => {
-  frames = new Map();
-  nextFrame = 0;
   FakeResizeObserver.instances = [];
   FakeMutationObserver.instances = [];
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.stubGlobal('MutationObserver', FakeMutationObserver);
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    const id = nextFrame++;
-    frames.set(id, callback);
-    return id;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
 });
 
 describe('observeViewport', () => {
@@ -86,7 +74,7 @@ describe('observeViewport', () => {
     expect(observer.observe).toHaveBeenCalledTimes(1001);
     expect(observer.disconnect).not.toHaveBeenCalled();
     expect(frames.size).toBe(1);
-    runFrame();
+    frames.run();
     expect(measure).toHaveBeenCalledTimes(1);
     current.disconnect();
     expect(observer.disconnect).toHaveBeenCalledTimes(1);
@@ -118,7 +106,7 @@ describe('observeViewport', () => {
   it('UIC-SCROLL-REGION-2.7 UIC-SCROLL-REGION-3.1 ignores callbacks and frames after release', () => {
     const measure = vi.fn();
     const current = observeViewport(document.createElement('div'), window, { measure });
-    const pending = [...frames.values()];
+    const pending = frames.pending();
     current.disconnect();
     mutate();
     resize();
@@ -142,13 +130,13 @@ describe('observeViewport', () => {
       attributes: true,
       characterData: true,
     });
-    runFrame();
+    frames.run();
     measure.mockClear();
     observer.observe.mockClear();
     mutate('characterData');
     mutate('attributes');
     element.firstElementChild?.dispatchEvent(new Event('load'));
-    runFrame();
+    frames.run();
     expect(measure).toHaveBeenCalledTimes(1);
     expect(observer.observe).not.toHaveBeenCalled();
     current.disconnect();
@@ -157,22 +145,17 @@ describe('observeViewport', () => {
   });
 
   it('UIC-SCROLL-REGION-2.7 measures again when a font loads late', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    try {
-      const measure = vi.fn();
-      const current = observeViewport(document.createElement('div'), window, { measure });
-      runFrame();
-      measure.mockClear();
-      fonts.dispatchEvent(new Event('loadingdone'));
-      runFrame();
-      expect(measure).toHaveBeenCalledTimes(1);
-      current.disconnect();
-      fonts.dispatchEvent(new Event('loadingdone'));
-      expect(frames.size).toBe(0);
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const loadFonts = provideFonts();
+    const measure = vi.fn();
+    const current = observeViewport(document.createElement('div'), window, { measure });
+    frames.run();
+    measure.mockClear();
+    loadFonts();
+    frames.run();
+    expect(measure).toHaveBeenCalledTimes(1);
+    current.disconnect();
+    loadFonts();
+    expect(frames.size).toBe(0);
   });
 
   it('UIC-SCROLL-REGION-2.7 watches only direct children without the subtree option', () => {
@@ -189,7 +172,7 @@ describe('observeViewport', () => {
     const measure = vi.fn();
     const current = observeViewport(document.createElement('div'), window, { measure });
     mutate();
-    runFrame();
+    frames.run();
     expect(measure).toHaveBeenCalledTimes(1);
     current.disconnect();
   });

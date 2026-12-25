@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { Dialog } from '../dialog/dialog.js';
 import { CommentComposer } from './comment-composer.js';
 
@@ -9,25 +10,19 @@ const box = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 
 /** The key presses an input method composition reports: during it, and its legacy key code. */
 const composingKeys = [
-  { name: 'while composing', init: { isComposing: true, keyCode: 229 } },
-  { name: 'with key code 229', init: { keyCode: 229 } },
-];
-
-/** Presses a key as an input method composition reports it, which user-event cannot. */
-function pressComposing(init: KeyboardEventInit & { keyCode?: number }) {
-  // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229 on a keydown
-  return fireEvent.keyDown(box(), init);
-}
+  { name: 'while composing', how: 'during' },
+  { name: 'with key code 229', how: 'after' },
+] as const;
 
 describe('CommentComposer keys during composition', () => {
   it.each(composingKeys)(
     'UIC-COMMENT-COMPOSER-1.2 does not submit on a composing chord ($name)',
-    async ({ init }) => {
+    async ({ how }) => {
       const user = userEvent.setup();
       const onSubmit = vi.fn();
       render(<CommentComposer defaultValue="Composing" onSubmit={onSubmit} />);
-      const notCancelled = pressComposing({ key: 'Enter', ctrlKey: true, ...init });
-      pressComposing({ key: 'Enter', metaKey: true, ...init });
+      const notCancelled = pressComposing(box(), { key: 'Enter', ctrlKey: true }, how);
+      pressComposing(box(), { key: 'Enter', metaKey: true }, how);
       expect(notCancelled).toBe(true);
       expect(onSubmit).not.toHaveBeenCalled();
       expect(box()).toHaveValue('Composing');
@@ -40,7 +35,7 @@ describe('CommentComposer keys during composition', () => {
 
   it.each(composingKeys)(
     'UIC-COMMENT-COMPOSER-1.2 UIC-COMMENT-COMPOSER-1.4 does not cancel on a composing Escape ($name)',
-    async ({ init }) => {
+    async ({ how }) => {
       const user = userEvent.setup();
       const onCancel = vi.fn();
       function Controlled() {
@@ -55,7 +50,7 @@ describe('CommentComposer keys during composition', () => {
         );
       }
       render(<Controlled />);
-      pressComposing({ key: 'Escape', ...init });
+      pressComposing(box(), 'Escape', how);
       expect(onCancel).not.toHaveBeenCalled();
       expect(box()).toHaveValue('Kana');
       box().focus();
@@ -73,7 +68,7 @@ describe('CommentComposer keys during composition', () => {
         <CommentComposer defaultValue="Draft" onSubmit={() => {}} />
       </Dialog>,
     );
-    pressComposing({ key: 'Escape', isComposing: true, keyCode: 229 });
+    pressComposing(box(), 'Escape');
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(box()).toHaveValue('Draft');
     expect(screen.getByRole('dialog', { name: 'Reply' })).toBeInTheDocument();

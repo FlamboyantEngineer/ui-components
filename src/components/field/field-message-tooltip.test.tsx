@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity } from 'react';
 import { describe, expect, it } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { FieldValidation } from './field.js';
@@ -66,8 +67,7 @@ describe('Field message tooltip', () => {
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.click(input);
     expect(tooltip()).not.toBeNull();
-    // eslint-disable-next-line testing-library/prefer-user-event -- the Escape an input method sends while it composes.
-    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    pressComposing(input, 'Escape');
     expect(input).toHaveFocus();
     await user.keyboard('{Shift}');
     expect(tooltip()).not.toBeNull();

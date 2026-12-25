@@ -1,17 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { queueFrames } from '../../test/frames.js';
 import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { autoUpdateOverlay } from './overlay-auto-update.js';
 import { requireDefined } from './require-defined.js';
 
-let frames = new Map<number, FrameRequestCallback>();
-let nextFrame = 1;
+let frames: ReturnType<typeof queueFrames>;
 let resizes: ReturnType<typeof recordResizes>;
-
-function runFrame() {
-  const pending = [...frames.values()];
-  frames = new Map();
-  for (const callback of pending) callback(0);
-}
 
 function setup() {
   const anchor = document.createElement('button');
@@ -25,13 +19,7 @@ function setup() {
 }
 
 beforeEach(() => {
-  frames = new Map();
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    const id = nextFrame++;
-    frames.set(id, callback);
-    return id;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
   resizes = recordResizes();
 });
 
@@ -64,14 +52,14 @@ describe('autoUpdateOverlay', () => {
     window.dispatchEvent(new Event('resize'));
     reportResize();
     expect(update).toHaveBeenCalledTimes(1);
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
 
     scroller.dispatchEvent(new Event('scroll'));
     stop();
-    runFrame();
+    frames.run();
     window.dispatchEvent(new Event('resize'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     expect(resizes.observers[0]?.disconnects).toBeGreaterThan(0);
   });
@@ -82,10 +70,10 @@ describe('autoUpdateOverlay', () => {
     sizeElement(overlay, 50, 50);
     const stop = autoUpdateOverlay({ anchor, overlay, update });
     reportResize();
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(1);
     reportResize();
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     stop();
   });
@@ -96,7 +84,7 @@ describe('autoUpdateOverlay', () => {
     const stop = autoUpdateOverlay({ anchor, update });
     sizeElement(anchor, 300, 20);
     reportResize();
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     stop();
   });
@@ -113,11 +101,11 @@ describe('autoUpdateOverlay', () => {
     const stop = autoUpdateOverlay({ anchor, update });
     expect(update).toHaveBeenCalledTimes(1);
     scroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     stop();
     scroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
   });
 
@@ -136,14 +124,14 @@ describe('autoUpdateOverlay', () => {
     const update = vi.fn();
     const stop = autoUpdateOverlay({ anchor, update });
     scroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     innerScroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(3);
     stop();
     scroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(3);
     host.remove();
   });
@@ -154,16 +142,16 @@ describe('autoUpdateOverlay', () => {
     anchor.getBoundingClientRect = () => DOMRect.fromRect({ x: 5, y: top, width: 40, height: 20 });
     const stop = autoUpdateOverlay({ anchor, overlay, update, everyFrame: true });
     expect(update).toHaveBeenCalledTimes(1);
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(1);
     top = 30;
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     stop();
     top = 50;
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     expect(frames.size).toBe(0);
   });
@@ -178,10 +166,10 @@ describe('autoUpdateOverlay', () => {
     window.dispatchEvent(new Event('resize'));
     reportResize();
     expect(frames.size).toBe(1);
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     expect(frames.size).toBe(1);
-    runFrame();
+    frames.run();
     expect(update).toHaveBeenCalledTimes(2);
     stop();
   });
@@ -199,11 +187,11 @@ describe('autoUpdateOverlay', () => {
       },
     });
     scroller.dispatchEvent(new Event('scroll'));
-    runFrame();
+    frames.run();
     expect(calls).toBe(2);
     expect(frames.size).toBe(0);
     reportResize();
-    runFrame();
+    frames.run();
     expect(calls).toBe(2);
     expect(frames.size).toBe(0);
   });

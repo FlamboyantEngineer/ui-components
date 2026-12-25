@@ -251,12 +251,3 @@ export function stubFrameClock(): FrameClock {
     isWaiting: () => queued.size > 0,
   };
 }
-
-/** Says the reader asks for reduced motion, or not; undo it with `vi.unstubAllGlobals`. */
-export function stubReducedMotion(reduces: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: reduces && query.includes('prefers-reduced-motion'),
-    addEventListener() {},
-    removeEventListener() {},
-  }));
-}

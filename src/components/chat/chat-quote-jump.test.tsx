@@ -1,8 +1,9 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { article, message, renderChat } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
+import { step } from '../../../test/timers.js';
 
 installEditorDom();
 
@@ -18,9 +19,7 @@ describe('Chat quote jump', () => {
     const quote = within(article('m4')).getByRole('button', { name: /^Quote from Sam Reed/ });
     await user.click(quote);
     expect(article('m2')).toHaveAttribute('data-highlighted', 'true');
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
+    step(2000);
     expect(article('m2')).not.toHaveAttribute('data-highlighted');
     // A search that ends does not fall back to the message the quote jumped to.
     await user.click(screen.getByRole('button', { name: 'Search this conversation' }));

@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
+import { step } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -21,6 +24,14 @@ const rows: TimelineRow[] = [
   },
   { id: 'build', label: 'Build' },
 ];
+
+/** Expects the last report to be the measuring moved to these days, beside the item it was. */
+function expectMeasureMoved(onItemChange: Mock, start: string, end: string) {
+  expect(onItemChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: 'measure', start, end }),
+    expect.objectContaining({ id: 'measure' }),
+  );
+}
 
 const items: TimelineItem[] = [
   {
@@ -76,20 +87,6 @@ const allowing = (allowed: 'move' | 'resize') => (_item: TimelineItem, change: s
   change === allowed;
 
 const item = (name: string) => screen.getByRole('button', { name });
-
-/** Pointer capture as jsdom lacks it, recorded per element. */
-function capturePointer(element: HTMLElement) {
-  let captured: number | null = null;
-  Object.assign(element, {
-    setPointerCapture: (id: number) => {
-      captured = id;
-    },
-    hasPointerCapture: (id: number) => captured === id,
-    releasePointerCapture: () => {
-      captured = null;
-    },
-  });
-}
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -495,15 +492,9 @@ describe('Timeline', () => {
     const bar = item('Measure rooms');
     bar.focus();
     await user.keyboard('{ArrowLeft}');
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-03', end: '2026-03-07' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-03', '2026-03-07');
     await user.keyboard('{ArrowRight}');
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-01', end: '2026-03-05' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-01', '2026-03-05');
     // A drag to the left moves later on a right-to-left axis, and to the right earlier.
     capturePointer(bar);
     const startAfter = async (to: number) => {
@@ -527,22 +518,14 @@ describe('Timeline', () => {
     expect(bar.style.left).toBe(`${3 * 16}px`);
     expect(onItemChange).not.toHaveBeenCalled();
     await user.pointer({ keys: '[/MouseLeft]' });
-    expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expect(onItemChange).toHaveBeenCalledTimes(1);
+    expectMeasureMoved(onItemChange, '2026-03-04', '2026-03-08');
     expect(bar).not.toHaveAttribute('data-dragging');
     const end = requireDefined(bar.querySelector('[data-edge="end"]'));
     await drag(user, end, 200, 248);
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-11' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-04', '2026-03-11');
     await drag(user, requireDefined(bar.querySelector('[data-edge="start"]')), 200, 400);
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-11', end: '2026-03-11' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-11', '2026-03-11');
   });
 
   it('UIC-TIMELINE-2.1 reports no resize when either handle is stopped by the opposite end', async () => {
@@ -669,10 +652,8 @@ describe('Timeline', () => {
       expect(onItemChange).not.toHaveBeenCalled();
       restored.focus();
       await user.keyboard('{ArrowRight}');
-      expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ id: 'measure', start: '2026-03-03', end: '2026-03-07' }),
-        expect.objectContaining({ id: 'measure' }),
-      );
+      expect(onItemChange).toHaveBeenCalledTimes(1);
+      expectMeasureMoved(onItemChange, '2026-03-03', '2026-03-07');
     },
   );
 
@@ -727,10 +708,8 @@ describe('Timeline', () => {
       expect(bar.style.left).toBe('32px');
       capturePointer(bar);
       await drag(user, bar, 100, 164);
-      expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
-        expect.objectContaining({ id: 'measure' }),
-      );
+      expect(onItemChange).toHaveBeenCalledTimes(1);
+      expectMeasureMoved(onItemChange, '2026-03-04', '2026-03-08');
     },
   );
 
@@ -766,10 +745,8 @@ describe('Timeline', () => {
     expect(item('Measure rooms')).toHaveAttribute('data-dragging', 'true');
     expect(item('Measure rooms').style.left).toBe(`${3 * 32}px`);
     await user.pointer({ keys: '[/MouseLeft]' });
-    expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expect(onItemChange).toHaveBeenCalledTimes(1);
+    expectMeasureMoved(onItemChange, '2026-03-04', '2026-03-08');
   });
 
   it('UIC-TIMELINE-2.1 drops a drag when the host changes the bounds and still allows keyboard selection', async () => {
@@ -881,9 +858,7 @@ describe('Timeline', () => {
     const bar = item('Measure rooms');
     capturePointer(bar);
     await user.pointer({ keys: '[TouchA>]', target: bar, coords: { clientX: 100 } });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.getByRole('menuitem', { name: 'Details' })).toBeInTheDocument();
     await user.pointer([
       { pointerName: 'TouchA', target: bar, coords: { clientX: 200 } },
@@ -968,16 +943,10 @@ describe('Timeline', () => {
     render(<OwnedTimeline onItemChange={onItemChange} />);
     item('Measure rooms').focus();
     await user.keyboard('{ArrowRight}');
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-09', end: '2026-03-13' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-09', '2026-03-13');
     expect(item('Measure rooms')).toHaveFocus();
     await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
-    expect(onItemChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ id: 'measure', start: '2026-03-09', end: '2026-03-09' }),
-      expect.objectContaining({ id: 'measure' }),
-    );
+    expectMeasureMoved(onItemChange, '2026-03-09', '2026-03-09');
     item('Handover').focus();
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}{ArrowLeft}');
     expect(onItemChange).toHaveBeenCalledTimes(3);
@@ -995,10 +964,8 @@ describe('Timeline', () => {
       for (const chord of ['Control', 'Alt', 'Meta']) {
         await user.keyboard(`{${chord}>}{ArrowRight}{ArrowLeft}{/${chord}}`);
       }
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing.
-      fireEvent.keyDown(target, { key: 'ArrowRight', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send key code 229.
-      fireEvent.keyDown(target, { key: 'ArrowRight', keyCode: 229 });
+      pressComposing(target, 'ArrowRight');
+      pressComposing(target, 'ArrowRight', 'after');
       const handled = new KeyboardEvent('keydown', {
         key: 'ArrowRight',
         bubbles: true,

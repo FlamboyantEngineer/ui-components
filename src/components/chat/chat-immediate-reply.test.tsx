@@ -1,13 +1,12 @@
-import { act, screen, within } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { box, pressAction, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatComposerHandle } from './chat.js';
 
 installEditorDom();
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 
 describe('Immediate replies', () => {
   it('UIC-CHAT-3.7 preserves quoted text and tokens exactly once through immediate acceptance', async () => {
@@ -19,8 +18,7 @@ describe('Immediate replies', () => {
       onSendNow,
       composerHandleRef,
     });
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     act(() => {
       composerHandleRef.current?.insertToken({
         kind: 'reference',
@@ -52,8 +50,7 @@ describe('Immediate replies', () => {
         onSendNow,
         steersWhilePending,
       });
-      await user.hover(article('m1'));
-      await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+      await pressAction(user, 'm1', 'Reply');
       await user.keyboard(`Keep the quote${chord}`);
       expect(onSendNow).toHaveBeenCalledExactlyOnceWith({
         text: 'Keep the quote',
@@ -75,8 +72,7 @@ describe('Immediate replies', () => {
       onSendNow: vi.fn().mockRejectedValue(failure),
       onSendError,
     });
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await user.keyboard('Keep this{Control>}{Enter}{/Control}');
     expect(onSendError).toHaveBeenCalledWith(failure);
     expect(box()).toHaveTextContent('Keep this');
@@ -92,8 +88,7 @@ describe('Immediate replies', () => {
       onSendNow: () => pending.promise,
     };
     const { user, container, rerenderWith } = renderChat(options);
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await user.keyboard('First{Control>}{Enter}{/Control} then more');
     await act(async () => pending.resolve());
     expect(box()).toHaveTextContent('First then more');
@@ -112,8 +107,7 @@ describe('Immediate replies', () => {
       onSendNow,
     };
     const { user, rerenderWith, container } = renderChat(options);
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await user.keyboard('First{Control>}{Enter}{/Control}');
     rerenderWith({ ...options, conversationId: 'immediate-switch-second' });
     await user.click(box());

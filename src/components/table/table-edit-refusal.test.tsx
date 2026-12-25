@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { pause } from '../../../test/timers.js';
 import { Button } from '../button/button.js';
 import { Table } from './table.js';
 import { useTableEditHistory } from './table-edit-history.js';
@@ -120,12 +121,7 @@ describe('Table edits the host refuses', { timeout: 15_000 }, () => {
     render(<Sheet answer={saveInVain} />);
     await enter(user, 'Pear');
     // Node reports an unhandled rejection after the microtasks of a turn.
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 0);
-        }),
-    );
+    await pause(0);
     process.off('unhandledRejection', onUnhandled);
     expect(onFailed).toHaveBeenCalledOnce();
     expect(onUnhandled).not.toHaveBeenCalled();

@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
 import {
@@ -10,13 +9,13 @@ import {
   type FontBundle,
   fontBundleProblems,
 } from '../scripts/lib/fonts.mjs';
+import { scratchDir } from './scratch.js';
 
 function writeFontBundle(directory: string): FontBundle {
   const bundle = createFontBundle();
   for (const [file, source] of Object.entries(bundle.files)) {
-    const target = join(directory, file);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(source, target);
+    mkdirSync(dirname(join(directory, file)), { recursive: true });
+    copyFileSync(source, join(directory, file));
   }
   writeFileSync(join(directory, FONT_STYLESHEET), bundle.css);
   return bundle;
@@ -44,45 +43,37 @@ it('UIC-LABS-1.9 includes both reference families, variable normal/italic faces 
 });
 
 it('UIC-LABS-1.9 rejects modified declarations, damaged fonts and missing licenses in an installed bundle', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ui-font-bundle-'));
-  try {
-    const bundle = writeFontBundle(directory);
-    expect(fontBundleProblems(directory)).toEqual([]);
-    const font = Object.keys(bundle.files).find((file) => file.endsWith('.woff2')) ?? '';
-    const license = Object.keys(bundle.files).find((file) => file.endsWith('-LICENSE')) ?? '';
-    writeFileSync(join(directory, font), 'damaged font');
-    rmSync(join(directory, license));
-    writeFileSync(
-      join(directory, FONT_STYLESHEET),
-      `${bundle.css}\n@import 'https://example.com/fonts.css';`,
-    );
-    expect(fontBundleProblems(directory)).toEqual(
-      expect.arrayContaining([
-        `${FONT_STYLESHEET} differs from the default font declarations`,
-        `${font} differs from its upstream font asset`,
-        `missing ${license}`,
-      ]),
-    );
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const directory = scratchDir('ui-font-bundle');
+  const bundle = writeFontBundle(directory);
+  expect(fontBundleProblems(directory)).toEqual([]);
+  const font = Object.keys(bundle.files).find((file) => file.endsWith('.woff2')) ?? '';
+  const license = Object.keys(bundle.files).find((file) => file.endsWith('-LICENSE')) ?? '';
+  writeFileSync(join(directory, font), 'damaged font');
+  rmSync(join(directory, license));
+  writeFileSync(
+    join(directory, FONT_STYLESHEET),
+    `${bundle.css}\n@import 'https://example.com/fonts.css';`,
+  );
+  expect(fontBundleProblems(directory)).toEqual(
+    expect.arrayContaining([
+      `${FONT_STYLESHEET} differs from the default font declarations`,
+      `${font} differs from its upstream font asset`,
+      `missing ${license}`,
+    ]),
+  );
 });
 
 // Real Git indexing of every font and license can outlive the DOM-test deadline on Windows.
 it('UIC-LABS-1.9 preserves font assets in Git release trees with automatic CRLF conversion enabled', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ui-font-git-'));
+  const directory = scratchDir('ui-font-git');
   const git = (args: string[]) =>
     execFileSync('git', args, { cwd: directory, stdio: ['pipe', 'pipe', 'pipe'] });
-  try {
-    const bundle = writeFontBundle(directory);
-    copyFileSync(join(process.cwd(), '.gitattributes'), join(directory, '.gitattributes'));
-    git(['init']);
-    git(['config', 'core.autocrlf', 'true']);
-    git(['add', '--force', '.']);
-    for (const file of [FONT_STYLESHEET, ...Object.keys(bundle.files)]) {
-      expect(git(['show', `:${file}`])).toEqual(readFileSync(join(directory, file)));
-    }
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
+  const bundle = writeFontBundle(directory);
+  copyFileSync(join(process.cwd(), '.gitattributes'), join(directory, '.gitattributes'));
+  git(['init']);
+  git(['config', 'core.autocrlf', 'true']);
+  git(['add', '--force', '.']);
+  for (const file of [FONT_STYLESHEET, ...Object.keys(bundle.files)]) {
+    expect(git(['show', `:${file}`])).toEqual(readFileSync(join(directory, file)));
   }
 }, 30_000);

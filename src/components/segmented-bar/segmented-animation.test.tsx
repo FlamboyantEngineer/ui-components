@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AnimationStub } from '../../../test/animations.js';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
@@ -21,9 +21,7 @@ const setInView = (isIntersecting: boolean) =>
 
 function pendingAnimation() {
   const run = deferred();
-  const read = vi
-    .spyOn(Element.prototype, 'getAnimations')
-    .mockReturnValue([new AnimationStub({ finished: run.promise })]);
+  const read = stubAnimations(() => [new AnimationStub({ finished: run.promise })]);
   return {
     finish: () => run.resolve(),
     cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
@@ -95,10 +93,7 @@ describe('SegmentedBar entry animation', () => {
       getTiming: () => ({}),
       updateTiming() {},
     };
-    vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([
-      new AnimationStub({ finished: entry.promise }),
-      pulse,
-    ]);
+    stubAnimations(() => [new AnimationStub({ finished: entry.promise }), pulse]);
     render(<SegmentedBar label="Parts" segments={segments} animated />);
     const bar = screen.getByRole('group', { name: 'Parts' });
     const drawing = requireDefined(bar.querySelector('[data-animation-state]'));

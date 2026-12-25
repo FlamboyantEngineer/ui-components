@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FloatingToolbar, type FloatingToolbarProps } from './floating-toolbar.js';
@@ -123,8 +124,7 @@ describe('FloatingToolbar', () => {
       </Host>,
     );
     const input = await screen.findByRole('textbox', { name: 'Find' });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing
-    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    pressComposing(input, 'Escape');
     expect(onClose).not.toHaveBeenCalled();
     screen.getByRole('button', { name: 'Cancel edit' }).focus();
     await user.keyboard('{Escape}');

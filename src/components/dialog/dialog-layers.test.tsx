@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import { Button } from '../button/button.js';
 import { CommandPalette } from '../command-palette/command-palette.js';
@@ -28,7 +29,7 @@ const overlays: Array<[string, ReactNode]> = [
 describe('overlays opened from an overlay on a higher layer', () => {
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    stubMedia();
   });
 
   it.each(overlays)(

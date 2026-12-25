@@ -1,5 +1,6 @@
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../test/timers.js';
 import { useActiveAfter, useDelayedFlag } from './use-delayed-flag.js';
 
 describe('useDelayedFlag', () => {
@@ -8,33 +9,23 @@ describe('useDelayedFlag', () => {
     const { result, rerender } = renderHook(({ active, delay }) => useDelayedFlag(active, delay), {
       initialProps: { active: true, delay: 100 },
     });
-    act(() => {
-      vi.advanceTimersByTime(99);
-    });
+    step(99);
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(result.current).toBe(true);
 
     rerender({ active: true, delay: 200 });
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(199);
-    });
+    step(199);
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(result.current).toBe(true);
 
     rerender({ active: false, delay: 200 });
     expect(result.current).toBe(false);
     rerender({ active: true, delay: 200 });
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+    step(200);
     expect(result.current).toBe(true);
   });
 
@@ -44,18 +35,14 @@ describe('useDelayedFlag', () => {
       ({ delay }) => useDelayedFlag(true, delay),
       { initialProps: { delay: 100 } },
     );
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(result.current).toBe(true);
     rerender({ delay: undefined });
     expect(result.current).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
     rerender({ delay: 100 });
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(result.current).toBe(true);
   });
 
@@ -63,9 +50,7 @@ describe('useDelayedFlag', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useDelayedFlag(true, 0));
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(0);
-    });
+    step(0);
     expect(result.current).toBe(true);
   });
 
@@ -74,14 +59,10 @@ describe('useDelayedFlag', () => {
     const { result, rerender, unmount } = renderHook(({ active }) => useDelayedFlag(active, 100), {
       initialProps: { active: true },
     });
-    act(() => {
-      vi.advanceTimersByTime(50);
-    });
+    step(50);
     rerender({ active: false });
     expect(vi.getTimerCount()).toBe(0);
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(result.current).toBe(false);
     rerender({ active: true });
     expect(vi.getTimerCount()).toBe(1);
@@ -102,9 +83,7 @@ describe('useActiveAfter', () => {
     expect(result.current).toBe(false);
     rerender({ active: true, delay: 100 });
     expect(result.current).toBe(false);
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(result.current).toBe(true);
     rerender({ active: false, delay: 100 });
     expect(result.current).toBe(false);

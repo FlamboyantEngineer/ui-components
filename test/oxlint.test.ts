@@ -1,12 +1,10 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import cloudflare from '@cloudflare/oxlint-config';
 import { ESLint, Linter } from 'eslint';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import directives from '../tooling/lib/eslint-directives.mjs';
 import {
   compareBaseline,
@@ -17,35 +15,23 @@ import {
   unusedDirective,
 } from '../tooling/lib/oxlint-baseline.mjs';
 import { ESLINT_OWNED_RULES, REACT_HOOKS_RULES } from '../tooling/oxlint.mjs';
+import { scratchDir } from './scratch.js';
 
 const repository = process.cwd();
-const dirs: string[] = [];
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
-
 /** Lints these files in a scratch repository with the shared configuration and these scopes. */
 function lint(files: Record<string, string>) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-oxlint-'));
-  dirs.push(dir);
   const shared = pathToFileURL(join(repository, 'tooling', 'oxlint.mjs')).href;
-  writeFileSync(
-    join(dir, 'oxlint.config.mjs'),
-    [
+  const dir = scratchDir('ui-oxlint', {
+    'oxlint.config.mjs': [
       `import { createOxlintConfig } from '${shared}';`,
       "export default createOxlintConfig({ unitTests: ['src/**/*.test.ts'], browserTests: ['e2e/**/*.ts'] });",
       '',
     ].join('\n'),
-  );
-  writeFileSync(
-    join(dir, 'tsconfig.json'),
-    JSON.stringify({ compilerOptions: { strict: true, module: 'NodeNext', noEmit: true } }),
-  );
-  for (const [name, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, name)), { recursive: true });
-    writeFileSync(join(dir, name), text);
-  }
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: { strict: true, module: 'NodeNext', noEmit: true },
+    }),
+    ...files,
+  });
   const oxlint = join(repository, 'node_modules', 'oxlint', 'bin', 'oxlint');
   const result = spawnSync(
     process.execPath,

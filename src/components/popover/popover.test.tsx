@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import {
   expectFocusKeptInside,
   expectHeadingsBelowTitle,
 } from '../../../test/modal-surface-cases.js';
+import { step } from '../../../test/timers.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -153,9 +154,7 @@ describe('Popover', () => {
     await user.click(trigger);
     const options = await screen.findByRole('button', { name: 'Options' });
     // React Aria focuses a dialog again half a second after it opens, for VoiceOver.
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     await user.click(options);
     const nested = await screen.findByRole('dialog', { name: 'Options' });
     await waitFor(() => expect(nested).toHaveFocus());

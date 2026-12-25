@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table } from './table.js';
 import type { TableColumn } from './table-rows.js';
@@ -83,9 +84,7 @@ describe('Table crossing the automatic virtualization threshold (UIC-TABLE-7.3)'
       'true',
     );
     // Give a refocus the frames it would take to draw the row.
-    await new Promise((done) => {
-      setTimeout(done, 100);
-    });
+    await pause(100);
     expect(document.body).toHaveFocus();
     expect(
       screen.getByRole('rowheader', { name: 'Item 2' }).closest('[role="row"]'),

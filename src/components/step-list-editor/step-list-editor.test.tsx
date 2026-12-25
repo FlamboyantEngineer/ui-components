@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, type Mock, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { runStepAction } from '../../../test/step-list-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -269,15 +270,15 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
   });
 
   it.each([
-    ['while composing', { isComposing: true }],
-    ['with key code 229', { keyCode: 229 }],
-  ])(
+    ['while composing', 'during'],
+    ['with key code 229', 'after'],
+  ] as const)(
     'UIC-STEP-LIST-EDITOR-2.3 leaves Alt+Arrow keys an input method composes, %s',
-    (_, composition) => {
+    (_, how) => {
       const onValue = vi.fn<StepsHandler>();
       render(<Controlled onValue={onValue} />);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(field(1, 'Action'), { key: 'ArrowDown', altKey: true, ...composition });
+      const handle = screen.getByRole('button', { name: 'Move step 1' });
+      pressComposing(handle, { key: 'ArrowDown', altKey: true }, how);
       expect(onValue).not.toHaveBeenCalled();
     },
   );
