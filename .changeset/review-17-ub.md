@@ -9,3 +9,5 @@ An image `Attachment` shows keyboard focus on its picture, Download and Remove i
 Screen readers hear a loading `Table` or `Outline`, a pending `Banner` and its updates, and a tool call's decision again: none of them stands inside an element marked `aria-busy`. A running tool call marks its panel busy instead of its card. Inside a chat transcript the status line ("Thinking…"), a plan's steps and an approval's decision are announced by the transcript's own live region, since a streaming message is busy.
 
 A `Timeline` whose table view cannot be downloaded shows an error with Retry in its place, instead of taking the page around it down.
+
+Escape and the arrow keys that belong to an input method composition no longer close an annotation's card, a field's message or its help.

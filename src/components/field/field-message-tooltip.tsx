@@ -7,6 +7,7 @@ import {
   type RefObject,
   useState,
 } from 'react';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useRestartingTimer } from '../../utils/use-restarting-timer.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
 import { fieldHooks, severityOf } from './field-parts.js';
@@ -64,7 +65,9 @@ export function useFieldMessageTooltip(
       },
     },
     onKeyDown(event) {
-      if (event.key === 'Escape' && isOpen) setDismissed(message);
+      // An input method's Escape drops its candidate, not the message.
+      const isOwn = !isComposingKey(event.nativeEvent);
+      if (event.key === 'Escape' && isOwn && isOpen) setDismissed(message);
     },
     onEnter() {
       setDismissed(null);
