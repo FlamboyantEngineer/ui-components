@@ -351,7 +351,8 @@ test.describe('Menu lab', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 800, height: 500 });
-    await lab.open('menu', { section: 'Long menu' });
+    // The whole lab, for a page that scrolls.
+    await lab.open('menu');
     const area = labSection(page, 'Long menu');
     const trigger = area.getByRole('button', { name: 'Cities' });
     const popover = menuPopovers(page);

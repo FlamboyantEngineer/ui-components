@@ -238,7 +238,7 @@ test('UIC-NUMBER-FIELD-5.2 keeps the held value on the grid as the bounds change
   page,
   lab,
 }) => {
-  await lab.open('number-field', { section: 'Normalized slider value' });
+  await lab.open('number-field', { section: ['Normalized slider value', 'Slider host helpers'] });
   const share = labField(page, 'normalized');
   const start = share.getByRole('slider', { name: 'Minimum Share' });
   await start.focus();

@@ -75,7 +75,7 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs', { section: 'Orientation and sizes' });
+    await lab.open('tabs', { section: ['Orientation and sizes', 'Manual activation'] });
     const cell = matrixCell(page, 'orientation=horizontal size=md');
     const tab = (name: string) => cell.getByRole('tab', { name });
     await tab('Apple').focus();
@@ -253,7 +253,8 @@ test.describe('Tabs lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('tabs', { section: 'Wheel and trackpad' });
+    // The whole lab, for a page the wheel could scroll.
+    await lab.open('tabs');
     const scrollY = () => page.evaluate(() => window.scrollY);
     const wheelOver = async (frame: string, x: number, y: number) => {
       const box = await boxOf(page.locator(`[data-lab-wheel="${frame}"] [role="tablist"]`));

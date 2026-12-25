@@ -474,7 +474,8 @@ test.describe('Date Time Field time picker', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field', { section: 'Time picker' });
+    // The whole lab, for a page the wheel could scroll.
+    await lab.open('date-time-field');
     const opening = labField(page, 'time-picker');
     await opening.scrollIntoViewIfNeeded();
     await expect(opening.getByRole('dialog')).toHaveCount(0);
