@@ -227,9 +227,6 @@ export function findStatusText(messages: readonly ChatMessageData[]): string | u
   return streaming?.statusText || undefined;
 }
 
-/** How every search of the family compares words. */
-export const chatMatchOptions = { ignoreAccents: true };
-
 /**
  * Each message's text folded for search, kept by message: every message but the one streaming
  * keeps its identity between passes, so a pass folds only the messages that changed.

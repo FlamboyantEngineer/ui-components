@@ -67,34 +67,32 @@ export function useCalendarFormat(timeZone: string): CalendarFormat {
       if (isRepeated(placed.start) || isRepeated(placed.end)) {
         // A range format names one zone for both ends; each end names its own instead.
         const zoned = isSameDay ? zonedTime : zonedDateTime;
-        return valueRange(zoned.format(new Date(placed.start)), zoned.format(new Date(placed.end)));
+        return normalizeIntlSpaces(
+          valueRange(zoned.format(new Date(placed.start)), zoned.format(new Date(placed.end))),
+        );
       }
       return (isSameDay ? time : dateTime).formatRange(
         new Date(placed.start),
         new Date(placed.end),
       );
     };
-    // Runtimes space dates, times and ranges differently, so every text is normalized before it
-    // renders: a server's text then hydrates against the browser's unchanged.
-    const n = normalizeIntlSpaces;
     return {
       locale,
       formatTitle: (period, days, focused) => {
         const [first, last] = [days[0] ?? focused, days.at(-1) ?? focused];
-        if (period === 'month') return n(month.format(toDate(focused)));
-        if (period === 'day') return n(day.format(toDate(focused)));
-        return n(weekRange.formatRange(toDate(first), toDate(last)));
+        if (period === 'month') return month.format(toDate(focused));
+        if (period === 'day') return day.format(toDate(focused));
+        return weekRange.formatRange(toDate(first), toDate(last));
       },
-      formatDay: (date) => n(day.format(toDate(date))),
+      formatDay: (date) => day.format(toDate(date)),
       formatWeekday: (date) => ({
-        short: n(weekdayShort.format(toDate(date))),
-        long: n(weekdayLong.format(toDate(date))),
+        short: weekdayShort.format(toDate(date)),
+        long: weekdayLong.format(toDate(date)),
       }),
-      formatDayNumber: (date) => n(dayNumber.format(toDate(date))),
-      formatTime: (instant) =>
-        n((isRepeated(instant) ? zonedTime : time).format(new Date(instant))),
-      formatHour: (value) => n(hour.format(new Date(Date.UTC(2000, 0, 1, value)))),
-      formatWhen: (placed) => n(formatWhen(placed)),
+      formatDayNumber: (date) => dayNumber.format(toDate(date)),
+      formatTime: (instant) => (isRepeated(instant) ? zonedTime : time).format(new Date(instant)),
+      formatHour: (value) => hour.format(new Date(Date.UTC(2000, 0, 1, value))),
+      formatWhen,
     };
   }, [locale, timeZone, valueRange]);
 }

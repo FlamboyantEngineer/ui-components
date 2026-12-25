@@ -4,7 +4,8 @@ import { type KeyboardEvent, memo, useId } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, timelineStrings } from '../../core/strings/index.js';
-import { useDateFormatter, useLocale, useNumberFormatter } from '../../primitives/index.js';
+import { useLocale, useNumberFormatter } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { AvatarGroup } from '../avatar-group/avatar-group.js';
@@ -50,7 +51,7 @@ function useItemDescription(
   isEditable: boolean,
 ): string {
   const strings = useText(commonStrings, contentStrings, timelineStrings);
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+  const days = getDateFormatter(useLocale().locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const percent = useNumberFormatter({ style: 'percent' });
   const formatDay = (date: string) => days.format(new Date(date));
   const { read } = placed;

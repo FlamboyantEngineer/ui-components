@@ -89,15 +89,6 @@ function escapeRawText(code: string, tag: 'script' | 'style'): string {
     .replaceAll('<!--', String.raw`<\!--`);
 }
 
-/** Text that is safe in an attribute value or as element content. */
-function escapeText(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
 /**
  * An expression that reads `value` back from its JSON, safe inside a `<script>` element. An object
  * literal would take a `__proto__` key for the object's prototype.
@@ -123,9 +114,9 @@ export function createMiniAppDocument({
   const css = source.css ? `<style>${escapeRawText(source.css, 'style')}</style>` : '';
   const script = source.script ? `<script>${escapeRawText(source.script, 'script')}</script>` : '';
   return [
-    `<!doctype html><html lang="${escapeText(locale.locale)}" dir="${locale.direction}">`,
+    `<!doctype html><html lang="${escapeAttribute(locale.locale)}" dir="${locale.direction}">`,
     '<head><meta charset="utf-8">',
-    `<meta http-equiv="Content-Security-Policy" content="${escapeText(policy)}">`,
+    `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(policy)}">`,
     `<title>${escapeText(title)}</title>`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<script>${miniAppBridge.replace('__STATE__', () => state)}</script>`,

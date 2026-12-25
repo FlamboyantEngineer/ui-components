@@ -3,7 +3,7 @@
 
 import { getDeepActiveElement, isFocused } from './composed-focus.js';
 import { readDataUrl } from './data-url.js';
-import { escapeAttribute } from './escape-attribute.js';
+import { escapeAttribute } from './escape-markup.js';
 import { isHTMLElement } from './is-element.js';
 import { getOwnerDocument } from './owner-window.js';
 

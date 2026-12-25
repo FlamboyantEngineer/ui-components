@@ -224,7 +224,7 @@ export {
   useFocusRing,
   useFocusWithin,
 } from './focus.js';
-export { I18nProvider, useDateFormatter, useLocale, useNumberFormatter } from './i18n.js';
+export { I18nProvider, useLocale, useNumberFormatter } from './i18n.js';
 export {
   Autocomplete,
   type AutocompleteProps,

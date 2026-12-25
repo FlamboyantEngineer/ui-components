@@ -1,6 +1,7 @@
 // Plain text and HTML from a document, without a browser document, so a server can render them.
 
 import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
+import { escapeAttribute, escapeText } from '../../utils/escape-markup.js';
 import { voidElements } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { getEngineSchema } from './engine-schema.js';
@@ -14,14 +15,6 @@ export interface RichTextExportOptions {
 
 const tagName = /^[a-z][a-z0-9-]*$/i;
 const attributeName = /^[a-z_:][a-z0-9_.:-]*$/i;
-
-function escapeText(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
-function escapeAttribute(value: string): string {
-  return escapeText(value).replaceAll('"', '&quot;');
-}
 
 /** An attribute value as a rendering spec gives it; `null` and `undefined` omit the attribute. */
 type AttributeValue = string | number | boolean | null | undefined;
