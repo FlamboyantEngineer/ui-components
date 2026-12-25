@@ -54,10 +54,10 @@ Verification: `src/components/rich-text-editor/rich-text-schema.test.ts`, `e2e/r
 
 ### UIC-RICH-TEXT-EDITOR-2.2 - Extending or replacing the schema
 
-`createRichTextSchema({ nodes, marks })` shall return a `RichTextSchema` (its node and mark names, in order) built from the defaults with the caller's types: a new name is added, a default's name replaces it in place, and `null` removes it (`doc` and `text` stay). Specs are library-owned (`RichTextNodeSpec`, `RichTextMarkSpec`): ProseMirror's content expressions, groups, attributes with defaults, parse rules by tag and a renderer returning a tag, attributes and the content hole (`['aside', { class: 'note' }, 0]`). A replacement's renderer applies both in the editor and in HTML serialization. The editor's `schema` prop takes one, created once outside render; chrome leaves out commands its types do not support.
+`createRichTextSchema({ nodes, marks })` shall return a `RichTextSchema` (its node and mark names, in order) built from the defaults with the caller's types: a new name is added, a default's name replaces it in place, and `null` removes it (`doc` and `text` stay). Specs are library-owned (`RichTextNodeSpec`, `RichTextMarkSpec`): ProseMirror's content expressions, groups, attributes with defaults, parse rules by tag and a renderer returning a tag, attributes and the content hole (`['aside', { class: 'note' }, 0]`). A replacement's renderer applies both in the editor and in HTML serialization. The editor's `schema` prop takes one, created once outside render; chrome leaves out commands its types do not support. A document read into the editor or an export throws a `RangeError` that names the type when an attribute holds, at any depth, a list whose first item is text: a renderer that shows the attribute as text would draw it as an element, scripts included. Other lists and objects stay.
 
 Implementation: `src/components/rich-text-editor/rich-text-schema.ts`, `src/components/rich-text-editor/engine-schema.ts`, `src/components/rich-text-editor/rich-text-editor.tsx`, `src/components/rich-text-editor/editor-surface.tsx`
-Verification: `src/components/rich-text-editor/rich-text-schema.test.ts`, `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-export.test.ts`, `src/components/rich-text-editor/rich-text-schema.test.ts`, `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
 ### UIC-RICH-TEXT-EDITOR-2.3 - Task items
 

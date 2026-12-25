@@ -1,6 +1,7 @@
 // The extension kit and ProseMirror schema behind each library schema.
 
-import type { Schema } from 'prosemirror-model';
+import type { Mark, Node, Schema } from 'prosemirror-model';
+import type { RichTextNode } from './rich-text-document.js';
 import type { RichTextKit } from './rich-text-extension.js';
 import type { RichTextSchema } from './rich-text-schema.js';
 
@@ -29,4 +30,37 @@ export function getEngineSchema(schema: RichTextSchema): Schema {
 /** The kit an engine schema was assembled by, when a library schema built it. */
 export function findEngineKit(engine: Schema): RichTextKit | undefined {
   return kitsByEngine.get(engine);
+}
+
+/**
+ * Whether an attribute's value is, or holds, a list that starts with text. A type that shows the
+ * attribute as its text (`['span', node.attrs.label]`) would draw such a list as an element of its
+ * own, scripts included, so ProseMirror's serializer refuses it too.
+ */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- an attribute's value comes from stored JSON and may be anything.
+function holdsElementSpec(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (Array.isArray(value) && typeof value[0] === 'string') return true;
+  return Object.values(value).some(holdsElementSpec);
+}
+
+function checkAttributes({ type, attrs }: Node | Mark) {
+  for (const [name, value] of Object.entries(attrs)) {
+    if (!holdsElementSpec(value)) continue;
+    throw new RangeError(
+      `The attribute "${name}" of "${type.name}" holds a list that starts with text.`,
+    );
+  }
+}
+
+/** Reads a stored document into the engine; throws a `RangeError` for one the schema refuses. */
+export function readRichTextNode(schema: Schema, document: RichTextNode): Node {
+  const doc = schema.nodeFromJSON(document);
+  const check = (node: Node) => {
+    checkAttributes(node);
+    node.marks.forEach(checkAttributes);
+  };
+  check(doc);
+  doc.descendants(check);
+  return doc;
 }

@@ -4,7 +4,7 @@ import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
 import { escapeMarkup, escapeText } from '../../utils/escape-markup.js';
 import { voidElements } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { getEngineSchema } from './engine-schema.js';
+import { getEngineSchema, readRichTextNode } from './engine-schema.js';
 import type { RichTextNode } from './rich-text-document.js';
 import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schema.js';
 
@@ -105,7 +105,7 @@ function renderNode(node: Node): string {
 
 function readDocument(document: RichTextNode, options: RichTextExportOptions): Node {
   const schema = getEngineSchema(options.schema ?? getDefaultRichTextSchema());
-  return schema.nodeFromJSON(document);
+  return readRichTextNode(schema, document);
 }
 
 /**

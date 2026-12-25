@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { createEditorState } from './editor-state.js';
+import { getEngineSchema } from './engine-schema.js';
 import type { RichTextDocument } from './rich-text-document.js';
 import { serializeRichTextHtml, serializeRichTextText } from './rich-text-export.js';
+import type { RichTextExtension } from './rich-text-extension.js';
 import { createRichTextSchema } from './rich-text-schema.js';
 
 const document: RichTextDocument = {
@@ -133,5 +136,66 @@ describe('rich-text export', () => {
 
   it('UIC-RICH-TEXT-EDITOR-10.2 gives one line per text block and a line per hard break', () => {
     expect(serializeRichTextText(document)).toBe('Pears & <figs>\nRipe and sweet\nmarket\nPlums');
+  });
+});
+
+describe('attributes of a stored document', () => {
+  const chips: RichTextExtension = {
+    name: 'chips',
+    nodes: [
+      {
+        name: 'chip',
+        spec: {
+          group: 'inline',
+          inline: true,
+          atom: true,
+          attrs: { label: { default: '' }, points: { default: null } },
+          toDOM: (node) => ['span', { class: 'chip' }, node.attrs.label],
+        },
+        order: 50,
+      },
+    ],
+    marks: [
+      {
+        name: 'note',
+        spec: { attrs: { label: { default: '' } }, toDOM: () => ['ins', 0] },
+        order: 50,
+      },
+    ],
+  };
+  const schema = createRichTextSchema({ extensions: [chips] });
+  /** A stored document whose chip has `attrs`, as a host reads it. */
+  const readStored = (attrs: string, marks = '[]'): RichTextDocument =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a host's stored JSON, whose attributes no type checked
+    JSON.parse(
+      `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"chip","attrs":${attrs},"marks":${marks}}]}]}`,
+    ) as RichTextDocument;
+  const element = '["img",{"src":"x","onerror":"run()"}]';
+
+  it('UIC-RICH-TEXT-EDITOR-2.2 refuses a list that starts with text, which a type would draw as an element', () => {
+    const refusal = 'The attribute "label" of "chip" holds a list that starts with text.';
+    const stored = readStored(`{"label":${element}}`);
+    expect(() => serializeRichTextHtml(stored, { schema })).toThrow(new RangeError(refusal));
+    expect(() => serializeRichTextText(stored, { schema })).toThrow(refusal);
+    expect(() => createEditorState(getEngineSchema(schema), stored, [])).toThrow(refusal);
+    const nested = readStored(`{"points":{"first":[${element}]}}`);
+    expect(() => serializeRichTextHtml(nested, { schema })).toThrow('"points" of "chip"');
+    const marked = readStored('{}', `[{"type":"note","attrs":{"label":${element}}}]`);
+    expect(() => serializeRichTextHtml(marked, { schema })).toThrow('"label" of "note"');
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-2.2 keeps other lists and objects in attributes', () => {
+    const stored = readStored('{"label":"Pear","points":[1,{"x":2}]}');
+    expect(serializeRichTextHtml(stored, { schema })).toBe('<p><span class="chip">Pear</span></p>');
+    const { doc } = createEditorState(getEngineSchema(schema), stored, []);
+    expect(doc.toJSON()).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'chip', attrs: { label: 'Pear', points: [1, { x: 2 }] } }],
+        },
+      ],
+    });
   });
 });
