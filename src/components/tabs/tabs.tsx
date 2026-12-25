@@ -159,6 +159,7 @@ export function Tabs({
     isDisabled: rest.isDisabled ?? false,
     disabledKeys,
     isControlled: selectedKey !== undefined,
+    report: (key) => onSelectionChange?.(fromCollectionKey(key)),
   });
   const { selection, restore } = usePersistedSelection({
     persistKey,

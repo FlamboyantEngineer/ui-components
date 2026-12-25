@@ -40,7 +40,8 @@ function findTabSuccessor(
  * at the last change of the tabs, or null when it chose none.
  */
 export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | null> {
-  const { successorKey, fallbackKey, isControlled, stateRef } = useContext(TabsSharedContext);
+  const { successorKey, reportRef, fallbackKey, isControlled, stateRef } =
+    useContext(TabsSharedContext);
   const previous = useRef<Key[]>([]);
   const chosenRef = useRef<Key | null>(null);
   useLayoutEffect(() => {
@@ -66,6 +67,8 @@ export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | nul
       if (isControlled && stateRef.current?.selectedKey !== selected) return;
       mark.current = next;
       state.setSelectedKey(next);
+      // React Aria's pick was the successor already, so selecting it again told the host nothing.
+      if (successorKey.current !== null && !isControlled) reportRef.current(next);
       mark.current = null;
       // A controlled key the list never held stays: the tab takes the tab stop, so the reader can
       // reach the list and select.
@@ -83,9 +86,13 @@ export function useRemovedTabSuccessor(state: TabListModel): RefObject<Key | nul
  * enabled tab in place of a key the list never held, React Aria's pick while an uncontrolled list
  * has no selected tab (on mount, or once the selected tab left), and a repeat of the selected tab.
  * A controlled key that names no tab leaves the reader's selections news, so the host can repair it.
+ * It takes the successor's mark, which then stands for a successor not reported yet.
  */
 export function reportsSelection(shared: TabsShared, key: Key): boolean {
-  if (shared.successorKey.current === key) return true;
+  if (shared.successorKey.current === key) {
+    shared.successorKey.current = null;
+    return true;
+  }
   if (shared.fallbackKey.current === key) return false;
   const state = shared.stateRef.current;
   if (!state) return true;

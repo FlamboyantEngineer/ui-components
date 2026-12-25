@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import type { Key, Orientation } from '../../core/props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   createMenuController,
   type MenuController,
@@ -66,6 +67,8 @@ export interface TabsShared {
   stateRef: RefObject<TabListModel | null>;
   /** The tab the list is selecting in place of a selected one that left, while it does. */
   successorKey: RefObject<Key | null>;
+  /** Tells the host of a selection by its collection key, when the list's state has nothing to tell. */
+  reportRef: RefObject<(key: Key) => void>;
   /** The tab the list is selecting in place of a selected key it never held, while it does. */
   fallbackKey: RefObject<Key | null>;
   /** The tab whose panel focus went into last, also when it left with what held it. */
@@ -89,6 +92,8 @@ interface TabsSharedOptions {
   isDisabled: boolean;
   disabledKeys: Iterable<Key> | undefined;
   isControlled: boolean;
+  /** Tells the host of a selection by its collection key. */
+  report: (key: Key) => void;
 }
 
 /** Lists whose tabs drag between one another: they share the key of the tab being dragged. */
@@ -114,6 +119,7 @@ export const TabsSharedContext = createContext<TabsShared>({
   menuKey: { current: null },
   stateRef: { current: null },
   successorKey: { current: null },
+  reportRef: { current: () => {} },
   fallbackKey: { current: null },
   focusedPanelKey: { current: null },
   isControlled: false,
@@ -174,6 +180,7 @@ export function useTabsShared({
   isDisabled,
   disabledKeys,
   isControlled,
+  report,
 }: TabsSharedOptions) {
   const controller = useMenuController();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
@@ -185,6 +192,7 @@ export function useTabsShared({
   const stateRef = useRef<TabListModel | null>(null);
   const successorKey = useRef<Key | null>(null);
   const fallbackKey = useRef<Key | null>(null);
+  const reportRef = useLatest(report);
   const focusedPanelKey = useRef<Key | null>(null);
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   return useMemo<TabsShared>(
@@ -200,6 +208,7 @@ export function useTabsShared({
       menuKey,
       stateRef,
       successorKey,
+      reportRef,
       fallbackKey,
       focusedPanelKey,
       isControlled,

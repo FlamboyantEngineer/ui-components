@@ -469,6 +469,45 @@ describe('TabsList', () => {
     expect(shownTabs()).toEqual(['Banana', 'Cherry', 'Fruit 4']);
   });
 
+  it.each([
+    ['the last of two tabs', ['Alpha', 'Bravo'], 'Bravo', 'Alpha'],
+    ['the first tab', ['Alpha', 'Bravo', 'Charlie'], 'Alpha', 'Bravo'],
+    ['the last tab', ['Alpha', 'Bravo', 'Charlie'], 'Charlie', 'Bravo'],
+  ])(
+    'UIC-TABS-2.8 reports once the tab selected in place of %s, also when it is the first enabled one',
+    async (_case, names, closed, successor) => {
+      const user = userEvent.setup();
+      const onSelectionChange = vi.fn();
+      function Closable() {
+        const [shown, setShown] = useState(names);
+        return (
+          <Tabs defaultSelectedKey={closed} onSelectionChange={onSelectionChange}>
+            <TabsList
+              aria-label="Letters"
+              onRemove={(key) => setShown((current) => current.filter((name) => name !== key))}
+            >
+              {shown.map((name) => (
+                <TabsTrigger key={name} id={name}>
+                  {name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        );
+      }
+      render(<Closable />, { reactStrictMode: true });
+      act(() => screen.getByRole('tab', { name: closed }).focus());
+      await user.keyboard('{Delete}');
+      await waitFor(() =>
+        expect(screen.getByRole('tab', { name: successor })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        ),
+      );
+      expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(successor);
+    },
+  );
+
   it.each(['uncontrolled', 'controlled'] as const)(
     'UIC-TABS-2.8 selects the tab after a removed selected one (%s)',
     async (mode) => {
