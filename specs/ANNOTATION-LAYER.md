@@ -133,7 +133,7 @@ Verification: `src/components/annotation-layer/annotation-margin.test.tsx`, `e2e
 Marks shall be decoration only: the anchored content keeps its own semantics and the marks are hidden from assistive technology. The cards are a named list in reading order, reachable in one tab stop, with each card's own controls inside.
 
 Implementation: `src/components/annotation-layer/annotation-layer.tsx`, `src/components/annotation-layer/annotation-margin.tsx`
-Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/annotation-layer.spec.ts`
+Verification: `src/components/annotation-layer/annotation-layer.test.tsx`
 
 ### UIC-ANNOTATION-LAYER-3.2 - Hooks and caller attributes
 

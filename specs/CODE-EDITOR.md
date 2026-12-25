@@ -136,21 +136,21 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 The highlighted copy shall draw the source each diagnostic points at inside `ui-code-editor__mark` with `data-severity` (the worst one where marks overlap): from its `column` up to `endLine` and `endColumn` (counted from 1, the end excluded, `endLine` defaulting to `line`), or else the word at its column (at least one character, the one before the line end when the column is past it); a diagnostic with a line and no column marks the line's text without its indentation.
 
 Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-lines.test.ts`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-lines.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-3.5 - Next and previous problem
 
 F8 in the text area shall select the next marked range after the caret and Shift+F8 the previous one, wrapping at either end, scroll it into view (measured in the text area's own pixels, also under an ancestor `transform: scale()`), show its hover tip on the next animation frame (after any scrolling the browser does to reveal the selection, so that scrolling neither closes the tip nor leaves it pointing at the range's old place) and read its message out in a polite status (`ui-code-editor__announcement`, visually hidden), which renders while the editor has `diagnostics`. Without a marked range the keys do nothing.
 
 Implementation: `src/components/code-editor/use-code-editor.ts`, `src/components/code-editor/use-code-keys.ts`, `src/components/code-editor/code-geometry.ts`, `src/components/code-editor/code-editor.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-3.6 - Hover tip
 
 When the pointer rests on a marked range, or on an offset for which `renderHover` returns content, a non-modal React Aria popover (`ui-code-editor__tooltip`) on the `tooltip` overlay layer shall point at that character with, inside a `role="tooltip"` element, the message of each problem marked there (a `ui-code-editor__diagnostic` with `data-severity`) followed by the caller's content. The tip stays while the pointer moves into it, hides shortly after the pointer leaves both, and closes on Escape, on an edit and when the text area loses focus. The Escape that closes a tip is marked handled and goes no further, so an overlay around the editor stays open until the next Escape. Finding the character under the pointer reads the copy's text once per render of the copy and bisects it, so pointer moves stay cheap on a long source. The copy is cut into segments and rendered again only when its tokens or decorations (problems, search matches, the matched bracket, the completion caret) change, so a tip that follows the pointer neither renders the copy again nor reads it again.
 
 Implementation: `src/components/code-editor/code-hover.tsx`, `src/components/code-editor/code-geometry.ts`, `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/use-code-editor.ts`, `src/components/code-editor/code-layers.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-hover.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/code-hover.test.tsx`, `e2e/code-editor.spec.ts`
 
 ## UIC-CODE-EDITOR-4 - Completions
 
@@ -198,14 +198,14 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-edito
 `completions` may instead be a source: a function called on each edit, caret move and Ctrl+Space with the text, the caret, the word before the caret and whether the reader asked, which returns, at once or as a promise, the completions or `{ options, from, to }` naming the text they replace (from `from`, defaulting to the start of the word, to `to`, defaulting to the caret). The options are matched as in UIC-CODE-EDITOR-4.1 against the text from `from` to the caret; when that text is empty, all of them show after an edit or Ctrl+Space and none after a bare caret move. Only the latest lookup's answer shows, and closing the list discards a pending one.
 
 Implementation: `src/components/code-editor/use-code-completion.ts`, `src/components/completion-list/use-completions.ts`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-4.7 - Kinds and documentation
 
 An option shall publish its completion's `kind` as `data-kind`. While an option with `documentation` is active, the popover shows that text in `ui-completion-list__documentation` after the list, and the option is described by it (`aria-describedby`). Pressing the documentation keeps focus in the text area.
 
 Implementation: `src/components/completion-list/completion-list.tsx`, `src/components/completion-list/completion-match.ts`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-4.8 - Snippets
 
@@ -214,7 +214,7 @@ A completion's `insertText` shall be inserted instead of its label. Only `insert
 Completion text uses LF before computing insertion and snippet field offsets, so imported line endings in a completion follow the same rules as imported source text.
 
 Implementation: `src/components/code-editor/completion-match.ts`, `src/components/code-editor/use-code-completion.ts`, `src/components/code-editor/use-code-snippet.ts`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/completion-match.test.ts`, `src/components/code-editor/use-code-completion.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/completion-match.test.ts`, `src/components/code-editor/use-code-completion.test.tsx`, `e2e/code-editor.spec.ts`
 
 ## UIC-CODE-EDITOR-5 - Attributes
 
@@ -232,28 +232,28 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 The editor's own edits (line breaks, indentation, pairs, completions and replacements) shall go through the browser's editing, so undo and redo in the text area revert and repeat them one at a time among the reader's own typing, and `onChange` reports them. An edit made while focus is elsewhere, such as Replace or Replace all from the search bar, briefly moves focus to the text area for the edit and gives it back to the control that had it, with that field's selection. Without browser editing the edit goes through `onChange`, restoring the edit's selection once the new value is rendered. Completions read the final caret or selection restored after an editor edit, including inside a newly inserted quote pair. A read-only or disabled editor makes none of them. Keys an input method owns (pressed during a composition, or reported with key code 229 as one ends) make no edit and neither accept, dismiss nor step through completions or snippet fields; they reach only the caller's `onKeyDown`.
 
 Implementation: `src/components/code-editor/use-code-edits.ts`, `src/components/code-editor/use-code-keys.ts`, `src/components/code-editor/code-area.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/use-code-completion.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/use-code-completion.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-6.2 - Line breaks keep the indentation
 
 Enter without Ctrl, Meta or Alt shall start the new line with the indentation of the current one, one level (`indent` spaces, 2 by default) more after an opening bracket, and when only spaces or tabs, if anything, stand between the caret and the matching closing bracket, remove them and move that bracket to a line of its own at the current indentation.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
-Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/code-editing.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-6.3 - Tab indentation
 
 With `indentWithTab`, Tab shall insert spaces up to the next indentation stop at a caret or over a selection within one line, and indent every non-empty line of a selection across lines by one level; Shift+Tab removes one level (a tab, or up to `indent` spaces) from each line the selection touches. A caret or selection endpoint inside removed indentation stays at that line's start. Tab then stays in the editor, except right after Escape, when Tab and Shift+Tab move focus as usual; a modifier key pressed on its own after Escape, such as the Shift of Shift+Tab, keeps that. The very start of the text is on the first line, even when the text starts with a line break, for Tab, Shift+Tab, Enter and the indentation of inserted completions.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`, `src/utils/find-line-start.ts`
-Verification: `src/components/code-editor/code-editing.test.ts`, `src/utils/find-line-start.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/use-code-keys.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/code-editing.test.ts`, `src/utils/find-line-start.test.ts`, `src/components/code-editor/use-code-keys.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-6.4 - Bracket and quote pairs
 
 With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. A character typed with Option on a Mac, or with AltGr (which Windows reports as Control and Alt), pairs like any other; one pressed with Control or Command alone, or with Alt alone elsewhere than on a Mac, is a shortcut and does not. Typing the closer the editor inserted, right before it, steps over it; once the caret has moved past that closer, the editor forgets it, so a closer typed later before another `)` is inserted. Replacing the source from outside forgets inserted closers, even when the replacement has the same closer at the same offset. Backspace between an empty pair deletes both characters.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-editor.ts`, `src/components/code-editor/use-code-keys.ts`
-Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/use-code-keys.test.tsx`, `src/components/code-editor/code-keys-mac.test.tsx`, `e2e/code-editor.spec.ts`, `e2e/code-editor-coverage.spec.ts`
+Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/use-code-keys.test.tsx`, `src/components/code-editor/code-keys-mac.test.tsx`, `e2e/code-editor.spec.ts`, `e2e/code-editor-coverage.spec.ts`
 
 ### UIC-CODE-EDITOR-6.5 - Matching brackets
 
@@ -262,7 +262,7 @@ While the text area has focus with a collapsed caret, the bracket right before t
 Moving the caret away from brackets skips the token scan. The first adjacent bracket builds the token mask, which is reused until the source or its tokens change.
 
 Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/use-code-editor.ts`
-Verification: `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-lines.test.ts`, `src/components/code-editor/code-layers.test.tsx`, `e2e/code-editor.spec.ts`
+Verification: `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-lines.test.ts`, `src/components/code-editor/code-layers.test.tsx`, `e2e/code-editor.spec.ts`
 
 ## UIC-CODE-EDITOR-7 - Find and replace
 
@@ -379,7 +379,7 @@ Verification: `src/components/code-editor/code-languages.test.tsx`
 `variant="field"` is the default: a string field with label, descriptions, validation, dirty state, restore, undo, menu, native form name and commit on blur. `variant="surface"` is a controlled editing surface for composition in another field or widget. JSON field mode provides parsing, optional JSON Schema checks, completions, hover documentation and formatting; other languages accept caller diagnostics and completion sources. Caller errors also make a field invalid.
 
 Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-field.tsx`, `src/components/code-editor/code-surface.tsx`
-Verification: `src/components/code-editor/code-languages.test.tsx`, `src/components/code-editor/code-json.test.tsx`, `src/components/code-editor/code-editor.test.tsx`
+Verification: `src/components/code-editor/code-languages.test.tsx`
 
 ### UIC-CODE-EDITOR-12.3 - Diagnostic scrollbar marks
 

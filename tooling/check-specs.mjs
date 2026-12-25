@@ -4,7 +4,7 @@
 //     withdrawn requirement needs no longer;
 //   - every requirement sits under its own group heading, numbered from 1 without gaps, and groups
 //     ascend;
-//   - every referenced path exists, and a referenced test names the requirement ID;
+//   - every referenced path exists, and every referenced test names the requirement ID;
 //   - Hooks tables use the hook contract's names;
 //   - every component directory, and every util the package exports (src/utils/index.ts), is
 //     implemented by some spec, and with `everyModuleImplemented` every library module is;
@@ -66,7 +66,6 @@ function checkRequirement(file, requirement) {
 
   const tests = backticked(verification).filter((entry) => !new RegExp(`^${ID}$`).test(entry));
   if (tests.length === 0) problems.push(`${file}: ${id} Verification: names no test file`);
-  let named = false;
   for (const path of tests) {
     const full = join(root, path);
     if (!existsSync(full)) {
@@ -79,10 +78,8 @@ function checkRequirement(file, requirement) {
     }
     // The ID itself, not the start of a longer one: UIC-BUTTON-6.1 is not named by UIC-BUTTON-6.18.
     const exact = new RegExp(`${id.replaceAll('.', String.raw`\.`)}(?![\\da-z]|\\.\\d)`, 'u');
-    if (exact.test(readFileSync(full, 'utf8'))) named = true;
-  }
-  if (tests.length > 0 && !named) {
-    problems.push(`${file}: ${id} is not named by any test it lists in Verification:`);
+    if (!exact.test(readFileSync(full, 'utf8')))
+      problems.push(`${file}: ${id} is not named by ${path}, which its Verification: lists`);
   }
 }
 

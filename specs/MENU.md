@@ -13,7 +13,7 @@ On each render, `Menu` shall detect replaced, inserted, removed or reordered top
 Numeric and text IDs (`1` and `'1'`) and text IDs differing only by whitespace identify distinct items and retain separate accessibility references. A section and an item may share an `id`. Root and section selections, disabled keys and actions keep the caller's original ID types, including actions inherited by submenus. A `MenuItem` or `MenuSection` rendered through a host component that forwards its props keeps its `id` ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)).
 
 Implementation: `src/components/menu/menu.tsx`, `src/components/menu/menu-item.tsx`, `src/utils/memoize-collection.tsx`
-Verification: `src/components/menu/menu.test.tsx`, `src/components/tree/tree-row-actions.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-1.2 - Size
 
@@ -43,7 +43,7 @@ Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
 `MenuItem` shall draw, in order: the selection check (`ui-menu-item__check`, only in a menu or section that allows selection, or on a check item, [UIC-MENU-2.7](#uic-menu-27---check-items)), its `icon` (an imported icon component or rendered element) as a decorative `Icon` in `ui-menu-item__icon`, its label in `ui-menu-item__label`, which names the item, its `description` in `ui-menu-item__description`, its `shortcut` as a `Shortcut` in `ui-menu-item__shortcut` ([SHORTCUT.md](SHORTCUT.md)), its `trailing` content in `ui-menu-item__trailing` ([UIC-MENU-2.8](#uic-menu-28---trailing-content)), and for a submenu trigger a chevron in `ui-menu-item__submenu-indicator` pointing to the side its submenu opens on ([UIC-MENU-4.5](#uic-menu-45---submenus)). The item is named by its text: the label, then the description, the shortcut's readable words and the trailing content's text, each read once, so its accessible name holds all the text it shows. A `description` that renders nothing (`null`, `undefined`, a boolean or an empty string) draws no description slot; `0` draws one and joins the name.
 
 Implementation: `src/components/menu/menu-item.tsx`, `src/components/menu/menu.tsx`, `labs/reference/menu.css`
-Verification: `src/components/menu/menu-item.test.tsx`, `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/components/menu/menu-item.test.tsx`, `e2e/menu.spec.ts`
 
 ### UIC-MENU-2.2 - Custom content
 
@@ -106,7 +106,7 @@ Verification: `src/components/menu/menu-item.test.tsx`
 An item with `href` and `isExternal` shall open its destination in a new tab: the row carries `target="_blank"` and `rel="noopener noreferrer"`, its name ends its label with the hidden words "(opens in a new tab)" in the reader's language, and the external-link glyph stands in `ui-menu-item__trailing` unless the item has `trailing` content of its own. A disabled, pending or check item is no link and says nothing of the kind. Custom content says it itself.
 
 Implementation: `src/components/menu/menu-item.tsx`
-Verification: `src/components/menu/menu-item.test.tsx`, `src/components/message-composer/message-reference.test.tsx`
+Verification: `src/components/menu/menu-item.test.tsx`
 
 ## UIC-MENU-3 - Sections, separators and selection
 
@@ -237,7 +237,7 @@ A component whose menu offers built-in actions shall take their icons as a `Menu
 `Timeline` item menus and the empty space menu of `DashboardGrid` hold only the caller's entries, so the entry's `icon` already covers them. In a menu where some rows have an icon, the reference stylesheet indents the text of the rows without one so every label starts in line; selection checks and submenu arrows keep their own slots.
 
 Implementation: `src/components/menu/menu-action-icons.ts`, `labs/reference/menu.css`
-Verification: `src/components/menu/menu-action-icons.test.tsx`, `e2e/menu.spec.ts`
+Verification: `src/components/menu/menu-action-icons.test.tsx`
 
 ## Hooks
 

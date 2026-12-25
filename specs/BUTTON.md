@@ -189,7 +189,7 @@ Verification: `src/components/button/button-icon.test.tsx`, `e2e/button-icon.spe
 `Button` shall take Button's toggle state (`defaultSelected` and `onChange`), its links (`href`, `target`, `rel`: an `<a>` with the same hooks, named by `label`) and its `render` for the `<button>`, with Button's rules ([BUTTON.md](BUTTON.md)).
 
 Implementation: `src/components/button/button.tsx`, `src/components/button/button-state.tsx`
-Verification: `src/components/button/button-icon.test.tsx`, `e2e/button-icon.spec.ts`
+Verification: `src/components/button/button-icon.test.tsx`
 
 ## UIC-BUTTON-21 - Pending lifecycle
 

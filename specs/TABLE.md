@@ -108,7 +108,7 @@ Verification: `src/components/table/use-table-sort.test.tsx`, `src/components/ta
 The search query and the column filter values shall form one filter object (`query` and `columns` by column id). With a `filter` prop the caller owns it: the table renders `rows` as given, filtered on a server or by the caller's own matcher, and its controls show the filter and report each change through `onFilterChange` with the whole object. Without one the table owns it, starting from `defaultFilter`, and filters the rows itself. The exported `filterTableRows(rows, { columns, filter, timeZone })` filters rows the way the table does, reading dates in `timeZone` (the table reads them in the provider's zone) or in local time without one.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/table-filters.ts`, `src/components/table/table.tsx`
-Verification: `src/components/table/table-column-filter.test.tsx`, `src/components/table/table-filters.test.ts`
+Verification: `src/components/table/table-column-filter.test.tsx`
 
 ### UIC-TABLE-2.8 - Column filters
 
@@ -122,14 +122,14 @@ Verification: `src/components/table/table-column-filter.test.tsx`, `src/componen
 The table shall match filters with small pure functions: a query term matches the text of a row's string and number values in any column; a `text` value keeps cells whose text contains it, ignoring case, composition and accents as [Text Match](TEXT-MATCH.md) normalizes text with `ignoreAccents` (UIC-TEXT-MATCH-1.1), as the query's terms do; a `number` range (`NumberBounds`, the shape [Filter Bar](FILTER-BAR.md) takes too) keeps number cells within its bounds, either of which may be open; a date range keeps cells holding a date (a `Date` of any same-origin window, read from the row by default or by the column's getter, which sorts and groups as one of the table's own), or text that starts with a real `YYYY-MM-DD` date, spaces around it aside, on or between its days, as the filter bar reads them: a text is on the day it writes, unless it is a date and time with an offset or a zone, which like a date is on its four-digit day in the provider's time zone (`useTimeZone`, the zone [Filter Bar](FILTER-BAR.md)'s matcher takes; `filterTableRows` takes it as `timeZone`) in years 1 to 9999 and as no day outside them or when invalid; a `set` value keeps cells whose value is one of its values. Empty text, an empty set and a range with no bound filter nothing and are dropped from the filter object.
 
 Implementation: `src/components/table/table-filters.ts`, `src/components/table/table-rows.ts`, `src/utils/is-date.ts`
-Verification: `src/components/table/table-filters.test.ts`, `src/components/table/table-rows.test.ts`, `src/components/table/table-groups.test.ts`
+Verification: `src/components/table/table-filters.test.ts`, `src/components/table/table-rows.test.ts`
 
 ### UIC-TABLE-2.10 - Locale collation
 
 The table shall collate text in the provider locale (React Aria's locale from [Provider](PROVIDER.md)) wherever it orders it: its own sort, its row groups and the values a `set` filter lists from the rows. Text orders by that language's alphabet, naturally for embedded numbers and ignoring case, so Swedish orders `Å`, `Ä` and `Ö` after `Z` while German orders them beside `A` and `O`. A change of locale reorders the rows, groups and filter values at once; numbers, booleans and dates still order by value, and ties keep their given order. The exported `sortTableRows(rows, { columns, sort, locale })` takes the locale, a BCP 47 tag, so a caller sorts as the table does.
 
 Implementation: `src/components/table/table-rows.ts`, `src/components/table/table-sort.ts`, `src/components/table/table-groups.ts`, `src/components/table/table-filters.ts`, `src/components/table/use-table-rows.ts`, `src/components/table/use-table-grouping.ts`, `src/components/table/table-column-filter.tsx`, `src/utils/intl-format.ts`
-Verification: `src/components/table/table-locale.test.tsx`, `src/components/table/table-rows.test.ts`, `e2e/table.spec.ts`
+Verification: `src/components/table/table-locale.test.tsx`, `src/components/table/table-rows.test.ts`
 
 ### UIC-TABLE-2.11 - Reused derivations
 
@@ -282,7 +282,7 @@ Verification: `src/components/table/use-table-reorder.test.tsx`
 `canMove` and disabled-row checks shall still decide which data rows may move. Group-constrained moves shall draw handles only for eligible rows; group headers and fixed rows draw none. Other rows may land beside a fixed data row in the same group, preserving the ordinary fixed-row rule. Pointer dragging, keyboard dragging and Alt+Arrow moves shall share the same live validation; Alt+Arrow stops at a leaf-group boundary, and Escape cancels a keyboard drag without reporting a move. Row keys and caller attributes remain unchanged after a controlled move.
 
 Implementation: `src/components/table/table-reorder-groups.ts`, `src/components/table/use-table-reorder.tsx`, `src/components/table/use-table-grid.ts`, `src/components/table/use-table-model.ts`, `src/components/table/table-data-cell.tsx`, `labs/src/table-content-contracts.tsx`
-Verification: `src/components/table/table-reorder-groups.test.ts`, `src/components/table/table-group-reorder.test.tsx`, `src/components/table/use-table-reorder.test.tsx`, `e2e/table-content-contracts.spec.ts`
+Verification: `src/components/table/table-reorder-groups.test.ts`, `src/components/table/table-group-reorder.test.tsx`, `e2e/table-content-contracts.spec.ts`
 
 ## UIC-TABLE-6 - Notices
 
@@ -341,7 +341,7 @@ Without `virtualized`, a table shall virtualize by itself when its current [page
 On the server and while hydrating, a table that virtualizes knows no viewport, so a virtualizer would draw no row: it draws instead its first `serverRowCount` rows (20 by default, nested rows and group rows counted in reading order) as a plain table without `data-virtualized`, so the first paint shows data, and virtualizes from the first client render after hydration, mounting the grid afresh as crossing the threshold does. The limit applies at every depth, including within the last branch of a group. React Aria's collection is handed only those rows: it builds a table's server collection by committing it once per row, each commit reading every row so far, so every row would cost time growing with the square of the rows (seconds for a few thousand). A table that does not virtualize draws every row on the server.
 
 Implementation: `src/components/table/table.tsx`, `src/components/table/table-scroll.tsx`, `src/components/table/table-virtualization.ts`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-table-grid.ts`, `src/utils/use-held-virtualization.ts`, `src/utils/use-remounted-collection.ts`, `src/utils/use-carried-scroll.ts`, `src/utils/use-carried-focus.ts`, `src/utils/walk-tree.ts`
-Verification: `src/components/table/table.test.tsx`, `src/components/table/table-scroll.test.tsx`, `src/utils/use-held-virtualization.test.tsx`, `src/components/table/table-virtualization.test.ts`, `src/utils/use-carried-focus.test.tsx`, `e2e/collection-place-kept.spec.ts`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`, `src/components/table/table-server.test.tsx`, `src/components/table/table-hydration.test.tsx`, `e2e/contained-width.spec.ts`
+Verification: `src/components/table/table.test.tsx`, `src/components/table/table-scroll.test.tsx`, `src/utils/use-held-virtualization.test.tsx`, `src/components/table/table-virtualization.test.ts`, `src/utils/use-carried-focus.test.tsx`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`, `src/components/table/table-server.test.tsx`, `src/components/table/table-hydration.test.tsx`, `e2e/contained-width.spec.ts`
 
 ### UIC-TABLE-7.4 - A layout on React Aria's public API
 
@@ -353,7 +353,7 @@ A virtualized table shall compose React Aria's table layout through its public `
 Before this composition the table read the layout's `rootNodes` and `requestedRect` and replaced its `buildRowGroup` and `buildHeaderRow`, protected members that may change within the declared `react-aria-components` range. The browser tests cover scrolling to the end, the group row, a column resize, the summary and keyboard navigation, so a dependency update that changes what the layout returns fails them.
 
 Implementation: `src/components/table/table-virtualizer.tsx`, `src/primitives/collections.ts`
-Verification: `src/components/table/table-virtualizer.test.tsx`, `src/components/table/table-footer.test.tsx`, `src/components/table/table-header.test.tsx`, `e2e/table-virtualized.spec.ts`
+Verification: `src/components/table/table-virtualizer.test.tsx`
 
 ### UIC-TABLE-7.5 - Measured rows
 
@@ -424,7 +424,7 @@ Verification: `src/components/table/use-pinned-offsets.test.tsx`, `e2e/table.spe
 `columnGroups` (an id, a header and the ids of its columns each) shall draw a row of group headers above the column headers: one `ui-table__column-group` header cell (`scope="colgroup"`) spanning each run of neighbouring drawn columns of one group, and a cell hidden from assistive technology over ungrouped columns and the selection and actions columns, which publishes `data-ungrouped`. A group whose columns are moved apart draws over each run. The grid then lists React Aria's column widths as column tracks first, so the fixed table layout takes them rather than the group row's. A virtualized table draws the same row with the same hooks, one row height tall: its layout lowers the column headers and the rows below them by that height, and each group cell, a `columnheader` with `aria-colindex` and `aria-colspan`, sits over its columns' widths.
 
 Implementation: `src/components/table/table-header.tsx`, `src/components/table/table-group-header.tsx`, `src/components/table/table-virtualizer.tsx`, `src/components/table/table.tsx`, `src/components/table/table-columns.ts`
-Verification: `src/components/table/table-header.test.tsx`, `e2e/table.spec.ts`, `e2e/pivot-table.spec.ts`, `e2e/table-virtualized.spec.ts`
+Verification: `src/components/table/table-header.test.tsx`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`
 
 ### UIC-TABLE-8.8 - Layout helpers
 
@@ -463,7 +463,7 @@ Verification: `src/components/table/table-tree.test.ts`, `src/components/table/t
 `pagination` shall show the top-level rows one page of `pageSize` at a time, after filtering and sorting, under a [Pagination](PAGINATION.md) (`ui-table__pagination`) named by the provider string `paginationOf` from the table's `aria-label`. `page` controls the page, else the table owns it starting at `defaultPage`, and `onPageChange` receives each page the reader moves to. A page beyond the last shows the last.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/table.tsx`, `src/core/strings/content.ts`
-Verification: `src/components/table/use-table-rows.test.tsx`, `e2e/table.spec.ts`
+Verification: `src/components/table/use-table-rows.test.tsx`
 
 ### UIC-TABLE-10.2 - Pages from the caller
 
@@ -606,7 +606,7 @@ Withdrawn. See [host-owned workflows](#host-owned-workflows).
 A column's `parseValue(text, row)` shall read typed text as the cell's value; without it the text stays text, or becomes a number when the cell holds a number and the text reads as one by the default editor's rule (UIC-TABLE-11.2). Its `validateValue(value, row)` returns a message that refuses the value. A refused value in the default editor keeps it open, marks the input `aria-invalid` and `data-invalid`, and shows the message in a `ui-table__editor-message` alert; leaving the editor then drops the text.
 
 Implementation: `src/components/table/table-cell-writes.ts`, `src/components/table/table-cell-editor.tsx`
-Verification: `src/components/table/table-cell-writes.test.ts`, `e2e/table.spec.ts`
+Verification: `src/components/table/table-cell-writes.test.ts`
 
 ### UIC-TABLE-14.8 - Cell helpers
 

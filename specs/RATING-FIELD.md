@@ -9,7 +9,7 @@
 `RatingField` shall render a `Field` around a radio group (`ui-rating-field__group`, role `radiogroup`, named by the field label), built with `useFieldControl`. Its root is the field's root, which carries `ui-rating-field` beside `ui-field` and publishes `data-step` (`whole` or `half`). The group holds one `ui-rating-field__item` per glyph, each holding a decorative empty glyph (`ui-rating-field__glyph`), a decorative filled glyph over it (`ui-rating-field__fill`) and its radios (`ui-rating-field__radio`, a `<label>` around a visually hidden native radio). The value is the picked rating, a number, or `null` while there is none; picking a radio sets its rating and commits it.
 
 Implementation: `src/components/rating-field/rating-field.tsx`, `src/components/rating-field/rating.tsx`, `src/components/rating-field/rating-glyphs.tsx`, `src/utils/warn-in-development.ts`, `labs/reference/rating-field.css`
-Verification: `src/components/rating-field/rating-field.test.tsx`, `src/utils/warn-in-development.test.ts`, `e2e/rating-field.spec.ts`
+Verification: `src/components/rating-field/rating-field.test.tsx`, `e2e/rating-field.spec.ts`
 
 ### UIC-RATING-FIELD-1.2 - Range and step
 

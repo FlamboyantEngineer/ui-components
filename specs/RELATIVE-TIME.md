@@ -46,7 +46,7 @@ Verification: `src/components/relative-time/relative-time.test.tsx`
 `describeRelativeTime(value, { now, locale, fallbackAfterDays, precision, unitStyle, dateStyle, timeStyle })` in `src/utils/relative-time.ts` shall return the relative words in their mid-sentence form, the absolute text, the relation, whether the words read relative, and `nextChange`: the milliseconds until the words may read differently (the next whole minute, the next rounding step of seconds, minutes or hours, the switch to the next or previous unit when the rounded count crosses 60 seconds, 60 minutes or 24 hours, or the next local midnight for day counts), or `null` for a past value already read as its absolute date. `precision` defaults to `minute` and `unitStyle` to `long`. A past instant switches units on the first millisecond at the unit boundary (for example, at an age of 59,500 milliseconds with second precision). It returns `null` for a value that is not a date. `capitalizeText` in `src/utils/capitalize-text.ts` upper-cases the first letter in the locale, except a Georgian one. Relative Time and Relative Date Field both read values through it.
 
 Implementation: `src/utils/relative-time.ts`, `src/components/relative-date-field/relative-date.ts`
-Verification: `src/utils/relative-time.test.ts`, `src/components/relative-date-field/relative-date.test.ts`
+Verification: `src/utils/relative-time.test.ts`
 
 ### UIC-RELATIVE-TIME-2.2 - One shared clock
 

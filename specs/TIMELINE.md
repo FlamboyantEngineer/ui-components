@@ -90,7 +90,7 @@ Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts
 An item's `assignees` (people with an `id` and an [Avatar](AVATAR.md) identity) shall draw on it as a decorative extra-small stacked [Avatar Group](AVATAR-GROUP.md) of at most two avatars and a count, in a `ui-timeline__assignees` slot after the label, and its description names them with the provider string `timelineAssignedTo`; an item without assignees draws no slot and its description says nothing of them. The reference sheet sets a bar's assignees at its end, the label giving way to them, and a milestone's before its diamond. An item's `href` is the address of its own page or card: the table view links its name there ; the chart item stays a button that selects, moves and resizes, and the host can list a link entry (a `MenuEntry` with `href`) in its menu (UIC-TIMELINE-2.5). Links are real links, navigated through the provider's router, so modifier clicks and the keyboard behave as for any link. Moves and resizes keep an item's assignees and address.
 
 Implementation: `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline-table.tsx`, `src/components/timeline/timeline-geometry.ts`
-Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts`
+Verification: `e2e/timeline.spec.ts`
 
 ### UIC-TIMELINE-1.13 - Row properties
 
@@ -117,7 +117,7 @@ An attempted move or resize held at the calendar boundary or the opposite handle
 The items' dates shall be read once per `items` and laid out once per axis, visible rows and dependencies. A drag step lays out again only the dragged item, its row and the connectors and predecessors that touch it, and a drag step, a selection toggle or a keyboard edit shall render again only the items whose placement, dependencies, selection or editability changed (and the row labels whose values changed), so the cost of a step does not grow with the number of items. The same holds when the host commits a change: an item object passed again in a new `items` keeps its read dates and its placed object while its row and edges stay, and the dependencies' predecessors keep theirs while they say the same, so replacing one item renders again only that item (and the row labels whose values changed).
 
 Implementation: `src/components/timeline/use-timeline-drag.ts`, `src/components/timeline/timeline-geometry.ts`, `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline-layout.ts`, `src/components/timeline/use-timeline-chart.ts`, `src/utils/element-scale.ts`
-Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timeline/timeline-renders.test.tsx`, `src/components/timeline/timeline-geometry.test.ts`, `src/components/timeline/timeline-layout.test.ts`, `src/components/timeline/timeline-planning-range.test.ts`, `e2e/timeline.spec.ts`, `src/utils/element-scale.test.ts`
+Verification: `src/components/timeline/timeline.test.tsx`, `src/components/timeline/timeline-renders.test.tsx`, `src/components/timeline/timeline-geometry.test.ts`, `src/components/timeline/timeline-layout.test.ts`, `src/components/timeline/timeline-planning-range.test.ts`, `e2e/timeline.spec.ts`
 
 ### UIC-TIMELINE-2.2 - Keyboard moves and resizes
 
@@ -145,7 +145,7 @@ Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts
 `itemMenu` shall give each chart item a context menu of the host's entries: a list for every item, or a function of the item that returns its entries. A secondary click, a long touch, Shift+F10 or the Context Menu key on an item opens its menu, named by the provider string `timelineItemActions` with the item's label, with focus on the first entry; Escape or a choice closes it and returns focus to the item. Choosing an entry calls the entry's own `onAction` and `onItemMenuAction` with its key and the item the menu opened on, by the item's id. An item whose entries are empty keeps the browser's menu. Opening the menu never selects, moves or resizes the item; the host decides which entries a read-only item gets.
 
 Implementation: `src/components/timeline/timeline-item-menu.tsx`, `src/components/timeline/timeline-item.tsx`, `src/components/timeline/timeline.tsx`
-Verification: `src/components/timeline/timeline.test.tsx`, `e2e/timeline.spec.ts`
+Verification: `e2e/timeline.spec.ts`
 
 ### UIC-TIMELINE-2.6 - Host-owned item editor
 

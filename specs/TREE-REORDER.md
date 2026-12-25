@@ -46,7 +46,7 @@ Verification: `src/utils/tree-reorder.test.ts`
 `resolveTreeMove(rows, move, rules)` shall return the move (`{ keys, targetKey, position }`: the rows `keys` land together, in that order, beside or inside the target), or `null` when the row or the target is missing, when the row cannot move, when the move lands inside a disabled row, when the target is the row itself or one of its descendants, when the move lands inside the parent the row is already in or in the slot it already holds, or when it lands under another parent (a different sibling list or inside a row) without `rules.canMoveInto` accepting the row there (`null` for the top level). A row that cannot move (`canMove` refuses it) stays where it is but still takes rows beside it, and inside it where `canMoveInto` accepts them, so a host can fix its top-level folders and still fill them; a disabled row takes rows beside it but none inside.
 
 Implementation: `src/utils/tree-reorder.ts`
-Verification: `src/utils/tree-reorder.test.ts`, `e2e/tree-reorder.spec.ts`
+Verification: `src/utils/tree-reorder.test.ts`
 
 ### UIC-TREE-REORDER-2.3 - Drops
 

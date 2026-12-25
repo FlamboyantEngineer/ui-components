@@ -9,7 +9,7 @@
 `SettingsView` shall render a `ui-settings-view` element, named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `settings` string, holding in order a search box (`ui-settings-view__search`), a navigation landmark (`ui-settings-view__nav`) holding a [Tree](TREE.md) of the `sections` (`ui-settings-view__tree`), both named as the view is, and the page (`ui-settings-view__page`). A section (`SettingsSection`) has an `id` unique in the tree, a `label`, and optionally an `icon` drawn before the label in the tree, a `description`, `settings`, `children` (nested sections) and a `renderPage` callback. A top-level section may name a `category`: the tree groups top-level sections under one heading row per category, in the order of the category's first section, with uncategorized sections first.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-nav.tsx`
-Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`
+Verification: `src/components/settings-dialog/settings-view.test.tsx`
 
 ### UIC-SETTINGS-DIALOG-1.2 - Current section
 

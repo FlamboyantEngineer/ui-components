@@ -92,7 +92,7 @@ Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/re
 The root shall be a group named by `aria-label` or `aria-labelledby`, by default the provider's `redlineComparison` string, and take `aria-describedby` and `aria-details`. Rows are focusable from script only (`tabIndex` -1), so Tab moves between the header and decision buttons; the lab passes axe in the light and dark reference themes.
 
 Implementation: `src/components/redline-compare/redline-compare.tsx`
-Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/redline-compare.spec.ts`
+Verification: `src/components/redline-compare/redline-compare.test.tsx`
 
 ### UIC-REDLINE-COMPARE-4.2 - Hooks and caller attributes
 

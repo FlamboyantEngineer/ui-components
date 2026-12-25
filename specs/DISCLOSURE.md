@@ -23,7 +23,7 @@ Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.s
 A disclosure shall start collapsed unless `defaultExpanded` is set. `isExpanded` controls the state, and `onExpandedChange` receives each requested state, also while controlled.
 
 Implementation: `src/components/disclosure/disclosure.tsx`
-Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.spec.ts`
+Verification: `src/components/disclosure/disclosure.test.tsx`
 
 ### UIC-DISCLOSURE-1.4 - Indicator position
 

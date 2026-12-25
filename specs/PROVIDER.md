@@ -55,7 +55,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/message-format.test.ts`, `
 `UiProvider`'s `translation` prop shall take a language file with its language (`UiTranslation`, `{ language, messages }`, a shipped one or `defineTranslation(language, messages)` for a host's own). Its messages replace the parent's by key and its language becomes the active translation language (UIC-PROVIDER-3.4). The `messages` prop shall replace keys over that translation and use its language. A provider without `translation` inherits the parent's active language. A key omitted by both keeps the parent's message and that message's language. Built-in English fallbacks keep English plural rules and list words when a provider supplies a partial translation in another language.
 
 Implementation: `src/core/provider.tsx`, `src/core/strings.ts`
-Verification: `src/core/provider.test.tsx`, `e2e/languages.spec.ts`
+Verification: `src/core/provider.test.tsx`
 
 ### UIC-PROVIDER-3.3 - Switching language on the fly
 
@@ -117,7 +117,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`
 Components that persist layout state (panel sizes, column widths, collapsed sections) shall read and write it only through the provider's `storage` adapter, under a key the caller supplies. Changing either the key or adapter reads that pair's stored value without remounting; state without a key survives an adapter change. Neither the server render nor hydration reads the adapter: both show the initial value, so they agree whatever each side's storage holds, and the render after hydration reads the stored value as an adapter change would, without writing the initial value over it; a render on the client alone reads the store from its first render. The setter is stable for one committed key and adapter pair. Changing either expires it, even on returning to the previous pair. A call after expiration or unmount does nothing, including skipping functional updaters. Updates use the latest committed state, so a suspended render cannot change the value or destination of a visible control's write, and consecutive functional updates compose. The default adapter keeps values in memory for the page session. The adapter is compared by identity, and `createSafeStorage` returns the same wrapper for the same storage, so a provider that wraps its storage while rendering keeps one adapter. Library source never accesses browser storage directly.
 
 Implementation: `src/core/storage.ts`, `src/core/provider.tsx`, `src/utils/use-is-client.ts`, `eslint.config.js`
-Verification: `src/core/provider.test.tsx`, `src/core/provider-storage.test.tsx`, `src/components/tabs/tabs.test.tsx`, `e2e/provider.spec.ts`, `test/lint-rules.test.ts`
+Verification: `src/core/provider.test.tsx`, `src/core/provider-storage.test.tsx`, `e2e/provider.spec.ts`, `test/lint-rules.test.ts`
 
 ### UIC-PROVIDER-6.2 - Unreadable values
 
@@ -131,7 +131,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-delayed-write.tes
 `usePersistentState(key, initialValue, { codec, writeDelay })` shall return the value, its setter and `flush`. The value changes at once. With `writeDelay`, the adapter write waits that many milliseconds after the last change and writes only the last value, encoded only then, so a burst of changes such as typing writes once; `flush` writes a waiting change now. A waiting change shall be written under the key and adapter it was made for when the key or adapter changes, when the component unmounts and when the page hides (`pagehide`, or the document becoming hidden, which mobile browsers report before freezing or discarding a tab without `pagehide`). The value the state then shows shall agree with what that write left: a new adapter over the same backing store (an adapter wrapped anew on each render, such as an inline `createSafeStorage`) is read again once the waiting change is written, before paint, so the state keeps the newer value rather than rolling back, while a different store, or a new key, shows its own value. A component hidden and shown again (React `Activity`) keeps the state it had, also when the store refused its writes or holds nothing for the value it cleared, and reads again only when the stored text changed while it was hidden. Storage is never written during render. Without `writeDelay` every change is written at once. With `isEmpty`, a value it calls empty (a cleared draft) is removed from the adapter with `removeItem` instead of written, so keys for values nobody needs do not pile up; the next read finds nothing and starts from the initial value.
 
 Implementation: `src/core/provider.tsx`, `src/core/use-stored-state.ts`, `src/core/delayed-write.ts`, `labs/src/provider-storage-cases.tsx`
-Verification: `src/core/provider-delayed-write.test.tsx`, `src/core/provider-activity.test.tsx`, `src/components/message-composer/use-composer-state.test.tsx`, `e2e/provider.spec.ts`
+Verification: `src/core/provider-delayed-write.test.tsx`, `src/core/provider-activity.test.tsx`, `e2e/provider.spec.ts`
 
 ### UIC-PROVIDER-6.4 - Controlled or persisted values
 

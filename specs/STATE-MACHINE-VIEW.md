@@ -95,7 +95,7 @@ Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`
 In the sequence presentation, connector paths and route wrappers shall be decorative and inert, with no pointer hit target or focus. Each nonblank named transition label alone shall be an independent focusable button, with its `label` as accessible name. Labels follow caller transition order, independent of line stacking. Activation and context menu requests follow UIC-STATE-MACHINE-VIEW-5. `getTransitionTooltip(transition)` supplies a label-only tooltip on hover/focus, following UIC-STATE-MACHINE-VIEW-6.3. `renderTransitionLabel(transition)` may replace the visible content with non-interactive content while preserving the accessible name. Unnamed transitions retain their connector without a control.
 
 Implementation: `src/components/state-machine-view/state-machine-model.ts`, `src/components/state-machine-view/state-machine-sequence.tsx`, `src/components/state-machine-view/sequence-layout.ts`, `src/components/state-machine-view/sequence-routes.ts`
-Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`, `src/components/state-machine-view/sequence-layout.test.ts`, `e2e/state-machine-view-sequence.spec.ts`, `e2e/state-machine-view-sequence-paint.spec.ts`
+Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`, `e2e/state-machine-view-sequence.spec.ts`, `e2e/state-machine-view-sequence-paint.spec.ts`
 
 ### UIC-STATE-MACHINE-VIEW-4.4 - Selection and highlighting
 
@@ -135,7 +135,7 @@ Verification: `src/components/state-machine-view/sequence-presentation.test.tsx`
 `StateMachineSequence` and `StateMachineSequenceProps` shall be exported from the component entry and the package root. The component shall render the ordered sequence independently of the graph API, accepting shared states, transitions, initial/current keys and sequence interaction props. Importing only this entry shall allow a tree-shaking bundler to omit the graph canvas and its graph editing controls.
 
 Implementation: `src/components/state-machine-view/index.ts`, `src/components/state-machine-view/state-machine-sequence.tsx`
-Verification: `test/state-machine-sequence-entry.test.ts`, `e2e/state-machine-view-sequence.spec.ts`, `e2e/state-machine-view-sequence-interaction.spec.ts`
+Verification: `test/state-machine-sequence-entry.test.ts`
 
 ## UIC-STATE-MACHINE-VIEW-5 - Sequence interaction
 

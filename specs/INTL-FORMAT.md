@@ -16,7 +16,7 @@ Verification: `src/utils/intl-format.test.ts`
 Each formatter kind shall retain at most 128 locale and option configurations, evicting the least recently used when another is needed. Reading a cached formatter refreshes its position. An evicted formatter is recreated on demand with the same formatting behavior.
 
 Implementation: `src/utils/intl-format.ts`, `src/utils/lru-cache.ts`
-Verification: `src/utils/intl-format.test.ts`, `src/utils/lru-cache.test.ts`
+Verification: `src/utils/intl-format.test.ts`
 
 ### UIC-INTL-FORMAT-1.3 - Runtime-independent spaces
 

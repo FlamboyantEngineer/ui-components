@@ -129,7 +129,7 @@ Verification: `src/components/signature-pad/signature-image.test.tsx`, `e2e/sign
 An image value shall follow the field like the other kinds: it is empty when its `src` is empty, so a required field is invalid without one; it submits as JSON (UIC-SIGNATURE-PAD-1.3), its `data:` URL included; it restores, resets to the committed value and follows a controlled `value`. While the field is read-only or disabled, Upload image, Paste image and Clear are disabled and a paste is ignored. A host stores the value as it is, or shows `src` as an image source.
 
 Implementation: `src/components/signature-pad/signature-pad.tsx`, `src/components/signature-pad/signature-image.tsx`
-Verification: `src/components/signature-pad/signature-image.test.tsx`, `e2e/signature-pad.spec.ts`
+Verification: `src/components/signature-pad/signature-image.test.tsx`
 
 ## UIC-SIGNATURE-PAD-5 - Field menu
 
@@ -138,21 +138,21 @@ Verification: `src/components/signature-pad/signature-image.test.tsx`, `e2e/sign
 Inside `FieldMenus` (UIC-FIELD-6), the field menu shall list the pad's actions first, followed by a separator and the caller's `menu` (Clear and Reset by default), each only while it applies to the mode shown (the one chosen in `ui-signature-pad__modes`) and the value, changing as soon as either does: in the image mode, Upload image and Paste image, empty or not, and Delete image (`deleteSignatureImage`) while an image is held, in place of the field's Clear, which would do the same; in the draw mode, Undo stroke while the drawing has a stroke; in the type mode, none. No action switches the mode. They run the same paths as the pad's buttons: Upload image and Paste image open the file chooser within the menu's user action or read the clipboard, with the checks, limits, messages and dropped stale reads of UIC-SIGNATURE-PAD-4.2 and UIC-SIGNATURE-PAD-4.3, so a cancelled or refused file keeps the signature; Delete image and Undo stroke commit the result, a drawing left with no stroke being `null`. `onMenuAction` hears only the caller's entries. A custom id matching a pad action never runs that action. An empty `menu` omits the pad actions, leaving only Help if the field has help. The `menuIcons` prop on `FieldMenus` sets the icons of the pad's actions (`upload-image`, `paste-image`, `delete-image`, `undo-stroke`) and the field's by name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` removing one, without changing what they do.
 
 Implementation: `src/components/signature-pad/signature-pad-menu.ts`, `src/components/signature-pad/signature-image.tsx`, `src/core/strings/field.ts`
-Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`, `e2e/signature-pad.spec.ts`
+Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`
 
 ### UIC-SIGNATURE-PAD-5.2 - Opening the menu
 
 The menu shall open anywhere in the field, from the drawing area, the image area and the typed name's input alike, with a secondary click, a long touch, Shift+F10 or the Context Menu key, and return focus to the field's control when it closes (UIC-FIELD-6). A native paste in the image mode still takes the pasted image (UIC-SIGNATURE-PAD-4.2).
 
 Implementation: `src/components/field/field-menu.tsx`, `src/components/signature-pad/signature-pad.tsx`
-Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`, `e2e/signature-pad.spec.ts`
+Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`
 
 ### UIC-SIGNATURE-PAD-5.3 - Locked fields
 
 While the field is read-only, the pad's actions shall show disabled, like the field's Clear; while it is disabled, no menu opens.
 
 Implementation: `src/components/signature-pad/signature-pad-menu.ts`
-Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`, `e2e/signature-pad.spec.ts`
+Verification: `src/components/signature-pad/signature-pad-menu.test.tsx`
 
 ## Hooks
 

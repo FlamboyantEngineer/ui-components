@@ -34,14 +34,14 @@ Verification: `src/components/message-composer/message-composer.test.tsx`, `e2e/
 With `isDisabled`, or inside a disabled or read-only fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the root shall publish `data-disabled`, the text area is natively disabled, the send and Cancel buttons and the built-in controls (the "+", attach and emoji buttons, selects and toggles) are disabled, and dropped or pasted files are ignored: a file held over it, or over a composer without `onAttach`, shows the not-allowed pointer and is not left to the browser, which would open it. An emoji picker open when the composer turns disabled closes for good ([UIC-EMOJI-PICKER-3.1](EMOJI-PICKER.md#uic-emoji-picker-31---popover)), and text or pills a control inserts while disabled are refused, in both the plain and the rich composer.
 
 Implementation: `src/components/message-composer/composer-frame.tsx`, `src/components/message-composer/use-message-composer.ts`, `src/components/message-composer/rich/rich-message-composer.tsx`, `src/components/message-composer/composer-tools.tsx`, `src/components/message-composer/composer-menu.tsx`
-Verification: `src/components/message-composer/message-composer.test.tsx`, `src/components/message-composer/composer-menu.test.tsx`, `src/components/message-composer/composer-insert-locking.test.tsx`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/message-composer/message-composer.test.tsx`, `src/components/message-composer/composer-menu.test.tsx`, `src/components/message-composer/composer-insert-locking.test.tsx`
 
 ### UIC-MESSAGE-COMPOSER-1.5 - Attachments and controls
 
 `attachments` shall render above the text area in `ui-message-composer__attachments`, and the row of controls (`ui-message-composer__footer`) below the text area: `startControls` in `ui-message-composer__start`, then `endControls` in `ui-message-composer__end`, each in its order, followed by the send button unless the host placed it ([UIC-MESSAGE-COMPOSER-6](#uic-message-composer-6---controls)).
 
 Implementation: `src/components/message-composer/composer-frame.tsx`
-Verification: `src/components/message-composer/message-composer.test.tsx`, `src/components/message-composer/composer-menu.test.tsx`, `e2e/message-composer.spec.ts`
+Verification: `src/components/message-composer/message-composer.test.tsx`, `e2e/message-composer.spec.ts`
 
 ### UIC-MESSAGE-COMPOSER-1.6 - Completions
 
@@ -218,7 +218,7 @@ Verification: `src/components/message-composer/rich/rich-message-composer.test.t
 A token of kind `reference` shall stand for a record the host names: `id` is its opaque identity, `label` the text the reference shows (in the message's text, without a trigger character), and the optional `recordType` the host's kind or scope for it. The composer neither reads nor fetches the record. Its pill draws a neutral `MessageReference` whose default label is the token label, with what `getReference({ id, label, recordType })` returns for it each time it draws (its label override, name, icon, link, supporting content or preview); without `getReference`, or when it returns nothing, the chip shows only the label. A link reaches the record through the provider's link renderer, and the editor leaves presses and keys in the chip to it. While the composer is editable the chip has its remove button, which removes the reference and returns focus to the text box. References mix with text and other pills on any line, and a message of references alone is not blank. The message's tokens carry each reference's `id`, `label` and `recordType` through `onChange`, `onSubmit`, a failed send ([UIC-MESSAGE-COMPOSER-3.9](#uic-message-composer-39---accepting-a-message)), `editValue` and the stored draft ([UIC-MESSAGE-COMPOSER-3.6](#uic-message-composer-36---draft)), which ignores a stored message whose tokens have another kind or a `recordType` that is not text. In a code block, or in the plain composer, a reference goes in as its label. Copying from the text box copies the reference's label as plain text.
 
 Implementation: `src/components/message-composer/composer-message.ts`, `src/components/message-composer/rich/composer-pill.tsx`, `src/components/message-composer/rich/composer-schema.ts`, `src/components/message-composer/rich/composer-markdown.ts`, `src/components/message-composer/rich/rich-editor.tsx`
-Verification: `src/components/message-composer/rich/composer-pill.test.tsx`, `src/components/message-composer/rich/composer-markdown.test.ts`, `e2e/message-composer.spec.ts`
+Verification: `src/components/message-composer/rich/composer-pill.test.tsx`, `src/components/message-composer/rich/composer-markdown.test.ts`
 
 ### UIC-MESSAGE-COMPOSER-4.10 - Inserting from outside the composer
 
@@ -472,7 +472,7 @@ Verification: `src/components/message-composer/message-reference.test.tsx`
 A reference's `links` shall draw, after its label and before its description, one icon link button (`ui-message-reference__link`, in `ui-message-reference__links`) per entry, in order: the host's glyph (`icon`, any icon source, such as its own SVG), its destination (`href`, through the provider's link renderer, in a new tab with `isExternal`) and its `label`, which names the link and shows as its tooltip. They serve a record that opens in several places, such as one link per editor that can open it. `isLabelLink={false}` keeps the label from linking to `href`, so only the icon links navigate; the label then follows UIC-MESSAGE-COMPOSER-10.2 as a reference without `href`. Without `links` the reference draws no link group. Each link takes focus in turn after the label, and in the rich composer the editor leaves presses and keys on them to the links ([UIC-MESSAGE-COMPOSER-4.9](#uic-message-composer-49---record-references)).
 
 Implementation: `src/components/message-composer/message-reference.tsx`, `labs/reference/message-composer.css`
-Verification: `src/components/message-composer/message-reference.test.tsx`, `e2e/message-composer.spec.ts`
+Verification: `src/components/message-composer/message-reference.test.tsx`
 
 ### UIC-MESSAGE-COMPOSER-10.4 - References in running text
 

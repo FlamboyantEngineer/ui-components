@@ -83,7 +83,7 @@ A tag with `isDisabled`, listed in the group's `disabledKeys`, or inside a disab
 With `isReadOnly`, or inside a read-only property panel, the group shall publish `data-readonly` and be as one without `onRemove`: its tags stay focusable, and presses and keys neither remove nor select one. `isReadOnly={false}` keeps the group editable in a read-only container.
 
 Implementation: `src/components/tag-group/tag-group.tsx`
-Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`
 
 ### UIC-TAG-GROUP-2.4 - Selection
 

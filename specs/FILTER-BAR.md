@@ -9,7 +9,7 @@
 A field (`{ id, label, type, operators?, options? }`) shall be of type `text`, `number`, `date`, `choice`, `person` or `boolean`, and offer the operators listed for it in `operators`, or else every operator of its type in this order: `text` contains, does not contain, is, is not, starts with, is empty, is not empty; `number` is, is not, is less than, is at most, is greater than, is at least, is between, is empty, is not empty; `date` is, is before, is after, is between, is empty, is not empty; `choice` and `person` is any of, is none of, is empty, is not empty; `boolean` is. Operators read through the provider string `filterOperator`.
 
 Implementation: `src/components/filter-bar/filter-model.ts`, `src/core/strings/query.ts`
-Verification: `src/components/filter-bar/filter-model.test.ts`, `src/components/filter-bar/filter-bar.test.tsx`
+Verification: `src/components/filter-bar/filter-model.test.ts`
 
 ### UIC-FILTER-BAR-1.2 - Condition values
 
@@ -67,7 +67,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 The bar shall carry the hooks below, publish `data-empty` while it holds no condition and `data-disabled` inside a disabled fieldset, form or property panel, which disables every button of the bar ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), append the caller's `className`, and forward `id`, caller `data-*` attributes and the ARIA labelling attributes to its root. With `isReadOnly`, or inside a read-only property panel, the root shall publish `data-readonly`, the chips draw no remove button and stay focusable without opening their editor, and the add and clear buttons are disabled; `isReadOnly={false}` keeps a bar that only changes what is shown usable in a read-only container.
 
 Implementation: `src/components/filter-bar/filter-bar.tsx`, `src/components/filter-bar/filter-bar-hooks.ts`
-Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/filter-bar/filter-bar.test.tsx`
 
 ## UIC-FILTER-BAR-3 - Matching
 
@@ -76,7 +76,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/f
 `matchesFilterCondition(value, condition, field)` shall test a record's value for the field against a condition: text without case or accents and as written, spaces included (contains, starts with, is), with both sides decomposed (NFD) with their accents dropped (vowel signs, as in Thai or Hindi, are no accents), so `café`, `CAFE` and `cafe\u0301` match, and case folded the same in every locale (upper- then lower-cased, with `ß` as `ss` and a final `ς` as `σ`, so `ß` and `ẞ` match `SS` and a sigma matches wherever it stands in a word); finite numbers by comparison or an inclusive range, a record's text counting when it is plainly written (`300`, `-4.5`, `2.5e2`) and converts to a finite number. `1,000`, `0x10`, `Infinity` and an exponent that overflows, such as `1e999`, do not count; dates by day before, after, on or within an inclusive range, under one day rule: a `Date` of any same-origin window, and a text that is a date and time with an offset or a zone (`2024-03-02T23:30:00Z`), fall on the day of their instant in the matcher's time zone (the local time zone for `matchesFilterCondition`, and for a matcher given none), and any other text starting with a real `YYYY-MM-DD` falls on that written day (white space around a text is ignored); a day is a four-digit `YYYY-MM-DD` in years 1 to 9999, and a value outside them has no day; option values by membership, booleans by equality, and `empty` as `null`, `undefined`, an empty text or an empty list. A list value passes when one of its entries passes, and a negated operator (`not-contains`, `not-equals`, `none-of`) fails when one of its entries matches. A condition missing its value passes every record.
 
 Implementation: `src/components/filter-bar/filter-matching.ts`, `src/utils/is-date.ts`, `src/utils/fold-text.ts`
-Verification: `src/components/filter-bar/filter-matching.test.ts`, `src/utils/is-date.test.ts`
+Verification: `src/components/filter-bar/filter-matching.test.ts`
 
 ### UIC-FILTER-BAR-3.2 - Matching a record
 

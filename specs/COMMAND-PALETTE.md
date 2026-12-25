@@ -9,7 +9,7 @@
 `CommandPalette` shall be open while `isOpen` is true (or, uncontrolled, from `defaultOpen`), report every change through `onOpenChange`, and render nothing while closed. While open it renders, at the end of the document body, the `ui-command-palette` overlay, the `ui-command-palette__panel` box and the `ui-command-palette__dialog` element with `role="dialog"`. A press outside the panel closes it, and so does Escape once the search field is empty ([UIC-COMMAND-PALETTE-2.3](#uic-command-palette-23---keyboard)). A palette whose stylesheet gives it an exit animation stays mounted while it plays (`data-exiting`), but closing hands focus back at once, on the next frame, to the element that held it before the palette opened, unless focus already moved elsewhere; the leaving overlay is `inert`, so it takes no press, key or focus, and reopening it lifts that. The reference sheet fades the overlay out over 250 milliseconds (`--ref-command-palette-exit-duration`, its own, apart from the shared overlay durations) with `pointer-events: none`, and leaves at once under reduced motion. Like a modal dialog's scrim, the reference sheet's overlay blurs the page behind it (`--ref-scrim-blur`).
 
 Implementation: `src/components/command-palette/command-palette.tsx`, `src/components/command-palette/command-palette-focus.ts`, `labs/reference/command-palette.css`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `src/components/command-palette/command-palette-long.test.tsx`, `e2e/command-palette.spec.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
 
 ### UIC-COMMAND-PALETTE-1.2 - Layering
 
@@ -53,7 +53,7 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 As the reader types, the palette shall keep the commands whose label contains the typed text, ignoring case and accents whatever the locale's alphabet, and hide the sections and separators left without a command. `filter` replaces the test with a `(textValue, inputValue) => boolean` function; `filter={null}` keeps every command, for results the caller has already filtered. Commands given as `items` are ranked as [UIC-COMMAND-PALETTE-2.7](#uic-command-palette-27---keywords-and-ranking) describes.
 
 Implementation: `src/utils/use-text-filter.ts`, `src/components/command-palette/command-palette.tsx`
-Verification: `src/utils/use-text-filter.test.tsx`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
 
 ### UIC-COMMAND-PALETTE-2.3 - Keyboard
 
@@ -102,7 +102,7 @@ Verification: `src/components/command-palette/command-palette-entries.test.ts`, 
 On a page that opens with more than 100 commands of `items` (counted before the typed text narrows them, and held while the page is open, so the list does not switch, losing its highlight and place, while the reader types or as commands arrive; only an empty page, or one that grows past 500 commands, switches), the palette shall render only the commands in view of its list (React Aria `Virtualizer` with a list layout whose rows, section headings and separators measure themselves), publish `data-virtualized` on `ui-command-palette__dialog`, and keep scrolling the panel as without it (the list draws the commands in view of the window as the panel scrolls); the arrow keys, Home, End and the search reach every command, and each row keeps its hooks and name; a narrowed list draws every match that fits in view. On a page of 100 or fewer every command renders. `virtualized={false}` always renders every command; `virtualized` always virtualizes, commands given as `children` too. An arrow key draws again only the commands in the document. The palette ranks its commands again only when its `items`, the page, the typed text, the `filter` or the locale change, not for a highlight move or a parent's render; each command's texts are split into words once. A parent's render with equal props, and a key that narrows the list, draw again only the rows in view, however many commands the page holds: each command keeps its menu entry and its drawn row (UIC-MENU-1.1), and the palette hands its menu the same action and empty state. The highlighted command stays in view while the rows around it are measured, however their heights differ, on opening and after each key, until the reader scrolls by hand.
 
 Implementation: `src/components/command-palette/command-palette.tsx`, `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`, `src/components/menu/menu-virtualizer.tsx`, `src/utils/use-open-list-virtualization.ts`, `src/utils/use-highlight-kept-in-view.ts`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`, `src/components/command-palette/command-palette-long.test.tsx`
+Verification: `e2e/command-palette.spec.ts`, `src/components/command-palette/command-palette-long.test.tsx`
 
 ## UIC-COMMAND-PALETTE-3 - Accessibility and hooks
 

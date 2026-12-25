@@ -44,7 +44,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `src/components
 `isReadOnly`, or a read-only property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root. `isReadOnly={false}` keeps the upload usable in a read-only container.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`
 
 ### UIC-FILE-UPLOAD-1.7 - Owner naming and focus
 
@@ -155,7 +155,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 `renderFilePreview` shall replace a listed file's thumbnail or glyph with what it returns for the file (such as an audio or video player), in `ui-file-upload__file-media`; when it returns nothing (`null`, `undefined`, a boolean or an empty string) the file keeps its built-in preview.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `e2e/file-upload.spec.ts`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-3.7 - Type glyph
 
@@ -169,7 +169,7 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/util
 `renderFileActions` shall render what it returns for each listed file (such as open or download links) in `ui-file-upload__file-actions`, after the file's progress and error and before its remove button; a file it returns nothing for has no actions part.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `e2e/file-upload.spec.ts`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-3.9 - Changed files
 

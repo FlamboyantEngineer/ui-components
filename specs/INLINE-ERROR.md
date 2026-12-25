@@ -44,7 +44,7 @@ Verification: `src/components/inline-error/inline-error.test.tsx`
 `actions` shall draw one more link per entry after the Retry link, in order, each in the `ui-inline-error__action` slot and drawn like the Retry link: its `label`, its `icon` before the label when given (none by default), disabled by `isDisabled`, calling `onAction` on activation, pending while a returned promise runs and handing a rejection to its `onError`, or rethrowing it without one. Each entry's `id` keeps its link when the list changes, such as "Reload the current version" beside Retry.
 
 Implementation: `src/components/inline-error/inline-error.tsx`, `labs/reference/inline-error.css`
-Verification: `src/components/inline-error/inline-error.test.tsx`, `e2e/inline-error.spec.ts`
+Verification: `src/components/inline-error/inline-error.test.tsx`
 
 ## UIC-INLINE-ERROR-2 - Tones and pending checks
 

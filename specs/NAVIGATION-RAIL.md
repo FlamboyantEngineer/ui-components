@@ -90,7 +90,7 @@ Verification: `src/components/navigation-rail/navigation-rail.test.tsx`, `e2e/na
 The rail shall be a named `navigation` landmark of lists of links: links stay links (not menu items or tree items), the current page is `aria-current="page"`, group buttons report `aria-expanded`, and the collapse button reports the rail's state. Every lab state passes axe in the light and dark reference themes.
 
 Implementation: `src/components/navigation-rail/navigation-rail.tsx`, `src/components/navigation-rail/navigation-rail-items.tsx`
-Verification: `src/components/navigation-rail/navigation-rail.test.tsx`, `e2e/navigation-rail.spec.ts`
+Verification: `src/components/navigation-rail/navigation-rail.test.tsx`
 
 ### UIC-NAVIGATION-RAIL-3.2 - Hooks and caller attributes
 

@@ -23,7 +23,7 @@ Verification: `src/components/menu/menu.test.tsx`, `src/components/table/table-b
 Content that is not a React Aria collection (a plain list, a conversation, a grid of cards) shall load more through `LoadMore` with `autoLoad`, which requests the next page as the control comes into view, measured with `useInView` ([MEASUREMENT.md](MEASUREMENT.md#uic-measurement-41---in-view)).
 
 Implementation: `src/components/load-more/load-more.tsx`, `src/utils/use-in-view.ts`
-Verification: `src/components/load-more/load-more.test.tsx`, `e2e/load-more.spec.ts`
+Verification: `e2e/load-more.spec.ts`
 
 ### UIC-COLLECTIONS-1.4 - Layout options
 
