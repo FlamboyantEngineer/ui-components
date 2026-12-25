@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { contrastWith } from './contrast.js';
 import { expect, matrixCell, test } from './fixtures.js';
 
 const themes = ['light', 'dark'] as const;
@@ -186,6 +187,22 @@ for (const [name, hook] of Object.entries(overlayHandles)) {
     // the rail's handle stays an invisible band.
     if (name === 'navigation-rail') {
       await expect(handle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+  });
+}
+
+for (const theme of themes) {
+  test(`UIC-LABS-3.11 draws an empty radio and an empty box at 3:1 or more in ${theme}`, async ({
+    page,
+    lab,
+  }) => {
+    for (const [name, mark] of [
+      ['choice-group', '.ui-choice__button:not([data-selected]) .ui-choice__indicator'],
+      ['checkbox', '.ui-checkbox:not([data-selected], [data-indeterminate]) .ui-checkbox__box'],
+    ] as const) {
+      await lab.open(name, { stylesheet: 'shadcn', theme });
+      const empty = page.locator(`#lab-root ${mark}`).first();
+      expect(await contrastWith(empty, 'border-top-color', 'canvas')).toBeGreaterThan(3);
     }
   });
 }

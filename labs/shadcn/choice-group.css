@@ -1,6 +1,6 @@
 /*
  * shadcn/ui stylesheet: radios, after the radio group of shadcn/ui's "nova" style.
- * A 16 pixel ring with an input border; when selected, a primary fill around an 8 pixel dot in the
+ * A 16 pixel ring with a border strong enough to be seen empty (shadcn/ui's is the input border); when selected, a primary fill around an 8 pixel dot in the
  * primary foreground. The input tint in the dark; focus and an invalid radio take a 3 pixel ring.
  * Its label is medium, 8 pixels from the ring.
  */
@@ -18,15 +18,11 @@
 }
 
 .ui-choice__indicator {
-  border-color: var(--ref-field-border);
+  border-color: var(--ref-border-strong);
   background: transparent;
   transition:
     border-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
-}
-
-.ui-choice__button[data-hovered]:not([data-selected]) .ui-choice__indicator {
-  border-color: var(--ref-field-border);
 }
 
 /* The dot is the fill left inside a primary border a quarter of the ring wide. */
