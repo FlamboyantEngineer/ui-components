@@ -216,4 +216,32 @@ describe('DateTimeField precise time limits', () => {
     await user.click(fifteen);
     expect(onCommit).toHaveBeenLastCalledWith('2026-11-01T01:15:00-05:00[America/New_York]');
   });
+
+  it.each([
+    ['ja-JP', '午後0:05', '0'],
+    ['en-US', '12:05', '12'],
+  ])(
+    'UIC-DATE-TIME-FIELD-4.6 in %s marks %s in the column as the segments write it',
+    async (...row) => {
+      const [locale, shown, hour] = row;
+      const user = userEvent.setup();
+      renderInLocale(
+        <DateTimeField
+          label="Start"
+          mode="date-time"
+          hourCycle={12}
+          defaultValue="2026-04-13T12:05"
+        />,
+        locale,
+      );
+      const group = screen.getByRole('group', { name: 'Start' });
+      expect(group.textContent.replaceAll(/[\u2066-\u2069]/g, '')).toContain(shown);
+      await user.click(within(group).getByRole('button'));
+      const hours = requireDefined(screen.getAllByRole('listbox')[0]);
+      expect(within(hours).getByRole('option', { selected: true })).toHaveTextContent(
+        new RegExp(`^${hour}$`),
+      );
+      expect(within(hours).getAllByRole('option')[0]).toHaveTextContent(new RegExp(`^${hour}$`));
+    },
+  );
 });
