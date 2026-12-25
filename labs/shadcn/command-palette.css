@@ -13,12 +13,7 @@
 
 .ui-command-palette__panel {
   max-height: min(480px, calc(66.667vh - 16px));
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
   font-size: var(--ref-font-size-md);
-  line-height: calc(1.25 / 0.875);
 }
 
 .ui-command-palette__dialog {

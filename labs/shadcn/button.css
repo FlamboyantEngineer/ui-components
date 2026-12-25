@@ -144,9 +144,16 @@
   border-color: transparent;
 }
 
-.ui-button:is([data-variant='tertiary'], [data-variant='outline']) {
+/* The outline button, which a dialog's cancel button and pagination's current page are drawn as. */
+.ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+.ui-dialog__footer .ui-dialog__cancel.ui-button[data-variant='secondary'],
+.ui-pagination__page.ui-button[data-current][data-variant] {
   border-color: var(--border);
   background: var(--background);
+}
+
+.ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+.ui-pagination__page.ui-button[data-current][data-variant] {
   color: var(--foreground);
 }
 
@@ -154,7 +161,10 @@
     [data-hovered],
     [data-pressed],
     [aria-expanded='true']
-  ) {
+  ),
+.ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary']:is([data-hovered], [data-pressed]),
+.ui-pagination__page.ui-button[data-current][data-variant]:is([data-hovered], [data-pressed]) {
   background: var(--muted);
 }
 
@@ -239,7 +249,11 @@
 }
 
 :where(.dark, [data-theme='dark'])
-  .ui-button:is([data-variant='tertiary'], [data-variant='outline']) {
+  .ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+:where(.dark, [data-theme='dark'])
+  .ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary'],
+:where(.dark, [data-theme='dark']) .ui-pagination__page.ui-button[data-current][data-variant] {
   border-color: var(--input);
   background: color-mix(in oklab, var(--input) 30%, transparent);
 }
@@ -249,7 +263,12 @@
     [data-hovered],
     [data-pressed],
     [aria-expanded='true']
-  ) {
+  ),
+:where(.dark, [data-theme='dark'])
+  .ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary']:is([data-hovered], [data-pressed]),
+:where(.dark, [data-theme='dark'])
+  .ui-pagination__page.ui-button[data-current][data-variant]:is([data-hovered], [data-pressed]) {
   background: color-mix(in oklab, var(--input) 50%, transparent);
 }
 

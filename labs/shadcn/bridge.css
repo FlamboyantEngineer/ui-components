@@ -51,6 +51,7 @@
   /* shadcn/ui's shadow-md under popovers and menus; -sm lifts a selected tab, -lg a sheet. */
   --ref-shadow: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1);
   --ref-shadcn-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --ref-shadcn-hairline: color-mix(in oklab, var(--foreground) 10%, transparent);
   --ref-shadcn-shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
   /* shadcn/ui dims behind a dialog only lightly, and blurs what it covers (dialog.css, drawer.css). */
   --ref-scrim: oklch(0 0 0 / 0.1);
@@ -176,6 +177,64 @@
     --ref-border: var(--ref-border-strong);
     --ref-field-border: var(--ref-border-strong);
   }
+}
+
+/*
+ * Popover panels: no border but a hairline ring, on the popover colors. Those that float beside
+ * their control cast the medium shadow; a dialog and the command palette, over a scrim, cast none.
+ * A menu's fill is its own (menu.css).
+ */
+.ui-popover,
+.ui-select-field__popover,
+.ui-combobox__popover,
+.ui-hover-card,
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  background: var(--popover);
+  line-height: calc(1.25 / 0.875);
+}
+
+.ui-popover,
+.ui-select-field__popover,
+.ui-combobox__popover,
+.ui-hover-card,
+.ui-menu-popover,
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  border: 0;
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 0 1px var(--ref-shadcn-hairline),
+    var(--ref-shadow);
+}
+
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  box-shadow: 0 0 0 1px var(--ref-shadcn-hairline);
+}
+
+/* A chosen row keeps the room for its check at its end, where the check sits 8 pixels in. */
+.ui-select-field__option:has(> .ui-select-field__option-indicator),
+.ui-combobox__option:has(> .ui-combobox__option-indicator) {
+  position: relative;
+  padding-inline-end: 32px;
+}
+
+.ui-select-field__option-indicator,
+.ui-combobox__option-indicator,
+.ui-menu-item__check {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 8px;
+  color: inherit;
+  transform: translateY(-50%);
+}
+
+.ui-select-field__option-indicator,
+.ui-combobox__option-indicator {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 /*

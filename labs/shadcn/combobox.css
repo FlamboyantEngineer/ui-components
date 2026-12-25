@@ -80,16 +80,6 @@
   background: transparent;
 }
 
-.ui-combobox__popover {
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
-    var(--ref-shadow);
-  line-height: calc(1.25 / 0.875);
-}
-
 .ui-combobox__listbox {
   max-height: 288px;
 }
@@ -120,21 +110,4 @@
 
 .ui-combobox__empty {
   justify-content: center;
-}
-
-/* A selected option keeps the room for its check at its end, where the check sits 8 pixels in. */
-.ui-combobox__option:has(> .ui-combobox__option-indicator) {
-  position: relative;
-  padding-inline-end: 32px;
-}
-
-.ui-combobox__option-indicator {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 8px;
-  display: block;
-  width: 16px;
-  height: 16px;
-  color: inherit;
-  transform: translateY(-50%);
 }
