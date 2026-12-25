@@ -96,7 +96,7 @@ Verification: `e2e/overlay-placement.spec.ts`
 
 Where the page root, the body or the portal container carries CSS `zoom`, every overlay React Aria places (popovers, menus, selects, comboboxes, pickers, hover cards and tooltips, with their arrows) shall open beside its anchor, as wide as its trigger where it matches it, and inside the window, as it does without zoom. The zoom is read from `currentCSSZoom`; a browser that does not report it places overlays as React Aria does. React Aria 3.53 measures in viewport pixels and writes them as CSS pixels, which `zoom` multiplies again; the primitives rewrite each length before it is painted.
 
-Implementation: `src/primitives/overlays.ts`, `src/utils/zoomed-placement.ts`
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-placement.ts`
 Verification: `e2e/overlay-placement.spec.ts`
 
 ### UIC-PRIMITIVES-3.6 - Control+Enter in a dialog
@@ -133,3 +133,17 @@ A popover surface, tooltip or modal shall leave the page when an animation of it
 
 Implementation: `src/utils/settle-animations.ts`, `src/primitives/overlays.ts`
 Verification: `e2e/popover.spec.ts`, `e2e/dialog.spec.ts`
+
+### UIC-PRIMITIVES-3.11 - Searched lists in another tree
+
+Where a search field keeps the focus over a list it narrows (the command palette, a searched select, a filterable menu, the chat history menu), its keys shall reach the highlighted entry in a shadow root, a same-origin frame or a popup window as they do in the page: the arrow keys move on, Enter chooses the entry and Escape closes. React Aria 3.53 looks the entry up in the script's document only and drops the key; in another tree the primitives have the field's handlers look it up there until React Aria does.
+
+Implementation: `src/primitives/menus.ts`
+Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.12 - Overlays in another window's scrolled document
+
+In a same-origin frame or a popup window, every overlay React Aria places shall open beside its anchor however far that document and the page are scrolled, whether its container is the body or a positioned element, as it does in the page. React Aria 3.53 takes such an overlay's containing block for the script's own page, so it opened too high by the scroll; the primitives rewrite each length before it is painted.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-placement.ts`
+Verification: `e2e/portal-window.spec.ts`

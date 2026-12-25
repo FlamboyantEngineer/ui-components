@@ -1,6 +1,21 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const appSection = "An app in another window's document";
+
+const places = [
+  {
+    place: 'a frame',
+    section: appSection,
+    find: (page: Page) => page.frameLocator('iframe[title="App frame"]').locator('body'),
+  },
+  {
+    place: 'a shadow root',
+    section: 'An app in a shadow root',
+    find: (page: Page) => page.locator('[data-lab-demo="shadow-app"]'),
+  },
+];
 
 test.describe('Portal lab, in another window or a shadow root', () => {
   test('UIC-PORTAL-1.7 tells keyboard focus from pointer focus by the keys and presses of a frame', async ({
@@ -51,4 +66,85 @@ test.describe('Portal lab, in another window or a shadow root', () => {
     await expect(rows).toContainText(['Braga', 'Coimbra', 'Aveiro']);
     await expect(page.getByRole('heading', { name: 'Portal', exact: true })).toBeVisible();
   });
+
+  for (const { place, section, find } of places) {
+    test(`UIC-PRIMITIVES-3.11 chooses with the keyboard in a searched list in ${place}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal', { section });
+      const app = find(page);
+      const status = app.getByRole('status');
+      const palette = app.getByRole('dialog');
+      await app.getByRole('button', { name: 'Commands' }).click();
+      await expect(palette.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(palette).toHaveCount(0);
+      await expect(status).toHaveText('Command: paste. Town: none.');
+
+      await app.getByRole('button', { name: 'Commands' }).click();
+      await expect(palette.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.type('c');
+      await page.keyboard.press('Enter');
+      await expect(palette).toHaveCount(0);
+      await expect(status).toHaveText('Command: copy. Town: none.');
+
+      await app.getByRole('button', { name: 'Commands' }).click();
+      await expect(palette.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Escape');
+      await expect(palette).toHaveCount(0);
+
+      await app.getByRole('button', { name: 'Town' }).click();
+      await expect(app.getByRole('searchbox')).toBeFocused();
+      await page.keyboard.type('town c');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(app.getByRole('listbox')).toHaveCount(0);
+      await expect(status).toHaveText('Command: copy. Town: town-c.');
+    });
+  }
+
+  for (const { side, height, top } of [
+    { side: 'under', height: 900, top: 60 },
+    { side: 'over', height: 440, top: 300 },
+  ]) {
+    test(`UIC-PRIMITIVES-3.12 opens overlays ${side} their buttons in a scrolled frame on a scrolled page`, async ({
+      page,
+      lab,
+    }) => {
+      await page.setViewportSize({ width: 1280, height });
+      await lab.open('portal', { section: 'Overlays in a scrolled frame' });
+      const frame = page.frameLocator('iframe[title="Scrolled frame"]');
+      await page.addStyleTag({ content: 'body { padding-block-end: 900px; }' });
+      await page.evaluate(() => window.scrollTo(0, 120));
+      for (const [name, role] of [
+        ['Scrolled menu', 'menu'],
+        ['Scrolled town', 'listbox'],
+        ['Hosted menu', 'menu'],
+      ] as const) {
+        const button = frame.getByRole('button', { name });
+        await button.evaluate((element, place) => {
+          const { top: from } = element.getBoundingClientRect();
+          element.ownerDocument.defaultView?.scrollBy(0, from - place);
+        }, top);
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const list = frame.getByRole(role);
+        await expect(list).toBeVisible();
+        const gap = async () => {
+          const [anchor, panel] = [await boxOf(button), await boxOf(list)];
+          return side === 'under'
+            ? panel.y - (anchor.y + anchor.height)
+            : anchor.y - (panel.y + panel.height);
+        };
+        await expect.poll(gap, { message: name }).toBeGreaterThanOrEqual(0);
+        await expect.poll(gap, { message: name }).toBeLessThan(12);
+        await page.keyboard.press('Escape');
+        await expect(list).toHaveCount(0);
+      }
+    });
+  }
 });
