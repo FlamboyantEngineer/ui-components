@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { contrastWith } from './contrast.js';
 import { expect, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -409,3 +410,29 @@ test('UIC-COMPLETION-LIST-1.2 UIC-PORTAL-1.8 scrolls the active option into view
   await expect(active).toBeInViewport();
   expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  for (const theme of ['light', 'dark']) {
+    test(`UIC-COMPLETION-LIST-1.2 writes every kind in the text color in ${stylesheet} ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('completion-list', { stylesheet, theme });
+      await editor(page, 'documentation-footer').focus();
+      const option = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option').first();
+      await expect(option).toBeVisible();
+      for (const kind of ['keyword', 'function', 'field', 'value', 'person', 'city']) {
+        // A tag drawn as the option's `::before` is, for the helper to measure as an element.
+        await option.evaluate((element, name) => {
+          element.setAttribute('data-kind', name);
+          const { color, backgroundColor } = getComputedStyle(element, '::before');
+          const label = element.querySelector<HTMLElement>('.ui-completion-list__label');
+          label?.style.setProperty('color', color);
+          label?.style.setProperty('background-color', backgroundColor);
+        }, kind);
+        const tag = option.locator('.ui-completion-list__label');
+        expect(await contrastWith(tag, 'color', 'fill'), kind).toBeGreaterThan(7);
+      }
+    });
+  }
+}

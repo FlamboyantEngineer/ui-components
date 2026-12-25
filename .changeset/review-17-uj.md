@@ -17,3 +17,5 @@ Escape during a pointer drag gives the drag up and leaves a dialog around it ope
 `SearchPane`, `FindBar`, `FloatingToolbar`, `SelectionToolbar` and `ToastRegion` pass `aria-describedby` and `aria-details` on to their landmark or toolbar, and `ToolbarRow` puts them on its toolbar instead of the box around it.
 
 The wheel over an overlay scrollbar's thumb scrolls the page once the viewport is within the last pixel of its range, as a wheel over the content does.
+
+The completion list writes its kind tags in the text color in both stylesheets.
