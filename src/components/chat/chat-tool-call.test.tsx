@@ -247,8 +247,10 @@ describe('ChatToolCall', () => {
       // A running call shows the library spinner; every other status a named glyph.
       if (glyph === 'spinner') expect(statusGlyph).toHaveClass('ui-spinner');
       else expect(statusGlyph).toHaveAttribute('data-glyph', glyph);
-      if (status === 'running') expect(root).toHaveAttribute('aria-busy', 'true');
-      else expect(root).not.toHaveAttribute('aria-busy');
+      expect(root).not.toHaveAttribute('aria-busy');
+      const panel = root.querySelector('.ui-chat-tool-call__body');
+      if (status === 'running') expect(panel).toHaveAttribute('aria-busy', 'true');
+      else expect(panel).not.toHaveAttribute('aria-busy');
       unmount();
     }
   });

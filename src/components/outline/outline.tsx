@@ -78,7 +78,7 @@ export interface OutlineProps
   /** How numbers are written, for `formatOutlineNumber`. */
   numberOptions?: FormatOutlineNumberOptions | undefined;
   /**
-   * What is loading: either value publishes `aria-busy`, and an empty outline shows a loading notice.
+   * What is loading: either value publishes `data-loading`; an empty outline shows a loading notice, one with headings `aria-busy`.
    */
   loadingState?: LoadingState | undefined;
   /** The notice an empty outline shows when it is not loading. Without it the outline shows nothing. */
@@ -298,7 +298,7 @@ export function Outline(props: OutlineProps) {
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-details={details}
-      aria-busy={isLoading || undefined}
+      aria-busy={(isLoading && !hasNotice) || undefined}
       onFocus={keys.onFocus}
       onKeyDown={keys.onKeyDown}
     >

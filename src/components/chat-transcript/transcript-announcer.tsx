@@ -15,6 +15,12 @@ interface MessageAnnouncement {
   text: string;
 }
 
+/**
+ * Queues a status, such as older messages loading. The result withdraws it again and tells whether
+ * it was still waiting to be read.
+ */
+export type TranscriptNotice = (text: string) => () => boolean;
+
 /** The transcript's announcer: what its live region reads, and how to queue more. */
 export interface TranscriptAnnouncer {
   text: string;
@@ -22,8 +28,13 @@ export interface TranscriptAnnouncer {
   reset(): void;
   /** Queues a new message; several within a second are announced as a count. */
   message(announcement: MessageAnnouncement): void;
-  /** Queues a status, such as older messages loading. */
-  notice(text: string): void;
+  /** Keeps its identity between renders. */
+  notice: TranscriptNotice;
+}
+
+/** A waiting status; an object, so one of two with the same text can be withdrawn. */
+interface QueuedNotice {
+  text: string;
 }
 
 /** Announcements are spaced at least this far apart, in milliseconds. */
@@ -32,11 +43,11 @@ const announceInterval = 1000;
 /** One announcement for everything queued: the statuses, then the message or the count of them. */
 function composeAnnouncement(
   messages: readonly MessageAnnouncement[],
-  notices: readonly string[],
+  notices: readonly QueuedNotice[],
   strings: TextOfModules<[typeof chatStrings]>,
 ): string {
   const [first] = messages;
-  const parts = [...notices];
+  const parts = notices.map((notice) => notice.text);
   if (messages.length > 1) parts.push(strings.newMessageCount(messages.length));
   else if (first) parts.push(strings.newMessageAnnouncement(first.author, first.text));
   return parts.join(' ');
@@ -51,7 +62,7 @@ export function useTranscriptAnnouncer(
   isInert: boolean,
 ): TranscriptAnnouncer {
   const [text, setText] = useState('');
-  const queue = useRef({ messages: [] as MessageAnnouncement[], notices: [] as string[] });
+  const queue = useRef({ messages: [] as MessageAnnouncement[], notices: [] as QueuedNotice[] });
   const timer = useRestartingTimer();
   const stringsRef = useLatest(strings);
   const paused = useRef(isInert);
@@ -81,8 +92,24 @@ export function useTranscriptAnnouncer(
     if (!isInert) pump();
   }, [isInert, pump]);
 
+  const notice = useCallback(
+    (added: string) => {
+      const entry = { text: added };
+      queue.current.notices.push(entry);
+      pump();
+      return () => {
+        const { notices } = queue.current;
+        const index = notices.indexOf(entry);
+        if (index !== -1) notices.splice(index, 1);
+        return index !== -1;
+      };
+    },
+    [pump],
+  );
+
   return {
     text,
+    notice,
     reset() {
       timer.cancel();
       queue.current = { messages: [], notices: [] };
@@ -90,10 +117,6 @@ export function useTranscriptAnnouncer(
     },
     message(announcement) {
       queue.current.messages.push(announcement);
-      pump();
-    },
-    notice(notice) {
-      queue.current.notices.push(notice);
       pump();
     },
   };

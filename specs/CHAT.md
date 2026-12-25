@@ -512,7 +512,7 @@ Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-ac
 
 ### UIC-CHAT-10.2 - Announcements
 
-`ChatStatusLine` shall announce its text in a visually hidden polite status when the line appears and whenever the text changes, at most once every two seconds: a text that arrives sooner waits for the rest of the interval, and only the latest waiting text is announced. The wait never outlasts that interval, also when the device's clock was set back meanwhile.
+`ChatStatusLine` shall announce its text in a visually hidden polite status when the line appears and whenever the text changes, at most once every two seconds: a text that arrives sooner waits for the rest of the interval, and only the latest waiting text is announced. The wait never outlasts that interval, also when the device's clock was set back meanwhile. Inside a chat transcript the line has no status of its own: the transcript's live region announces the text ([UIC-CHAT-TRANSCRIPT-3.6](CHAT-TRANSCRIPT.md#uic-chat-transcript-36---announcing-new-messages)), since a streaming message is busy and would hold it back.
 
 Implementation: `src/components/chat/chat-status-line.tsx`, `src/components/chat/activity-announcer.tsx`
 Verification: `src/components/chat/chat-status-line.test.tsx`, `e2e/chat-chat-activity.spec.ts`, `src/components/chat/activity-announcer.test.tsx`
@@ -1670,7 +1670,7 @@ Verification: `src/components/chat/format-tool-call.test.ts`, `src/components/ch
 
 ### UIC-CHAT-39.3 - Status
 
-The root shall publish `status` as `data-status`: `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied` or `cancelled`. The status shows as text from the provider's `toolCallStatus` (`Pending`, `Running`, `Needs approval`, `Done`, `Failed`, `Denied`, `Cancelled`), which is part of the trigger's name, beside a status glyph: `clock`, the library [Spinner](PROGRESS-BAR.md#uic-progress-bar-2---spinner) (also `ui-spinner`) or the kind's animated glyph ([UIC-CHAT-39.10](#uic-chat-3910---animated-glyphs)), `hand-raised`, the kind's glyph ([UIC-CHAT-39.7](#uic-chat-397---kind)), `error`, `no-symbol` and `x-circle` in that order. A `running` call is busy: the root carries `aria-busy="true"`. A status the library does not know, as stored or streamed data can hold, reads as `pending`.
+The root shall publish `status` as `data-status`: `pending`, `running`, `approval-requested`, `succeeded`, `failed`, `denied` or `cancelled`. The status shows as text from the provider's `toolCallStatus` (`Pending`, `Running`, `Needs approval`, `Done`, `Failed`, `Denied`, `Cancelled`), which is part of the trigger's name, beside a status glyph: `clock`, the library [Spinner](PROGRESS-BAR.md#uic-progress-bar-2---spinner) (also `ui-spinner`) or the kind's animated glyph ([UIC-CHAT-39.10](#uic-chat-3910---animated-glyphs)), `hand-raised`, the kind's glyph ([UIC-CHAT-39.7](#uic-chat-397---kind)), `error`, `no-symbol` and `x-circle` in that order. While a call is `running` its panel (`ui-chat-tool-call__body`) carries `aria-busy="true"`, not the root, which would hold back the decision's status ([UIC-CHAT-42.4](#uic-chat-424---decision)). A status the library does not know, as stored or streamed data can hold, reads as `pending`.
 
 Implementation: `src/components/chat/chat-known-values.ts`, `src/components/chat/chat-tool-call.tsx`, `src/components/chat/tool-call-parts.tsx`, `src/core/strings/chat-tool.ts`, `src/core/glyphs.tsx`
 Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`
@@ -1797,7 +1797,7 @@ Verification: `src/components/chat/use-tool-call-approval.test.tsx`, `src/compon
 
 ### UIC-CHAT-42.4 - Decision
 
-Once `approval.decision` is set, whatever the status, the approval shall be resolved: the prompt leaves, the group publishes `data-decision` (`approved`, `denied` or `always`) and is labelled by the decision, which shows in a `ui-chat-tool-call__decision` status (`role="status"`, present while the approval shows, so a decision made while it is on the page is announced) as the provider's `toolCallDecision`: `Approved`, `Denied`, `Denied: <reason>` with `approval.reason`, or `Always allowed`. The keyboard shortcuts stop working. A call that leaves `approval-requested` without a decision shows no approval.
+Once `approval.decision` is set, whatever the status, the approval shall be resolved: the prompt leaves, the group publishes `data-decision` (`approved`, `denied` or `always`) and is labelled by the decision, which shows in a `ui-chat-tool-call__decision` status (`role="status"`, present while the approval shows, so a decision made while it is on the page is announced; inside a chat transcript it has no role and the transcript's live region announces the decision, since the message may turn busy in the same update) as the provider's `toolCallDecision`: `Approved`, `Denied`, `Denied: <reason>` with `approval.reason`, or `Always allowed`. The keyboard shortcuts stop working. A call that leaves `approval-requested` without a decision shows no approval.
 
 Implementation: `src/components/chat/tool-call-approval.tsx`, `src/core/strings/chat-tool.ts`
 Verification: `src/components/chat/tool-call-approval.test.tsx`, `e2e/chat-chat-tool-call.spec.ts`

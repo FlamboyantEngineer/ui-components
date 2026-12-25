@@ -130,7 +130,6 @@ export function Banner({
       ref={setRef}
       {...hooks.root({ className, data })}
       tabIndex={autoFocus ? -1 : undefined}
-      aria-busy={isPending || undefined}
     >
       <BannerLead icon={icon === undefined ? getToneGlyph(tone) : icon} isPending={isPending} />
       {/* Only the title and description are the live region: the actions and dismiss are not read. */}

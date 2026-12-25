@@ -295,7 +295,7 @@ Verification: `src/components/table/table-body.test.tsx`, `e2e/table.spec.ts`
 
 ### UIC-TABLE-6.2 - Loading
 
-`loadingState="loading"` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default, and mark the table root `aria-busy`.
+`loadingState="loading"` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default. The table is not marked `aria-busy`, which would hold the status back.
 
 Implementation: `src/components/table/table-body.tsx`, `src/components/table/table.tsx`
 Verification: `src/components/table/table-body.test.tsx`

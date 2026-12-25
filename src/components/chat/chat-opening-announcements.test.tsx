@@ -33,6 +33,10 @@ it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answe
   const announcement = container.querySelector('.ui-chat-transcript__announcer');
   rerender(thread([]));
   expect(article('answer')).toHaveAttribute('aria-busy', 'true');
+  expect(announcement).toHaveTextContent('Thinking…');
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   rerender(thread([request]));
   expect(article('answer')).not.toHaveAttribute('aria-busy');
   expect(announcement).toHaveTextContent(/^Allow “Check departures”\?$/);
@@ -40,6 +44,9 @@ it('UIC-CHAT-1.4 keeps the approval interactive and announces the eventual answe
   expect(approve).toHaveBeenCalledTimes(1);
   rerender(thread([running]));
   expect(article('answer')).toHaveAttribute('aria-busy', 'true');
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   rerender(
     thread(
       [
@@ -66,4 +73,45 @@ it('UIC-CHAT-1.7 opens delayed history quietly and announces only a later live m
   expect(article('two')).toBeInTheDocument();
   rerender(<TestChat messages={[...history, message('three', 'ana', { text: 'At the pier.' })]} />);
   expect(announcement).toHaveTextContent(/^New message from Ana Lopez: At the pier\.$/);
+});
+
+it('UIC-CHAT-10.2 UIC-CHAT-42.4 announces the status line and a decision outside the busy reply', () => {
+  vi.useFakeTimers();
+  const request: ChatToolCallPart = {
+    type: 'tool-call',
+    id: 'schedule',
+    name: 'read_schedule',
+    label: 'Check departures',
+    status: 'approval-requested',
+    approval: {},
+  };
+  const thread = (parts: ChatPart[], statusText?: string) => (
+    <TestChat
+      participants={assistantPeople}
+      messages={[
+        message('start', 'sam'),
+        message('answer', 'helper', { status: 'streaming', parts, statusText }),
+      ]}
+      onApprove={vi.fn()}
+    />
+  );
+  const { container, rerender } = render(thread([]));
+  const announcement = container.querySelector('.ui-chat-transcript__announcer');
+  const settle = () =>
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+  expect(announcement).toHaveTextContent('Thinking…');
+  settle();
+  rerender(thread([], 'Searching trains…'));
+  expect(announcement).toHaveTextContent('Searching trains…');
+  settle();
+  rerender(thread([request]));
+  settle();
+  // The host sets the decision and runs the call in one update, which makes the reply busy.
+  const approved = { ...request, status: 'running', approval: { decision: 'approved' } } as const;
+  rerender(thread([approved]));
+  expect(article('answer')).toHaveAttribute('aria-busy', 'true');
+  expect(announcement).toHaveTextContent('Approved');
+  expect(container.querySelector('[aria-busy="true"] [role="status"]')).toBeNull();
 });

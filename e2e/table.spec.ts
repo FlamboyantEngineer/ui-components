@@ -367,7 +367,7 @@ test.describe('Table lab', () => {
     await expect(root.locator('[data-lab-output]')).toHaveText('Retries: 2 · Activated: none');
     await root.getByRole('button', { name: 'Load' }).click();
     await expect(grid.getByRole('status')).toHaveText('Loading fruit');
-    await expect(root.locator('.ui-table')).toHaveAttribute('aria-busy', 'true');
+    await expect(root.locator('.ui-table')).not.toHaveAttribute('aria-busy', 'true');
   });
 
   test('UIC-TABLE-7.2 keeps a sticky header in view while its area scrolls', async ({

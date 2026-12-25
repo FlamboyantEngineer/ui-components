@@ -183,10 +183,11 @@ describe('Banner', () => {
     }
   });
 
-  it('UIC-BANNER-3.1 replaces the glyph with a decorative spinner and marks the region busy', () => {
+  it('UIC-BANNER-3.1 replaces the glyph with a decorative spinner and keeps announcing', () => {
     const { container, rerender } = render(<Banner tone="info" description="Working" isPending />);
     const root = container.firstElementChild;
-    expect(root).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Working');
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     expect(root).toHaveAttribute('data-pending', 'true');
     expect(container.querySelector('.ui-banner__icon')).toBeNull();
     expect(container.querySelector('.ui-banner__spinner')).toHaveAttribute('aria-hidden', 'true');
@@ -194,7 +195,7 @@ describe('Banner', () => {
     expectHooksMatchSpec(container, 'BANNER', { slots: ['spinner'] });
 
     rerender(<Banner tone="info" description="Done" />);
-    expect(root).not.toHaveAttribute('aria-busy');
+    expect(screen.getByRole('status')).toHaveTextContent('Done');
     expect(root).not.toHaveAttribute('data-pending');
     expect(container.querySelector('.ui-banner__spinner')).toBeNull();
   });

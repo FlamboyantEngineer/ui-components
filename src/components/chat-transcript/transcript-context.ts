@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createValueStore } from '../../utils/value-store.js';
+import type { TranscriptNotice } from './transcript-announcer.js';
 import {
   emptyView,
   type TranscriptMessageEntry,
@@ -31,6 +32,9 @@ export const TranscriptContext = createContext<TranscriptRegistry | null>(null);
 
 /** The key of the transcript child a message renders inside. */
 export const TranscriptItemContext = createContext<string | null>(null);
+
+/** Reads a text out through the transcript's live region; `null` outside a transcript. */
+export const TranscriptNoticeContext = createContext<TranscriptNotice | null>(null);
 
 const detachedView = createValueStore(emptyView);
 
@@ -57,6 +61,15 @@ export function useTranscriptContentRef(): RefCallback<HTMLElement> {
     },
     [registry, key],
   );
+}
+
+/**
+ * How a part of a message announces a change: through the transcript's live region, which stands
+ * outside the message, since a streaming message is busy and holds its own regions back. `null`
+ * outside a transcript, where the part needs a live region of its own.
+ */
+export function useTranscriptNotice(): TranscriptNotice | null {
+  return useContext(TranscriptNoticeContext);
 }
 
 /** Whether the component renders as a child of a transcript, which then announces for it. */

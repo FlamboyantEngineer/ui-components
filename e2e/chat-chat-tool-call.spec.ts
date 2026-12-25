@@ -41,10 +41,8 @@ test.describe('Chat Tool Call lab', () => {
       await expect(call).toHaveAttribute('data-status', status);
       await expect(triggerOf(call)).toHaveAccessibleName(new RegExp(`^Search recipes ${text}`));
     }
-    await expect(card(page, 'status=running details=none expansion=collapsed')).toHaveAttribute(
-      'aria-busy',
-      'true',
-    );
+    const running = card(page, 'status=running details=none expansion=collapsed');
+    await expect(running.locator('.ui-chat-tool-call__body')).toHaveAttribute('aria-busy', 'true');
     const failed = card(page, 'status=failed details=none expansion=collapsed');
     await expect(failed.locator('.ui-chat-tool-call__error')).toBeHidden();
     await expect(

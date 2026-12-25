@@ -252,14 +252,18 @@ function ToolCallBody({ args, result, children }: ToolCallBodyProps) {
   );
 }
 
-/** The collapsible panel: a failed call's error, then the content. */
+/** The collapsible panel: a failed call's error, then the content, busy while the call runs. */
 export function ToolCallPanel({
   error,
+  status,
   ...body
-}: ToolCallBodyProps & { error: string | undefined }) {
+}: ToolCallBodyProps & { error: string | undefined; status: ChatToolCallStatus }) {
   return (
-    <DisclosurePanel className={hooks.slotClass('body')}>
-      {error ? <ToolCallError message={error} /> : null}
+    <DisclosurePanel
+      className={hooks.slotClass('body')}
+      render={(props) => <div {...props} aria-busy={status === 'running' || undefined} />}
+    >
+      {error && status === 'failed' ? <ToolCallError message={error} /> : null}
       <ToolCallBody {...body} />
     </DisclosurePanel>
   );

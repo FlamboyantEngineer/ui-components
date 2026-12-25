@@ -165,7 +165,6 @@ export function ChatToolCall({
       ref={ref}
       {...hooks.root({ className, props: rest, data })}
       id={id}
-      aria-busy={status === 'running' || undefined}
       onKeyDownCapture={approvalState.onKeyDownCapture}
     >
       <Disclosure
@@ -182,7 +181,7 @@ export function ChatToolCall({
           isAutoApproved={approval?.isAutoApproved ?? false}
           triggerRef={triggerRef}
         />
-        <ToolCallPanel args={args} result={result} error={status === 'failed' ? error : undefined}>
+        <ToolCallPanel args={args} result={result} error={error} status={status}>
           {children}
         </ToolCallPanel>
       </Disclosure>
