@@ -27,7 +27,7 @@ Verification: `test/tooling.test.ts`
 
 ### UIC-TOOLING-1.4 - Script library
 
-The package shall export the helpers its scripts share as `./tooling/lib/<name>.mjs`, so a repository's own scripts use the same ones: `script.mjs` (the root, file listing, options and problem report), `npm.mjs` (npm run through one helper on every platform), `tar.mjs` (gzipped tar archives written and read in Node, accepting dot-prefixed names within the destination and rejecting an incomplete payload before writing the affected file or an entry that leaves the target directory), `unexported-types.mjs` (public declarations that name a type the package does not export), `imports.mjs` (the import graph and its cycles) and `markdown-links.mjs` (relative links between Markdown files).
+The package shall export the helpers its scripts share as `./tooling/lib/<name>.mjs`, so a repository's own scripts use the same ones: `script.mjs` (the root, file listing, options and problem report), `npm.mjs` (npm run through one helper on every platform), `tar.mjs` (gzipped tar archives written and read in Node, accepting dot-prefixed names within the destination and rejecting an incomplete payload before writing the affected file or an entry that leaves the target directory), `unexported-types.mjs` (public declarations that name a type the package does not export), `imports.mjs` (the import graph and its cycles) and `markdown-links.mjs` (relative links between Markdown files). Each has its types beside it (`<name>.d.mts`), so a TypeScript script can import it.
 
 Implementation: `package.json`, `tooling/lib/npm.mjs`, `tooling/lib/tar.mjs`, `tooling/lib/unexported-types.mjs`
 Verification: `test/tooling.test.ts`, `test/script-lib.test.ts`

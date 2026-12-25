@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -77,6 +85,18 @@ describe('shared tooling', () => {
       expect(resolvePackage(`@flamboyantengineer/ui-components/tooling/lib/${name}.mjs`)).toBe(
         join(repository, 'tooling', 'lib', `${name}.mjs`),
       );
+    }
+  });
+
+  it('UIC-TOOLING-1.4 declares the types of every script helper it exports', async () => {
+    const lib = join(repository, 'tooling', 'lib');
+    const helpers = readdirSync(lib).filter((file) => file.endsWith('.mjs'));
+    expect(helpers).toContain('imports.mjs');
+    for (const helper of helpers) {
+      const types = readFileSync(join(lib, helper.replace(/\.mjs$/, '.d.mts')), 'utf8');
+      const values: object = await import(pathToFileURL(join(lib, helper)).href);
+      for (const name of Object.keys(values))
+        expect(types, `${helper}: ${name}`).toMatch(new RegExp(`\\bexport [^;(]*\\b${name}\\b`));
     }
   });
 
