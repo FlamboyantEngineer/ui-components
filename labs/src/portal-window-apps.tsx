@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../src/components/button/button.js';
 import { CommandPalette } from '../../src/components/command-palette/command-palette.js';
+import { Dialog, DialogTrigger } from '../../src/components/dialog/index.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { ListView, ListViewItem } from '../../src/components/list-row/index.js';
 import { PortalContainerProvider } from '../../src/components/portal/portal.js';
@@ -124,10 +125,27 @@ function WindowControls() {
   );
 }
 
+/** A dialog and one that stays mounted while closed, which block the page of the window they are in. */
+function BlockingDialogs() {
+  return (
+    <>
+      {[false, true].map((keepMounted) => (
+        <DialogTrigger key={String(keepMounted)}>
+          <Button>{keepMounted ? 'Kept details' : 'Plain details'}</Button>
+          <Dialog title="Details" keepMounted={keepMounted}>
+            <p>The page behind waits.</p>
+          </Dialog>
+        </DialogTrigger>
+      ))}
+    </>
+  );
+}
+
 /** Menus and a select between tall spacers, for a document that scrolls. */
 function ScrolledControls() {
   return (
     <>
+      <BlockingDialogs />
       <div style={{ height: 600 }} />
       <DropdownMenu label="Scrolled menu" items={commands} />
       <SelectField label="Scrolled town" options={towns.slice(0, 4)} />
@@ -152,7 +170,7 @@ export function PortalWindowApps() {
       </LabSection>
       <LabSection
         title="Overlays in a scrolled frame"
-        description="Menus and a list open beside their buttons however far the frame's document is scrolled."
+        description="Menus and a list open beside their buttons however far the frame's document is scrolled, and an open dialog or list blocks that document."
       >
         <FrameApp title="Scrolled frame" height={480}>
           <ScrolledControls />

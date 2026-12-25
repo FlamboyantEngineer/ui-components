@@ -3,6 +3,7 @@ import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import { DropdownMenu } from '../../src/components/dropdown-menu/dropdown-menu.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
 import { LabSection } from './chrome/index.js';
+import { OverlaysOverLoadingContent } from './portal-suspense.js';
 import { FrameApp, PortalWindowApps } from './portal-window-apps.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
@@ -51,6 +52,7 @@ export function PortalWindowSections() {
         </ShadowRootApp>
       </LabSection>
       <PortalWindowApps />
+      <OverlaysOverLoadingContent />
     </>
   );
 }

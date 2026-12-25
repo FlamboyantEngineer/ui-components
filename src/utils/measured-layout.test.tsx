@@ -73,7 +73,6 @@ describe.each(collections)('keepItemsFindable in a $kind', ({ end, draw }) => {
       const scroller = screen.getByRole('grid', { name: 'Rows' });
       for (let step = 1; step <= 20; step += 1) {
         scroller.scrollTop = (300 * 40 * part * step) / 20;
-        // eslint-disable-next-line testing-library/prefer-user-event -- a scroll, which user-event does not make
         fireEvent.scroll(scroller);
       }
       await user.keyboard(end);

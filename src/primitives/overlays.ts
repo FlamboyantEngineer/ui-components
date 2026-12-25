@@ -6,9 +6,13 @@ import {
   createElement,
   Fragment,
   type ReactElement,
+  type ReactNode,
   type RefAttributes,
+  type RefObject,
+  useCallback,
   useLayoutEffect,
   useMemo,
+  useRef,
 } from 'react';
 import {
   type AriaPositionProps,
@@ -31,10 +35,13 @@ import {
 import { containsComposed } from '../utils/composed-focus.js';
 import { isHTMLElement } from '../utils/is-element.js';
 import { useOpenerGuard, useOpenerRecovery } from '../utils/opener-recovery.js';
+import { keepOverlayFocus } from '../utils/overlay-focus.js';
 import { toScrolledBoundary } from '../utils/overlay-boundary.js';
 import { keepArrowPlacement, keepOverlayPlacement } from '../utils/overlay-placement.js';
 import { settleCancelledAnimations } from '../utils/settle-animations.js';
+import { mergeRefs } from '../utils/merge-props.js';
 import { useMergedRefs } from '../utils/use-merged-refs.js';
+import { useOwnWindowBlock } from './window-block.js';
 
 export {
   UNSAFE_PortalProvider,
@@ -67,6 +74,25 @@ export {
   UNSTABLE_ToastStateContext,
 } from 'react-aria-components';
 export { useOverlayTriggerState } from 'react-stately';
+export { useOwnWindowBlock } from './window-block.js';
+
+/** What a popover and a dialog's overlay share: focus after a fallback and exits that end. */
+const keepOverlay = mergeRefs(keepOverlayFocus, settleCancelledAnimations);
+const keepPlacedOverlay = mergeRefs(keepOverlayPlacement, keepOverlay);
+
+/** Renders `overlay`, which blocks the page around it in the frame or popup window it is in. */
+function BlockedWindow({
+  overlayRef,
+  isBlocking,
+  children,
+}: {
+  overlayRef: RefObject<Element | null>;
+  isBlocking: boolean;
+  children: ReactNode;
+}) {
+  useOwnWindowBlock(overlayRef, isBlocking);
+  return children;
+}
 
 /** Notes the popover's opener while it is on the page, for focus as it leaves (UIC-PRIMITIVES-3.7, 3.8). */
 function PopoverOpening({ isExiting }: { isExiting: boolean }) {
@@ -94,7 +120,8 @@ function useOutsideDismissal(props: PopoverProps): (element: Element) => boolean
 /**
  * React Aria's `Popover`, adapted (UIC-PRIMITIVES-3.3, 3.4, 3.5, 3.10 and 3.12): it stays inside a custom
  * boundary on a scrolled page, keeps its place under CSS `zoom` and in another window's scrolled document, takes no
- * press once closed, and leaves the page when its exit is cancelled.
+ * press once closed, and leaves the page when its exit is cancelled. It blocks the window it is in
+ * (UIC-PORTAL-1.7) and has its focus back after a `Suspense` fallback (UIC-PRIMITIVES-3.14).
  */
 export function Popover({
   ref,
@@ -106,9 +133,15 @@ export function Popover({
     () => (boundaryElement ? toScrolledBoundary(boundaryElement) : undefined),
     [boundaryElement],
   );
+  const isNonModal = useSlottedContext(PopoverContext, props.slot)?.isNonModal ?? false;
+  // The group React Aria renders a popover and its submenus in, which stay reachable together.
+  const groupRef = useRef<Element | null>(null);
+  const setGroup = useCallback((popover: HTMLElement | null) => {
+    groupRef.current = popover?.parentElement ?? null;
+  }, []);
   return createElement(AriaPopover, {
     ...props,
-    ref: useMergedRefs(keepOverlayPlacement, settleCancelledAnimations, ref),
+    ref: useMergedRefs(keepPlacedOverlay, setGroup, ref),
     boundaryElement: boundary,
     shouldCloseOnInteractOutside: useOutsideDismissal(props),
     // While it fades out, a closed panel takes no presses or focus (browsers also leave inert
@@ -119,20 +152,39 @@ export function Popover({
         Fragment,
         null,
         createElement(PopoverOpening, { isExiting: state.isExiting }),
-        render ? render(surface, state) : createElement('div', surface),
+        createElement(
+          BlockedWindow,
+          {
+            overlayRef: groupRef,
+            isBlocking: !(props.isNonModal ?? isNonModal) && !state.isExiting,
+          },
+          render ? render(surface, state) : createElement('div', surface),
+        ),
       );
     },
   });
 }
 
-/** React Aria's `ModalOverlay`, which leaves the page when its exit is cancelled (UIC-PRIMITIVES-3.10). */
+/**
+ * React Aria's `ModalOverlay`, which leaves the page when its exit is cancelled (UIC-PRIMITIVES-3.10),
+ * blocks the window it is in (UIC-PORTAL-1.7) and has its focus back after a `Suspense` fallback
+ * (UIC-PRIMITIVES-3.14).
+ */
 export function ModalOverlay({
   ref,
+  render,
   ...props
 }: ModalOverlayProps & RefAttributes<HTMLDivElement>): ReactElement {
+  const overlayRef = useRef<HTMLDivElement>(null);
   return createElement(AriaModalOverlay, {
     ...props,
-    ref: useMergedRefs(settleCancelledAnimations, ref),
+    ref: useMergedRefs(keepOverlay, overlayRef, ref),
+    render: (domProps, state) =>
+      createElement(
+        BlockedWindow,
+        { overlayRef, isBlocking: state.state.isOpen },
+        render ? render(domProps, state) : createElement('div', domProps),
+      ),
   });
 }
 

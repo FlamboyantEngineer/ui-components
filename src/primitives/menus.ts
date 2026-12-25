@@ -95,8 +95,8 @@ function OwnTreeField({ children }: { children: ReactNode }): ReactElement {
     ...field,
     onFocus: inOwnTree(field?.onFocus),
     onBlur: inOwnTree(field?.onBlur),
-    onKeyDown: (event: KeyboardEvent) => {
-      const { currentTarget }: { currentTarget: Element } = event;
+    onKeyDown: (event: KeyboardEvent<Element>) => {
+      const { currentTarget } = event;
       waits.get(currentTarget)?.abort();
       const entry = onKeyDown(event);
       if (entry) passKeyUp(currentTarget, entry);
@@ -108,5 +108,5 @@ function OwnTreeField({ children }: { children: ReactNode }): ReactElement {
 /** React Aria's `Autocomplete`, whose keys reach the entries in a shadow root or another window. */
 export function Autocomplete<T>(props: AutocompleteProps<T>): ReactElement {
   const children = createElement(OwnTreeField, null, props.children);
-  return createElement(AriaAutocomplete<T>, { ...props, children });
+  return createElement(AriaAutocomplete<T>, props, children);
 }

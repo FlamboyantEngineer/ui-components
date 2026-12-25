@@ -154,3 +154,10 @@ A virtualized list, tree, table, board cell, menu or picker list shall keep draw
 
 Implementation: `src/utils/measured-layout.ts`, `src/utils/list-virtualizer.tsx`, `src/utils/measured-list-virtualizer.tsx`
 Verification: `src/utils/measured-layout.test.tsx`, `e2e/tree.spec.ts`
+
+### UIC-PRIMITIVES-3.14 - Focus after a `Suspense` fallback
+
+An open dialog, drawer, popover, menu or list that a `Suspense` boundary around it hides while something beside it loads shall have the focus back on the element that held it when it returns, so the arrow keys, Tab and Escape reach it as before. Focus that is already in the overlay stays where it is.
+
+Implementation: `src/utils/overlay-focus.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-presentations.tsx`
+Verification: `e2e/portal-window.spec.ts`

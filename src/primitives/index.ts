@@ -294,6 +294,7 @@ export {
   useOverlayPosition,
   useOverlayTrigger,
   useOverlayTriggerState,
+  useOwnWindowBlock,
   usePreviewTrigger,
   useTooltipTrigger,
 } from './overlays.js';

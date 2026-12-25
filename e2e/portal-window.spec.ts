@@ -147,4 +147,65 @@ test.describe('Portal lab, in another window or a shadow root', () => {
       }
     });
   }
+
+  for (const { name, role } of [
+    { name: 'Plain details', role: 'dialog' },
+    { name: 'Kept details', role: 'dialog' },
+    { name: 'Scrolled town', role: 'listbox' },
+  ] as const) {
+    test(`UIC-PORTAL-1.7 blocks the page of a frame around the ${role} of ${name}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal', { section: 'Overlays in a scrolled frame' });
+      const iframe = page.locator('iframe[title="Scrolled frame"]');
+      const frame = iframe.contentFrame();
+      const root = frame.locator('html');
+      const behind = frame.getByRole('button', { name: 'Scrolled menu', includeHidden: true });
+      const isInert = () => behind.evaluate((element) => element.closest('[inert]') !== null);
+      await frame.getByRole('button', { name }).click();
+      const overlay = frame.getByRole(role);
+      await expect(overlay).toBeVisible();
+      await expect.poll(isInert).toBe(true);
+      await expect(root).toHaveCSS('overflow-y', 'hidden');
+      // Assistive technology reaches the overlay through the frame.
+      await expect(page.locator('[aria-hidden="true"]').filter({ has: iframe })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(overlay).toBeHidden();
+      await expect.poll(isInert).toBe(false);
+      await expect(root).not.toHaveCSS('overflow-y', 'hidden');
+      await expect(iframe).not.toHaveAttribute('data-react-aria-top-layer');
+    });
+  }
+
+  for (const { name, role } of [
+    { name: 'Loading dialog', role: 'dialog' },
+    { name: 'Loading kept dialog', role: 'dialog' },
+    { name: 'Loading menu', role: 'menu' },
+    { name: 'Loading town', role: 'listbox' },
+  ] as const) {
+    test(`UIC-PRIMITIVES-3.14 gives the ${role} of ${name} its focus back after content beside it loaded`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('portal', { section: 'Overlays over content that loads' });
+      await page.getByRole('button', { name }).focus();
+      await page.keyboard.press('Enter');
+      const overlay = page.getByRole(role);
+      const focused = overlay.locator(':focus');
+      await expect(focused).toHaveCount(1);
+      await page.keyboard.press(role === 'dialog' ? 'Tab' : 'ArrowDown');
+      const before = await focused.evaluate((element) => element.id);
+      const status = page.getByText('Loading', { exact: true });
+      await page.keyboard.press('F2');
+      await expect(status).toBeVisible();
+      await expect(overlay).toBeHidden();
+      await expect(overlay).toBeVisible();
+      await expect(status).toBeHidden();
+      await expect(overlay.locator(`[id="${before}"]`)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(overlay).toBeHidden();
+      await expect(page.getByRole('button', { name })).toBeFocused();
+    });
+  }
 });
