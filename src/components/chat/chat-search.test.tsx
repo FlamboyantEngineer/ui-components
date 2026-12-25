@@ -68,6 +68,40 @@ describe('Chat search', () => {
     expect(findBox()).toHaveFocus();
   });
 
+  it('UIC-CHAT-5.3 UIC-MESSAGE-COMPOSER-10.1 marks the terms in links, tables, code and reference chips', async () => {
+    const text =
+      'See TRIP-4 and the [harbour map](https://example.com/map).\n\n| Stop | Note |\n| --- | --- |\n| Harbour | `harbour-pass` |';
+    const start = text.indexOf('TRIP-4');
+    const { user } = renderChat({
+      messages: [
+        message('r1', 'ana', {
+          parts: [
+            {
+              type: 'text',
+              text,
+              tokens: [{ kind: 'reference', id: 'trip', label: 'TRIP-4', start, end: start + 6 }],
+            },
+            { type: 'code', code: 'stop = "harbour"' },
+          ],
+        }),
+      ],
+      showSearch: true,
+      getReference: () => ({ name: 'Harbour walk' }),
+    });
+    await user.click(searchToggle());
+    await waitFor(() => expect(findBox()).toHaveFocus());
+    await user.keyboard('harbour');
+    const marked = [...article('r1').querySelectorAll('mark')];
+    const inside = (selector: string) => marked.filter((mark) => mark.closest(selector) !== null);
+    expect(inside('a[href="https://example.com/map"]').map((mark) => mark.textContent)).toEqual([
+      'harbour',
+    ]);
+    expect(inside('td').map((mark) => mark.textContent)).toEqual(['Harbour', 'harbour']);
+    expect(inside('td code').map((mark) => mark.textContent)).toEqual(['harbour']);
+    expect(inside('.ui-message-reference').map((mark) => mark.textContent)).toEqual(['Harbour']);
+    expect(inside('.ui-code-block').map((mark) => mark.textContent)).toEqual(['harbour']);
+  });
+
   it('UIC-CHAT-5.3 steps through the matches with Enter and Shift+Enter, wrapping around', async () => {
     const { user, container } = renderChat({ messages: notes, showSearch: true });
     await user.click(screen.getByRole('button', { name: 'Search this conversation' }));
