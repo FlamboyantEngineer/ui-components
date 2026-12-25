@@ -4,7 +4,7 @@ import { expectControlsBeforeContent } from './row-controls.js';
 test.describe('Transfer List lab', () => {
   test('UIC-TRANSFER-LIST-1.1 UIC-TRANSFER-LIST-1.3 draws every state', async ({ page, lab }) => {
     await lab.open('transfer-list');
-    const cell = (state: string) => matrixCell(page, `state=${state}`);
+    const cell = (state: string) => matrixCell(page, { state, list: 'both sides' });
     await expect(
       cell('chosen').locator('[data-side="chosen"] .ui-transfer-list__count'),
     ).toHaveText('2 items');
@@ -25,6 +25,14 @@ test.describe('Transfer List lab', () => {
     ]);
     const list = cell('resting').getByRole('grid', { name: 'Available' });
     await expect(list).toHaveCSS('height', '220px');
+    // Each side has room for its rows, and its count stays inside it.
+    expect(await list.evaluate((node) => node.clientWidth)).toBeGreaterThan(150);
+    const overrun = await page
+      .locator('#lab-root .ui-transfer-list__header')
+      .evaluateAll((heads) =>
+        Math.max(...heads.map((head) => head.scrollWidth - head.clientWidth)),
+      );
+    expect(overrun).toBeLessThanOrEqual(0);
   });
 
   test('UIC-TRANSFER-LIST-2.1 UIC-TRANSFER-LIST-2.2 UIC-TRANSFER-LIST-2.3 moves by button, double click and Enter', async ({
