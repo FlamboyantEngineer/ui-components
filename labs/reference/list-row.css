@@ -46,7 +46,8 @@
   cursor: pointer;
 }
 
-.ui-list-row:not([data-disabled]) > .ui-list-row__primary:is(:hover, [data-hovered]) {
+/* The guard and the hover weigh no more than the pressed and current fills, which follow. */
+:where(.ui-list-row:not([data-disabled])) > .ui-list-row__primary:is(:hover, [data-hovered]) {
   background: var(--ref-hover);
 }
 

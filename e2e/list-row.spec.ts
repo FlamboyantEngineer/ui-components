@@ -21,6 +21,23 @@ test.describe('List Row lab', () => {
     await expect(trailing.locator('.ui-list-row__trailing').getByRole('button')).toBeVisible();
   });
 
+  test('UIC-LIST-ROW-2.1 UIC-LIST-ROW-2.5 shows a press over the hover fill and keeps the current fill under the pointer', async ({
+    page,
+  }) => {
+    const button = matrixCell(page, 'kind=action state=default').getByRole('button');
+    const fill = () => button.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await button.hover();
+    const hovered = await fill();
+    await page.mouse.down();
+    await expect(button).toHaveAttribute('data-pressed', 'true');
+    expect(await fill()).not.toBe(hovered);
+    await page.mouse.up();
+    const current = matrixCell(page, 'kind=action state=current').getByRole('button');
+    const resting = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await current.hover();
+    await expect(current).toHaveCSS('background-color', resting);
+  });
+
   test('UIC-LIST-ROW-1.2 UIC-LIST-ROW-1.3 moves between rows by keyboard and keeps one tab stop', async ({
     page,
   }) => {
