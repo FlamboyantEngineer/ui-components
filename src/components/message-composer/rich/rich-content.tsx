@@ -16,7 +16,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import { useText } from '../../../core/provider.js';
 import { commonStrings, composerStrings, contentStrings } from '../../../core/strings/index.js';
@@ -24,6 +23,7 @@ import { useFocusRing, useHover } from '../../../primitives/index.js';
 import { isComposingKey } from '../../../utils/is-composing-key.js';
 import { mergeProps } from '../../../utils/merge-props.js';
 import { readLineBox } from '../../../utils/read-line-box.js';
+import { useAnnouncement } from '../../../utils/use-announcement.js';
 import { useForwardedRef } from '../../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { useResizeObserver } from '../../../utils/use-resize-observer.js';
@@ -256,14 +256,14 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
     fieldOwner: editor.fieldOwner,
     canTrigger: editor.field?.canTrigger,
   });
-  const [status, setStatus] = useState('');
+  const [status, announce] = useAnnouncement();
   const [contentRef, docRef] = useForwardedRef(props.ref);
   useRowLimits(contentRef, props.minRows ?? 1, props.maxRows ?? 8);
   useEditorHandle(editor.handleRef);
   useFieldReady(editor.field?.onReady);
   useSelectionReport(props.onSelectionChange);
   const actions = { ...state, keys: editor.keys, onCancel: props.onCancel };
-  useRichKeys(completions, actions, (label) => setStatus(strings.removedFromMessage(label)));
+  useRichKeys(completions, actions, (label) => announce(strings.removedFromMessage(label)));
   const focus = useFocusRing({ isTextInput: true });
   const hover = useHover({ isDisabled: !isEditable });
   const handlers = {

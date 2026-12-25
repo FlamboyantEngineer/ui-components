@@ -6,6 +6,7 @@ import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
+import { requireDefined } from '../../../utils/require-defined.js';
 import { MessageComposerMenuButton } from '../composer-menu.js';
 import type { MessageComposerMessage } from '../composer-message.js';
 import type { MessageReferenceResolver } from '../message-reference.js';
@@ -117,6 +118,30 @@ describe('RichMessageComposer references', () => {
       text: 'NOTE-12 ',
       tokens: [{ start: 0, end: 7, ...note }],
     });
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.9 announces the removal of a second reference of the same name', async () => {
+    const { user } = renderComposer({
+      defaultValue: {
+        text: 'TRIP-4TRIP-4TRIP-4',
+        tokens: [
+          { start: 0, end: 6, ...trip },
+          { start: 6, end: 12, ...trip },
+          { start: 12, end: 18, ...trip },
+        ],
+      },
+    });
+    // The caret stands after the second one once the third is gone.
+    await user.click(requireDefined(screen.getAllByRole('button', { name: 'Remove TRIP-4' })[2]));
+    await user.keyboard('{Backspace}');
+    expect(chips()).toHaveLength(1);
+    const first = screen.getByRole('status').textContent;
+    expect(first).toContain('TRIP-4 removed');
+    await user.keyboard('{Backspace}');
+    expect(chips()).toHaveLength(0);
+    const second = screen.getByRole('status').textContent;
+    expect(second).not.toBe(first);
+    expect(screen.getByRole('status')).toHaveTextContent('TRIP-4 removed');
   });
 
   it('UIC-MESSAGE-COMPOSER-4.9 UIC-MESSAGE-COMPOSER-4.3 removes a reference with its button or Backspace, and Ctrl+Z brings it back', async () => {

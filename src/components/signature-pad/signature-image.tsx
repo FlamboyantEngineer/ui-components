@@ -7,6 +7,7 @@ import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/
 import { useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { joinIds } from '../../utils/join-ids.js';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { Button } from '../button/button.js';
 import type { FieldControlProps } from '../field/field.js';
@@ -36,8 +37,8 @@ interface ImageIntakeOptions {
 
 /** The pad's image intake, shared by the image area's buttons and the field menu. */
 export interface ImageIntake {
-  /** Why the latest file was refused, or `null`. */
-  message: string | null;
+  /** Why the latest file was refused, or an empty text. */
+  message: string;
   /** Mounts the hidden file input the chooser opens from. */
   chooserRef: RefObject<HTMLInputElement | null>;
   take: (file: Blob | null) => Promise<void>;
@@ -62,11 +63,11 @@ export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
   const { locale } = useLocale();
   const latest = useRef(0);
   const chooserRef = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, announce] = useAnnouncement();
   const [wasActive, setWasActive] = useState(isActive);
   if (wasActive !== isActive) {
     setWasActive(isActive);
-    if (!isActive) setMessage(null);
+    if (!isActive) announce('');
   }
   // A host that rebuilds an equal value on each render replaces nothing.
   const heldValue = useEqualValue(value, isFieldValueEqual);
@@ -92,15 +93,15 @@ export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
     if (ticket !== latest.current) return;
     const chooser = chooserRef.current;
     if (!file || !chooser) {
-      setMessage(strings.signatureImageNoPaste);
+      announce(strings.signatureImageNoPaste);
       return;
     }
     const result = await readSignatureImage(file, { maxSize, owner: chooser });
     if (ticket !== latest.current) return;
     if ('image' in result) {
-      setMessage(null);
+      announce('');
       onImage(result.image);
-    } else setMessage(problems[result.problem]);
+    } else announce(problems[result.problem]);
   };
   const take = (file: Blob | null) => read(begin(), file);
   return {
@@ -120,7 +121,7 @@ export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
     },
     clear() {
       latest.current += 1;
-      setMessage(null);
+      announce('');
       onImage(null);
     },
   };

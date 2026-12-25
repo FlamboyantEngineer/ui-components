@@ -23,3 +23,5 @@ In forced colors the reference stylesheet writes the current page of a navigatio
 A signature given as an image keeps white paper behind it in the dark theme, and dims while the pad is disabled, in the reference stylesheet.
 
 The selection boxes of a table have the corners of a checkbox in the shadcn stylesheet, instead of looking like radio buttons.
+
+`CodeEditor`, the rich message composer and `SignaturePad` announce the same words again when they come twice in a row, such as F8 reaching a second problem with the same message.

@@ -151,6 +151,17 @@ describe('SignaturePad image mode', () => {
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-SIGNATURE-PAD-4.3 reads the same refusal out again', async () => {
+    render(<SignaturePad label="Signature" modes={['image']} />);
+    const refusal = () => screen.getByRole('status').textContent;
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(''));
+    const first = refusal();
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(first));
+    expect(refusal()?.trim()).toContain(first);
+  });
+
   it('UIC-SIGNATURE-PAD-4.3 refuses another type, a file too large and an unreadable image', async () => {
     const user = userEvent.setup({ applyAccept: false });
     const onChange = vi.fn();
