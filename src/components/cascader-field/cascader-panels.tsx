@@ -10,6 +10,7 @@ import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
@@ -281,7 +282,7 @@ export function CascaderPanels(props: CascaderPanelsProps) {
   const panelsRef = useRequestedFocus(props);
   const { forward, backward } = readInlineKeys(direction === 'rtl');
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== forward && event.key !== backward) return;
+    if ((event.key !== forward && event.key !== backward) || hasCommandModifier(event)) return;
     const target = readTarget(event, panels);
     if (!target) return;
     event.preventDefault();

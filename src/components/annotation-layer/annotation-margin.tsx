@@ -14,6 +14,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, diffStrings } from '../../core/strings/index.js';
 import { stepIndex } from '../../utils/arrow-keys.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -197,6 +198,7 @@ function moveFocusFrom(
   targets: RefObject<ReadonlyMap<Key, HTMLElement>>,
 ) {
   return (event: KeyboardEvent<HTMLElement>, index: number) => {
+    if (hasCommandModifier(event)) return;
     const next = stepIndex(event.key, { index, count: placements.length });
     if (event.target !== event.currentTarget || next === undefined) return;
     event.preventDefault();

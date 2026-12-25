@@ -161,3 +161,10 @@ An open dialog, drawer, popover, menu or list that a `Suspense` boundary around 
 
 Implementation: `src/utils/overlay-focus.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-presentations.tsx`
 Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.15 - Arrow chords of the browser
+
+An arrow key held with Alt, Control or Command (Alt with Left is Back, Command with Left too) shall do what the browser does and move no focus in toolbars, toggle groups, segmented choices, outlines, dock panel launchers, annotation margins, state sequences, PIN cells, tags inputs, cascader panels and diagram nodes, and so shall Home and End with one of them; a component whose spec names such a chord, such as Alt with an arrow in a diagram, keeps that one. React Aria 3.53 moves focus in a toolbar and a toggle group whatever is held.
+
+Implementation: `src/utils/is-free-edit-key.ts`, `src/utils/toolbar-caret-keys.tsx`, `src/primitives/actions.ts`
+Verification: `src/utils/modified-arrows.test.tsx`

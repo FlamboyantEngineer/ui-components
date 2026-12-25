@@ -4,6 +4,7 @@
 // the whole code, and the cell in the tab order.
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 
 /** What a cell's keys need: where it is, where focus may go and how to erase. */
@@ -118,8 +119,9 @@ export function handleCellKey(event: KeyboardEvent<HTMLInputElement>, cell: Cell
     ['Home', 0],
     ['End', cell.active],
   ]);
-  const target = moves.get(event.key);
-  const isRetyped = event.key === value[index] && !event.ctrlKey && !event.metaKey && !event.altKey;
+  const isChord = hasCommandModifier(event);
+  const target = isChord ? undefined : moves.get(event.key);
+  const isRetyped = event.key === value[index] && !isChord;
   if (target === undefined && event.key !== 'Backspace' && !isRetyped) return;
   event.preventDefault();
   if (target !== undefined) cell.focusCell(target);

@@ -169,7 +169,8 @@ function useNodeKeys(node: DiagramNode, controller: RefObject<DiagramController>
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
     const { selection, moves, connect, isEditing } = controller.current;
-    const direction = arrowDirections.get(event.key);
+    // Control or Meta with an arrow is the browser's; Alt walks the edges.
+    const direction = event.ctrlKey || event.metaKey ? undefined : arrowDirections.get(event.key);
     let isHandled = true;
     if (direction && (!isEditing || event.altKey)) navigate(direction);
     else if (direction) moves.step(node.id, { direction, large: event.shiftKey });
