@@ -107,10 +107,10 @@ Verification: `src/components/select-field/select-list.test.tsx`, `src/component
 
 ### UIC-SELECT-FIELD-3.5 - Filtering
 
-A filterable select (`isFilterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents, while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and picks nothing. Closing the list clears the filter. A list that is not filterable draws no search field.
+A filterable select (`isFilterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents whatever the locale's alphabet (`invoice` finds Invoice in Turkish, `muller` finds Müller in German), while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. An Enter that belongs to an input method composition (`isComposing`, or the key code 229 Enter that confirms a candidate) stays the input method's and picks nothing. Closing the list clears the filter. A list that is not filterable draws no search field.
 
-Implementation: `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`
-Verification: `src/components/select-field/select-list.test.tsx`, `e2e/select-field.spec.ts`
+Implementation: `src/utils/use-text-filter.ts`, `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`
+Verification: `src/utils/use-text-filter.test.tsx`, `src/components/select-field/select-list.test.tsx`, `e2e/select-field.spec.ts`
 
 ### UIC-SELECT-FIELD-3.6 - Typing on the closed trigger
 

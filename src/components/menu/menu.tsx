@@ -23,7 +23,6 @@ import {
   RootMenuTriggerStateContext,
   SearchField,
   SubmenuTrigger as AriaSubmenuTrigger,
-  useFilter,
   useSlottedContext,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
@@ -35,6 +34,7 @@ import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { type MenuSize, MenuSizeContext } from './menu-context.js';
 import { renderMenuChildren } from './menu-entries.js';
@@ -145,7 +145,7 @@ function MenuFilter({
   children: ReactNode;
 }) {
   const strings = useText(commonStrings);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   return (
     <Autocomplete filter={contains}>
       <SearchField

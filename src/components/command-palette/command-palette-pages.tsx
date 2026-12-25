@@ -6,10 +6,11 @@ import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
-import { useFilter, useLocale } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { Button } from '../button/button.js';
 import {
   type CommandPage,
@@ -50,7 +51,7 @@ export function useCommandPages(options: CommandPagesOptions) {
   // A controlled path written inline is a new array on each render; the same ids are the same page.
   const requested = useStableArray(requestedPath);
   const [savedQueries, setSavedQueries] = useState<readonly string[]>([]);
-  const { startsWith, contains } = useFilter({ sensitivity: 'base' });
+  const { startsWith, contains } = useTextFilter();
   const page = useMemo(
     () => (items ? resolveCommandPage(items, requested) : { entries: [], pages: [] }),
     [items, requested],

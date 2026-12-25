@@ -88,8 +88,7 @@ function toSearchQuery(text: string): SearchQuery {
  * How well a command matches one text, lower first, or `null` when it does not: its whole label,
  * the start of its label, the start of a word of it, anywhere in it, then the same for each keyword
  * after every label match. Printable ASCII that does not hold the query in lower case is refused
- * before the locale's tests: two such texts that differ in lower case never compare equal, while
- * the tests still decide the rest (Turkish `I` is not `i`).
+ * before the slower tests: two such texts that differ in lower case never compare equal.
  */
 function scoreText(item: CommandPaletteItem, query: SearchQuery, match: CommandMatcher) {
   for (const [position, { text, words, ascii }] of readSearchTexts(item).entries()) {

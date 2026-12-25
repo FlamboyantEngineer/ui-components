@@ -11,12 +11,12 @@ import {
   OverlayTriggerStateContext,
   Popover,
   SearchField,
-  useFilter,
   useIsHidden,
 } from '../../primitives/index.js';
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import {
   flattenPickerItems,
   PickerListBox,
@@ -103,7 +103,7 @@ export function SelectList(props: SelectListProps) {
  * the whole list again for a new function, so it stays the same one while the options do.
  */
 function useOptionFilter(items: readonly SelectFieldItem[]): OptionFilter {
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   const descriptions = useMemo(
     () =>
       new Map(

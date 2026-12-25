@@ -3,9 +3,9 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
-import { useFilter } from '../../primitives/index.js';
 import { isSameList } from '../../utils/is-same-list.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { flattenPickerItems, usePickerEmptyContent } from '../field/field.js';
 import {
   type ComboboxCompletion,
@@ -58,7 +58,7 @@ export interface ComboboxModelOptions extends InputTextOptions {
 /**
  * Inline completion: the completion the input shows, and a filter that matches options against what
  * the reader typed rather than that completion, with an accent- and case-insensitive `contains`. Off,
- * the building block filters with its own default.
+ * options match the input's own text.
  */
 export function useInlineCompletionState({
   completesInline = false,
@@ -69,13 +69,13 @@ export function useInlineCompletionState({
 }) {
   const options = useMemo(() => flattenPickerItems(suggestions), [suggestions]);
   const [completion, setCompletion] = useState<ComboboxCompletion | null>(null);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   const completionFilter = useCallback(
     (text: string, input: string) =>
       contains(text, completion?.text === input ? completion.typed : input),
     [contains, completion],
   );
-  if (!completesInline) return { defaultFilter: undefined, completion: null, field: null };
+  if (!completesInline) return { defaultFilter: contains, completion: null, field: null };
   return {
     defaultFilter: completionFilter,
     completion,

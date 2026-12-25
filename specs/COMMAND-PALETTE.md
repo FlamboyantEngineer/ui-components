@@ -50,10 +50,10 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 
 ### UIC-COMMAND-PALETTE-2.2 - Filtering
 
-As the reader types, the palette shall keep the commands whose label contains the typed text, ignoring case and accents, and hide the sections and separators left without a command. `filter` replaces the test with a `(textValue, inputValue) => boolean` function; `filter={null}` keeps every command, for results the caller has already filtered. Commands given as `items` are ranked as [UIC-COMMAND-PALETTE-2.7](#uic-command-palette-27---keywords-and-ranking) describes.
+As the reader types, the palette shall keep the commands whose label contains the typed text, ignoring case and accents whatever the locale's alphabet, and hide the sections and separators left without a command. `filter` replaces the test with a `(textValue, inputValue) => boolean` function; `filter={null}` keeps every command, for results the caller has already filtered. Commands given as `items` are ranked as [UIC-COMMAND-PALETTE-2.7](#uic-command-palette-27---keywords-and-ranking) describes.
 
-Implementation: `src/components/command-palette/command-palette.tsx`
-Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Implementation: `src/utils/use-text-filter.ts`, `src/components/command-palette/command-palette.tsx`
+Verification: `src/utils/use-text-filter.test.tsx`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
 
 ### UIC-COMMAND-PALETTE-2.3 - Keyboard
 
@@ -85,10 +85,10 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 
 ### UIC-COMMAND-PALETTE-2.7 - Keywords and ranking
 
-A command given in `items` may carry search `keywords`, words that find it without showing in it. While the typed text, trimmed, is not blank, the palette shall keep the commands whose label or a keyword matches it, ignoring case and accents, and order them, best first: the whole label, the start of the label, the start of a word of the label, anywhere in the label, then the same four for each keyword in turn. Text that matches no command as one phrase is split at spaces (runs of spaces count as one): a command whose label or keywords match every word, in any order and each by its own text, also matches, after every phrase match, ordered by its best word in the same way. The label marks each typed word. Ranking supports runs of matching commands larger than the runtime’s function-argument limit. Ties keep their given order; commands sort only among the commands beside them, so sections keep their order and drop out without a match, and separators drop out while the text narrows. Disabled commands match like the others. Only the label's own text is marked ([UIC-COMMAND-PALETTE-2.4](#uic-command-palette-24---highlighted-matches)). A `filter` replaces the ranking: it keeps a command when it accepts the label or a keyword, in the given order. `filter={null}`, and commands given as `children`, keep [UIC-COMMAND-PALETTE-2.2](#uic-command-palette-22---filtering).
+A command given in `items` may carry search `keywords`, words that find it without showing in it. While the typed text, trimmed, is not blank, the palette shall keep the commands whose label or a keyword matches it, ignoring case and accents whatever the locale's alphabet, and order them, best first: the whole label, the start of the label, the start of a word of the label, anywhere in the label, then the same four for each keyword in turn. Text that matches no command as one phrase is split at spaces (runs of spaces count as one): a command whose label or keywords match every word, in any order and each by its own text, also matches, after every phrase match, ordered by its best word in the same way. The label marks each typed word. Ranking supports runs of matching commands larger than the runtime’s function-argument limit. Ties keep their given order; commands sort only among the commands beside them, so sections keep their order and drop out without a match, and separators drop out while the text narrows. Disabled commands match like the others. Only the label's own text is marked ([UIC-COMMAND-PALETTE-2.4](#uic-command-palette-24---highlighted-matches)). A `filter` replaces the ranking: it keeps a command when it accepts the label or a keyword, in the given order. `filter={null}`, and commands given as `children`, keep [UIC-COMMAND-PALETTE-2.2](#uic-command-palette-22---filtering).
 
-Implementation: `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`
-Verification: `src/components/command-palette/command-palette-entries.test.ts`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+Implementation: `src/utils/use-text-filter.ts`, `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`
+Verification: `src/utils/use-text-filter.test.tsx`, `src/components/command-palette/command-palette-entries.test.ts`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
 
 ### UIC-COMMAND-PALETTE-2.8 - Pages
 
