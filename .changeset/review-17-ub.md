@@ -53,3 +53,5 @@ A `ContextMenu` mounts its menu when it first opens, so a tree or a list with a 
 A disabled `CodeEditor`, expression field or math field fades its colored source in the reference stylesheet.
 
 The second line of a menu item or a command starts exactly under its label in the reference and shadcn stylesheets, at every size.
+
+A virtualized `Table` with content-sized columns measures only the rows that scroll in or change, not every drawn row on each frame.
