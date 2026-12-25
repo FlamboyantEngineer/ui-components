@@ -33,3 +33,5 @@ A `Table` with an edit history reports no unhandled rejection for a promise of `
 A group of a `NavigationRail` that the reader closed stays closed when `Activity` hides and shows the rail.
 
 Holding Enter on a `SplitView` handle or a table's column resizer, and holding the key on a tag or a matrix cell, acts once instead of flipping it back and forth.
+
+A menu section with `selectionMode="single"` shows one item at most as chosen, as a whole menu does.

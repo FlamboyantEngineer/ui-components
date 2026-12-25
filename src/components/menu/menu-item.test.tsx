@@ -667,6 +667,38 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  it.each([
+    [['date', 'name'], ['Date']],
+    ['all' as const, []],
+  ])(
+    'UIC-COLLECTIONS-1.7 shows one item at most of a single section given %j',
+    async (keys, on) => {
+      const user = userEvent.setup();
+      render(
+        <MenuButton aria-label="View">
+          <MenuSection title="Sort" selectionMode="single" defaultSelectedKeys={keys}>
+            <MenuItem id="name">Name</MenuItem>
+            <MenuItem id="date">Date</MenuItem>
+          </MenuSection>
+          <MenuSection
+            title="Group"
+            selectionMode="single"
+            selectedKeys={keys === 'all' ? keys : keys.map((key) => `group-${key}`)}
+          >
+            <MenuItem id="group-name">Group name</MenuItem>
+            <MenuItem id="group-date">Group date</MenuItem>
+          </MenuSection>
+        </MenuButton>,
+      );
+      await openMenu(user);
+      const checked = screen
+        .queryAllByRole('menuitemradio', { checked: true })
+        .map((item) => item.textContent);
+      expect(checked).toEqual([...on, ...on.map((name) => `Group ${name.toLowerCase()}`)]);
+    },
+  );
+
   it('UIC-MENU-3.3 holds an uncontrolled selection controlled from the start', async () => {
     const user = userEvent.setup();
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);

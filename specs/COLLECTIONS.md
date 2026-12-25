@@ -48,7 +48,7 @@ Verification: `src/utils/use-collection-handle.test.tsx`, `src/components/table/
 
 ### UIC-COLLECTIONS-1.7 - One row in single selection
 
-A collection with `selectionMode="single"` shall show at most one item as selected: of a selection that holds more, as one kept from `selectionMode="multiple"` or passed by the host does, the first key it holds, and none of `'all'`. The change of mode calls no `onSelectionChange`, since the reader selected nothing, and the item the reader picks next is the whole selection. This holds for [List View](LIST-ROW.md), [Card Grid](CARD.md), [Table](TABLE.md#uic-table-31---selection), [Tree](TREE.md#uic-tree-32---selection-and-disabled-rows), [Tag Group](TAG-GROUP.md#uic-tag-group-24---selection) and [Menu](MENU.md).
+A collection with `selectionMode="single"` shall show at most one item as selected: of a selection that holds more, as one kept from `selectionMode="multiple"` or passed by the host does, the first key it holds, and none of `'all'`. The change of mode calls no `onSelectionChange`, since the reader selected nothing, and the item the reader picks next is the whole selection. This holds for [List View](LIST-ROW.md), [Card Grid](CARD.md), [Table](TABLE.md#uic-table-31---selection), [Tree](TREE.md#uic-tree-32---selection-and-disabled-rows), [Tag Group](TAG-GROUP.md#uic-tag-group-24---selection) and [Menu](MENU.md), a menu section with its own `selectionMode` included.
 
 Implementation: `src/utils/use-held-selection.ts`, `src/components/tree/use-tree-selection.ts`, `src/components/table/use-table-selection.ts`
 Verification: `src/utils/use-held-selection.test.tsx`
