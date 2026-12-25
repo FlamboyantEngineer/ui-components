@@ -206,13 +206,15 @@ test.describe('Switch lab', () => {
   }
 });
 
+/** The luminance of a light gray, from its one channel. */
+const luminance = ([red]: PaintedColor) => ((red / 255 + 0.055) / 1.055) ** 2.4;
+
 test('UIC-SWITCH-1.1 UIC-LABS-3.11 stands out while off in shadcn/ui, track from page and thumb from track', async ({
   page,
   lab,
 }) => {
   await lab.open('switch', { stylesheet: 'shadcn', theme: 'light', section: 'Values and states' });
   const track = cell(page, 'resting', 'off').locator('.ui-switch__track');
-  const luminance = ([red]: PaintedColor) => ((red / 255 + 0.055) / 1.055) ** 2.4;
   const fill = await paintedFill(track);
   const thumb = await paintedFill(track.locator('.ui-switch__thumb'));
   const canvas = await paintedFill(page.locator('body'));

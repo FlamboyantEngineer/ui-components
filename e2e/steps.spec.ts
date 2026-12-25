@@ -128,6 +128,8 @@ test.describe('Steps lab', () => {
   });
 });
 
+const middleOf = ({ x, width }: { x: number; width: number }) => x + width / 2;
+
 test('UIC-STEPS-1.8 UIC-STEPS-4.1 sets the compact text under its own marker', async ({ page }) => {
   const lists = [
     page
@@ -142,7 +144,6 @@ test('UIC-STEPS-1.8 UIC-STEPS-4.1 sets the compact text under its own marker', a
   for (const step of lists) {
     const marker = await boxOf(step.locator('.ui-steps__marker'));
     const text = await boxOf(step.locator('.ui-steps__text'));
-    const middle = ({ x, width }: { x: number; width: number }) => x + width / 2;
-    expect(Math.abs(middle(marker) - middle(text))).toBeLessThanOrEqual(1);
+    expect(Math.abs(middleOf(marker) - middleOf(text))).toBeLessThanOrEqual(1);
   }
 });
