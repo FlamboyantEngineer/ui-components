@@ -361,6 +361,21 @@ describe('TruncationTooltip', () => {
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
   });
 
+  it('UIC-TOOLTIP-4.1 hands focus to the text when Show less leaves with it', async () => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    const user = userEvent.setup();
+    stubSizes({ '*': { scrollWidth: 80, clientWidth: 100 } });
+    render(
+      <TruncationTooltip isExpandable defaultExpanded>
+        {FULL_TEXT}
+      </TruncationTooltip>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText(FULL_TEXT)).toHaveFocus();
+  });
+
   it('UIC-TOOLTIP-4.1 measures again when fonts load or a child changes its text', async () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();

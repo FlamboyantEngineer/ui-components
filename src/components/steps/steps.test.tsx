@@ -1,10 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { InfoGlyph, PlusGlyph, SaveGlyph, SearchGlyph } from '../../core/glyphs.js';
+import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -31,6 +33,11 @@ const statuses = () =>
 const label = (name: string) => htmlElement(itemOf(name).querySelector('.ui-steps__label'));
 
 const marker = (label: string) => itemOf(label).querySelector('.ui-steps__marker');
+
+function Trip() {
+  const [current, setCurrent] = useState<Key>('review');
+  return <Steps items={items} currentKey={current} onAction={setCurrent} />;
+}
 
 describe('Steps', () => {
   it('UIC-STEPS-1.1 renders an ordered list with a marker, text and connector per step', () => {
@@ -221,6 +228,14 @@ describe('Steps', () => {
     expect(itemOf('Review').querySelector('button')).toBeNull();
     expect(itemOf('Import').querySelector('button')).toBeNull();
     expectHooksMatchSpec(container, 'STEPS');
+  });
+
+  it('UIC-STEPS-2.1 keeps focus on the pressed step as it becomes the current one', async () => {
+    const user = userEvent.setup();
+    render(<Trip />);
+    await user.click(requireDefined(screen.getAllByRole('button')[0]));
+    expect(itemOf('Upload')).toHaveAttribute('aria-current', 'step');
+    expect(itemOf('Upload')).toHaveFocus();
   });
 
   it('UIC-STEPS-2.1 keeps steps as text without onAction', () => {

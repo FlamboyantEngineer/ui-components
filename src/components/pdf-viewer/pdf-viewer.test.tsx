@@ -77,6 +77,7 @@ describe('PdfViewer', () => {
     expect(root).toHaveAttribute('data-error', 'true');
     expect(onError).toHaveBeenCalledWith(failure);
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByRole('document')).toHaveFocus();
     await waitFor(() => expect(engine.getDocument).toHaveBeenCalledTimes(2));
     expect(onError).toHaveBeenCalledTimes(2);
   });

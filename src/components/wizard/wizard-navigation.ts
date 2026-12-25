@@ -114,6 +114,8 @@ function useAttempts(shownId: Key | undefined, stepIds: readonly Key[]) {
 interface StepFocusRequest {
   id: Key;
   origin: Element | null;
+  /** The element around `origin`, which holds the focus of a pressed step that became text. */
+  holder: Element | null;
   workflow: readonly Key[];
 }
 
@@ -137,14 +139,16 @@ function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
     if (!asked || !heading || asked.id !== shownId || asked.workflow !== workflow) return;
     const owner = heading.ownerDocument;
     if (owner.defaultView?.frameElement && !owner.hasFocus()) return;
-    if (isFocusLost(heading) || getComposedActiveElement(heading) === asked.origin) heading.focus();
+    const active = getComposedActiveElement(heading);
+    if (isFocusLost(heading) || active === asked.origin || active === asked.holder) heading.focus();
   }, [shownId, workflow]);
   const readFocusOrigin = () => {
     const heading = headingRef.current;
     return heading ? getComposedActiveElement(heading) : null;
   };
   const requestFocus = (id: Key, origin: Element | null) => {
-    request.current = id === shownId ? null : { id, origin, workflow };
+    const holder = origin?.parentElement ?? null;
+    request.current = id === shownId ? null : { id, origin, holder, workflow };
   };
   return { rootRef, headingRef, readFocusOrigin, requestFocus };
 }

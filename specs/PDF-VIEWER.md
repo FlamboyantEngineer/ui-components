@@ -27,7 +27,7 @@ Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `e2e/pdf-viewer.s
 
 ### UIC-PDF-VIEWER-1.4 - Error
 
-When the engine cannot be loaded or the document cannot be opened, the viewer shall publish `data-error`, show an [Inline Error](INLINE-ERROR.md) with the provider's `documentFailed` string over its stage, and call `onError` with the error. The error's retry button loads the same source again.
+When the engine cannot be loaded or the document cannot be opened, the viewer shall publish `data-error`, show an [Inline Error](INLINE-ERROR.md) with the provider's `documentFailed` string over its stage, and call `onError` with the error. The error's retry button loads the same source again, and keyboard focus moves from it to the document's scrolling region as the error leaves.
 
 Implementation: `src/components/pdf-viewer/use-pdf-document.ts`, `src/components/pdf-viewer/pdf-viewer-stage.tsx`
 Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `e2e/pdf-viewer.spec.ts`
@@ -92,7 +92,7 @@ Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `src/components/p
 
 ### UIC-PDF-VIEWER-2.6 - Page failures
 
-A page whose bitmap fails to draw shall publish `data-error` on its `ui-pdf-viewer__page` and show, over the page in a `ui-pdf-viewer__page-error` slot, an [Inline Error](INLINE-ERROR.md) with the provider's `pageFailed` string for its page number and a retry button that draws the page again, and the viewer shall call `onPageError(pageIndex, error)`. The other pages, find and the page navigation keep working. A drawing cancelled because the page left the view, the zoom or rotation changed, another document opened or the viewer unmounted is not a failure, and a failure from a drawing that was replaced is ignored. The failure clears once the page draws again: on a retry, a new zoom or rotation, or after the page leaves the view and comes back. A thumbnail that fails to draw stays blank.
+A page whose bitmap fails to draw shall publish `data-error` on its `ui-pdf-viewer__page` and show, over the page in a `ui-pdf-viewer__page-error` slot, an [Inline Error](INLINE-ERROR.md) with the provider's `pageFailed` string for its page number and a retry button that draws the page again and hands keyboard focus to the scrolling region as it leaves, and the viewer shall call `onPageError(pageIndex, error)`. The other pages, find and the page navigation keep working. A drawing cancelled because the page left the view, the zoom or rotation changed, another document opened or the viewer unmounted is not a failure, and a failure from a drawing that was replaced is ignored. The failure clears once the page draws again: on a retry, a new zoom or rotation, or after the page leaves the view and comes back. A thumbnail that fails to draw stays blank.
 
 Implementation: `src/components/pdf-viewer/use-page-render.ts`, `src/components/pdf-viewer/page-bitmap.ts`, `src/components/pdf-viewer/pdf-viewer-page.tsx`
 Verification: `src/components/pdf-viewer/use-page-render.test.tsx`, `e2e/pdf-viewer.spec.ts`

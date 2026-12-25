@@ -64,7 +64,7 @@ Verification: `e2e/steps-narrow.spec.ts`
 
 ### UIC-STEPS-2.1 - Returning to a step
 
-With `onAction`, every step other than the current one whose status is `complete`, `error` or `skipped` shall be a button (the `ui-steps__step`, React Aria's `Button`) in the tab order that calls `onAction` with the step's `id` when pressed with a pointer, Enter or Space. Upcoming and current steps, and every step without `onAction`, stay text.
+With `onAction`, every step other than the current one whose status is `complete`, `error` or `skipped` shall be a button (the `ui-steps__step`, React Aria's `Button`) in the tab order that calls `onAction` with the step's `id` when pressed with a pointer, Enter or Space. Upcoming and current steps, and every step without `onAction`, stay text. When the pressed step becomes the current one and its button leaves with keyboard focus, focus moves to the step's item, which takes `tabindex="-1"` for it.
 
 Implementation: `src/components/steps/steps.tsx`
 Verification: `src/components/steps/steps.test.tsx`, `e2e/steps.spec.ts`

@@ -75,6 +75,8 @@ describe('SaveStatus', () => {
     expectHooksMatchSpec(container, 'SAVE-STATUS', { slots: 'all' });
     await user.click(retry);
     expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(<SaveStatus phase="saving" onRetry={onRetry} />);
+    expect(screen.getByRole('status')).toHaveFocus();
     rerender(<SaveStatus phase="offline" onRetry={onRetry} />);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     rerender(<SaveStatus phase="error" />);

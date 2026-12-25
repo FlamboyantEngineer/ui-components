@@ -1,11 +1,16 @@
 'use client';
 
 // Hands keyboard focus on when a control that held it leaves the page with its own press: Load
-// more on the last page, Retry once the message sends, Resolve moving into a menu. Shared by Chat
-// List, Comment Thread, Chat Transcript and Image.
+// more on the last page, Retry once the message sends, Resolve moving into a menu. Shared by the
+// components whose own press removes the control.
 
 import { type RefCallback, useCallback, useLayoutEffect, useRef } from 'react';
-import { containsComposed, getComposedActiveElement, isFocusLost } from './focus-target.js';
+import {
+  containsComposed,
+  getComposedActiveElement,
+  isFocusableElement,
+  isFocusLost,
+} from './focus-target.js';
 import { getRenderedParent } from './rendered-parent.js';
 import { useLatest } from './use-latest.js';
 
@@ -19,6 +24,13 @@ function listAncestors(element: Element): Element[] {
   const ancestors: Element[] = [];
   for (let at = getRenderedParent(element); at; at = getRenderedParent(at)) ancestors.push(at);
   return ancestors;
+}
+
+/** `element` given a script-only tab stop where it has none, to hold focus a control left with. */
+export function toFocusHolder(element: Element | null): HTMLElement | null {
+  if (!isFocusableElement(element)) return null;
+  if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
+  return element;
 }
 
 /**

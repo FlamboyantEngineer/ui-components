@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -56,12 +57,21 @@ interface PdfViewerStageProps<
 const noRanges: readonly PdfMatchRange[] = [];
 
 /** What covers the stage until the document opens: the loading overlay, the error or the password. */
-function PdfViewerStageCover({ pdf }: Pick<PdfViewerStageProps, 'pdf'>) {
+function PdfViewerStageCover({
+  pdf,
+  scrollerRef,
+}: Pick<PdfViewerStageProps, 'pdf' | 'scrollerRef'>) {
   const strings = useText(contentStrings);
+  // The error leaves as its Retry loads the document again; focus waits on the document.
+  const errorRef = useFocusHandover<HTMLDivElement>(() => scrollerRef.current);
   const { status, password, retry } = pdf;
   if (status === 'loading') return <LoadingOverlay />;
   if (status === 'error')
-    return <InlineError onRetry={retry}>{strings.documentFailed}</InlineError>;
+    return (
+      <InlineError ref={errorRef} onRetry={retry}>
+        {strings.documentFailed}
+      </InlineError>
+    );
   return password ? <PdfViewerPassword request={password} /> : null;
 }
 
@@ -179,7 +189,7 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
         {/* Inside the scroller, so scrolling the document closes a menu left at the pointer. */}
         <ContextMenu controller={menu.controller} />
       </div>
-      <PdfViewerStageCover pdf={pdf} />
+      <PdfViewerStageCover pdf={pdf} scrollerRef={scrollerRef} />
     </PdfViewerFrame>
   );
 }

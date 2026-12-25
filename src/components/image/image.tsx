@@ -5,9 +5,8 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, mediaStrings } from '../../core/strings/index.js';
-import { isFocusableElement } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { useFocusHandover } from '../../utils/use-focus-handover.js';
+import { toFocusHolder, useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useImageLoading } from '../../utils/use-image-loading.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
@@ -77,13 +76,6 @@ function useImageSource(props: Pick<ImageProps, 'src' | 'fallbackSrc' | keyof Im
   };
 }
 
-/** The image's root, given a script-only tab stop, for focus that its Reload button left with. */
-function focusRoot(root: Element | null): HTMLElement | null {
-  if (!isFocusableElement(root)) return null;
-  if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
-  return root;
-}
-
 /**
  * An image that owns its request: it shows a placeholder while it loads, tries `fallbackSrc` once
  * when `src` fails, and then draws `fallback` in its place, named by `alt`, with an optional retry.
@@ -122,7 +114,7 @@ export function Image({
   };
   const named = alt.trim() !== '';
   // Reload leaves as the image loads again; focus waits on the image's root, focusable from script.
-  const retryRef = useFocusHandover<HTMLButtonElement>(focusRoot);
+  const retryRef = useFocusHandover<HTMLButtonElement>(toFocusHolder);
   return (
     <span
       {...rest}

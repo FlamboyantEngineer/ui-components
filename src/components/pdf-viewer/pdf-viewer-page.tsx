@@ -4,6 +4,7 @@ import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from '
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { highlightTextRuns } from './highlights.js';
 import { capCanvasPixels } from './page-bitmap.js';
@@ -94,11 +95,29 @@ function readPageSize<V extends PdfViewport, C extends PdfTextContent>({
  * One page: its bitmap with the selectable text layer and the links over it, sized to the zoom.
  */
 /** A page that failed to draw, in the page's direction although the scroller is left to right. */
-function PageError({ pageIndex, onRetry }: { pageIndex: number; onRetry: () => void }) {
+function PageError({
+  pageIndex,
+  isShown,
+  onRetry,
+}: {
+  pageIndex: number;
+  isShown: boolean;
+  onRetry: () => void;
+}) {
   const strings = useText(contentStrings);
   const { direction } = useLocale();
+  // The error leaves as the page draws again; focus waits on the document's scroller.
+  const errorRef = useFocusHandover<HTMLDivElement>(
+    (parent) => parent?.closest<HTMLElement>(`.${hooks.slotClass('scroller')}`) ?? null,
+  );
+  if (!isShown) return null;
   return (
-    <div {...hooks.slot('page-error')} dir={direction} style={{ position: 'absolute', inset: 0 }}>
+    <div
+      {...hooks.slot('page-error')}
+      ref={errorRef}
+      dir={direction}
+      style={{ position: 'absolute', inset: 0 }}
+    >
       <InlineError onRetry={onRetry}>{strings.pageFailed(pageIndex + 1)}</InlineError>
     </div>
   );
@@ -181,7 +200,7 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
           {renderOverlay({ pageIndex, viewport })}
         </div>
       ) : null}
-      {failure ? <PageError pageIndex={pageIndex} onRetry={retry} /> : null}
+      <PageError pageIndex={pageIndex} isShown={failure !== null} onRetry={retry} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import {
   type PointerEvent,
   type ReactNode,
+  type Ref,
   type RefObject,
   useCallback,
   useEffect,
@@ -20,6 +21,7 @@ import { Button as AriaButton, getInteractionModality } from '../../primitives/i
 import { isOverflowing } from '../../utils/is-overflowing.js';
 import { TOOLTIP_DELAY } from '../../utils/overlay-defaults.js';
 import { tabbableSelector } from '../../utils/tabbable.js';
+import { toFocusHolder, useFocusHandover } from '../../utils/use-focus-handover.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
@@ -109,10 +111,12 @@ function useIsCut(
 
 /** The "Show more" or "Show less" control of expandable text. */
 function ExpandControl({
+  ref,
   isExpanded,
   textId,
   onPress,
 }: {
+  ref: Ref<HTMLButtonElement>;
   isExpanded: boolean;
   textId: string;
   onPress: () => void;
@@ -120,6 +124,7 @@ function ExpandControl({
   const strings = useText(commonStrings, contentStrings);
   return (
     <AriaButton
+      ref={ref}
       className={hooks.slotClass('toggle')}
       aria-expanded={isExpanded}
       aria-controls={textId}
@@ -193,6 +198,8 @@ export function TruncationTooltip({
   );
   const isWhole = isExpandable && expanded;
   const isCut = useIsCut(ref, children, { isExpandable, isWhole });
+  // Show less leaves when the text fits by then; focus waits on the text.
+  const controlRef = useFocusHandover<HTMLButtonElement>(() => toFocusHolder(ref.current));
   // The panel mounts the first time it opens and then stays, so it can animate out.
   const [hasShown, setShown] = useState(false);
   if (state.isOpen && !hasShown) setShown(true);
@@ -212,6 +219,7 @@ export function TruncationTooltip({
       </span>
       {isExpandable && (isWhole || isCut) ? (
         <ExpandControl
+          ref={controlRef}
           isExpanded={isWhole}
           textId={id ?? textId}
           onPress={() => {

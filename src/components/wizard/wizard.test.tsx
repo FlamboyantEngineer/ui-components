@@ -395,14 +395,16 @@ describe('Wizard', () => {
     const { container } = render(<Wizard steps={tripSteps()} onFinish={onFinish} />);
     await passCity();
     await userEvent.click(action('Skip'));
-    await userEvent.click(action('Finish'));
+    action('Finish').focus();
+    await userEvent.keyboard('{Enter}');
     expect(statuses()).toEqual(['complete', 'skipped', 'current']);
     expect(container.firstElementChild).not.toHaveAttribute('data-finished');
     await act(async () => finishing.resolve());
     expect(statuses()).toEqual(['complete', 'skipped', 'complete']);
     expect(document.querySelector('[aria-current]')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('data-finished', 'true');
-    expect(action('Finish')).toBeDisabled();
+    expect(action('Finish')).toHaveAttribute('aria-disabled', 'true');
+    expect(action('Finish')).toHaveFocus();
     act(() =>
       elementOf(document.querySelector('.ui-wizard__form'), 'HTMLFormElement').requestSubmit(),
     );
