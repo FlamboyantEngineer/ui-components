@@ -574,3 +574,15 @@ test.describe('Timeline lab on a touch screen', () => {
     expect(await bar.evaluate((element: HTMLElement) => element.style.cssText)).toBe(placed);
   });
 });
+
+test('UIC-TIMELINE-1.6 draws a milestone’s label before it at the end of the range', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('timeline', { section: 'End of the range' });
+  const milestone = page.getByRole('button', { name: 'Last day' });
+  const label = milestone.locator('.ui-timeline__item-label');
+  await expect(label).toHaveAttribute('data-side', 'start');
+  const [diamond, text] = [await boxOf(milestone), await boxOf(label)];
+  expect(text.x + text.width).toBeLessThanOrEqual(diamond.x);
+});

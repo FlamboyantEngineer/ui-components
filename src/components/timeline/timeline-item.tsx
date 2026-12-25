@@ -19,6 +19,7 @@ import {
   toInlineStart,
 } from './timeline-geometry.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
+import { TimelineItemLabel } from './timeline-item-label.js';
 import { type TimelineItemMenuOptions, useItemMenu } from './timeline-item-menu.js';
 import type { ItemPredecessors, PlacedItem } from './timeline-layout.js';
 import { type RegisterTimelineItem, useItemRegistration } from './use-item-focus.js';
@@ -184,7 +185,7 @@ export const TimelineItemButton = /* @__PURE__ */ memo(function TimelineItemButt
         {progress === undefined ? null : (
           <span {...hooks.slot('progress')} style={{ width: `${progress * 100}%` }} />
         )}
-        <span {...hooks.slot('item-label')}>{item.label}</span>
+        <TimelineItemLabel placed={placed} />
         <ItemAssignees people={item.assignees} />
         {isBar && canResize ? (
           <>
