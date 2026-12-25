@@ -66,6 +66,33 @@ it('UIC-TREE-3.10 expands every loaded branch from any row by default', async ()
   await waitFor(() => expect(row('Ocean')).toHaveFocus());
 });
 
+it.each([
+  ['drawn in flow', {}],
+  ['virtualized', { virtualized: true }],
+  ['filtered', { filterText: 'paris' }],
+])(
+  'UIC-TREE-3.10 moves focus to the top-level row when Collapse all hides the row (%s)',
+  async (_case, props) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Tree
+          aria-label="Places"
+          items={places}
+          getTextValue={getTextValue}
+          defaultExpandedKeys={['europe', 'france', 'asia']}
+          {...props}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await openMenuOn(user, 'Paris');
+    await user.click(menuItem('Collapse all'));
+    expect(screen.queryByRole('row', { name: 'Paris' })).not.toBeInTheDocument();
+    await waitFor(() => expect(row('Europe')).toHaveFocus());
+  },
+);
+
 it('UIC-TREE-3.10 collapses every branch and disables what would change nothing', async () => {
   const user = userEvent.setup();
   render(

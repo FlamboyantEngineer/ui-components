@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import type { Key } from '../../core/props.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { readSizeProp } from '../../utils/number-props.js';
 import { toSectionKey } from '../../utils/to-collection-key.js';
@@ -256,7 +257,8 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getTextValue,
   });
   const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
-  const expansionMenu = useTreeExpansionMenu(branches, expansion);
+  const collapsedFromRef = useRef<Key | null>(null);
+  const expansionMenu = useTreeExpansionMenu(branches, expansion, collapsedFromRef);
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,
@@ -277,6 +279,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     isVirtualized: parts.root.rowHeight !== null,
     ref: parts.root.ref,
     loads,
+    collapsedFromRef,
   });
   return {
     ...parts,

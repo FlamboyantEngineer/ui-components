@@ -91,11 +91,11 @@ function useExpansionCommands<T>(store: TreeRowStore<T>) {
   );
 }
 
-/** Runs the tree's own entry, or tells that the key is the owner's. */
-function runExpansionEntry<T>(store: TreeRowStore<T>, key: Key): boolean {
+/** Runs the tree's own entry from the menu of the row `from`, or tells that the key is the owner's. */
+function runExpansionEntry<T>(store: TreeRowStore<T>, key: Key, from: Key): boolean {
   const commands = store.get().expansionMenu;
   if (key === treeExpansionKeys.expandAll) commands?.expandAll();
-  else if (key === treeExpansionKeys.collapseAll) commands?.collapseAll();
+  else if (key === treeExpansionKeys.collapseAll) commands?.collapseAll(from);
   else return false;
   return true;
 }
@@ -170,7 +170,8 @@ function TreeMenuRow<T extends TreeItemData>({
             items={entries}
             onAction={(key) => {
               const node = targetRef.current;
-              if (!runExpansionEntry(store, key) && node) onItemMenuAction?.(key, item, node);
+              if (!runExpansionEntry(store, key, item.id) && node)
+                onItemMenuAction?.(key, item, node);
             }}
           />
         </ContextMenu>

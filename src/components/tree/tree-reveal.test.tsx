@@ -117,6 +117,7 @@ describe('Tree handle', () => {
         shown: source,
         expandedKeys: new Set(),
         isVirtualized: false,
+        collapsedFromRef: { current: null },
       }),
     );
     await expect(ref.current?.revealKey('leaf')).resolves.toEqual({
