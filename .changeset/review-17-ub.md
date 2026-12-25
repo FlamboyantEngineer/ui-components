@@ -47,3 +47,5 @@ A `SplitView` pane with a `collapsedSize` is never drawn narrower than that rail
 The set filter of a `Table` column of dates lists each day once, as the cells write it and in date order.
 
 A `ContextMenu` mounts its menu when it first opens, so a tree or a list with a menu on every row draws and moves faster.
+
+`CodeEditor` draws the lines, colors and line numbers that come into view as soon as the editor grows, not only after it is scrolled.

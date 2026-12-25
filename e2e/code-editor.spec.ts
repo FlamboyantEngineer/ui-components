@@ -990,6 +990,22 @@ test('UIC-CODE-EDITOR-1.10 types into thousands of lines within the typing budge
   expect(drawnLines).toBeLessThan(1000);
 });
 
+/** Whether every chunk in view is drawn line by line, and the gutter as tall as the text. */
+function readDrawnChunks(element: HTMLElement): string {
+  const area = element.querySelector('textarea');
+  const copy = element.querySelector('.ui-code-editor__highlight');
+  const gutter = element.querySelector('.ui-code-editor__gutter');
+  if (!area || !copy || !gutter) return 'missing';
+  const view = area.getBoundingClientRect();
+  const shown = [...copy.children].filter((chunk) => {
+    const box = chunk.getBoundingClientRect();
+    return box.bottom > view.top && box.top < view.bottom;
+  });
+  const isDrawn = shown.length > 0 && shown.every((chunk) => chunk.querySelector('div'));
+  const isLevel = Math.abs(gutter.scrollHeight - area.scrollHeight) < 2;
+  return `drawn ${isDrawn}, level ${isLevel}`;
+}
+
 test('UIC-CODE-EDITOR-1.10 draws the chunks in view and keeps the gutter level under an ancestor scale', async ({
   page,
   lab,
@@ -1007,24 +1023,41 @@ test('UIC-CODE-EDITOR-1.10 draws the chunks in view and keeps the gutter level u
   });
   // The chunks in view have their lines drawn, and the gutter, whose plain chunks take their
   // measured heights, is as tall as the text it numbers.
-  await expect
-    .poll(() =>
-      demo.evaluate((element: HTMLElement) => {
-        const area = element.querySelector('textarea');
-        const copy = element.querySelector('.ui-code-editor__highlight');
-        const gutter = element.querySelector('.ui-code-editor__gutter');
-        if (!area || !copy || !gutter) return 'missing';
-        const view = area.getBoundingClientRect();
-        const shown = [...copy.children].filter((chunk) => {
-          const box = chunk.getBoundingClientRect();
-          return box.bottom > view.top && box.top < view.bottom;
-        });
-        const isDrawn = shown.length > 0 && shown.every((chunk) => chunk.querySelector('div'));
-        const isLevel = Math.abs(gutter.scrollHeight - area.scrollHeight) < 2;
-        return `drawn ${isDrawn}, level ${isLevel}`;
-      }),
-    )
-    .toBe('drawn true, level true');
+  await expect.poll(() => demo.evaluate(readDrawnChunks)).toBe('drawn true, level true');
+});
+
+test('UIC-CODE-EDITOR-1.10 draws the lines that come into view as the editor grows, and keeps them while hidden', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor');
+  const demo = page.locator('[data-lab-demo="large"]');
+  await demo.getByRole('button', { name: 'Show the large source' }).click();
+  await expect.poll(() => demo.evaluate(readDrawnChunks)).toBe('drawn true, level true');
+  // The next chunk starts just past the part drawn ahead of the view.
+  await demo.evaluate((element: HTMLElement) => {
+    const area = element.querySelector('textarea');
+    const chunk = element.querySelector('.ui-code-editor__highlight')?.children[6];
+    if (!area || !chunk) throw new Error('No sixth chunk to scroll to');
+    const top = chunk.getBoundingClientRect().top - area.getBoundingClientRect().top;
+    area.scrollTop += top - 2 * area.clientHeight - 30;
+  });
+  await expect.poll(() => demo.evaluate(readDrawnChunks)).toBe('drawn true, level true');
+  const surface = demo.locator('.ui-code-editor__surface');
+  await surface.evaluate((element: HTMLElement) => {
+    element.style.height = `${element.offsetHeight * 4}px`;
+  });
+  await expect.poll(() => demo.evaluate(readDrawnChunks)).toBe('drawn true, level true');
+  // Hidden, nothing is laid out: the chunks drawn stay as they are instead of all being drawn.
+  const lines = demo.locator('.ui-code-editor__highlight > div > div');
+  const drawn = await lines.count();
+  await demo.evaluate((element: HTMLElement) => {
+    element.style.display = 'none';
+  });
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  expect(await lines.count()).toBe(drawn);
 });
 
 test('UIC-CODE-EDITOR-1.7 keeps the caret after lines pasted into the middle of a single line', async ({

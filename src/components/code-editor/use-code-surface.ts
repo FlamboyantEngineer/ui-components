@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { splitDataAttributes } from '../../core/hooks.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { mergeRefs } from '../../utils/merge-props.js';
-import { useElementSize } from '../../utils/use-element-size.js';
+import { type ElementSize, useElementSize } from '../../utils/use-element-size.js';
 import type { CodeTextAreaProps } from './code-area.js';
 import type { CodeDiagnostic } from './code-layers.js';
 import { toTextLines } from './code-ranges.js';
@@ -62,16 +62,20 @@ function describeSurface(
 
 /**
  * Aligns the copy with the input and moves the drawn chunks to the viewport after each change of
- * the text or of the box the text wraps in.
+ * the text or of the box it wraps and scrolls in.
  */
 function useAlignedLayers(
   { layers, highlight, window: { measure } }: CodeEditorModel,
-  { wrap, lineNumbers, textWidth }: { wrap: string; lineNumbers: boolean; textWidth: unknown },
+  {
+    wrap,
+    lineNumbers,
+    inputSize,
+  }: { wrap: string; lineNumbers: boolean; inputSize: ElementSize | null },
 ) {
   useLayoutEffect(() => {
     alignLayers(layers);
     measure();
-  }, [layers, measure, highlight, wrap, lineNumbers, textWidth]);
+  }, [layers, measure, highlight, wrap, lineNumbers, inputSize]);
 }
 
 export function useCodeSurface(configuration: CodeSurfaceProps) {
@@ -121,13 +125,12 @@ export function useCodeSurface(configuration: CodeSurfaceProps) {
   const { layers } = model;
   const inputRef = useMemo(() => mergeRefs(layers.input, ref), [layers.input, ref]);
   const caretRef = useRef<HTMLSpanElement>(null);
-  const textWidth = useElementSize(layers.input, {
-    box: 'client',
-    enabled: lineNumbers || shown.length > 0,
-  })?.width;
+  const inputSize = useElementSize(layers.input, { box: 'client' });
+  // Only the gutter and the problem list lay out by the text's width.
+  const textWidth = lineNumbers || shown.length > 0 ? inputSize?.width : undefined;
   const listId = completions ? `${baseId}-completions` : undefined;
 
-  useAlignedLayers(model, { wrap, lineNumbers, textWidth });
+  useAlignedLayers(model, { wrap, lineNumbers, inputSize });
 
   const locks = { isReadOnly, isDisabled, isRequired };
   const data = describeSurface(configuration, { wrap, isInvalid });
