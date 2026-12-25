@@ -58,10 +58,24 @@ function keepEqualList(next: string[]) {
     isSameList(previous, next) ? previous : next;
 }
 
+/**
+ * React Aria makes only the selected radio a Tab stop, or the radio last focused while none is
+ * selected. When that one is disabled or gone, Tab would pass the group by, so the first enabled
+ * radio takes the stop.
+ */
+function keepTabStop(box: HTMLElement) {
+  const radios = [...box.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+  const enabled = radios.filter((radio) => !radio.disabled);
+  const hasSelected = radios.some((radio) => radio.checked);
+  if (!hasSelected && enabled.some((radio) => radio.tabIndex === 0)) return;
+  const stop = enabled.find((radio) => radio.checked) ?? enabled[0];
+  for (const radio of enabled) radio.tabIndex = radio === stop ? 0 : -1;
+}
+
 function useChoiceControl(
   publish: SlotRef,
   value: Key | null | Key[],
-  onListedChange: ChoiceBoxProps['onListedChange'],
+  { listed, onListedChange }: Pick<ChoiceBoxProps, 'listed' | 'onListedChange'>,
 ) {
   const box = useRef<HTMLDivElement>(null);
   // The enabled choices' values, `null` until the committed DOM is read (never on the server).
@@ -92,6 +106,9 @@ function useChoiceControl(
     const selected = element?.querySelector<HTMLInputElement>('input[type="radio"]:checked');
     if (selected && !isFocused(selected) && containsFocus(element)) selected.focus();
   }, [value]);
+  useLayoutEffect(() => {
+    if (box.current) keepTabStop(box.current);
+  }, [value, listed, enabled]);
   return { box, enabled };
 }
 
@@ -170,7 +187,10 @@ export function ChoiceBox({
   onListedChange,
   children,
 }: ChoiceBoxProps) {
-  const { box, enabled } = useChoiceControl(control.ref, state.value, onListedChange);
+  const { box, enabled } = useChoiceControl(control.ref, state.value, {
+    listed,
+    onListedChange,
+  });
   const held = <HeldChoices name={config.name} enabled={enabled} listed={listed} state={state} />;
   const { selectionMode, values } = useContext(ChoiceContext);
   const { selectAllLabel, orientation = 'vertical', ...rest } = config;
@@ -182,7 +202,9 @@ export function ChoiceBox({
     );
     state.commit();
   };
-  if (selectionMode === 'single')
+  if (selectionMode === 'single') {
+    // A key no choice lists is shown as nothing, so every enabled radio stays open to Tab.
+    const [selected = null] = toTexts(state.value).filter((text) => listed?.includes(text) ?? true);
     return (
       <AriaRadioGroup
         {...rest}
@@ -191,13 +213,14 @@ export function ChoiceBox({
         orientation={orientation}
         form={form}
         ref={box}
-        value={state.value === null || Array.isArray(state.value) ? null : String(state.value)}
+        value={selected}
         onChange={pick}
       >
         {children}
         {held}
       </AriaRadioGroup>
     );
+  }
   const { 'aria-errormessage': _message, ...groupAria } = aria;
   return (
     <AriaCheckboxGroup
