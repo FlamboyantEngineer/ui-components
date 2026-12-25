@@ -150,6 +150,16 @@ describe('CommandPalette', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('UIC-COMMAND-PALETTE-1.3 keeps the repeats of a held chord from the browser, before and after opening', async () => {
+    render(<CommandPalette items={commands} />);
+    pressShortcut();
+    const search = screen.getByRole('searchbox', { name: 'Search commands' });
+    await waitFor(() => expect(search).toHaveFocus());
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set repeat
+    expect(fireEvent.keyDown(search, { key: 'k', ctrlKey: true, repeat: true })).toBe(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   it('UIC-COMMAND-PALETTE-1.3 matches only the exact chord, not repeats or handled presses', () => {
     render(<CommandPalette items={commands} />);
     pressShortcut({ key: 'k', ctrlKey: true, shiftKey: true });

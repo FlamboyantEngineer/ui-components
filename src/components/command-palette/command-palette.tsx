@@ -27,7 +27,7 @@ import { useOpener } from '../../utils/use-opener.js';
 import { useOpeningCount } from '../../utils/use-opening-count.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
-import { isChordPress, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
+import { matchesChord, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
 import type { CommandPaletteEntry, CommandPaletteFilter } from './command-palette-entries.js';
 import { useReturnFocusOnClose } from './command-palette-focus.js';
 import { commandPaletteHooks as hooks } from './command-palette-hooks.js';
@@ -236,10 +236,13 @@ function createDialogKeys(options: {
     if (event.isPropagationStopped()) return;
     pages.onKeyDownCapture(event);
     if (event.isPropagationStopped()) return;
-    if (!isOpen || !shortcut || !isChordPress(event.nativeEvent, shortcut)) return;
+    const { nativeEvent } = event;
+    if (!isOpen || !shortcut || nativeEvent.isComposing) return;
+    if (!matchesChord(nativeEvent, shortcut)) return;
     event.preventDefault();
     event.stopPropagation();
-    close();
+    // The chord still held after opening the palette repeats: it neither closes it nor reaches the browser.
+    if (!event.repeat) close();
   };
 }
 
