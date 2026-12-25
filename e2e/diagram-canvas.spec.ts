@@ -705,3 +705,19 @@ test('UIC-DIAGRAM-CANVAS-3.5 holds the view while a pointer trembles near the mi
   expect(Math.abs((await start()) - first)).toBeLessThan(20);
   await page.mouse.up();
 });
+
+test('UIC-DIAGRAM-CANVAS-3.3 fits every node clear of the minimap', async ({ page, lab }) => {
+  await lab.open('diagram-canvas', { section: 'Selection and view from outside' });
+  const canvas = page.locator('.ui-diagram-canvas').first();
+  const minimap = canvas.locator('.ui-diagram-canvas__minimap');
+  const expectClear = async () => {
+    const map = await boxOf(minimap);
+    for (const node of await canvas.locator('.ui-diagram-canvas__node').all()) {
+      const box = await boxOf(node);
+      expect(box.y + box.height <= map.y || box.x + box.width <= map.x).toBe(true);
+    }
+  };
+  await expectClear();
+  await canvas.getByRole('button', { name: 'Fit to view' }).click();
+  await expectClear();
+});
