@@ -14,6 +14,25 @@ function setup(element: ReactElement, locale = 'en-US') {
   return { user, input: screen.getByRole<HTMLInputElement>('textbox', { name: 'Amount' }) };
 }
 
+describe('NumberField typed digits', () => {
+  it.each([
+    ['ar-SA-u-nu-latn', '٢٥', '25'],
+    ['fa-IR-u-nu-latn', '۲۵', '25'],
+    ['hi-IN-u-nu-deva', '25.5', '२५.५'],
+    ['th-TH-u-nu-thai', '25', '๒๕'],
+  ])(
+    'UIC-NUMBER-FIELD-1.2 reads the digits of another script in %s',
+    async (locale, text, shown) => {
+      const onCommit = vi.fn();
+      const { user, input } = setup(<NumberField label="Amount" onCommit={onCommit} />, locale);
+      await user.type(input, text);
+      expect(input).toHaveValue(shown);
+      await user.keyboard('{Enter}');
+      expect(onCommit.mock.calls).toEqual([[text.length > 2 ? 25.5 : 25]]);
+    },
+  );
+});
+
 describe('NumberField typed minus', () => {
   it.each(dashes)('UIC-NUMBER-FIELD-1.2 reads a typed %s as the minus', async (dash) => {
     const onCommit = vi.fn();

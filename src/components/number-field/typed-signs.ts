@@ -2,6 +2,7 @@
 
 import { type RefObject, useCallback, useEffect } from 'react';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { toNamedDigits } from '../../utils/locale-digits.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { readFormatMinus, readLocaleSigns, toAsciiMinus } from './locale-signs.js';
 
@@ -138,7 +139,9 @@ export function useRewrittenEntry(
  *   the dot has no meaning of its own: people type the dot from a numeric keypad;
  * - a character that stands for a minus (`toAsciiMinus`) becomes the hyphen, which the field takes
  *   in every locale and format, unless it is the minus the field itself writes. Where a hyphen is no
- *   sign, or the field takes no negative numbers, React Aria refuses it as that hyphen.
+ *   sign, or the field takes no negative numbers, React Aria refuses it as that hyphen;
+ * - a digit of another script becomes the locale's where the locale names its digits
+ *   (`toNamedDigits`).
  */
 export function useSignRewrite(
   locale: string,
@@ -151,9 +154,10 @@ export function useSignRewrite(
       const signed = Array.from(text, (character) =>
         character === minus ? character : toAsciiMinus(character),
       ).join('');
-      const decimal = ownDigit.test(whole) ? own : latin;
-      return decimal === null ? signed : signed.replaceAll('.', decimal);
+      const entered = toNamedDigits(signed, locale);
+      const decimal = ownDigit.test(toNamedDigits(whole, locale)) ? own : latin;
+      return decimal === null ? entered : entered.replaceAll('.', decimal);
     },
-    [latin, minus, own],
+    [latin, locale, minus, own],
   );
 }
