@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { stubSizes } from '../../../test/element-size.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -31,7 +32,6 @@ function renderNotes(props: Partial<TableProps<Note>> = {}) {
 
 // React Aria's virtualizer treats an unmocked test DOM as infinitely large, and measures every
 // cell as 44 pixels tall here.
-const sizes = { clientWidth: 600, clientHeight: 200, scrollHeight: 44 };
 
 // Each drawn item is placed relative to its parent, so the row's top sums its ancestors'.
 const first = () => {
@@ -85,12 +85,7 @@ describe('Table virtual layout', { timeout: 15_000 }, () => {
 
 describe('Table measured rows', { timeout: 15_000 }, () => {
   beforeEach(() => {
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
-  });
-  afterEach(() => {
-    for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
+    stubSizes({ '*': { clientWidth: 600, clientHeight: 200, scrollHeight: 44 } });
   });
 
   it('UIC-TABLE-7.5 publishes data-measured-rows only on a virtualized table', () => {

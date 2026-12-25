@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -711,45 +712,32 @@ describe('CardGrid', () => {
 
   // Laying out a virtual grid in jsdom is slow on a busy machine.
   it('UIC-CARD-5.2 renders only the cards in view when virtualized', { timeout: 15_000 }, () => {
-    const sizes = { clientWidth: 600, clientHeight: 300 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(600, 300);
     const many = Array.from({ length: 300 }, (_, index) => ({ id: index, name: `City ${index}` }));
-    try {
-      render(
-        <CardGrid
-          aria-label="Many"
-          items={many}
-          virtualized
-          minItemSize={{ width: 180, height: 100 }}
-        >
-          {(city) => (
-            <CardGridItem textValue={city.name}>
-              <Card title={city.name} role="group" />
-            </CardGridItem>
-          )}
-        </CardGrid>,
-      );
-      const rows = screen.getAllByRole('row');
-      expect(rows.length).toBeGreaterThan(3);
-      expect(rows.length).toBeLessThan(many.length / 2);
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    render(
+      <CardGrid
+        aria-label="Many"
+        items={many}
+        virtualized
+        minItemSize={{ width: 180, height: 100 }}
+      >
+        {(city) => (
+          <CardGridItem textValue={city.name}>
+            <Card title={city.name} role="group" />
+          </CardGridItem>
+        )}
+      </CardGrid>,
+    );
+    const rows = screen.getAllByRole('row');
+    expect(rows.length).toBeGreaterThan(3);
+    expect(rows.length).toBeLessThan(many.length / 2);
   });
 
   it(
     'UIC-CARD-5.3 keeps the selection and the focused card when the grid changes layout or virtualization',
     { timeout: 20_000 },
     async () => {
-      const sizes = { clientWidth: 600, clientHeight: 300 };
-      for (const [name, value] of Object.entries(sizes)) {
-        Object.defineProperty(HTMLElement.prototype, name, {
-          configurable: true,
-          get: () => value,
-        });
-      }
+      stubElementSize(600, 300);
       const onSelectionChange = vi.fn();
       const grid = (options: { virtualized?: boolean; layout?: 'grid' | 'waterfall' }) => (
         <CardGrid
@@ -767,32 +755,28 @@ describe('CardGrid', () => {
           )}
         </CardGrid>
       );
-      try {
-        const user = userEvent.setup();
-        const { rerender } = render(grid({}));
-        await user.click(toggle('Lisbon'));
-        await user.click(toggle('Oslo'));
+      const user = userEvent.setup();
+      const { rerender } = render(grid({}));
+      await user.click(toggle('Lisbon'));
+      await user.click(toggle('Oslo'));
+      expect([isSelected('Lisbon'), isSelected('Oslo')]).toEqual([false, true]);
+      const notified = onSelectionChange.mock.calls.length;
+
+      for (const options of [{ virtualized: true }, { layout: 'waterfall' as const }, {}]) {
+        rerender(grid(options));
         expect([isSelected('Lisbon'), isSelected('Oslo')]).toEqual([false, true]);
-        const notified = onSelectionChange.mock.calls.length;
-
-        for (const options of [{ virtualized: true }, { layout: 'waterfall' as const }, {}]) {
-          rerender(grid(options));
-          expect([isSelected('Lisbon'), isSelected('Oslo')]).toEqual([false, true]);
-          // The card's checkbox held focus, so it takes it again, not the card around it.
-          await waitFor(() => expect(toggle('Oslo')).toHaveFocus());
-        }
-        expect(onSelectionChange).toHaveBeenCalledTimes(notified);
-
-        // Focus moved out of the grid stays where it went.
-        const outside = document.createElement('button');
-        document.body.append(outside);
-        outside.focus();
-        rerender(grid({ virtualized: true }));
-        expect(outside).toHaveFocus();
-        outside.remove();
-      } finally {
-        for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
+        // The card's checkbox held focus, so it takes it again, not the card around it.
+        await waitFor(() => expect(toggle('Oslo')).toHaveFocus());
       }
+      expect(onSelectionChange).toHaveBeenCalledTimes(notified);
+
+      // Focus moved out of the grid stays where it went.
+      const outside = document.createElement('button');
+      document.body.append(outside);
+      outside.focus();
+      rerender(grid({ virtualized: true }));
+      expect(outside).toHaveFocus();
+      outside.remove();
     },
   );
 

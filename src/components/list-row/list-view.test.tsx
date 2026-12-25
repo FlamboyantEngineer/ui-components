@@ -559,24 +559,17 @@ describe('ListView', () => {
 
   // Laying out a virtual list in jsdom is slow on a busy machine.
   it('UIC-LIST-ROW-3.6 renders only the rows in view when virtualized', { timeout: 15_000 }, () => {
-    const sizes = { clientWidth: 300, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(300, 200);
     const many = Array.from({ length: 400 }, (_, index) => ({ id: index, name: `Fruit ${index}` }));
-    try {
-      render(
-        <ListView aria-label="Many" items={many} virtualized rowHeight={40}>
-          {(item) => <ListViewItem title={item.name} />}
-        </ListView>,
-      );
-      const rows = screen.getAllByRole('row');
-      expect(rows.length).toBeGreaterThan(3);
-      expect(rows.length).toBeLessThan(40);
-      expect(rows[0]).toHaveAttribute('aria-rowindex', '1');
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    render(
+      <ListView aria-label="Many" items={many} virtualized rowHeight={40}>
+        {(item) => <ListViewItem title={item.name} />}
+      </ListView>,
+    );
+    const rows = screen.getAllByRole('row');
+    expect(rows.length).toBeGreaterThan(3);
+    expect(rows.length).toBeLessThan(40);
+    expect(rows[0]).toHaveAttribute('aria-rowindex', '1');
   });
 
   it('UIC-LIST-ROW-3.6 virtualizes more than 100 items by itself, measuring its rows', () => {

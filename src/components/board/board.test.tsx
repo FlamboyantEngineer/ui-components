@@ -11,6 +11,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createDataTransfer } from '../../../test/data-transfer.js';
+import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -397,39 +398,27 @@ describe('Board', () => {
     'UIC-BOARD-1.7 renders only the cards in view when virtualized, and by itself in a cell over 100 cards',
     { timeout: 15_000 },
     () => {
-      const sizes = { clientWidth: 300, clientHeight: 300, scrollHeight: 80 };
-      for (const [name, value] of Object.entries(sizes)) {
-        Object.defineProperty(HTMLElement.prototype, name, {
-          configurable: true,
-          get: () => value,
-        });
-      }
+      stubSizes({ '*': { clientWidth: 300, clientHeight: 300, scrollHeight: 80 } });
       const many = Array.from({ length: 300 }, (_, index) => ({
         id: `task-${index}`,
         title: `Task ${index}`,
         column: 'todo',
         lane: 'north',
       }));
-      try {
-        const { container, rerender } = render(<TaskBoard items={many} />);
-        expect(container.querySelector('.ui-board')).toHaveAttribute('data-virtualized', 'true');
-        expect(grid('To do')).toHaveAttribute('data-virtualized', 'true');
-        expect(grid('Doing')).not.toHaveAttribute('data-virtualized');
-        const rows = within(grid('To do')).getAllByRole('row');
-        expect(rows.length).toBeGreaterThan(0);
-        expect(rows.length).toBeLessThan(40);
-        rerender(<TaskBoard items={many.slice(0, 100)} />);
-        expect(container.querySelector('.ui-board')).not.toHaveAttribute('data-virtualized');
-        expect(within(grid('To do')).getAllByRole('row')).toHaveLength(100);
-        rerender(<TaskBoard items={many.slice(0, 100)} virtualized />);
-        expect(grid('Doing')).toHaveAttribute('data-virtualized', 'true');
-        rerender(<TaskBoard items={many} virtualized={false} />);
-        expect(within(grid('To do')).getAllByRole('row')).toHaveLength(300);
-      } finally {
-        for (const name of Object.keys(sizes)) {
-          Reflect.deleteProperty(HTMLElement.prototype, name);
-        }
-      }
+      const { container, rerender } = render(<TaskBoard items={many} />);
+      expect(container.querySelector('.ui-board')).toHaveAttribute('data-virtualized', 'true');
+      expect(grid('To do')).toHaveAttribute('data-virtualized', 'true');
+      expect(grid('Doing')).not.toHaveAttribute('data-virtualized');
+      const rows = within(grid('To do')).getAllByRole('row');
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.length).toBeLessThan(40);
+      rerender(<TaskBoard items={many.slice(0, 100)} />);
+      expect(container.querySelector('.ui-board')).not.toHaveAttribute('data-virtualized');
+      expect(within(grid('To do')).getAllByRole('row')).toHaveLength(100);
+      rerender(<TaskBoard items={many.slice(0, 100)} virtualized />);
+      expect(grid('Doing')).toHaveAttribute('data-virtualized', 'true');
+      rerender(<TaskBoard items={many} virtualized={false} />);
+      expect(within(grid('To do')).getAllByRole('row')).toHaveLength(300);
     },
   );
 

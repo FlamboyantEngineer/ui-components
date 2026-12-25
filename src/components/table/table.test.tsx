@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectControlledKeyRange } from '../../../test/key-range-cases.js';
@@ -569,34 +570,25 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-7.3 renders only the fixed-height rows in view when virtualized', () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-    const sizes = { clientWidth: 600, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(600, 200);
     const many = Array.from({ length: 500 }, (_, index) => ({
       id: `row-${index}`,
       name: `Fruit ${index + 1}`,
       color: 'Green',
       weight: index,
     }));
-    try {
-      const { container } = render(
-        <Table aria-label="Many" rows={many} columns={columns} virtualized rowHeight={28} />,
-      );
-      expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
-      const grid = screen.getByRole('grid', { name: 'Many' });
-      expect(grid.tagName).toBe('DIV');
-      expect(grid).toHaveAttribute('aria-rowcount', '501');
-      const rows = within(grid).getAllByRole('row').slice(1);
-      expect(rows.length).toBeGreaterThan(5);
-      expect(rows.length).toBeLessThan(40);
-      expect(rows[0]?.parentElement?.style.height).toBe('28px');
-      expectHooksMatchSpec(container, 'TABLE', { slots: ['grid', 'header', 'column', 'row'] });
-    } finally {
-      for (const name of Object.keys(sizes)) {
-        Reflect.deleteProperty(HTMLElement.prototype, name);
-      }
-    }
+    const { container } = render(
+      <Table aria-label="Many" rows={many} columns={columns} virtualized rowHeight={28} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
+    const grid = screen.getByRole('grid', { name: 'Many' });
+    expect(grid.tagName).toBe('DIV');
+    expect(grid).toHaveAttribute('aria-rowcount', '501');
+    const rows = within(grid).getAllByRole('row').slice(1);
+    expect(rows.length).toBeGreaterThan(5);
+    expect(rows.length).toBeLessThan(40);
+    expect(rows[0]?.parentElement?.style.height).toBe('28px');
+    expectHooksMatchSpec(container, 'TABLE', { slots: ['grid', 'header', 'column', 'row'] });
   });
 
   it('UIC-TABLE-2.5 keeps the query when Escape cancels a composition in the search box', async () => {
