@@ -192,6 +192,7 @@ export function PdfViewerToolbar({
           label={strings.sidebar}
           size="sm"
           isSelected={sidebar.isOpen}
+          aria-pressed={sidebar.isOpen}
           isDisabled={!isReady}
           onPress={() => sidebar.setOpen(!sidebar.isOpen)}
         />
@@ -209,6 +210,7 @@ export function PdfViewerToolbar({
             label={strings[stringKey]}
             size="sm"
             isSelected={zoom.zoom === fit}
+            aria-pressed={zoom.zoom === fit}
             isDisabled={!isReady}
             onPress={() => zoom.setZoom(fit)}
           />

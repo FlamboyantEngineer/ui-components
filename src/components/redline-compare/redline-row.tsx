@@ -106,6 +106,7 @@ function RedlineActions(props: {
           className={hooks.slotClass(slot)}
           aria-describedby={props.labelId}
           isSelected={props.decision === decision}
+          aria-pressed={props.decision === decision}
           onPress={() => props.onResolve(decision)}
         >
           {label}
