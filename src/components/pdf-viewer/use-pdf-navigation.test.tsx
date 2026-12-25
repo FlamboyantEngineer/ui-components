@@ -17,6 +17,15 @@ import { PdfViewer, type PdfViewerProps } from './pdf-viewer.js';
 const scroller = () => screen.getByRole('document');
 const pageField = () => screen.getByLabelText('Page');
 
+/** A ready viewer sent to `destination`, whose lookup the test answers. */
+async function holdViewer(destination: string) {
+  stubLayout();
+  const engine = createEngine();
+  const lookups = holdDestinations(engine);
+  const view = await renderReady({ defaultZoom: 100, destination }, engine);
+  return { view, lookups };
+}
+
 describe('PdfViewer navigation', () => {
   it('UIC-PDF-VIEWER-4.3 goes to a requested page once and reports the page the reader is on', async () => {
     stubLayout();
@@ -215,10 +224,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 goes to the latest destination when earlier lookups finish last', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    const view = await renderReady({ defaultZoom: 100, destination: 'markets' }, engine);
+    const { view, lookups } = await holdViewer('markets');
     view.update({ defaultZoom: 100, destination: 'varieties' });
 
     await lookups.settle('varieties', [{ num: 2, gen: 0 }, { name: 'Fit' }]);
@@ -229,10 +235,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 drops a destination still being looked up once the reader goes to a page', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    await renderReady({ defaultZoom: 100, destination: 'markets' }, engine);
+    const { lookups } = await holdViewer('markets');
 
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(scroller().scrollTop).toBe(800);
@@ -242,10 +245,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 drops a destination still being looked up once the caller sets the page', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    const view = await renderReady({ defaultZoom: 100, destination: 'pending' }, engine);
+    const { view, lookups } = await holdViewer('pending');
     view.update({ defaultZoom: 100, destination: 'pending', page: 2 });
     expect(pageField()).toHaveValue('3');
     await lookups.settle('pending', [{ num: 0, gen: 0 }, { name: 'Fit' }]);
@@ -254,10 +254,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 drops a destination still being looked up once it is cleared', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    const view = await renderReady({ defaultZoom: 100, destination: 'pending' }, engine);
+    const { view, lookups } = await holdViewer('pending');
     view.update({ defaultZoom: 100, destination: null });
     await lookups.settle('pending', [{ num: 2, gen: 0 }, { name: 'Fit' }]);
     expect(pageField()).toHaveValue('1');
@@ -265,10 +262,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 drops a destination still being looked up once find reveals a match', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    const view = await renderReady({ defaultZoom: 100, destination: 'pending' }, engine);
+    const { view, lookups } = await holdViewer('pending');
     view.update({ defaultZoom: 100, destination: 'pending', searchQuery: 'Varieties' });
     await waitFor(() =>
       expect(document.querySelector('.ui-pdf-viewer__match')).toBeInTheDocument(),
@@ -280,10 +274,7 @@ describe('PdfViewer navigation', () => {
   });
 
   it('UIC-PDF-VIEWER-4.5 lands a destination at its position after rotating during the lookup', async () => {
-    stubLayout();
-    const engine = createEngine();
-    const lookups = holdDestinations(engine);
-    await renderReady({ defaultZoom: 100, destination: 'pending' }, engine);
+    const { lookups } = await holdViewer('pending');
     await userEvent.click(screen.getByRole('button', { name: 'More options' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Rotate clockwise' }));
     await lookups.settle('pending', [{ num: 1, gen: 0 }, { name: 'XYZ' }, 48, 545, null]);

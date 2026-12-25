@@ -4,6 +4,7 @@ import { type ComponentProps, Profiler, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
 import { stubReducedMotion } from '../../../test/match-media.js';
@@ -570,9 +571,7 @@ describe('Tabs', () => {
     const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockReturnValue();
     render(<Fruit defaultSelectedKey="cherry" />);
     expect(screen.getByRole('tablist')).not.toHaveAttribute('data-overflowing');
-    await new Promise((resolve) => {
-      requestAnimationFrame(resolve);
-    });
+    await nextFrame();
     expect(scrollTo).not.toHaveBeenCalled();
   });
 

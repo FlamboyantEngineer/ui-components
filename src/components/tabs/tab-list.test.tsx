@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -162,12 +163,7 @@ describe('TabsList', () => {
     stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     const { container } = render(<Fruit scrollButtons />);
     const list = screen.getByRole('tablist');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
     expect(buttons).toHaveLength(2);
     const back = elementOf(buttons[0], 'HTMLButtonElement');
@@ -181,12 +177,7 @@ describe('TabsList', () => {
     await userEvent.click(forward);
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
     fireEvent.scroll(list);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(back).not.toHaveAttribute('hidden');
     expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'scroll-button'] });
   });
@@ -220,12 +211,7 @@ describe('TabsList', () => {
   it('UIC-TABS-2.9 fades the edges that hide tabs only when enabled', async () => {
     stubSizes({ '[role="tablist"]': { scrollWidth: 500, clientWidth: 200 } });
     const { container, rerender } = render(<Fruit showEdgeFades />);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     const fades = container.querySelectorAll('.ui-tabs__fade');
     expect(fades).toHaveLength(2);
     expect(fades[0]).toHaveAttribute('data-edge', 'start');
@@ -236,12 +222,7 @@ describe('TabsList', () => {
     const list = screen.getByRole('tablist');
     list.scrollLeft = 100;
     fireEvent.scroll(list);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(fades[0]).not.toHaveAttribute('hidden');
     expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'fade'] });
     rerender(<Fruit />);
@@ -280,23 +261,13 @@ describe('TabsList', () => {
       </Tabs>,
     );
     const list = screen.getByRole('tablist');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     const back = htmlElement(container.querySelector('.ui-tabs__scroll-button'));
     expect(back).toHaveAttribute('hidden');
     renders.mockClear();
     list.scrollLeft = 160;
     fireEvent.scroll(list);
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(back).not.toHaveAttribute('hidden');
     expect(renders).not.toHaveBeenCalled();
   });

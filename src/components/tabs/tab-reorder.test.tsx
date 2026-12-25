@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createDataTransfer, drag, startDrag } from '../../../test/data-transfer.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key, Orientation } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -178,12 +179,7 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     const transfer = createDataTransfer();
     drag('dragStart', apple, { transfer });
     expect(transfer.getData('text/plain')).toBe('Apple');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(tab('Apple')).toHaveAttribute('data-dragging', 'true');
 
     drag('dragEnter', cherry, { transfer, x: 220 });

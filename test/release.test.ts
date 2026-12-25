@@ -123,26 +123,33 @@ it('UIC-LABS-1.4 refuses to release with untracked files, which the build would 
 });
 
 // As above, each of these runs a whole release of npm and git processes.
-it('UIC-LABS-1.4 leaves the version untagged when the release tree fails the package check', () => {
-  const { fixture, git } = createReleaseFixture();
-  expect(() =>
-    execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
-      cwd: fixture,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, FAIL_RELEASE_CHECK: '1' },
-    }),
-  ).toThrow('npm run check:package');
-  expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-}, 30_000);
-
-it('UIC-LABS-1.4 leaves the version untagged when packing fails', () => {
-  const { fixture, git } = createReleaseFixture();
-  mkdirSync(join(fixture, 'release-fixture-0.1.0.tgz'));
-  expect(() =>
-    execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
-      cwd: fixture,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }),
-  ).toThrow('EISDIR');
-  expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-}, 30_000);
+it.each([
+  {
+    failure: 'the release tree fails the package check',
+    prepare: () => ({ FAIL_RELEASE_CHECK: '1' }),
+    message: 'npm run check:package',
+  },
+  {
+    failure: 'packing fails',
+    prepare: (fixture: string) => {
+      mkdirSync(join(fixture, 'release-fixture-0.1.0.tgz'));
+      return {};
+    },
+    message: 'EISDIR',
+  },
+])(
+  'UIC-LABS-1.4 leaves the version untagged when $failure',
+  ({ prepare, message }) => {
+    const { fixture, git } = createReleaseFixture();
+    const env = { ...process.env, ...prepare(fixture) };
+    expect(() =>
+      execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
+        cwd: fixture,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env,
+      }),
+    ).toThrow(message);
+    expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
+  },
+  30_000,
+);

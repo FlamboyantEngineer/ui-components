@@ -192,11 +192,14 @@ describe('UiProvider options', () => {
       },
     );
 
-    it('UIC-PROVIDER-8.1 falls back to the outer time zone for one that does not exist', () => {
+    it.each([
+      ['one that does not exist, with a warning', 'Mars/Base'],
+      ['an empty one, also beside a clock', ''],
+    ])('UIC-PROVIDER-8.1 falls back to the outer time zone for %s', (_name, timeZone) => {
       const warn = spyOnWarn();
       render(
         <UiProvider timeZone="Asia/Tokyo">
-          <UiProvider timeZone="Mars/Base" getNow={getNow}>
+          <UiProvider timeZone={timeZone} getNow={getNow}>
             <Zone />
             <RelativeTime value={aMinuteBefore} />
           </UiProvider>
@@ -204,8 +207,9 @@ describe('UiProvider options', () => {
       );
       expect(screen.getByRole('status', { name: 'Zone' })).toHaveTextContent('Asia/Tokyo');
       expect(minuteAgo()).toBeInTheDocument();
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('timeZone "Mars/Base"'));
+      expect(warn.mock.calls.map(([message]) => String(message))).toEqual(
+        timeZone ? [expect.stringContaining(`timeZone "${timeZone}"`)] : [],
+      );
     });
 
     it("UIC-PROVIDER-8.1 ignores an unknown time zone given to a component for the provider's", () => {
@@ -217,21 +221,6 @@ describe('UiProvider options', () => {
       expect(screen.getByRole('status', { name: 'Zone again' })).toHaveTextContent('Asia/Tokyo');
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('timeZone "Venus/Base"'));
-    });
-
-    it('UIC-PROVIDER-8.1 reads an empty time zone as none, also beside a clock', () => {
-      const warn = spyOnWarn();
-      render(
-        <UiProvider timeZone="Asia/Tokyo">
-          <UiProvider timeZone="" getNow={getNow}>
-            <Zone />
-            <RelativeTime value={aMinuteBefore} />
-          </UiProvider>
-        </UiProvider>,
-      );
-      expect(screen.getByRole('status', { name: 'Zone' })).toHaveTextContent('Asia/Tokyo');
-      expect(minuteAgo()).toBeInTheDocument();
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 

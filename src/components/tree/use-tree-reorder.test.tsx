@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { createDataTransfer, type DragTransfer } from '../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { canMoveIntoCellar, CELLAR, PANTRY, type Shelf } from '../../../test/tree-fixtures.js';
@@ -41,54 +42,6 @@ function ShelfTree(props: Partial<TreeProps<NamedShelf>>) {
 
 const row = (name: string) => screen.getByRole('row', { name });
 
-interface TransferItem {
-  kind: 'string';
-  type: string;
-  data: string;
-  getAsString: (callback: (value: string) => void) => void;
-  getAsFile: () => null;
-}
-
-function createTransferItem(type: string, data: string): TransferItem {
-  return {
-    kind: 'string',
-    type,
-    data,
-    getAsString: (callback) => callback(data),
-    getAsFile: () => null,
-  };
-}
-
-/** A minimal DataTransfer: jsdom has none. */
-function createTransfer() {
-  const items: TransferItem[] = [];
-  const list = Object.assign(items, {
-    add: (data: string, type: string) => items.push(createTransferItem(type, data)),
-    clear: () => {
-      items.length = 0;
-    },
-  });
-  const transfer = {
-    dropEffect: 'none',
-    effectAllowed: 'all',
-    items: list,
-    files: [] as File[],
-    dragImages: 0,
-    get types() {
-      return items.map((item) => item.type);
-    },
-    getData: (type: string) => items.find((item) => item.type === type)?.data ?? '',
-    setData: (type: string, data: string) => list.add(data, type),
-    clearData: () => list.clear(),
-    setDragImage: () => {
-      transfer.dragImages += 1;
-    },
-  };
-  return transfer;
-}
-
-type Transfer = ReturnType<typeof createTransfer>;
-
 const ROW_HEIGHT = 20;
 
 const fixedRect = (top: number, height: number) => () =>
@@ -112,7 +65,7 @@ function pointOn(name: string, at: number): number {
   return index * ROW_HEIGHT + Math.round(at * (ROW_HEIGHT - 1));
 }
 
-function fire(type: string, target: Element, transfer: Transfer, y = 0) {
+function fire(type: string, target: Element, transfer: DragTransfer, y = 0) {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: y });
   Object.defineProperty(event, 'dataTransfer', { value: transfer });
   act(() => {
@@ -123,14 +76,14 @@ function fire(type: string, target: Element, transfer: Transfer, y = 0) {
 
 const entered = new Set<Element>();
 
-function startDrag(name: string, transfer = createTransfer()) {
+function startDrag(name: string, transfer = createDataTransfer()) {
   layout();
   fire('dragstart', row(name), transfer, pointOn(name, 0.5));
   return transfer;
 }
 
 /** Moves the pointer over a row, as a browser does: dragenter on the row, then dragover. */
-function dragOver(transfer: Transfer, name: string, at: number) {
+function dragOver(transfer: DragTransfer, name: string, at: number) {
   layout();
   const y = pointOn(name, at);
   entered.add(row(name));
@@ -139,7 +92,7 @@ function dragOver(transfer: Transfer, name: string, at: number) {
 }
 
 /** Leaves the tree: dragleave on every element the drag entered. */
-function leave(transfer: Transfer) {
+function leave(transfer: DragTransfer) {
   for (const element of entered) fire('dragleave', element, transfer);
   entered.clear();
 }
@@ -151,7 +104,7 @@ async function settleDrop() {
   });
 }
 
-async function drop(transfer: Transfer, source: string, name: string, at: number) {
+async function drop(transfer: DragTransfer, source: string, name: string, at: number) {
   dragOver(transfer, name, at);
   fire('drop', row(name), transfer, pointOn(name, at));
   entered.clear();
@@ -160,7 +113,7 @@ async function drop(transfer: Transfer, source: string, name: string, at: number
 }
 
 /** A drag that ends without a drop (Escape, or a release outside the tree). */
-function endDrag(transfer: Transfer, source: string) {
+function endDrag(transfer: DragTransfer, source: string) {
   leave(transfer);
   fire('dragend', row(source), transfer);
 }
@@ -374,7 +327,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     expect(row('Apple')).not.toHaveAttribute('data-dragging');
 
     // A drag that did not start in this tree is not a reorder.
-    const foreign = createTransfer();
+    const foreign = createDataTransfer();
     foreign.setData('text/plain', 'Elsewhere');
     dragOver(foreign, 'Kiwi', 0.9);
     expect(dropTargets()).toEqual([]);

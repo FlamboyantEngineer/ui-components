@@ -28,3 +28,12 @@ export function queueFrames() {
     },
   };
 }
+
+/** Lets the page draw its next frame, and React the updates that come with it. */
+export const nextFrame = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      }),
+  );

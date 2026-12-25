@@ -4,6 +4,7 @@ import { createRef, Profiler, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { provideFonts } from '../../../test/missing-features.js';
 import { recordResizes } from '../../../test/observers.js';
@@ -81,16 +82,6 @@ function Notes(props: Partial<AnnotationLayerProps> & { withMargin?: boolean }) 
         />
       ) : null}
     </AnnotationLayer>
-  );
-}
-
-/** Lets the scheduled measurement of the next animation frame run. */
-async function nextFrame() {
-  await act(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => resolve(undefined));
-      }),
   );
 }
 

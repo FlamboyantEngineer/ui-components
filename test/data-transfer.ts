@@ -1,6 +1,7 @@
 // Clipboard and drag data for tests: jsdom has no DataTransfer, so components read this stand-in.
 
-import { act, createEvent, fireEvent } from '@testing-library/react';
+import { createEvent, fireEvent } from '@testing-library/react';
+import { nextFrame } from './frames.js';
 
 /** What a transfer carries: files, and text by format (`text/plain`, `text/html`, …). */
 export interface TransferContents {
@@ -33,7 +34,7 @@ export function pastedText(text: string): DataTransfer {
 /** A data transfer that keeps what a drag writes, as a page's own drag and drop does. */
 export function createDataTransfer() {
   const data = new Map<string, string>();
-  return {
+  const transfer = {
     items: {
       add: (value: string, type: string) => data.set(type, value),
       *[Symbol.iterator]() {
@@ -46,13 +47,18 @@ export function createDataTransfer() {
     getData: (type: string) => data.get(type) ?? '',
     setData: (type: string, value: string) => data.set(type, value),
     clearData: () => data.clear(),
-    setDragImage: () => {},
+    /** How often the drag chose its own picture. */
+    dragImages: 0,
+    setDragImage: () => {
+      transfer.dragImages += 1;
+    },
     effectAllowed: 'all',
     dropEffect: 'none',
   };
+  return transfer;
 }
 
-type DragTransfer = ReturnType<typeof createDataTransfer>;
+export type DragTransfer = ReturnType<typeof createDataTransfer>;
 
 type DragType = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd';
 
@@ -74,11 +80,6 @@ export function drag(
 export async function startDrag(source: Element): Promise<DragTransfer> {
   const transfer = createDataTransfer();
   drag('dragStart', source, { transfer });
-  await act(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      }),
-  );
+  await nextFrame();
   return transfer;
 }

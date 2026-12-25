@@ -117,12 +117,8 @@ describe('TreeCompare', () => {
     expectRootProps((props) => <Compare {...props} />, 'ui-tree-compare', 'TREE-COMPARE');
   });
 
-  it('UIC-TREE-COMPARE-2.1 UIC-TREE-COMPARE-6.2 aligns both trees in one tree of rows', () => {
-    const { container } = render(<Compare className="mine" id="outline" data-test="compare" />);
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-tree-compare', 'mine');
-    expect(root).toHaveAttribute('data-test', 'compare');
-    expect(root).toHaveAttribute('id', 'outline');
+  it('UIC-TREE-COMPARE-2.1 aligns both trees in one tree of rows', () => {
+    const { container } = render(<Compare />);
     expect(screen.getByRole('treegrid', { name: 'Outline' })).toHaveClass(
       'ui-tree',
       'ui-tree-compare__tree',
@@ -139,10 +135,7 @@ describe('TreeCompare', () => {
     const labels = container.querySelectorAll('.ui-tree-compare__column-label');
     expect([...labels].map((label) => label.textContent)).toEqual(['Before', 'After']);
     expect(labels[1]).toHaveAttribute('data-side', 'right');
-    expectHooksMatchSpec(container, 'TREE-COMPARE', {
-      slots: 'all',
-      callerAttributes: ['data-test'],
-    });
+    expectHooksMatchSpec(container, 'TREE-COMPARE', { slots: 'all' });
   });
 
   it('UIC-TREE-COMPARE-2.2 marks each row with its change and names it', () => {
