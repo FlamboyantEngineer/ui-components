@@ -50,8 +50,10 @@
   visibility: hidden;
 }
 
+/* An outline is drawn over the slide's picture, where an inner shadow would lie under it. */
 .ui-carousel__slide:focus-visible {
-  box-shadow: var(--ref-focus-inset);
+  outline: var(--ref-focus-ring);
+  outline-offset: -2px;
 }
 
 .ui-carousel__slide > figure {

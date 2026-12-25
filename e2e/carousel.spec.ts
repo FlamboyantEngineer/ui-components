@@ -376,8 +376,25 @@ test.describe('Carousel lab', () => {
     const [current, other] = [1, 2].map((index) =>
       carousel.getByRole('button', { name: `Slide ${index}`, exact: true }),
     );
-    expect((await requireDefined(current).evaluate(readBar)).color).not.toBe(
-      (await requireDefined(other).evaluate(readBar)).color,
+    const { color } = await requireDefined(current).evaluate(readBar);
+    expect(color).not.toBe((await requireDefined(other).evaluate(readBar)).color);
+    expect(color).not.toBe(
+      await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
     );
+  });
+
+  test('UIC-CAROUSEL-2.2 draws the focus ring of a slide over its picture', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('carousel', { section: 'Pagination' });
+    const slide = page
+      .getByRole('region', { name: 'Cities, thumbnails, no loop' })
+      .locator('.ui-carousel__slide[data-current]');
+    await slide.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(slide).toBeFocused();
+    await expect(slide).toHaveCSS('outline-style', 'solid');
+    await expect(slide).toHaveCSS('outline-offset', '-2px');
   });
 });
