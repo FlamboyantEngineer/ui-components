@@ -123,3 +123,36 @@
 .ui-rating-field__group[data-disabled] {
   opacity: var(--ref-disabled-opacity);
 }
+
+/* The states: a frame around the glyphs, which read the same in each, dashed while read-only. */
+.ui-rating-field:is(
+    [data-readonly],
+    [data-dirty],
+    [data-validation='warning'],
+    [data-validation='invalid']
+  )
+  .ui-rating-field__group {
+  border-radius: var(--ref-radius-sm);
+  outline: 1px solid var(--ref-rating-field-mark);
+  outline-offset: 2px;
+}
+
+.ui-rating-field[data-readonly] {
+  --ref-rating-field-mark: var(--ref-border-strong);
+}
+
+.ui-rating-field[data-readonly] .ui-rating-field__group {
+  outline-style: dashed;
+}
+
+.ui-rating-field[data-dirty] {
+  --ref-rating-field-mark: var(--ref-dirty);
+}
+
+.ui-rating-field[data-validation='warning'] {
+  --ref-rating-field-mark: var(--ref-warning);
+}
+
+.ui-rating-field[data-validation='invalid'] {
+  --ref-rating-field-mark: var(--ref-danger);
+}

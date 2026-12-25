@@ -119,3 +119,21 @@ test.describe('Rating Field lab', () => {
     ).toBeVisible();
   });
 });
+
+test('UIC-RATING-FIELD-2.3 UIC-RATING-FIELD-3.1 frames read-only and invalid ratings', async ({
+  page,
+}) => {
+  const rated = matrixCell(page, 'state=rated size=md').locator('.ui-rating-field__group');
+  await expect(rated).toHaveCSS('outline-style', 'none');
+  const readOnly = matrixCell(page, 'state=read-only size=md').locator('.ui-rating-field__group');
+  await expect(readOnly).toHaveCSS('outline-style', 'dashed');
+  const invalid = page
+    .locator('.ui-rating-field[data-message-display="tooltip"][data-validation="invalid"]')
+    .locator('.ui-rating-field__group');
+  await expect(invalid).toHaveCSS('outline-style', 'solid');
+  const danger = await invalid.evaluate((node) => {
+    node.style.color = 'var(--ref-danger)';
+    return getComputedStyle(node).color;
+  });
+  await expect(invalid).toHaveCSS('outline-color', danger);
+});
