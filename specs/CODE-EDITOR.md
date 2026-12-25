@@ -236,7 +236,7 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components
 
 ### UIC-CODE-EDITOR-6.2 - Line breaks keep the indentation
 
-Enter without Ctrl, Meta or Alt shall start the new line with the indentation of the current one, one level (`indent` spaces, 2 by default) more after an opening bracket, and when the caret sits right before the matching closing bracket, move that bracket to a line of its own at the current indentation.
+Enter without Ctrl, Meta or Alt shall start the new line with the indentation of the current one, one level (`indent` spaces, 2 by default) more after an opening bracket, and when only spaces or tabs, if anything, stand between the caret and the matching closing bracket, remove them and move that bracket to a line of its own at the current indentation.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
 Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
