@@ -130,12 +130,10 @@ test('UIC-LABS-3.11 UIC-COMBOBOX-1.2 keeps shadcn field and option sizes at narr
     const option = page.getByRole('option', { name: 'Banana', exact: true });
     await expect(option).toBeVisible();
     expect((await option.boundingBox())?.height).toBe(height);
-    await expect(async () => {
-      await input.fill('zz');
-      const empty = page.locator('.ui-combobox__empty');
-      await expect(empty).toHaveText('No results');
-      expect((await empty.boundingBox())?.height).toBe(height);
-    }).toPass();
+    await input.fill('zz');
+    const empty = page.locator('.ui-combobox__empty');
+    await expect(empty).toHaveText('No results');
+    await expect.poll(async () => (await empty.boundingBox())?.height).toBe(height);
     await input.press('Escape');
   }
 

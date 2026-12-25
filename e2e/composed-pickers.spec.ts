@@ -27,11 +27,8 @@ test('UIC-COMBOBOX-7.1 picks and removes chips with composed parts', async ({ la
   await lab.open('combobox');
   const input = page.getByRole('combobox', { name: 'Destinations' });
   const oslo = page.getByRole('option', { name: 'Oslo' });
-  await expect(async () => {
-    await input.fill('');
-    await input.pressSequentially('Os');
-    await expect(oslo).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await input.pressSequentially('Os');
+  await expect(oslo).toBeVisible();
   await lab.expectAccessible('.ui-combobox__popover');
   await oslo.click();
   await input.press('Escape');

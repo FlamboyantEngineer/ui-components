@@ -28,11 +28,8 @@ test.describe('People Picker lab', () => {
     const input = area.getByRole('combobox', { name: 'Assignee' });
     await input.click();
     const listbox = page.getByRole('listbox');
-    // The first key can land before the field is ready to open its list, so press until it opens.
-    await expect(async () => {
-      if (!(await listbox.isVisible())) await input.press('ArrowDown');
-      await expect(listbox.getByRole('option')).toHaveCount(3, { timeout: 1000 });
-    }).toPass();
+    await input.press('ArrowDown');
+    await expect(listbox.getByRole('option')).toHaveCount(3);
     const self = listbox.getByRole('option').first();
     await expect(self).toHaveAccessibleName(/^Sam Rivera \(you\)/);
     await expect(self.locator('.ui-people-picker__you')).toHaveText('(you)');

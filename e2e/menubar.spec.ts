@@ -10,13 +10,10 @@ function top(page: Page, name: string, barName = 'Editor'): Locator {
   return bar(page, barName).getByRole('menuitem', { name, exact: true });
 }
 
-/** Opens the focused top-level menu with ArrowDown, pressing again until the menu shows. */
+/** Opens the focused top-level menu with ArrowDown. */
 async function openWithArrowDown(page: Page, name: string): Promise<void> {
-  const menu = page.getByRole('menu', { name });
-  await expect(async () => {
-    if (!(await menu.isVisible())) await page.keyboard.press('ArrowDown');
-    await expect(menu).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menu', { name })).toBeVisible();
 }
 
 function isFocusInBar(page: Page, name = 'Editor'): Promise<boolean> {

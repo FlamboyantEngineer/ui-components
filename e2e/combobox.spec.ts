@@ -322,32 +322,22 @@ test.describe('Combobox lab', () => {
     await lab.open('combobox');
     const aid = (name: string) => matrixCell(page, `aid=${name}`).getByRole('combobox');
 
-    // Retried from an empty input: on a loaded runner the first keys can land before the list opens.
-    await expect(async () => {
-      const highlight = aid('highlight matches');
-      await highlight.fill('');
-      await highlight.focus();
-      await page.keyboard.type('an');
-      await expect(page.locator('.ui-combobox__option-label mark.ui-text-match')).toHaveText(
-        ['anan', 'an'],
-        { timeout: 3000 },
-      );
-    }).toPass({ timeout: 20_000 });
+    await aid('highlight matches').focus();
+    await page.keyboard.type('an');
+    await expect(page.locator('.ui-combobox__option-label mark.ui-text-match')).toHaveText([
+      'anan',
+      'an',
+    ]);
     await lab.expectAccessible('.ui-combobox__popover');
     await page.keyboard.press('Escape');
 
     const autoHighlight = aid('auto highlight');
-    // Retried from an empty input for the same reason as above.
-    await expect(async () => {
-      await autoHighlight.fill('');
-      await autoHighlight.focus();
-      await page.keyboard.type('an');
-      await expect(page.getByRole('option', { name: 'Banana' })).toHaveAttribute(
-        'data-focused',
-        'true',
-        { timeout: 3000 },
-      );
-    }).toPass({ timeout: 20_000 });
+    await autoHighlight.focus();
+    await page.keyboard.type('an');
+    await expect(page.getByRole('option', { name: 'Banana' })).toHaveAttribute(
+      'data-focused',
+      'true',
+    );
     await page.keyboard.press('Enter');
     await expect(autoHighlight).toHaveValue('Banana');
 
@@ -447,14 +437,8 @@ test.describe('Combobox lab', () => {
     const area = labSection(page, 'Loading more');
     const input = area.getByRole('combobox', { name: 'Paged city' });
     await input.focus();
-    const listbox = page.getByRole('listbox');
-    // The first key can land before the field is ready to open its list, so press until it opens.
-    await expect(async () => {
-      if (!(await listbox.isVisible())) await input.press('ArrowDown');
-      await expect(page.getByRole('option', { name: 'Paris 1', exact: true })).toBeVisible({
-        timeout: 1000,
-      });
-    }).toPass();
+    await input.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Paris 1', exact: true })).toBeVisible();
     // Pause only once the list is open: the popover needs running timers to appear.
     await page.clock.pauseAt(Date.now() + 1000);
     // A list whose end is already within a screen of view loads a page on opening; count from here.
