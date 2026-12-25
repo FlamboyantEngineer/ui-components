@@ -372,6 +372,41 @@ describe('useFieldState', () => {
     });
   });
 
+  it('UIC-FIELD-2.2 waits for a late answer after the field rendered the old value', () => {
+    const onCommit = vi.fn();
+    const { result, rerender } = renderField({ value: 'a', onCommit });
+    act(() => result.current.setValue('ab'));
+    act(() => result.current.commit());
+    expect(onCommit).not.toHaveBeenCalled();
+    rerender({ value: 'ab', onCommit });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('ab');
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('UIC-FIELD-2.2 commits an unsaved earlier edit it still shows, then the late answer', () => {
+    const onCommit = vi.fn();
+    const { result, rerender } = renderField({ value: 'a', onCommit });
+    act(() => result.current.setValue('ab'));
+    rerender({ value: 'ab', onCommit });
+    act(() => result.current.setValue('abc'));
+    rerender({ value: 'ab', onCommit });
+    act(() => result.current.commit());
+    rerender({ value: 'abc', onCommit });
+    expect(onCommit.mock.calls).toEqual([['ab'], ['abc']]);
+    expect(result.current.committedValue).toBe('abc');
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it('UIC-FIELD-2.2 commits what it shows once when a caller that owns the committed value refused the last edit', () => {
+    const onCommit = vi.fn();
+    const options = { value: 'ab', committedValue: 'a', onCommit };
+    const { result, rerender } = renderField(options);
+    act(() => result.current.setValue('ab!'));
+    act(() => result.current.commit());
+    rerender({ ...options });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('ab');
+  });
+
   it('UIC-FIELD-2.2 takes a value the caller changes without an edit as committed', () => {
     const onCommit = vi.fn();
     const { result, rerender } = renderField({ value: '', onCommit });
