@@ -431,7 +431,7 @@ Verification: `src/components/pdf-viewer/use-pdf-gestures.test.tsx`, `e2e/pdf-vi
 
 ### UIC-PDF-VIEWER-11.3 - Selection changes
 
-With `onSelectionChange`, when the reader releases the pointer or a key with text selected inside the viewer, the viewer shall report that selection located as the selection context menu locates it (UIC-PDF-VIEWER-8.3): its text, the page where it starts, its first line in page coordinates and the page's viewport at the applied zoom. It shall report `null` once the selection is gone or leaves the viewer, and when the document closes. A selection is reported once, however many releases repeat it. Reporting it opens no menu and changes no selection.
+With `onSelectionChange`, when the reader releases the pointer or a key with text selected inside the viewer, or a selection made by touch, whose handles send no pointer event, has rested for 300 ms, the viewer shall report that selection located as the selection context menu locates it (UIC-PDF-VIEWER-8.3): its text, the page where it starts, its first line in page coordinates and the page's viewport at the applied zoom. It shall report `null` once the selection is gone or leaves the viewer, and when the document closes. A selection is reported once, however many releases repeat it. Reporting it opens no menu and changes no selection.
 
 Implementation: `src/components/pdf-viewer/use-pdf-gestures.ts`
 Verification: `src/components/pdf-viewer/use-pdf-gestures.test.tsx`, `e2e/pdf-viewer.spec.ts`
