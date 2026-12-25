@@ -44,7 +44,7 @@ function testText(operator: FilterCondition['operator'], needle: string, value: 
   return text.includes(needle);
 }
 
-const numericText = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+const numericText = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*$/i;
 
 /** A finite number, or a text that is one written plainly (`300`, ` -4.5 `, `2.5e2`). */
 function toNumber(value: Scalar): number | null {

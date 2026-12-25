@@ -16,7 +16,7 @@ export interface CsvOptions {
 export const CSV_BYTE_ORDER_MARK = '﻿';
 
 const formulaStart = /^[=+\-@\t\r]/;
-const plainNumber = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+const plainNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 function guardFormula(text: string): string {
   return formulaStart.test(text) && !plainNumber.test(text) ? `'${text}` : text;
