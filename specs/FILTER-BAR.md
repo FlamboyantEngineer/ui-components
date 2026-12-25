@@ -20,7 +20,7 @@ Verification: `src/components/filter-bar/filter-model.test.ts`, `e2e/filter-bar.
 
 ### UIC-FILTER-BAR-1.3 - Controlled value
 
-`value` with `onChange` shall control the conditions, and `defaultValue` start an uncontrolled list; `onChange` receives a new list after each change, conditions in the order they were added. Conditions on fields not in `fields` are kept in the value but draw no chip.
+`value` with `onChange` shall control the conditions, and `defaultValue` start an uncontrolled list; `onChange` receives a new list after each change, conditions in the order they were added. Conditions on fields not in `fields` are kept in the value and drawn as unavailable (UIC-FILTER-BAR-2.1).
 
 Implementation: `src/components/filter-bar/filter-bar.tsx`
 Verification: `src/components/filter-bar/filter-bar.test.tsx`
@@ -29,7 +29,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`
 
 ### UIC-FILTER-BAR-2.1 - Chips
 
-Each condition on a known field shall draw a chip (`ui-filter-bar__chip`, a list item publishing `data-field`) holding a button that reads the field's label, the operator and the value, each in its own slot; dates read in the locale's medium style, numbers in the locale's format, ranges through the provider string `filterRange`, option values by their labels and booleans through `valueTrue` and `valueFalse`. A condition missing its value reads only its field and operator and publishes `data-incomplete` on its chip. A condition whose field the host no longer lists in `fields` still filters, so it shall draw a chip too, publishing `data-unavailable`, whose field slot reads the provider string `conditionFieldUnavailable` with the field's id, and which has its remove button but no editor; the bar counts it for `data-empty` and Clear all.
+Each condition on a known field shall draw a chip (`ui-filter-bar__chip`, a list item publishing `data-field`) holding a button that reads the field's label, the operator and the value, each in its own slot; dates read in the locale's medium style, numbers in the locale's format, ranges through the provider string `filterRange`, option values by their labels and booleans through `valueTrue` and `valueFalse`. A condition missing its value reads only its field and operator and publishes `data-incomplete` on its chip. A condition whose field the host no longer lists in `fields` stays in the value, so it shall draw a chip too, publishing `data-unavailable`, whose field slot reads the provider string `conditionFieldUnavailable` with the field's id, and which has its remove button but no editor; the bar counts it for `data-empty` and Clear all.
 
 Implementation: `src/components/filter-bar/filter-chip.tsx`, `src/components/filter-bar/filter-format.ts`, `src/core/strings/query.ts`
 Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/filter-bar/filter-format.test.tsx`, `e2e/filter-bar.spec.ts`
