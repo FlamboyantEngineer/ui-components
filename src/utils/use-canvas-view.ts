@@ -114,6 +114,16 @@ function useWheel(element: HTMLElement | null, state: CanvasView): void {
   }, [element, latest]);
 }
 
+/** Two fingers zoom the view around the point between them and carry it along with that point. */
+function useViewPinch(element: HTMLElement | null, { panBy, zoomBy }: CanvasView): void {
+  usePinch(element, ({ factor, from, to }) => {
+    const start = localPoint(element, from.x, from.y);
+    const at = localPoint(element, to.x, to.y);
+    if (at.x !== start.x || at.y !== start.y) panBy({ x: at.x - start.x, y: at.y - start.y });
+    if (factor !== 1) zoomBy(factor, at);
+  });
+}
+
 /**
  * The viewport, controlled or not, and the last one requested: gestures that arrive before React
  * renders build on the request, not on the view still shown. Each render starts from the shown view,
@@ -210,13 +220,7 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
     toContentPoint,
   };
   useWheel(element, state);
-  // Two fingers zoom around the point between them and carry the view along with it.
-  usePinch(element, ({ factor, from, to }) => {
-    const start = localPoint(element, from.x, from.y);
-    const at = localPoint(element, to.x, to.y);
-    if (at.x !== start.x || at.y !== start.y) panBy({ x: at.x - start.x, y: at.y - start.y });
-    if (factor !== 1) zoomBy(factor, at);
-  });
+  useViewPinch(element, state);
   const fitted = useRef(isGiven);
   const latestFit = useLatest(fit);
   useLayoutEffect(() => {

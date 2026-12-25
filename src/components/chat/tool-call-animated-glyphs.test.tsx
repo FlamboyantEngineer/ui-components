@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { stubReducedMotion } from '../../../test/match-media.js';
 import { recordIntersections } from '../../../test/observers.js';
 import { entriesOf } from '../../../test/records.js';
