@@ -5,3 +5,5 @@
 A picture in a chat reply shows as a link to its source instead of loading on its own, so a reply steered by what the model read cannot send the conversation to another server. `ChatParts`, `ChatReasoning` and `ChatQuestion` take `images`, and `Chat` takes `messageImages`: `link` is the default, and `show` loads the pictures, for a host that trusts or proxies them.
 
 `RichTextEditor` and the rich-text exports refuse a stored document in which an attribute holds a list that starts with text: a custom node that shows the attribute as its text would have put that list into the page as an element, scripts included.
+
+`MiniApp` takes a `nonce`, which its scripts and stylesheet carry, so a page with a strict content policy runs a mini-app without allowing every inline script.

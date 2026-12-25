@@ -558,4 +558,11 @@ describe('MiniApp', () => {
     expect(first).not.toHaveBeenCalled();
     expect(rootOf(frameOf('Second'))).toHaveAttribute('data-status', 'loading');
   });
+
+  it('UIC-MINI-APP-1.5 hands the nonce of the page to the frame and not to its own root', () => {
+    render(<MiniApp title="Tally" source={source} nonce="page-nonce" />);
+    const frame = frameOf('Tally');
+    expect(frame).toHaveAttribute('srcdoc', expect.stringContaining('<script nonce="page-nonce">'));
+    expect(rootOf(frame)).not.toHaveAttribute('nonce');
+  });
 });

@@ -40,6 +40,12 @@ export interface MiniAppProps extends BaseProps, RefProps<HTMLDivElement> {
   onReady?: (() => void) | undefined;
   /** Receives each error the mini-app reports or meets. */
   onError?: ((error: MiniAppError) => void) | undefined;
+  /**
+   * The nonce of the page's own Content Security Policy, which the frame inherits: a page that
+   * refuses inline scripts or styles without it runs the mini-app's only when they carry it. Read
+   * each time the mini-app starts.
+   */
+  nonce?: string | undefined;
   /** How long the mini-app may take to load before it fails, in milliseconds. Defaults to 10000. */
   readyTimeout?: number | undefined;
 }
@@ -67,6 +73,7 @@ function MiniAppSession({
   onReady,
   onError,
   readyTimeout,
+  nonce,
   className,
   ref,
   ...rest
@@ -75,7 +82,7 @@ function MiniAppSession({
   const locale = useLocale();
   // The document is made once per session: a later `initialState` waits for the next start.
   const [document] = useState(() =>
-    createMiniAppDocument({ source, title, locale, allowedOrigins, initialState }),
+    createMiniAppDocument({ source, title, locale, allowedOrigins, initialState, nonce }),
   );
   const { status, error, height, focusVisible, rootRef, frameRef, frameKey, onLoad } =
     useMiniAppSession({

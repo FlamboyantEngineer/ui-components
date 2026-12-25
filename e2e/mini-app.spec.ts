@@ -300,4 +300,36 @@ test.describe('Mini App lab', () => {
     // The reloaded document starts unable to scroll and is told again that it may.
     await expect.poll(overflow).toBe('auto');
   });
+
+  test('UIC-MINI-APP-1.5 runs with the nonce of a page that refuses other inline code', async ({
+    page,
+  }) => {
+    const demo = page.locator('[data-lab-demo="strict-policy"]');
+    const root = demo.locator('.ui-mini-app');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    // From here on the page holds a strict policy, which every frame it makes inherits.
+    await page.evaluate(() => {
+      const policy = document.createElement('meta');
+      policy.httpEquiv = 'Content-Security-Policy';
+      policy.content = "script-src 'self' 'nonce-lab-nonce'; style-src 'self' 'nonce-lab-nonce'";
+      document.head.append(policy);
+    });
+    await demo.getByRole('button', { name: 'Restart tally' }).click();
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    const app = page.frameLocator('iframe[title="Tally with a nonce"]');
+    await app.getByRole('button', { name: 'Add one' }).click();
+    await expect(app.locator('#count')).toHaveText('1');
+    // The page does refuse inline code without the nonce.
+    const refused = await app.locator('body').evaluate((body) => {
+      const script = document.createElement('script');
+      script.textContent = "document.body.dataset.ran = 'yes'";
+      return new Promise<string>((resolve) => {
+        document.addEventListener('securitypolicyviolation', (event) =>
+          resolve(event.effectiveDirective),
+        );
+        body.append(script);
+      });
+    });
+    expect(refused).toBe('script-src-elem');
+  });
 });

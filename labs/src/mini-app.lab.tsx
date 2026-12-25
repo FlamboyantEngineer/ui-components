@@ -149,6 +149,17 @@ function NetworkDemo() {
   );
 }
 
+/** A mini-app that carries the page's nonce, so a page that refuses other inline code runs it. */
+function StrictPolicyDemo() {
+  const [run, setRun] = useState(0);
+  return (
+    <div data-lab-demo="strict-policy" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
+      <MiniApp key={run} title="Tally with a nonce" source={tallySource} nonce="lab-nonce" />
+      <Button onPress={() => setRun((count) => count + 1)}>Restart tally</Button>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -195,6 +206,12 @@ mountLab(
       description="Without allowed origins the mini-app reaches no network; allowing one origin restarts it with that origin in its policy, which it prints. onReady counts each start."
     >
       <NetworkDemo />
+    </LabSection>
+    <LabSection
+      title="Strict page policy"
+      description="The frame inherits the page's Content Security Policy. With nonce, the mini-app's scripts and stylesheet carry the nonce of that policy, so a page that refuses every other inline script still runs it."
+    >
+      <StrictPolicyDemo />
     </LabSection>
   </>,
 );

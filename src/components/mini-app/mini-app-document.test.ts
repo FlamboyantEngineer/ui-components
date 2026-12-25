@@ -166,4 +166,20 @@ describe('mini-app network policy', () => {
       document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content'),
     ).toBe(createMiniAppPolicy(['https://cdn.example.org']));
   });
+
+  it('UIC-MINI-APP-1.5 writes the nonce of the page on the elements it makes, and none without it', () => {
+    const source = {
+      html: '<p>Fig</p><script>inside()</script>',
+      css: 'p { margin: 0; }',
+      script: 'start();',
+    };
+    const nonce = 'a"><b>';
+    const document = parse(createMiniAppDocument({ ...page, source, nonce }));
+    const nonces = [...document.querySelectorAll('script, style')].map((element) =>
+      element.getAttribute('nonce'),
+    );
+    expect(nonces).toEqual([nonce, nonce, null, nonce]);
+    const plain = parse(createMiniAppDocument({ ...page, source }));
+    expect(plain.querySelector('[nonce]')).toBeNull();
+  });
 });
