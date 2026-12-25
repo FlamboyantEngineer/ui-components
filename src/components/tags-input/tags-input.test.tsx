@@ -304,6 +304,15 @@ describe('TagsInput', () => {
     expect(onInputChange).toHaveBeenLastCalledWith('');
   });
 
+  it.each([{ isReadOnly: true }, { isDisabled: true }])(
+    'UIC-TAGS-INPUT-2.3 shows no placeholder with %o',
+    (state) => {
+      render(<TagsInput label="Fruit" placeholder="Add a fruit" {...state} />);
+      expect(screen.getByRole('textbox', { name: 'Fruit' })).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('Add a fruit')).not.toBeInTheDocument();
+    },
+  );
+
   it('UIC-TAGS-INPUT-2.3 takes controlled text and reports every change of it', async () => {
     const user = userEvent.setup();
     const changes: string[] = [];
