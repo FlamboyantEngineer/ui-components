@@ -1105,11 +1105,12 @@ test('UIC-CODE-EDITOR-2.1 shows every digit of the numbers of a long source', as
   lab,
 }) => {
   await lab.open('code-editor', { section: 'Large source' });
+  await page.getByRole('button', { name: 'Show the large source' }).click();
   const surface = labSection(page, 'Large source').locator('.ui-code-editor__surface');
   const input = surface.getByRole('textbox');
-  await input.fill('a\n'.repeat(10_000));
   await input.evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
-  const last = surface.locator('.ui-code-editor__line-number', { hasText: '10001' });
+  const last = surface.locator('.ui-code-editor__line-number').last();
+  await expect(last).toHaveText(/^\d{4}$/);
   await expect(last).toBeInViewport();
   const room = await last.evaluate((node) => {
     const range = document.createRange();

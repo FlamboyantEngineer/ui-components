@@ -137,7 +137,8 @@ test.describe('Breadcrumb lab', () => {
 
       const narrow = page.getByRole('navigation', { name: 'Long trail, default, 240px' });
       await narrow.getByRole('link', { name: 'Home' }).focus();
-      await expect(page.getByRole('tooltip')).toHaveText('Home');
+      // A short first crumb is whole, so it has no tooltip.
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       await page.keyboard.press('ArrowRight');
       const link = narrow.getByRole('link', { name: seasonal });
       await expect(link).toBeFocused();

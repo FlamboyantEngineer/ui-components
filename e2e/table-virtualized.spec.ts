@@ -423,7 +423,7 @@ test.describe('Virtualized measured rows', () => {
       for (const width of [2000, 1000]) {
         await page.setViewportSize({ width, height: 900 });
         await expect(async () => {
-          const grid = await viewportBox(root.getByRole('grid'));
+          const grid = await viewportBox(root.locator('.ui-table__grid'));
           const headers = await viewportBoxes(root.locator('.ui-table__column'));
           const row = root.getByRole('row').filter({ has: page.locator('.ui-table__cell') });
           const cells = await viewportBoxes(row.last().locator('.ui-table__cell'));

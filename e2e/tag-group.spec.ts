@@ -170,8 +170,11 @@ test('UIC-TAG-GROUP-2.4 UIC-LABS-3.11 fills a chosen tag apart from the others i
     const tags = cell(page, 'state=selected size=md').locator('.ui-tag-group__tag');
     const [chosen, other] = [await paintedFill(tags.first()), await paintedFill(tags.last())];
     expect(colorDistance(chosen, other), theme).toBeGreaterThan(100);
-    const initials = page.locator('.ui-tag-group__tag .ui-avatar__initials').first();
-    const tag = page.locator('.ui-tag-group__tag').filter({ has: initials });
+    const tag = page
+      .locator('.ui-tag-group__tag')
+      .filter({ has: page.locator('.ui-avatar__initials') })
+      .first();
+    const initials = tag.locator('.ui-avatar__initials');
     expect(
       colorDistance(await paintedFill(initials), await paintedFill(tag)),
       theme,
