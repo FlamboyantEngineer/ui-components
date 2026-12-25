@@ -1,6 +1,6 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { box, editQueued, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatQueueOperation } from './index.js';
@@ -13,16 +13,9 @@ const queue = [
 ];
 const map = { id: 'map', name: 'Map.pdf', mediaType: 'application/pdf' };
 const plan = { id: 'plan', name: 'Plan.txt', mediaType: 'text/plain' };
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const button = (name: string) => screen.getByRole('button', { name });
 const remove = (position: number) => button(`Remove queued message ${position}`);
 const edit = (position: number) => button(`Actions for queued message ${position}`);
-
-async function startEdit(user: ReturnType<typeof renderChat>['user']) {
-  await user.click(edit(1));
-  await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
-  await waitFor(() => expect(box()).toHaveFocus());
-}
 
 describe('Chat queue operations', () => {
   it('UIC-CHAT-3.4 offers no active queue actions while disabled', async () => {
@@ -75,7 +68,7 @@ describe('Chat queue operations', () => {
       })
       .mockReturnValueOnce(removing.promise);
     const { user } = renderChat({ queue, onQueueChange, onSendError });
-    await startEdit(user);
+    await editQueued(user, 1);
     await user.keyboard(' change');
     await user.click(remove(1));
     expect(onSendError).toHaveBeenCalledExactlyOnceWith(failure);
@@ -100,10 +93,10 @@ describe('Chat queue operations', () => {
       conversationId: 'one',
       onSendError: original,
     });
-    await startEdit(user);
+    await editQueued(user, 1);
     await user.keyboard('!{Enter}');
     rerenderWith({ ...props, conversationId: 'two', onSendError: current });
-    await startEdit(user);
+    await editQueued(user, 1);
     const failure = new Error('Not saved');
     await act(async () => saving.reject(failure));
     expect(original).toHaveBeenCalledExactlyOnceWith(failure);
@@ -119,7 +112,7 @@ describe('Chat queue operations', () => {
     const entry = { id: 'queued', text: 'TRIP-4', tokens, replyTo: 'quoted', attachments: [map] };
     const onQueueChange = vi.fn();
     const { user } = renderChat({ queue: [entry], onQueueChange });
-    await startEdit(user);
+    await editQueued(user, 1);
     await user.keyboard(' @an');
     await screen.findByRole('listbox');
     await user.keyboard('{Enter}hello{Enter}');
@@ -150,7 +143,7 @@ describe('Chat queue operations', () => {
         onRetryAttachment,
       };
       const { user, rerenderWith } = renderChat(props);
-      await startEdit(user);
+      await editQueued(user, 1);
       rerenderWith({ ...props, attachments: [{ ...plan, error: 'Offline' }] });
       expect(button('Retry')).toBeEnabled();
       if (action === 'save') await user.keyboard('!{Enter}');
@@ -179,7 +172,7 @@ describe('Chat queue operations', () => {
       ],
       onQueueChange,
     });
-    await startEdit(user);
+    await editQueued(user, 1);
     await user.keyboard('{Enter}');
     expect(onQueueChange).not.toHaveBeenCalled();
     expect(box()).toHaveAccessibleDescription(/Editing a queued message/);
@@ -199,7 +192,7 @@ describe('Chat queue operations', () => {
       onSendError,
     };
     const { user, rerenderWith } = renderChat(props);
-    await startEdit(user);
+    await editQueued(user, 1);
     await user.click(button('Remove Map.pdf'));
     expect(box()).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -228,7 +221,7 @@ describe('Chat queue operations', () => {
 it('UIC-CHAT-3.4 preserves queue edits while the handler is missing', async () => {
   const onQueueChange = vi.fn();
   const { user, rerenderWith } = renderChat({ queue, onQueueChange });
-  await startEdit(user);
+  await editQueued(user, 1);
   await user.keyboard(' change');
   rerenderWith({ queue });
   expect(button('Save')).toHaveAttribute('aria-disabled', 'true');
@@ -251,7 +244,7 @@ it('UIC-CHAT-3.4 keeps an edit that is being saved in the queue a removal report
     .mockReturnValueOnce(saving.promise);
   const three = [...queue, { id: 'c', text: 'Third' }];
   const { user } = renderChat({ queue: three, onQueueChange });
-  await startEdit(user);
+  await editQueued(user, 1);
   await user.keyboard(' edited{Enter}');
   expect(onQueueChange).toHaveBeenCalledTimes(1);
   await user.click(remove(2));

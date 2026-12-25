@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   article,
   assistantPeople,
+  box,
   message,
+  pressAction,
   renderChat,
   TestChat,
   type TestChatProps,
@@ -18,7 +20,6 @@ import { ChatModelPicker } from './chat-model-picker.js';
 
 installEditorDom();
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const banner = (container: HTMLElement) => container.querySelector('.ui-chat__banner');
 
 const assistantChat: TestChatProps['messages'] = [
@@ -42,18 +43,15 @@ describe('Chat sending', () => {
         />
       </UiProvider>,
     );
-    await user.hover(article('a1'));
-    await user.click(within(article('a1')).getByRole('button', { name: 'Quote' }));
+    await pressAction(user, 'a1', 'Quote');
     expect(banner(container)).toHaveTextContent('Quoting');
     expect(box()).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(banner(container)).toBeNull();
-    await user.hover(article('q1'));
-    await user.click(within(article('q1')).getByRole('button', { name: 'Quote' }));
+    await pressAction(user, 'q1', 'Quote');
     await user.click(screen.getByRole('button', { name: 'Cancel quote' }));
     expect(banner(container)).toBeNull();
-    await user.hover(article('a1'));
-    await user.click(within(article('a1')).getByRole('button', { name: 'Quote' }));
+    await pressAction(user, 'a1', 'Quote');
     await user.keyboard('Is the later one direct?{Enter}');
     expect(onSend).toHaveBeenCalledWith({
       text: 'Is the later one direct?',
@@ -72,8 +70,7 @@ describe('Chat sending', () => {
       .mockRejectedValueOnce(failure)
       .mockResolvedValueOnce(undefined);
     const { user, container } = renderChat({ onSend, onSendError });
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await user.keyboard('See you there{Enter}');
     expect(onSendError).toHaveBeenCalledWith(failure);
     expect(box()).toHaveTextContent('See you there');

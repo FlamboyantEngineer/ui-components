@@ -1,13 +1,10 @@
-import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { box, pressAction, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 // The browser reports macOS before anything detects the platform, which is detected once per page.
 Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
 installEditorDom();
-
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 
 describe('Chat shortcuts on macOS', () => {
   it('UIC-CHAT-3.7 UIC-CHAT-3.14 sends now with Command Enter and keeps the quote once', async () => {
@@ -17,8 +14,7 @@ describe('Chat shortcuts on macOS', () => {
       onQueueChange: vi.fn(),
       onSendNow,
     });
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await user.keyboard('Keep the quote{Meta>}{Enter}{/Meta}');
     expect(onSendNow).toHaveBeenCalledExactlyOnceWith({
       text: 'Keep the quote',
@@ -39,8 +35,7 @@ describe('Chat shortcuts on macOS', () => {
       'data-placeholder',
       'Command Enter to send',
     );
-    await user.hover(article('m2'));
-    await user.click(within(article('m2')).getByRole('button', { name: 'Edit' }));
+    await pressAction(user, 'm2', 'Edit');
     expect(box().querySelector('[data-placeholder]')).toBeNull();
     expect(placeholder).toHaveBeenLastCalledWith(
       expect.objectContaining({

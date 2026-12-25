@@ -1,8 +1,8 @@
 // Shared fixtures for the chat widget's unit tests: people, messages, and a chat that records the
 // callbacks it receives.
-import { render } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { type UserEvent, userEvent } from '@testing-library/user-event';
+import { expect, vi } from 'vitest';
 import { Chat, type ChatProps } from '../src/components/chat/chat.js';
 import type { ChatComposerOptions } from '../src/components/chat/chat-composer.js';
 import type {
@@ -89,3 +89,19 @@ export const article = (id: string) =>
       (element) => element.getAttribute('data-message-id') === id || element.id === id,
     ),
   );
+
+/** The composer's text box. */
+export const box = () => screen.getByRole('textbox', { name: 'Message' });
+
+/** Presses the action called `name` in message `id`, which shows its actions under the pointer. */
+export async function pressAction(user: UserEvent, id: string, name: string) {
+  await user.hover(article(id));
+  await user.click(within(article(id)).getByRole('button', { name }));
+}
+
+/** Starts editing the queued message at `position`, up to the composer taking focus. */
+export async function editQueued(user: UserEvent, position: number) {
+  await user.click(screen.getByRole('button', { name: `Actions for queued message ${position}` }));
+  await user.click(screen.getByRole('menuitem', { name: `Edit queued message ${position}` }));
+  await waitFor(() => expect(box()).toHaveFocus());
+}

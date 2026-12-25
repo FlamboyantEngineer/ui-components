@@ -1,7 +1,13 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { article, renderChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import {
+  box,
+  editQueued,
+  pressAction,
+  renderChat,
+  type TestChatProps,
+} from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
@@ -13,7 +19,6 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const line = () => htmlElement(document.querySelector('.ui-chat__progress'));
 const action = () => htmlElement(document.querySelector('.ui-message-composer__action'));
 
@@ -110,8 +115,7 @@ describe('Chat progress', () => {
       'data-placeholder',
       'Enter to queue',
     );
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     expect(box().querySelector('[data-placeholder]')).toHaveAttribute(
       'data-placeholder',
       'Enter to queue',
@@ -144,8 +148,7 @@ describe('Chat progress', () => {
     await user.click(screen.getByRole('button', { name: 'Remove queued message 2' }));
     expect(onQueueChange).toHaveBeenLastCalledWith([queue[2]], { type: 'remove', id: 'q2' });
     // A saved edit builds on the same queue.
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 3' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 3' }));
+    await editQueued(user, 3);
     await user.keyboard(' draft{Enter}');
     expect(onQueueChange).toHaveBeenLastCalledWith(
       [expect.objectContaining({ id: 'q3', text: 'Third draft' })],
@@ -165,8 +168,7 @@ describe('Chat progress', () => {
     ];
     const host = { onQueueChange: () => undefined, onSteer: () => undefined };
     const { user, rerenderWith } = setup({ queue, ...host });
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 2' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 2' }));
+    await editQueued(user, 2);
     expect(box()).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Steer with queued message 1' }));
     rerenderWith({ queue: queue.slice(1), ...host });
@@ -321,8 +323,7 @@ describe('Chat progress', () => {
     const saving = deferred();
     const onQueueChange = vi.fn(() => saving.promise);
     const { user } = setup({ queue: [{ id: 'q1', text: 'First' }], onQueueChange });
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     await user.keyboard(' draft');
     await user.keyboard('{Enter}');
     expect(onQueueChange).toHaveBeenCalledWith(
