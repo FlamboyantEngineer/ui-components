@@ -319,7 +319,7 @@ test.describe('Timeline lab', () => {
       const plan = page.locator('[data-lab-demo="plan"]');
       const lastChange = plan.locator('[data-lab-demo="last-change"]');
       const bar = plan.getByRole('button', { name: 'Strip kitchen' });
-      await liftBar(page, bar);
+      const box = await liftBar(page, bar);
       const group = plan.getByRole('button', { name: 'Build', exact: true });
       if (away === 'table') {
         await plan.getByRole('radio', { name: 'Table' }).press('Space');
