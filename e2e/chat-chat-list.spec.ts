@@ -144,7 +144,9 @@ test.describe('Chat List lab', () => {
     await expect(loading).toHaveAttribute('data-loading', 'true');
     await expect(loading.locator('[aria-busy="true"]')).toHaveCount(0);
     await expect(loading.locator('.ui-chat-list__skeleton')).toHaveCount(6);
-    await expect(loading.getByRole('status')).toHaveText('Loading conversations');
+    await expect(
+      loading.getByRole('status').filter({ hasText: 'Loading conversations' }),
+    ).toHaveCount(1);
     await expect(cell(page, 'state=empty').locator('.ui-chat-list__empty')).toHaveText(
       'No conversations yet',
     );

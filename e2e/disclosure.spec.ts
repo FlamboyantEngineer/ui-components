@@ -92,8 +92,10 @@ test.describe('Disclosure lab', () => {
     await lab.open('disclosure');
     const cell = matrixCell(page, 'indicator=start state=expanded');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
-    await trigger.evaluate((button: HTMLElement) => {
+    await trigger.evaluate(async (button: HTMLElement) => {
       button.click();
+      // The first press renders in the microtask it queued; the browser gets no frame in between.
+      await Promise.resolve();
       button.click();
     });
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
