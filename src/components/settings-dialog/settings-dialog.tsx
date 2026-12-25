@@ -9,6 +9,7 @@ import { commonStrings, viewStrings } from '../../core/strings/index.js';
 import { AlertDialog, Dialog, type DialogSize } from '../dialog/dialog.js';
 import { settingsDialogHooks as hooks } from './settings-hooks.js';
 import { SettingsRefusalContext, useSettingsRefusal } from './settings-refusal.js';
+import { findOpenedPage } from './settings-tree.js';
 import { SettingsView, type SettingsViewProps } from './settings-view.js';
 import { useSettingsDraft } from './use-settings-draft.js';
 
@@ -92,7 +93,11 @@ export function SettingsDialog<V extends object>({
   const draft = useSettingsDraft(values, open);
   const isSave = applyMode === 'save';
   const isDirty = isSave && draft.isDirty;
-  const refusal = useSettingsRefusal(open);
+  const refusal = useSettingsRefusal({
+    isOpen: open,
+    opening: draft.opening,
+    hasPage: (section) => findOpenedPage(viewProps.sections, section) !== undefined,
+  });
   const finish = () => {
     draft.reset();
     setOpen(false);

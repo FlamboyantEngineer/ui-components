@@ -124,9 +124,12 @@ describe('SettingsDialog', () => {
     expect(alert).toHaveTextContent('Reduced motion needs the wireless link.');
     expect(alert.closest('.ui-settings-view__page-error')).not.toBeNull();
     expect(within(dialog).getByRole('heading', { name: 'Motion' })).toBeVisible();
+    await waitFor(() =>
+      expect(within(dialog).getByRole('heading', { name: 'Motion' })).toHaveFocus(),
+    );
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
     expect(wifiValue()).toBe('true');
-    expect(dialog.querySelector('.ui-dialog__error')).toBeNull();
+    expect(dialog.querySelector('.ui-dialog__message')).toBeNull();
     expectHooksMatchSpec(document.body, 'SETTINGS-DIALOG', { callerAttributes: ['data-setting'] });
     // The draft stays: back on its page, the change is still there.
     await user.click(within(dialog).getByRole('row', { name: 'Network' }));
@@ -138,6 +141,52 @@ describe('SettingsDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-SETTINGS-DIALOG-4.3 shows a refusal for a group on the page the group opens', async () => {
+    const user = userEvent.setup();
+    const onSave = () => {
+      throw createSettingsError('display', 'Refused.');
+    };
+    render(<Host applyMode="save" onSave={onSave} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    await user.click(wireless());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Refused.');
+    await waitFor(() =>
+      expect(within(dialog).getByRole('heading', { name: 'Motion' })).toHaveFocus(),
+    );
+  });
+
+  it('UIC-SETTINGS-DIALOG-4.3 shows a refusal for a section it does not have in the footer', async () => {
+    const user = userEvent.setup();
+    const onSave = () => Promise.reject(createSettingsError('nowhere', 'Refused.'));
+    render(<Host applyMode="save" onSave={onSave} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    await user.click(wireless());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const message = await within(dialog).findByText('Refused.');
+    expect(message.closest('.ui-dialog__message')).not.toBeNull();
+    expect(wireless()).not.toBeChecked();
+  });
+
+  it('UIC-SETTINGS-DIALOG-4.3 opens the page again when the same error refuses the next Save', async () => {
+    const user = userEvent.setup();
+    const error = createSettingsError('motion', 'Refused.');
+    const onSave = () => {
+      throw error;
+    };
+    render(<Host applyMode="save" onSave={onSave} />);
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+    await user.click(wireless());
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const first = await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('row', { name: 'Network' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const second = await within(dialog).findByRole('alert');
+    expect(second).toHaveTextContent('Refused.');
+    expect(second).not.toBe(first);
+    expect(within(dialog).getByRole('heading', { name: 'Motion' })).toBeVisible();
   });
 
   it('UIC-SETTINGS-DIALOG-4.2 closes a clean dialog at once and stays open when Save fails', async () => {
@@ -234,6 +283,22 @@ describe('SettingsDialog', () => {
       await act(async () => save.resolve());
       expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
       expect(wireless()).not.toBeChecked();
+    });
+
+    it('UIC-SETTINGS-DIALOG-4.2 UIC-SETTINGS-DIALOG-4.3 drops a refusal of an opening that was discarded', async () => {
+      const user = userEvent.setup();
+      const save = deferred();
+      render(<Host applyMode="save" onSave={() => save.promise} />);
+      await user.click(await screen.findByRole('checkbox', { name: 'Wireless' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await user.keyboard('{Escape}');
+      await user.click(await screen.findByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await screen.findByRole('dialog', { name: 'Settings' });
+      await act(async () => save.reject(createSettingsError('motion', 'Refused late.')));
+      expect(screen.getByRole('heading', { name: 'Network' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 

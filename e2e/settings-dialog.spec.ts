@@ -140,4 +140,18 @@ test.describe('Settings Dialog lab', () => {
     await expect(output).toContainText('shareUsage=true');
     await expect(area.locator('[data-lab-output="saves"]')).toHaveText('1');
   });
+
+  test('UIC-SETTINGS-DIALOG-4.3 shows a refused Save on its page, whose heading takes focus', async ({
+    page,
+  }) => {
+    const area = page.locator('[data-lab-case="dialog-save"]');
+    await area.getByRole('button', { name: 'Open settings (save mode)' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    await dialog.getByRole('row', { name: 'Notifications' }).click();
+    await dialog.locator('[data-setting="emailDigest"] .ui-switch').click();
+    await dialog.getByRole('row', { name: 'Usage' }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Turn the digest on first.');
+    await expect(dialog.getByRole('heading', { name: 'Notifications' })).toBeFocused();
+  });
 });

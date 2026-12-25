@@ -32,8 +32,7 @@ import { searchSettings, type SettingsResultGroup } from './settings-search.js';
 import {
   collectBranchKeys,
   findFirstPageSection,
-  findPageSection,
-  findSectionPath,
+  findOpenedPage,
   pruneSections,
 } from './settings-tree.js';
 import type { SettingsSection } from './settings-types.js';
@@ -106,13 +105,12 @@ function useSettingsNavigation<V extends object>({
   const treeRef = useRef<TreeHandle>(null);
   const navRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const path = current === undefined ? [] : findSectionPath(sections, current);
-  const target = path.at(-1);
-  const page = (target && findPageSection(target)) ?? findFirstPageSection(sections);
+  const page =
+    (current === undefined ? undefined : findOpenedPage(sections, current)) ??
+    findFirstPageSection(sections);
   const { expanded, setExpanded, reveal } = useSettingsBranches(sections, page?.id);
   const open = (key: Key) => {
-    const opened = findSectionPath(sections, key).at(-1);
-    const next = opened && findPageSection(opened);
+    const next = findOpenedPage(sections, key);
     if (!next) return;
     reveal(next.id);
     setCurrent(next.id);
@@ -200,6 +198,7 @@ interface SettingsPageAreaProps<V extends object> {
   /** The query while searching, else `undefined`. */
   query: string | undefined;
   groups: readonly SettingsResultGroup<V>[];
+  sections: readonly SettingsSection<V>[];
   page: SettingsSection<V> | undefined;
   context: SettingsRowContext<V>;
   titleRef: RefObject<HTMLHeadingElement | null>;
@@ -212,6 +211,7 @@ interface SettingsPageAreaProps<V extends object> {
 function SettingsPageArea<V extends object>({
   query,
   groups,
+  sections,
   page,
   context,
   titleRef,
@@ -219,8 +219,9 @@ function SettingsPageArea<V extends object>({
   onClear,
   onBack,
 }: SettingsPageAreaProps<V>) {
-  // A refused Save's message, shown on the page of the section it names.
+  // A refused Save's message, shown on the page that opens for the section it names.
   const refusal = useContext(SettingsRefusalContext);
+  const refusedPage = refusal ? findOpenedPage(sections, refusal.section) : undefined;
   // The page column scrolls, so each page (and the results) gets a column of its own: it starts at
   // its top, and a page component two sections share keeps no state from one to the other.
   const pageKey = query === undefined && page ? toKeyIdentity(page.id) : 'results';
@@ -240,7 +241,7 @@ function SettingsPageArea<V extends object>({
           section={page}
           titleRef={titleRef}
           back={<BackButton onPress={onBack} />}
-          refusal={refusal?.section === page.id ? refusal.message : undefined}
+          refusal={refusedPage?.id === page.id ? refusal?.message : undefined}
         />
       ) : null}
     </div>
@@ -281,7 +282,7 @@ export function SettingsView<V extends object>({
   });
   const { isSearching, search, shown, state } = describeSearch(sections, query);
   const context = useRowContext(values, onValuesChange);
-  useRefusalNavigation(nav.open, setQuery);
+  useRefusalNavigation({ open: nav.open, setQuery, titleRef: nav.titleRef });
   const label = rest['aria-labelledby'] ? ariaLabel : (ariaLabel ?? strings.settings);
   return (
     <section
@@ -321,6 +322,7 @@ export function SettingsView<V extends object>({
         <SettingsPageArea
           query={isSearching ? query : undefined}
           groups={search.groups}
+          sections={sections}
           page={nav.page}
           context={context}
           titleRef={nav.titleRef}

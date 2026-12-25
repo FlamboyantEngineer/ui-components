@@ -42,6 +42,8 @@ export function useSettingsDraft<V extends object>(values: V, isOpen: boolean) {
   const shown = state.draft ?? values;
   const latestRef = useLatest<SentDraft<V>>({ opening, values: shown });
   return {
+    /** Names this opening: another object each time the dialog opens or closes. */
+    opening,
     shown,
     isDirty: state.draft !== null && hasChangedValues(state.draft, values),
     isAsking: state.isAsking,
