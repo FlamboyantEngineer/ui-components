@@ -1,9 +1,18 @@
 /* Avatar Group: avatars overlap by a third, each ringed in the canvas color. */
 
 .ui-avatar-group {
+  --ref-avatar-group-overlap: 10px;
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
+}
+
+.ui-avatar-group:is([data-size='xs'], [data-size='sm']) {
+  --ref-avatar-group-overlap: 6px;
+}
+
+.ui-avatar-group[data-size='lg'] {
+  --ref-avatar-group-overlap: 12px;
 }
 
 .ui-avatar-group__trigger {
@@ -33,10 +42,8 @@
   box-shadow: 0 0 0 2px var(--ref-canvas);
 }
 
-.ui-avatar-group[data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -10px;
+.ui-avatar-group[data-layout='stack'] .ui-avatar ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
+  margin-inline-start: calc(-1 * var(--ref-avatar-group-overlap));
 }
 
 .ui-avatar-group__overflow {
@@ -75,19 +82,9 @@
   font-size: var(--ref-font-size-md);
 }
 
-.ui-avatar-group[data-size='xs'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow),
-.ui-avatar-group[data-size='sm'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -6px;
-}
-
-.ui-avatar-group[data-size='lg'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -12px;
+/* The count keeps its text clear of the avatar over its start: the overlap, the ring and a gap. */
+.ui-avatar-group[data-layout='stack'] .ui-avatar ~ .ui-avatar-group__overflow {
+  padding-inline-start: calc(var(--ref-avatar-group-overlap) + 4px);
 }
 
 .ui-avatar-group__popover {
@@ -109,12 +106,14 @@
 .ui-avatar-group[data-layout='strip'] {
   gap: 4px;
 }
-.ui-avatar-group:not([data-layout='stack']) .ui-avatar-group__avatar {
+.ui-avatar-group:not([data-layout='stack']) .ui-avatar-group__avatar:not([data-focus-visible]) {
   box-shadow: none;
 }
-.ui-avatar-group[data-layout='stack'] .ui-avatar-group__avatar {
-  box-shadow: 0 0 0 2px var(--ref-canvas);
+
+.ui-avatar-group[data-layout='stack'] .ui-avatar[data-focus-visible] {
+  z-index: 1;
 }
+
 .ui-avatar-group .ui-avatar[data-variant='outlined'],
 .ui-avatar-group .ui-avatar[data-variant='outlined'] .ui-avatar__surface {
   background: var(--ref-canvas);
@@ -164,22 +163,6 @@ button.ui-avatar-group__overflow[data-focus-visible] {
   font-weight: var(--ref-font-weight-medium);
 }
 
-.ui-avatar-group[data-layout='stack'] > .ui-avatar {
+.ui-avatar-group[data-layout='stack'] .ui-avatar:not([data-focus-visible]) {
   box-shadow: 0 0 0 2px var(--ref-canvas);
-}
-
-.ui-avatar-group[data-layout='stack'] > .ui-avatar ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -10px;
-}
-
-.ui-avatar-group[data-layout='stack']:is([data-size='xs'], [data-size='sm'])
-  > .ui-avatar
-  ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -6px;
-}
-
-.ui-avatar-group[data-layout='stack'][data-size='lg']
-  > .ui-avatar
-  ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -12px;
 }
