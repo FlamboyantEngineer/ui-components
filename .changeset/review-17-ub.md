@@ -37,3 +37,5 @@ Holding Enter on a `SplitView` handle or a table's column resizer, and holding t
 A menu section with `selectionMode="single"` shows one item at most as chosen, as a whole menu does.
 
 A `Timeline` item's description names only the keys that `canChangeItem` allows. The provider string `timelineKeyboardHint` now takes `'move'`, `'resize'` or `'both'` instead of the kind of item.
+
+A `NavigationMenu` opens on hover again after its open item was removed.
