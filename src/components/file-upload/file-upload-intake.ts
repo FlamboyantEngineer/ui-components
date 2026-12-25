@@ -78,15 +78,15 @@ function useIntakeLifetime(isLocked: boolean) {
 
 interface IntakeHold {
   release: Promise<void>;
-  open: () => void;
+  open?: () => void;
 }
 
 function createHold(): IntakeHold {
-  let open = () => {};
+  const hold: Partial<IntakeHold> = {};
   const release = new Promise<void>((resolve) => {
-    open = resolve;
+    hold.open = resolve;
   });
-  return { release, open };
+  return { ...hold, release };
 }
 
 /** Holds offers while the upload is paused; one that is removed meanwhile never releases them. */
@@ -97,7 +97,7 @@ function useIntakeHold(isPaused: boolean) {
       holdRef.current ??= createHold();
       return;
     }
-    holdRef.current?.open();
+    holdRef.current?.open?.();
     holdRef.current = null;
   }, [isPaused]);
   return () => holdRef.current?.release ?? null;

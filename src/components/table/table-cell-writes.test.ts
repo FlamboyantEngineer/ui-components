@@ -104,7 +104,7 @@ describe('table cell write helpers', () => {
     expect(formatEditorText(row, column, locale)).toBe(text);
     expect(readCellText({ row, column, locale }, text).value).toBe(-1234.5);
     // A column that reads text itself gets the plain form.
-    const parsed = { ...column, parseValue: (typed: string) => Number(typed) };
+    const parsed = { ...column, parseValue: Number };
     expect(formatEditorText(row, parsed, locale)).toBe('-1234.5');
   });
 });
