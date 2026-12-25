@@ -3,8 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
-import { renderBesideSuspending } from '../../../test/suspense.js';
 import { stubInView } from '../../../test/observers.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from './tree.js';
 
 interface Entry {

@@ -3,6 +3,8 @@ import { expect, labTest } from './fixtures.js';
 
 const test = labTest('inline-text-field');
 
+const color = (field: Locator) => field.evaluate((node) => getComputedStyle(node).color);
+
 test.describe('Inline Text Field lab', () => {
   test('UIC-INLINE-TEXT-FIELD-1.1 shows each state without taking focus', async ({ page }) => {
     const empty = page.getByRole('textbox', { name: 'Caption empty editable' });
@@ -17,7 +19,6 @@ test.describe('Inline Text Field lab', () => {
   test('UIC-INLINE-TEXT-FIELD-1.6 mutes a disabled caption and shows no frame under the pointer', async ({
     page,
   }) => {
-    const color = (field: Locator) => field.evaluate((node) => getComputedStyle(node).color);
     const disabled = page.getByRole('textbox', { name: 'Caption filled disabled' });
     const editable = page.getByRole('textbox', { name: 'Caption filled editable' });
     expect(await color(disabled)).not.toBe(await color(editable));

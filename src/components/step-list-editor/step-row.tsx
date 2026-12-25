@@ -11,7 +11,7 @@ import { isOneOf } from '../../utils/is-one-of.js';
 import { readRowStep, type RowReorder, useRowDrag } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { isStepDirty, readStepValue, type StepListEditorStep } from './step-list.js';
 
 /** A text column every step fills. */

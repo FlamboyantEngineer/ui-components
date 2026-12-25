@@ -15,7 +15,7 @@ import { containsFocus } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
 import { Button } from '../button/button.js';
 import { Form } from '../form/form.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import type { ToolCallApprovalState } from './use-tool-call-approval.js';
 

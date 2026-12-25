@@ -16,7 +16,7 @@ import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectListField } from '../select-field/select-field.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { type FormatItem, getBlockItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
 import type { RichTextController } from './rich-text-controller.js';

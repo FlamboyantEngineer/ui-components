@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { Dialog, type DialogProps } from './dialog.js';
 import { AlertDialogConfirmation, type ConfirmOptions } from './dialog-confirm.js';
 import type { DialogController, DialogEntryRenderProps } from './dialog-controller.js';

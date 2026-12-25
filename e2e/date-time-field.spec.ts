@@ -538,6 +538,11 @@ test('UIC-FIELD-1.1 focuses the first segment by a press on the label', async ({
   await expect(date.getByRole('spinbutton').first()).toBeFocused();
 });
 
+/** Where a segment starts, from the page's left. */
+async function left(scope: Locator, type: string) {
+  return (await boxOf(scope.locator(`[data-type="${type}"]`))).x;
+}
+
 test.describe('Date Time Field in Hebrew', () => {
   test.use({ locale: 'he-IL' });
 
@@ -547,8 +552,6 @@ test.describe('Date Time Field in Hebrew', () => {
   }) => {
     await lab.open('date-time-field', { section: 'Modes and states' });
     await page.locator('html').evaluate((root) => root.setAttribute('dir', 'rtl'));
-    const left = async (scope: Locator, type: string) =>
-      (await boxOf(scope.locator(`[data-type="${type}"]`))).x;
     const time = cell(page, 'resting', 'time');
     expect(await left(time, 'hour')).toBeLessThan(await left(time, 'minute'));
     const date = cell(page, 'resting', 'date');

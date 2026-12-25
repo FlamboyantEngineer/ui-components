@@ -12,7 +12,7 @@ import {
   type PeoplePickerPerson,
 } from '../people-picker/people-picker.js';
 import { SelectListField } from '../select-field/select-field.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { createTextFilter } from '../text-match/match-ranges.js';
 import {
   changeFilterOperator,

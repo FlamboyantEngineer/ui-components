@@ -15,12 +15,12 @@ type Segment = SegmentGroupState['segments'][number];
 type SegmentType = Segment['type'];
 
 /** How far each key steps, and how far Page Up and Page Down step a part, as the building block's do. */
-const keySteps: Readonly<Record<string, { direction: 1 | -1; isPage: boolean }>> = {
-  ArrowUp: { direction: 1, isPage: false },
-  ArrowDown: { direction: -1, isPage: false },
-  PageUp: { direction: 1, isPage: true },
-  PageDown: { direction: -1, isPage: true },
-};
+const keySteps = new Map<string, { direction: 1 | -1; isPage: boolean }>([
+  ['ArrowUp', { direction: 1, isPage: false }],
+  ['ArrowDown', { direction: -1, isPage: false }],
+  ['PageUp', { direction: 1, isPage: true }],
+  ['PageDown', { direction: -1, isPage: true }],
+]);
 const pageSteps: Partial<Record<SegmentType, number>> = { year: 5, month: 2, day: 7 };
 
 /** A filled segment's number moved by `amount` within its limits, wrapping around. */
@@ -30,9 +30,15 @@ function wrapNumber(segment: Segment, amount: number): number {
   return minValue + (((((value ?? minValue) - minValue + amount) % count) + count) % count);
 }
 
+interface ShownDate {
+  year?: number;
+  month?: number;
+  day?: number;
+}
+
 /** The date parts the segments show, which may differ from the value's (30 February). */
 function readShownDate({ segments }: SegmentGroupState) {
-  const parts: { year?: number; month?: number; day?: number } = {};
+  const parts: ShownDate = {};
   for (const { type, value } of segments) {
     if ((type === 'year' || type === 'month' || type === 'day') && value !== null) {
       parts[type] = value;
@@ -124,7 +130,7 @@ export function useSegmentKeys(ref: RefObject<HTMLElement | null>, type: Segment
         latest.current.finish();
         return;
       }
-      const step = keySteps[event.key];
+      const step = keySteps.get(event.key);
       if (!step || hasModifier(event) || state.isDisabled || state.isReadOnly) return;
       const size = step.isPage ? (pageSteps[current.type] ?? 1) : 1;
       if (!stepAcrossClockChange(state, current.type, step.direction * size)) return;

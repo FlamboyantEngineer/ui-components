@@ -18,6 +18,7 @@ import {
   Virtualizer,
   WaterfallLayout,
 } from '../../primitives/index.js';
+import { containedListWidth } from '../../utils/contained-width.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -211,6 +212,7 @@ function CardGridElement<T extends object>({
       ref={gridRef}
       layout="grid"
       renderEmptyState={renderEmpty}
+      style={isVirtual ? containedListWidth : undefined}
       {...gridHooks.root({ className, props: rest, data: { virtualized: isVirtual } })}
     >
       <CardGridCards {...{ items, children, dependencies, onLoadMore, loadingState }} />

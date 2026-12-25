@@ -7,7 +7,7 @@ import { foldText } from './fold-text.js';
 type TextTest = (text: string, query: string) => boolean;
 
 /** How a picker's search compares text: whether a text starts with or contains what was typed. */
-export interface TextFilter {
+interface TextFilter {
   startsWith: TextTest;
   contains: TextTest;
 }

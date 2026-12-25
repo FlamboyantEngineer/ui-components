@@ -192,14 +192,7 @@ export function TagsInput({
           state={state}
           label={field.label}
           entry={entry}
-          textInput={{
-            // A field that takes no tag does not ask for one.
-            placeholder: state.isReadOnly || state.isDisabled ? undefined : placeholder,
-            autoComplete,
-            inputMode,
-            spellCheck,
-            enterKeyHint,
-          }}
+          textInput={{ placeholder, autoComplete, inputMode, spellCheck, enterKeyHint }}
           name={rest.name}
           editing={allowsEditing ? editing : null}
         />

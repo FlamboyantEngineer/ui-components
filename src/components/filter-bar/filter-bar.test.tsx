@@ -30,6 +30,7 @@ const fields: FilterField[] = [
 ];
 
 const genre: FilterCondition = { field: 'genre', operator: 'any-of', value: ['history', 'travel'] };
+const title = (value: string): FilterCondition => ({ field: 'title', operator: 'contains', value });
 const pages: FilterCondition = { field: 'pages', operator: 'at-least', value: null };
 
 // An open editor hides the page from assistive technology, so chips are found by their hook.
@@ -158,11 +159,6 @@ describe('FilterBar', () => {
 
   it('UIC-FILTER-BAR-2.2 closes the editor of a condition the host removes before another of its field', async () => {
     const user = userEvent.setup();
-    const title = (value: string): FilterCondition => ({
-      field: 'title',
-      operator: 'contains',
-      value,
-    });
     const { rerender } = render(bar([title('one'), title('two'), title('three'), title('four')]));
     await user.click(screen.getByRole('button', { name: /^Title.*two/ }));
     await screen.findByRole('dialog', { name: 'Title' });

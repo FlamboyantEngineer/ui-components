@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatActionsStrings, commonStrings } from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { actionHooks } from './message-actions-bar.js';
 import type { FeedbackDetails } from './message-commands.js';
 

@@ -6,7 +6,7 @@ import { analysisStrings } from '../../core/strings/index.js';
 import { AutoGrowBatch } from '../../utils/auto-grow-batch.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import {
   type ConflictMarkers,
   getCleanLines,

@@ -59,5 +59,6 @@ function TextFieldContent({ completions, renderCompletion, ...props }: TextField
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
 export const TextField = /* @__PURE__ */ memo(TextFieldContent) as typeof TextFieldContent;
 
-export type { TextFieldType } from './plain-text-field.js';
+export type { PlainTextFieldProps, TextFieldType } from './plain-text-field.js';
+export { PlainTextField, SubmittingTextField } from './plain-text-field.js';
 export type { TextFieldControlProps, TextFieldElement } from './text-field-parts.js';

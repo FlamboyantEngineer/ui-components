@@ -11,7 +11,7 @@ import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { Button } from '../button/button.js';
 import { useScopedLock } from '../field/field.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { useInlineEdit } from './use-inline-edit.js';
 

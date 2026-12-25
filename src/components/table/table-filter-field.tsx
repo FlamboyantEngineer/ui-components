@@ -8,7 +8,7 @@ import { walkTree } from '../../utils/walk-tree.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { FacetList } from '../facet-list/facet-list.js';
 import { NumberField } from '../number-field/number-field.js';
-import { PlainTextField } from '../text-field/plain-text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import {
   isDateRange,
   isNumberRange,

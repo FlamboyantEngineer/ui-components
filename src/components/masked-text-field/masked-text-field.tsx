@@ -22,8 +22,12 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import type { FieldIssues } from '../field/field.js';
 import { errorIssue } from '../field/field-issue.js';
-import { type PlainTextFieldProps, SubmittingTextField } from '../text-field/plain-text-field.js';
-import type { TextFieldControlProps, TextFieldElement } from '../text-field/text-field-parts.js';
+import {
+  type PlainTextFieldProps,
+  SubmittingTextField,
+  type TextFieldControlProps,
+  type TextFieldElement,
+} from '../text-field/text-field.js';
 import {
   deleteAcrossLiterals,
   dropsKeptCharacters,

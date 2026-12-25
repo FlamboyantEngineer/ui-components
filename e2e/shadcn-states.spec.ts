@@ -180,7 +180,7 @@ test.describe('shadcn/ui stylesheet states', () => {
     await lab.open('dialog', { stylesheet: 'shadcn', section: 'Tones and sizes' });
     const edges = new Set<string>();
     for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
-      await page.locator(`[data-lab-cell="tone=${tone} size=md"]`).getByRole('button').click();
+      await matrixCell(page, `tone=${tone} size=md`).getByRole('button').click();
       const panel = page.locator('.ui-dialog__panel');
       await expect(panel).toBeVisible();
       edges.add(await panel.evaluate((node) => getComputedStyle(node).boxShadow));

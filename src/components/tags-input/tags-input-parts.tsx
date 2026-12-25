@@ -303,6 +303,8 @@ export function TagsInputControl({
           ref={inputRef}
           value={entry.text}
           {...textInput}
+          // A field that takes no tag does not ask for one.
+          placeholder={isEditable ? textInput.placeholder : undefined}
           // Composed text stays as typed until the composition ends, then counts once.
           onChange={(event) =>
             isComposingInput(event.nativeEvent)
