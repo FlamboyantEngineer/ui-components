@@ -4,11 +4,11 @@
 // actions, the code as lines that may be added, removed or highlighted, and a footer
 // (specs/CODE-BLOCK.md, UIC-CODE-BLOCK-6).
 
-import { Children, createContext, type ReactNode, useContext, useId, useRef } from 'react';
+import { Children, createContext, type ReactNode, useContext, useId } from 'react';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { codeStrings } from '../../core/strings/index.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import type { CodeEditorWrap } from '../code-editor/code-editor.js';
 import { CopyButton } from '../copy-button/copy-button.js';
@@ -148,8 +148,7 @@ interface CodePaneProps extends RefProps<HTMLPreElement>, BaseProps {
 
 /** The preformatted code, which scrolls sideways or wraps, and joins the tab order while it overflows. */
 export function CodePane({ ref, wrap, numbered, className, children, ...rest }: CodePaneProps) {
-  const codeRef = useRef<HTMLPreElement>(null);
-  const refs = useMergedRefs(codeRef, ref);
+  const [codeRef, refs] = useForwardedRef(ref);
   const isOverflowing = useScrollOverflow(codeRef);
   const lineNumbers = numbered !== null;
   return (

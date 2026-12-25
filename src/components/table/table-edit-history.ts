@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import {
@@ -12,6 +12,7 @@ import {
   withdrawChanges,
 } from './table-edit-refusal.js';
 import type { TableCellValue } from './table-rows.js';
+import { useLatest } from '../../utils/use-latest.js';
 
 /** One cell's change: its row's id, its column and its value before and after. */
 export interface TableCellChange {
@@ -95,11 +96,8 @@ function stepStack(
 export function useTableEditHistory(options: TableEditHistoryOptions = {}): TableEditHistory {
   const { limit = 100, resetKey } = options;
   const [stacks, setStacks] = useStateFor<HistoryStacks>(resetKey, emptyStacks);
-  const current = useRef(stacks);
+  const current = useLatest(stacks);
   const applierRef = useRef<HistoryApplier | null>(null);
-  useLayoutEffect(() => {
-    current.current = stacks;
-  });
   const update = (next: HistoryStacks) => {
     current.current = next;
     setStacks(next);

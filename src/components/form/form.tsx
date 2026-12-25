@@ -44,6 +44,7 @@ import {
   type FormValidityStore,
 } from './form-validity.js';
 import { ownFormReset } from './own-form-reset.js';
+import { useLatest } from '../../utils/use-latest.js';
 
 /** The HTTP method a native submit uses. */
 export type FormMethod = 'get' | 'post' | 'dialog';
@@ -127,11 +128,11 @@ function useValidity(
   onValidityChange: FormProps['onValidityChange'],
 ) {
   const [validity] = useState(() => createFormValidityStore(fields));
-  const latest = useRef(onValidityChange);
-  useEffect(() => {
-    latest.current = onValidityChange;
-  }, [onValidityChange]);
-  useEffect(() => validity.subscribe(() => latest.current?.(validity.getBlockers())), [validity]);
+  const latest = useLatest(onValidityChange);
+  useEffect(
+    () => validity.subscribe(() => latest.current?.(validity.getBlockers())),
+    [validity, latest],
+  );
   return { validity, notifyValidity: useBatchedNotify(validity) };
 }
 

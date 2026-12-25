@@ -9,7 +9,7 @@ import { attachmentStrings, contentStrings } from '../../core/strings/index.js';
 import { type FocusTarget, isFocusLost, resolveFocusTarget } from '../../utils/focus-target.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { focusWithRetry } from '../../utils/use-focus-request.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { MediaViewer, type MediaViewerItem } from '../media-viewer/media-viewer.js';
 import { AttachmentFile } from './attachment.js';
@@ -154,8 +154,7 @@ export function AttachmentList({
   const strings = useText(attachmentStrings, contentStrings);
   const removal = useRemovalFocus(attachments, finalFocus);
   const [stored, setViewer] = useState<ViewerState | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const rootRefs = useMergedRefs(listRef, ref);
+  const [listRef, rootRefs] = useForwardedRef(ref);
   const { gallery, indexOf, thumbnailFor } = useGallery(attachments);
   const viewer = followGallery(stored, gallery);
   if (viewer !== stored) setViewer(viewer);

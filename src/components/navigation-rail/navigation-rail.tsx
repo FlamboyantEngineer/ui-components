@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useId, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useId, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDoubleLeftGlyph, ChevronDoubleRightGlyph } from '../../core/glyphs.js';
 import { measuredProperty } from '../../core/hooks.js';
@@ -20,7 +20,7 @@ import {
   isHiddenOrGone,
   useFocusRecovery,
 } from '../../utils/use-focus-recovery.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -203,8 +203,7 @@ export function NavigationRail({
   const bodyId = `${useId()}-body`;
   const minWidth = readFiniteProp(minWidthProp, 180, 'NavigationRail minWidth');
   const maxWidth = readFiniteProp(maxWidthProp, 400, 'NavigationRail maxWidth');
-  const rootRef = useRef<HTMLElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   useRailFocusRecovery(rootRef);
   const [isCollapsed, setCollapsed] = usePersistedValue({
     value: collapsedProp,

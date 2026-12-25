@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, use, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, use, useCallback, useLayoutEffect, useState } from 'react';
+import { useLatest } from '../../utils/use-latest.js';
 
 /** One value the field's markers can put back, as its menu offers it. */
 export interface FieldRestoreEntry {
@@ -44,13 +45,10 @@ export function useOfferRestoreEntry(
   }: { label: string; isDisabled: boolean; onRestore: (() => void) | undefined },
 ) {
   const register = use(FieldRestoreEntriesContext);
-  const latest = useRef(onRestore);
-  useLayoutEffect(() => {
-    latest.current = onRestore;
-  });
+  const latest = useLatest(onRestore);
   const canRestore = onRestore !== undefined;
   useLayoutEffect(() => {
     if (!register || !canRestore || !label) return undefined;
     return register({ key, label, isDisabled, onRestore: () => latest.current?.() });
-  }, [register, key, label, isDisabled, canRestore]);
+  }, [register, key, label, isDisabled, canRestore, latest]);
 }

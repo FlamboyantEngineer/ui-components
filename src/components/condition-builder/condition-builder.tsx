@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useCallback, useId, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useId, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -11,7 +11,7 @@ import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { createFilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import {
@@ -198,8 +198,7 @@ export function ConditionBuilder({
   'aria-label': ariaLabel,
   ...rest
 }: ConditionBuilderProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const strings = useText(contentStrings, queryStrings);
   const [tree, setTree] = useControllableState(value, defaultValue, onChange);
   const baseId = useId();

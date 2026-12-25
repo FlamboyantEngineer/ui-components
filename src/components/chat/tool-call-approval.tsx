@@ -18,6 +18,7 @@ import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import type { ToolCallApprovalState } from './use-tool-call-approval.js';
+import { useLatest } from '../../utils/use-latest.js';
 
 /** The reader's decision on an approval: approved once, denied, or always allowed. */
 export type ChatToolCallDecision = 'approved' | 'denied' | 'always';
@@ -72,16 +73,14 @@ function useFocusWithin() {
 /** Moves focus to the fallback when the approval leaves the page while it holds focus. */
 function useFocusRescue(getFallbackFocus: () => HTMLElement | null) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const fallbackRef = useRef(getFallbackFocus);
-  useLayoutEffect(() => {
-    fallbackRef.current = getFallbackFocus;
-  });
+  const fallbackRef = useLatest(getFallbackFocus);
   useLayoutEffect(() => {
     const container = containerRef.current;
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
       if (containsFocus(container)) fallbackRef.current()?.focus();
     };
-  }, []);
+  }, [fallbackRef]);
   return containerRef;
 }
 

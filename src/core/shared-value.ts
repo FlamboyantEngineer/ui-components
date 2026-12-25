@@ -6,6 +6,7 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { StorageOwner, UiStorage } from './storage.js';
+import { useLatest } from '../utils/use-latest.js';
 
 type Listener = (text: string | null) => void;
 
@@ -37,10 +38,7 @@ export function useSharedValue(
   isShared: boolean,
   onChange: Listener,
 ): (encode: () => string | null) => void {
-  const latest = useRef(onChange);
-  useLayoutEffect(() => {
-    latest.current = onChange;
-  });
+  const latest = useLatest(onChange);
   const seen = useRef<{ owner: StorageOwner; version: number } | null>(null);
   const own = useRef<Listener | null>(null);
   useLayoutEffect(() => {
@@ -60,7 +58,7 @@ export function useSharedValue(
       value.listeners.delete(listener);
       own.current = null;
     };
-  }, [owner, isShared]);
+  }, [owner, isShared, latest]);
   return useCallback(
     (encode) => {
       const listener = own.current;

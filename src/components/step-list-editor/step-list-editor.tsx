@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useMemo, useRef } from 'react';
+import { type RefObject, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -16,7 +16,7 @@ import { isGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { findNeighbour } from '../../utils/use-removal-focus.js';
 import { useRowReorder } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
@@ -233,8 +233,7 @@ export function StepListEditor({
   const [steps, setSteps] = useControllableState(value, defaultValue, onChange);
   const { isDisabled, isReadOnly, data } = useScopedLock({ isReadOnly: ownReadOnly });
   const scope = useReadOnlyScope(isReadOnly);
-  const root = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(root, ref);
+  const [root, rootRefs] = useForwardedRef(ref);
   const actions = useStepActions({ steps, setSteps, root });
   useStepFocusRecovery(root, steps);
   const keys = steps.map((step) => step.id);

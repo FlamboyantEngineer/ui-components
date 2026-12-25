@@ -18,7 +18,7 @@ import { getOwnerWindow } from '../../utils/owner-window.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useIsClient } from '../../utils/use-is-client.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { SplitView } from '../split-view/split-view.js';
 import { type TabDragScope, TabDragScopeContext, type TabsSize } from '../tabs/tabs.js';
 import { type SplitTabsGroupShared, SplitTabsGroupView } from './split-tabs-group.js';
@@ -207,8 +207,7 @@ export function SplitTabs({
   ...rest
 }: SplitTabsProps) {
   const [layout, setLayout] = useControllableState(controlled, defaultLayout, onLayoutChange);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const mergedRef = useMergedRefs(rootRef, ref);
+  const [rootRef, mergedRef] = useForwardedRef(ref);
   const draggingKey = useRef<Key | null>(null);
   const scope = useMemo<TabDragScope>(() => ({ draggingKey }), []);
   const requestFocus = useFocusRequest(rootRef, layout);

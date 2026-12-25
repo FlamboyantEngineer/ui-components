@@ -11,7 +11,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useBlockedFocus } from '../../utils/use-blocked-focus.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Portal } from '../portal/portal.js';
 import {
   ProgressBar,
@@ -257,8 +257,7 @@ export function LoadingRegion({
   const isBlocked = useActiveAfter(isLoading, delay);
   const overlayRef = useRef<HTMLDivElement>(null);
   const { isMounted, isEntering, isExiting } = useEnterExit(overlayRef, isBlocked);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const contentRef = useRef<HTMLDivElement>(null);
   const holdFocus = useBlockedFocus({ rootRef, contentRef, isBlocked });
   const [data, overlayProps] = splitDataAttributes(rest);

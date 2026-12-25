@@ -5,7 +5,8 @@ import { createHooks } from '../../core/hooks.js';
 import { Glyph } from '../../core/provider.js';
 import { Checkbox as AriaCheckbox } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { useInputRef, useResetHeldValue } from '../../utils/use-reset-held-value.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useResetHeldValue } from '../../utils/use-reset-held-value.js';
 import { useScopedDisabled, useScopedReadOnly } from '../field/field.js';
 import type { ToggleInputProps } from './toggle-input-props.js';
 
@@ -32,12 +33,12 @@ export function Checkbox({ children, size = 'md', className, ...rest }: Checkbox
   const isScopeReadOnly = useScopedReadOnly(rest.isReadOnly);
   // A selection checkbox picks a row, which is no value of the form or panel around the list.
   const isReadOnly = rest.slot === undefined ? isScopeReadOnly : rest.isReadOnly;
-  const input = useInputRef(rest.inputRef);
+  const [inputRef, setInputRef] = useForwardedRef(rest.inputRef);
   const held = useResetHeldValue({
     value: rest.isSelected,
     defaultValue: rest.defaultSelected ?? false,
     onChange: rest.onChange,
-    ref: input.ref,
+    ref: inputRef,
   });
   // A selection checkbox takes its state from the row, card or tree row it sits in.
   const selection =
@@ -47,7 +48,7 @@ export function Checkbox({ children, size = 'md', className, ...rest }: Checkbox
       {...rest}
       {...selection}
       defaultSelected={undefined}
-      inputRef={input.setRef}
+      inputRef={setInputRef}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
       // The browser has no read-only checkbox: `required` would block the form for good.

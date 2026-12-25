@@ -1,8 +1,7 @@
 'use client';
 
-import { type Ref, type RefObject, useRef, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { useControllableState } from '../core/controllable-state.js';
-import { useMergedRefs } from './use-merged-refs.js';
 import { useNativeReset } from './use-native-reset.js';
 
 interface ResetHeldValueOptions<T> {
@@ -35,10 +34,4 @@ export function useResetHeldValue<T>({
       if (!isResetting()) setCurrent(next);
     },
   };
-}
-
-/** A ref to the control's input that also forwards it to the caller's ref. */
-export function useInputRef<T extends Element>(given: Ref<T> | undefined) {
-  const ref = useRef<T>(null);
-  return { ref, setRef: useMergedRefs(ref, given) };
 }

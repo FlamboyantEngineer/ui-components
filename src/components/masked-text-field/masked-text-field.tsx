@@ -18,7 +18,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import type { FieldIssues } from '../field/field.js';
 import { errorIssue } from '../field/field-issue.js';
@@ -250,8 +250,7 @@ function MaskedTextFieldContent({
     readValue(defaultValue ?? ''),
     onChange,
   );
-  const input = useRef<HTMLInputElement | null>(null);
-  const ref = useMergedRefs(input, inputRef);
+  const [input, ref] = useForwardedRef(inputRef);
   // A refused paste says so in place of the description until the next edit the field takes.
   const refusal = useOverfillRefusal(input, mask);
   const takeRaw = (next: string) => {

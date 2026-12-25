@@ -5,6 +5,7 @@ import { callSettling } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useLifetimeSignal } from '../../utils/use-lifetime-signal.js';
 import { type CascaderOption, toCascaderPathKey } from './cascader-options.js';
+import { useOpeningCount } from '../../utils/use-opening-count.js';
 
 /**
  * Loads the options under a branch: called with the branch, the path down to it and a signal that
@@ -52,13 +53,6 @@ function useLoadState() {
   return { byPath, settle, begin };
 }
 
-/** Counts the openings of the panels: each one starts a new opening. */
-function useOpening(isOpen: boolean) {
-  const [opening, setOpening] = useState({ count: 0, isOpen });
-  if (opening.isOpen !== isOpen) setOpening({ count: opening.count + (isOpen ? 1 : 0), isOpen });
-  return opening.count;
-}
-
 /**
  * The children the host loaded for branches, by path. A branch loads when it is first shown in an
  * opening of the panels, and again in each later opening, keeping its earlier children in view until
@@ -69,7 +63,7 @@ function useOpening(isOpen: boolean) {
 export function useCascaderLoads(loader: CascaderLoader | undefined, isOpen: boolean) {
   const { byPath, settle, begin } = useLoadState();
   const latestLoader = useLatest(loader);
-  const opening = useOpening(isOpen);
+  const opening = useOpeningCount(isOpen);
   const start = (path: readonly CascaderOption[]) => {
     const branch = path.at(-1);
     const signal = begin();

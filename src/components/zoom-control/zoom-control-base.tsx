@@ -8,7 +8,7 @@ import type { BaseProps, ControlSize, NativeProps, RefProps } from '../../core/p
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { useNumberFormatter } from '../../primitives/index.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import {
   defaultZoomLevels,
@@ -188,7 +188,7 @@ function useZoomState(
   ref: ZoomControlProps['ref'],
 ) {
   const [current, request] = useControllableState(value, defaultValue, onChange);
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [rootRef, mergedRef] = useForwardedRef(ref);
   const requested = useRef(current);
   // A controlled caller can decline every request without re-rendering the control.
   const [, reconcile] = useReducer((revision: number) => revision + 1, 0);
@@ -212,7 +212,6 @@ function useZoomState(
     },
     wheelLevels === null,
   );
-  const mergedRef = useMergedRefs(rootRef, ref);
   return { current, request, rootRef: mergedRef };
 }
 

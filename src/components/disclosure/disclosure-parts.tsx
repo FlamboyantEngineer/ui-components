@@ -1,7 +1,7 @@
 'use client';
 
 // The parts a disclosure is composed of: a header, the title that toggles it, and its panel.
-import { type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef } from 'react';
+import { type ReactNode, type Ref, type RefObject, useContext, useEffect } from 'react';
 import type { AriaLabellingProps, PressEventProps } from '../../core/events.js';
 import { ChevronDownGlyph, ChevronUpGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -21,7 +21,7 @@ import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { listAnimations } from '../../utils/list-animations.js';
 import type { ElementRender } from '../../utils/render-element.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { HeadingLevelContext } from '../section-header/section-header.js';
 import {
@@ -237,9 +237,8 @@ function useCancelledSlide(panelRef: RefObject<HTMLElement | null>, isExpanded: 
 export function DisclosurePanel({ ref, className, children, ...rest }: DisclosurePanelProps) {
   const { level, hasHeading } = useContext(DisclosurePartsContext);
   const parentLevel = useContext(HeadingLevelContext);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelRef, panelRefs] = useForwardedRef(ref);
   useCancelledSlide(panelRef, useContext(DisclosureStateContext)?.isExpanded ?? false);
-  const panelRefs = useMergedRefs(panelRef, ref);
   return (
     <AriaDisclosurePanel {...rest} ref={panelRefs} {...hooks.slot('panel', undefined, className)}>
       <HeadingLevelContext value={hasHeading ? level : parentLevel}>
