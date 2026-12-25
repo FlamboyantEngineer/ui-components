@@ -12,15 +12,16 @@
 // reference, which renders as a tag or travels as a component but holds no value. No module
 // re-exports a client module with `export *`, which a framework cannot resolve across the boundary.
 //
-// An entry point (`index.ts`) exports a value through a client module only when the value is client
+// An entry point (a module `package.json` exports) exports a value through a client module only when the value is client
 // code: a component, a hook or a helper in CLIENT_HELPERS, which needs the browser. Every other
 // helper is defined in a server-safe module and exported from there, so a server component can call
 // it rather than receive a client reference.
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { flag, reportProblems, walk } from '../tooling/lib/script.mjs';
+import { findPackageEntries } from '../tooling/package-entries.mjs';
 import { root } from './lib/root.mjs';
 
 const DIRECTIVE = "'use client';";
@@ -364,12 +365,13 @@ for (const { path, reason, uses } of modules.values()) {
   }
 }
 
-// The package's entry points; the building blocks under src/primitives are internal.
-const isEntryPoint = (path) =>
-  basename(path) === 'index.ts' && !relative(root, path).startsWith(join('src', 'primitives'));
+// The modules behind the package's exports, such as `chat/activity.ts` as well as each `index.ts`.
+const entryPoints = new Set(
+  findPackageEntries(root, join(root, 'src'), [...modules.keys()], 'source'),
+);
 
 for (const { path, source } of modules.values()) {
-  if (!isEntryPoint(path)) continue;
+  if (!entryPoints.has(path)) continue;
   for (const statement of source.statements) {
     if (!ts.isExportDeclaration(statement) || statement.isTypeOnly || !statement.moduleSpecifier) {
       continue;
