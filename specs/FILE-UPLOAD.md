@@ -53,6 +53,13 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/comp
 Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-upload-intake.ts`, `src/components/file-upload/file-upload-drop.tsx`
 Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
+### UIC-FILE-UPLOAD-1.8 - Paused
+
+In a container that is paused for a moment, as a wizard's step is while its check runs ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the upload shall keep its layout: the command, the drop zone, the drag handles and the remove buttons stay drawn, disabled, and the root publishes neither `data-readonly` nor `data-disabled`. Offers wait instead of being abandoned: nothing is handed to `onSelect`, `onReject` or `onError` until the pause ends, and then each offer is handed on or refused in the order it was made. An upload that unmounts while paused, as when the wizard moves on, abandons them (UIC-FILE-UPLOAD-2.7). An upload that is read-only or disabled by its own prop or by another container is not paused but locked, and `isReadOnly={false}` keeps one usable. A `FileField` does the same, and keeps the marks of its added files and its removed files.
+
+Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-upload-intake.ts`, `src/components/file-field/file-field.tsx`
+Verification: `src/components/wizard/wizard-files.test.tsx`
+
 ## UIC-FILE-UPLOAD-2 - Checking files
 
 ### UIC-FILE-UPLOAD-2.1 - Accepted types

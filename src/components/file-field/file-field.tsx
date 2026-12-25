@@ -13,6 +13,7 @@ import {
   type FieldState,
   toAriaControlProps,
   useFieldControl,
+  useScopedPause,
 } from '../field/field.js';
 import {
   FileUploadControl,
@@ -138,11 +139,13 @@ const noUploads: readonly FileUploadItem[] = [];
  */
 function useUploadList(
   { value, committedValue, isDirty }: FieldState<FileFieldItem[]>,
-  uploads: readonly FileUploadItem[],
+  { uploads, isPaused }: { uploads: readonly FileUploadItem[]; isPaused: boolean },
 ) {
+  // A paused field is locked, so never dirty, yet its rows stay as they are.
+  const showsChanges = isDirty || isPaused;
   const changes = useMemo(
-    () => (isDirty ? compareFileItems(value, committedValue) : null),
-    [value, committedValue, isDirty],
+    () => (showsChanges ? compareFileItems(value, committedValue) : null),
+    [value, committedValue, showsChanges],
   );
   const listIdentity = useShallowStable({ value, uploads });
   // Kept apart from the uploads, so a progress report leaves the held files' rows as they are.
@@ -203,7 +206,8 @@ export function FileField(all: FileFieldProps) {
     { initialValue: [], emptyValue: [] },
   );
   const { value, committedValue } = state;
-  const { changes, files, listIdentity } = useUploadList(state, uploads);
+  const isPaused = useScopedPause(props.isReadOnly || undefined);
+  const { changes, files, listIdentity } = useUploadList(state, { uploads, isPaused });
   const { held, ...renderers } = useHeldFiles(value, { renderFileActions, renderFilePreview });
   const apply = (next: FileFieldItem[]) => {
     state.setValue(next);
@@ -231,6 +235,7 @@ export function FileField(all: FileFieldProps) {
             onRemove={remove}
             reorder={allowsReordering ? { onMove: move } : undefined}
             {...toUploadControlProps(control)}
+            {...(isPaused ? { isReadOnly: undefined } : null)}
             commandRef={control.ref}
             {...renderers}
             renderAfter={({ isFull, readIsFull }) => (

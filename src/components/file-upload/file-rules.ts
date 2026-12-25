@@ -48,6 +48,8 @@ type FileDecision = { file: File; reason?: undefined } | FileRejection;
 interface FileIntakeCapacity {
   isCurrent(): boolean;
   readRemaining: () => number;
+  /** While the intake is held, a promise for its release: the checked offer is settled after it. */
+  waitForRelease?: (() => Promise<void> | null) | undefined;
   report(result: FilePartition): void;
 }
 
@@ -114,6 +116,13 @@ export function partitionFiles(
       decisions.push({ file });
     }
   };
+  const settle = (): FilePartition | Promise<FilePartition> => {
+    const release = capacity.waitForRelease?.();
+    if (release) return release.then(settle);
+    const result = settleFiles(decisions, capacity.readRemaining());
+    capacity.report(result);
+    return result;
+  };
   const sortFrom = (index: number): FilePartition | Promise<FilePartition> => {
     for (let at = index; at < files.length; at += 1) {
       if (!capacity.isCurrent()) return { accepted: [], rejections: [] };
@@ -138,9 +147,7 @@ export function partitionFiles(
         );
       } else admit(file, verdict);
     }
-    const result = settleFiles(decisions, capacity.readRemaining());
-    capacity.report(result);
-    return result;
+    return settle();
   };
   return sortFrom(0);
 }

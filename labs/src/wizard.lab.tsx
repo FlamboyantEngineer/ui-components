@@ -7,6 +7,7 @@ import { Wizard, type WizardStep } from '../../src/components/wizard/wizard.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { WizardFailureCases } from './wizard-failure-cases.js';
+import { WizardFilesCase } from './wizard-files-case.js';
 
 interface Project {
   name: string;
@@ -416,5 +417,6 @@ mountLab(
       />
     </LabSection>
     <WizardFailureCases />
+    <WizardFilesCase />
   </>,
 );
