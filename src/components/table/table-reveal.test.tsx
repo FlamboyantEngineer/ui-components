@@ -136,6 +136,11 @@ describe('Table handle', { timeout: 15_000 }, () => {
     expect(await paged().revealKey('no')).toEqual({ found: false, reason: 'paged' });
   });
 
+  it('UIC-TABLE-19.2 reports a row nested in a pinned row as collapsed', async () => {
+    const { handle } = renderPlaces({ pinnedRows: { top: ['pt'] }, defaultExpandedKeys: ['pt'] });
+    expect(await handle().revealKey('lisbon')).toEqual({ found: false, reason: 'collapsed' });
+  });
+
   it('UIC-TABLE-19.2 reveals a nested row under an expanded parent', async () => {
     const { handle } = renderPlaces({ defaultExpandedKeys: ['pt'] });
     expect(await handle().revealKey('lisbon')).toEqual({ found: true });

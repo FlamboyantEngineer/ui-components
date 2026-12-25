@@ -752,7 +752,7 @@ Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.sp
 
 ### UIC-TABLE-19.2 - Rows the table does not show
 
-A row the table does not show shall resolve `{ found: false, reason }`: `missing` when no row or nested row has the id, `filtered` when the table's filter hides it, `paged` when it is on another page, and `collapsed` when a collapsed parent row or row group holds it. The handle never expands, filters, pages or asks for more rows; the caller does that and reveals again.
+A row the table does not show shall resolve `{ found: false, reason }`: `missing` when no row or nested row has the id, `filtered` when the table's filter hides it, `paged` when it is on another page, and `collapsed` when a collapsed parent row or row group holds it, or a pinned row, which is drawn without its nested rows. The handle never expands, filters, pages or asks for more rows; the caller does that and reveals again.
 
 Implementation: `src/components/table/table-reveal.ts`
 Verification: `src/components/table/table-reveal.test.tsx`
