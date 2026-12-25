@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('calendar-view');
@@ -200,28 +200,37 @@ test.describe('Calendar View lab', () => {
   });
 
   for (const view of ['Month', 'Week'] as const) {
-    test(`UIC-CALENDAR-VIEW-2.2 keeps a focused event's button through repacked lanes (${view})`, async ({
-      page,
-    }) => {
-      const calendar = page.locator('[data-lab-demo="live-lanes"]');
-      const output = calendar.locator('[data-lab-output]');
-      await calendar.getByRole('radio', { name: view }).click();
-      const inventory = calendar.getByRole('button', { name: /^Inventory count,/ });
-      await calendar.getByRole('button', { name: 'Add an earlier event in a second' }).click();
-      await inventory.focus();
-      const prep = calendar.getByRole('button', { name: /^Audit prep,/ });
-      await expect(prep).toBeVisible();
-      await expect(inventory).toBeFocused();
-      await page.keyboard.press('Enter');
-      await expect(output).toHaveText('Opened inventory');
-      await calendar.getByRole('button', { name: 'Rename Audit prep in a second' }).click();
-      await prep.focus();
-      const renamed = calendar.getByRole('button', { name: /^Wrap-up,/ });
-      await expect(renamed).toBeVisible();
-      await expect(renamed).toBeFocused();
-      await page.keyboard.press('Space');
-      await expect(output).toHaveText('Opened prep');
-    });
+    bareTest(
+      `UIC-CALENDAR-VIEW-2.2 keeps a focused event's button through repacked lanes (${view})`,
+      async ({ page, lab }) => {
+        await page.clock.install();
+        await lab.open('calendar-view');
+        await page.clock.pauseAt(Date.now() + 1000);
+        const calendar = page.locator('[data-lab-demo="live-lanes"]');
+        const output = calendar.locator('[data-lab-output]');
+        await calendar.getByRole('radio', { name: view }).click();
+        const inventory = calendar.getByRole('button', { name: /^Inventory count,/ });
+        await calendar.getByRole('button', { name: 'Add an earlier event in a second' }).click();
+        await inventory.focus();
+        await expect(inventory).toBeFocused();
+        const prep = calendar.getByRole('button', { name: /^Audit prep,/ });
+        await expect(prep).toHaveCount(0);
+        await page.clock.runFor(1000);
+        await expect(prep).toBeVisible();
+        await expect(inventory).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(output).toHaveText('Opened inventory');
+        await calendar.getByRole('button', { name: 'Rename Audit prep in a second' }).click();
+        await prep.focus();
+        await expect(prep).toBeFocused();
+        await page.clock.runFor(1000);
+        const renamed = calendar.getByRole('button', { name: /^Wrap-up,/ });
+        await expect(renamed).toBeVisible();
+        await expect(renamed).toBeFocused();
+        await page.keyboard.press('Space');
+        await expect(output).toHaveText('Opened prep');
+      },
+    );
   }
 
   test('UIC-CALENDAR-VIEW-1.3 shows an allowed view as the allowed views change', async ({

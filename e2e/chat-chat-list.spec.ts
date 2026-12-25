@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { expect, labTest, matrix, matrixCell, test as bareTest } from './fixtures.js';
 import { boxOf, viewportBox } from './rects.js';
 
 const test = labTest('chat-list');
@@ -188,25 +188,31 @@ test.describe('Chat List lab', () => {
     await expect(loadMore.locator('.ui-button__label')).toHaveCSS('opacity', '1');
     await lab.expectAccessible();
   });
-  test('UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads', async ({
-    page,
-  }) => {
-    const slow = matrix(page, 'chat-list').locator('[data-lab-demo="slow-history"]');
-    const list = slow.locator('.ui-chat-list');
-    await page.getByRole('button', { name: 'Reload the history' }).click();
-    await expect(list).toHaveAttribute('data-loading', 'true');
-    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(6);
-    await expect(list).not.toHaveAttribute('data-loading');
-    await expect(list.getByRole('row')).toHaveCount(10);
-    await list.getByRole('button', { name: 'Load more' }).click();
-    await expect(list).toHaveAttribute('data-loading-more', 'true');
-    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(2);
-    await expect(list.getByRole('status')).toHaveText('Loading more conversations');
-    await expect(list.getByRole('button', { name: 'Loading' })).toBeFocused();
-    await expect(list.getByRole('row')).toHaveCount(20);
-    await expect(list).not.toHaveAttribute('data-loading-more');
-    await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(0);
-  });
+  bareTest(
+    'UIC-CHAT-16.8 UIC-CHAT-16.11 shows placeholder rows while a slow host loads',
+    async ({ page, lab }) => {
+      await page.clock.install();
+      await lab.open('chat-list');
+      await page.clock.pauseAt(Date.now() + 1000);
+      const slow = matrix(page, 'chat-list').locator('[data-lab-demo="slow-history"]');
+      const list = slow.locator('.ui-chat-list');
+      await page.getByRole('button', { name: 'Reload the history' }).click();
+      await expect(list).toHaveAttribute('data-loading', 'true');
+      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(6);
+      await page.clock.runFor(1500);
+      await expect(list).not.toHaveAttribute('data-loading');
+      await expect(list.getByRole('row')).toHaveCount(10);
+      await list.getByRole('button', { name: 'Load more' }).click();
+      await expect(list).toHaveAttribute('data-loading-more', 'true');
+      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(2);
+      await expect(list.getByRole('status')).toHaveText('Loading more conversations');
+      await expect(list.getByRole('button', { name: 'Loading' })).toBeFocused();
+      await page.clock.runFor(1500);
+      await expect(list.getByRole('row')).toHaveCount(20);
+      await expect(list).not.toHaveAttribute('data-loading-more');
+      await expect(list.locator('.ui-chat-list__skeleton')).toHaveCount(0);
+    },
+  );
   test('UIC-CHAT-16.6 UIC-CHAT-16.7 keeps the search and New chat inside a narrow list', async ({
     page,
   }) => {

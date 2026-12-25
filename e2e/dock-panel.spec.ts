@@ -520,12 +520,14 @@ test.describe('Dock Panel lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('dock-panel');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = frame(page, 'changing-launchers');
     const panel = demo.getByRole('region', { name: 'Workspace resources', exact: true });
     await demo.getByRole('button', { name: 'Reverse launchers' }).press('Enter');
     await demo.getByRole('button', { name: 'Remove Files in one second' }).press('Enter');
     const files = panel.getByRole('button', { name: 'Files' });
     await files.focus();
+    await expect(files).toBeFocused();
     await page.clock.runFor(1000);
     await expect(files).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Links' })).toBeFocused();

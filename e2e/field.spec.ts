@@ -449,16 +449,17 @@ test.describe('Field lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('field');
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.getByRole('button', { name: 'Load South' }).click();
     await expect(page.locator('[data-lab-output="Loading"]')).toHaveText('yes');
     const north = page.getByRole('textbox', { name: 'North fruit' });
     await north.fill('Pear');
     await expect(page.locator('[data-lab-output="Edited"]')).toHaveText('North');
     await expect(north).toHaveValue('Pear');
-    await expect(page.getByRole('textbox', { name: 'South fruit' })).toHaveValue('Quince', {
-      timeout: 5000,
-    });
+    await page.clock.runFor(2000);
+    await expect(page.getByRole('textbox', { name: 'South fruit' })).toHaveValue('Quince');
   });
 
   test('UIC-FIELD-1.2 starts messages under the control, single or several, either direction', async ({

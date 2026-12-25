@@ -143,7 +143,9 @@ test.describe('Loading Overlay lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('loading-overlay');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="shadow-region"]');
     const note = demo.getByRole('textbox', { name: 'Note' });
     const region = demo.locator('.ui-loading-region');
@@ -153,6 +155,7 @@ test.describe('Loading Overlay lab', () => {
     await page.getByRole('button', { name: 'Save note' }).dispatchEvent('click');
     await expect(content).toHaveAttribute('aria-busy', 'true');
     await expect(region).toBeFocused();
+    await page.clock.runFor(1500);
     await expect(content).not.toHaveAttribute('aria-busy');
     await expect(note).toBeFocused();
   });
@@ -161,7 +164,9 @@ test.describe('Loading Overlay lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('loading-overlay');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="region"]');
     const region = demo.locator('.ui-loading-region');
     const apply = demo.getByRole('button', { name: 'Apply' });
@@ -174,6 +179,7 @@ test.describe('Loading Overlay lab', () => {
       'true',
     );
     await expect(region).toBeFocused();
+    await page.clock.runFor(1500);
     await expect(region.locator('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     await expect(apply).toBeFocused();
     await expect(region).not.toHaveAttribute('tabindex');
@@ -187,7 +193,9 @@ test.describe('Loading Overlay lab', () => {
       page,
       lab,
     }) => {
+      await page.clock.install();
       await lab.open('loading-overlay');
+      await page.clock.pauseAt(Date.now() + 1000);
       const demo = page.locator('[data-lab-demo="nested-regions"]');
       const outer = demo.locator('[data-lab-region="outer"]');
       const inner = demo.locator('[data-lab-region="inner"]');
@@ -197,11 +205,13 @@ test.describe('Loading Overlay lab', () => {
       await expect(button).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(outer).toBeFocused();
+      await page.clock.runFor(800);
       const ended = first === 'inner' ? inner : outer;
       await expect(ended).not.toHaveAttribute('data-loading');
       const still = first === 'inner' ? outer : inner;
       await expect(still).toHaveAttribute('data-loading');
       await expect(still).toBeFocused();
+      await page.clock.runFor(800);
       await expect(still).not.toHaveAttribute('data-loading');
       await expect(button).toBeFocused();
     });

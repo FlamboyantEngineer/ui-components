@@ -53,12 +53,16 @@ test.describe('Combobox lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('combobox');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-case="lock-while-open"]');
     await demo.getByRole('button', { name: 'Disable in a second' }).click();
     await demo.getByRole('combobox').click();
     await page.keyboard.press('ArrowDown');
+    await page.clock.runFor(100);
     await expect(page.getByRole('listbox')).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(demo.getByRole('combobox')).toBeDisabled();
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await expect(demo.locator('[data-lab-output="open"]')).toHaveText('false');

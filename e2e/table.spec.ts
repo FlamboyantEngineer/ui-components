@@ -683,12 +683,16 @@ test.describe('Table lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('table', { section: 'Editing' });
+    await page.clock.pauseAt(Date.now() + 1000);
     const root = section(page, 'editing');
     const output = root.locator('[data-lab-output]');
     await root.getByRole('button', { name: 'Disable the Apple row in a second' }).click();
     await root.getByRole('gridcell', { name: '180' }).dblclick();
+    await expect(root.getByRole('textbox', { name: 'Weight (g)' })).toBeFocused();
     await page.keyboard.type('9');
+    await page.clock.runFor(1000);
     await expect(root.getByRole('button', { name: 'Enable the Apple row' })).toBeVisible();
     await expect(root.getByRole('textbox')).toHaveCount(0);
     await expect(root.getByRole('gridcell', { name: '180' })).toBeFocused();

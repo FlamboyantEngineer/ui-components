@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('tabs');
@@ -548,50 +548,69 @@ test.describe('Tabs lab', () => {
     ).toHaveText('Winter');
   });
 
-  test('UIC-TABS-3.8 ends a rename without renaming when the tabs lock', async ({ page }) => {
-    const demo = page.locator('[data-lab-demo="locking"]');
-    await demo.getByRole('button', { name: 'Lock in a second' }).click();
-    await demo.getByRole('tab', { name: 'Soup' }).focus();
-    await page.keyboard.press('F2');
-    const field = demo.getByRole('textbox', { name: 'Rename Soup' });
-    await expect(field).toBeFocused();
-    await page.keyboard.type('Broth');
-    await expect(field).toHaveCount(0);
-    await page.keyboard.press('Enter');
-    await expect(demo.locator('[data-lab-output="locking"]')).toHaveText('Last change: none');
-    await expect(demo.getByRole('tab', { name: 'Soup' })).toBeVisible();
-  });
+  bareTest(
+    'UIC-TABS-3.8 ends a rename without renaming when the tabs lock',
+    async ({ page, lab }) => {
+      await page.clock.install();
+      await lab.open('tabs');
+      await page.clock.pauseAt(Date.now() + 1000);
+      const demo = page.locator('[data-lab-demo="locking"]');
+      await demo.getByRole('button', { name: 'Lock in a second' }).click();
+      await demo.getByRole('tab', { name: 'Soup' }).focus();
+      await page.keyboard.press('F2');
+      const field = demo.getByRole('textbox', { name: 'Rename Soup' });
+      await expect(field).toBeFocused();
+      await page.keyboard.type('Broth');
+      await expect(field).toHaveValue('Broth');
+      await page.clock.runFor(1000);
+      await expect(field).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(demo.locator('[data-lab-output="locking"]')).toHaveText('Last change: none');
+      await expect(demo.getByRole('tab', { name: 'Soup' })).toBeVisible();
+    },
+  );
 
-  test('UIC-TABS-3.9 closes an open tab menu when the tabs lock', async ({ page }) => {
+  bareTest('UIC-TABS-3.9 closes an open tab menu when the tabs lock', async ({ page, lab }) => {
+    await page.clock.install();
+    await lab.open('tabs');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="locking"]');
     await demo.getByRole('button', { name: 'Lock in a second' }).click();
     await demo.getByRole('tab', { name: 'Salad' }).click({ button: 'right' });
     await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(demo.locator('[data-lab-output="locking"]')).toHaveText('Last change: none');
     await expect(demo.getByRole('tab', { name: 'Salad' })).toBeVisible();
   });
 
-  test('UIC-TABS-3.10 keeps a rename draft while the list gains scroll buttons', async ({
-    page,
-  }) => {
-    const demo = page.locator('[data-lab-demo="switching"]');
-    await demo.getByRole('button', { name: 'Switch scroll buttons in a second' }).click();
-    await demo.getByRole('tab', { name: 'Noon' }).focus();
-    await page.keyboard.press('F2');
-    await page.keyboard.type('Midday');
-    const field = demo.getByRole('textbox', { name: 'Rename Noon' });
-    await expect(demo.locator('.ui-tabs__bar')).toHaveCount(1);
-    await expect(field).toBeFocused();
-    await expect(field).toHaveValue('Midday');
-    const tabBox = await demo.getByRole('tab', { name: 'Noon' }).boundingBox();
-    const fieldBox = await field.locator('..').boundingBox();
-    expect(Math.abs((tabBox?.x ?? 0) - (fieldBox?.x ?? -100))).toBeLessThan(2);
-    await page.keyboard.press('Enter');
-    await expect(demo.locator('[data-lab-output="switching"]')).toHaveText(
-      'Times: Morning, Midday, Evening',
-    );
-  });
+  bareTest(
+    'UIC-TABS-3.10 keeps a rename draft while the list gains scroll buttons',
+    async ({ page, lab }) => {
+      await page.clock.install();
+      await lab.open('tabs');
+      await page.clock.pauseAt(Date.now() + 1000);
+      const demo = page.locator('[data-lab-demo="switching"]');
+      await demo.getByRole('button', { name: 'Switch scroll buttons in a second' }).click();
+      await demo.getByRole('tab', { name: 'Noon' }).focus();
+      await page.keyboard.press('F2');
+      await page.keyboard.type('Midday');
+      const field = demo.getByRole('textbox', { name: 'Rename Noon' });
+      await expect(field).toHaveValue('Midday');
+      await expect(demo.locator('.ui-tabs__bar')).toHaveCount(0);
+      await page.clock.runFor(1000);
+      await expect(demo.locator('.ui-tabs__bar')).toHaveCount(1);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue('Midday');
+      const tabBox = await demo.getByRole('tab', { name: 'Noon' }).boundingBox();
+      const fieldBox = await field.locator('..').boundingBox();
+      expect(Math.abs((tabBox?.x ?? 0) - (fieldBox?.x ?? -100))).toBeLessThan(2);
+      await page.keyboard.press('Enter');
+      await expect(demo.locator('[data-lab-output="switching"]')).toHaveText(
+        'Times: Morning, Midday, Evening',
+      );
+    },
+  );
 
   for (const [name, style] of [
     ['scaled down', 'transform: scale(0.7)'],

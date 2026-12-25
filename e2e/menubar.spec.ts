@@ -267,13 +267,17 @@ test.describe('Menubar lab', () => {
   });
 
   test('UIC-MENUBAR-2.6 opens the other menus after the open one leaves', async ({ page, lab }) => {
+    await page.clock.install();
     await lab.open('menubar');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="changing"]');
     const bar = demo.getByRole('menubar', { name: 'Changing menus' });
     await demo.getByRole('button', { name: 'Remove File in a second' }).click();
     await bar.getByRole('menuitem', { name: 'File' }).click();
     await page.getByRole('menuitem', { name: 'Open recent' }).hover();
+    await page.clock.runFor(500);
     await expect(page.getByRole('menuitem', { name: 'Report.pdf' })).toBeVisible();
+    await page.clock.runFor(1000);
     await expect(bar.getByRole('menuitem', { name: 'File' })).toHaveCount(0);
     await expect(page.getByRole('menu')).toHaveCount(0);
     const edit = bar.getByRole('menuitem', { name: 'Edit' });

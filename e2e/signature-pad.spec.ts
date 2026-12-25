@@ -70,7 +70,9 @@ test.describe('Signature Pad lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('signature-pad');
+    await page.clock.pauseAt(Date.now() + 1000);
     const field = page.locator('[data-lab-field="live"]');
     const canvas = field.locator('.ui-signature-pad__canvas');
     for (const strokes of [2, 1]) {
@@ -80,6 +82,8 @@ test.describe('Signature Pad lab', () => {
       await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 4 });
+      await expect(field.locator('.ui-signature-pad__surface')).toHaveAttribute('data-drawing');
+      await page.clock.runFor(2000);
       await expect(page.locator('[data-lab-output="Strokes"]')).toHaveText(String(strokes));
       await expect(field.locator('.ui-signature-pad__surface')).not.toHaveAttribute('data-drawing');
       await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 4 });

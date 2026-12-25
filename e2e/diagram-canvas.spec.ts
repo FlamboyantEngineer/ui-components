@@ -453,7 +453,9 @@ test.describe('Diagram Canvas lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('diagram-canvas');
+    await page.clock.pauseAt(Date.now() + 1000);
     await viewportBox(page);
     const pump = part(page, 'Pump');
     await pump.click();
@@ -465,7 +467,8 @@ test.describe('Diagram Canvas lab', () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 40, start.y + 30, { steps: 4 });
     await expect(pump).toHaveAttribute('data-moving', 'true');
-    await expect(pump).toHaveCount(0, { timeout: 5000 });
+    await page.clock.runFor(2000);
+    await expect(pump).toHaveCount(0);
     await expect(plant(page).locator('[data-moving]')).toHaveCount(0);
     await page.mouse.up();
     const kept = (before ?? '').split('; ').filter((entry) => !/^(Pump|Filter) /.test(entry));

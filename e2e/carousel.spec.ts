@@ -156,15 +156,19 @@ test.describe('Carousel lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('carousel');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="host-changes"]');
     const current = demo.locator('.ui-carousel__slide[data-current]');
+    const more = current.getByRole('link', { name: 'More' });
     await demo.getByRole('button', { name: 'Show the next city in one second' }).click();
-    await current.getByRole('link', { name: 'More' }).focus();
+    await more.focus();
+    await expect(more).toBeFocused();
     await page.clock.runFor(1000);
     await expect(current).toHaveAccessibleName('2 of 4');
     await expect(current).toBeFocused();
     await demo.getByRole('button', { name: 'Remove the shown city in one second' }).click();
-    await current.getByRole('link', { name: 'More' }).focus();
+    await more.focus();
+    await expect(more).toBeFocused();
     await page.clock.runFor(1000);
     await expect(current).toHaveAccessibleName('2 of 3');
     await expect(current).toContainText('Kyoto');

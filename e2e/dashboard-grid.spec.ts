@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
 const test = labTest('dashboard-grid');
@@ -251,32 +251,48 @@ test.describe('Dashboard Grid lab', () => {
     await lab.expectAccessible();
   });
 
-  test('UIC-DASHBOARD-GRID-3.1 reads reflowed tiles in the order they are shown', async ({
-    page,
-  }) => {
-    const demo = page.locator('[data-lab-demo="reflow-order"]');
-    const grid = demo.getByRole('group', { name: 'Reflow order' });
-    const names = () =>
-      grid
-        .locator('.ui-dashboard-grid__tile')
-        .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')));
-    await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile c', 'Tile d']);
-    await demo.getByRole('button', { name: 'Narrow in 1 second' }).click();
-    const open = grid.getByRole('button', { name: 'Open c' });
-    await open.focus();
-    await expect(grid).toHaveAttribute('data-reflowed', 'true');
-    await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile d', 'Tile c']);
-    await expect(open).toBeFocused();
-    // Tab follows the order shown: d comes before c.
-    await grid.getByRole('button', { name: 'Open d' }).focus();
-    await page.keyboard.press('Tab');
-    await expect(open).toBeFocused();
-    await demo.getByRole('button', { name: 'Widen in 1 second' }).click();
-    await open.focus();
-    await expect(grid).not.toHaveAttribute('data-reflowed');
-    await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile c', 'Tile d']);
-    await expect(open).toBeFocused();
-  });
+  bareTest(
+    'UIC-DASHBOARD-GRID-3.1 reads reflowed tiles in the order they are shown',
+    async ({ page, lab }) => {
+      await page.clock.install();
+      await lab.open('dashboard-grid');
+      await page.clock.pauseAt(Date.now() + 1000);
+      const demo = page.locator('[data-lab-demo="reflow-order"]');
+      const grid = demo.getByRole('group', { name: 'Reflow order' });
+      const names = () =>
+        grid
+          .locator('.ui-dashboard-grid__tile')
+          .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')));
+      await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile c', 'Tile d']);
+      await demo.getByRole('button', { name: 'Narrow in 1 second' }).click();
+      const open = grid.getByRole('button', { name: 'Open c' });
+      await open.focus();
+      await expect(open).toBeFocused();
+      await page.clock.runFor(1000);
+      // The grid measures its new width in the frame after.
+      await expect(async () => {
+        await page.clock.runFor(20);
+        await expect(grid).toHaveAttribute('data-reflowed', 'true', { timeout: 100 });
+      }).toPass();
+      await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile d', 'Tile c']);
+      await expect(open).toBeFocused();
+      // Tab follows the order shown: d comes before c.
+      await grid.getByRole('button', { name: 'Open d' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(open).toBeFocused();
+      await demo.getByRole('button', { name: 'Widen in 1 second' }).click();
+      await open.focus();
+      await expect(open).toBeFocused();
+      await page.clock.runFor(1000);
+      // The grid measures its new width in the frame after.
+      await expect(async () => {
+        await page.clock.runFor(20);
+        await expect(grid).not.toHaveAttribute('data-reflowed', { timeout: 100 });
+      }).toPass();
+      await expect.poll(names).toEqual(['Tile a', 'Tile b', 'Tile c', 'Tile d']);
+      await expect(open).toBeFocused();
+    },
+  );
 
   test('UIC-DASHBOARD-GRID-1.2 remembers an uncontrolled layout across reloads and refuses a broken one', async ({
     page,

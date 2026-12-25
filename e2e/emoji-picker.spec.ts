@@ -351,14 +351,17 @@ test.describe('Emoji Picker lifetime', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('emoji-picker');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="locking-trigger"]');
     const react = demo.getByRole('button', { name: 'React', exact: true });
     await demo.getByRole('button', { name: 'Disable in 2 seconds' }).click();
     await react.click();
     const picker = page.locator('.ui-emoji-picker__popover');
     await expect(picker).toBeVisible();
-    await expect(picker).toHaveCount(0, { timeout: 5000 });
+    await page.clock.runFor(2000);
+    await expect(picker).toHaveCount(0);
     await expect(demo.locator('[data-lab-output="trigger"]')).toHaveText('disabled');
     await expect(react).toBeDisabled();
     await demo.getByRole('button', { name: 'Enable' }).click();
