@@ -4,6 +4,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useLayoutEffect,
   useMemo,
