@@ -128,7 +128,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Narrow containers"
-      description="Horizontal steps share the width in equal columns with their labels under the markers. Below 80px a column, and always in the compact density, only the markers stay in the row and the current step's text takes the line below; the other labels are still read."
+      description="Horizontal steps share the width in equal columns with their labels under the markers. Below 80px a column only the markers stay in the row and the current step's text takes the line below. The compact density shows the current step's text alone at every width; the other labels are still read."
     >
       <StateMatrix
         axes={{

@@ -15,8 +15,8 @@
 
 /*
  * Horizontal steps share the list's width in equal columns, each label centred under its marker.
- * When a column would be narrower than 80px, or in the compact density, the list becomes a rail:
- * markers and connectors in one row, and only the current step's text on a full-width line below.
+ * When a column would be narrower than 80px, the list becomes a rail: markers and connectors in one
+ * row, and only the current step's text on a full-width line below.
  * The rail reads each step's place from these properties, so it lays out lists of up to 12 steps.
  */
 .ui-steps[data-orientation='horizontal'] {
@@ -188,10 +188,6 @@
     calc(var(--ref-steps-rail, 0) * (var(--ref-steps-offset) - 100cqi)); /* layout-exempt: as above */
 }
 
-.ui-steps[data-density='compact'] > .ui-steps__item {
-  --ref-steps-rail: 1;
-  --ref-steps-text-align: start;
-}
 @container ui-steps (width < 10rem) {
   .ui-steps:has(> :nth-child(2)) > .ui-steps__item {
     --ref-steps-rail: 1;

@@ -127,3 +127,22 @@ test.describe('Steps lab', () => {
     await expect(page.getByRole('list', { name: 'Step error' })).toContainText('Has errors');
   });
 });
+
+test('UIC-STEPS-1.8 UIC-STEPS-4.1 sets the compact text under its own marker', async ({ page }) => {
+  const lists = [
+    page
+      .locator(cellSelector('density=compact orientation=horizontal'))
+      .getByRole('listitem')
+      .nth(1),
+    page
+      .locator(cellSelector('complete=compact orientation=horizontal'))
+      .getByRole('listitem')
+      .last(),
+  ];
+  for (const step of lists) {
+    const marker = await boxOf(step.locator('.ui-steps__marker'));
+    const text = await boxOf(step.locator('.ui-steps__text'));
+    const middle = ({ x, width }: { x: number; width: number }) => x + width / 2;
+    expect(Math.abs(middle(marker) - middle(text))).toBeLessThanOrEqual(1);
+  }
+});
