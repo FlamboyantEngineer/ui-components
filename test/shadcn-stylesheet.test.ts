@@ -46,6 +46,22 @@ describe('shadcn/ui stylesheet parts', () => {
     expect(result.status).toBe(0);
   });
 
+  it('UIC-LABS-3.16 rejects a rule that draws an unnamed element after :has()', () => {
+    const result = check({
+      'tokens.css': ':root { --primary: oklch(0.2 0 0); }\n',
+      'bridge.css': ':root { --ref-text: var(--foreground); }\n',
+      'card.css': [
+        '.ui-card:has(.ui-button) > * { color: var(--card); }',
+        '.ui-card:has(.ui-button) > .ui-button { color: var(--card); }',
+      ].join('\n'),
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'labs/shadcn/card.css:1: ".ui-card:has(.ui-button) > *" draws an unnamed element after :has()',
+    );
+    expect(result.stderr).not.toContain('card.css:2:');
+  });
+
   it('UIC-LABS-3.11 rejects a renamed hook, an unknown token, a stray literal and lab rules', () => {
     const result = check({
       'tokens.css': ':root { --brand: #123456; }\n',

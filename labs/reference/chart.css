@@ -602,7 +602,7 @@
 }
 
 /* An editable name or time centres in its control's height; the values beside it stand level. */
-.ui-linked-line-chart__measurements tr:has(.ui-inline-edit) > * {
+.ui-linked-line-chart__measurements tr:has(.ui-inline-edit) > :where(td, th) {
   vertical-align: middle;
 }
 
