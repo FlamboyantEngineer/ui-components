@@ -226,7 +226,7 @@ export type GlyphName =
   | 'increase-font-size'
   | 'decrease-font-size'
   | 'align-vertical-centers'
-  | 'cube'
+  | 'cube-perspective'
   | 'pan'
   | 'zoom'
   | 'zoom-fit'

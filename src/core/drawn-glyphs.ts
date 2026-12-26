@@ -86,7 +86,7 @@ export {
   ChatBubbleGlyph,
   ChatBubblePlusGlyph,
   ChatBubbleXMarkGlyph,
-  CubeGlyph,
+  CubePerspectiveGlyph,
   FitHeightGlyph,
   LayoutAddBelowGlyph,
   LayoutHalvesGlyph,
