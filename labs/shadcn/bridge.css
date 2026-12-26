@@ -347,7 +347,6 @@
   .ui-date-time-field__group:is([data-focus-within], :focus-within),
   .ui-input-group:has(> .ui-input-group__control:focus),
   .ui-input[data-focus-visible],
-  .ui-message-composer:has(.ui-message-composer__input:focus),
   .ui-number-field__group[data-focus-within],
   .ui-number-field__endpoint:focus-within,
   .ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),
@@ -365,8 +364,8 @@
   .ui-select-field__select[data-open] .ui-select-field__trigger:not(.ui-select-field__chip-frame *),
   .ui-select-field__native:focus-visible,
   .ui-tags-input__group[data-focus-within],
-  .ui-text-field__input:is([data-focus-visible], [data-focused]),
-  .ui-text-field__group[data-framed][data-focus-within],
+  .ui-text-field__input:is([data-focus-visible], [data-focused]):not(.ui-comment-composer *),
+  .ui-text-field__group[data-framed][data-focus-within]:not(.ui-comment-composer *),
   .ui-textarea[data-focus-visible]
 ) {
   border-color: var(--ref-focus);

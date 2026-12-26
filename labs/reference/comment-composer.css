@@ -183,3 +183,9 @@
 .ui-comment-composer__image-description .ui-text-field {
   flex: 1 0 100%;
 }
+
+/* Like every composer, the text box draws no focus frame: the caret shows where typing goes
+   (UIC-LABS-3.8). */
+.ui-comment-composer :is(.ui-text-field__input, textarea.ui-comment-composer__field):focus {
+  outline: none;
+}
