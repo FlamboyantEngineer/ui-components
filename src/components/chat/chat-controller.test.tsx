@@ -40,9 +40,10 @@ describe('useChatController runs', () => {
     expect(result.current.queue).toMatchObject([{ text: 'Queued only' }]);
   });
 
-  it('UIC-CHAT-12.5 sends a quoted immediate instruction with its tokens exactly once', () => {
-    const { result } = renderController();
+  it('UIC-CHAT-12.9 steers with a quoted instruction and its tokens exactly once', () => {
+    const { result, at } = renderController();
     act(() => result.current.send({ text: 'First' }));
+    at().context.onSteer(() => {});
     const id = result.current.messages[0]?.id;
     const tokens = [{ start: 0, end: 4, kind: 'mention', id: 'ana', label: '@Ana' }] as const;
     act(() => result.current.sendNow({ text: '@Ana check', tokens, replyTo: id }));
@@ -277,28 +278,33 @@ describe('useChatController runs', () => {
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second', 'Fourth']);
   });
 
-  it('UIC-CHAT-12.5 sends a message now, stopping the reply, ahead of the queue', async () => {
+  it('UIC-CHAT-12.9 sends a message now first in the queue, without stopping a reply that takes no steers', async () => {
     const { result, at, send } = renderController();
     act(() => result.current.send({ text: 'First' }));
     act(() => result.current.send({ text: 'Second' }));
     act(() => result.current.sendNow({ text: 'Now' }));
-    expect(send).toHaveBeenCalledTimes(2);
-    expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Now' }]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(at().context.signal.aborted).toBe(false);
     expect(result.current.messages.map((message) => message.status)).toEqual([
-      undefined,
-      'cancelled',
       undefined,
       'streaming',
     ]);
-    expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second']);
+    expect(result.current.queue.map((entry) => entry.text)).toEqual(['Now', 'Second']);
+    await push(at(), { type: 'text-delta', text: 'Done' }, { type: 'finish' });
+    expect(result.current.messages[1]?.status).toBe('complete');
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Now' }]);
     await push(at(), { type: 'finish' });
-    expect(send).toHaveBeenCalledTimes(3);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Second' }]);
+    await push(at(), { type: 'finish' });
     act(() => result.current.sendNow({ text: '   ' }));
     expect(send).toHaveBeenCalledTimes(3);
+    act(() => result.current.sendNow({ text: 'Idle' }));
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Idle' }]);
   });
 
-  it('UIC-CHAT-12.5 steers with a queued message, stopping the reply, ahead of the rest', async () => {
+  it('UIC-CHAT-12.9 steers with a queued message first in the queue, without stopping the reply', async () => {
     const { result, at, send } = renderController();
     const ana = { start: 0, end: 4, kind: 'mention', id: 'ana', label: '@Ana' } as const;
     act(() => result.current.send({ text: 'First' }));
@@ -306,22 +312,118 @@ describe('useChatController runs', () => {
     act(() => result.current.send({ text: '@Ana third', tokens: [ana] }));
     const third = requireDefined(result.current.queue[1]);
     act(() => result.current.props.composer.onSteer(third.id));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(at().context.signal.aborted).toBe(false);
+    expect(result.current.queue.map((entry) => entry.text)).toEqual(['@Ana third', 'Second']);
+    await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([
       { type: 'text', text: '@Ana third', tokens: [ana] },
     ]);
-    expect(result.current.messages.map((message) => message.status)).toEqual([
-      undefined,
-      'cancelled',
-      undefined,
-      'streaming',
-    ]);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second']);
-    act(() => result.current.steer(third.id));
-    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('UIC-CHAT-12.9 inserts a steer into a reply that takes steers, which runs on after it', async () => {
+    const { result, at, send } = renderController();
+    act(() => result.current.send({ text: 'First' }));
+    const steers: string[] = [];
+    at().context.onSteer((message) => {
+      steers.push(message.parts.map((part) => (part.type === 'text' ? part.text : '')).join(''));
+    });
+    await push(
+      at(),
+      { type: 'text-delta', text: 'Looking' },
+      { type: 'tool-call', id: 'c1', name: 'search' },
+    );
+    act(() => result.current.send({ text: 'Also check tomorrow' }));
+    act(() => result.current.steer(requireDefined(result.current.queue[0]).id));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(at().context.signal.aborted).toBe(false);
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.queue).toEqual([]);
+    expect(steers).toEqual(['Also check tomorrow']);
+    expect(result.current.messages.map((message) => [message.authorId, message.status])).toEqual([
+      ['ana', undefined],
+      ['helper', 'complete'],
+      ['ana', undefined],
+      ['helper', 'streaming'],
+    ]);
+    expect(result.current.messages[2]).toMatchObject({
+      isSteer: true,
+      parts: [{ type: 'text', text: 'Also check tomorrow' }],
+    });
+    expect(result.current.messages[1]?.parts[1]).toMatchObject({ id: 'c1', status: 'running' });
+    // The call's result lands in the reply that started it; new text in the new reply.
+    await push(
+      at(),
+      { type: 'tool-result', id: 'c1', result: 'Sunny' },
+      { type: 'text-delta', text: 'Tomorrow too' },
+    );
+    expect(result.current.messages[1]?.parts).toMatchObject([
+      { type: 'text', text: 'Looking' },
+      { id: 'c1', status: 'succeeded' },
+    ]);
+    expect(result.current.messages[3]?.parts).toMatchObject([
+      { type: 'text', text: 'Tomorrow too' },
+    ]);
+    act(() => result.current.sendNow({ text: 'And Sunday' }));
+    expect(steers).toEqual(['Also check tomorrow', 'And Sunday']);
+    await push(at(), { type: 'text-delta', text: 'Sunday as well' }, { type: 'finish' });
+    expect(result.current.messages).toHaveLength(6);
+    expect(result.current.messages[5]?.parts).toMatchObject([
+      { type: 'text', text: 'Sunday as well' },
+    ]);
+    expect(
+      result.current.messages
+        .filter((message) => message.authorId === 'helper')
+        .map((message) => message.status),
+    ).toEqual(['complete', 'complete', 'complete']);
+    expect(result.current.isPending).toBe(false);
+    act(() => result.current.send({ text: 'Thanks' }));
+    expect(at().messages).toHaveLength(7);
+  });
+
+  it('UIC-CHAT-12.9 shows a stop after a steer on the current reply', async () => {
+    const { result, at } = renderController();
+    act(() => result.current.send({ text: 'First' }));
+    at().context.onSteer(() => {});
+    await push(at(), { type: 'tool-call', id: 'c1', name: 'search' });
+    act(() => result.current.sendNow({ text: 'Steer' }));
+    act(() => result.current.stop());
+    expect(at().context.signal.aborted).toBe(true);
+    expect(result.current.messages[1]).toMatchObject({
+      status: 'complete',
+      parts: [{ id: 'c1', status: 'cancelled' }],
+    });
+    expect(result.current.messages[3]?.status).toBe('cancelled');
+  });
+
+  it('UIC-CHAT-12.9 resolves an awaited approval asked before a steer', async () => {
+    const { result, at } = renderController();
+    act(() => result.current.send({ text: 'First' }));
+    at().context.onSteer(() => {});
+    const decision = at().context.waitFor('c1');
+    await push(
+      at(),
+      { type: 'tool-call', id: 'c1', name: 'deploy' },
+      { type: 'approval-request', id: 'c1', await: true },
+    );
+    act(() => result.current.sendNow({ text: 'Steer' }));
+    const earlier = requireDefined(result.current.messages[1]);
+    act(() => result.current.props.onApprove({ messageId: earlier.id, partId: 'c1' }));
+    await expect(decision).resolves.toMatchObject({ type: 'approval', decision: 'approved' });
+    expect(result.current.isPending).toBe(true);
+  });
+
+  it('UIC-CHAT-12.9 takes no steers once the handler is taken back', async () => {
+    const { result, at, send } = renderController();
+    act(() => result.current.send({ text: 'First' }));
+    const release = at().context.onSteer(() => {});
+    release();
+    act(() => result.current.sendNow({ text: 'Later' }));
+    expect(result.current.queue.map((entry) => entry.text)).toEqual(['Later']);
     await push(at(), { type: 'finish' });
-    expect(send).toHaveBeenCalledTimes(3);
-    expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Second' }]);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('UIC-CHAT-12.5 holds a queued message while the reader edits it, then sends its saved text', async () => {

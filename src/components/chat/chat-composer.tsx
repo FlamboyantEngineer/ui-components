@@ -64,8 +64,8 @@ export interface ChatComposerConfig
   onSend: (message: ChatOutgoingMessage) => CallbackResult;
   /**
    * Sends the reader's message at once while a reply runs (the composer's `sendNow` chord,
-   * Ctrl+Enter by default), for a host that stops the reply and sends the message ahead of its
-   * queue. It takes and settles as `onSend` does. Without it, that chord queues the message.
+   * Ctrl+Enter by default), for a host that steers with the message ahead of its queue, as the
+   * controller does without stopping the reply. It takes and settles as `onSend` does. Without it, that chord queues the message.
    */
   onSendNow?: ((message: ChatOutgoingMessage) => CallbackResult) | undefined;
   /**

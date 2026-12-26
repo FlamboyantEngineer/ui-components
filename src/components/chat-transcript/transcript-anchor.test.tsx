@@ -41,6 +41,7 @@ function Chat({
   streaming = false,
   replying = false,
   stopped = false,
+  steer = false,
 }: {
   extra?: number;
   mode?: ChatTranscriptScrollMode;
@@ -49,6 +50,8 @@ function Chat({
   replying?: boolean;
   /** The reply before the last message was stopped, as a steer stops it. */
   stopped?: boolean;
+  /** The last message steers the running reply, which runs on after it. */
+  steer?: boolean;
 }) {
   const count = 6 + extra;
   return (
@@ -61,6 +64,7 @@ function Chat({
             key={index}
             id={`m${index + 1}`}
             origin={origin}
+            isSteer={steer && isLast}
             status={
               isLast && streaming
                 ? 'streaming'
@@ -178,6 +182,18 @@ describe('ChatTranscript anchor mode', () => {
     rerender(<Chat extra={5} replying />);
     clock.finish();
     expect(offsetInViewport(article('m11'))).toBe(0);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.5 leaves the view where it is for a steer the running reply takes', () => {
+    const { rerender } = render(<Chat extra={1} />);
+    const viewport = getViewport();
+    clock.finish();
+    rerender(<Chat extra={2} streaming replying />);
+    // The reply before it completes as the steer goes in, and the reply runs on after it.
+    rerender(<Chat extra={3} replying steer />);
+    expect(clock.isWaiting()).toBe(false);
+    expect(distanceToBottom(viewport)).toBe(0);
+    expect(offsetInViewport(article('m9'))).toBe(150);
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.5 releases the reserved space when a sent prompt rolls back', () => {

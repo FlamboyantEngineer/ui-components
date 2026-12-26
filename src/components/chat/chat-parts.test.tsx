@@ -119,12 +119,18 @@ describe('ChatParts', () => {
   });
 
   it('UIC-CHAT-29.2 runs a group while a step in it works, and ends it with the stream', () => {
-    const parts = [call(), answer('Soup')];
+    const parts = [call({ status: 'pending' }), answer('Soup')];
     const { container, rerender } = render(<ChatParts parts={parts} isStreaming />);
     expect(stepsTrigger(container)).toHaveAccessibleName('Working…');
     rerender(<ChatParts parts={parts} />);
     expect(stepsTrigger(container)).toHaveAccessibleName('1 step not done');
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('UIC-CHAT-29.2 UIC-CHAT-12.9 runs a group while a call in it runs, after its message stopped streaming', () => {
+    const { container } = render(<ChatParts parts={[call(), answer('Steered')]} />);
+    expect(stepsTrigger(container)).toHaveAccessibleName('Working…');
+    expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('UIC-CHAT-29.2 labels a running group by its streaming reasoning’s title, closed without expandsActivity', () => {

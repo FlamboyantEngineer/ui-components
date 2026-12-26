@@ -51,9 +51,10 @@ test.describe('Chat reply scrolling lab', () => {
     await expect(
       chat.getByRole('article').filter({ hasText: 'Actually, a short one.' }),
     ).toBeVisible();
-    // The steer's own reply has streamed by now, long after any glide would have ended.
+    // The running reply takes the steer and notes it in a new reply below it (UIC-CHAT-12.9),
+    // long after any glide would have ended.
     await expect(
-      chat.getByRole('article').filter({ hasText: 'The last ferry leaves at' }),
+      chat.getByRole('article').filter({ hasText: "I'll take that into account" }),
     ).toBeVisible();
     expect(await offsetInView(sent)).toBeCloseTo(before, 0);
   });

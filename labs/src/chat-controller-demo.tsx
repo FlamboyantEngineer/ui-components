@@ -19,6 +19,7 @@ import { Cluster, Grid, Stack } from '../../src/components/layout/layout.js';
 import { MessageComposer } from '../../src/components/message-composer/message-composer.js';
 import { ScrollRegion } from '../../src/components/scroll-region/scroll-region.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
+import { withSteers } from './chat-agent-stream.js';
 import {
   agents,
   helperId,
@@ -200,7 +201,7 @@ function Controller() {
   const [allowed, setAllowed] = useState<readonly string[]>([]);
   const append = (line: string) => setLog((lines) => [...lines.slice(-199), line]);
   const chat = useChatController({
-    send: withLog(agents[scenario], append),
+    send: withLog(withSteers(agents[scenario]), append),
     currentUserId: readerId,
     assistantId: helperId,
     initialMessages,

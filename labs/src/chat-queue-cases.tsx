@@ -9,7 +9,7 @@ import { Cluster, Stack } from '../../src/components/layout/layout.js';
 import type { MessageComposerShortcuts } from '../../src/components/message-composer/index.js';
 import { type KeyHint, KeyHints } from '../../src/components/shortcut/index.js';
 import { fakeUpload } from './chat-agent.js';
-import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
+import { agentTiming, sleep, streamText, withSteers } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId } from './chat-samples.js';
 import { LabSection, namesOf, readChoice } from './chrome/index.js';
 import { LabReadout } from './lab-output.js';
@@ -100,7 +100,7 @@ function keyHints(
         { keys: preset.queue, action: 'queue' },
         {
           keys: preset.sendNow,
-          action: state.canSendNow ? 'stop the reply and send now' : 'queue',
+          action: state.canSendNow ? 'steer now' : 'queue',
         },
       ]
     : [{ keys: preset.send, action: 'send' }];
@@ -115,14 +115,18 @@ function keyHints(
   ];
 }
 
+/** The slow echo, taking the reader's steers while it replies. */
+const steeringEcho = withSteers(slowEcho);
+
 /** The slow assistant with a key preset, send now, the live key legend and the queue's state. */
 function QueueDemo() {
   const [presetName, setPresetName] = useState<PresetName>('default');
   const [canSendNow, setCanSendNow] = useState(true);
+  const [takesSteers, setTakesSteers] = useState(true);
   const [pasted, setPasted] = useState(0);
   const chatRef = useRef<HTMLDivElement>(null);
   const controller = useChatController({
-    send: slowEcho,
+    send: takesSteers ? steeringEcho : slowEcho,
     currentUserId: readerId,
     assistantId: plannerId,
     upload: fakeUpload,
@@ -145,7 +149,10 @@ function QueueDemo() {
       </ChoiceGroup>
       <Cluster space="md">
         <Checkbox isSelected={canSendNow} onChange={setCanSendNow}>
-          Send now stops the reply
+          Send now steers
+        </Checkbox>
+        <Checkbox isSelected={takesSteers} onChange={setTakesSteers}>
+          The assistant takes steers while it runs
         </Checkbox>
         <Button
           variant="secondary"
@@ -191,7 +198,7 @@ export function ChatQueueCases() {
   return (
     <LabSection
       title="Shortcuts and queue"
-      description="A slow assistant that echoes each message, to try the send keys and the queue. Paste an image into the composer (or press Paste a sample image, or attach or drop one): it uploads in a second and goes out with the next message, or waits with it in the queue, where it shows beside the text and opens in the media viewer. Pick the keys: by default Enter sends (Shift+Enter breaks the line) and, while a reply runs, Enter queues and Ctrl+Enter stops the reply and sends at once; or Enter sends while idle and Ctrl+Enter queues while a reply runs (Ctrl+Shift+Enter sends now); or Ctrl+Enter always. In that last preset, queueing takes Ctrl+Enter, so the placeholder shows the next available shortcut for sending now. Without Send now stops the reply, the send-now chord queues too. Queued messages wait above the composer in order; Up in the empty composer edits the newest one (Escape cancels, Save keeps the change), Steer stops the reply and sends that message at once, ahead of the others, Edit and Remove act on any one (removing the message you edit ends the edit; while you edit it, it waits, and the queue goes on with your saved text), and once the reply ends the first goes out, then the next. Drag another queued message ahead of the one being edited to send it while the edit waits. A message sent now goes out at once and the queue follows it. The send button is Send while there is text and Stop while the composer is empty; Stop holds the queue: the next message you send joins its end, and the first queued message goes out. The legend shows the keys for the current state; on a touch screen Enter always breaks the line."
+      description="A slow assistant that echoes each message, to try the send keys and the queue. Paste an image into the composer (or press Paste a sample image, or attach or drop one): it uploads in a second and goes out with the next message, or waits with it in the queue, where it shows beside the text and opens in the media viewer. Pick the keys: by default Enter sends (Shift+Enter breaks the line) and, while a reply runs, Enter queues and Ctrl+Enter steers with the message at once; or Enter sends while idle and Ctrl+Enter queues while a reply runs (Ctrl+Shift+Enter sends now); or Ctrl+Enter always. In that last preset, queueing takes Ctrl+Enter, so the placeholder shows the next available shortcut for sending now. Without Send now steers, the send-now chord queues too. Queued messages wait above the composer in order; Up in the empty composer edits the newest one (Escape cancels, Save keeps the change), Steer hands that message to the running reply at once without stopping it (the assistant notes it in a new reply below it and goes on; with the assistant not taking steers, it waits first in the queue), Edit and Remove act on any one (removing the message you edit ends the edit; while you edit it, it waits, and the queue goes on with your saved text), and once the reply ends the first goes out, then the next. Drag another queued message ahead of the one being edited to send it while the edit waits. A message sent now steers the same way. The send button is Send while there is text and Stop while the composer is empty; Stop holds the queue: the next message you send joins its end, and the first queued message goes out. The legend shows the keys for the current state; on a touch screen Enter always breaks the line."
     >
       <QueueDemo />
     </LabSection>

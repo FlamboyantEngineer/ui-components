@@ -10,7 +10,7 @@ import type { TranscriptMessageEntry } from './transcript-registry.js';
 
 interface MessageIdentityOptions extends Pick<
   ChatMessageProps,
-  'id' | 'author' | 'time' | 'isDeleted' | 'error' | 'summary' | 'isAwaitingResponse'
+  'id' | 'author' | 'time' | 'isDeleted' | 'error' | 'summary' | 'isAwaitingResponse' | 'isSteer'
 > {
   origin: ChatMessageOrigin;
   status: ChatMessageStatus;
@@ -43,6 +43,7 @@ export function useMessageIdentity(options: MessageIdentityOptions): MessageIden
     status: options.status,
     summary: options.isDeleted || displayStatus === 'streaming' ? undefined : options.summary,
     error: options.isDeleted ? undefined : options.error,
+    isSteer: options.isSteer,
   };
   return {
     displayStatus,

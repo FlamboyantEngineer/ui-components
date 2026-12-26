@@ -10,7 +10,7 @@ import {
 } from '../../src/components/chat/index.js';
 import { Choice, ChoiceGroup } from '../../src/components/choice-group/choice-group.js';
 import { Stack } from '../../src/components/layout/layout.js';
-import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
+import { agentTiming, sleep, streamText, withSteers } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId } from './chat-samples.js';
 import { LabSection, namesOf } from './chrome/index.js';
 
@@ -26,6 +26,9 @@ const slowAnswer: ChatSendFunction = async function* (messages, { signal }) {
   );
   yield { type: 'finish' };
 };
+
+/** The slow answer, taking the reader's steers while it streams. */
+const steeringAnswer = withSteers(slowAnswer);
 
 const delays = { instant: 0, quick: 250, slow: 1500, stalled: 6000 } as const;
 type DelayName = keyof typeof delays;
@@ -46,7 +49,7 @@ function later<T extends unknown[]>(delay: number, run: (...args: T) => void) {
 /** The controller's callbacks, each accepted only after the chosen delay. */
 function useSlowHost(delay: number) {
   const controller = useChatController({
-    send: slowAnswer,
+    send: steeringAnswer,
     currentUserId: readerId,
     assistantId: plannerId,
   });

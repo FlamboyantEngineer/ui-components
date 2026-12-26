@@ -12,6 +12,7 @@ export const helperId = 'helper';
 /** The behaviours the lab's fake agent offers. */
 export const scenarios = {
   answer: 'Streamed answer',
+  command: 'Long command, to steer',
   'approval-awaited': 'Approval, awaited',
   'approval-turn': 'Approval, next turn',
   question: 'Question, awaited',
@@ -52,6 +53,24 @@ const answer: ChatSendFunction = async function* (_messages, { signal }) {
   await sleep(500, signal);
   yield { type: 'status', text: '' };
   yield* streamWords(answerText, signal);
+  yield { type: 'finish' };
+};
+
+/**
+ * Runs a long command, reporting progress, so the reader can steer while it runs: the command goes
+ * on and finishes in the reply that started it.
+ */
+const command: ChatSendFunction = async function* (_messages, { signal }) {
+  const id = nextLabId('call');
+  yield* streamWords('Running the recipe checks now. ', signal);
+  yield { type: 'tool-call', id, name: 'run_command', kind: 'command', target: 'check-recipes' };
+  for (let step = 0; step < 14; step += 1) {
+    yield { type: 'status', text: 'Running the recipe checks…' };
+    await sleep(300, signal);
+  }
+  yield { type: 'tool-result', id, result: '12 recipes checked, all passing' };
+  yield { type: 'status', text: '' };
+  yield* streamWords('All twelve recipes pass their checks.', signal);
   yield { type: 'finish' };
 };
 
@@ -237,6 +256,7 @@ function invalidApproval(problem: 'target' | 'repeat' | 'result'): ChatSendFunct
 
 export const agents: Record<LabScenario, ChatSendFunction> = {
   answer,
+  command,
   'approval-awaited': approvalAwaited,
   'approval-turn': approvalTurn,
   question,
