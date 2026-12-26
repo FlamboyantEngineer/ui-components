@@ -633,28 +633,29 @@ test.describe('Dock Panel lab', () => {
     // Read in the drawer, then another pane, then the first again.
     await showInDrawer('History');
     await pane.hover();
-    await page.mouse.wheel(0, 700);
-    await expect.poll(scrollTop).toBe(700);
+    // Less than the pane can scroll in the drawer of every browser's fonts.
+    await page.mouse.wheel(0, 400);
+    await expect.poll(scrollTop).toBe(400);
     await closeDrawer();
     await showInDrawer('Links');
     await closeDrawer();
     await showInDrawer('History');
-    expect(await scrollTop()).toBe(700);
+    expect(await scrollTop()).toBe(400);
     await closeDrawer();
 
     // Read docked, then in the drawer once the frame is narrow, then docked again.
     await page.getByRole('button', { name: 'Widen the frame' }).click();
     await panel.getByRole('tab', { name: 'History' }).click();
     await pane.hover();
-    await page.mouse.wheel(0, -400);
-    await expect.poll(scrollTop).toBe(300);
+    await page.mouse.wheel(0, -250);
+    await expect.poll(scrollTop).toBe(150);
     await page.getByRole('button', { name: 'Narrow the frame' }).click();
     await showInDrawer('History');
-    expect(await scrollTop()).toBe(300);
+    expect(await scrollTop()).toBe(150);
     await closeDrawer();
     await page.getByRole('button', { name: 'Widen the frame' }).click();
     await expect(pane).toBeVisible();
-    expect(await scrollTop()).toBe(300);
+    expect(await scrollTop()).toBe(150);
   });
 
   test('UIC-DOCK-PANEL-3.6 stays collapsed while the layout has no room, and expands again with it', async ({
