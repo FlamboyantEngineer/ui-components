@@ -169,7 +169,10 @@ describe('view navigation glyphs', () => {
   });
 
   it('UIC-PROVIDER-2.1 exports the vertical centers alignment and the cube under their provider keys', () => {
-    const exports = { AlignVerticalCentersGlyph: 'align-vertical-centers', CubeGlyph: 'cube' };
+    const exports = {
+      AlignVerticalCentersGlyph: 'align-vertical-centers',
+      CubePerspectiveGlyph: 'cube-perspective',
+    };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }

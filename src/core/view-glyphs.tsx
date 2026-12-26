@@ -32,7 +32,10 @@ export const ChatBubbleXMarkGlyph = /* @__PURE__ */ createGlyph(
 );
 export const cubePerspectivePath =
   'M3 6.542 11.8 3.491 21 5.836l-3.047 7.705-4.86 6.968-6.614-6.114ZM3 6.542l10.838 6.632L21 5.836m-7.162 7.338-.745 7.335';
-export const CubeGlyph = /* @__PURE__ */ createGlyph('cube', cubePerspectivePath);
+export const CubePerspectiveGlyph = /* @__PURE__ */ createGlyph(
+  'cube-perspective',
+  cubePerspectivePath,
+);
 export const layoutAddBelowPath =
   'M4.125 12h15.75c.621 0 1.125-.504 1.125-1.125v-6c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875v6C3 11.496 3.504 12 4.125 12ZM12 3.75V12M12 15v6M9 18h6';
 export const LayoutAddBelowGlyph = /* @__PURE__ */ createGlyph(
