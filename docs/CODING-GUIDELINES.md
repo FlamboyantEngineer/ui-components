@@ -83,7 +83,7 @@ export interface ButtonProps
 
 ## TypeScript
 
-Adapted from the agent-rules TypeScript set ([coding-rules/README.md](coding-rules/README.md)). They apply to every TypeScript file. The enforced ones run in `npm run lint` through the `ui-components/typescript` configs in `eslint.config.js`, which load the TypeScript program; ESLint runs with a 6 GB heap for that reason.
+Adapted from the agent-rules TypeScript set ([coding-rules/README.md](coding-rules/README.md)). They apply to every TypeScript file. The enforced ones that read types (TS8 to TS10) run in Oxlint's type-aware mode (`npm run lint:oxlint`, `typeAwareFiles` in `oxlint.config.mjs`), and a disable comment for one names the Oxlint rule (`// oxlint-disable-next-line typescript/no-floating-promises -- <reason>`). The others run in `npm run lint` through the `ui-components/typescript` configs in `eslint.config.js`, which reads no types.
 
 **TS1. `strict` stays on.** Do not weaken `tsconfig.json` to make a file compile.
 
@@ -99,11 +99,11 @@ Adapted from the agent-rules TypeScript set ([coding-rules/README.md](coding-rul
 
 **TS7. Named exports only.** A default export is allowed only where a loader requires it: the Vitest and Playwright configuration files. **(enforced: `no-restricted-exports`)**
 
-**TS8. A `switch` over a union handles every member,** or ends in a `default` that handles the rest on purpose. **(enforced: `@typescript-eslint/switch-exhaustiveness-check`)**
+**TS8. A `switch` over a union handles every member,** or ends in a `default` that handles the rest on purpose. **(enforced: Oxlint `typescript/switch-exhaustiveness-check`)**
 
-**TS9. No floating promises.** `await` a promise, return it, or mark a deliberately detached one with `void` and handle its rejection. Do not pass an async function where the callee expects a synchronous callback. **(enforced: `@typescript-eslint/no-floating-promises`, `@typescript-eslint/no-misused-promises`)**
+**TS9. No floating promises.** `await` a promise, return it, or mark a deliberately detached one with `void` and handle its rejection. Do not pass an async function where the callee expects a synchronous callback. **(enforced: Oxlint `typescript/no-floating-promises`, `typescript/no-misused-promises`)**
 
-**TS10. Throw and reject with `Error` objects,** never strings or plain objects. Rethrowing a caught `unknown` value is allowed. **(enforced: `@typescript-eslint/only-throw-error`, `@typescript-eslint/prefer-promise-reject-errors`)**
+**TS10. Throw and reject with `Error` objects,** never strings or plain objects. Rethrowing a caught `unknown` value is allowed. **(enforced: Oxlint `typescript/only-throw-error`, `typescript/prefer-promise-reject-errors`)**
 
 **TS11. When a `catch` block throws a new error, attach the caught one as `{ cause }`.** **(enforced: `preserve-caught-error`)**
 

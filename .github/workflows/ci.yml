@@ -72,7 +72,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      # Two lint workers halve the type-aware lint on the runner's four cores; four run out of memory.
+      # ESLint reads no types (Oxlint runs the type-aware rules). Two workers cut its time by about a
+      # third on four cores; four are no faster.
       - name: Lint
         run: npm run lint -- --concurrency=2
 

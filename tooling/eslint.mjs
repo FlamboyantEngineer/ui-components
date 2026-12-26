@@ -1,6 +1,6 @@
 // The ESLint configuration every repository shares (specs/TOOLING.md, UIC-TOOLING-3.1): imports,
-// the type-aware TypeScript rules TS2 to TS11, named exports only, and the size and naming limits
-// of library source. A repository spreads it first and adds its own rules after it:
+// the TypeScript rules TS2 to TS11, named exports only, and the size and naming limits of library
+// source. A repository spreads it first and adds its own rules after it:
 //
 //   import { createBaseConfig } from '@flamboyantengineer/ui-components/tooling/eslint';
 //   export default [...createBaseConfig({ tsconfigRootDir: import.meta.dirname, ... }), ...own];
@@ -20,10 +20,34 @@ export const ENUM_SYNTAX = {
 const ALWAYS_IGNORED = ['node_modules/', 'dist/', 'coverage/', 'test-results/'];
 
 /**
+ * The TypeScript rules that read types (TS8 to TS10), which load the TypeScript program. Oxlint's
+ * `TYPE_AWARE_RULES` (tooling/oxlint.mjs) are the same rules with the same options.
+ * @type {Record<string, import('eslint').Linter.RuleEntry>}
+ */
+const TYPE_AWARE_RULES = {
+  '@typescript-eslint/switch-exhaustiveness-check': [
+    'error',
+    { considerDefaultExhaustiveForUnions: true },
+  ],
+  '@typescript-eslint/no-floating-promises': 'error',
+  '@typescript-eslint/no-misused-promises': 'error',
+  '@typescript-eslint/only-throw-error': 'error',
+  '@typescript-eslint/prefer-promise-reject-errors': [
+    'error',
+    { allowThrowingAny: true, allowThrowingUnknown: true },
+  ],
+};
+
+/**
  * @typedef {object} BaseConfigOptions
  * @property {string} name Prefixes the names of the configuration objects, such as `ui-components`.
- * @property {string} tsconfigRootDir The repository root, for the type-aware rules.
- * @property {string[]} typedFiles The files the type-aware rules load the TypeScript program for.
+ * @property {string} [tsconfigRootDir] The repository root, where the type-aware rules find the
+ *   TypeScript program; required unless `typeAware` is false.
+ * @property {string[]} typedFiles The TypeScript files, which take the TypeScript rules.
+ * @property {boolean} [typeAware] ESLint runs the type-aware rules, loading the TypeScript program
+ *   for the typed files (the default). A repository whose Oxlint runs them (`typeAwareFiles` of
+ *   `createOxlintConfig`, or `TYPE_AWARE_RULES` in its own Oxlint configuration) passes false, and
+ *   ESLint then reads no types at all.
  * @property {string[]} sourceFiles Library source, which takes the size and naming limits.
  * @property {string[]} nodeFiles Files that run in Node: scripts and configuration.
  * @property {string[]} [defaultExportLoaders] Typed files a tool loads through their default export.
@@ -38,7 +62,7 @@ const ALWAYS_IGNORED = ['node_modules/', 'dist/', 'coverage/', 'test-results/'];
  */
 export function createBaseConfig(options) {
   const { name, tsconfigRootDir, typedFiles, sourceFiles, nodeFiles } = options;
-  const { defaultExportLoaders = [], ignores = [], components = false } = options;
+  const { defaultExportLoaders = [], ignores = [], components = false, typeAware = true } = options;
   const functionCase = components ? ['camelCase', 'PascalCase'] : ['camelCase'];
   return tseslint.config(
     { ignores: [...ALWAYS_IGNORED, ...ignores] },
@@ -69,11 +93,9 @@ export function createBaseConfig(options) {
       },
     },
     {
-      // TypeScript rules TS2 to TS11 (docs/CODING-GUIDELINES.md). They load the TypeScript
-      // program, so `npm run lint` gives ESLint a 6 GB heap.
+      // TypeScript rules TS2 to TS11 (docs/CODING-GUIDELINES.md).
       name: `${name}/typescript`,
       files: typedFiles,
-      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir } },
       rules: {
         '@typescript-eslint/no-explicit-any': 'error',
         '@typescript-eslint/no-non-null-assertion': 'error',
@@ -87,21 +109,21 @@ export function createBaseConfig(options) {
             minimumDescriptionLength: 10,
           },
         ],
-        '@typescript-eslint/switch-exhaustiveness-check': [
-          'error',
-          { considerDefaultExhaustiveForUnions: true },
-        ],
-        '@typescript-eslint/no-floating-promises': 'error',
-        '@typescript-eslint/no-misused-promises': 'error',
-        '@typescript-eslint/only-throw-error': 'error',
-        '@typescript-eslint/prefer-promise-reject-errors': [
-          'error',
-          { allowThrowingAny: true, allowThrowingUnknown: true },
-        ],
         'preserve-caught-error': 'error',
         'no-restricted-syntax': ['error', ENUM_SYNTAX],
       },
     },
+    // The type-aware rules load the TypeScript program, which is where ESLint's time and memory go.
+    ...(typeAware
+      ? [
+          {
+            name: `${name}/typescript/type-aware`,
+            files: typedFiles,
+            languageOptions: { parserOptions: { projectService: true, tsconfigRootDir } },
+            rules: TYPE_AWARE_RULES,
+          },
+        ]
+      : []),
     {
       name: `${name}/typescript/default-exports`,
       files: typedFiles,

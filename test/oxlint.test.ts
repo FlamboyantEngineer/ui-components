@@ -74,6 +74,31 @@ const SETS_STATE_IN_EFFECT = [
 const setStateInEffect = (findings: string[]) =>
   findings.filter((finding) => finding.endsWith(' react/set-state-in-effect'));
 
+/** One finding for each type-aware rule of TYPE_AWARE_RULES (TS8 to TS10). */
+const BREAKS_TYPE_AWARE_RULES = [
+  "type Mode = 'a' | 'b';",
+  'declare function load(): Promise<number>;',
+  'export function run(mode: Mode): void {',
+  "  switch (mode) { case 'a': break; }",
+  '  load();',
+  '  if (load()) return;',
+  "  void new Promise((_resolve, reject) => { reject('text'); });",
+  "  throw 'text';",
+  '}',
+  '',
+].join('\n');
+
+const TYPE_AWARE_FINDINGS = [
+  'typescript/no-floating-promises',
+  'typescript/no-misused-promises',
+  'typescript/only-throw-error',
+  'typescript/prefer-promise-reject-errors',
+  'typescript/switch-exhaustiveness-check',
+];
+
+const typeAware = (findings: string[]) =>
+  findings.filter((finding) => TYPE_AWARE_FINDINGS.some((rule) => finding.endsWith(` ${rule}`)));
+
 describe('shared Oxlint configuration', () => {
   it('UIC-TOOLING-3.3 rejects a chained cast, an assertion-free test, focus and module mocks', () => {
     const findings = lint({
@@ -188,6 +213,24 @@ describe('shared Oxlint configuration', () => {
       '',
     ].join('\n');
     expect(setStateInEffect(lint(files, eslintOwned))).toEqual([]);
+  });
+
+  it('UIC-TOOLING-3.3 runs the type-aware rules in the typed files here, and only there', () => {
+    const files = {
+      'src/run.ts': BREAKS_TYPE_AWARE_RULES,
+      'src/run.test.ts': BREAKS_TYPE_AWARE_RULES,
+      'scripts/run.ts': BREAKS_TYPE_AWARE_RULES,
+    };
+    const own = pathToFileURL(join(repository, 'oxlint.config.mjs')).href;
+    const findings = typeAware(lint(files, `export { default } from '${own}';\n`)).toSorted();
+    // In tests too, where the preset leaves `only-throw-error` off.
+    expect(findings).toEqual(
+      ['src/run.test.ts', 'src/run.ts'].flatMap((file) =>
+        TYPE_AWARE_FINDINGS.map((rule) => `${file} ${rule}`),
+      ),
+    );
+    // Without `typeAwareFiles` the shared ESLint configuration owns them, so Oxlint reports none.
+    expect(typeAware(lint(files))).toEqual([]);
   });
 
   it('UIC-TOOLING-3.3 leaves every rule ESLint enables to ESLint', async () => {
