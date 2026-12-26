@@ -8,14 +8,20 @@
 // every size (UIC-LABS-3.7). Containers and container queries are named (UIC-LABS-3.1). A literal
 // z-index stays on the in-page scale. A selected or current item is filled, never framed in the
 // accent (UIC-LABS-3.13). A shorthand gives the left and the right side the same value, so a rule
-// that tells them apart is written with logical properties (UIC-LABS-3.1).
+// that tells them apart is written with logical properties (UIC-LABS-3.1). A rule names the element
+// it draws after a `:has()` (UIC-LABS-3.16).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
-import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
+import {
+  colorLiteral,
+  drawsUnnamedAfterHas,
+  readStylesheets,
+  writtenOutSelectors,
+} from './lib/stylesheets.mjs';
 
 const referenceDir = option('dir', join(root, 'labs', 'reference'));
 const specsDir = join(root, 'specs');
@@ -304,6 +310,13 @@ for (const { file, tree } of stylesheets) {
       problems.push(
         `labs/reference/${file}:${rule.positionBy().line}: a pseudo-element inside :is(), :where(), :not() or :has() never matches; give it a selector of its own`,
       );
+    // Such a rule makes every change under a watched element restyle all of it (UIC-LABS-3.16).
+    for (const selector of writtenOutSelectors(rule)) {
+      if (drawsUnnamedAfterHas(cssSyntax(selector)))
+        problems.push(
+          `labs/reference/${file}:${rule.positionBy().line}: "${selector}" draws an unnamed element after :has(); name it by a class, an attribute or a tag`,
+        );
+    }
   });
   tree.walkAtRules(/^(?:container|media)$/i, (rule) => {
     const params = cssSyntax(rule.params).trim();

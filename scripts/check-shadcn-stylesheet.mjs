@@ -4,11 +4,17 @@
 // classes that partial draws, so a renamed hook fails here rather than silently losing its look and
 // each component's rules stay in one file; every custom property is a reference token, a shadcn/ui
 // token or one of the bridge's own --ref-shadcn-* values; literal colors stay in the token defaults
-// and the bridge; and no rule styles the lab page.
+// and the bridge; no rule styles the lab page; and a rule names the element it draws after a
+// `:has()` (UIC-LABS-3.16).
 
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { referenceDir, SHADCN_PARTS, shadcnDir } from './lib/labs.mjs';
-import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
+import {
+  colorLiteral,
+  drawsUnnamedAfterHas,
+  readStylesheets,
+  writtenOutSelectors,
+} from './lib/stylesheets.mjs';
 
 /** The tokens a shadcn/ui theme defines, which the parts read and the token defaults set. */
 const SHADCN_TOKENS = new Set([
@@ -105,6 +111,17 @@ function shadcnPartProblems(dir, reference) {
 
   const parts = readStylesheets(dir).map((part) => ({ ...part, css: withoutComments(part.css) }));
   const own = new Set();
+  for (const { file, tree } of parts) {
+    // Such a rule makes every change under a watched element restyle all of it (UIC-LABS-3.16).
+    tree.walkRules((rule) => {
+      for (const selector of writtenOutSelectors(rule)) {
+        if (drawsUnnamedAfterHas(selector))
+          problems.push(
+            `labs/shadcn/${file}:${rule.positionBy().line}: "${selector}" draws an unnamed element after :has(); name it by a class, an attribute or a tag`,
+          );
+      }
+    });
+  }
   for (const { file, css } of parts) {
     for (const match of css.matchAll(/(--ref-shadcn-[\w-]+)\s*:/g)) {
       if (file !== 'bridge.css') {

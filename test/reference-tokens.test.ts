@@ -87,6 +87,34 @@ describe('reference token check', () => {
     expect(result.stderr).not.toContain('card.css:2:');
   });
 
+  it('UIC-LABS-3.16 rejects a rule that draws an unnamed element after :has()', () => {
+    const result = check({
+      'card.css': `.ui-card tr:has(.ui-tag) > * { color: var(--ref-text); }
+.ui-card:has(.ui-tag) > :not(:empty) { color: var(--ref-text); }
+.ui-card:has(.ui-tag) { & > :first-child { color: var(--ref-text); } }
+.ui-card:has(.ui-tag) > :where(td, *) { color: var(--ref-text); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'card.css:1: ".ui-card tr:has(.ui-tag) > *" draws an unnamed element after :has()',
+    );
+    expect(result.stderr).toContain('card.css:2: ".ui-card:has(.ui-tag) > :not(:empty)"');
+    expect(result.stderr).toContain('card.css:3: ".ui-card:has(.ui-tag) > :first-child"');
+    expect(result.stderr).toContain('card.css:4: ".ui-card:has(.ui-tag) > :where(td, *)"');
+  });
+
+  it('UIC-LABS-3.16 accepts a named element after :has() and an unnamed one without it', () => {
+    const result = check({
+      'card.css': `.ui-card tr:has(.ui-tag) > :where(td, th) { color: var(--ref-text); }
+.ui-card:has(.ui-tag) > [data-slot]:not(:empty) { color: var(--ref-text); }
+.ui-card:has(> .ui-tag) { color: var(--ref-text); }
+.ui-card > * { color: var(--ref-text); }
+.ui-card { font-size: var(--ref-font-size-sm); background: var(--ref-canvas); border-color: var(--ref-accent); border-radius: var(--ref-radius); }`,
+    });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+  });
+
   it('UIC-LABS-3.5 rejects a z-index above the in-page scale', () => {
     const result = check({
       'card.css': `.ui-card__header { z-index: 4; }
