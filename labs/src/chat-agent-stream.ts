@@ -54,7 +54,10 @@ export function withSteers(send: ChatSendFunction, takes: () => boolean = () => 
     const steers: string[] = [];
     if (takes()) context.onSteer((message) => steers.push(messageText(message)));
     const note = (text: string) =>
-      streamText(`Steered: **${text}**. I'll take that into account as I go on. `, context.signal);
+      streamText(
+        `Steered: **${text.replace(/\.+$/, '')}**. I'll take that into account as I go on.\n\n`,
+        context.signal,
+      );
     for await (const event of send(messages, context)) {
       for (const text of steers.splice(0)) yield* note(text);
       yield event;
