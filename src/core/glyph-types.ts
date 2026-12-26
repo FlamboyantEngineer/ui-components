@@ -227,6 +227,7 @@ export type GlyphName =
   | 'decrease-font-size'
   | 'align-vertical-centers'
   | 'cube-perspective'
+  | 'cutaway'
   | 'pan'
   | 'zoom'
   | 'zoom-fit'

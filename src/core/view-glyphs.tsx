@@ -4,7 +4,7 @@
 // for this library in the Heroicons outline style.
 
 import { createGlyph } from './glyph-component.js';
-import { orbitStrokes } from './glyph-strokes.js';
+import { cutawayStrokes, orbitStrokes } from './glyph-strokes.js';
 
 export const bars3BarPath =
   'M7.9411865 6.75H20.25M7.9411865 12H20.25M7.9411865 17.25H20.25M3.75 6.75v10.5';
@@ -90,4 +90,5 @@ export const ZoomGlyph = /* @__PURE__ */ createGlyph('zoom', zoomPerspectivePath
 export const zoomFitPath =
   'm21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM7.125 8.625v-1.5h1.5M12.375 7.125h1.5v1.5M13.875 12.375v1.5h-1.5M8.625 13.875h-1.5v-1.5';
 export const ZoomFitGlyph = /* @__PURE__ */ createGlyph('zoom-fit', zoomFitPath);
+export const CutawayGlyph = /* @__PURE__ */ createGlyph('cutaway', cutawayStrokes);
 export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);

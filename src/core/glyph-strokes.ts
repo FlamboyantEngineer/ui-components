@@ -1,5 +1,6 @@
 // Glyphs drawn from several strokes of their own width and dash pattern: the table border glyphs,
-// a dotted grid of thin strokes with the chosen edges solid, and the orbit glyph's dashed axis. Drawn for this library in the
+// a dotted grid of thin strokes with the chosen edges solid, the orbit glyph's dashed axis and the
+// cutaway's thin hatching. Drawn for this library in the
 // Heroicons outline style.
 
 import type { GlyphStroke } from './glyph-types.js';
@@ -35,4 +36,18 @@ export const orbitStrokes: readonly GlyphStroke[] = [
   },
   { d: 'M12 2.25V6', dashArray: '0.75 2.25' },
   { d: 'M12 18v3.75', dashArray: '0.75 2.25' },
+];
+
+/**
+ * A C-shaped block in isometric view, cut through both arms: the two cut ends facing the viewer
+ * are hatched with thin diagonal lines, as a section is in a drawing.
+ */
+export const cutawayStrokes: readonly GlyphStroke[] = [
+  {
+    d: 'M6.36 6.06 11.67 3l5.97 3.45-5.31 3.06ZM6.36 6.06v11.49L12.33 21l5.31-3.06v-3.83l-5.31 3.06V21M12.33 9.51v3.83l5.31-3.06V6.45M12.33 13.34 9.68 11.81v3.83l2.65 1.53M9.68 15.64l5.3-3.07 2.66 1.54M14.98 12.57v-.76',
+  },
+  {
+    d: 'M15.87 18.96 17.64 16.66M12.33 21l5.31-6.89M12.33 18.45l1.77-2.3M15.87 11.3 17.64 9M12.33 13.34l5.31-6.89M12.33 10.79l1.77-2.3',
+    strokeWidth: 1,
+  },
 ];

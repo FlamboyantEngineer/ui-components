@@ -161,6 +161,12 @@ describe('view navigation glyphs', () => {
     }
   });
 
+  it('UIC-PROVIDER-2.1 hatches the cutaway with thin strokes over a full-width outline', () => {
+    const [outline, hatching] = glyphStrokes.cutawayStrokes;
+    expect(outline?.strokeWidth).toBeUndefined();
+    expect(hatching?.strokeWidth).toBe(1);
+  });
+
   it('UIC-PROVIDER-2.1 draws the orbit axis as dashed runs above and below a solid sphere and ring', () => {
     const [body, ...axis] = glyphStrokes.orbitStrokes;
     expect(body?.dashArray).toBeUndefined();
@@ -168,10 +174,11 @@ describe('view navigation glyphs', () => {
     expect(axis.every((stroke) => stroke.dashArray !== undefined)).toBe(true);
   });
 
-  it('UIC-PROVIDER-2.1 exports the vertical centers alignment and the cube under their provider keys', () => {
+  it('UIC-PROVIDER-2.1 exports the vertical centers alignment, the cube and the cutaway under their provider keys', () => {
     const exports = {
       AlignVerticalCentersGlyph: 'align-vertical-centers',
       CubePerspectiveGlyph: 'cube-perspective',
+      CutawayGlyph: 'cutaway',
     };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
