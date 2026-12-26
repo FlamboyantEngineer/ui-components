@@ -110,6 +110,8 @@
   --ref-shadcn-disabled-fill: color-mix(in oklab, var(--input) 50%, transparent);
   --ref-shadcn-invalid-edge: var(--destructive);
   --ref-shadcn-invalid-halo: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+  /* The same ring as a solid color, for boxes that touch: two of them are no stronger than one. */
+  --ref-shadcn-invalid-ring: color-mix(in srgb, var(--destructive) 20%, var(--background));
 
   /* Derived by the reference sheet on its root alone, so they are derived again for each theme. */
   --ref-category-7: var(--ref-muted);
@@ -178,6 +180,7 @@
   --ref-shadcn-disabled-fill: var(--ref-field-fill-inactive);
   --ref-shadcn-invalid-edge: color-mix(in oklab, var(--destructive) 50%, transparent);
   --ref-shadcn-invalid-halo: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
+  --ref-shadcn-invalid-ring: color-mix(in srgb, var(--destructive) 40%, var(--background));
 }
 
 /* The dark values the reference sheet gives only under data-theme on the root: categories five and
