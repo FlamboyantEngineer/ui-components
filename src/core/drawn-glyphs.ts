@@ -100,6 +100,8 @@ export {
   PageLandscapeGlyph,
   PagePortraitGlyph,
   PanGlyph,
+  SphereFacetedGlyph,
+  SphereWireframeGlyph,
   ZoomFitGlyph,
   ZoomGlyph,
 } from './view-glyphs.js';

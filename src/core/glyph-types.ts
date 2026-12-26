@@ -25,6 +25,8 @@ export interface GlyphStroke {
   color?: string | undefined;
   /** A fixed fill color for the full-color file glyphs; defaults to no fill. */
   fill?: string | undefined;
+  /** Fades the stroke, such as the hidden rear edges of a wireframe; defaults to fully opaque. */
+  opacity?: number | undefined;
 }
 
 export type GlyphComponent = ComponentType<GlyphComponentProps> & {
@@ -228,6 +230,8 @@ export type GlyphName =
   | 'align-vertical-centers'
   | 'cube-perspective'
   | 'cutaway'
+  | 'sphere-faceted'
+  | 'sphere-wireframe'
   | 'pan'
   | 'zoom'
   | 'zoom-fit'
