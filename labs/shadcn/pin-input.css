@@ -35,6 +35,41 @@
   margin-inline-end: -1px;
 }
 
+/*
+ * The cells of an invalid code share one ring round their joined box. A cell's fill is solid, so it
+ * covers the ring of the cell before it, and the cell draws none on that side; the ring is solid
+ * too, so it is no stronger where the rings of two cells or two rows meet.
+ */
+.ui-pin-input__group[data-invalid] {
+  position: relative;
+}
+
+.ui-pin-input__cell[data-invalid]:not([data-focused]) {
+  background: var(--background);
+  box-shadow:
+    0 0 0 3px var(--ref-shadcn-invalid-ring),
+    inset 0 0 0 var(--ref-control-height) var(--ref-shadcn-field-fill);
+}
+
+.ui-pin-input__cell[data-invalid]:not([data-focused]):not(
+    :first-child,
+    .ui-pin-input__separator + *
+  ) {
+  clip-path: inset(-3px -3px -3px 0);
+}
+
+/* The start of the ring beside the rows after the first, 1 pixel into the gap between rows as each
+   row's own ring is; nothing while there is one row. */
+.ui-pin-input__group[data-invalid]:not(:has(.ui-pin-input__separator))::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--ref-control-height) + 1px);
+  inset-inline-start: -3px;
+  width: 3px;
+  height: calc(100% - var(--ref-control-height) + 2px);
+  background: var(--ref-shadcn-invalid-ring);
+}
+
 .ui-pin-input__cell[data-focused] {
   z-index: 1;
 }

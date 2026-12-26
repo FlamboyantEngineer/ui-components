@@ -133,6 +133,27 @@ describe('Tabs', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-TABS-2.1 reports a selection to the handler of the latest render', async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn<(pick: string) => void>();
+    function Basket() {
+      const [owner, setOwner] = useState('Ada');
+      return (
+        <>
+          <button type="button" onClick={() => setOwner('Sam')}>
+            Hand over
+          </button>
+          <Fruit onSelectionChange={(key) => onPick(`${owner}: ${key}`)} />
+        </>
+      );
+    }
+    render(<Basket />);
+    // The tabs draw nothing again for this render, and still report to its handler.
+    await user.click(screen.getByRole('button', { name: 'Hand over' }));
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('Sam: cherry');
+  });
+
   it('UIC-TABS-2.1 reports nothing for a controlled key that names no tab', async () => {
     const onSelectionChange = vi.fn();
     render(<Fruit selectedKey="kiwi" onSelectionChange={onSelectionChange} />);

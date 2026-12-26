@@ -30,16 +30,26 @@ for (const enabled of [false, true]) {
   });
 }
 
-test('UIC-TABLE-3.1 draws the selection box with the corner of a checkbox in the shadcn look', async ({
-  page,
-  lab,
-}) => {
-  await lab.open('checkbox', { stylesheet: 'shadcn' });
-  const corner = await page
-    .locator('.ui-checkbox__box')
-    .first()
-    .evaluate((box) => getComputedStyle(box).borderRadius);
-  await lab.open('table', { stylesheet: 'shadcn', section: 'Selection and row actions' });
-  const box = page.locator('.ui-table__checkbox-box').first();
-  await expect(box).toHaveCSS('border-radius', corner);
-});
+for (const theme of ['light', 'dark'] as const) {
+  test(`UIC-TABLE-3.1 draws an empty selection box as an empty checkbox in the ${theme} shadcn look`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('checkbox', { stylesheet: 'shadcn', theme });
+    const empty = await page
+      .locator('.ui-checkbox:not([data-selected], [data-indeterminate], [data-invalid])')
+      .locator('.ui-checkbox__box')
+      .first()
+      .evaluate((box) => {
+        const { borderRadius, borderTopColor } = getComputedStyle(box);
+        return { borderRadius, borderTopColor };
+      });
+    await lab.open('table', { stylesheet: 'shadcn', theme, section: 'Selection and row actions' });
+    const box = page
+      .locator('.ui-table__checkbox:not([data-selected], [data-indeterminate])')
+      .locator('.ui-table__checkbox-box')
+      .first();
+    await expect(box).toHaveCSS('border-radius', empty.borderRadius);
+    await expect(box).toHaveCSS('border-top-color', empty.borderTopColor);
+  });
+}

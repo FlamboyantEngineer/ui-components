@@ -135,6 +135,13 @@ test.describe('Virtualized table layout', () => {
     const cell = summary.locator('.ui-table__footer-cell:focus-visible');
     await expect(cell).toHaveCSS('outline-style', 'solid');
     await expect(cell).toHaveCSS('outline-width', '2px');
+    await expect(cell).toHaveCSS('outline-offset', '-2px');
+    // The ring is drawn inside the cell, so all of it shows once the cell ends inside the scroll area.
+    const ringed = await boxOf(cell);
+    const row = await boxOf(grid.getByRole('row').nth(-2));
+    const area = await boxOf(section(page, 'virtualized-groups').locator('.ui-table__scroll'));
+    expect(ringed.height).toBe(row.height);
+    expect(ringed.y + ringed.height).toBeLessThanOrEqual(area.y + area.height);
   });
 
   test('UIC-TABLE-12.1 centres the name of a column group in its cell', async ({ page, lab }) => {

@@ -26,7 +26,11 @@ export function useCaretThroughRenders(): void {
   useLayoutEffect(() => {
     if (isMounted.current) keep();
   });
+  // The view goes with its effects, as when an `Activity` hides the editor, and a new one comes.
   useEditorEffect(() => {
     isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
   }, []);
 }

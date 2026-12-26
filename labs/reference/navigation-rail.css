@@ -177,6 +177,14 @@
   transform: none;
 }
 
+/* The initials move below the count over their item, which would cover their upper half. */
+.ui-navigation-rail__link:has(> .ui-navigation-rail__count[data-placement='overlay'])
+  > .ui-navigation-rail__monogram {
+  box-sizing: border-box;
+  padding-block-start: 2px;
+  translate: 0 4px;
+}
+
 .ui-navigation-rail__indicator {
   flex: none;
   width: 14px;

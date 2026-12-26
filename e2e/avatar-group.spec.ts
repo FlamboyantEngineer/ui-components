@@ -167,3 +167,33 @@ test('UIC-AVATAR-GROUP-1.1 leaves both initials of a covered person in view', as
     expect(covered, size).toBeLessThanOrEqual((next ?? 0) + 1);
   }
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-AVATAR-GROUP-1.1 fills every circle and shows the last one whole in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('avatar-group', { stylesheet, section: 'Sizes and variants' });
+    for (const size of ['xs', 'sm', 'md', 'lg']) {
+      const avatars = matrixCell(page, `variant=filled size=${size}`).locator('.ui-avatar');
+      for (const avatar of await avatars.filter({ hasText: /./ }).all()) {
+        const circle = await boxOf(avatar);
+        expect(await boxOf(avatar.locator('.ui-avatar__initials')), size).toEqual(circle);
+        await expect(avatar.locator('.ui-avatar__surface')).toHaveCSS('border-radius', '50%');
+      }
+      const last = await avatars.last().evaluate((node) => {
+        const circle = node.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node.querySelector('.ui-avatar__initials') ?? node);
+        const text = range.getBoundingClientRect();
+        const middle = circle.top + circle.height / 2;
+        return {
+          isOverCount: node.contains(document.elementFromPoint(circle.right - 1, middle)),
+          shift: text.left + text.width / 2 - (circle.left + circle.width / 2),
+        };
+      });
+      expect(last.isOverCount, size).toBe(true);
+      expect(Math.abs(last.shift), size).toBeLessThan(0.75);
+    }
+  });
+}

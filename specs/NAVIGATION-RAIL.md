@@ -57,7 +57,7 @@ Verification: `src/components/navigation-rail/navigation-rail.test.tsx`, `e2e/na
 
 ### UIC-NAVIGATION-RAIL-2.3 - Counts
 
-A positive `count` shall show after the label as a small count [Badge](BADGE.md) in the `ui-navigation-rail__count` slot, capped as `99+`, inline while the rail is expanded and as an overlay on the icon while collapsed; zero, negative and non-finite counts show nothing. As for a tab ([UIC-TABS-1.2](TABS.md#uic-tabs-12---labels-icons-and-counts)), the link's accessible name is its visible text (the label, then the shown count) and its accessible description is `countLabel`, or the provider's `itemCount` text, with the full count.
+A positive `count` shall show after the label as a small count [Badge](BADGE.md) in the `ui-navigation-rail__count` slot, capped as `99+`, inline while the rail is expanded and as an overlay on the icon while collapsed; zero, negative and non-finite counts show nothing. In the reference stylesheet the overlaid count stays inside its own item, and the initials of an item without an icon move down, clear of it. As for a tab ([UIC-TABS-1.2](TABS.md#uic-tabs-12---labels-icons-and-counts)), the link's accessible name is its visible text (the label, then the shown count) and its accessible description is `countLabel`, or the provider's `itemCount` text, with the full count.
 
 Implementation: `src/components/navigation-rail/navigation-rail-items.tsx`
 Verification: `src/components/navigation-rail/navigation-rail.test.tsx`, `e2e/navigation-rail.spec.ts`

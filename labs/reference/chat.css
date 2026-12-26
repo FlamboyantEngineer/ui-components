@@ -2079,7 +2079,8 @@
 .ui-chat-tool-call[data-variant='row']:not([data-status='approval-requested'])
   .ui-disclosure__trigger {
   width: auto;
-  max-width: 100%;
+  /* Its start margin leaves 4 pixels more, which a label as wide as its column needs. */
+  max-width: calc(100% + 4px);
   margin-inline-start: -4px;
   padding: 2px 4px;
   background: none;

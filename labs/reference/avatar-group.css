@@ -34,9 +34,11 @@
   margin-inline-start: calc(-1 * var(--ref-avatar-group-overlap));
 }
 
-/* The initials of a covered avatar move into the part left to see: the overlap and the ring. */
-.ui-avatar-group[data-layout='stack'] .ui-avatar:not(:last-child) .ui-avatar__initials {
-  margin-inline-end: calc(var(--ref-avatar-group-overlap) / 2 + 1px);
+/* The initials of an avatar under another one move into the part left to see: the overlap and the
+   ring. The room is padding, so the fill still reaches round the whole circle. */
+.ui-avatar-group[data-layout='stack'] .ui-avatar:has(~ .ui-avatar) .ui-avatar__initials {
+  box-sizing: border-box;
+  padding-inline-end: calc(var(--ref-avatar-group-overlap) / 2 + 1px);
 }
 
 .ui-avatar-group__overflow {

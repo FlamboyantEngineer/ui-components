@@ -359,3 +359,38 @@ test('UIC-PIN-INPUT-1.1 UIC-LABS-3.11 frames a wrapped row of cells on every sid
   expect(new Set(tops).size).toBeGreaterThan(1);
   for (const pin of await cells.all()) await expect(pin).toHaveCSS('border-left-width', '1px');
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`UIC-PIN-INPUT-1.1 UIC-LABS-3.11 rings each row of an invalid code once in ${theme} shadcn/ui`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input', { stylesheet: 'shadcn', theme, section: 'Sizes' });
+    const group = page
+      .locator('[data-lab-demo="narrow-pin"]')
+      .getByRole('group', { name: /^Verification code/ });
+    const pins = await group.getByRole('textbox').all();
+    const colors = new Set<string>();
+    for (const [index, pin] of pins.entries()) {
+      const style = await pin.evaluate((node) => {
+        const { backgroundColor, boxShadow, clipPath } = getComputedStyle(node);
+        return { backgroundColor, clipPath, ring: boxShadow.split(' 0px 0px 0px 3px')[0] ?? '' };
+      });
+      colors.add(style.ring);
+      // Solid colors, so the rings of two cells are no stronger where they meet.
+      expect(style.ring).toMatch(/^color\(srgb [\d. ]+\)$/);
+      expect(style.backgroundColor).not.toMatch(/\/|rgba|transparent/);
+      // Only the first cell draws the ring at its start: between two cells there is none.
+      expect(style.clipPath).toBe(index === 0 ? 'none' : 'inset(-3px -3px -3px 0px)');
+    }
+    expect(colors.size).toBe(1);
+    // The group closes the ring at the start of the rows after the first.
+    const start = await group.evaluate((node) => {
+      const { backgroundColor, height, left, top, width } = getComputedStyle(node, '::before');
+      const bottom = Number.parseFloat(top) + Number.parseFloat(height);
+      return { backgroundColor, left, width, below: bottom - node.getBoundingClientRect().height };
+    });
+    expect(colors).toContain(start.backgroundColor);
+    expect(start).toMatchObject({ left: '-3px', width: '3px', below: 3 });
+  });
+}
