@@ -30,8 +30,12 @@ export function rememberReplying(runtime: TranscriptRuntime, settings: Transcrip
   runtime.wasReplying = settings.isReplying;
 }
 
-/** Whether the last reply before the sent message `key` was stopped, as a steer stops it. */
-function isAfterStoppedReply(runtime: TranscriptRuntime, key: string): boolean {
+/**
+ * Whether the sent message `key` steers: it went into a reply that runs on after it, or the last
+ * reply before it was stopped, as a steer that sends a new turn stops it.
+ */
+function isSteer(runtime: TranscriptRuntime, key: string): boolean {
+  if (runtime.registry.entry(key)?.isSteer) return true;
   const keys = runtime.keys ?? [];
   for (let index = (runtime.indexOf.get(key) ?? 0) - 1; index >= 0; index -= 1) {
     const entry = runtime.registry.entry(keys[index] ?? '');
@@ -112,7 +116,7 @@ export function applyArrivals(
   // A steer, sent while a reply ran and cutting it short, keeps the view where it is. A message
   // sent to an idle chat, or a queued one going out once the reply finished, glides to the top.
   if (settings.scrollMode === 'anchor') {
-    if (runtime.wasReplying && isAfterStoppedReply(runtime, sent)) return false;
+    if (runtime.wasReplying && isSteer(runtime, sent)) return false;
     runtime.keeper.anchor(sent, { glide: true });
   } else runtime.keeper.holdBottom();
   return true;

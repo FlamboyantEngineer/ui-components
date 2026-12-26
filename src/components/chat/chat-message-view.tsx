@@ -120,6 +120,11 @@ function useQuote(
  * The reactions, from the reader, other people and assistants, named by participant; the reader
  * toggles them in chats between people.
  */
+/** Whether the message was edited, deleted or sent into a running reply (a steer). */
+function toMessageMarks({ isEdited, isDeleted, isSteer }: ChatMessageData) {
+  return { isEdited, isDeleted, isSteer };
+}
+
 function MessageReactions({ message, context }: Pick<ChatMessageViewProps, 'message' | 'context'>) {
   const { react } = context.handlers;
   const canReact = react !== undefined && !context.isAssistantChat;
@@ -213,8 +218,7 @@ export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
           deliveryPresentation={display.deliveryPresentation}
           error={message.error}
           onRetry={onRetry && canRetry ? () => onRetry(id) : undefined}
-          isEdited={message.isEdited}
-          isDeleted={message.isDeleted}
+          {...toMessageMarks(message)}
           quote={quote}
           onQuotePress={context.onQuotePress}
           reactions={

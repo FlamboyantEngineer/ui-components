@@ -10,6 +10,7 @@ import {
   type ChatSendOptions,
   createIdFactory,
   findMessage,
+  holdsReply,
   patchState,
   updateMessage,
 } from './chat-controller-state.js';
@@ -20,7 +21,14 @@ import { findChangedApproval, forgetRemovedRequests, rememberRequests } from './
 import { createResponses } from './chat-responses.js';
 import { abandonRun, checkAwaitedTargets, endRun, flushRun, respond } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
-import { continueReply, restartReply, sendNextQueued, settle, startTurn } from './chat-turns.js';
+import {
+  continueReply,
+  insertSteer,
+  restartReply,
+  sendNextQueued,
+  settle,
+  startTurn,
+} from './chat-turns.js';
 import {
   abortUploads,
   attachFiles,
@@ -69,7 +77,7 @@ function dismissReply(engine: ChatEngineContext, reply: ChatMessageData | undefi
         continues: false,
       });
   }
-  if (engine.run?.replyId !== reply.id) {
+  if (!holdsReply(engine.run, reply.id)) {
     engine.callStarts.delete(reply.id);
     updateMessage(engine, reply.id, cancelUnfinishedCalls);
   }
@@ -115,16 +123,29 @@ function send(engine: ChatEngineContext, message: ChatOutgoingMessage, options: 
   if (!engine.run) sendNextQueued(engine);
 }
 
-function interruptAndSend(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+/**
+ * Sends the reader's message at once without stopping anything (UIC-CHAT-12.9): into the running
+ * reply when its host takes steers, else first in the queue, which goes out as soon as the reply
+ * ends; with no reply running, it goes out now.
+ */
+function steerWith(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+  const { run } = engine;
+  if (run?.steer) {
+    insertSteer(engine, run, outgoing);
+    return;
+  }
+  if (run) {
+    patchState(engine, { queue: [outgoing, ...engine.store.get().queue] });
+    return;
+  }
   const { conversation } = engine.store.get();
-  if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-  else dismissWaiting(engine);
+  dismissWaiting(engine);
   if (engine.store.get().conversation === conversation && !engine.run) startTurn(engine, outgoing);
 }
 
 /**
- * Stops the running reply, keeping what it streamed, and sends the reader's message at once, ahead
- * of the queue, which goes on once the new reply finishes.
+ * Sends the reader's message at once, ahead of the queue, as a steer: the running reply goes on
+ * (UIC-CHAT-12.9).
  */
 function sendNow(
   engine: ChatEngineContext,
@@ -133,20 +154,19 @@ function sendNow(
 ) {
   const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
-  interruptAndSend(engine, outgoing);
+  steerWith(engine, outgoing);
 }
 
 /**
- * Takes the queued message `id` out of the queue and sends it at once as `sendNow` does: the running
- * reply stops, keeping what it streamed, and the rest of the queue goes on once the new reply
- * finishes.
+ * Takes the queued message `id` out of the queue and steers with it as `sendNow` does; the
+ * message the reader edits does not steer.
  */
 function steer(engine: ChatEngineContext, id: string) {
   const { queue } = engine.store.get();
   const outgoing = queue.find((entry) => entry.id === id);
   if (!outgoing || id === engine.editingQueuedId) return;
   patchState(engine, { queue: queue.filter((entry) => entry !== outgoing) });
-  interruptAndSend(engine, outgoing);
+  steerWith(engine, outgoing);
 }
 
 /**
@@ -226,7 +246,7 @@ function updateConversation(engine: ChatEngineContext, update: ChatMessagesUpdat
   const changed = findChangedApproval(engine.requests, next);
   if (changed !== undefined) {
     const outcome = { status: 'error', error: engine.getConfig().failureText } as const;
-    if (engine.run?.replyId === changed) endRun(engine, engine.run, outcome);
+    if (engine.run && holdsReply(engine.run, changed)) endRun(engine, engine.run, outcome);
     else {
       engine.continuations.delete(changed);
       engine.callStarts.delete(changed);

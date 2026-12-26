@@ -106,7 +106,7 @@ export interface MessageComposerProps extends MessageComposerSharedProps {
   onSubmit?: ((value: string) => CallbackResult) | undefined;
   /**
    * Called with the text when the reader sends it at once while a reply runs (the `sendNow` chord),
-   * for a host that stops the reply and sends it ahead of its queue; it settles as `onSubmit` does.
+   * for a host that steers with it ahead of its queue; it settles as `onSubmit` does.
    * Without it, that chord sends through `onSubmit`.
    */
   onSubmitNow?: ((value: string) => CallbackResult) | undefined;

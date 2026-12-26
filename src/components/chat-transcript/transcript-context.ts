@@ -91,6 +91,7 @@ export function useTranscriptMessage({
   origin,
   status,
   error,
+  isSteer,
 }: TranscriptMessageEntry): TranscriptMessageProps {
   const registry = useContext(TranscriptContext);
   const key = useContext(TranscriptItemContext);
@@ -103,9 +104,9 @@ export function useTranscriptMessage({
   );
   useLayoutEffect(() => {
     if (registry && key !== null) {
-      registry.register(key, { id, authorName, summary, origin, status, error });
+      registry.register(key, { id, authorName, summary, origin, status, error, isSteer });
     }
-  }, [registry, key, id, authorName, summary, origin, status, error]);
+  }, [registry, key, id, authorName, summary, origin, status, error, isSteer]);
   useLayoutEffect(() => {
     if (!registry || key === null) return undefined;
     return () => {

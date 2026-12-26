@@ -49,6 +49,14 @@ export interface ChatSendContext {
    * asked with `await: true`. Rejects when the reply stops or fails.
    */
   waitFor: (id: string) => Promise<ChatReaderResponse>;
+  /**
+   * Takes the reader's steers into this reply while it runs (UIC-CHAT-12.9): from now on,
+   * Steer and Send now insert the reader's message into the conversation without stopping the
+   * reply, hand it to `handler`, and the reply's events stream on into a new reply after it.
+   * Calls and reasoning the reply started before go on where they are. A later handler replaces
+   * this one; once the reply ends, none runs. Returns a function that takes the handler back.
+   */
+  onSteer: (handler: (message: ChatMessageData) => void) => () => void;
 }
 
 /** Streams the assistant's reply to the conversation as library events. */
@@ -110,7 +118,15 @@ export interface ChatEngineConfig {
 
 /** One running reply. */
 export interface ChatRun {
-  readonly replyId: string;
+  /** The reply it streams into now; a steer moves it to a new reply. */
+  replyId: string;
+  /**
+   * The replies it streamed into before the reader steered, oldest first: their calls and
+   * reasoning go on there.
+   */
+  readonly earlier: string[];
+  /** Takes the reader's steers, once the host gives a handler. */
+  steer: ((message: ChatMessageData) => void) | undefined;
   readonly controller: AbortController;
   /** The responses `waitFor` hands over, by part id. */
   readonly waiters: Map<string, Deferred<ChatReaderResponse>>;
@@ -221,6 +237,11 @@ export function replaceMessage(
   if (!message) return messages;
   const next = update(message);
   return next === message ? messages : messages.with(index, next);
+}
+
+/** Whether `run` streams into the message `id`, now or from before a steer. */
+export function holdsReply(run: ChatRun | undefined, id: string): boolean {
+  return run !== undefined && (run.replyId === id || run.earlier.includes(id));
 }
 
 /** The message `id` of the conversation as it stands. */

@@ -191,7 +191,7 @@ test.describe('Chat lab', () => {
     await expect(composer(assistant)).toBeFocused();
   });
 
-  test('UIC-CHAT-3.4 UIC-CHAT-12.5 UIC-SHORTCUT-3.3 queues on Enter, edits the newest queued message on Up and sends now on Ctrl+Enter', async ({
+  test('UIC-CHAT-3.4 UIC-CHAT-12.5 UIC-CHAT-12.9 UIC-SHORTCUT-3.3 queues on Enter, edits the newest queued message on Up and steers on Ctrl+Enter', async ({
     page,
     lab,
   }) => {
@@ -203,7 +203,7 @@ test.describe('Chat lab', () => {
     await page.keyboard.type('Pick a museum');
     await page.keyboard.press('Enter');
     await expect(state).toHaveText('running');
-    await expect(demo.getByText('stop the reply and send now')).toBeVisible();
+    await expect(demo.getByText('steer now', { exact: true })).toBeVisible();
     await demo.getByRole('button', { name: 'Paste a sample image' }).click();
     await expect(
       demo.locator('.ui-chat__composer .ui-attachment[data-status="complete"]'),
@@ -221,8 +221,9 @@ test.describe('Chat lab', () => {
     await expect(demo.locator('.ui-chat__queue-text')).toHaveText('And a café nearby');
     await page.keyboard.type('Skip the museum');
     await page.keyboard.press('ControlOrMeta+Enter');
-    await expect(demo.locator('article[data-status="cancelled"]')).toHaveCount(1);
-    await expect(demo.locator('article', { hasText: 'Noted: Skip the museum' })).toBeVisible();
+    // The running reply takes the steer and goes on; the queued message follows it.
+    await expect(demo.locator('article', { hasText: 'Steered: Skip the museum' })).toBeVisible();
+    await expect(demo.locator('article[data-status="cancelled"]')).toHaveCount(0);
     await expect(
       demo.locator('article', { hasText: 'Noted: And a café nearby with harbour.svg' }),
     ).toBeVisible();
@@ -230,7 +231,7 @@ test.describe('Chat lab', () => {
     await expect(state).toHaveText('idle');
   });
 
-  test('UIC-CHAT-3.4 UIC-CHAT-12.5 steers with a queued message and ends an edit whose message is removed', async ({
+  test('UIC-CHAT-3.4 UIC-CHAT-12.9 steers with a queued message and ends an edit whose message is removed', async ({
     page,
     lab,
   }) => {
@@ -249,8 +250,9 @@ test.describe('Chat lab', () => {
     await demo.getByRole('button', { name: 'Remove queued message 1' }).click();
     await expect(demo.locator('.ui-chat__banner')).toHaveCount(0);
     await demo.getByRole('button', { name: 'Steer with queued message 1' }).click();
-    await expect(demo.locator('article[data-status="cancelled"]')).toHaveCount(1);
-    await expect(demo.locator('article', { hasText: 'Noted: And a park' })).toBeVisible();
+    // The running reply takes the steer and goes on: nothing is cancelled.
+    await expect(demo.locator('article', { hasText: 'Steered: And a park' })).toBeVisible();
+    await expect(demo.locator('article[data-status="cancelled"]')).toHaveCount(0);
     await expect(demo.locator('[data-lab-output="queue-count"]')).toHaveText('0');
     await expect(composer(demo)).toBeFocused();
   });

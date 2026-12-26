@@ -13,6 +13,8 @@ export interface TranscriptMessageEntry {
   status: ChatMessageStatus;
   /** Why it failed, which the transcript announces. */
   error: string | undefined;
+  /** Sent into a reply that runs on after it (a steer): the view stays where it is. */
+  isSteer?: boolean | undefined;
 }
 
 /** What each message reads back from the transcript. */

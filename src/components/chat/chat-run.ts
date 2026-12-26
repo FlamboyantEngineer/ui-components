@@ -6,6 +6,7 @@ import {
   type ChatRun,
   createDeferred,
   findMessage,
+  holdsReply,
   patchState,
   readAlwaysAllowed,
   replaceMessage,
@@ -20,6 +21,7 @@ import {
   recordResponse,
 } from './chat-reply.js';
 import { hasSameInputs, registerRequest, scheduleContinuation } from './chat-requests.js';
+import { closeEarlier, findEarlierReply, takeSteers } from './chat-steer.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 import { type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -53,27 +55,34 @@ function readContext(engine: ChatEngineContext, run: ChatRun, now: number): Chat
 function noteRequest(
   engine: ChatEngineContext,
   run: ChatRun,
-  event: Extract<ChatStreamEvent, { type: 'approval-request' | 'question' }>,
+  {
+    reply,
+    event,
+  }: {
+    reply: ChatMessageData;
+    event: Extract<ChatStreamEvent, { type: 'approval-request' | 'question' }>;
+  },
 ) {
-  const part = run.pending?.parts.find(
-    (entry) => entry.type === 'tool-call' && entry.id === event.id,
-  );
+  const part = reply.parts.find((entry) => entry.type === 'tool-call' && entry.id === event.id);
   const isAutoApproved = part?.type === 'tool-call' && part.approval?.isAutoApproved === true;
   if (isAutoApproved && event.await) {
     waiterFor(run, event.id).resolve({ type: 'approval', decision: 'approved', isAutoApproved });
   } else if (isAutoApproved) {
-    scheduleContinuation(engine, run.replyId, event.id);
+    scheduleContinuation(engine, reply.id, event.id);
   } else if (event.await) {
     run.awaited.set(event.id, event.type === 'question' ? 'question' : 'approval');
   }
 }
 
-/** Only requests the stream has actually emitted must exist. A host may register waiters earlier. */
-function hasAwaitedTargets(run: ChatRun, reply: ChatMessageData | undefined) {
-  if (!reply || reply.isDeleted) return false;
+/**
+ * Only requests the stream has actually emitted must exist. A host may register waiters earlier.
+ * An awaited part stays in the reply that asked, before a steer too.
+ */
+function hasAwaitedTargets(run: ChatRun, replies: readonly ChatMessageData[]) {
+  const parts = replies.filter((reply) => !reply.isDeleted).flatMap((reply) => reply.parts);
   for (const [id, kind] of run.awaited) {
     const type = kind === 'approval' ? 'tool-call' : 'question';
-    if (!reply.parts.some((part) => part.id === id && part.type === type && isAwaitingReader(part)))
+    if (!parts.some((part) => part.id === id && part.type === type && isAwaitingReader(part)))
       return false;
   }
   return true;
@@ -83,8 +92,8 @@ function hasAwaitedTargets(run: ChatRun, reply: ChatMessageData | undefined) {
 export function checkAwaitedTargets(engine: ChatEngineContext) {
   const { run } = engine;
   if (!run?.awaited.size) return;
-  const reply = findMessage(engine, run.replyId);
-  if (!hasAwaitedTargets(run, reply)) {
+  const replies = engine.store.get().messages.filter((message) => holdsReply(run, message.id));
+  if (!hasAwaitedTargets(run, replies)) {
     endRun(engine, run, { status: 'error', error: engine.getConfig().failureText });
   }
 }
@@ -164,9 +173,10 @@ function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, i
 }
 
 /**
- * Reduces an event into the run's pending reply. Text, reasoning and tool events wait for the
- * next frame (`scheduleFlush`), so a burst of deltas notifies the conversation's readers once; an approval request
- * or a question is written at once, since the reply then waits for the reader.
+ * Reduces an event into the run's pending reply, or, when it names a part a reply from before a
+ * steer holds, into that reply at once. Text, reasoning and tool events wait for the next frame
+ * (`scheduleFlush`), so a burst of deltas notifies the conversation's readers once; an approval
+ * request or a question is written at once, since the reply then waits for the reader.
  */
 function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEvent) {
   if (event.type === 'reaction') {
@@ -174,28 +184,35 @@ function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEv
     return;
   }
   const now = engine.getConfig().getNow().getTime();
-  if (
-    (event.type === 'reasoning-delta' || event.type === 'tool-call') &&
-    !run.starts.has(event.id)
-  ) {
-    run.starts.set(event.id, now);
-  }
-  const reply = run.pending ?? findMessage(engine, run.replyId);
+  noteStart(run, event, now);
+  const earlier = findEarlierReply(engine, run, event);
+  const reply = earlier ?? run.pending ?? findMessage(engine, run.replyId);
   const isRequest = event.type === 'approval-request' || event.type === 'question';
   if (isRequest && !registerRequest(engine.requests, reply, event))
     throw new Error(engine.getConfig().failureText);
   if (!reply) return;
   const next = reduceChatStream(reply, event, readContext(engine, run, now));
   if (event.type === 'tool-call') validateToolUpdate(engine, next, event.id);
-  run.pending = next;
+  if (earlier) {
+    flushRun(engine, run);
+    updateMessage(engine, earlier.id, () => next);
+  } else {
+    run.pending = next;
+  }
   if (isRequest) {
-    noteRequest(engine, run, event);
+    noteRequest(engine, run, { reply: next, event });
     flushRun(engine, run);
   } else if (event.type === 'tool-result' && run.awaited.get(event.id) === 'approval') {
     throw new Error(engine.getConfig().failureText);
-  } else {
+  } else if (!earlier) {
     run.cancelFlush ??= scheduleFlush(() => flushRun(engine, run));
   }
+}
+
+/** Notes when a reasoning part or tool call started, at its first event. */
+function noteStart(run: ChatRun, event: ChatStreamEvent, now: number) {
+  if (event.type !== 'reasoning-delta' && event.type !== 'tool-call') return;
+  if (!run.starts.has(event.id)) run.starts.set(event.id, now);
 }
 
 /**
@@ -208,15 +225,19 @@ export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatRep
   flushRun(engine, run);
   if (engine.run !== run) return;
   engine.run = undefined;
+  run.steer = undefined;
   const isComplete = outcome.status === 'complete';
   const reason = new DOMException('The reply ended.', 'AbortError');
   for (const waiter of run.waiters.values()) waiter.reject(reason);
   const context = readContext(engine, run, engine.getConfig().getNow().getTime());
-  const messages = replaceMessage(engine.store.get().messages, run.replyId, (message) => {
+  let messages = replaceMessage(engine.store.get().messages, run.replyId, (message) => {
     const settled = endChatReply(message, outcome, context);
     if (isComplete) retainCallStarts(engine, run, settled);
     return settled;
   });
+  for (const id of run.earlier) {
+    messages = replaceMessage(messages, id, (message) => closeEarlier(message, outcome));
+  }
   const { conversation } = engine.store.get();
   patchState(engine, { messages, isPending: false });
   if (engine.store.get().conversation === conversation) {
@@ -248,6 +269,7 @@ function retainCallStarts(engine: ChatEngineContext, run: ChatRun, reply: ChatMe
 export function abandonRun(engine: ChatEngineContext, run: ChatRun) {
   if (engine.run !== run) return;
   engine.run = undefined;
+  run.steer = undefined;
   dropPending(run);
   run.controller.abort();
   for (const waiter of run.waiters.values()) waiter.reject(run.controller.signal.reason);
@@ -263,6 +285,7 @@ async function streamRun(
     const events = send(messages, {
       signal: run.controller.signal,
       waitFor: (id) => waitFor(run, id),
+      onSteer: (handler) => takeSteers(engine, run, handler),
     });
     for await (const event of events) {
       if (engine.run !== run) break;
@@ -301,6 +324,8 @@ export function startRun(
 ) {
   const run: ChatRun = {
     replyId: plan.replyId,
+    earlier: [],
+    steer: undefined,
     controller: new AbortController(),
     waiters: new Map(),
     awaited: new Map(),
@@ -335,7 +360,7 @@ export function respond(
   if (!message) return;
   updateMessage(engine, message.id, (current) => recordResponse(current, id, response));
   const { run } = engine;
-  if (run?.replyId === message.id && run.awaited.get(id) === response.type) {
+  if (run && holdsReply(run, message.id) && run.awaited.get(id) === response.type) {
     run.awaited.delete(id);
     waiterFor(run, id).resolve(response);
   } else if (continues) {

@@ -259,7 +259,7 @@ describe('useChatController request identity', () => {
 describe('useChatController synchronous abort listeners', () => {
   const replacement = [textMessage('new', 'ana', 'New thread')];
   it.each(['sendNow', 'steer'] as const)(
-    'UIC-CHAT-15.3 discards %s when abort resets the conversation',
+    'UIC-CHAT-15.3 discards a waiting %s when the abort of a stop resets the conversation',
     async (action) => {
       const { result, at, send } = renderController();
       act(() => result.current.send({ text: 'First' }));
@@ -272,9 +272,13 @@ describe('useChatController synchronous abort listeners', () => {
         const entry = requireDefined(result.current.queue[0]);
         act(() => result.current.steer(entry.id));
       }
+      // A steer never aborts the reply (UIC-CHAT-12.9); the reader's Stop does.
+      expect(at().context.signal.aborted).toBe(false);
+      act(() => result.current.stop());
       await settle();
       expect(result.current.messages).toEqual(replacement);
       expect(result.current.isPending).toBe(false);
+      expect(result.current.queue).toEqual([]);
       expect(send).toHaveBeenCalledTimes(1);
     },
   );

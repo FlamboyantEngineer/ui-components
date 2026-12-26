@@ -51,7 +51,7 @@ export interface ChatTranscriptProps
   isTranscriptInert?: boolean | undefined;
   /** `follow` (default) keeps the latest message in view; `anchor` keeps the reader's sent message at the top while the reply fills in below. */
   scrollMode?: ChatTranscriptScrollMode | undefined;
-  /** A reply is in progress. In `anchor` mode a steer (a message sent meanwhile that stops the reply) leaves the view where it is; a message sent to an idle chat, or a queued one going out once the reply finished, glides to the top. */
+  /** A reply is in progress. In `anchor` mode a steer (a message sent meanwhile into the reply, `isSteer`, or one that stopped it) leaves the view where it is; a message sent to an idle chat, or a queued one going out once the reply finished, glides to the top. */
   isReplying?: boolean | undefined;
   /** `embedded` (default) draws no frame, so the transcript sits directly on its container's surface; `framed` gives it its own bordered canvas. */
   presentation?: ChatTranscriptPresentation | undefined;

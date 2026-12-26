@@ -79,11 +79,12 @@ describe('useChatController stream coalescing', () => {
   });
 
   it.each(['stop', 'steer', 'sendNow'] as const)(
-    'UIC-CHAT-12.1 keeps already received text when %s interrupts before the next frame',
+    'UIC-CHAT-12.1 keeps already received text when %s comes before the next frame',
     async (action) => {
       const { result, at } = renderCounted();
       act(() => result.current.send({ text: 'Hello' }));
       const original = at();
+      original.context.onSteer(() => {});
       original.push({ type: 'text-delta', text: 'Good' });
       await settle();
       const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
@@ -102,8 +103,10 @@ describe('useChatController stream coalescing', () => {
           original.push({ type: 'text-delta', text: ', and later' });
         });
         await deliver();
+        // A steer goes into the running reply (UIC-CHAT-12.9): the text so far stays in the reply
+        // before it, which completes, and what streams later goes to the reply after it.
         expect(result.current.messages[1]).toMatchObject({
-          status: 'cancelled',
+          status: action === 'stop' ? 'cancelled' : 'complete',
           parts: [{ text: 'Good morning' }],
         });
       } finally {

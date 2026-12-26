@@ -105,6 +105,11 @@ export interface ChatMessageProps
   onRetry?: (() => void) | undefined;
   /** Marks the message as changed after it was sent. */
   isEdited?: boolean | undefined;
+  /**
+   * The reader sent it into a reply that runs on after it (a steer): in `anchor` mode the
+   * transcript keeps the view where it is instead of gliding it to the top.
+   */
+  isSteer?: boolean | undefined;
   /** Replaces the content, quote, reactions and actions with a deleted placeholder. */
   isDeleted?: boolean | undefined;
   /** The message this one replies to. */
@@ -136,6 +141,7 @@ function splitBodyProps({
   width: _width,
   isAwaitingResponse: _isAwaitingResponse,
   summary: _summary,
+  isSteer: _isSteer,
   ...own
 }: Omit<ChatMessageProps, 'className'>) {
   return [

@@ -105,7 +105,10 @@ test.describe('Chat progress', () => {
     await expect(demo(page).locator('article[data-status="streaming"]')).toHaveCount(1);
     await page.keyboard.type('Make it a beach');
     await page.keyboard.press('Enter');
-    await expect(demo(page).locator('article[data-status="cancelled"]')).toHaveCount(1);
+    await expect(
+      demo(page).locator('article', { hasText: 'Steered: Make it a beach' }),
+    ).toBeVisible();
+    await expect(demo(page).locator('article[data-status="cancelled"]')).toHaveCount(0);
     await expect(demo(page).locator('.ui-chat__queue')).toHaveCount(0);
     await page.reload();
     await waitForLab(page);

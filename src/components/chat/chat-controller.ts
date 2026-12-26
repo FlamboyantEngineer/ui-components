@@ -99,9 +99,12 @@ export interface ChatControllerComposer {
    * a blank message too when the chat's `allowsEmptySubmit` lets one through.
    */
   onSend: (message: ChatOutgoingMessage) => void;
-  /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
+  /**
+   * Steers with the reader's message at once, ahead of the queue, without stopping the running
+   * reply: into it when its host takes steers (`context.onSteer`), else first in the queue.
+   */
   onSendNow: (message: ChatOutgoingMessage) => void;
-  /** Stops the running reply and sends the queued message `id` at once, ahead of the rest of the queue. */
+  /** Steers with the queued message `id` as `onSendNow` does, ahead of the rest of the queue. */
   onSteer: (id: string) => void;
   /** Stops the running reply. */
   onStop: () => void;
@@ -136,9 +139,12 @@ export interface ChatController {
    * message without files is dropped unless `options.allowsEmpty`.
    */
   send: (message: ChatOutgoingMessage, options?: ChatSendOptions) => void;
-  /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
+  /**
+   * Steers with the reader's message at once, ahead of the queue, without stopping the running
+   * reply: into it when its host takes steers (`context.onSteer`), else first in the queue.
+   */
   sendNow: (message: ChatOutgoingMessage, options?: ChatSendOptions) => void;
-  /** Stops the running reply and sends the queued message `id` at once, ahead of the rest of the queue. */
+  /** Steers with the queued message `id` as `sendNow` does, ahead of the rest of the queue. */
   steer: (id: string) => void;
   /** Stops the running reply, keeping what it streamed. */
   stop: () => void;

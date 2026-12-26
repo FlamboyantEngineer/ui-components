@@ -10,7 +10,7 @@ import {
   useChatController,
 } from '../../src/components/chat/index.js';
 import { Stack } from '../../src/components/layout/layout.js';
-import { sleep, streamText } from './chat-agent-stream.js';
+import { sleep, streamText, withSteers } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId, textMessage } from './chat-samples.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
@@ -35,6 +35,9 @@ const answer: ChatSendFunction = async function* (messages, { signal }) {
   await sleep(350, signal);
   yield* streamText(replyFor(question?.type === 'text' ? question.text : ''), signal);
 };
+
+/** The answer, taking the reader's steers while it streams. */
+const steeringAnswer = withSteers(answer);
 
 /** Earlier turns, so the chat starts idle at the bottom of a history taller than the view. */
 function history(turns: number): ChatMessageData[] {
@@ -91,7 +94,7 @@ function ReplyScrollDemo({
   scrollMode?: 'anchor' | 'follow';
 }) {
   const controller = useChatController({
-    send: answer,
+    send: steeringAnswer,
     currentUserId: readerId,
     assistantId: plannerId,
     initialMessages: history(turns),
@@ -167,7 +170,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Steering and queued replies"
-      description="Send, long reply, then while it streams press Steer now: the reply stops, your new message goes out at once, and the view does not scroll up. Or send another message while it streams: it waits in the queue and, when the reply finishes and it goes out by itself, it glides to the top like any message sent to an idle chat."
+      description="Send, long reply, then while it streams press Steer now: the reply goes on without stopping, your new message goes into it at once (the assistant notes it in a new reply below it), and the view does not scroll up. Or send another message while it streams: it waits in the queue and, when the reply finishes and it goes out by itself, it glides to the top like any message sent to an idle chat."
     >
       <ReplyScrollDemo name="mid-session" turns={6} height={420} />
     </LabSection>

@@ -2,15 +2,17 @@
 import {
   type ChatEngineContext,
   type ChatQueuedMessage,
+  type ChatRun,
   type ChatSettled,
   findMessage,
   patchState,
+  replaceMessage,
   updateMessage,
 } from './chat-controller-state.js';
 import type { ChatMessageData } from './chat-parts.js';
 import { createOutgoingMessage, isAwaitingReader, takesAnswers } from './chat-reply.js';
 import { hasCurrentResponse } from './chat-requests.js';
-import { startRun } from './chat-run.js';
+import { flushRun, startRun } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
 import { handOverPreviews } from './chat-uploads.js';
 
@@ -25,14 +27,42 @@ function createReply(engine: ChatEngineContext): ChatMessageData {
   };
 }
 
-/** Sends the reader's message and streams the reply to it. */
-export function startTurn(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+/** The reader's message as the conversation shows it, now. */
+function createSent(engine: ChatEngineContext, outgoing: ChatQueuedMessage): ChatMessageData {
   const author = {
     authorId: engine.getConfig().currentUserId,
     createdAt: engine.getConfig().getNow().toISOString(),
   };
-  const sent = createOutgoingMessage(outgoing, author);
   handOverPreviews(engine, outgoing.attachments);
+  return createOutgoingMessage(outgoing, author);
+}
+
+/**
+ * Inserts the reader's steer into the running reply without stopping it (UIC-CHAT-12.9): the
+ * reply so far stays where it is, complete, with its calls and reasoning going on there; the
+ * reader's message follows it, then a new reply the run streams on into, and the host's steer
+ * handler receives the message.
+ */
+export function insertSteer(engine: ChatEngineContext, run: ChatRun, outgoing: ChatQueuedMessage) {
+  const handler = run.steer;
+  if (!handler) return;
+  flushRun(engine, run);
+  const sent: ChatMessageData = { ...createSent(engine, outgoing), isSteer: true };
+  const reply = createReply(engine);
+  const earlier = run.replyId;
+  const messages = replaceMessage(engine.store.get().messages, earlier, (message) => {
+    const { statusText: _statusText, ...rest } = message;
+    return { ...rest, status: 'complete' };
+  });
+  run.earlier.push(earlier);
+  run.replyId = reply.id;
+  patchState(engine, { messages: [...messages, sent, reply], replyId: reply.id });
+  handler(sent);
+}
+
+/** Sends the reader's message and streams the reply to it. */
+export function startTurn(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+  const sent = createSent(engine, outgoing);
   const messages = [...engine.store.get().messages, sent];
   const reply = createReply(engine);
   engine.lastRun = { replyId: reply.id };
