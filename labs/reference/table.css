@@ -346,15 +346,20 @@
   align-items: center;
   height: 100%;
 }
+/* No taller than its row, whose lower edge would cut its focus ring. */
+.ui-table[data-virtualized] .ui-table__footer-cell {
+  align-content: center;
+  height: 100%;
+}
 /*
  * Measured rows take their content's height, at least a fixed row's (UIC-TABLE-7.5). A cell fills
  * its row and still grows past it, so content that grows by itself has the row measured again.
  */
-.ui-table[data-measured-rows] .ui-table__cell {
+.ui-table[data-measured-rows] :is(.ui-table__cell, .ui-table__footer-cell) {
   height: auto;
   min-height: max(40px, 100%);
 }
-.ui-table[data-measured-rows][data-size='sm'] .ui-table__cell {
+.ui-table[data-measured-rows][data-size='sm'] :is(.ui-table__cell, .ui-table__footer-cell) {
   min-height: max(32px, 100%);
 }
 /*
