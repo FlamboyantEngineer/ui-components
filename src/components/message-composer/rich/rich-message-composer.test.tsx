@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { Activity, createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposing } from '../../../../test/composition.js';
 import { dataTransfer } from '../../../../test/data-transfer.js';
@@ -46,7 +46,25 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   return { ...view, user, onSubmit };
 }
 
+function HideableComposer({ mode }: { mode: 'visible' | 'hidden' }) {
+  return (
+    <Activity mode={mode}>
+      <RichMessageComposer />
+    </Activity>
+  );
+}
+
 describe('RichMessageComposer', () => {
+  it('UIC-RICH-TEXT-EDITOR-3.5 shows the composer again after an Activity hid it', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<HideableComposer mode="visible" />);
+    rerender(<HideableComposer mode="hidden" />);
+    rerender(<HideableComposer mode="visible" />);
+    await user.click(box());
+    await user.keyboard('Pears');
+    expect(box()).toHaveTextContent('Pears');
+  });
+
   it('UIC-MESSAGE-COMPOSER-3.6 keeps the shown message when the host stops controlling it', () => {
     const value: MessageComposerMessage = { text: 'Hello', tokens: [] };
     const { rerender } = render(<RichMessageComposer value={value} />);

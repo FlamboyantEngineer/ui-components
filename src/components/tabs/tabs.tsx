@@ -12,6 +12,7 @@ import { keyCodec } from '../../utils/json-codec.js';
 import { type ElementRender, renderElement } from '../../utils/render-element.js';
 import { toCollectionItemKey, toCollectionKey } from '../../utils/to-collection-key.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { TabsSharedContext, useTabsShared } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
@@ -172,6 +173,9 @@ export function Tabs({
         if (reportsSelection(shared, toCollectionKey(key))) onSelectionChange(key);
       }),
   });
+  // The list's state is kept from an earlier render (`useSteadyTabListState`) with that render's
+  // callback, so the selection is reported through the latest one.
+  const report = useLatest(selection.onSelectionChange);
   return (
     <TabsSharedContext value={shared}>
       {/* Tabs in an overlay a tab list opened start apart from that list's state. */}
@@ -182,7 +186,7 @@ export function Tabs({
           {...rest}
           selectedKey={toCollectionItemKey(selection.selectedKey)}
           defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}
-          onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
+          onSelectionChange={(key) => report.current?.(fromCollectionKey(key))}
           disabledKeys={disabledKeys}
           {...hooks.root({ className, props: rest, data: { size, layout } })}
         >
