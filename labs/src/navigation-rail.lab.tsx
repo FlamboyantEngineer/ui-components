@@ -265,6 +265,20 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Counts over initials"
+      description="Items without an icon in a collapsed rail: whatever the count, it covers neither the initials below it nor the item above."
+    >
+      <div style={{ display: 'flex', height: 220 }}>
+        <NavigationRail aria-label="Counts over initials" defaultCollapsed>
+          <NavigationRailSection title="Lists">
+            <NavigationRailItem label="Market days" href="#market" count={3} isCurrent />
+            <NavigationRailItem label="Garden work" href="#garden" count={12} />
+            <NavigationRailItem label="Weekly offers" href="#offers" count={250} />
+          </NavigationRailSection>
+        </NavigationRail>
+      </div>
+    </LabSection>
+    <LabSection
       title="Right to left"
       description="In a right-to-left page the rail sits on the right and the current page's bar runs down its start edge, on the right."
     >

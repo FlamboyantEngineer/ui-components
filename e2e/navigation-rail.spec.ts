@@ -1,6 +1,19 @@
 import { cellSelector, expect, test } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
+/** The top of the drawn capitals, below the top of their line. */
+function readCapitalTop(node: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return Number.NaN;
+  context.font = getComputedStyle(node).font;
+  const drawn = context.measureText(node.textContent);
+  return (
+    range.getBoundingClientRect().top + drawn.fontBoundingBoxAscent - drawn.actualBoundingBoxAscent
+  );
+}
+
 const stateRail = (rail: string, width: string) =>
   `${cellSelector(`rail=${rail} width=${width}`)} .ui-navigation-rail`;
 
@@ -272,6 +285,30 @@ for (const stylesheet of ['reference', 'shadcn']) {
       expect(count.y, name).toBeGreaterThanOrEqual(item.y);
       expect(count.x + count.width, name).toBeLessThanOrEqual(item.x + item.width);
       expect(count.y + count.height, name).toBeLessThan(item.y + item.height / 2);
+    }
+  });
+
+  test(`UIC-NAVIGATION-RAIL-2.3 keeps the initials clear of a count in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('navigation-rail', { stylesheet, section: 'Counts over initials' });
+    const rail = page.getByRole('navigation', { name: 'Counts over initials' });
+    for (const [name, shown] of [
+      ['Market days', '3'],
+      ['Garden work', '12'],
+      ['Weekly offers', '99+'],
+    ] as const) {
+      const link = rail.getByRole('link', { name: `${name} ${shown}` });
+      const item = await boxOf(link);
+      const count = await boxOf(link.locator('.ui-navigation-rail__count'));
+      const monogram = link.locator('.ui-navigation-rail__monogram');
+      const tile = await boxOf(monogram);
+      expect(tile.y + tile.height, name).toBeLessThanOrEqual(item.y + item.height);
+      // The count's own ring is 1 pixel, and some of the tile stays free below it.
+      expect(await monogram.evaluate(readCapitalTop), name).toBeGreaterThanOrEqual(
+        count.y + count.height + 1.5,
+      );
     }
   });
 }
