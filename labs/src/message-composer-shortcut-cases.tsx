@@ -86,7 +86,7 @@ export function ComposerShortcutSection() {
   return (
     <LabSection
       title="Shortcuts"
-      description="shortcuts={{ send, queue, sendNow }} takes any chord in Shortcut notation for each action, one or several (type them separated by commas; Ctrl is Command on macOS). While idle, send's chords send. While a reply runs, queue's chords send through onSubmit for the host to queue, and sendNow's go to onSubmitNow, for a host that stops the reply and sends at once. An Enter no chord takes breaks the line, and the button's tooltip shows the first chord that sends. Switch the running reply off and on, or press Stop, to see the keys change; the legend shows what they do now. On a touch screen a bare Enter always breaks the line."
+      description="shortcuts={{ send, queue, sendNow }} takes any chord in Shortcut notation for each action, one or several (type them separated by commas; Ctrl is Command on macOS). While idle, send's chords send. While a reply runs, queue's chords send through onSubmit for the host to queue, and sendNow's go to onSubmitNow, for a host that steers with the message at once. An Enter no chord takes breaks the line, and the button's tooltip shows the first chord that sends. Switch the running reply off and on, or press Stop, to see the keys change; the legend shows what they do now. On a touch screen a bare Enter always breaks the line."
     >
       <ShortcutDemo />
     </LabSection>

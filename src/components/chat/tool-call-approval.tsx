@@ -175,6 +175,7 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
     >
       <PlainTextField
         className={hooks.slotClass('reason')}
+        size="sm"
         label={strings.toolCallDenyReason}
         value={state.reason}
         onChange={state.setReason}

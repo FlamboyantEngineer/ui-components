@@ -114,7 +114,7 @@ describe('ChatQuestion answering', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('UIC-CHAT-32.4 submits on Enter in the Other field', async () => {
+  it('UIC-CHAT-31.7 UIC-CHAT-32.4 starts a new line on Shift+Enter and submits on Enter in the Other field', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     render(
@@ -122,12 +122,14 @@ describe('ChatQuestion answering', () => {
     );
     await user.click(screen.getByRole('radio', { name: 'Other' }));
     const field = await screen.findByRole('textbox', { name: 'Other answer' });
+    expect(field.tagName).toBe('TEXTAREA');
     await waitFor(() => expect(field).toHaveFocus());
-    await user.keyboard('Redis{Shift>}{Enter}{/Shift}');
+    await user.keyboard('Redis{Shift>}{Enter}{/Shift}as a cache');
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(field).toHaveValue('Redis\nas a cache');
     await user.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledWith([
-      { questionId: 'database', optionIds: [], otherText: 'Redis' },
+      { questionId: 'database', optionIds: [], otherText: 'Redis\nas a cache' },
     ]);
   });
 

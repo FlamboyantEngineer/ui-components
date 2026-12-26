@@ -47,6 +47,11 @@ export interface ChatMessageData {
   /** Where a message the reader sent has got to. */
   delivery?: ChatMessageDelivery | undefined;
   isEdited?: boolean | undefined;
+  /**
+   * The reader sent it into a reply that ran on after it (a steer), as the controller inserts it
+   * when the host takes steers: the transcript keeps the view where it is.
+   */
+  isSteer?: boolean | undefined;
   isDeleted?: boolean | undefined;
   /** The id of the message this one replies to. */
   replyTo?: string | undefined;

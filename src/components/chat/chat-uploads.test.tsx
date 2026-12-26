@@ -272,8 +272,9 @@ describe('useChatController attachments', () => {
 
     it('UIC-CHAT-14.3 releases the previews of a queued message that is removed or edited away, not of a sent one', async () => {
       const { upload, calls } = createTestUpload();
-      const { result } = renderController({ upload });
+      const { result, at } = renderController({ upload });
       act(() => result.current.send({ text: 'Start' }));
+      at().context.onSteer(() => {});
       for (const text of ['One', 'Two', 'Three']) {
         act(() => result.current.props.composer.onAttach?.([photo()]));
         calls.at(-1)?.resolve({ url: '/soup.png' });

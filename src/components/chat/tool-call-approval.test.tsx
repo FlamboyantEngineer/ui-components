@@ -84,6 +84,7 @@ describe('ChatToolCall approval', () => {
     const reason = screen.getByRole('textbox', { name: 'Reason (optional)' });
     expect(reason).toHaveFocus();
     expect(reason.closest('.ui-chat-tool-call__reason')).toHaveClass('ui-text-field');
+    expect(reason.closest('.ui-chat-tool-call__reason')).toHaveAttribute('data-size', 'sm');
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     expectHooksMatchSpec(container, 'CHAT', {
       slots: ['ui-chat-tool-call__deny-form', 'ui-chat-tool-call__reason'],

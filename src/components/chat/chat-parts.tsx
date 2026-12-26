@@ -25,7 +25,7 @@ import {
   describeToolGroup,
   findRunningKind,
   groupChatParts,
-  isStepActive,
+  isGroupRunning,
   summarizeSteps,
   toPartKey,
 } from './chat-parts-grouping.js';
@@ -282,7 +282,7 @@ export function ChatParts({
           <StepsView
             key={`steps:${item.id}`}
             item={item}
-            isRunning={isStreaming && (index === items.length - 1 || item.steps.some(isStepActive))}
+            isRunning={isGroupRunning(item.steps, isStreaming, index === items.length - 1)}
             context={context}
           />
         ) : (

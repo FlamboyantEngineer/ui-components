@@ -1,6 +1,11 @@
-// Timing helpers for the Chat lab's fake agent: pauses that Stop interrupts, and streamed text.
+// Timing helpers for the Chat lab's fake agent: pauses that Stop interrupts, streamed text, and
+// the steers it takes while it replies.
 
-import type { ChatStreamEvent } from '../../src/components/chat/index.js';
+import type {
+  ChatMessageData,
+  ChatSendFunction,
+  ChatStreamEvent,
+} from '../../src/components/chat/index.js';
 
 const pause = Number(new URLSearchParams(window.location.search).get('pause'));
 
@@ -29,4 +34,35 @@ export async function* streamText(text: string, signal: AbortSignal) {
     await sleep(agentTiming.word, signal);
     yield { type: 'text-delta', text: chunk } satisfies ChatStreamEvent;
   }
+}
+
+/** The text parts of a message, joined. */
+function messageText(message: ChatMessageData): string {
+  return message.parts
+    .map((part) => (part.type === 'text' ? part.text.trim() : ''))
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * Lets the lab agent take the reader's steers while it replies (`context.onSteer`): before each
+ * of its next events it notes the steers that came, then goes on where it was. With `takes`
+ * false when a reply starts, it takes none, so a steer waits first in the queue.
+ */
+export function withSteers(send: ChatSendFunction, takes: () => boolean = () => true) {
+  const steering: ChatSendFunction = async function* (messages, context) {
+    const steers: string[] = [];
+    if (takes()) context.onSteer((message) => steers.push(messageText(message)));
+    const note = (text: string) =>
+      streamText(
+        `Steered: **${text.replace(/\.+$/, '')}**. I'll take that into account as I go on.\n\n`,
+        context.signal,
+      );
+    for await (const event of send(messages, context)) {
+      for (const text of steers.splice(0)) yield* note(text);
+      yield event;
+    }
+    for (const text of steers.splice(0)) yield* note(text);
+  };
+  return steering;
 }
