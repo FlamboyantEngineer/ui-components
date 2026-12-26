@@ -136,8 +136,9 @@ const ACTIVE_ELEMENT_SYNTAX = {
 export default tseslint.config(
   ...createBaseConfig({
     name: 'ui-components',
-    tsconfigRootDir: import.meta.dirname,
     typedFiles: TYPED_FILES,
+    // Oxlint runs the type-aware rules (oxlint.config.mjs), so ESLint reads no types.
+    typeAware: false,
     defaultExportLoaders: DEFAULT_EXPORT_LOADERS,
     sourceFiles: ['src/**/*.{ts,tsx}'],
     nodeFiles: [

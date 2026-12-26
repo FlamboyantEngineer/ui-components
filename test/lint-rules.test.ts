@@ -2,14 +2,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ESLint } from 'eslint';
-import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 
-// Probe files are not on disk, so the type-aware rules, which need the TypeScript program, are off.
-const eslint = new ESLint({
-  cwd: process.cwd(),
-  overrideConfig: tseslint.configs.disableTypeChecked,
-});
+// ESLint reads no types (Oxlint runs the type-aware rules), so probe files need not be on disk.
+const eslint = new ESLint({ cwd: process.cwd() });
 
 async function ruleIds(code: string, filePath = 'src/components/probe/probe.tsx') {
   const [result] = await eslint.lintText(code, { filePath });

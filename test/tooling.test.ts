@@ -8,6 +8,7 @@ import { ESLint, type Linter } from 'eslint';
 import { resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 import { createBaseConfig } from '../tooling/eslint.mjs';
+import { TYPE_AWARE_RULES } from '../tooling/oxlint.mjs';
 import { readManifest } from './manifest.js';
 import { scratchDir } from './scratch.js';
 
@@ -319,6 +320,43 @@ describe('shared tooling', () => {
     };
     expect(naming(false)?.format).toEqual(['camelCase']);
     expect(naming(true)?.format).toEqual(['camelCase', 'PascalCase']);
+  });
+
+  it('UIC-TOOLING-3.1 runs the type-aware rules unless Oxlint runs them, with the same options', async () => {
+    const typed = (typeAware?: boolean) =>
+      createBaseConfig({
+        name: 'sample',
+        tsconfigRootDir: repository,
+        typedFiles: ['src/**/*.ts'],
+        sourceFiles: ['src/**/*.ts'],
+        nodeFiles: ['scripts/**/*.mjs'],
+        typeAware,
+      }).filter((config) => config.name === 'sample/typescript/type-aware');
+    const [typeAware] = typed();
+    expect(typed()).toHaveLength(1);
+    expect(typeAware?.files).toEqual(['src/**/*.ts']);
+    expect(typeAware?.languageOptions?.parserOptions).toEqual({
+      projectService: true,
+      tsconfigRootDir: repository,
+    });
+    // Oxlint's copies, by their Oxlint names, carry the options ESLint gives them.
+    expect(
+      Object.fromEntries(
+        Object.entries(typeAware?.rules ?? {}).map(([rule, setting]) => [
+          rule.replace(/^@typescript-eslint\//, 'typescript/'),
+          setting,
+        ]),
+      ),
+    ).toEqual(TYPE_AWARE_RULES);
+    expect(typed(false)).toEqual([]);
+    // This repository's ESLint reads no types and runs none of them: Oxlint does.
+    const source: Linter.Config = await new ESLint({ cwd: repository }).calculateConfigForFile(
+      'src/core/props.ts',
+    );
+    expect(source.languageOptions?.parserOptions).not.toHaveProperty('projectService');
+    expect(Object.keys(source.rules ?? {})).not.toContain(
+      '@typescript-eslint/no-floating-promises',
+    );
   });
 
   it('UIC-TOOLING-3.2 resolves the shared Prettier options through the repository file', async () => {

@@ -133,6 +133,22 @@ export const REACT_HOOKS_RULES = [
 ];
 
 /**
+ * The type-aware TypeScript rules of the shared ESLint configuration (TS8 to TS10), by their Oxlint
+ * names and with the options ESLint gives them. A repository that passes `typeAware: false` to
+ * `createBaseConfig` runs them here instead, through `typeAwareFiles`, so ESLint reads no types.
+ */
+export const TYPE_AWARE_RULES = {
+  'typescript/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
+  'typescript/no-floating-promises': 'error',
+  'typescript/no-misused-promises': 'error',
+  'typescript/only-throw-error': 'error',
+  'typescript/prefer-promise-reject-errors': [
+    'error',
+    { allowThrowingAny: true, allowThrowingUnknown: true },
+  ],
+};
+
+/**
  * Preset rules these repositories leave off, each for a stated reason (specs/TOOLING.md).
  * - `curly`, `typescript/array-type`: formatting taste the code base settled the other way (bodies
  *   without braces, `T[]`), not evidence about behaviour.
@@ -192,6 +208,8 @@ const PLAYWRIGHT_RULES = {
  * @property {string[]} [browserTests] Playwright files, which take the Playwright rules instead.
  * @property {string[]} [nodeFiles] Command-line scripts, which may write to the console.
  * @property {string[]} [eslintOwned] Rules the repository's own ESLint configuration owns.
+ * @property {string[]} [typeAwareFiles] The files Oxlint runs `TYPE_AWARE_RULES` in, the typed files
+ *   of a repository that passes `typeAware: false` to `createBaseConfig`. Without it ESLint owns them.
  * @property {string[]} [ignorePatterns] Generated, vendored and report files beyond the defaults.
  */
 
@@ -201,6 +219,7 @@ const PLAYWRIGHT_RULES = {
  */
 export function createOxlintConfig(options) {
   const { unitTests, browserTests = [], nodeFiles = [], eslintOwned = [] } = options;
+  const { typeAwareFiles = [] } = options;
   const owned = OFF([...ESLINT_OWNED_RULES, ...eslintOwned, ...OMITTED_RULES]);
   const vitestOff = Object.fromEntries(
     Object.keys(VITEST_RULES)
@@ -242,6 +261,7 @@ export function createOxlintConfig(options) {
       // The preset's own overrides turn some owned rules back on, so these come after them.
       ...(cloudflare.overrides ?? []),
       { files: ['**/*'], rules: owned },
+      ...(typeAwareFiles.length > 0 ? [{ files: typeAwareFiles, rules: TYPE_AWARE_RULES }] : []),
       // The preset applies its Vitest rule to every `.spec` file; browser specs are Playwright's.
       { files: ['**/*'], rules: { 'vitest/require-awaited-expect-poll': 'off' } },
       { files: unitTests, rules: VITEST_RULES },
