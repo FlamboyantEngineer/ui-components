@@ -24,6 +24,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isReactKeysPlugin } from './headless-engine.js';
 import type { RichTextEngineCommit, RichTextEngineEvents } from './rich-text-engine.js';
+import { useCaretThroughRenders } from './use-caret-through-renders.js';
 import { useEarlyFocus } from './use-early-focus.js';
 
 /** What a React node view takes: the node, its position and the element its content goes in. */
@@ -93,6 +94,7 @@ function EngineEffects(props: {
   trackingRef: RefObject<CommitTracking>;
 }) {
   const { eventsRef, trackingRef } = props;
+  useCaretThroughRenders();
   useEditorEffect((view) => {
     const engineView = view;
     const { shown, byTransaction } = trackingRef.current;

@@ -23,6 +23,7 @@ import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schem
 export { domSelectionEvents, takeDomSelection } from './dom-selection-sync.js';
 export { decoratePlaceholder } from './editor-state.js';
 export { useEditable, useSyncedEditorState } from './editor-surface.js';
+export { useCaretThroughRenders } from './use-caret-through-renders.js';
 export { useEarlyFocus } from './use-early-focus.js';
 export { useEditorFocus } from './use-editor-focus.js';
 

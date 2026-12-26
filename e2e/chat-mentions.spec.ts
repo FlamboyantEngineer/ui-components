@@ -57,4 +57,25 @@ test.describe('Chat mentions from outside', () => {
     await demo(page).getByRole('radio', { name: 'Route' }).click();
     await expect(pills(page)).toHaveText(['map:B2:marker4']);
   });
+
+  test('UIC-RICH-TEXT-EDITOR-3.5 keeps a caret move through a render that lands before the browser reports it', async ({
+    page,
+  }) => {
+    await box(page).click();
+    await page.keyboard.type('Pears');
+    await expect(box(page)).toHaveText('Pears', { useInnerText: true });
+    // The host renders (a person is ticked in the directory, without taking focus) as the arrow
+    // key comes up: after the caret moved, and before the browser reports the move.
+    const person = demo(page).getByRole('checkbox', { name: 'Ada Lee' });
+    await person.evaluate((input: HTMLInputElement) => {
+      const onKeyUp = (event: KeyboardEvent) => {
+        if (event.key === 'ArrowLeft') input.click();
+      };
+      document.addEventListener('keyup', onKeyUp, true);
+    });
+    await page.keyboard.press('ArrowLeft');
+    await expect(person).toBeChecked();
+    await page.keyboard.type('!');
+    await expect(box(page)).toHaveText('Pear!s', { useInnerText: true });
+  });
 });

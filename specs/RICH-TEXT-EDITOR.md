@@ -107,10 +107,10 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-3.5 - Edits at the latest caret
 
-A key, typed text, paste, cut or drop shall act at the browser's current selection, even when the caret moved while the editor was committing a render and the engine never saw the move: before handling one, the editor takes the browser's text selection into its state when they differ. It does the same when the editor loses focus, so a caret move whose selection change arrives after focus left still counts where the caret is kept (UIC-MESSAGE-COMPOSER-4.10 inserts there). Node selections and compositions are left alone. The rich composer mode (UIC-MESSAGE-COMPOSER-4.1) does the same.
+A key, typed text, paste, cut or drop shall act at the browser's current selection, even when the caret moved while the editor was committing a render and the engine never saw the move: before handling one, the editor takes the browser's text selection into its state when they differ. It does the same when the editor loses focus, so a caret move whose selection change arrives after focus left still counts where the caret is kept (UIC-MESSAGE-COMPOSER-4.10 inserts there). A render that commits between a caret move and the browser's report of it, such as the host's own, shall not put the caret back: before a commit that changes neither the document nor the selection, the focused editor takes the browser's text selection the same way while the move of a caret key (an arrow, Home, End, Page Up or Page Down) is still unheard of. Where the browser puts the caret as focus enters, the state's selection stands. Node selections and compositions are left alone. The rich composer mode (UIC-MESSAGE-COMPOSER-4.1) does the same.
 
-Implementation: `src/components/rich-text-editor/dom-selection-sync.ts`, `src/components/rich-text-editor/editor-surface.tsx`, `src/components/message-composer/rich/rich-editor.tsx`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Implementation: `src/components/rich-text-editor/dom-selection-sync.ts`, `src/components/rich-text-editor/use-caret-through-renders.ts`, `src/components/rich-text-editor/editor-surface.tsx`, `src/components/message-composer/rich/rich-editor.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`, `e2e/chat-mentions.spec.ts`
 
 ## UIC-RICH-TEXT-EDITOR-4 - Field behaviour
 

@@ -26,7 +26,11 @@ import { useAnnouncement } from '../../../utils/use-announcement.js';
 import { useForwardedRef } from '../../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { CompletionList, type CompletionListItem } from '../../completion-list/completion-list.js';
-import { takeDomSelection, useEarlyFocus } from '../../rich-text-editor/rich-text-editor.js';
+import {
+  takeDomSelection,
+  useCaretThroughRenders,
+  useEarlyFocus,
+} from '../../rich-text-editor/rich-text-editor.js';
 import { UserIdentity } from '../../user-identity/user-identity.js';
 import { VisuallyHidden } from '../../visually-hidden/visually-hidden.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -241,6 +245,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   // Before the completions, which read on mount whether the view holds focus.
   useAutoFocus(Boolean(editor.autoFocus), editor.field);
   const noteEarlyFocus = useEarlyFocus();
+  useCaretThroughRenders();
   const completions = useRichCompletions({
     mentions: props.mentions,
     commands: props.commands,
