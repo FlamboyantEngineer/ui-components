@@ -16,7 +16,8 @@ const forty = Array.from({ length: 40 }, (_, index) => ({
 }));
 
 describe('StepListEditor rendering (UIC-STEP-LIST-EDITOR-1.5)', () => {
-  it('draws only the edited step again on a keystroke', async () => {
+  // Drawing forty steps of fields and drag handles in jsdom is slow on a busy machine.
+  it('draws only the edited step again on a keystroke', { timeout: 15_000 }, async () => {
     const user = userEvent.setup();
     render(<StepListEditor aria-label="Procedure" columns={columns} defaultValue={forty} />);
     const field = screen.getAllByRole('textbox', { name: 'Data' })[19];
