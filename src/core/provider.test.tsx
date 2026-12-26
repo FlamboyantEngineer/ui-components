@@ -32,6 +32,7 @@ import { defineTranslation, getDefaultText } from './strings.js';
 import { commonStrings, timelineStrings } from './strings/index.js';
 import { AlignMiddleCenterGlyph, TableBorderBottomGlyph } from './table-glyphs.js';
 import { SuperscriptGlyph } from './text-glyphs.js';
+import { SphereFacetedGlyph, SphereWireframeGlyph } from './view-glyphs.js';
 
 const defaultStrings = getDefaultText(commonStrings, timelineStrings);
 
@@ -119,6 +120,20 @@ describe('drawn glyphs', () => {
     expect(traces).toHaveAttribute('stroke', '#81c784');
     expect(traces).not.toHaveAttribute('fill');
     expect(pads).toHaveAttribute('fill', '#f5c04a');
+  });
+
+  it('UIC-PROVIDER-2.1 draws the wireframe sphere as the faceted one plus faded rear edges', () => {
+    const faceted = render(<Glyph icon={SphereFacetedGlyph} />).container.querySelectorAll('path');
+    const { container } = render(<Glyph icon={SphereWireframeGlyph} />);
+    const [outline, front, rear] = container.querySelectorAll('path');
+    expect(faceted).toHaveLength(2);
+    expect(outline).toHaveAttribute('d', faceted[0]?.getAttribute('d'));
+    expect(front).toHaveAttribute('d', faceted[1]?.getAttribute('d'));
+    expect(outline).not.toHaveAttribute('stroke-width');
+    expect(front).toHaveAttribute('stroke-width', '0.5');
+    expect(front).not.toHaveAttribute('stroke-opacity');
+    expect(rear).toHaveAttribute('stroke-width', '0.5');
+    expect(rear).toHaveAttribute('stroke-opacity', '0.35');
   });
 
   it('UIC-PROVIDER-2.2 replaces a document formatting glyph like any other', () => {

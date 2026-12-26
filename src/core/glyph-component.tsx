@@ -3,7 +3,7 @@
 import type { GlyphComponentProps, GlyphName, GlyphStroke } from './glyph-types.js';
 import { useGlyph } from './provider.js';
 
-/** A glyph's strokes: one path, or several (`glyph-strokes.ts`) each with its width, dashes and colors. */
+/** A glyph's strokes: one path, or several (`glyph-strokes.ts`) each with its width, dashes, colors and opacity. */
 function renderStrokes(path: string | readonly GlyphStroke[], linecap: 'round' | 'butt') {
   if (typeof path === 'string') {
     return <path strokeLinecap={linecap} strokeLinejoin="round" d={path} />;
@@ -19,6 +19,7 @@ function renderStrokes(path: string | readonly GlyphStroke[], linecap: 'round' |
       strokeDashoffset={stroke.dashOffset}
       stroke={stroke.color}
       fill={stroke.fill}
+      strokeOpacity={stroke.opacity}
     />
   ));
 }
