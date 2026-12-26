@@ -103,7 +103,8 @@ for (const cell of [
     await composer(scope).click();
     await typeDraft(page);
     await expect(scope.locator('.ui-chat__status')).toHaveCount(0, { timeout: 20_000 });
-    expect(await distanceToBottom(scope)).toBeLessThanOrEqual(1);
+    // The keeper follows the reply's last rows once they are measured, a frame after they commit.
+    await expect.poll(() => distanceToBottom(scope)).toBeLessThanOrEqual(1);
     await expect(composer(scope)).toBeFocused();
     await expect(composer(scope)).toContainText('and a third, long enough to wrap');
   });
