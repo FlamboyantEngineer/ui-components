@@ -90,14 +90,19 @@ export const test = base.extend<{ lab: LabFixture }>({
       },
       async expectAccessible(selector = '#lab-root') {
         // Entrance fades temporarily lower contrast; inspect the settled drawing without waiting
-        // for perpetual spinners or other infinite animations.
+        // for perpetual spinners or other infinite animations. A browser does not advance an
+        // animation in content it skips drawing (a closed `hidden="until-found"` panel, a spinner
+        // scrolled out of view), so one that starts there, as a color does after a theme change,
+        // never ends and is not waited for either.
         await page.evaluate(async () => {
           const animations = document
             .getAnimations()
             .filter(
-              (animation) =>
-                animation.playState === 'running' &&
-                Number.isFinite(animation.effect?.getComputedTiming().endTime),
+              ({ playState, effect }) =>
+                playState === 'running' &&
+                Number.isFinite(effect?.getComputedTiming().endTime) &&
+                (!(effect instanceof KeyframeEffect) ||
+                  effect.target?.checkVisibility({ contentVisibilityAuto: true }) === true),
             );
           await Promise.allSettled(animations.map((animation) => animation.finished));
         });

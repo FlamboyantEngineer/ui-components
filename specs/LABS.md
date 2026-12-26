@@ -262,6 +262,13 @@ Where the primary pointer is coarse (`@media (pointer: coarse)`), the reference 
 Implementation: `labs/reference/base.css`, `labs/reference/tag-group.css`, `labs/reference/carousel.css`, `labs/reference/date-time-field.css`, `labs/reference/grid-size-picker.css`, `labs/reference/rating-field.css`, `labs/reference/calendar-view.css`, `labs/reference/combobox.css`, `labs/reference/number-field.css`
 Verification: `e2e/touch-targets.spec.ts`
 
+### UIC-LABS-3.16 - Named elements after `:has()`
+
+A rule of the reference or the shadcn/ui stylesheet that reaches its element through a `:has()` earlier in the selector shall name that element by a class, an id, an attribute or a tag, also inside `:is()` and `:where()`: `tr:has(.ui-inline-edit) > :where(td, th)`, never `tr:has(.ui-inline-edit) > *` or a bare `:not(:empty)`. A browser cannot tell which elements an unnamed rule reaches, so it restyles the whole subtree of every element any `:has()` rule watches on each change inside it: with one rule on `body:has(…)` in a host, the whole page for every inserted line of a long document. `npm run check:labs` rejects such a selector in either stylesheet, with the rules it nests in written out.
+
+Implementation: `scripts/lib/stylesheets.mjs`, `scripts/check-reference-tokens.mjs`, `scripts/check-shadcn-stylesheet.mjs`, `labs/reference/chart.css`
+Verification: `test/reference-tokens.test.ts`, `test/shadcn-stylesheet.test.ts`
+
 ## UIC-LABS-4 - Lab shell for other libraries
 
 ### UIC-LABS-4.1 - Lab bar
