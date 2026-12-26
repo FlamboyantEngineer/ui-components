@@ -112,7 +112,7 @@ function useImageUrl(file: File | undefined): string | undefined {
       return undefined;
     }
     const url = URL.createObjectURL(file);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- An object URL is a resource that only an effect can release, so it is made after commit.
+    // oxlint-disable-next-line react/set-state-in-effect -- An object URL is a resource that only an effect can release, so it is made after commit.
     setImage({ file, url });
     return () => URL.revokeObjectURL(url);
   }, [file]);

@@ -6,7 +6,6 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import optimizeLocales from '@react-aria/optimize-locales-plugin';
-import TerserPlugin from 'terser-webpack-plugin';
 import webpackModule from 'webpack';
 import { packTarball } from '../../tooling/lib/npm.mjs';
 import { extractTarGz } from '../../tooling/lib/tar.mjs';
@@ -71,8 +70,9 @@ export async function bundleConsumer(consumer, contents, { externals = {}, name 
     },
     plugins: [optimizeLocales.webpack({ locales: LIBRARY_LOCALES })],
     performance: { hints: false },
-    // Run the production minifier in this worker rather than spawning unbounded workers.
-    optimization: { minimizer: [new TerserPlugin({ parallel: false })] },
+    // Production webpack's own minimizer, as a host's build runs it: terser with webpack's default
+    // options, in at most one worker per asset and one fewer than the machine's cores (webpack's
+    // options cannot turn its workers off).
   });
   if (!compiler) throw new Error('Webpack did not create a compiler');
   try {

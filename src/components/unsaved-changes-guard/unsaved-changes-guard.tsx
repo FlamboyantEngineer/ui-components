@@ -245,7 +245,7 @@ function LeaveConfirmation({
   // left to lose, so leaving goes ahead rather than asking to discard nothing.
   useEffect(() => {
     if (!isOpen || held !== null || summary.isDirty) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The question holds what it showed while it closes.
+    // oxlint-disable-next-line react/set-state-in-effect -- The question holds what it showed while it closes.
     setHeld(summary);
     request?.settle(true);
     onOpenChange(false);

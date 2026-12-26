@@ -244,7 +244,7 @@ export function useSteadyTabListState<State extends SteadyListState>(state: Stat
   const manager = state?.selectionManager;
   return useMemo(
     () => state,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- The fields tabs draw from decide, not the object React Aria makes on every render.
+    // oxlint-disable-next-line react/exhaustive-deps -- The fields tabs draw from decide, not the object React Aria makes on every render.
     [
       state?.collection,
       state?.selectedKey,

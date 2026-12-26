@@ -29,7 +29,7 @@ export function useFollowAnchor({ anchorRef, isOpen, target }: FollowAnchorOptio
   }
   // A parent layout update can replace the target while the prior commit is already paused.
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The paused render must commit so React Aria measures afresh before resuming.
+    // oxlint-disable-next-line react/set-state-in-effect -- The paused render must commit so React Aria measures afresh before resuming.
     if (isPaused) setPaused(false);
   }, [isPaused, target]);
   useEffect(() => {

@@ -112,7 +112,7 @@ export function usePropertyTallies(): Pick<PropertyScopeValue, 'report'> & {
   const [tallies, setTallies] = useState<ReadonlyMap<symbol, PropertyTally>>(() => new Map());
   const [isCollected, setCollected] = useState(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The parts report in their own effects, which run just before this one.
+    // oxlint-disable-next-line react/set-state-in-effect -- The parts report in their own effects, which run just before this one.
     setCollected(true);
   }, []);
   const report = useCallback((key: symbol, tally: PropertyTally) => {

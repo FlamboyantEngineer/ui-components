@@ -185,7 +185,7 @@ export function useTreeRename<T extends TreeItemData>(
     editingRef.current = null;
     request.reset();
     if (input && isFocused(input)) focusNear(input);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- focus leaves the committed field before it unmounts.
+    // oxlint-disable-next-line react/set-state-in-effect -- focus leaves the committed field before it unmounts.
     setEditingKey(null);
   }, [isRevoked, request]);
   return useMemo(() => {

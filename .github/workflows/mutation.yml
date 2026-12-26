@@ -59,6 +59,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      # StrykerJS is not a development dependency: `npm run test:mutation` installs its pinned version
+      # (scripts/test-mutation.mjs) into node_modules without saving it, then runs it.
       - name: StrykerJS
         id: stryker
         run: |
@@ -70,6 +72,11 @@ jobs:
       - name: Record the result
         if: ${{ !cancelled() }}
         run: node tooling/bin.mjs mutation-freshness record --exit-code "${{ steps.stryker.outputs.exit || 1 }}"
+      # When its cache missed, the setup action saves node_modules after this job's last step: StrykerJS
+      # leaves it first, so the cache holds what the lockfile installs.
+      - name: Remove StrykerJS from the install
+        if: always()
+        run: npm prune --ignore-scripts --no-audit --no-fund
 
   freshness:
     # The status the ruleset requires. It passes on a deliberate reuse or a passing run, and fails

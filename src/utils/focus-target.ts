@@ -93,7 +93,7 @@ export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusRetu
       if (!isFocusLost(owner) && !(container && containsComposed(container, active))) return;
       // A frame keeps its focused element while the page around it holds focus; that is not ours.
       if (owner.defaultView?.frameElement && !owner.hasFocus()) return;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest targets are the ones to use, not those of the render that ran the effect
+      // oxlint-disable-next-line react/exhaustive-deps -- the latest targets are the ones to use, not those of the render that ran the effect
       const { finalFocus: chosen, fallback } = optionsRef.current;
       const opener = fallback?.() ?? null;
       const target =

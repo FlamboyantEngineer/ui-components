@@ -18,10 +18,16 @@ export default {
     },
   },
   // The `Mutation freshness` check (specs/TOOLING.md, UIC-TOOLING-2.6): the workflow file, the
-  // name of its StrykerJS job, and the files whose content is the mutation policy.
+  // name of its StrykerJS job, and the files whose content is the mutation policy (the script that
+  // runs StrykerJS pins its version).
   mutation: {
     workflow: 'mutation.yml',
     job: 'Mutation run',
-    policyFiles: ['stryker.config.mjs', 'vitest.mutation.config.ts', 'vitest.config.ts'],
+    policyFiles: [
+      'stryker.config.mjs',
+      'vitest.mutation.config.ts',
+      'vitest.config.ts',
+      'scripts/test-mutation.mjs',
+    ],
   },
 };

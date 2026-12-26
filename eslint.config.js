@@ -1,5 +1,4 @@
 import jestDom from 'eslint-plugin-jest-dom';
-import reactHooks from 'eslint-plugin-react-hooks';
 import testingLibrary from 'eslint-plugin-testing-library';
 import tseslint from 'typescript-eslint';
 import local from './eslint-rules/index.js';
@@ -10,11 +9,6 @@ const STYLING_PACKAGES = [
   { group: ['styled-components', '@emotion/*', '@stitches/*', '@vanilla-extract/*', 'goober'] },
   { group: ['@linaria/*', 'styled-jsx', 'jss', 'react-jss', 'clsx', 'classnames'] },
 ];
-
-// The React Compiler's rule set, every rule at error: code the compiler cannot optimise fails lint.
-const REACT_COMPILER_RULES = Object.fromEntries(
-  Object.keys(reactHooks.configs['recommended-latest'].rules).map((rule) => [rule, 'error']),
-);
 
 // React Aria and its companion packages load only in src/primitives (specs/PRIMITIVES.md).
 const ARIA_PACKAGES = {
@@ -198,11 +192,8 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.{ts,tsx}', 'labs/src/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}'],
-    plugins: { 'react-hooks': reactHooks },
+    // Oxlint owns the React Compiler's rules (oxlint.config.mjs, C7).
     rules: {
-      // The React Compiler's rules, all at error (C7). State an effect sets synchronously renders
-      // twice: derive it, or say why the DOM must commit first.
-      ...REACT_COMPILER_RULES,
       'no-restricted-imports': ['error', { patterns: [ARIA_PACKAGES] }],
     },
   },

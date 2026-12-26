@@ -103,7 +103,7 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`
 
 ### UIC-EMOJI-PICKER-4.1 - Bundled set
 
-The bundled set shall hold every standard emoji of the Emojibase English dataset in the nine categories, without skin tone components and lone regional indicators, each with its glyph, hexcode, label, shortcodes, keywords, the Emoji version that introduced it (`version`) and, for an emoji that takes a skin tone, its five toned glyphs. `scripts/generate-emoji-data.mjs` regenerates it in a compact text form that `loadEmojiData` parses.
+The bundled set shall hold every standard emoji of the Emojibase English dataset in the nine categories, without skin tone components and lone regional indicators, each with its glyph, hexcode, label, shortcodes, keywords, the Emoji version that introduced it (`version`) and, for an emoji that takes a skin tone, its five toned glyphs. `scripts/generate-emoji-data.mjs`, run by hand, regenerates it in a compact text form that `loadEmojiData` parses, from the `emojibase-data` release whose version and integrity it pins: it fetches that package with `npm pack` into a temporary directory and fails when the tarball's integrity differs, so no install carries the datasets.
 
 Implementation: `src/components/emoji-picker/emoji-catalog.ts`, `src/components/emoji-picker/emoji-data.ts`, `scripts/generate-emoji-data.mjs`
 Verification: `src/components/emoji-picker/emoji-catalog.test.ts`, `src/components/emoji-picker/emoji-filter.test.ts`

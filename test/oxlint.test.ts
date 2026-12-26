@@ -14,19 +14,24 @@ import {
   ruleName,
   unusedDirective,
 } from '../tooling/lib/oxlint-baseline.mjs';
-import { ESLINT_OWNED_RULES, REACT_HOOKS_RULES } from '../tooling/oxlint.mjs';
+import { ESLINT_OWNED_RULES } from '../tooling/oxlint.mjs';
 import { scratchDir } from './scratch.js';
 
 const repository = process.cwd();
-/** Lints these files in a scratch repository with the shared configuration and these scopes. */
-function lint(files: Record<string, string>) {
-  const shared = pathToFileURL(join(repository, 'tooling', 'oxlint.mjs')).href;
+const shared = pathToFileURL(join(repository, 'tooling', 'oxlint.mjs')).href;
+const SHARED_CONFIG = [
+  `import { createOxlintConfig } from '${shared}';`,
+  "export default createOxlintConfig({ unitTests: ['src/**/*.test.ts'], browserTests: ['e2e/**/*.ts'] });",
+  '',
+].join('\n');
+
+/**
+ * Lints these files in a scratch repository with an Oxlint configuration: by default the shared
+ * one with these scopes.
+ */
+function lint(files: Record<string, string>, config = SHARED_CONFIG) {
   const dir = scratchDir('ui-oxlint', {
-    'oxlint.config.mjs': [
-      `import { createOxlintConfig } from '${shared}';`,
-      "export default createOxlintConfig({ unitTests: ['src/**/*.test.ts'], browserTests: ['e2e/**/*.ts'] });",
-      '',
-    ].join('\n'),
+    'oxlint.config.mjs': config,
     'tsconfig.json': JSON.stringify({
       compilerOptions: { strict: true, module: 'NodeNext', noEmit: true },
     }),
@@ -51,10 +56,23 @@ function lint(files: Record<string, string>) {
 }
 
 const normalize = (rule: string) =>
-  rule
-    .replace(/^@typescript-eslint\//, 'typescript/')
-    .replace(/^react-hooks\//, 'react/')
-    .replace(/^eslint\//, '');
+  rule.replace(/^@typescript-eslint\//, 'typescript/').replace(/^eslint\//, '');
+
+/** A component that sets state synchronously in an effect, which `react/set-state-in-effect` rejects. */
+const SETS_STATE_IN_EFFECT = [
+  "import { useEffect, useState } from 'react';",
+  'export function Counter() {',
+  '  const [count, setCount] = useState(0);',
+  '  useEffect(() => {',
+  '    setCount(1);',
+  '  }, []);',
+  '  return count;',
+  '}',
+  '',
+].join('\n');
+
+const setStateInEffect = (findings: string[]) =>
+  findings.filter((finding) => finding.endsWith(' react/set-state-in-effect'));
 
 describe('shared Oxlint configuration', () => {
   it('UIC-TOOLING-3.3 rejects a chained cast, an assertion-free test, focus and module mocks', () => {
@@ -154,6 +172,24 @@ describe('shared Oxlint configuration', () => {
     );
   });
 
+  it('UIC-TOOLING-3.3 runs the React Compiler rules in source and tests here, and only there', () => {
+    const files = {
+      'src/counter.ts': SETS_STATE_IN_EFFECT,
+      'scripts/counter.ts': SETS_STATE_IN_EFFECT,
+    };
+    const own = pathToFileURL(join(repository, 'oxlint.config.mjs')).href;
+    expect(setStateInEffect(lint(files, `export { default } from '${own}';\n`))).toEqual([
+      'src/counter.ts react/set-state-in-effect',
+    ]);
+    // A repository whose ESLint owns them, through eslint-plugin-react-hooks, gets none from Oxlint.
+    const eslintOwned = [
+      `import { createOxlintConfig, REACT_HOOKS_RULES } from '${shared}';`,
+      "export default createOxlintConfig({ unitTests: ['src/**/*.test.ts'], eslintOwned: REACT_HOOKS_RULES });",
+      '',
+    ].join('\n');
+    expect(setStateInEffect(lint(files, eslintOwned))).toEqual([]);
+  });
+
   it('UIC-TOOLING-3.3 leaves every rule ESLint enables to ESLint', async () => {
     const eslint = new ESLint({ cwd: repository });
     const files = [
@@ -180,7 +216,7 @@ describe('shared Oxlint configuration', () => {
         ...(cloudflare.overrides ?? []).flatMap((override) => Object.keys(override.rules ?? {})),
       ].map(normalize),
     );
-    const owned = new Set([...ESLINT_OWNED_RULES, ...REACT_HOOKS_RULES].map(normalize));
+    const owned = new Set(ESLINT_OWNED_RULES.map(normalize));
     const unowned = [...preset].filter((rule) => enabled.has(rule) && !owned.has(rule));
     expect(unowned).toEqual([]);
   });

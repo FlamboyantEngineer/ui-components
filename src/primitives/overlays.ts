@@ -137,7 +137,7 @@ export function Popover({
   const setGroup = useCallback((popover: HTMLElement | null) => {
     groupRef.current = popover?.parentElement ?? null;
   }, []);
-  // eslint-disable-next-line react-hooks/refs -- `BlockedWindow` reads the ref in an effect only
+  // oxlint-disable-next-line react/refs -- `BlockedWindow` reads the ref in an effect only
   return createElement(AriaPopover, {
     ...props,
     ref: useMergedRefs(keepPlacedOverlay, setGroup, ref),
@@ -175,7 +175,7 @@ export function ModalOverlay({
   ...props
 }: ModalOverlayProps & RefAttributes<HTMLDivElement>): ReactElement {
   const overlayRef = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line react-hooks/refs -- `BlockedWindow` reads the ref in an effect only
+  // oxlint-disable-next-line react/refs -- `BlockedWindow` reads the ref in an effect only
   return createElement(AriaModalOverlay, {
     ...props,
     ref: useMergedRefs(keepOverlay, overlayRef, ref),

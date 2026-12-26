@@ -108,9 +108,9 @@ function useAnchorElement(anchor: TooltipAnchor | null | undefined, isOpen: bool
   const read = useLatest(() => (isOpen ? resolveElement(anchor) : null));
   // A ref's element changes in commits that change no prop, so this reads after every commit; the
   // update stops there, since setting the same element renders nothing.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs after every commit on purpose
+  // oxlint-disable-next-line react/exhaustive-deps -- runs after every commit on purpose
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- A ref's element is known only once the commit has attached it.
+    // oxlint-disable-next-line react/set-state-in-effect -- A ref's element is known only once the commit has attached it.
     setElement(read.current());
   });
   const isElementAnchor =

@@ -95,7 +95,7 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
   const right = useEqualValue(props.right, isSameTrees);
   // isEqual is read when the trees change: a host's new function alone, such as an inline
   // callback, does not compare them again (UIC-TREE-COMPARE-3.3).
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- isEqual is deliberately not a dependency, see above.
+  // oxlint-disable-next-line react/exhaustive-deps -- isEqual is deliberately not a dependency, see above.
   const comparison = useMemo(() => compareTrees(left, right, { isEqual }), [left, right]);
   const trees = useMemo(() => ({ left, right }), [left, right]);
   const [isFiltered, setFiltered] = useControllableState(

@@ -78,7 +78,7 @@ function useFocusRescue(getFallbackFocus: () => HTMLElement | null) {
   useLayoutEffect(() => {
     const container = containerRef.current;
     return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
+      // oxlint-disable-next-line react/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
       if (containsFocus(container)) fallbackRef.current()?.focus();
     };
   }, [fallbackRef]);
