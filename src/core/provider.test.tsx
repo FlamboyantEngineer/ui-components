@@ -122,14 +122,18 @@ describe('drawn glyphs', () => {
     expect(pads).toHaveAttribute('fill', '#f5c04a');
   });
 
-  it('UIC-PROVIDER-2.1 draws the wireframe sphere as the faceted one plus faded rear edges', () => {
+  it('UIC-PROVIDER-2.1 draws the spheres at 0.5, fading the faceted facets and the wireframe rear edges', () => {
     const faceted = render(<Glyph icon={SphereFacetedGlyph} />).container.querySelectorAll('path');
     const { container } = render(<Glyph icon={SphereWireframeGlyph} />);
     const [outline, front, rear] = container.querySelectorAll('path');
     expect(faceted).toHaveLength(2);
+    expect(faceted[0]).toHaveAttribute('stroke-width', '0.5');
+    expect(faceted[0]).not.toHaveAttribute('stroke-opacity');
+    expect(faceted[1]).toHaveAttribute('stroke-width', '0.5');
+    expect(faceted[1]).toHaveAttribute('stroke-opacity', '0.25');
     expect(outline).toHaveAttribute('d', faceted[0]?.getAttribute('d'));
     expect(front).toHaveAttribute('d', faceted[1]?.getAttribute('d'));
-    expect(outline).not.toHaveAttribute('stroke-width');
+    expect(outline).toHaveAttribute('stroke-width', '0.5');
     expect(front).toHaveAttribute('stroke-width', '0.5');
     expect(front).not.toHaveAttribute('stroke-opacity');
     expect(rear).toHaveAttribute('stroke-width', '0.5');

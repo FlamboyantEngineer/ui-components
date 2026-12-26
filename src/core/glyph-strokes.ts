@@ -61,12 +61,12 @@ const sphereRearEdges =
   'M3.27 12.88L5.61 9.61L7.48 4.38L13.65 3.76L14.34 8.73L5.61 9.61L7.48 16.23L5.82 18.55L12 20.38L18.18 17.31L13.65 15.61L14.34 8.73L20.73 11.12M7.48 16.23L13.65 15.61L12 20.38Z';
 
 export const sphereFacetedStrokes: readonly GlyphStroke[] = [
-  { d: sphereOutline },
-  { d: sphereFrontEdges, strokeWidth: 0.5 },
+  { d: sphereOutline, strokeWidth: 0.5 },
+  { d: sphereFrontEdges, strokeWidth: 0.5, opacity: 0.25 },
 ];
 
 export const sphereWireframeStrokes: readonly GlyphStroke[] = [
-  { d: sphereOutline },
+  { d: sphereOutline, strokeWidth: 0.5 },
   { d: sphereFrontEdges, strokeWidth: 0.5 },
   { d: sphereRearEdges, strokeWidth: 0.5, opacity: 0.35 },
 ];
