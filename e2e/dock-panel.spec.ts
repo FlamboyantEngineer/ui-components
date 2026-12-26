@@ -41,6 +41,9 @@ test.describe('Dock Panel lab', () => {
     expect(Math.abs(surface.width - anchor.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.x - anchor.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(surface.y + surface.height - anchor.y)).toBeLessThanOrEqual(1);
+    // It stays clear of the separator on the panel's inner edge.
+    const separator = await boxOf(demo.getByRole('separator', { name: /^Resize/ }));
+    expect(surface.x + surface.width).toBeLessThanOrEqual(separator.x + 0.5);
     // It continues the foot's band: the panel's surface, no corners or shadow, the line on top.
     const panel = demo.locator('.ui-dock-panel');
     const panelColor = await panel.evaluate((node) => getComputedStyle(node).backgroundColor);
