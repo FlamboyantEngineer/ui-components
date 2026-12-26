@@ -110,13 +110,26 @@ export function isStepActive(step: ChatStepPart): boolean {
   return step.status === 'pending' || step.status === 'running';
 }
 
+/**
+ * Whether a group runs: it ends a message that streams or a step in it is at work, or a tool call
+ * in it runs, also once its message no longer streams (a reply the reader steered).
+ */
+export function isGroupRunning(
+  steps: readonly ChatStepPart[],
+  isStreaming: boolean,
+  isLast: boolean,
+): boolean {
+  if (steps.some((step) => step.type === 'tool-call' && step.status === 'running')) return true;
+  return isStreaming && (isLast || steps.some(isStepActive));
+}
+
 /** What a host reads of an automatic group of tool calls to label it. */
 export interface ChatToolGroup {
   /** The kinds of the group's tool calls, each once, in the order they first appear. */
   kinds: readonly ChatToolCallKind[];
   /** Each tool call's status, in order. */
   statuses: readonly ChatToolCallStatus[];
-  /** The group runs: it is the latest part of a reply that streams, or a step in it is at work. */
+  /** The group runs: it is the latest part of a reply that streams, or a step in it is at work, or a call in it runs. */
   isRunning: boolean;
 }
 
