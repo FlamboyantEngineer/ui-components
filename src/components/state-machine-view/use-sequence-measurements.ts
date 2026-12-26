@@ -94,7 +94,7 @@ export function useSequenceMeasurements(
     );
   }, [root]);
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Intrinsic content sizes exist only after the DOM commits.
+    // oxlint-disable-next-line react/set-state-in-effect -- Intrinsic content sizes exist only after the DOM commits.
     measure();
   }, [measure, states, transitions, size, density, sequenceGeometry]);
   useResizeObserver(

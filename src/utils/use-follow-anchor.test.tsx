@@ -23,7 +23,7 @@ function LayoutTarget({ value, log }: { value: string; log: boolean[] }) {
   const [committedValue, setCommittedValue] = useState(value);
   const target = useMemo(() => ({ value, committedValue }), [value, committedValue]);
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reproduce a parent publishing updated child props after its first DOM commit.
+    // oxlint-disable-next-line react/set-state-in-effect -- Reproduce a parent publishing updated child props after its first DOM commit.
     setCommittedValue(value);
   }, [value]);
   return <Harness isOpen target={target} log={log} />;

@@ -23,7 +23,7 @@ export function useLifetimeSignal(onEnd?: () => void): () => AbortSignal {
     const controller = lifetime.current;
     return () => {
       controller.abort();
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest `onEnd` is the one to run, not the one of the render that ran the effect
+      // oxlint-disable-next-line react/exhaustive-deps -- the latest `onEnd` is the one to run, not the one of the render that ran the effect
       end.current?.();
     };
   }, [end]);

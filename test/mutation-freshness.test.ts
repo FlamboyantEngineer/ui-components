@@ -1,5 +1,7 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import config from '../tooling.config.mjs';
 import {
   classify,
   decide,
@@ -9,6 +11,7 @@ import {
   parseRecord,
   recordFromReport,
 } from '../tooling/lib/mutation-freshness.mjs';
+import { readManifest } from './manifest.js';
 
 const decideRun = decide;
 
@@ -213,5 +216,20 @@ describe('mutation freshness GitHub calls', () => {
     };
     await fetchGitHub('/runs', { fetchFn, sleep, token: 't' });
     expect(waits).toEqual([1000, 2000, 4000]);
+  });
+});
+
+describe('mutation run install', () => {
+  it('UIC-TOOLING-2.6 installs StrykerJS only for a mutation run, at an exact version the policy holds', () => {
+    const manifest = readManifest();
+    const stryker = Object.keys(manifest.devDependencies).filter((name) =>
+      name.startsWith('@stryker-mutator/'),
+    );
+    expect(stryker).toEqual([]);
+    expect(manifest.scripts['test:mutation']).toBe('node scripts/test-mutation.mjs');
+    expect(readFileSync('scripts/test-mutation.mjs', 'utf8')).toMatch(
+      /^const STRYKER_VERSION = '\d+\.\d+\.\d+';$/m,
+    );
+    expect(config.mutation.policyFiles).toContain('scripts/test-mutation.mjs');
   });
 });

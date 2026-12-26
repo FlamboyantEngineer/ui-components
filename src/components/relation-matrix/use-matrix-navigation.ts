@@ -129,7 +129,7 @@ export function useMatrixNavigation({
       // The focused item went: its place takes over, and takes DOM focus if the cell held it.
       const hasDroppedFocus = isFocusWithin && !containsFocus(root.current);
       shouldFocus.current ||= hasDroppedFocus;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- whether the cell held focus is known only once its removal is committed.
+      // oxlint-disable-next-line react/set-state-in-effect -- whether the cell held focus is known only once its removal is committed.
       moveTo(focus);
     }
     if (!shouldFocus.current) return;

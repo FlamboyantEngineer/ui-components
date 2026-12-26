@@ -70,7 +70,7 @@ export function useMatrixWindow(options: MatrixWindowOptions): MatrixWindow {
     const element = root.current;
     if (!virtualized || !element) return;
     const next = readScroll(element);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The offsets live in the committed container, read before paint.
+    // oxlint-disable-next-line react/set-state-in-effect -- The offsets live in the committed container, read before paint.
     setScroll((last) => (last.top === next.top && last.left === next.left ? last : next));
   }, [virtualized, root]);
   const view = useElementSize(root, { box: 'client' }) ?? fallbackView;

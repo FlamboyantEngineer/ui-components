@@ -248,7 +248,7 @@ export function useRemoteSearch<T>({
       isLatestSource: (from) => from === latestSource.current,
     });
   // Like a list that loads as it mounts, the empty query searches at once where it is long enough.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the first search runs once
+  // oxlint-disable-next-line react/exhaustive-deps -- the first search runs once
   useEffect(() => (searchOnMount ? void start('', true) : undefined), []);
   // A search belongs to the source it ran against: another source ends it and its paging.
   useEffect(() => {

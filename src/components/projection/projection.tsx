@@ -169,7 +169,7 @@ export function ProjectionOutlet({ slot, fallback = null }: ProjectionOutletProp
   const hasProvider = useContext(ProjectionStoreContext) !== null;
   const [hasCommitted, setHasCommitted] = useState(false);
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Content publishes in layout effects of this commit, so only after it can the outlet tell an empty slot from one about to fill.
+    // oxlint-disable-next-line react/set-state-in-effect -- Content publishes in layout effects of this commit, so only after it can the outlet tell an empty slot from one about to fill.
     setHasCommitted(true);
   }, []);
   if (content !== undefined) return content;

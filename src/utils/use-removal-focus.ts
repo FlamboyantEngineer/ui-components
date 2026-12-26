@@ -78,7 +78,7 @@ export function useRemovalFocus(
     return () => {
       const pending = removal.current;
       if (pending && isFocusLeaving(registered, pending.root))
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
+        // oxlint-disable-next-line react/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
         resolveFocusTarget(fallbackRef.current)?.focus();
     };
   }, [fallbackRef]);

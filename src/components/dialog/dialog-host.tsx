@@ -174,7 +174,7 @@ function ControllerDialogs({ controller }: DialogHostProps) {
   const shownKey = shown.map((entry) => entry.id).join(' ');
   useLayoutEffect(() => {
     const ids = shownKey === '' ? [] : shownKey.split(' ');
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Each modal must be committed, and hide the rest, before the next one mounts.
+    // oxlint-disable-next-line react/set-state-in-effect -- Each modal must be committed, and hide the rest, before the next one mounts.
     setMountedIds((current) =>
       ids.length === current.size && ids.every((id) => current.has(id)) ? current : new Set(ids),
     );
