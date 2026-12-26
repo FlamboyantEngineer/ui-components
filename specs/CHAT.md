@@ -1712,10 +1712,10 @@ Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-part
 
 ### UIC-CHAT-39.8 - Variant
 
-The root shall publish `variant` as `data-variant`: `card` (the default), a call shown on its own, or `row`, a quiet call among the steps of a reply. [Chat Parts](#uic-chat-272---tool-calls) draws every call as a `row` in a group of steps, so its state survives parts streamed after it and styles written for the row reach every call of a reply. The variant changes no content or behaviour.
+The root shall publish `variant` as `data-variant`: `card` (the default), a call shown on its own, or `row`, a quiet call among the steps of a reply. [Chat Parts](#uic-chat-272---tool-calls) draws every call as a `row` in a group of steps, so its state survives parts streamed after it and styles written for the row reach every call of a reply. The variant changes no content or behaviour. In the reference stylesheet a row's chevron is level with the first line of its label, and the label wraps only once it, its glyph and its chevron no longer fit in the column.
 
-Implementation: `src/components/chat/chat-tool-call.tsx`
-Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-parts.spec.ts`
+Implementation: `src/components/chat/chat-tool-call.tsx`, `labs/reference/chat.css`
+Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-parts.spec.ts`, `e2e/chat-chat-tool-call.spec.ts`
 
 ### UIC-CHAT-39.9 - Tool glyph and letter
 

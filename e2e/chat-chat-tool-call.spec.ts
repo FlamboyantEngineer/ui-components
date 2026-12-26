@@ -355,6 +355,25 @@ test('UIC-CHAT-39.8 centers the chevron of a row on its line', async ({ page, la
   expect(Math.abs(middleOf(chevron) - middleOf(title))).toBeLessThanOrEqual(1);
 });
 
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-CHAT-39.8 gives the label of a row the whole width of its column in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-tool-call', { stylesheet, section: 'Durations' });
+    // The cell is as wide as its call asks for, so the label fits exactly.
+    const row = card(page, 'duration=350');
+    const label = row.locator('.ui-chat-tool-call__label');
+    const lines = await label.evaluate((node) => node.getClientRects().length);
+    expect(lines).toBe(1);
+    const trigger = await boxOf(triggerOf(row));
+    const frame = await boxOf(row);
+    expect(trigger.x + trigger.width).toBeLessThanOrEqual(frame.x + frame.width);
+    const chevron = await boxOf(row.locator('.ui-disclosure__indicator'));
+    expect(Math.abs(middleOf(chevron) - middleOf(await boxOf(label)))).toBeLessThanOrEqual(1);
+  });
+}
+
 const readFill = (node: Element) => getComputedStyle(node).backgroundColor;
 
 test('UIC-CHAT-11.4 UIC-LABS-3.11 outlines the ways to refuse on the shadcn/ui card', async ({
