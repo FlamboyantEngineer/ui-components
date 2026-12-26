@@ -128,6 +128,7 @@ export function QuestionChoices({ item, draft, onDraftChange, isRevealed }: Ques
           onDraftChange={onDraftChange}
           isRevealed={isRevealed}
           autoFocus={focusesOther}
+          multiline
         />
       ) : null}
       {preview?.preview ? <ChoicePreview label={preview.label} source={preview.preview} /> : null}

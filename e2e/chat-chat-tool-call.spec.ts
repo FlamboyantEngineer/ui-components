@@ -227,6 +227,15 @@ test.describe('Chat Tool Call lab', () => {
     await page.keyboard.press('Enter');
     const reason = call.getByRole('textbox', { name: 'Reason (optional)' });
     await expect(reason).toBeFocused();
+    // The reference sheet sets the reason and its buttons on one row, on the field's line.
+    const send = call.getByRole('button', { name: 'Send' });
+    const [reasonBox, sendBox] = await Promise.all([reason.boundingBox(), send.boundingBox()]);
+    expect(sendBox?.x).toBeGreaterThan((reasonBox?.x ?? 0) + (reasonBox?.width ?? 0));
+    expect(
+      Math.abs(
+        (sendBox?.y ?? 0) + (sendBox?.height ?? 0) - (reasonBox?.y ?? 0) - (reasonBox?.height ?? 0),
+      ),
+    ).toBeLessThan(4);
     await lab.expectAccessible('[data-lab-demo="approval"]');
     await page.keyboard.type('Keep the drafts until Friday');
     await page.keyboard.press('Enter');
