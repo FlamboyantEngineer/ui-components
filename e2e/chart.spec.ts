@@ -63,7 +63,6 @@ test.describe('Chart lab', () => {
       .locator('.ui-bar-chart__bar')
       .evaluateAll((bars) => bars.slice(0, 2).map((bar) => bar.getBoundingClientRect()));
     expect(Math.abs(requireDefined(first).right - requireDefined(second).left)).toBeLessThan(1.5);
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-2.1 keeps the legend to show a hidden series left alone', async ({
@@ -168,7 +167,6 @@ test.describe('Chart lab', () => {
     await expect(
       labDemo(page, 'numeric').getByRole('img', { name: 'Build minutes, 1,201: 6.2' }),
     ).toBeAttached();
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-7.1 UIC-CHART-4.4 draws donut slices around the total', async ({ page, lab }) => {
@@ -273,6 +271,17 @@ test('UIC-CHART-9.1 UIC-CHART-9.2 draws references under the values, which keep 
   const bars = page.locator('[data-lab-demo="bar-references"]');
   await expect(bars.locator('.ui-chart__reference')).toHaveCount(2);
   await expect(bars.locator('.ui-chart__reference-label')).toHaveText(['Goal', 'Usual range']);
+  // The labels stand over the bars that would hide them.
+  const isLabelOnTop = await bars.locator('.ui-chart__plot').evaluate((plot) => {
+    const labels = plot.querySelector('.ui-chart__reference-labels');
+    const values = [...plot.querySelectorAll('.ui-bar-chart__bar')];
+    return values.every(
+      (bar) =>
+        labels !== null &&
+        (bar.compareDocumentPosition(labels) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    );
+  });
+  expect(isLabelOnTop).toBe(true);
   const goal = bars.locator('.ui-chart__reference-line');
   await expect(goal).toHaveAttribute('y1', (await goal.getAttribute('y2')) ?? '');
   const bar = bars.getByRole('img', { name: 'Crates, Q2: 28' });
@@ -417,4 +426,45 @@ test('UIC-CHART-6.1 UIC-SCALES-2.4 labels a narrow chart of one work week', asyn
   await expect(
     demo.locator('.ui-chart-axis[data-position="bottom"] .ui-chart-axis__label').first(),
   ).toHaveText('Jan 6');
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`UIC-CHART-4.1 draws the first series and one in the info tone in two colors (${theme})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chart', { theme });
+    const [first, info] = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return [style.getPropertyValue('--ref-category-0'), style.getPropertyValue('--ref-info')];
+    });
+    expect(first).not.toBe('');
+    expect(first).not.toBe(info);
+  });
+}
+
+test('UIC-CHART-15.2 stands the values of a movable cursor level with its position', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'Measurement showcase' });
+  const row = page
+    .getByRole('figure', { name: 'Captured signals' })
+    .locator('tr')
+    .filter({ has: page.locator('.ui-inline-edit') })
+    .first();
+  // The middle of each cell's line of text; an editable one starts with its button's hidden name.
+  const centers = await row.evaluate((element) =>
+    [...element.children].map((cell) => {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      let text: Node = cell;
+      while (walker.nextNode()) text = walker.currentNode;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const { top, bottom } = range.getBoundingClientRect();
+      return (top + bottom) / 2;
+    }),
+  );
+  expect(centers.length).toBeGreaterThan(2);
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1.5);
 });

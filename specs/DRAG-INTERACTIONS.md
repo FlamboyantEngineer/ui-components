@@ -20,7 +20,7 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 
 ### UIC-DRAG-INTERACTIONS-1.3 - Ending
 
-Release shall finish a gesture once; cancellation and lost capture shall finish it once as cancelled. Ending shall clear ownership before releasing capture, so a subsequent lost-capture event has no effect. Unmount or changing `isDisabled` to true shall release capture and abandon the gesture without an end callback. Disabling shall call the latest `onCancel` with the starting data once, after clearing ownership and capture, so a component can clear its preview; unmount shall call no callback. Re-enabling shall require a new press rather than resuming that gesture.
+Release shall finish a gesture once; cancellation and the element's own lost capture shall finish it once as cancelled; a child's lost capture, which a touch reports when the element takes over the capture of what it started on, ends nothing. Ending shall clear ownership before releasing capture, so a subsequent lost-capture event has no effect. Unmount or changing `isDisabled` to true shall release capture and abandon the gesture without an end callback. Disabling shall call the latest `onCancel` with the starting data once, after clearing ownership and capture, so a component can clear its preview; unmount shall call no callback. Re-enabling shall require a new press rather than resuming that gesture.
 
 A gesture whose release its element never sees, because it holds no capture and the pointer was released outside it, shall not live on: the element's document hearing that pointer's release or cancellation abandons it with `onCancel`, a mouse or pen move for it with no button pressed finishes it as cancelled, and a new primary press finishes it as cancelled and starts a new gesture. A later move over the element with the button up therefore never continues it, and the next press is never refused.
 
@@ -52,10 +52,10 @@ Verification: `src/utils/use-pointer-drag.test.tsx`
 
 ### UIC-DRAG-INTERACTIONS-1.7 - Escape
 
-While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items and dashboard tiles drag this way.
+While its component says a gesture is a drag rather than a press (`cancelsOnEscape`), Escape shall abandon it through the same cancellation cleanup, wherever focus is, and reach nothing else in the page, so a dialog around the element stays open. The release that follows it clicks nothing in the element. Before the press has become a drag, and once the drag is over, Escape is the page's. Calendar events, timeline items, dashboard tiles, a diagram's nodes, connections, marquee and pan, a chart's drags, a carousel's and a toast's swipe, a static table's column resizers and split separators drag this way.
 
 Implementation: `src/utils/use-pointer-drag.ts`
-Verification: `src/utils/use-pointer-drag.test.tsx`
+Verification: `src/utils/use-pointer-drag.test.tsx`, `src/utils/pointer-drag-escape.test.tsx`
 
 ## UIC-DRAG-INTERACTIONS-2 - Native drag and drop
 
@@ -78,7 +78,7 @@ Verification: `src/utils/pointer-drag.test.tsx`
 Tabs, board columns, editor steps and table columns shall share one native item drag implementation. It shall advertise a move and its media type, record and clear the dragged key, validate each landing against the latest move resolver, publish the accepted move's position, clear it on exit or drop, and report only accepted drops. A disabled tab may remain a drop target. The before and after halves shall follow orientation and reading direction.
 
 Implementation: `src/utils/use-item-drag.ts`, `src/utils/pointer-drag.ts`, `src/utils/use-drag-type.ts`
-Verification: `src/components/tabs/tab-reorder.test.tsx`, `src/components/board/board.test.tsx`, `src/components/step-list-editor/step-list-editor.test.tsx`, `src/components/table/use-column-reorder.test.tsx`
+Verification: `src/components/tabs/tab-reorder.test.tsx`, `src/components/board/board.test.tsx`, `src/components/step-list-editor/step-list-editor.test.tsx`
 
 ## UIC-DRAG-INTERACTIONS-3 - Keyboard and screen reader drags
 
@@ -88,3 +88,10 @@ While an item is dragged with the keyboard or a screen reader, everything but th
 
 Implementation: `src/primitives/drag-and-drop.ts`
 Verification: `src/utils/use-collection-drag-and-drop.test.tsx`
+
+### UIC-DRAG-INTERACTIONS-3.2 - Keyboard drags in another window
+
+A keyboard drag started in a same-origin frame or a popup window shall hear the keys of that window: the arrow keys move it, Enter drops it and Escape cancels it there as they do in the page, and the page is reachable again once it ended. React Aria 3.53 hears the keys on the script's document only; the primitives hand it those of the window the drag started in until it does.
+
+Implementation: `src/primitives/drag-and-drop.ts`
+Verification: `e2e/portal-window.spec.ts`

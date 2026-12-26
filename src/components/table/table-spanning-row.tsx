@@ -42,10 +42,14 @@ function TableCellElement({
   );
 }
 
-export function renderCellElement(isVirtualized: boolean, elementId?: string) {
+/** Renders a cell's element, with its own `id` or `aria-label` where given. */
+export function renderCellElement(
+  isVirtualized: boolean,
+  own?: { id?: string | undefined; 'aria-label'?: string | undefined },
+) {
   return (props: CellElementProps, { id }: { id?: Key | undefined }) => (
     <TableCellElement
-      props={elementId === undefined ? props : { ...props, id: elementId }}
+      props={own ? { ...props, ...own } : props}
       cellKey={id}
       isVirtualized={isVirtualized}
     />
@@ -104,7 +108,7 @@ export function TableSpanningRow(props: TableSpanningRowProps) {
       <Cell
         colSpan={props.colSpan}
         className={props.cellClassName}
-        render={renderCellElement(props.isVirtualized, cellId)}
+        render={renderCellElement(props.isVirtualized, { id: cellId })}
       >
         {props.children}
       </Cell>

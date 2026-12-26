@@ -24,8 +24,8 @@ export interface InlineTextFieldProps
   /** A hint shown while the field is empty. */
   placeholder?: string | undefined;
   /**
-   * Shows the text without letting the reader change it; nothing is committed. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the text without letting the reader change it; nothing is committed. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
   /** Focuses the field when it mounts. Off by default, so mounting never takes focus. */
@@ -140,6 +140,7 @@ export function InlineTextField(props: InlineTextFieldProps) {
       value={text}
       readOnly={isReadOnly}
       disabled={isDisabled}
+      placeholder={isLocked ? undefined : rest.placeholder}
       onChange={(event) => {
         settledRef.current = null;
         setText(event.target.value);

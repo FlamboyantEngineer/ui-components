@@ -45,7 +45,7 @@ test.describe('Pin Input lab', () => {
     ).toBeVisible();
     await cell(page, 'resting').getByText('PIN', { exact: true }).click();
     await expect(cells(resting).first()).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-2.5 UIC-FIELD-8.3 types a code and completes once per code', async ({
@@ -192,7 +192,7 @@ test.describe('Pin Input lab', () => {
     const otp = labField(page, 'otp');
     await cells(otp).first().click();
     await page.keyboard.type('12');
-    await pasteText(cells(otp).nth(2), '35-79-0-8');
+    await pasteText(cells(otp).nth(2), '35-79-0');
     expect(await readValues(otp)).toEqual(['1', '2', '3', '5', '7', '9']);
     await expect(cells(otp).nth(5)).toBeFocused();
     await expect(labOutput(page, 'Completed')).toHaveText('123579');
@@ -342,4 +342,20 @@ test.describe('Pin Input lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(rtlCells.nth(4)).toBeFocused();
   });
+});
+
+test('UIC-PIN-INPUT-1.1 UIC-LABS-3.11 frames a wrapped row of cells on every side in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('pin-input', { stylesheet: 'shadcn', section: 'Sizes' });
+  const cells = page
+    .locator('.ui-pin-input')
+    .filter({ hasText: 'Verification code sent to the address on file' })
+    .locator('.ui-pin-input__cell');
+  const tops = await cells.evaluateAll((nodes) =>
+    nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBeGreaterThan(1);
+  for (const pin of await cells.all()) await expect(pin).toHaveCSS('border-left-width', '1px');
 });

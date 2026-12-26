@@ -1,6 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { createRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../test/timers.js';
 import { createJsonCodec } from '../utils/json-codec.js';
 import { requireDefined } from '../utils/require-defined.js';
 import { type PersistentState, UiProvider, usePersistentState } from './provider.js';
@@ -93,13 +94,9 @@ describe('persistent state with a write delay', () => {
     for (const text of ['P', 'Pe', 'Pea', 'Pear', 'Pears']) act(() => result.current[1](text));
     expect(result.current[0]).toBe('Pears');
     expect(storage.writes).toBe(0);
-    act(() => {
-      vi.advanceTimersByTime(299);
-    });
+    step(299);
     expect(storage.writes).toBe(0);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(storage.writes).toBe(1);
     expect(storage.getItem('note')).toBe('"Pears"');
   });
@@ -194,9 +191,7 @@ describe('persistent state with a write delay', () => {
     );
     expect(result.current[0]).toBe('hello');
     act(() => result.current[1](''));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(removeItem).toHaveBeenCalledExactlyOnceWith('draft');
     expect(storage.getItem('draft')).toBeNull();
     act(() => result.current[1]('again'));

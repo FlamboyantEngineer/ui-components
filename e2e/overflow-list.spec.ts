@@ -56,7 +56,6 @@ test.describe('Overflow List lab', () => {
         await expectInsideRow(row);
       }
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-OVERFLOW-LIST-1.3 solves again as the frame resizes and lists the rest in a menu', async ({
@@ -139,7 +138,7 @@ test.describe('Overflow List lab', () => {
     await page.keyboard.press('Enter');
     await page.getByRole('menuitem', { name: 'Link' }).click();
     await expect(demo.locator('[data-lab-output="last"]')).toHaveText('Last tool: Link');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="toolbar"]');
   });
 
   test('UIC-OVERFLOW-LIST-1.8 moves focus to the overflow control when a tool collapses', async ({
@@ -186,7 +185,7 @@ test.describe('Overflow List lab', () => {
     await expect(row).not.toHaveAttribute('data-overflowing');
     await expect(note('Pear')).toHaveValue('');
     await expect(note('Date')).toHaveValue('sour');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="notes"]');
   });
 });
 
@@ -305,5 +304,5 @@ test('UIC-OVERFLOW-LIST-1.5 UIC-OVERFLOW-LIST-1.6 keeps priorities and a minimum
     (box?.x ?? 0) + (box?.width ?? 0) + 0.5,
   );
   await expect(hidden).not.toHaveText('none');
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="A host row with useOverflowItems"]');
 });

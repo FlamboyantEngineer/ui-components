@@ -118,4 +118,4 @@ function TableBodyElement<T extends TableRow>(props: TableBodyProps<T>) {
  * body drawn again gives React Aria a new collection, which draws every row again.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
-export const TableBody = memo(TableBodyElement) as typeof TableBodyElement;
+export const TableBody = /* @__PURE__ */ memo(TableBodyElement) as typeof TableBodyElement;

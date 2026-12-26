@@ -2,7 +2,8 @@
 
 :is(.ui-progress-bar, .ui-meter) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The value wraps before the label loses its longest word. */
+  grid-template-columns: minmax(min-content, 1fr) fit-content(100%);
   align-items: baseline;
   gap: 4px 8px;
   min-width: 80px;
@@ -15,6 +16,7 @@
 
 :is(.ui-progress-bar__value, .ui-meter__value) {
   grid-column: 2;
+  text-align: end;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
   font-variant-numeric: tabular-nums;
@@ -207,7 +209,10 @@
 }
 
 :is(.ui-progress-bar, .ui-meter)[data-shape='circular'][data-complete]
-  :is(.ui-progress-bar__fill, .ui-meter__fill),
+  :is(.ui-progress-bar__fill, .ui-meter__fill) {
+  stroke: var(--ref-success);
+}
+
 :is(.ui-progress-bar, .ui-meter)[data-shape='circular']:is(
     [data-tone='success'],
     [data-tone='warning'],

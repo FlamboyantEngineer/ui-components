@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rootOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Card } from '../card/card.js';
 import { Attribution } from './attribution.js';
@@ -16,9 +17,7 @@ const maria = { name: 'Maria Santos', colorKey: 'user-1' };
 describe('Attribution', () => {
   afterEach(async () => {
     if (vi.isFakeTimers()) {
-      await act(async () => {
-        vi.advanceTimersByTime(5000);
-      });
+      await advance(5000);
     }
   });
 
@@ -133,9 +132,7 @@ describe('Attribution', () => {
     );
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.hover(screen.getByRole('button', { name: 'Maria Santos' }));
-    await act(async () => {
-      vi.advanceTimersByTime(700);
-    });
+    await advance(700);
     expect(screen.getByRole('dialog', { name: 'Maria Santos' })).toBeInTheDocument();
   });
 

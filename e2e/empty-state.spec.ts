@@ -38,7 +38,7 @@ test.describe('Empty State lab', () => {
     await page.locator('[data-lab-action="finish"]').click();
     await expect(demo.locator('[data-lab-output="list"] li')).toHaveCount(3);
     await expect(demo.locator('.ui-empty-state')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="reload"]');
   });
 
   test('UIC-EMPTY-STATE-2.1 UIC-EMPTY-STATE-2.2 draws an illustration over the text and actions under it', async ({
@@ -68,7 +68,7 @@ test.describe('Empty State lab', () => {
     const loading = matrixCell(table, 'variant=loading size=md').locator('.ui-empty-state');
     await expect(loading.locator('.ui-empty-state__icon')).toHaveCount(0);
     await expect(loading.locator('.ui-empty-state__spinner')).toHaveCount(1);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Illustration and actions"]');
   });
 
   test('UIC-EMPTY-STATE-1.4 stills the loading spinner under reduced motion, live', async ({

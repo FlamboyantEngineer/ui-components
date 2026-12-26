@@ -1,5 +1,6 @@
-// Options of the Chat Parts lab: steps that open while they run or only on request, and a question
-// card whose answered tabs show a check or leave the mark to the stylesheet.
+// Options of the Chat Parts lab: steps that open while they run or only on request, a question
+// card whose answered tabs show a check or leave the mark to the stylesheet, and a reply's images
+// as links or loaded.
 
 import { useState } from 'react';
 import {
@@ -89,5 +90,23 @@ export function AnsweredMarks() {
         </div>
       )}
     />
+  );
+}
+
+/** A reply with an image: a link to its source until the switch lets images load. */
+export function ReplyImages() {
+  const [showsImages, setShowsImages] = useState(false);
+  return (
+    <div data-lab-demo="reply-images" style={{ width: 380 }}>
+      <Switch isSelected={showsImages} onChange={setShowsImages}>
+        Load images
+      </Switch>
+      <ChatParts
+        parts={[
+          { type: 'text', text: 'Ripe pears look like ![a pear](https://example.com/pear.svg).' },
+        ]}
+        images={showsImages ? 'show' : 'link'}
+      />
+    </div>
   );
 }

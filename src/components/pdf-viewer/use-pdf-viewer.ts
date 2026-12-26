@@ -48,12 +48,11 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
   const findFieldRef = useRef<HTMLInputElement | null>(null);
   const [isSidebarOpen, setSidebarOpen] = useState(props.defaultSidebarOpen ?? false);
   const pdf = usePdfDocument(props);
-  const { status, loaded } = pdf;
+  const { status, loaded, lifetime } = pdf;
   const isReady = status === 'ready';
   const pageCount = loaded?.pages.length ?? 0;
-  const pages = usePdfPages({ scrollerRef, document: loaded, pageCount });
+  const pages = usePdfPages({ scrollerRef, document: lifetime, pageCount });
   const rotation = usePdfRotation({ loaded, pages });
-  const { rotate } = rotation;
   const view = useAnnotatedView(rotation.view, props.showAnnotations ?? true);
   const defaultZoom = props.defaultZoom ?? 'page-width';
   const zoom = usePdfZoom({
@@ -67,11 +66,12 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
     onZoomChange: props.onZoomChange,
   });
   const { scale } = zoom;
-  const search = usePdfSearch({ ...props, loaded, pages, isDocumentError: status === 'error' });
-  const position = { ...props, document: loaded, isReady, scale, pageCount, scrollerRef, pages };
-  const navigation = usePdfNavigation({ ...position, search });
+  const isDocumentError = status === 'error';
+  const search = usePdfSearch({ ...props, loaded, lifetime, pages, isDocumentError });
+  const opened = { document: loaded, lifetime, isReady, pageCount };
+  const navigation = usePdfNavigation({ ...props, ...opened, scale, scrollerRef, pages, search });
   usePageViewports({ ...props, loaded: view, nearPages: pages.nearPages, scale });
-  const links = usePdfLinks({ view, destination: props.destination, navigation, pages });
+  const links = usePdfLinks({ ...props, view, lifetime, navigation, pages });
   const menu = usePdfContextMenu({
     ...props,
     loaded: view,
@@ -98,7 +98,7 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
     pageCount,
     findFieldRef,
   });
-  const commands = usePdfCommands({ ...props, view, rotate, label, scrollerRef });
+  const commands = usePdfCommands({ ...props, view, rotate: rotation.rotate, label, scrollerRef });
   const refs = { scrollerRef, pagesRef, findFieldRef };
   return {
     label,

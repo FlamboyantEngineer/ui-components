@@ -32,11 +32,12 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
     error: strings.searchFailed,
     empty: strings.assetsEmpty,
   }[variant];
+  let status = '';
+  if (search.isLoading || search.results.length === 0) status = description;
+  else if (search.hasFailedMore) status = strings.searchFailed;
   return (
     <>
-      <VisuallyHidden role="status">
-        {search.isLoading || search.results.length === 0 ? description : ''}
-      </VisuallyHidden>
+      <VisuallyHidden role="status">{status}</VisuallyHidden>
       <CardGrid
         {...hooks.slot('results')}
         aria-label={strings.assetResults}
@@ -50,7 +51,10 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}
         loadingState={search.isLoadingMore ? 'loadingMore' : undefined}
-        emptyState={<EmptyState variant={variant} size="sm" description={description} />}
+        emptyState={
+          // The region above says it.
+          <EmptyState role="presentation" variant={variant} size="sm" description={description} />
+        }
       >
         {(item) => (
           <CardGridItem id={item.id} textValue={item.name} {...hooks.slot('item')}>

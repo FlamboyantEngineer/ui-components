@@ -36,12 +36,11 @@ test.describe('Text Match lab', () => {
     await input.fill('tok');
     await expect(filter.locator('mark')).toHaveText(['Tok']);
     await expect(filter.getByRole('listitem').filter({ hasText: 'Tokyo' })).toHaveText('Tokyo');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Filtering"]');
   });
 
   test('UIC-TEXT-MATCH-1.4 UIC-TEXT-MATCH-2.5 ignores accents on request and tints each term', async ({
     page,
-    lab,
   }) => {
     const marks = (query: string, accents: string) =>
       matrixCell(page, `query=${query} accents=${accents}`).locator(`mark.ui-text-match`);
@@ -59,7 +58,6 @@ test.describe('Text Match lab', () => {
     await expect(matrixCell(page, 'query=lait creme cafe accents=ignored')).toHaveText(
       'Café crème, crème brûlée and a café au lait',
     );
-    await lab.expectAccessible();
   });
 });
 

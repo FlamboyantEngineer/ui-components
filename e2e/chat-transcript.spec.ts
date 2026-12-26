@@ -31,7 +31,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Keyboard model' });
     const feed = page.getByRole('feed', { name: 'Keyboard conversation' });
     const composer = page.getByRole('textbox', { name: 'Message the planner' });
     await composer.focus();
@@ -69,7 +69,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Keyboard model' });
     const feed = page.getByRole('feed', { name: 'Keyboard conversation' });
     const viewport = viewportOf(page, 'keyboard');
     const composer = page.getByRole('textbox', { name: 'Message the planner' });
@@ -101,7 +101,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Keyboard model' });
     const feed = page.getByRole('feed', { name: 'Keyboard conversation' });
     const composer = page.getByRole('textbox', { name: 'Message the planner' });
     const viewport = viewportOf(page, 'keyboard');
@@ -124,7 +124,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Interactive reply' });
     const demo = page.locator('[data-lab-section="Interactive reply"]');
     const send = demo.getByRole('button', { name: 'Send prompt' });
     const log = demo.locator('.ui-scroll-region__viewport');
@@ -149,7 +149,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Follow and anchor' });
     const viewport = viewportOf(page, 'follow');
     await expect.poll(() => distanceToBottom(viewport)).toBeLessThanOrEqual(1);
     const ask = page.getByRole('textbox', { name: 'Ask in follow mode' });
@@ -182,7 +182,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Follow and anchor' });
     const viewport = viewportOf(page, 'follow');
     const jump = transcript(page, 'follow').getByRole('button', { name: 'Jump to latest' });
     await expect.poll(() => distanceToBottom(viewport)).toBeLessThanOrEqual(1);
@@ -213,7 +213,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Follow and anchor' });
     const ask = page.getByRole('textbox', { name: 'Ask in anchor mode' });
     await ask.fill('Which beach is quietest?');
     await ask.press('Enter');
@@ -243,7 +243,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Older history' });
     const viewport = viewportOf(page, 'history');
     await viewport.evaluate((node) => node.scrollTo({ top: 0 }));
     await expect(
@@ -263,7 +263,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Highlighted message' });
     await page.getByRole('button', { name: 'Show message 3' }).click();
     const message = transcript(page, 'highlight').locator('#highlight-m3');
     await expect(message).toBeFocused();
@@ -277,7 +277,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Unread messages' });
     const unread = transcript(page, 'unread');
     await expect(page.locator('[data-lab-read="unread"]')).toHaveText('Read up to: unread-m40');
     const bar = unread.locator('.ui-chat-transcript__unread');
@@ -300,7 +300,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Unread messages' });
     const section = page.locator('[data-lab-section="Unread messages"]');
     const unread = transcript(page, 'unread');
     const viewport = viewportOf(page, 'unread');
@@ -331,7 +331,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Read receipts and conversation changes' });
     await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-section="Read receipts and conversation changes"]');
     const toggle = (name: string) => demo.getByRole('checkbox', { name }).press('Space');
@@ -352,7 +352,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Virtualized history' });
     const long = transcript(page, 'virtualized');
     const viewport = viewportOf(page, 'virtualized');
     await expect.poll(() => long.getByRole('article').count()).toBeLessThan(80);
@@ -406,7 +406,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Virtualized history' });
     const long = transcript(page, 'virtualized');
     const viewport = viewportOf(page, 'virtualized');
     const scrollHeight = () => viewport.evaluate((element) => element.scrollHeight);
@@ -449,7 +449,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
       page,
       lab,
     }) => {
-      await lab.open('chat-transcript');
+      await lab.open('chat-transcript', { section: 'Virtualized history' });
       const long = transcript(page, 'virtualized');
       const viewport = viewportOf(page, 'virtualized');
       const section = page.locator('[data-lab-section="Virtualized history"]');
@@ -504,7 +504,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Empty conversation' });
     const empty = transcript(page, 'empty');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty.getByRole('feed')).toHaveCount(0);
@@ -522,7 +522,7 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
       page,
       lab,
     }) => {
-      await lab.open('chat-transcript', { theme });
+      await lab.open('chat-transcript', { section: behaviourSections, theme });
       await viewportOf(page, 'follow').evaluate((node) => node.scrollTo({ top: 0 }));
       await expect(
         transcript(page, 'follow').getByRole('button', { name: 'Jump to latest' }),
@@ -544,7 +544,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
   }) => {
     // Scrolling closes a tooltip, so the whole lab fits the viewport.
     await page.setViewportSize({ width: 1280, height: 6000 });
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Message states' });
     const message = matrixCell(page, 'from=sent state=complete').getByRole('article');
     await expect(message).toHaveAccessibleName(/^Maria Santos, Apr 20, 2026, 10:12\sAM$/);
     const time = message.locator('.ui-chat-message__time');
@@ -560,7 +560,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Grouped positions' });
     const middle = page.locator('[data-lab-position="received-middle"]');
     await middle.scrollIntoViewIfNeeded();
     await expect(middle).toHaveAttribute('data-group-position', 'middle');
@@ -591,7 +591,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: ['Message states', 'Delivery'] });
     const stopped = matrixCell(page, 'from=received state=cancelled').getByRole('article');
     await expect(stopped).toHaveAttribute('data-status', 'cancelled');
     await expect(stopped.locator('.ui-chat-message__stopped')).toHaveText('Stopped');
@@ -623,7 +623,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Group conversation' });
     await expect(teamMessage(page, 'm7').locator('.ui-chat-message__edited')).toHaveText('Edited');
     const deleted = teamMessage(page, 'm9');
     await expect(deleted).toHaveAttribute('data-deleted', 'true');
@@ -649,7 +649,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
   });
 
   test('UIC-CHAT-TRANSCRIPT-5.5 lists every reader in a popover', async ({ page, lab }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Conversation parts' });
     const receipts = matrixCell(page, 'readers=five').getByRole('group', {
       name: 'Seen by Ana Lopez, Ben Okoro and 3 others',
     });
@@ -669,7 +669,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Conversation parts' });
     for (const [day, text] of [
       ['today', 'Today'],
       ['yesterday', 'Yesterday'],
@@ -702,7 +702,7 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: ['Group conversation', 'Days in a time zone'] });
     const feed = page.getByRole('feed', { name: 'Team conversation' });
     const parts = await feed
       .locator('.ui-chat-date-separator, .ui-chat-unread-divider, .ui-chat-message')
@@ -765,7 +765,7 @@ test.describe('Chat Transcript lab: frame', () => {
     lab,
   }) => {
     for (const theme of ['light', 'dark']) {
-      await lab.open('chat-transcript', { theme });
+      await lab.open('chat-transcript', { section: 'Frame', theme });
       for (const width of ['narrow', 'wide']) {
         const framed = transcriptNamed(page, `framed-${width}`);
         const embedded = transcriptNamed(page, `embedded-${width}`);
@@ -793,7 +793,6 @@ test.describe('Chat Transcript lab: frame', () => {
           await bubble.last().evaluate((node) => getComputedStyle(node).backgroundColor),
         ).not.toBe(panelBackground);
       }
-      await lab.expectAccessible('[data-lab-section="Frame"]');
     }
     const embedded = transcriptNamed(page, 'embedded-wide');
     const viewport = embedded.locator('.ui-scroll-region__viewport');
@@ -815,7 +814,7 @@ test.describe('Chat Transcript lab: frame', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Switching conversations' });
     const demo = page.locator('[data-lab-demo="conversation-switch"]');
     const requests = demo.locator('[data-lab-output="older-requests"]');
     await expect(requests).toHaveText('Older history asked for: kitchen 1, garden 0');
@@ -836,7 +835,7 @@ test.describe('Chat Transcript lab: options', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Footer time line' });
     const reserved = message(page, 'line=reserved');
     const collapsing = message(page, 'line=collapsing');
     await expect(reserved).not.toHaveAttribute('data-collapse-footer-time');
@@ -856,7 +855,7 @@ test.describe('Chat Transcript lab: options', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Streaming caret' });
     const caret = (cell: string) =>
       message(page, cell)
         .locator('.ui-chat-message__content')
@@ -876,7 +875,7 @@ test.describe('Chat Transcript lab: options', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Read receipts limit' });
     const overflow = (limit: string) =>
       matrixCell(page, `max visible=${limit}`).locator('.ui-avatar-group__overflow');
     await expect(overflow('2')).toHaveText('+3');
@@ -885,7 +884,7 @@ test.describe('Chat Transcript lab: options', () => {
   });
 
   test('UIC-CHAT-TRANSCRIPT-6.2 groups messages within maxGap', async ({ page, lab }) => {
-    await lab.open('chat-transcript');
+    await lab.open('chat-transcript', { section: 'Grouping gap' });
     const positions = (gap: string) =>
       matrixCell(page, `max gap=${gap}`)
         .locator('.ui-chat-message')

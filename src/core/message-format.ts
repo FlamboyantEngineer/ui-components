@@ -9,16 +9,24 @@ export interface MessageList {
   type: 'and' | 'or' | 'unit';
 }
 
+/** A count of calendar units, worded in the message's language with the locale's digits: `7 days`. */
+export interface MessageQuantity {
+  amount: number;
+  unit: 'day' | 'week' | 'month' | 'year';
+}
+
 const listTypes = { and: 'conjunction', or: 'disjunction', unit: 'unit' } as const;
 
 /**
  * A value a message argument takes. Numbers format with the locale (`{count}`, `#` in a plural),
- * string arrays and `MessageList`s read as a locale-aware list, and booleans pick a `select` branch
+ * string arrays and `MessageList`s read as a locale-aware list, `MessageQuantity`s as a count of
+ * units, and booleans pick a `select` branch
  * named `true` or `false`. An argument passed as `undefined` or `null` reads as empty text, picks a
  * `select`'s `other` branch and counts as zero in a plural or number; leaving the argument out
  * altogether is an error (see `formatMessage`).
  */
-export type MessageValue = string | number | boolean | readonly string[] | MessageList | undefined;
+export type MessageValue =
+  string | number | boolean | readonly string[] | MessageList | MessageQuantity | undefined;
 
 /** The named arguments of a message. */
 export type MessageValues = Readonly<Record<string, MessageValue | null>>;
@@ -106,16 +114,23 @@ function formatList(list: MessageList, language: string): string {
   return getListFormat(language, { type: listTypes[list.type] }).format(list.items);
 }
 
-function isMessageList(value: MessageValue): value is MessageList {
-  return typeof value === 'object' && !Array.isArray(value);
+function formatQuantity({ amount, unit }: MessageQuantity, locales: MessageLocales): string {
+  const { numberingSystem } = getNumberFormat(locales.locale).resolvedOptions();
+  return getNumberFormat(locales.language, {
+    style: 'unit',
+    unit,
+    unitDisplay: 'long',
+    numberingSystem,
+  }).format(amount);
 }
 
-function toArgument(value: MessageValue | null, language: string): string | number {
+function toArgument(value: MessageValue | null, locales: MessageLocales): string | number {
   if (value === undefined || value === null) return '';
   if (typeof value === 'boolean') return String(value);
   if (typeof value === 'string' || typeof value === 'number') return value;
-  if (isMessageList(value)) return formatList(value, language);
-  return formatList({ items: value, type: 'and' }, language);
+  if ('unit' in value) return formatQuantity(value, locales);
+  if ('items' in value) return formatList(value, locales.language);
+  return formatList({ items: value, type: 'and' }, locales.language);
 }
 
 /** The locale text formats numbers in outside every provider. */
@@ -151,7 +166,7 @@ export function formatMessage(
     if (aliases.has(name)) continue;
     const numericName = numericNames.get(name);
     const empty = value === undefined || value === null;
-    const argument = toArgument(value, locales.language);
+    const argument = toArgument(value, locales);
     if (numericName === name) {
       args[name] = empty ? 0 : argument;
       continue;

@@ -142,7 +142,9 @@ test.describe('Markdown lab', () => {
     await expect(spans.getByRole('link')).toHaveCount(0);
     await unsafe.getByText(/Raw HTML/).click();
     expect(await page.evaluate(() => window.unsafe)).toBeUndefined();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Node overrides"], [data-lab-section="Safe content"]',
+    );
   });
 
   test('UIC-MARKDOWN-2.11 UIC-MARKDOWN-2.12 streams an answer without raw markers, rendering only the changed block', async ({

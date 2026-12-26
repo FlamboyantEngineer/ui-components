@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
 import { Tree } from './tree.js';
 import { resolveTreeVirtualized } from './tree-virtualization.js';
@@ -57,14 +57,8 @@ const name = (entry: Entry) => entry.name;
 
 describe('Tree rows measured when virtualizing by itself (UIC-TREE-4.5)', () => {
   // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-  const sizes = { clientWidth: 300, clientHeight: 200 };
   beforeEach(() => {
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
-  });
-  afterEach(() => {
-    for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
+    stubElementSize(300, 200);
   });
 
   const many = folders(20);

@@ -277,15 +277,11 @@ export function formatStableTime(
   );
 }
 
-/** Upper-cases the first letter, for relative text that starts a label or a sentence. */
-export function capitalizeText(text: string, locale: string): string {
-  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-}
-
 /**
  * Describes an ISO 8601 date (`YYYY-MM-DD`) or date and time relative to `now`: an instant within a
  * day in `Now`, whole minutes and rounded hours, or with `precision: 'second'` in rounded seconds,
- * minutes and hours (59.7 seconds reads `1 minute`; 23.6 hours reads in days), calendar days within `fallbackAfterDays`, and the absolute date beyond.
+ * minutes and hours (59.7 seconds reads `1 minute`; 23.6 hours reads in days), calendar days fewer
+ * than `fallbackAfterDays` away, and the absolute date from there.
  * `null` when the value is not a date.
  */
 export function describeRelativeTime(

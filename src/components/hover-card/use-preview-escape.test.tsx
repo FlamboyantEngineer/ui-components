@@ -1,9 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { pressComposingKeys } from '../../../test/composition.js';
+import { pressComposing, pressComposingKeys } from '../../../test/composition.js';
+import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -52,11 +54,7 @@ describe('preview Escape outside its trigger and card', () => {
     );
     act(() => pressComposingKeys(screen.getByRole('textbox', { name: 'Notes' })));
     // user-event cannot produce the Escape an input method reports with key code 229.
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set key code 229
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Notes' }), {
-      key: 'Escape',
-      keyCode: 229,
-    });
+    pressComposing(screen.getByRole('textbox', { name: 'Notes' }), 'Escape', 'after');
     expect(screen.getByRole('dialog', { name: 'About Preview' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -167,7 +165,7 @@ describe('preview Escape outside its trigger and card', () => {
     'UIC-HOVER-CARD-1.3 closes a preview inside a %s first, and the overlay on the next Escape',
     async (_name, draw) => {
       vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      stubMedia();
       const user = userEvent.setup();
       const onOpenChange = vi.fn();
       render(
@@ -184,9 +182,7 @@ describe('preview Escape outside its trigger and card', () => {
       // jsdom scrolls nothing, so the drawer's sheet hears that it has slid in from here.
       await act(async () => {
         document.querySelector('[data-sheet-scroll]')?.dispatchEvent(new Event('scrollend'));
-        await new Promise((resolve) => {
-          setTimeout(resolve, 60);
-        });
+        await pause(60);
       });
       const field = screen.getByRole('textbox', { name: 'First', hidden: true });
       act(() => field.focus());

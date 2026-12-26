@@ -9,7 +9,7 @@ import { toAsciiDigit } from '../../utils/ascii-digits.js';
  * slot holds one character.
  */
 function toSlotUpperCase(character: string): string {
-  const upper = character.toLocaleUpperCase();
+  const upper = character.toUpperCase();
   return Array.from(upper).length === 1 ? upper : character;
 }
 
@@ -196,9 +196,9 @@ export function maskText(raw: string, mask: TextMask): string {
   return text;
 }
 
-/** The mask written with a placeholder character in each slot, such as `(___) ___-____`. */
-export function maskPlaceholder(mask: TextMask, character = '_'): string {
-  return mask.parts.map((part) => ('literal' in part ? part.literal : character)).join('');
+/** The mask written with an underscore in each slot, such as `(___) ___-____`. */
+export function maskPlaceholder(mask: TextMask): string {
+  return mask.parts.map((part) => ('literal' in part ? part.literal : '_')).join('');
 }
 
 /** Whether a raw value fills every slot. */

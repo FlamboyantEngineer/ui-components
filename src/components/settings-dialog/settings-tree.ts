@@ -7,7 +7,7 @@ function hasSettingsPage<V extends object>(section: SettingsSection<V>): boolean
 }
 
 /** The section itself when it has a page, else its first descendant that has one. */
-export function findPageSection<V extends object>(
+function findPageSection<V extends object>(
   section: SettingsSection<V>,
 ): SettingsSection<V> | undefined {
   if (hasSettingsPage(section)) return section;
@@ -40,6 +40,15 @@ export function findSectionPath<V extends object>(
     if (below.length > 0) return [section, ...below];
   }
   return [];
+}
+
+/** The section whose page opens for `key`: its own, else its first child's; none for no section. */
+export function findOpenedPage<V extends object>(
+  sections: readonly SettingsSection<V>[],
+  key: Key,
+): SettingsSection<V> | undefined {
+  const section = findSectionPath(sections, key).at(-1);
+  return section && findPageSection(section);
 }
 
 /** The keys of every section that has children. */

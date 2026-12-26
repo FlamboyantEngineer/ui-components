@@ -25,11 +25,9 @@ export const longRows: LongRow[] = Array.from({ length: 400 }, (_, index) => ({
  * and hide.
  */
 export function LongCollectionPanel({
-  name,
   initialCount = 100,
   children,
 }: {
-  name: string;
   initialCount?: number;
   children: (rows: LongRow[]) => ReactNode;
 }) {
@@ -37,7 +35,7 @@ export function LongCollectionPanel({
   const [isNarrow, setNarrow] = useState(false);
   const [isHidden, setHidden] = useState(false);
   return (
-    <div data-lab-demo={name} style={{ display: 'grid', gap: 8 }}>
+    <div data-lab-demo="long-panel" style={{ display: 'grid', gap: 8 }}>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button size="sm" onPress={() => setCount(count === 100 ? 400 : 100)}>
           {count === 100 ? 'Bring 300 more' : 'Keep 100'}

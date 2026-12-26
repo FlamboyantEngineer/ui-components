@@ -34,7 +34,7 @@ Verification: `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.s
 
 ### UIC-MERGE-VIEW-1.5 - Line direction
 
-Each input line's text cell, each stand-in's and each clean result block's `<pre>` shall carry `dir="auto"`, so lines take the direction of their own text, as in [UIC-TEXT-DIFF-1.9](TEXT-DIFF.md#uic-text-diff-19---line-direction); a conflict's editor reads left to right ([UIC-CODE-EDITOR-1.11](CODE-EDITOR.md#uic-code-editor-111---code-reads-left-to-right)).
+Each input line's text cell, each stand-in's and each clean result block's `<pre>` shall carry `dir="auto"`, so lines take the direction of their own text, as in [UIC-TEXT-DIFF-1.9](TEXT-DIFF.md#uic-text-diff-19---line-direction). A conflict's text area carries it too, so its draft reads in the direction of its first line.
 
 Implementation: `src/components/merge-view/merge-view-sides.tsx`, `src/components/merge-view/merge-view-result.tsx`
 Verification: `src/components/merge-view/merge-view.test.tsx`
@@ -74,7 +74,7 @@ Verification: `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.s
 `getMergeViewResult({ base, ours, theirs, markers, resolutions })` shall return the merge for the given resolutions (UIC-MERGE-VIEW-2.6), without drawing the view: `text`, the clean chunks' lines and each conflict's result lines in order, its lines joined by the first line break `ours` uses (`\n` when it has none, so CRLF texts merge to CRLF) and ending with one when the merge holds at least one line, even an empty one, and the final line break comes from the side that changed it: `ours`'s when `ours` adds or drops the base's final break, otherwise `theirs`'s; a taken side, the base or both keep their lines as they are, so an empty line stays a line and only a side with no lines in the conflict adds none, while an edited result adds the lines of its text, none when the text is empty; `resolutions`, each conflict's `MergeConflictResolution` in order (`{ resolution }`, with the edited `text` for `edited`); and `unresolved`, how many are still unresolved. Without `resolutions` every conflict is unresolved, so a host learns before drawing the view whether a merge needs any action (`unresolved` is 0). `markers` name the sides on unresolved conflicts' markers, as the view's side labels do. When `base`, `ours` or `theirs` changes, every conflict the view holds itself starts over unresolved, and each conflict's editor starts over too: its undo history holds nothing from the earlier texts, so undo never brings back an earlier merge's text or resolves a conflict of the new one. Other changes, such as labels, `onResolutionsChange` or the locale, keep the current resolutions, edits and history.
 
 Implementation: `src/components/merge-view/merge-view.tsx`, `src/components/merge-view/merge-blocks.ts`, `src/components/merge-view/use-merge-state.ts`, `src/components/merge-view/merge-result.ts`, `src/components/merge-view/merge-view-result.tsx`, `src/utils/use-generation.ts`
-Verification: `src/components/merge-view/merge-blocks.test.ts`, `src/components/merge-view/merge-result.test.ts`, `src/components/merge-view/merge-view.test.tsx`, `src/utils/use-generation.test.ts`, `e2e/merge-view.spec.ts`
+Verification: `src/components/merge-view/merge-blocks.test.ts`, `src/components/merge-view/merge-result.test.ts`, `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.spec.ts`
 
 ### UIC-MERGE-VIEW-2.6 - Controlled resolutions
 

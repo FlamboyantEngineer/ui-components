@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
+import { contrastWith } from './contrast.js';
 import { expect, matrixCell, test } from './fixtures.js';
+import { colorDistance, paintedFill } from './painted-fill.js';
 
 const themes = ['light', 'dark'] as const;
 
@@ -53,7 +55,11 @@ for (const theme of themes) {
     lab,
   }) => {
     await page.emulateMedia({ contrast: 'no-preference', reducedMotion: 'reduce' });
-    await lab.open('combobox', { stylesheet: 'shadcn', theme });
+    await lab.open('combobox', {
+      section: ['Picking', 'Narrow rows'],
+      stylesheet: 'shadcn',
+      theme,
+    });
     const combo = page.locator('.ui-combobox__field').filter({
       has: page.getByRole('combobox', { name: 'Fruit', exact: true }),
     });
@@ -105,7 +111,11 @@ test('UIC-LABS-3.11 UIC-COMBOBOX-1.2 keeps shadcn field and option sizes at narr
 }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await lab.open('combobox', { stylesheet: 'shadcn', theme: 'light' });
+  await lab.open('combobox', {
+    section: ['Variants, sizes and states', 'Chips by size'],
+    stylesheet: 'shadcn',
+    theme: 'light',
+  });
   const sizes = [
     ['xs', 24],
     ['sm', 28],
@@ -128,12 +138,10 @@ test('UIC-LABS-3.11 UIC-COMBOBOX-1.2 keeps shadcn field and option sizes at narr
     const option = page.getByRole('option', { name: 'Banana', exact: true });
     await expect(option).toBeVisible();
     expect((await option.boundingBox())?.height).toBe(height);
-    await expect(async () => {
-      await input.fill('zz');
-      const empty = page.locator('.ui-combobox__empty');
-      await expect(empty).toHaveText('No results');
-      expect((await empty.boundingBox())?.height).toBe(height);
-    }).toPass();
+    await input.fill('zz');
+    const empty = page.locator('.ui-combobox__empty');
+    await expect(empty).toHaveText('No results');
+    await expect.poll(async () => (await empty.boundingBox())?.height).toBe(height);
     await input.press('Escape');
   }
 
@@ -186,6 +194,62 @@ for (const [name, hook] of Object.entries(overlayHandles)) {
     // the rail's handle stays an invisible band.
     if (name === 'navigation-rail') {
       await expect(handle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+  });
+}
+
+const readOnlyFrames = [
+  ['text-field', '.ui-text-field__input', 'lines=single', 'layout=label-control'],
+  ['text-field', '.ui-text-field__input', 'lines=multiline', 'layout=label-control'],
+  ['select-field', '.ui-select-field__trigger', '', 'layout=label-control'],
+  ['combobox', '.ui-combobox__field', 'variant=default', 'size=md'],
+] as const;
+
+for (const theme of themes) {
+  for (const [name, frame, before, after] of readOnlyFrames) {
+    test(`UIC-LABS-3.8 UIC-LABS-3.11 fills a read-only ${name} (${before || after}) apart from an editable one in ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open(name, { stylesheet: 'shadcn', theme });
+      const inState = (state: string) =>
+        matrixCell(page, `${before} state=${state} ${after}`.trim()).locator(frame).first();
+      const [editable, readOnly] = [
+        await paintedFill(inState(name === 'combobox' ? 'with value' : 'resting')),
+        await paintedFill(inState('read-only')),
+      ];
+      expect(colorDistance(editable, readOnly)).toBeGreaterThanOrEqual(5);
+    });
+  }
+
+  test(`UIC-LABS-3.11 rings the focused selected tab of a line list in ${theme}`, async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('tabs', { section: 'List variants', stylesheet: 'shadcn', theme });
+    const tab = matrixCell(page, 'variant=line size=md').getByRole('tab', { selected: true });
+    await expect(tab).toHaveCSS('box-shadow', 'none');
+    await page.keyboard.press('Tab');
+    await tab.focus();
+    await expect(tab).toHaveAttribute('data-focus-visible', 'true');
+    await expect(tab).not.toHaveCSS('box-shadow', 'none');
+    await expect(tab).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  });
+}
+
+for (const theme of themes) {
+  test(`UIC-LABS-3.11 draws an empty radio and an empty box at 3:1 or more in ${theme}`, async ({
+    page,
+    lab,
+  }) => {
+    for (const [name, mark] of [
+      ['choice-group', '.ui-choice__button:not([data-selected]) .ui-choice__indicator'],
+      ['checkbox', '.ui-checkbox:not([data-selected], [data-indeterminate]) .ui-checkbox__box'],
+    ] as const) {
+      await lab.open(name, { stylesheet: 'shadcn', theme });
+      const empty = page.locator(`#lab-root ${mark}`).first();
+      expect(await contrastWith(empty, 'border-top-color', 'canvas')).toBeGreaterThan(3);
     }
   });
 }

@@ -11,3 +11,18 @@ it('UIC-MINI-APP-2.3 accepts JSON records from either realm and rejects nested c
   }
   expect(isMiniAppState({ saved: Object.create(NullRecord.prototype) })).toBe(false);
 });
+
+it('UIC-MINI-APP-2.3 refuses a value that holds one object twice without following every path', () => {
+  const levels: object[] = [{ count: 1 }];
+  for (let level = 0; level < 60; level += 1) levels.push([levels.at(-1), levels.at(-1)]);
+  expect(isMiniAppState(levels.at(-1))).toBe(false);
+  const looped = { rows: [{}] };
+  looped.rows.push(looped);
+  expect(isMiniAppState(looped)).toBe(false);
+  expect(isMiniAppState([['a'], ['a']])).toBe(true);
+});
+
+it('UIC-MINI-APP-2.3 refuses an array with holes at once', () => {
+  expect(isMiniAppState(Array.from({ length: 3 }, () => null))).toBe(true);
+  expect(isMiniAppState({ rows: new Array(4_294_967_295) })).toBe(false);
+});

@@ -35,7 +35,9 @@ test.describe('Preview Trigger lab timings, defaults, plain buttons and commands
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('hover-card');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = matrix(page, 'preview-trigger').locator('[data-lab-demo="late-card"]');
     const trigger = demo.getByRole('button', { name: 'Rui Costa' });
     await trigger.click();
@@ -43,6 +45,9 @@ test.describe('Preview Trigger lab timings, defaults, plain buttons and commands
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await demo.getByRole('button', { name: 'Attach the card in 2 s' }).click();
     await trigger.focus();
+    await expect(trigger).toBeFocused();
+    await expect(output(page, 'Card attached')).toHaveText('false');
+    await page.clock.runFor(2000);
     await expect(output(page, 'Card attached')).toHaveText('true');
     await expect(trigger).toBeFocused();
     await page.keyboard.press('Enter');
@@ -53,22 +58,28 @@ test.describe('Preview Trigger lab timings, defaults, plain buttons and commands
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('hover-card');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = matrix(page, 'preview-trigger').locator('[data-lab-demo="hover-command"]');
     const trigger = demo.getByRole('button', { name: 'Elif Kaya' });
     const card = page.getByRole('dialog', { name: 'Elif Kaya' });
     await trigger.hover();
+    await page.clock.runFor(1000);
     await expect(card).toBeVisible();
     await trigger.click();
     await expect(output(page, 'Hover presses')).toHaveText('open profile');
     await expect(card).not.toHaveAttribute('aria-modal', 'true');
 
     await page.mouse.move(0, 0);
+    await page.clock.runFor(1000);
     await expect(card).toBeHidden();
     await demo.getByRole('button', { name: 'Disable the trigger in 2 s' }).click();
     await trigger.hover();
+    await page.clock.runFor(1000);
     await expect(card).toBeVisible();
-    await expect(card).toBeHidden({ timeout: 5000 });
+    await page.clock.runFor(1000);
+    await expect(card).toBeHidden();
     await expect(output(page, 'Hover card')).toHaveText(/closed$/);
     await demo.getByRole('button', { name: 'Enable the trigger' }).click();
     await expect(card).toBeHidden();

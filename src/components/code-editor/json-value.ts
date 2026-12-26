@@ -60,11 +60,9 @@ function createValueFrame(value: object): ValueFrame {
 
 /** Serializes plain JSON values without consuming a call frame for each container. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
-export function stringifyJsonValue(value: unknown, indent = 0): string {
-  const gap = ' '.repeat(Math.min(10, Math.max(0, Math.trunc(indent) || 0)));
+export function stringifyJsonValue(value: unknown): string {
   const parts: string[] = [];
   const stack: ValueFrame[] = [];
-  let padding = '';
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
   const append = (entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) {
@@ -74,22 +72,18 @@ export function stringifyJsonValue(value: unknown, indent = 0): string {
     const frame = createValueFrame(entry);
     parts.push(frame.isArray ? '[' : '{');
     stack.push(frame);
-    padding += gap;
   };
   append(value);
   while (stack.length > 0) {
     const frame = requireDefined(stack.at(-1));
     const entry = frame.entries[frame.index];
     if (!entry) {
-      padding = padding.slice(0, Math.max(0, padding.length - gap.length));
-      if (gap && frame.index > 0) parts.push('\n', padding);
       parts.push(frame.isArray ? ']' : '}');
       stack.pop();
       continue;
     }
     if (frame.index > 0) parts.push(',');
-    if (gap) parts.push('\n', padding);
-    if (!frame.isArray) parts.push(JSON.stringify(entry[0]), gap ? ': ' : ':');
+    if (!frame.isArray) parts.push(JSON.stringify(entry[0]), ':');
     frame.index += 1;
     append(entry[1]);
   }

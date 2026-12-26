@@ -4,7 +4,6 @@ import { type FocusEvent, useId, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings, contentStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
-import { Markdown } from '../markdown/markdown.js';
 import { QuestionnaireChoices } from '../questionnaire/questionnaire.js';
 import { ChoiceOption, QuestionTextField } from './chat-question-fields.js';
 import {
@@ -16,6 +15,7 @@ import {
   pickSingle,
   type QuestionDraft,
 } from './chat-question-model.js';
+import { QuestionMarkdown } from './chat-question-text.js';
 
 interface QuestionChoicesProps {
   /** A question asked with options: `single` or `multiple`. */
@@ -83,7 +83,7 @@ function ChoicePreview({ label, source }: { label: string; source: string }) {
   const strings = useText(chatQuestionStrings, contentStrings);
   return (
     <div {...hooks.slot('preview')} role="group" aria-label={strings.questionPreview(label)}>
-      <Markdown source={source} />
+      <QuestionMarkdown source={source} />
     </div>
   );
 }

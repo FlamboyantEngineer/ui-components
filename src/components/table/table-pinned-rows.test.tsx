@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { stubSizes } from '../../../test/element-size.js';
+import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordResizes } from '../../../test/observers.js';
@@ -105,13 +105,17 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
     const onSelectionChange = vi.fn();
     const onCellsChange = vi.fn();
     const onRowAction = vi.fn();
+    const onMove = vi.fn();
     renderPinned({
       selectionMode: 'multiple',
       onSelectionChange,
       onCellsChange,
       onRowAction,
-      reorder: { onMove: vi.fn(), dragTrigger: 'handle' },
+      reorder: { onMove, dragTrigger: 'handle' },
     });
+    act(() => row('Apple').focus());
+    await user.keyboard('{Enter}');
+    expect(onRowAction).toHaveBeenLastCalledWith('a');
     await user.click(htmlElement(row('Cherry').querySelector('.ui-table__checkbox')));
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['c']));
     const cell = within(row('Apple')).getByRole('rowheader');
@@ -123,6 +127,14 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
     const handle = (name: string) => within(row(name)).getByRole('button', { name: /Drag/ });
     expect(handle('Cherry')).toBeDisabled();
     expect(handle('Basil')).toBeEnabled();
+    const order = names();
+    act(() => row('Cherry').focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(onMove).not.toHaveBeenCalled();
+    expect(names()).toEqual(order);
+    act(() => row('Basil').focus());
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(onMove).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-TABLE-18.4 publishes each pinned row’s offset past the sticky header and earlier pins', () => {
@@ -197,17 +209,10 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-18.4 orders pinned rows in a virtualized table without offsets', () => {
-    const sizes = { clientWidth: 600, clientHeight: 400 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
-    try {
-      renderPinned({ virtualized: true, rowHeight: 30 });
-      expect(names()).toEqual(['Cherry', 'Basil', 'Dill', 'Eggplant', 'Apple']);
-      expect(row('Cherry')).toHaveAttribute('data-pinned', 'top');
-      expect(row('Cherry').style.getPropertyValue('--ui-table-row-offset')).toBe('');
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    stubElementSize(600, 400);
+    renderPinned({ virtualized: true, rowHeight: 30 });
+    expect(names()).toEqual(['Cherry', 'Basil', 'Dill', 'Eggplant', 'Apple']);
+    expect(row('Cherry')).toHaveAttribute('data-pinned', 'top');
+    expect(row('Cherry').style.getPropertyValue('--ui-table-row-offset')).toBe('');
   });
 });

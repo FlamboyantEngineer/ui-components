@@ -96,7 +96,7 @@ Verification: `e2e/overlay-placement.spec.ts`
 
 Where the page root, the body or the portal container carries CSS `zoom`, every overlay React Aria places (popovers, menus, selects, comboboxes, pickers, hover cards and tooltips, with their arrows) shall open beside its anchor, as wide as its trigger where it matches it, and inside the window, as it does without zoom. The zoom is read from `currentCSSZoom`; a browser that does not report it places overlays as React Aria does. React Aria 3.53 measures in viewport pixels and writes them as CSS pixels, which `zoom` multiplies again; the primitives rewrite each length before it is painted.
 
-Implementation: `src/primitives/overlays.ts`, `src/utils/zoomed-placement.ts`
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-placement.ts`
 Verification: `e2e/overlay-placement.spec.ts`
 
 ### UIC-PRIMITIVES-3.6 - Control+Enter in a dialog
@@ -111,7 +111,7 @@ Verification: `src/components/dialog/dialog-control-shortcuts.test.tsx`
 When a popover surface, a dialog, a drawer or the command palette closes and the element focused at its opening cannot take focus back, because what the reader did in it disabled, removed or hid that element (itself or a box around it), focus shall move to the next control after it that can take focus, else to the nearest before it, inside the dialog around it when there is one. An opener inside a menu is stood for by the control that opened the menu. An opener in another document (a same-origin frame or a popup window), which React Aria does not see, gets focus back. Focus that moved elsewhere meanwhile, or a dialog's `finalFocus`, keeps its place. The neighbours are noted at the opening, at most 8 on each side, and used two frames after the surface left, once React Aria's own return had its turn.
 
 Implementation: `src/utils/opener-recovery.ts`, `src/utils/use-opener.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-surface.tsx`, `src/components/drawer/drawer.tsx`, `src/components/command-palette/command-palette.tsx`
-Verification: `src/utils/opener-recovery.test.tsx`, `e2e/drawer.spec.ts`
+Verification: `src/utils/opener-recovery.test.tsx`
 
 ### UIC-PRIMITIVES-3.8 - Focus back from an inner popover
 
@@ -133,3 +133,38 @@ A popover surface, tooltip or modal shall leave the page when an animation of it
 
 Implementation: `src/utils/settle-animations.ts`, `src/primitives/overlays.ts`
 Verification: `e2e/popover.spec.ts`, `e2e/dialog.spec.ts`
+
+### UIC-PRIMITIVES-3.11 - Searched lists in another tree
+
+Where a search field keeps the focus over a list it narrows (the command palette, a searched select, a filterable menu, the chat history menu), its keys shall reach the highlighted entry in a shadow root, a same-origin frame or a popup window as they do in the page: the arrow keys move on, Enter chooses the entry and Escape closes. React Aria 3.53 looks the entry up in the script's document only and drops the key; in another tree the primitives have the field's handlers look it up there until React Aria does.
+
+Implementation: `src/primitives/menus.ts`
+Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.12 - Overlays in another window's scrolled document
+
+In a same-origin frame or a popup window, every overlay React Aria places shall open beside its anchor however far that document and the page are scrolled, whether its container is the body or a positioned element, as it does in the page. React Aria 3.53 takes such an overlay's containing block for the script's own page, so it opened too high by the scroll; the primitives rewrite each length before it is painted.
+
+Implementation: `src/primitives/overlays.ts`, `src/utils/overlay-placement.ts`
+Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.13 - The focused item of a virtualized collection
+
+A virtualized list, tree, table, board cell, menu or picker list shall keep drawing its focused item, and the focus on it, when items are added above it, however many, so Enter acts on the item the reader chose. End, Home and the page keys shall reach their item however far the collection was scrolled. React Stately 3.51 loses an item that is pushed out of the area it laid out and stops looking for one beyond that area; the library's layouts find it until a pinned version does.
+
+Implementation: `src/utils/measured-layout.ts`, `src/utils/list-virtualizer.tsx`, `src/utils/measured-list-virtualizer.tsx`
+Verification: `src/utils/measured-layout.test.tsx`, `e2e/tree.spec.ts`
+
+### UIC-PRIMITIVES-3.14 - Focus after a `Suspense` fallback
+
+An open dialog, drawer, popover, menu or list that a `Suspense` boundary around it hides while something beside it loads shall have the focus back on the element that held it when it returns, so the arrow keys, Tab and Escape reach it as before. Focus that is already in the overlay stays where it is.
+
+Implementation: `src/utils/overlay-focus.ts`, `src/primitives/overlays.ts`, `src/components/dialog/dialog-presentations.tsx`
+Verification: `e2e/portal-window.spec.ts`
+
+### UIC-PRIMITIVES-3.15 - Arrow chords of the browser
+
+An arrow key held with Alt, Control or Command (Alt with Left is Back, Command with Left too) shall do what the browser does and move no focus in toolbars, toggle groups, segmented choices, outlines, dock panel launchers, annotation margins, state sequences, PIN cells, tags inputs, cascader panels and diagram nodes, and so shall Home and End with one of them; a component whose spec names such a chord, such as Alt with an arrow in a diagram, keeps that one. React Aria 3.53 moves focus in a toolbar and a toggle group whatever is held.
+
+Implementation: `src/utils/is-free-edit-key.ts`, `src/utils/toolbar-caret-keys.tsx`, `src/primitives/actions.ts`
+Verification: `src/utils/modified-arrows.test.tsx`

@@ -3,8 +3,10 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { Button } from '../button/button.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
 import { Menu, MenuItem, MenuPopover, SubmenuTrigger } from '../menu/menu.js';
@@ -83,7 +85,57 @@ function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => 
   );
 }
 
+/** A card that reports each drag of it that the reader finishes. */
+function DragCard({ onDrop }: { onDrop: () => void }) {
+  const handlers = usePointerDrag<HTMLDivElement, true>({
+    onStart: () => true,
+    onMove: () => undefined,
+    onEnd: (_event, _state, isCancelled) => {
+      if (!isCancelled) onDrop();
+    },
+  });
+  return (
+    <ContextMenuTrigger>
+      <div tabIndex={0}>
+        <div {...handlers}>Report.pdf</div>
+      </div>
+      <FileMenu />
+    </ContextMenuTrigger>
+  );
+}
+
 describe('ContextMenuTrigger', () => {
+  it('UIC-CONTEXT-MENU-1.3 ends the drag a long touch began when its menu opens', async () => {
+    const user = setupOnFakeClock();
+    const onDrop = vi.fn();
+    render(<DragCard onDrop={onDrop} />);
+    const target = screen.getByText('Report.pdf');
+    await user.pointer({ keys: '[TouchA>]', target });
+    step(500);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.pointer([
+      { pointerName: 'TouchA', target, coords: { clientX: 60 } },
+      { keys: '[/TouchA]', target },
+    ]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CONTEXT-MENU-1.3 ends the drag of a primary press that a contextmenu event follows', async () => {
+    const user = userEvent.setup();
+    const onDrop = vi.fn();
+    render(<DragCard onDrop={onDrop} />);
+    const target = screen.getByText('Report.pdf');
+    await user.pointer({ keys: '[MouseLeft>]', target });
+    // macOS sends contextmenu for Control and a primary press; user-event sends it only for the secondary button.
+    fireEvent.contextMenu(target, { ctrlKey: true });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.pointer([
+      { target, coords: { clientX: 60 } },
+      { keys: '[/MouseLeft]', target },
+    ]);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
   it('UIC-CONTEXT-MENU-1.1 opens at the pointer instead of the browser menu', async () => {
     const user = userEvent.setup();
     const outer = vi.fn();
@@ -147,9 +199,7 @@ describe('ContextMenuTrigger', () => {
     await user.keyboard('{ContextMenu}');
     expect(screen.getByRole('menu')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     vi.setSystemTime(Date.now() - 3_600_000);
     await rightClick(user, target);
@@ -195,9 +245,7 @@ describe('ContextMenuTrigger', () => {
     expect(await isPrevented('contextmenu', () => rightClick(user, input))).toBe(false);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await user.pointer({ keys: '[TouchA>]', target: input });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await user.pointer({ keys: '[/TouchA]', target: input });
     expect(await isPrevented('contextmenu', () => rightClick(user, screen.getByText('Row')))).toBe(
@@ -220,27 +268,19 @@ describe('ContextMenuTrigger', () => {
       { keys: '[TouchA>]', target, coords: point },
       { pointerName: 'TouchA', target, coords: { ...point, clientX: 70 } },
     ]);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await user.pointer({ keys: '[/TouchA]', target });
 
     await user.pointer({ keys: '[MouseLeft>]', target, coords: point });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await user.pointer({ keys: '[/MouseLeft]', target });
 
     await user.pointer({ keys: '[TouchA>]', target, coords: point });
-    act(() => {
-      vi.advanceTimersByTime(499);
-    });
+    step(499);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(popover()?.style.left).toBe('42px');
     expect(fireEvent.contextMenu(target, { clientX: 200, clientY: 200 })).toBe(false);
@@ -266,16 +306,12 @@ describe('ContextMenuTrigger', () => {
       screen.getByRole('row', { name: 'Notes.txt' }),
     ]) {
       await user.pointer({ keys: '[TouchA>]', target, coords: { clientX: 30, clientY: 50 } });
-      act(() => {
-        vi.advanceTimersByTime(500);
-      });
+      step(500);
       expect(screen.getByRole('menu')).toBeInTheDocument();
       expect(popover()?.style.left).toBe('32px');
       await user.keyboard('{Escape}');
       await user.pointer({ keys: '[/TouchA]', target });
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      step(1000);
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     }
   });
@@ -316,24 +352,16 @@ describe('ContextMenuTrigger', () => {
     const { rerender } = render(menu(false));
     const target = screen.getByText('Report.pdf');
     await user.pointer({ keys: '[TouchA>]', target });
-    act(() => {
-      vi.advanceTimersByTime(499);
-    });
+    step(499);
     rerender(menu(true));
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     rerender(menu(false));
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await user.pointer({ keys: '[/TouchA]', target });
     await user.pointer({ keys: '[TouchA>]', target });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 

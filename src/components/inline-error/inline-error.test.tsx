@@ -126,22 +126,18 @@ describe('InlineError', () => {
     await waitFor(() => expect(onRetryError).toHaveBeenCalledWith(failure));
   });
 
-  it('UIC-INLINE-ERROR-1.5 hides natively and forwards id, class and data attributes', () => {
-    const { container, rerender } = render(
-      <InlineError id="error" className="caller" data-testid="probe">
-        Unavailable
-      </InlineError>,
+  it('UIC-INLINE-ERROR-1.5 forwards id, class and data attributes', () => {
+    expectRootProps(
+      (props) => <InlineError {...props}>Unavailable</InlineError>,
+      'ui-inline-error',
+      'INLINE-ERROR',
     );
-    const root = htmlElement(screen.getByRole('alert').parentElement);
-    expect(root).toHaveClass('ui-inline-error', 'caller');
-    expect(root).toHaveAttribute('id', 'error');
-    expectHooksMatchSpec(container, 'INLINE-ERROR', { callerAttributes: [] });
+  });
 
-    rerender(
-      <InlineError id="error" className="caller" data-testid="probe" hidden>
-        Unavailable
-      </InlineError>,
-    );
+  it('UIC-INLINE-ERROR-1.5 hides natively', () => {
+    const { rerender } = render(<InlineError>Unavailable</InlineError>);
+    const root = htmlElement(screen.getByRole('alert').parentElement);
+    rerender(<InlineError hidden>Unavailable</InlineError>);
     expect(screen.getByRole('alert', { hidden: true }).parentElement).toBe(root);
     expect(root.hidden).toBe(true);
     expect(root).toHaveTextContent('Unavailable');

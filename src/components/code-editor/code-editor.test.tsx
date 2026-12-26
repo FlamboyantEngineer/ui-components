@@ -222,6 +222,7 @@ describe('CodeEditor', () => {
     expect(input).toHaveAttribute('placeholder', 'Write a query');
     expect(input).toHaveAttribute('aria-errormessage', 'source-error');
     expect(input).toBeRequired();
+    expect(input.closest('.ui-code-editor')).toHaveAttribute('data-required', 'true');
     expect(input).toHaveAttribute('spellcheck', 'false');
     await user.click(input);
     await user.keyboard('x');
@@ -787,7 +788,7 @@ describe('CodeEditor on one line', () => {
     expect(input).toHaveValue('fruit\n');
   });
 
-  it('UIC-CODE-EDITOR-12.3 watches its diagnostic marks with the observers of the window it is drawn in', () => {
+  it('UIC-CODE-EDITOR-12.3 watches each drawn chunk of the copy with the observers of the window it is drawn in', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     const view = frame.contentWindow;
@@ -836,4 +837,27 @@ describe('CodeEditor on one line', () => {
     expect(surface).toContainElement(screen.getByRole('textbox', { name: 'Source' }));
     expect(surface).toContainElement(container.querySelector('.ui-code-editor__gutter'));
   });
+});
+
+/** The digits the gutter publishes for a source. */
+const readLineDigits = (value: string, firstLineNumber?: number) => {
+  const { container, unmount } = render(
+    <CodeEditor
+      variant="surface"
+      aria-label="Source"
+      value={value}
+      lineNumbers
+      firstLineNumber={firstLineNumber}
+    />,
+  );
+  const gutter = container.querySelector<HTMLElement>('.ui-code-editor__gutter');
+  const published = gutter?.style.getPropertyValue('--ui-code-editor-line-digits');
+  unmount();
+  return published;
+};
+
+it('UIC-CODE-EDITOR-2.1 publishes the digits of the last line number on the gutter', () => {
+  expect(readLineDigits('a\n'.repeat(98))).toBe('2');
+  expect(readLineDigits('a\nb', 999)).toBe('4');
+  expect(readLineDigits('a\nb', 99_999)).toBe('6');
 });

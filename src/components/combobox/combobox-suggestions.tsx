@@ -8,6 +8,7 @@ import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { ComboBoxStateContext, ListBoxItem, Popover } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import {
   flattenPickerItems,
@@ -21,6 +22,7 @@ import {
 import { PopoverPresence } from '../popover/popover.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { useAutoHighlight, useCreatedSelection, useOpenState } from './combobox-effects.js';
+import type { ComboboxHeaderRefs } from './combobox-header-tab.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
 import { ComboboxListHeader } from './combobox-list-header.js';
 import {
@@ -41,7 +43,7 @@ interface ComboboxOptionDisplay {
   renderOption?: ComboboxOptionRenderer | undefined;
 }
 
-interface ComboboxSuggestionsProps extends ComboboxOptionDisplay {
+interface ComboboxSuggestionsProps extends ComboboxOptionDisplay, ComboboxHeaderRefs {
   popoverProps?: (BaseProps & OverlayPositionProps & RefProps<HTMLElement>) | undefined;
   size: ControlSize;
   /** The suggestions, in display order. */
@@ -71,8 +73,6 @@ interface ComboboxSuggestionsProps extends ComboboxOptionDisplay {
   renderEmpty: () => ReactNode;
   /** Controls drawn above the listbox. */
   listHeader: ReactNode;
-  /** The input, which takes focus back after a press in the list header. */
-  inputRef: RefObject<HTMLInputElement | null>;
   /** Whether the list is open, as the combobox's open state says. */
   isOpen: boolean;
 }
@@ -184,15 +184,9 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
 }
 
 /** Says the next page failed, below the options it kept, and asks for that page again. */
-function LoadFailed({
-  inputRef,
-  onRetry,
-}: {
-  inputRef: RefObject<HTMLInputElement | null>;
-  onRetry: () => void;
-}) {
+function LoadFailed({ onRetry, ...refs }: ComboboxHeaderRefs & { onRetry: () => void }) {
   return (
-    <ComboboxListHeader slot={hooks.slot('load-failed')} inputRef={inputRef}>
+    <ComboboxListHeader slot={hooks.slot('load-failed')} {...refs}>
       <PickerLoadFailed onRetry={onRetry} />
     </ComboboxListHeader>
   );
@@ -211,7 +205,7 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
   useAutoHighlight({ autoHighlight: Boolean(props.autoHighlight), completion: props.completion });
   useCreatedSelection(props.createdRef);
   useOpenState(props.isOpen);
-  const { inputText, completion, listHeader, inputRef } = props;
+  const { inputText, completion, listHeader, inputRef, headersRef } = props;
   const filterText = completion?.text === inputText ? completion.typed : inputText;
   const {
     className,
@@ -241,14 +235,24 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
         shouldCloseOnInteractOutside={(element) => element !== inputRef.current}
       >
         {listHeader ? (
-          <ComboboxListHeader slot={hooks.slot('list-header')} inputRef={inputRef}>
+          <ComboboxListHeader
+            slot={hooks.slot('list-header')}
+            inputRef={inputRef}
+            headersRef={headersRef}
+          >
             {listHeader}
           </ComboboxListHeader>
         ) : null}
         <OptionList {...props} filterText={filterText} />
-        {props.loading.onRetry ? (
-          <LoadFailed inputRef={inputRef} onRetry={props.loading.onRetry} />
-        ) : null}
+        <StatusRegion>
+          {props.loading.onRetry ? (
+            <LoadFailed
+              inputRef={inputRef}
+              headersRef={headersRef}
+              onRetry={props.loading.onRetry}
+            />
+          ) : null}
+        </StatusRegion>
       </Popover>
     </>
   );

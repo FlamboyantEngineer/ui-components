@@ -35,8 +35,17 @@
   gap: 6px;
 }
 
-.ui-form-layout-designer__palette-item[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
+.ui-form-layout-designer__palette-item {
+  box-sizing: border-box;
+  height: var(--ref-control-height-sm);
+  padding: 0 8px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-surface);
+  color: var(--ref-text);
+  font: inherit;
+  font-size: var(--ref-font-size-sm);
+  cursor: grab;
 }
 
 .ui-form-layout-designer__canvas,
@@ -50,12 +59,6 @@
   border: 1px dashed var(--ref-border-strong);
   border-radius: var(--ref-radius);
   min-height: 3em;
-}
-
-.ui-form-layout-designer__canvas:focus-visible,
-.ui-form-layout-designer__node:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-form-layout-designer__empty {
@@ -79,16 +82,8 @@
   background: var(--ref-surface);
 }
 
-.ui-form-layout-designer__node[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-form-layout-designer__node[data-locked] {
   border-style: dashed;
-}
-
-.ui-form-layout-designer__node[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 
 .ui-form-layout-designer__node[data-position='before'] {
@@ -125,7 +120,6 @@
 
 .ui-form-layout-designer__body {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .ui-form-layout-designer__slot {

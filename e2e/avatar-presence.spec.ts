@@ -115,7 +115,7 @@ test.describe('Avatar presence', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(image).toBeFocused();
     await expect(tooltip).toHaveText('Maria Santos, Active');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Presence: Name tooltip"]');
   });
 
   test('UIC-AVATAR-11.8 opens the card on hover without taking focus', async ({ page, lab }) => {
@@ -142,10 +142,17 @@ test.describe('Avatar presence', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('avatar');
+    await page.clock.pauseAt(Date.now() + 1000);
     const avatar = matrix(page, 'avatar-presence-cases').locator('[data-lab-avatar="late"]');
     await page.getByRole('button', { name: 'Load the profile in a second' }).click();
     await avatar.focus();
+    await expect(avatar).toBeFocused();
+    await expect(avatar).not.toHaveClass(/ui-preview-trigger/);
+    await page.clock.runFor(1000);
+    // The card opens and closes on the page's own timers.
+    await page.clock.resume();
     await expect(avatar).toHaveClass(/ui-preview-trigger/);
     await expect(avatar).toBeFocused();
     await page.keyboard.press('Enter');

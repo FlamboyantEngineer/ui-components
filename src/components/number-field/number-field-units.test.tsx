@@ -104,6 +104,19 @@ describe('NumberField units', () => {
     },
   );
 
+  it('UIC-NUMBER-FIELD-3.4 UIC-PROVIDER-3.4 lists the units in the words of the message', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale="de-DE">
+        <NumberField label="Length" defaultValue={1} units={lengths} />
+      </UiProvider>,
+    );
+    const input = screen.getByRole('spinbutton', { name: 'Length' });
+    await user.clear(input);
+    await user.type(input, 'long{Enter}');
+    expect(input).toHaveAccessibleDescription('Enter a number in mm, cm, or m.');
+  });
+
   it('UIC-NUMBER-FIELD-3.4 keeps malformed accounting text and its previous numeric value', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

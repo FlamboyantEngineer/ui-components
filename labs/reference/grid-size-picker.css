@@ -36,11 +36,6 @@
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
 }
 
-.ui-grid-size-picker__cell:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-grid-size-picker__readout {
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
@@ -51,4 +46,10 @@
 .ui-grid-size-picker[data-disabled] .ui-grid-size-picker__cell {
   cursor: default;
   opacity: var(--ref-disabled-opacity);
+}
+
+@media (pointer: coarse) {
+  :is(.ui-grid-size-picker__grid, .ui-grid-size-picker__row) {
+    gap: 6px;
+  }
 }

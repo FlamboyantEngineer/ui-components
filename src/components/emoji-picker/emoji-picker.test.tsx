@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
@@ -18,6 +19,11 @@ import { EmojiPickerBody } from './emoji-picker-body.js';
 import { useActiveEmoji } from './emoji-picker-context.js';
 import { EmojiPickerPreview, EmojiPickerSearch } from './emoji-picker-parts.js';
 import { EmojiPickerSkinTones } from './skin-tone-picker.js';
+
+const stickers: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
+  shortcode: `sticker_${index}`,
+  src: `/sticker-${index}.png`,
+}));
 
 const fixture = parseEmojiData(
   [
@@ -254,12 +260,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-1.6 renders only the emoji in view of a virtualized grid and reaches the last', async () => {
     stubElementSize(304, 160);
     const user = userEvent.setup();
-    const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
-      shortcode: `sticker_${index}`,
-      src: `/sticker-${index}.png`,
-    }));
     const { container } = render(
-      <EmojiPicker loadEmoji={loadFixture} customEmoji={many} virtualized />,
+      <EmojiPicker loadEmoji={loadFixture} customEmoji={stickers} virtualized />,
     );
     const grid = await screen.findByRole('grid', { name: 'Custom' });
     expect(grid).toHaveAttribute('data-virtualized', 'true');
@@ -430,10 +432,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     await renderPicker({});
     const search = screen.getByRole('searchbox');
     await userEvent.type(search, 'fruit');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', keyCode: 229 });
+    pressComposing(search, 'ArrowDown');
+    pressComposing(search, 'ArrowDown', 'after');
     expect(search).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('row', { name: 'banana' })).toHaveFocus();
@@ -447,10 +447,8 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     for (const query of ['', 'fruit']) {
       await userEvent.clear(search);
       if (query) await userEvent.type(search, query);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+      pressComposing(search, 'Enter');
+      pressComposing(search, 'Enter', 'after');
     }
     expect(onSelect).not.toHaveBeenCalled();
     expect(onRecentEmojiChange).not.toHaveBeenCalled();
@@ -569,11 +567,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-1.6 UIC-EMOJI-PICKER-2.1 moves down to the first emoji of a virtualized grid scrolled past it', async () => {
     stubElementSize(304, 160);
     const user = userEvent.setup();
-    const many: CustomEmoji[] = Array.from({ length: 400 }, (_, index) => ({
-      shortcode: `sticker_${index}`,
-      src: `/sticker-${index}.png`,
-    }));
-    render(<EmojiPicker loadEmoji={loadFixture} customEmoji={many} virtualized />);
+    render(<EmojiPicker loadEmoji={loadFixture} customEmoji={stickers} virtualized />);
     const grid = await screen.findByRole('grid', { name: 'Custom' });
     await user.click(within(grid).getByRole('row', { name: ':sticker_0:' }));
     await user.keyboard('{End}');
@@ -764,8 +758,10 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
       '😀Smileys & Emotion',
     ]);
     expect(cells(screen.getByRole('grid', { name: 'Recently used' }))).toEqual(['red apple']);
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await userEvent.type(screen.getByRole('searchbox'), 'wave');
-    expect(screen.getByRole('status')).toHaveTextContent('No results');
+    expect(status).toHaveTextContent('No results');
   });
 
   it('UIC-EMOJI-PICKER-5.4 leaves filtered emoji out of the categories, search and recent emoji', async () => {

@@ -849,7 +849,6 @@ test.describe('Chat lab', () => {
         }),
       ).toEqual(['0px', 'rgba(0, 0, 0, 0)']);
       await expect(tab.getByText('Ask about trains, weather or where to eat.')).toBeVisible();
-      await lab.expectAccessible('[data-lab-demo="tab"]');
     }
   });
 
@@ -894,7 +893,6 @@ test.describe('Chat lab, everything in one chat', () => {
         .first()
         .evaluate((viewport) => viewport.scrollBy(0, -400));
       await expect(message(chat, 'all-3').locator('.ui-attachment__preview')).toHaveCount(2);
-      await lab.expectAccessible('[data-lab-section="Everything in one chat"]');
     }
   });
 
@@ -972,9 +970,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
   await stop.click();
   await expect(viewport).not.toHaveAttribute('inert');
   await expect(composer(demo)).toContainText('Can we walk?');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-    origin: new URL(page.url()).origin,
-  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const last = message(demo, 'chrome-team-3');
   await last.hover();
   await last.getByRole('button', { name: 'Copy', exact: true }).click();
@@ -983,9 +979,7 @@ test('UIC-CHAT-1.12 UIC-CHAT-2.2 keeps the header and composer available and cop
 
 /** Rates a finished reply with a reason and copies it, checking what the host receives. */
 async function rateAndCopy(page: Page, reply: Locator) {
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-    origin: new URL(page.url()).origin,
-  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   // The actions float over the reply's top corner. A reply taller than the transcript leaves them
   // at its top edge, under the page and message headers, so bring them to the middle first.
   const bad = reply.getByRole('button', { name: 'Bad response' });
@@ -1035,7 +1029,9 @@ test.describe('Chat lab: presets', () => {
     );
     await expect(assistant.locator('.ui-chat-tool-call').first()).toBeVisible();
     // Margins on both sides in a standard chat; the assistant's replies take the whole width.
-    for (const article of await standard.locator('article.ui-chat-message[data-origin]').all()) {
+    const articles = standard.locator('article.ui-chat-message[data-origin]');
+    await expect(articles).toHaveCount(7);
+    for (const article of await articles.all()) {
       await expect(article).toHaveAttribute('data-width', 'inset');
       await expect(article).toHaveCSS('max-width', '85%');
     }

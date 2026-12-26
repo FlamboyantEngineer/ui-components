@@ -11,6 +11,25 @@ export async function advance(ms: number) {
   });
 }
 
+/** Lets `ms` pass on the fake clock at once, for a test that awaits nothing. */
+export function step(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+/**
+ * Lets `ms` of real time pass, to prove that nothing follows or to outlast what no event ends. To
+ * wait for something, use `waitFor`.
+ */
+export async function pause(ms = 10) {
+  await act(async () => {
+    await new Promise((done) => {
+      setTimeout(done, ms);
+    });
+  });
+}
+
 /** Stops the clock and returns a user whose own pauses move it on. */
 export function useFakeClock() {
   vi.useFakeTimers();

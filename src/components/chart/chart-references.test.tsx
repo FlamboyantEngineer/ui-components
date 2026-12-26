@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { BarChart } from './bar-chart.js';
 import { placeReferences, type ReferenceAxis } from './chart-references.js';
@@ -16,6 +17,8 @@ const upward: ReferenceAxis<number> = {
 };
 
 const references = () => [...document.querySelectorAll('.ui-chart__reference')];
+const labels = () =>
+  [...document.querySelectorAll('.ui-chart__reference-label')].map((label) => label.textContent);
 
 describe('placeReferences', () => {
   it('UIC-CHART-9.1 places lines and bands in the plot and leaves out what does not fit', () => {
@@ -56,6 +59,23 @@ describe('placeReferences', () => {
 });
 
 describe('chart references', () => {
+  it('UIC-CHART-9.2 UIC-PROVIDER-3.4 lists the references with the punctuation of the message', () => {
+    render(
+      <UiProvider locale="ja-JP">
+        <BarChart
+          label="Crates"
+          categories={['Jan']}
+          series={[{ id: 'apples', label: 'Apples', values: [12] }]}
+          references={[
+            { id: 'goal', label: 'Goal', value: 15 },
+            { id: 'limit', label: 'Limit', value: 20 },
+          ]}
+        />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('figure')).toHaveAccessibleDescription(/Marked: Goal: 15, Limit: 20$/);
+  });
+
   it('UIC-CHART-9.1 UIC-CHART-9.2 draws decorative references under the bars, named in the summary', async () => {
     const user = userEvent.setup();
     render(
@@ -91,11 +111,25 @@ describe('chart references', () => {
     expect(
       requireDefined(group).compareDocumentPosition(firstBar) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // The labels stand over the values, so no bar hides one.
+    const labelGroup = requireDefined(document.querySelector('.ui-chart__reference-labels'));
+    expect(labelGroup).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      firstBar.compareDocumentPosition(labelGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText('Goal', { ignore: false })).toHaveAttribute('data-tone', 'success');
     await user.tab();
     await user.tab();
     expect(document.activeElement).toHaveClass('ui-bar-chart__bar');
     expectHooksMatchSpec(document.body, 'CHART', {
-      slots: ['references', 'reference', 'reference-line', 'reference-band', 'reference-label'],
+      slots: [
+        'references',
+        'reference',
+        'reference-line',
+        'reference-band',
+        'reference-labels',
+        'reference-label',
+      ],
     });
   });
 
@@ -137,7 +171,8 @@ describe('chart references', () => {
     const keyWarnings = errors.mock.calls.filter((call) => String(call[0]).includes('same key'));
     errors.mockRestore();
     expect(keyWarnings).toEqual([]);
-    expect(references().map((reference) => reference.textContent)).toEqual(['Ceiling']);
+    expect(references()).toHaveLength(1);
+    expect(labels()).toEqual(['Ceiling']);
   });
 
   it('UIC-CHART-9.1 runs value references across horizontal bars', () => {

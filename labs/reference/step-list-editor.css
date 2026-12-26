@@ -1,6 +1,7 @@
 /* Step List Editor: numbered rows of text fields under column headings, with handles and menus. */
 
 .ui-step-list-editor {
+  container: ui-step-list-editor / inline-size;
   display: grid;
   gap: 6px;
   max-width: 100%;
@@ -14,13 +15,13 @@
   gap: 6px;
 }
 
+/* The step's border, padding and the columns beside its fields, so each title starts its column. */
 .ui-step-list-editor__header {
-  margin-inline-start: 62px;
-  margin-inline-end: 38px;
+  margin-inline: 73px 43px;
 }
 
 .ui-step-list-editor[data-readonly] .ui-step-list-editor__header {
-  margin-inline: 34px 0;
+  margin-inline: 39px 5px;
 }
 
 .ui-step-list-editor__heading {
@@ -50,10 +51,6 @@
 
 .ui-step-list-editor__step[data-dirty] {
   border-color: var(--ref-dirty);
-}
-
-.ui-step-list-editor__step[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 
 .ui-step-list-editor__step[data-drop-target][data-position='before'] {
@@ -91,9 +88,32 @@
   justify-self: start;
 }
 
-/* Fields here reserve no message line or restore place, so they stay as tall as their control. */
-.ui-step-list-editor .ui-field:not([data-dirty])::after {
-  content: none;
+/*
+ * Too narrow for the columns side by side: each step stacks its boxes in column order, and the
+ * headings make one line that names that order.
+ */
+@container ui-step-list-editor (width < 30rem) {
+  .ui-step-list-editor__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  .ui-step-list-editor__heading + .ui-step-list-editor__heading::before {
+    content: '/ ';
+  }
+
+  .ui-step-list-editor__fields {
+    grid-auto-flow: row;
+  }
+
+  .ui-step-list-editor__step {
+    grid-template-columns: 24px 20px minmax(0, 1fr) 28px;
+  }
+
+  .ui-step-list-editor__header {
+    margin-inline: 56px 0;
+  }
 }
 
 .ui-step-list-editor .ui-field__message:empty {

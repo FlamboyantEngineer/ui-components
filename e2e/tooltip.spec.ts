@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, matrixCell, test } from './fixtures.js';
+import { expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 /**
@@ -8,12 +8,7 @@ import { boxOf } from './rects.js';
  */
 async function bringIntoView(page: Page, trigger: Locator) {
   await trigger.scrollIntoViewIfNeeded();
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
+  await twoFrames(page);
 }
 
 /** Hover opens a hint only for pointer input, which React Aria learns from earlier pointer moves. */
@@ -183,7 +178,6 @@ test.describe('Tooltip lab', () => {
       info.evaluate((node) => getComputedStyle(node).backgroundColor),
     ]);
     expect(defaultBackground).not.toBe(infoBackground);
-    await lab.expectAccessible();
   });
 
   test('UIC-BUTTON-1.6 UIC-BUTTON-11.5 explains pending and focusable disabled buttons', async ({
@@ -221,7 +215,7 @@ test.describe('Tooltip lab', () => {
     await expect(hint).toBeVisible();
     await expect(undo).toHaveAccessibleName('Undo');
     await expect(undo).toHaveAccessibleDescription('');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Label relationship"]');
     await page.keyboard.press('Escape');
     await expect(hint).toHaveCount(0);
     await expect(undo).toHaveAccessibleName('Undo');

@@ -1,8 +1,11 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { stubReducedMotion } from '../../../test/match-media.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { entriesOf } from '../../../test/records.js';
 import { SparklesGlyph, sparklesPath } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { ChatParts } from './chat-parts.js';
 import { ChatToolCall, type ChatToolCallKind } from './chat-tool-call.js';
 
@@ -13,15 +16,6 @@ const groupGlyph = (container: HTMLElement) => container.querySelector('.ui-chat
 /** The markup with its instance ids (`useId`) blanked, so two renders compare by shape. */
 function withoutIds(markup: string | undefined): string | undefined {
   return markup?.replaceAll(/ui-glyph[\w-]*/g, 'id');
-}
-
-/** Makes the reader ask for reduced motion. */
-function stubReducedMotion() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(prefers-reduced-motion: reduce)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
 }
 
 /** The animated glyph a running call of each kind shows by default. */
@@ -194,5 +188,35 @@ describe('ChatToolCall animated glyphs', () => {
     expect(groupGlyph(container)).toHaveAttribute('data-animated', 'true');
     rerender(<ChatParts parts={[{ ...parts[1], status: 'succeeded' }]} isStreaming={false} />);
     expect(groupGlyph(container)).toBeNull();
+  });
+
+  it('UIC-CHAT-39.10 rests the animated glyph while it is out of view', () => {
+    const { observers, latest } = recordIntersections();
+    const paused = new Set<SVGSVGElement>();
+    // jsdom has no SVG animations.
+    Object.assign(SVGSVGElement.prototype, {
+      pauseAnimations(this: SVGSVGElement) {
+        paused.add(this);
+      },
+      unpauseAnimations(this: SVGSVGElement) {
+        paused.delete(this);
+      },
+    });
+    onTestFinished(() => {
+      for (const name of ['pauseAnimations', 'unpauseAnimations']) {
+        Reflect.deleteProperty(SVGSVGElement.prototype, name);
+      }
+    });
+    const call = { id: 'call', name: 'read_file', kind: 'read' } as const;
+    const { container, rerender } = render(<ChatToolCall {...call} status="running" />);
+    const glyph = requireDefined(statusGlyph(container) ?? undefined);
+    latest().report(glyph, false);
+    expect([...paused]).toEqual([glyph]);
+    latest().report(glyph, true);
+    expect(paused.size).toBe(0);
+    // A still glyph has nothing to rest.
+    rerender(<ChatToolCall {...call} status="succeeded" />);
+    expect(observers).toHaveLength(1);
+    expect(latest().targets.size).toBe(0);
   });
 });

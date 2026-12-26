@@ -1,9 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, StrictMode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
+import { step } from '../../../test/timers.js';
 import { Button } from '../button/button.js';
 import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
 
@@ -96,18 +97,12 @@ describe('Announcer', () => {
       </Announcer>,
     );
     await user.click(screen.getByRole('button', { name: 'Announce Saved' }));
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
+    step(5000);
     await user.click(screen.getByRole('button', { name: 'Announce Connection lost' }));
-    act(() => {
-      vi.advanceTimersByTime(2100);
-    });
+    step(2100);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.getByRole('alert')).toHaveTextContent('Connection lost');
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
+    step(5000);
     expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 
@@ -121,17 +116,13 @@ describe('Announcer', () => {
         </Announcer>
       </StrictMode>,
     );
-    act(() => {
-      vi.advanceTimersByTime(8000);
-    });
+    step(8000);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     rerender(shownSaver('visible'));
     await user.click(screen.getByRole('button', { name: 'Announce Saved' }));
     rerender(shownSaver('hidden'));
     rerender(shownSaver('visible'));
-    act(() => {
-      vi.advanceTimersByTime(60_000);
-    });
+    step(60_000);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 

@@ -30,7 +30,9 @@ test.describe('Relative Date Field lab', () => {
     await expect(page.locator('[data-lab-output="Committed"]')).toHaveText('2026-04-21');
     await expect(presets.getByRole('button', { name: 'Tomorrow Due' })).toBeFocused();
     await expect(presets.locator('time')).toHaveAttribute('datetime', '2026-04-21');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Layouts and states"], [data-lab-section="Presets"]',
+    );
   });
 
   test('UIC-FIELD-4.1 UIC-RELATIVE-DATE-FIELD-1.4 reaches the restore button of a dirty field by Tab', async ({
@@ -140,7 +142,7 @@ test.describe('Relative Date Field lab', () => {
     ).toHaveAttribute('aria-disabled', 'true');
     await lab.expectAccessible('.ui-relative-date-field__popover');
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Calendar, labels, ranges and bounds"]');
   });
 
   test('UIC-RELATIVE-DATE-FIELD-1.6 submits named values with their form', async ({
@@ -191,3 +193,16 @@ test.describe('Relative Date Field lab', () => {
     });
   }
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-RELATIVE-DATE-FIELD-1.1 shows the chosen range whole over its dates in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('relative-date-field', { stylesheet, section: 'Relative or absolute' });
+    const values = page.locator('.ui-relative-date-field__value');
+    expect(await values.count()).toBeGreaterThan(0);
+    for (const value of await values.all())
+      expect(await value.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  });
+}

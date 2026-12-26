@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  type FormEvent,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
@@ -114,6 +106,8 @@ function useAttempts(shownId: Key | undefined, stepIds: readonly Key[]) {
 interface StepFocusRequest {
   id: Key;
   origin: Element | null;
+  /** The element around `origin`, which holds the focus of a pressed step that became text. */
+  holder: Element | null;
   workflow: readonly Key[];
 }
 
@@ -124,11 +118,9 @@ interface StepFocusRequest {
 function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const previousId = useRef(shownId);
-  useFocusRecovery(rootRef, () => (previousId.current === shownId ? null : headingRef.current));
-  useLayoutEffect(() => {
-    previousId.current = shownId;
-  }, [shownId]);
+  const recover = (_lost: Element, previousId: Key | null) =>
+    previousId === shownId ? null : headingRef.current;
+  useFocusRecovery(rootRef, recover, { committed: shownId });
   const request = useRef<StepFocusRequest | null>(null);
   useEffect(() => {
     const asked = request.current;
@@ -137,14 +129,16 @@ function useStepFocus(shownId: Key | null, workflow: readonly Key[]) {
     if (!asked || !heading || asked.id !== shownId || asked.workflow !== workflow) return;
     const owner = heading.ownerDocument;
     if (owner.defaultView?.frameElement && !owner.hasFocus()) return;
-    if (isFocusLost(heading) || getComposedActiveElement(heading) === asked.origin) heading.focus();
+    const active = getComposedActiveElement(heading);
+    if (isFocusLost(heading) || active === asked.origin || active === asked.holder) heading.focus();
   }, [shownId, workflow]);
   const readFocusOrigin = () => {
     const heading = headingRef.current;
     return heading ? getComposedActiveElement(heading) : null;
   };
   const requestFocus = (id: Key, origin: Element | null) => {
-    request.current = id === shownId ? null : { id, origin, workflow };
+    const holder = origin?.parentElement ?? null;
+    request.current = id === shownId ? null : { id, origin, holder, workflow };
   };
   return { rootRef, headingRef, readFocusOrigin, requestFocus };
 }

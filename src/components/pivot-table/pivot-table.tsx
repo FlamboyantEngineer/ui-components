@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, RefProps, SortDescriptor } from '../../core/props.js';
@@ -211,7 +212,11 @@ function PivotTableElement({
     defaultLayout ?? emptyLayout,
     onLayoutChange,
   );
-  const result = useMemo(() => pivot(records, current, locale), [records, current, locale]);
+  const timeZone = useTimeZone();
+  const result = useMemo(
+    () => pivot(records, current, { locale, timeZone }),
+    [records, current, locale, timeZone],
+  );
   const { columns, groups } = useMemo(
     () => createPivotColumns({ result, layout: current, fields, strings, locale }),
     [result, current, fields, strings, locale],
@@ -253,4 +258,4 @@ function PivotTableElement({
  * as a `Table`. An optional field chooser moves fields between rows, columns and values. It
  * renders again only when a prop changes.
  */
-export const PivotTable = memo(PivotTableElement);
+export const PivotTable = /* @__PURE__ */ memo(PivotTableElement);

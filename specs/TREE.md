@@ -54,7 +54,7 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 With `onLoadChildren`, the loading row of an expanded row that has children but none loaded shall ask for them once it comes into view (React Aria's loading sentinel), calling `onLoadChildren(item, context)`. The owner adds the children to its items. While a returned promise is pending the loading row shows, as for `isItemPending`. A rejection shall show its message (or the provider's `actionFailed` string) in the row as an [InlineError](INLINE-ERROR.md) (`ui-tree__load-error`) whose retry button asks again. By default the row does not ask again on its own after a failure or a success. A branch that is no longer among the items is forgotten, along with any request still running for it: when a branch with its key is listed again, it asks again, and the forgotten request's success or failure changes nothing, neither marking the new branch loaded, showing its error nor ending the new branch's own request. Asking again while the current branch's request runs still asks once.
 
-The tree and loader shall use the same top-level items on every render. If a host removes a branch from a retained array and renders, its request is aborted. A replacement with the same ID in a later render starts with no loading state or error from that request. Hosts must check `signal.aborted` before publishing a response.
+The tree and loader shall use the same top-level items on every render. If a host removes a branch from a retained array and renders, its request is aborted. A replacement with the same ID in a later render starts with no loading state or error from that request. Hosts must check `signal.aborted` before publishing a response. A `Suspense` fallback that hides the tree for a moment aborts no request.
 
 While `onLoadChildren` is set, the loader shall index the hierarchy at most once per change of `items` or `getChildren`. Membership checks and requests use the shared index, including when several branches are already loaded and the owner refreshes the items.
 
@@ -63,7 +63,7 @@ Verification: `src/components/tree/use-tree-loads.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-2.5 - Refreshing branches
 
-`refreshOnExpand` shall request fresh children for a loaded branch each time it becomes expanded, including initial and controlled expansion. A branch the filter opens to reveal a match, hides or opens again as it clears is not refreshed, nor is its running refresh aborted; one the reader expands or collapses under a filter is. A successfully loaded empty branch can expand again when `hasChildItems` stays true. Without the option, expansion keeps the existing load-once policy. The tree's `handleRef` accepts `reloadChildren(key)` for one branch, even a collapsed one, and `reloadExpanded()` for all expanded branches. These commands never change expansion. Missing items, leaves and trees without a loader have no work to do.
+`refreshOnExpand` shall request fresh children for a loaded branch each time it becomes expanded, including initial and controlled expansion. A branch the filter opens to reveal a match, hides or opens again as it clears is not refreshed, nor is its running refresh aborted; one the reader expands or collapses under a filter is. Nor is a branch refreshed that the menu's Expand all opens (UIC-TREE-3.10), since one command would request every branch at once; expanding it by hand later refreshes it. A successfully loaded empty branch can expand again when `hasChildItems` stays true. Without the option, expansion keeps the existing load-once policy. The tree's `handleRef` accepts `reloadChildren(key)` for one branch, even a collapsed one, and `reloadExpanded()` for all expanded branches. These commands never change expansion. Missing items, leaves and trees without a loader have no work to do.
 
 The second argument of `onLoadChildren` is a `TreeLoadContext`. Its `reason` is `initial` for a visible loading sentinel, `expand` for an expansion refresh, `reload` for either handle command and `retry` for the row's Retry button. The tree joins requests for a key while a request for that branch runs. It aborts the context's `signal` when the branch disappears, the loader is removed, the tree unmounts or a branch collapses with `refreshOnExpand`. A stale completion cannot change the row's state. The owner checks the signal before publishing the result through `items`.
 
@@ -79,7 +79,7 @@ Verification: `src/components/tree/use-tree-branches.test.tsx`, `e2e/tree-action
 The tree shall be one tab stop. ArrowDown and ArrowUp move between visible rows, Home and End to the first and last row, and printable keys run typeahead over the text values (React Aria).
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-aria-keys.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-aria-keys.test.tsx`, `e2e/tree.spec.ts`
+Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-3.2 - Selection and disabled rows
 
@@ -149,7 +149,7 @@ Verification: `src/components/tree/tree-row-actions.test.tsx`, `e2e/tree-actions
 
 ### UIC-TREE-3.10 - Expand all and Collapse all
 
-By default, while the tree has a branch, every enabled row's context menu shall end with two entries of the tree's own: Expand all and Collapse all (the provider's `expandAll` and `collapseAll` strings), after a separator when the owner's `itemMenu` gives the row entries, or alone when it gives none. Expand all expands every branch whose children are loaded, at every depth; a branch whose children are not loaded yet stays collapsed, so the command never loads children. Collapse all collapses every branch, loaded or not. An entry that would change nothing is disabled: Expand all while every loaded branch is expanded, Collapse all while no branch is. The change goes through the tree's expansion like any other: stored for an uncontrolled tree (and persisted with `persistKey`), reported through `onExpandedChange`, and, while `filterText` filters, kept as the filter's own expansion (UIC-TREE-6.1). The entries reach neither `onItemMenuAction` nor the owner's keys; their keys (`ui-tree-expand-all`, `ui-tree-collapse-all` and the separator's `ui-tree-expansion`) are reserved in `itemMenu`. `expansionMenu={false}` leaves the menu to `itemMenu` alone.
+By default, while the tree has a branch, every enabled row's context menu shall end with two entries of the tree's own: Expand all and Collapse all (the provider's `expandAll` and `collapseAll` strings), after a separator when the owner's `itemMenu` gives the row entries, or alone when it gives none. Expand all expands every branch whose children are loaded, at every depth; a branch whose children are not loaded yet stays collapsed, so the command never loads children, nor refreshes them under `refreshOnExpand` (UIC-TREE-2.5). Collapse all collapses every branch, loaded or not. An entry that would change nothing is disabled: Expand all while every loaded branch is expanded, Collapse all while no branch is. When Collapse all takes the row its menu was opened on out of view, focus moves to the top-level row of that row's branch. The change goes through the tree's expansion like any other: stored for an uncontrolled tree (and persisted with `persistKey`), reported through `onExpandedChange`, and, while `filterText` filters, kept as the filter's own expansion (UIC-TREE-6.1). The entries reach neither `onItemMenuAction` nor the owner's keys; their keys (`ui-tree-expand-all`, `ui-tree-collapse-all` and the separator's `ui-tree-expansion`) are reserved in `itemMenu`. `expansionMenu={false}` leaves the menu to `itemMenu` alone.
 
 The branches are counted from the index the tree already keeps of its items, so a tree reads each item's children once per change of its items (UIC-TREE-2.4), and a row renders again only when one of the two entries turns enabled or disabled.
 
@@ -174,7 +174,7 @@ Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-4.3 - Options
 
-`size` (`sm` by default, `md`, `lg`: the row spacing), `variant` (`default`, or `picker` for a tree the reader chooses one row from, whose unavailable rows the stylesheet greys out) and `wrap` (labels may wrap instead of ellipsizing) shall publish `data-size`, `data-variant` and `data-wrap` on the tree.
+`size` (`sm` by default, `md`, `lg`: the row spacing), `variant` (`default`, or `picker` for a tree the reader chooses one row from; the stylesheet greys out a disabled row in either) and `wrap` (labels may wrap instead of ellipsizing) shall publish `data-size`, `data-variant` and `data-wrap` on the tree.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `labs/reference/tree.css`
 Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
@@ -184,7 +184,7 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 `Tree` shall carry the hooks below, append the caller's `className`, and forward `id`, `ref` and caller `data-*` attributes to the tree element.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-aria-keys.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-aria-keys.test.tsx`
+Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-4.5 - Virtualization
 
@@ -202,7 +202,7 @@ Verification: `src/components/tree/tree.test.tsx`, `src/utils/use-held-virtualiz
 Turning `virtualized` on or off, or `filterText` going between `undefined` and a string, shall keep an uncontrolled selection without calling `onSelectionChange`, keep focus on the row or control that held it, unless focus had moved elsewhere (on the next row when that row is gone in the same change, else the one before), and keep the row at the top of the view where it is. The tree holds the selection above React Aria and always draws its text-match provider, which passes the outer one through without a filter.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-selection.ts`, `src/utils/use-carried-focus.ts`, `src/utils/use-carried-scroll.ts`
-Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-virtualization.test.tsx`, `src/utils/use-carried-focus.test.tsx`, `e2e/collection-place-kept.spec.ts`
+Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-virtualization.test.tsx`
 
 ### UIC-TREE-4.7 - Unchanged props render nothing
 
@@ -222,7 +222,7 @@ Verification: `src/components/tree/use-tree-selection.test.tsx`, `e2e/tree.spec.
 
 ### UIC-TREE-5.2 - Selection propagation
 
-With `selectionPropagation` and multiple selection, selecting or deselecting a row shall select or deselect its loaded descendants that are not disabled, and then each branch shall be selected exactly when all its enabled children are. Descendants that load under a selected branch arrive selected, so a later change keeps the branch. A row that is not selected while a descendant is publishes `data-indeterminate` and its checkbox shows mixed. The tree holds the selection from `defaultSelectedKeys` unless `selectedKeys` controls it, and reports every change to `onSelectionChange` as a set of keys. In single selection `selectionPropagation` has no effect: a press selects that row alone.
+With `selectionPropagation` and multiple selection, selecting or deselecting a row shall select or deselect its loaded descendants that are not disabled, those under a disabled row included, and then each branch shall be selected exactly when all its enabled children are, a disabled child standing for the enabled rows under it. Descendants that load under a selected branch arrive selected, so a later change keeps the branch. A row that is not selected while a descendant is publishes `data-indeterminate` and its checkbox shows mixed. The tree holds the selection from `defaultSelectedKeys` unless `selectedKeys` controls it, and reports every change to `onSelectionChange` as a set of keys. In single selection `selectionPropagation` has no effect: a press selects that row alone.
 
 Selection propagation and indeterminate-state calculations shall walk loaded hierarchies without recursive JavaScript calls, including deeply nested branches.
 
@@ -275,7 +275,7 @@ Focus leaving the field does not submit a rejected draft again while it is uncha
 keeps its draft and error, and focus stays where it went. Leaving it after the draft changed
 submits the new draft. A rename submitted by focus leaving the field that is rejected keeps the
 field open with its draft and error, and does not move focus back to it; the error is announced.
-A revoked edit or unmounted tree shall ignore an older request's completion. If a React `Activity` hides the tree during a pending rename, the tree closes the interrupted edit and clears its busy state. Showing the tree again displays the owner's latest name and allows F2. The host's request may still finish, so the host publishes any successful change through its items. A virtualized tree uses the host's `rowHeight`; hosts reserve enough height for an inline draft and feedback.
+A revoked edit or unmounted tree shall ignore an older request's completion. If a React `Activity` hides the tree during a pending rename, the tree closes the interrupted edit and clears its busy state. Showing the tree again displays the owner's latest name and allows F2. A `Suspense` fallback that hides the tree for a moment leaves the pending rename as it is. The host's request may still finish, so the host publishes any successful change through its items. A virtualized tree uses the host's `rowHeight`; hosts reserve enough height for an inline draft and feedback.
 
 Implementation: `src/components/tree/use-tree-rename.tsx`, `src/components/tree/use-tree-rename-request.ts`
 Verification: `src/components/tree/use-tree-rename.test.tsx`, `e2e/tree-rename-async.spec.ts`

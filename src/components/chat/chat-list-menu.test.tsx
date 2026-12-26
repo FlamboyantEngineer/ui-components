@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import { Menu, MenuItem } from '../menu/menu.js';
 import { type ChatConversation, ChatList, type ChatListProps } from './chat-list.js';
 
@@ -130,9 +131,7 @@ describe('ChatList context menus', () => {
     const ana = row(/Ana Lima/);
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot hold a touch at rest
     fireEvent.pointerDown(ana, { pointerType: 'touch', pointerId: 3, clientX: 20, clientY: 20 });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     vi.useRealTimers();
     expect(await screen.findByRole('menu', { name: 'Actions for Ana Lima' })).toBeInTheDocument();
   });

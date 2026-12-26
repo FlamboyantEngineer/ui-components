@@ -40,6 +40,7 @@
  */
 
 .ui-inline-edit__read[data-disabled] {
+  color: var(--ref-muted);
   cursor: default;
 }
 
@@ -59,6 +60,13 @@
   color: var(--ref-muted);
   opacity: 0;
   transition: opacity var(--ref-duration-fast);
+}
+
+/* Without hover nothing would reveal the pencil, so touch shows it faintly at rest. */
+@media (hover: none) {
+  .ui-inline-edit__icon {
+    opacity: 0.6;
+  }
 }
 
 .ui-inline-edit__read:is([data-hovered], [data-focus-visible]) .ui-inline-edit__icon {
@@ -95,11 +103,6 @@
 
 .ui-inline-edit[data-pending] .ui-inline-edit__control {
   cursor: progress;
-}
-
-/* Fields here reserve no message line or restore place, so they stay as tall as their control. */
-.ui-inline-edit .ui-field:not([data-dirty])::after {
-  content: none;
 }
 
 .ui-inline-edit .ui-field__message:empty {

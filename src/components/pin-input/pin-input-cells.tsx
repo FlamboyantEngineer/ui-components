@@ -132,7 +132,7 @@ function useCellWriter(
     }
     pendingFocus.current = null;
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
-    // A late code that differs from what was typed is the caller's own (UIC-FIELD-2.2).
+    // A late code that differs from what was typed may be the caller's own, which completes nothing.
     const isAnswer = !pending.isLate || state.value === pending.next;
     if (!isAnswer || !isPinCodeComplete(state.value, cells)) return;
     const isFinished = pending.isWhole || !isPinCodeComplete(pending.from, cells);
@@ -161,10 +161,11 @@ function useCellWriter(
 }
 
 /**
- * The edits the cells make: `fill` writes entered characters from a cell on, `erase` is Backspace
- * (the cell's character, or the one before an empty cell, then focus moves back), and `remove` is a
- * native deletion (Delete, Cut, a deleting input event) that empties a cell: its character goes and
- * the later ones close up, while focus stays on the cell. Locked fields refuse every edit.
+ * The edits the cells make: `fill` writes entered characters from a cell on (a whole code from the
+ * first), `erase` is Backspace (the cell's character, or the one before an empty cell, then focus
+ * moves back), and `remove` is a native deletion (Delete, Cut, a deleting input event) that empties
+ * a cell: its character goes and the later ones close up, while focus stays on the cell. Locked
+ * fields refuse every edit.
  */
 function useCellEdits(
   state: FieldState<string>,
@@ -183,12 +184,14 @@ function useCellEdits(
     const characters = filterPinCharacters(text, type);
     if (characters === '' || !isEditable) return;
     const count = characters.length;
-    const next = writePinCharacters(base, { index, characters, length });
+    // A whole code replaces the code, whichever cell takes it.
+    const start = count >= length ? 0 : index;
+    const next = writePinCharacters(base, { index: start, characters, length });
     // A single typed character overwrites one cell, even in a one-cell field. A bulk replacement
     // (paste or autofill) can complete a full code even when it takes only one character.
     write(
       next,
-      Math.min(index + count, length - 1),
+      Math.min(start + count, length - 1),
       count >= length && (isReplacement || count > 1),
     );
   };

@@ -49,15 +49,20 @@ export function drawPage<V extends PdfViewport, C extends PdfTextContent>(
   canvas: HTMLCanvasElement,
   onFailure: (error: Error) => void = ignore,
 ): () => void {
-  const task = renderPageBitmap(bitmap, canvas);
+  let task: PdfRenderTask | null = null;
   let isCancelled = false;
+  // What the engine throws at once rejects as well, so no effect that draws a page ever throws.
+  const draw = async () => {
+    task = renderPageBitmap(bitmap, canvas);
+    await task.promise;
+  };
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into an Error here.
-  task.promise.catch((error: unknown) => {
+  draw().catch((error: unknown) => {
     if (!isCancelled) onFailure(toError(error));
   });
   return () => {
     isCancelled = true;
-    task.cancel();
+    task?.cancel();
   };
 }
 

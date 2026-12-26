@@ -7,10 +7,12 @@
 // sizes or places a box (UIC-LABS-3.6), and a control takes its height from the control scale at
 // every size (UIC-LABS-3.7). Containers and container queries are named (UIC-LABS-3.1). A literal
 // z-index stays on the in-page scale. A selected or current item is filled, never framed in the
-// accent (UIC-LABS-3.13).
+// accent (UIC-LABS-3.13). A shorthand gives the left and the right side the same value, so a rule
+// that tells them apart is written with logical properties (UIC-LABS-3.1).
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
 import { colorLiteral, readStylesheets } from './lib/stylesheets.mjs';
@@ -53,6 +55,9 @@ function readDeclarations({ file, tree }) {
     const selectors = ruleSelectors[0] ?? [''];
     // A nested declaration depends on the enclosing states, including across conditional at-rules.
     const stateContext = cssSyntax(ruleSelectors.flat().join(' ')).replaceAll(/:not\([^)]*\)/g, '');
+    const setsType = nodes.some(
+      (node) => node.type === 'decl' && /^font(?:-size)?$/.test(node.prop),
+    );
     const isMono = nodes.some(
       (node) => node.type === 'decl' && node.value.includes('var(--ref-mono)'),
     );
@@ -82,6 +87,7 @@ function readDeclarations({ file, tree }) {
           isExempt: comment.includes(exemptMarker),
           isLayoutExempt: comment.includes(layoutExemptMarker),
           isMono,
+          setsType,
           isAccentFill,
         });
       }
@@ -140,6 +146,21 @@ for (const declaration of declarations) {
       `${where(declaration)}: ${property} changes with a state, so the state moves the layout; mark it with color, background, outline, shadow or a positioned part`,
     );
   }
+  // A shorthand names the physical sides, so unlike sides stay put when the page reads right to left.
+  const [top, right = top, bottom = top, left = right] = postcss.list.space(value);
+  const isLopsided =
+    property === 'border-radius'
+      ? !value.includes('/') && (top !== right || bottom !== left)
+      : /^(?:padding|margin|border-width)$/.test(property) && right !== left;
+  if (isLopsided) {
+    const logical =
+      property === 'border-radius'
+        ? 'border-start-start-radius and its siblings'
+        : property.replace(/^border/, 'border-inline').replace(/^(padding|margin)$/, '$1-inline');
+    problems.push(
+      `${where(declaration)}: ${property} "${value}" gives the left and right side unlike values; use ${logical}`,
+    );
+  }
   if (isExempt) continue;
   const parts = value.split(/\s+(?![^(]*\))/);
   if (colorLiteral.test(value))
@@ -178,6 +199,18 @@ for (const declaration of declarations) {
   ) {
     problems.push(
       `${where(declaration)}: ${property} "${value}" sizes an input or option row in px; use --ref-control-height-<size>`,
+    );
+  }
+  // A box that sets the size of its text grows with it, so its height, and the width of one no wider
+  // than a few letters, is in rem; a whole component keeps its width (UIC-LABS-3.14).
+  if (
+    declaration.setsType &&
+    (property === 'height' || property === 'width') &&
+    /^[\d.]+px$/.test(value) &&
+    (property === 'height' || Number.parseFloat(value) < 100)
+  ) {
+    problems.push(
+      `${where(declaration)}: ${property} "${value}" fixes the box of text in px; use rem, which grows with the font size`,
     );
   }
   if (
@@ -263,7 +296,15 @@ for (const declaration of declarations) {
     );
   }
 }
+// A browser drops a pseudo-element inside these functions, so its part of the rule never applies.
+const pseudoElementInside = /:(?:is|where|not|has)\((?:[^()]|\([^()]*\))*::/;
 for (const { file, tree } of stylesheets) {
+  tree.walkRules((rule) => {
+    if (pseudoElementInside.test(cssSyntax(rule.selector)))
+      problems.push(
+        `labs/reference/${file}:${rule.positionBy().line}: a pseudo-element inside :is(), :where(), :not() or :has() never matches; give it a selector of its own`,
+      );
+  });
   tree.walkAtRules(/^(?:container|media)$/i, (rule) => {
     const params = cssSyntax(rule.params).trim();
     const at = `labs/reference/${file}:${rule.positionBy().line}`;

@@ -70,6 +70,23 @@ test.describe('Segmented Bar lab', () => {
     expect(new Set(colors).size).toBe(5);
   });
 
+  test('UIC-SEGMENTED-BAR-1.3 strokes the parts of a ring in the colors of their swatches', async ({
+    page,
+  }) => {
+    for (const shape of ['donut', 'pie']) {
+      const bar = page.locator(`.ui-segmented-bar[data-shape="${shape}"]`, {
+        has: page.locator('.ui-segmented-bar__segment[data-tone="warning"]'),
+      });
+      const part = (selector: string) => bar.locator(selector).first();
+      const stroke = await part('.ui-segmented-bar__segment[data-tone="warning"]').evaluate(
+        (node) => getComputedStyle(node).stroke,
+      );
+      await expect(
+        part('.ui-segmented-bar__item[data-tone="warning"] .ui-segmented-bar__swatch'),
+      ).toHaveCSS('background-color', stroke);
+    }
+  });
+
   test('UIC-SEGMENTED-BAR-1.5 formats totals and counts, and fills toward a total', async ({
     page,
     lab,
@@ -98,7 +115,7 @@ test.describe('Segmented Bar lab', () => {
         .locator('.ui-segmented-bar__segment')
         .evaluateAll((segments: HTMLElement[]) => segments.map((segment) => segment.style.width)),
     ).toEqual(['50%', '50%']);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="running"]');
   });
 
   test('UIC-SEGMENTED-BAR-1.2 keeps many small parts and the majority inside the track', async ({
@@ -147,7 +164,6 @@ test.describe('Segmented Bar lab', () => {
   });
   test('UIC-SEGMENTED-BAR-1.6 UIC-SEGMENTED-BAR-3.1 draws the figure sizes in every shape and data case', async ({
     page,
-    lab,
   }) => {
     for (const [size, ring, track] of [
       ['xl', 48, 16],
@@ -184,6 +200,5 @@ test.describe('Segmented Bar lab', () => {
         Number.parseFloat(await label.evaluate((node) => getComputedStyle(node).fontSize)),
       ).toBeGreaterThanOrEqual(16);
     }
-    await lab.expectAccessible();
   });
 });

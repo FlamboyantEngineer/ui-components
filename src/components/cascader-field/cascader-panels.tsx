@@ -5,24 +5,20 @@ import { ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, pickerStrings } from '../../core/strings/index.js';
-import {
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  Text,
-  useLocale,
-  Virtualizer,
-} from '../../primitives/index.js';
+import { ListBox, ListBoxItem, Text, useLocale } from '../../primitives/index.js';
 import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { pickerListLayout, PickerOptionContent, usePickerVirtualized } from '../field/field.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { cascaderFieldHooks as hooks } from './cascader-field-hooks.js';
 import { type CascaderOption, isCascaderBranch } from './cascader-options.js';
 
@@ -170,19 +166,37 @@ function CascaderListBox({
     </ListBox>
   );
   if (!isVirtualized) return list;
+  return <ListVirtualizer layoutOptions={pickerListLayout}>{list}</ListVirtualizer>;
+}
+
+/** The words for a level whose options are not there yet. */
+function useCascaderStatus() {
+  const strings = useText(commonStrings, contentStrings, pickerStrings);
+  return (status: 'loading' | 'failed') =>
+    status === 'loading' ? strings.loading : strings.cascaderLoadFailed;
+}
+
+/**
+ * Reads out the status of the level that waits for its options. It stays with the panels: a live
+ * region that came with the level would be skipped.
+ */
+function CascaderAnnouncement({ panels }: Pick<CascaderPanelsProps, 'panels'>) {
+  const describe = useCascaderStatus();
+  const waiting = panels.findLast((panel) => panel.status !== 'ready');
   return (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
+    <VisuallyHidden role="status">
+      {waiting && waiting.status !== 'ready' ? describe(waiting.status) : null}
+    </VisuallyHidden>
   );
 }
 
-/** The loading or failure status of a level whose options are not there yet. */
+/** What a level shows while its options load, or once they failed, with a retry. */
 function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry: () => void }) {
-  const strings = useText(commonStrings, contentStrings, pickerStrings);
+  const strings = useText(commonStrings);
+  const describe = useCascaderStatus();
   return (
-    <div {...hooks.slot('status', { status: panel.status })} role="status">
-      {panel.status === 'loading' ? strings.loading : strings.cascaderLoadFailed}
+    <div {...hooks.slot('status', { status: panel.status })}>
+      {panel.status === 'ready' ? null : describe(panel.status)}
       {panel.status === 'failed' ? (
         <Button size="sm" className={hooks.slotClass('retry')} onPress={onRetry}>
           {strings.retry}
@@ -291,7 +305,7 @@ export function CascaderPanels(props: CascaderPanelsProps) {
   const panelsRef = useRequestedFocus(props);
   const { forward, backward } = readInlineKeys(direction === 'rtl');
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== forward && event.key !== backward) return;
+    if ((event.key !== forward && event.key !== backward) || hasCommandModifier(event)) return;
     const target = readTarget(event, panels);
     if (!target) return;
     event.preventDefault();
@@ -326,6 +340,7 @@ export function CascaderPanels(props: CascaderPanelsProps) {
           onRetry={() => onRetry(panel.level)}
         />
       ))}
+      <CascaderAnnouncement panels={panels} />
     </div>
   );
 }

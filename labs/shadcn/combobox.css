@@ -10,26 +10,14 @@
 
 .ui-combobox__field {
   padding-inline: 10px 3px;
-  border-radius: var(--ref-radius);
-  background: transparent;
+  background: var(--ref-shadcn-field-fill);
   transition:
     border-color var(--ref-duration-fast),
     box-shadow var(--ref-duration-fast);
 }
 
-.ui-combobox__field[data-focus-within] {
-  border-color: var(--ref-focus);
-  outline: none;
-  box-shadow: var(--ref-focus-halo);
-}
-
-.ui-combobox__field[data-invalid] {
-  border-color: var(--destructive);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
-}
-
 .ui-combobox[data-disabled] .ui-combobox__field {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
+  background: var(--ref-shadcn-disabled-fill);
   color: inherit;
   opacity: 0.5;
 }
@@ -62,15 +50,6 @@
   color: var(--foreground);
 }
 
-:where(.dark, [data-theme='dark']) .ui-combobox__field {
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark']) .ui-combobox__field[data-invalid] {
-  border-color: color-mix(in oklab, var(--destructive) 50%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
-}
-
 :where(.dark, [data-theme='dark']) .ui-combobox__button[data-hovered] {
   background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
@@ -78,16 +57,6 @@
 /* The open list's press leaves the button clear. */
 .ui-combobox__button[data-pressed] {
   background: transparent;
-}
-
-.ui-combobox__popover {
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
-    var(--ref-shadow);
-  line-height: calc(1.25 / 0.875);
 }
 
 .ui-combobox__listbox {
@@ -112,29 +81,11 @@
   border-radius: calc(var(--radius) * 0.8);
 }
 
-.ui-combobox__option[data-focused],
-.ui-combobox__create[data-focused] {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
 .ui-combobox__empty {
   justify-content: center;
 }
 
-/* A selected option keeps the room for its check at its end, where the check sits 8 pixels in. */
-.ui-combobox__option:has(> .ui-combobox__option-indicator) {
-  position: relative;
-  padding-inline-end: 32px;
-}
-
-.ui-combobox__option-indicator {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 8px;
-  display: block;
-  width: 16px;
-  height: 16px;
-  color: inherit;
-  transform: translateY(-50%);
+/* A read-only control keeps the reference sheet's quiet fill in place of the editable one. */
+.ui-combobox[data-readonly] .ui-combobox__field {
+  background: var(--ref-field-fill-inactive);
 }

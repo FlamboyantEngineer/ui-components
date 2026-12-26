@@ -1,10 +1,13 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { elementOf, fieldOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
+import { recordResizes } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { FieldMenus } from '../field/menus/index.js';
 import { TextField, type TextFieldProps } from './text-field.js';
@@ -20,7 +23,68 @@ function SavedField(props: Omit<TextFieldProps, 'label'>) {
   );
 }
 
+/** A field whose host rewrites each change before it takes it. */
+function FilteredField(props: {
+  filter: (text: string) => string;
+  onCommit: (value: string) => void;
+}) {
+  const [value, setValue] = useState('');
+  return (
+    <TextField
+      label="Code"
+      value={value}
+      onChange={(next) => setValue(props.filter(next))}
+      onCommit={props.onCommit}
+    />
+  );
+}
+
+const growingNotes = (value: string) => (
+  <TextField label="Notes" multiline minRows={1} value={value} onChange={() => {}} />
+);
+
 describe('TextField', () => {
+  it.each([
+    ['a digits filter', '12x', '12', (text: string) => text.replaceAll(/\D/g, '')],
+    ['a length cap', '1234', '123', (text: string) => text.slice(0, 3)],
+    ['a trim', 'ab ', 'ab', (text: string) => text.trim()],
+  ])('UIC-FIELD-2.2 saves the text left after %s', async (_name, typed, saved, filter) => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const { unmount } = render(<FilteredField filter={filter} onCommit={onCommit} />);
+    await user.type(screen.getByRole('textbox', { name: 'Code' }), typed);
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(saved);
+    unmount();
+
+    onCommit.mockClear();
+    render(<FilteredField filter={filter} onCommit={onCommit} />);
+    await user.type(screen.getByRole('textbox', { name: 'Code' }), `${typed}{Enter}`);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(saved);
+  });
+
+  it('UIC-FIELD-2.2 saves the text a host shows only after the reader has left', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function LateField() {
+      const [value, setValue] = useState('a');
+      return (
+        <TextField
+          label="Code"
+          value={value}
+          onChange={(next) => setTimeout(() => act(() => setValue(next)), 30)}
+          onCommit={onCommit}
+        />
+      );
+    }
+    render(<LateField />);
+    const input = screen.getByRole('textbox', { name: 'Code' });
+    await user.type(input, 'b');
+    await user.tab();
+    await waitFor(() => expect(onCommit).toHaveBeenCalledExactlyOnceWith('ab'));
+    expect(input).toHaveValue('ab');
+  });
+
   it('UIC-COMPOSITION-5.1 keeps the last controlled text when the host stops controlling it', async () => {
     const user = userEvent.setup();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -139,10 +203,8 @@ describe('TextField', () => {
     expect(onCommit).toHaveBeenLastCalledWith('Figs!');
     await user.clear(input);
     await user.type(input, 'Kiwi');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set a key code on a keydown
-    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    pressComposing(input, 'Enter');
+    pressComposing(input, 'Enter', 'after');
     expect(onCommit).toHaveBeenCalledTimes(2);
     await user.keyboard('{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('Kiwi');
@@ -176,6 +238,24 @@ describe('TextField', () => {
     await user.tab();
     expect(onChange).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('UIC-FIELD-2.2 saves the text a host tidies in an effect after it took it', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    function TidyingField() {
+      const [value, setValue] = useState('');
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the host under test tidies its value this way
+      useEffect(() => setValue(value.toUpperCase()), [value]);
+      return <TextField label="Name" value={value} onChange={setValue} onCommit={onCommit} />;
+    }
+    render(<TidyingField />);
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(input, 'ab');
+    expect(input).toHaveValue('AB');
+    expect(input.closest('.ui-field')).toHaveAttribute('data-dirty', 'true');
+    await user.tab();
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('AB');
   });
 
   it('UIC-TEXT-FIELD-2.2 reverts an edit on Escape without letting the key out', async () => {
@@ -428,24 +508,40 @@ describe('TextField', () => {
     expect(area.style.height).toBe('');
   });
 
+  it('UIC-TEXT-FIELD-3.3 keeps the height of a hidden text area until it shows', () => {
+    const { report } = recordResizes();
+    const { rerender } = render(growingNotes('One'));
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
+    area.style.lineHeight = '20px';
+    area.style.padding = '0px';
+    let isDrawn = true;
+    Object.defineProperty(area, 'scrollHeight', {
+      configurable: true,
+      get: () => (isDrawn ? area.value.split('\n').length * 20 : 0),
+    });
+    act(() => report(area, { width: 300, height: 20 }));
+    rerender(growingNotes('One\nTwo'));
+    expect(area.style.height).toBe('2lh');
+    isDrawn = false;
+    act(() => report(area, { width: 0, height: 0 }));
+    rerender(growingNotes('One\nTwo\nThree'));
+    expect(area.style.height).toBe('2lh');
+    isDrawn = true;
+    act(() => report(area, { width: 300, height: 40 }));
+    expect(area.style.height).toBe('3lh');
+  });
+
   it('UIC-TEXT-FIELD-3.3 measures a growing text area again when fonts finish loading', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
-      const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
-      area.style.lineHeight = '20px';
-      area.style.padding = '0px';
-      let lines = 1;
-      Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
-      lines = 2;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(area.style.height).toBe('2lh');
-    } finally {
-      delete (document as { fonts?: unknown }).fonts;
-    }
+    const loadFonts = provideFonts();
+    render(<TextField label="Notes" multiline minRows={1} defaultValue="One line of notes" />);
+    const area = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Notes' });
+    area.style.lineHeight = '20px';
+    area.style.padding = '0px';
+    let lines = 1;
+    Object.defineProperty(area, 'scrollHeight', { configurable: true, get: () => lines * 20 });
+    lines = 2;
+    loadFonts();
+    expect(area.style.height).toBe('2lh');
   });
 
   it('UIC-TEXT-FIELD-3.4 counts trimmed text with trim, as the length rules do', () => {

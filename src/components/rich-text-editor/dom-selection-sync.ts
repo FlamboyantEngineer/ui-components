@@ -43,6 +43,59 @@ export function takeDomSelection(view: EditorView): false {
   return false;
 }
 
+/** The keys that move the caret by themselves. */
+const caretKeys = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
+/** The views whose caret a key is moving, until the engine hears where to. */
+const movingCarets = new WeakSet<EditorView>();
+
+/** Reads the selection before a key acts, and notes a key that is about to move the caret. */
+function noteKey(view: EditorView, event: KeyboardEvent): false {
+  syncDomSelection(view);
+  if (caretKeys.has(event.key)) movingCarets.add(view);
+  else movingCarets.delete(view);
+  return false;
+}
+
+/** Reads the selection as focus leaves, where a caret key's move no longer waits to be heard. */
+function leave(view: EditorView): false {
+  movingCarets.delete(view);
+  return takeDomSelection(view);
+}
+
+/** Whether a caret key's move may still be unheard of: the editor holds focus and composes nothing. */
+function awaitsCaretMove(view: EditorView): boolean {
+  return movingCarets.has(view) && !view.composing && view.hasFocus();
+}
+
+/**
+ * Takes the move of a caret key the engine has not heard of into its state, in an update React
+ * renders after the commit it is called from: the view is about to write its state's selection
+ * over the browser's (see `useCaretThroughRenders`). A commit whose selection is new
+ * (`hasNewSelection`) is the engine hearing of a move, after which none is awaited. Only a key's
+ * move is kept: where the browser puts the caret as focus enters, the state's selection stands.
+ */
+export function keepCaretMove(view: EditorView, hasNewSelection: boolean): void {
+  if (hasNewSelection) movingCarets.delete(view);
+  const { selection, doc } = view.state;
+  if (!awaitsCaretMove(view) || !(selection instanceof TextSelection)) return;
+  const dom = readDomSelection(view);
+  if (!dom || (dom.anchor === selection.anchor && dom.head === selection.head)) return;
+  movingCarets.delete(view);
+  const next = TextSelection.between(doc.resolve(dom.anchor), doc.resolve(dom.head));
+  // `async` has the view apply the selection without flushing React, which is committing now.
+  if (!next.eq(selection)) view.dispatch(view.state.tr.setSelection(next).setMeta('async', true));
+}
+
 /**
  * The DOM events before which an editor reads the browser's selection into its state. On `blur`
  * focus has already left, and the view ignores selection changes that arrive after it, so the
@@ -50,8 +103,8 @@ export function takeDomSelection(view: EditorView): false {
  * left the caret.
  */
 export const domSelectionEvents = {
-  blur: takeDomSelection,
-  keydown: syncDomSelection,
+  blur: leave,
+  keydown: noteKey,
   beforeinput: syncDomSelection,
   paste: syncDomSelection,
   cut: syncDomSelection,

@@ -110,12 +110,15 @@ export function PickerOptionContent({
   );
 }
 
-/** What a picker's list says after its next page failed to load: that it did, and a retry button. */
+/**
+ * What a picker's list says after its next page failed to load: that it did, and a retry button.
+ * Its picker reads it out, through a live region that was there before.
+ */
 export function PickerLoadFailed({ onRetry }: { onRetry: () => void }) {
   const strings = useText(commonStrings, fieldStrings);
   return (
     <>
-      <span role="status">{strings.searchFailed}</span>
+      <span>{strings.searchFailed}</span>
       <Button size="sm" variant="ghost" onPress={onRetry}>
         {strings.retry}
       </Button>

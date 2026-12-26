@@ -17,6 +17,8 @@ function createCodeMask(tokens: readonly CodeToken[]) {
 
 const source = 'let total = 12\n  call(fruit)\n';
 
+const range = (text: string) => findDiagnosticRange(text, { message: 'x', line: 1, column: 1 });
+
 describe('code ranges', () => {
   it('UIC-CODE-EDITOR-3.4 marks a range, the word at a column or the text of a line', () => {
     expect(findDiagnosticRange(source, { message: 'x', line: 1, column: 5 })).toEqual({
@@ -38,6 +40,13 @@ describe('code ranges', () => {
     expect(findDiagnosticRange(source, { message: 'x', line: 3 })).toBeNull();
     expect(findDiagnosticRange(source, { message: 'x', line: 9, column: 1 })).toBeNull();
     expect(findDiagnosticRange(source, { message: 'x' })).toBeNull();
+  });
+
+  it('UIC-CODE-EDITOR-3.4 marks a whole word with letters outside ASCII', () => {
+    expect(range('größe = 1')).toEqual({ start: 0, end: 5 });
+    expect(range('имя = 1')).toEqual({ start: 0, end: 3 });
+    expect(range('nai\u0308ve = 1')).toEqual({ start: 0, end: 6 });
+    expect(range('𐐀𐐁 = 1')).toEqual({ start: 0, end: 4 });
   });
 
   it('UIC-CODE-EDITOR-6.5 pairs the bracket at the caret, skipping strings and comments', () => {

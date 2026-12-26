@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -15,13 +15,15 @@ import {
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.js';
+import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { createModuleLoader, useLoadedModule } from '../../utils/use-loaded-module.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
-import { FilterChip, UnavailableFilterChip } from './filter-chip.js';
+import { FilterChip, type FilterEditor, UnavailableFilterChip } from './filter-chip.js';
 import { createFilterCondition, type FilterCondition, type FilterField } from './filter-model.js';
-import { type FilterEditorLoad, useFilterEditor } from './use-filter-editor.js';
+import { useOpenChip } from './use-open-chip.js';
 
 export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /** The fields records can be filtered by, in the order the add menu lists them. */
@@ -35,11 +37,19 @@ export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, Ari
   /** A free-text search, such as a `SearchField`, drawn first in the bar. */
   search?: ReactNode;
   /**
-   * Shows the filters without letting the reader change them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the filters without letting the reader change them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }
+
+/**
+ * Downloaded the first time a reader is about to need the editor (a pointer or focus reaches the
+ * bar) or does, so a bar whose filters nobody edits costs only its chips.
+ */
+const filterEditorLoader = createModuleLoader(
+  async () => (await import('./filter-editor.js')).FilterConditionFields,
+);
 
 const emptyValue: readonly FilterCondition[] = [];
 
@@ -62,7 +72,7 @@ function FilterChipList(props: {
   chips: readonly FilterChipEntry[];
   openKey: string | null;
   lock: ReturnType<typeof useScopedLock>;
-  editor: FilterEditorLoad;
+  editor: FilterEditor;
   onOpenKeyChange: (key: string | null) => void;
   onChange: (index: number, condition: FilterCondition) => void;
   onRemove: (index: number) => void;
@@ -112,10 +122,8 @@ function useFilters({
     defaultValue,
     (next) => onChange?.([...next]),
   );
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const { openKey, setOpenKey } = useOpenChip(value);
   const chips = listChips(value, fields);
-  // The open chip's condition left: a chip that takes its key later opens only when asked.
-  if (openKey !== null && !chips.some((chip) => chip.key === openKey)) setOpenKey(null);
   const add = (id: Key) => {
     const field = fields.find((candidate) => candidate.id === id);
     if (!field) return;
@@ -145,10 +153,11 @@ export function FilterBar({
 }: FilterBarProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings, tableStrings);
   const lock = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(lock.isReadOnly);
+  const scope = useReadOnlyScope(ownReadOnly);
   const filters = useFilters({ fields, value: controlledValue, defaultValue, onChange });
   const { value, setValue, openKey } = filters;
-  const editor = useFilterEditor(openKey !== null);
+  useCloseWhenLocked(openKey !== null, lock.isLocked, () => filters.setOpenKey(null));
+  const editor = useLoadedModule(filterEditorLoader, openKey !== null);
   const addRef = useRef<HTMLButtonElement>(null);
   /** Sets what is left after a removal; focus goes to the add button, which stays. */
   const keep = (next: readonly FilterCondition[]) => {
@@ -160,8 +169,8 @@ export function FilterBar({
       {...rest}
       {...hooks.root({ className, props: rest, data: { ...lock.data, empty: value.length === 0 } })}
       role="group"
-      onPointerEnter={editor.load}
-      onFocus={editor.load}
+      onPointerEnter={() => void editor.load()}
+      onFocus={() => void editor.load()}
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.filters)}
     >
       <FieldScopeContext value={scope}>

@@ -1,5 +1,7 @@
 // Pure query matching for TextMatch: normalization, term splitting, ranges and whole-word rules.
 
+import { toBaseLetters } from '../../utils/fold-text.js';
+
 export interface TextMatchRange {
   start: number;
   end: number;
@@ -8,7 +10,7 @@ export interface TextMatchRange {
 }
 
 export interface MatchTextOptions {
-  /** Fold accented letters to their base letter, so `cafe` matches `café`. */
+  /** Fold accented letters to their base letter, so `cafe` matches `café` and `lodz` `Łódź`. */
   ignoreAccents?: boolean | undefined;
 }
 
@@ -22,7 +24,6 @@ const wordPrefixMinLength = 3;
 /** Letters, digits and the combining marks that belong to them. */
 const wordCharacter = /^[\p{L}\p{N}\p{M}]/u;
 const separators = /[/_-]/g;
-const combiningMarks = /\p{M}/gu;
 const startsWithCombiningMark = /^\p{M}/u;
 /**
  * A character as matching sees it: a Hangul syllable written as conjoining jamo (leading consonant,
@@ -78,16 +79,15 @@ export function foldMatchCase(text: string): string {
 }
 
 /**
- * One character cluster composed, or without its accents, in its own case: a composed `é` and an `e`
- * with a combining accent are the same, and without accents a dotless `ı` is an `i`, as `İ` is `I`.
+ * One character cluster composed, or as its base letters, in its own case: a composed `é` and an `e`
+ * with a combining accent are the same.
  */
 export function composeCluster(cluster: string, ignoreAccents: boolean): string {
   if (cluster.length === 1 && cluster <= '\u007F') return cluster;
   if (!ignoreAccents) return cluster.normalize('NFC');
-  const bare = cluster.normalize('NFD').replaceAll(combiningMarks, '');
+  const bare = toBaseLetters(cluster);
   // A lone character has nothing to compose with; the jamo of a decomposed syllable do.
-  const base = bare.length === 1 ? bare : bare.normalize('NFC');
-  return base === 'ı' ? 'i' : base;
+  return bare.length === 1 ? bare : bare.normalize('NFC');
 }
 
 /**
@@ -123,8 +123,8 @@ export function toSearchable(text: string, fold: (cluster: string) => string): S
 
 /**
  * Lower-cases `text`, composes each letter with its combining marks and turns `/`, `_` and `-` into
- * spaces. With `ignoreAccents`, an accented letter becomes its base letter (`é` → `e`), whether
- * the text writes it composed or with combining marks.
+ * spaces. With `ignoreAccents`, an accented letter becomes its base letter (`é` → `e`, `ł` → `l`),
+ * whether the text writes it composed or with combining marks, and `ß` becomes `ss`.
  */
 export function normalizeMatchText(text: string, options: MatchTextOptions = {}): string {
   if (asciiText.test(text)) return text.toLowerCase().replaceAll(separators, ' ');

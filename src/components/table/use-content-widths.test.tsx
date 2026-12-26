@@ -1,5 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { nextFrame } from '../../../test/frames.js';
 import { useContentWidths } from './use-content-widths.js';
 
 function Measurement({ value }: { value: string }) {
@@ -57,13 +58,26 @@ function WideMeasurement({ focused }: { focused: boolean }) {
   );
 }
 
-const nextFrame = () =>
-  act(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => resolve());
-      }),
+function Rows({ names, suffix = '' }: { names: readonly string[]; suffix?: string }) {
+  const { ref, widths } = useContentWidths([{ id: 'name', width: 'content' }]);
+  return (
+    <div ref={ref}>
+      <table className="ui-table__grid">
+        <tbody>
+          {names.map((name) => (
+            <tr key={name}>
+              <td data-column="name">
+                {name}
+                {suffix}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
+    </div>
   );
+}
 
 describe('content column measurements', () => {
   it('UIC-TABLE-4.5 measures committed headers and updates after cell text changes without retaining clones', async () => {
@@ -90,6 +104,25 @@ describe('content column measurements', () => {
     rerender(<WideMeasurement focused={false} />);
     await nextFrame();
     expect(clone).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-TABLE-4.5 copies only the rows that came in or changed, and follows the widest one out', async () => {
+    stubRects(1);
+    const clone = vi.spyOn(Node.prototype, 'cloneNode');
+    const { rerender } = render(<Rows names={['Fig', 'Clementine', 'Pear']} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":80}'));
+    await nextFrame();
+    clone.mockClear();
+    rerender(<Rows names={['Clementine', 'Pear', 'Plum']} />);
+    await nextFrame();
+    expect(clone).toHaveBeenCalledTimes(1);
+    rerender(<Rows names={['Pear', 'Plum']} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":32}'));
+    // The widest row left; the ones that stay are not copied again.
+    expect(clone).toHaveBeenCalledTimes(1);
+    rerender(<Rows names={['Pear', 'Plum']} suffix=" tree" />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('{"name":72}'));
+    expect(clone).toHaveBeenCalledTimes(5);
   });
 
   it('UIC-TABLE-4.5 measures layout pixels once under an ancestor scale or zoom', async () => {

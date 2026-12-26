@@ -169,7 +169,7 @@ interface ConversationHeaderProps
 }
 
 /** The header, which draws again only as what it shows changes, not with each streamed token. */
-const ConversationHeader = memo(function ConversationHeader({
+const ConversationHeader = /* @__PURE__ */ memo(function ConversationHeader({
   title = '',
   participants,
   currentUserId,

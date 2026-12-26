@@ -290,6 +290,7 @@ export function FieldRowsComposition() {
             return (
               <Cluster key={step.id} space="sm" align="end" wrap="wrap">
                 <SelectField
+                  density="compact"
                   label={`Step ${index + 1} kind`}
                   options={sequenceKindOptions}
                   value={step.kind}
@@ -306,6 +307,7 @@ export function FieldRowsComposition() {
                 <NumberField
                   // Another kind is another field: its limits and validation start over.
                   key={step.kind}
+                  density="compact"
                   label={field.label}
                   minValue={field.min}
                   maxValue={field.max}

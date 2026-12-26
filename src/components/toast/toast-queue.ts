@@ -247,11 +247,15 @@ function startPromiseToast<T>({
   options?: ToastAddOptions | undefined;
 }): string {
   const key = queue.add({ ...pending, isPending: true }, { ...options, timeout: 0 });
-  const settle = (content: ToastContent) =>
-    queue.update(key, { ...content, isPending: false }, timeout === undefined ? {} : { timeout });
+  const settle = (content: ToastContent, tone: ToastTone) =>
+    queue.update(
+      key,
+      { ...content, tone: content.tone ?? tone, isPending: false },
+      timeout === undefined ? {} : { timeout },
+    );
   const fail = (cause: unknown) => {
     try {
-      settle({ tone: 'danger', ...resolveContent(failure, cause) });
+      settle(resolveContent(failure, cause), 'danger');
     } catch (error) {
       // Nothing is left to show, and the spinner must not stay.
       reportCallbackError(error);
@@ -260,7 +264,7 @@ function startPromiseToast<T>({
   };
   work.then((value) => {
     try {
-      settle({ tone: 'success', ...resolveContent(success, value) });
+      settle(resolveContent(success, value), 'success');
     } catch (error) {
       reportCallbackError(error);
       fail(error);

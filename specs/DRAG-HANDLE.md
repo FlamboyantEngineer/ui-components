@@ -25,7 +25,7 @@ Verification: `src/components/drag-handle/drag-handle.test.tsx`, `e2e/drag-handl
 `isDisabled` shall disable the button and publish `data-disabled`, for a row that cannot move.
 
 Implementation: `src/components/drag-handle/drag-handle.tsx`
-Verification: `src/components/drag-handle/drag-handle.test.tsx`, `e2e/drag-handle.spec.ts`
+Verification: `src/components/drag-handle/drag-handle.test.tsx`
 
 ### UIC-DRAG-HANDLE-1.4 - Hooks and caller attributes
 

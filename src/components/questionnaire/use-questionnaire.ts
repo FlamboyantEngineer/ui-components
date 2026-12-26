@@ -23,6 +23,8 @@ interface QuestionnaireOptions {
   /** The answers kept outside the form (controlled), read instead of its controls. */
   answers: QuestionnaireAnswers | undefined;
   isReadOnly: boolean;
+  /** A disabled container is around the form: every question is disabled. */
+  isDisabled: boolean;
 }
 
 /** What the form's questions hold now: which are answered and which are enabled and required. */
@@ -202,8 +204,8 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     if (event.target !== event.currentTarget) return undefined;
     event.preventDefault();
     if (items && position < count - 1) return goNext();
-    // A read-only questionnaire shows its answers; it never sends them.
-    if (options.isReadOnly) return undefined;
+    // A read-only or disabled questionnaire shows its answers; it never sends them.
+    if (options.isReadOnly || options.isDisabled) return undefined;
     const read = refresh();
     const unanswered = unansweredRequired(read, [...read.required]);
     const first = readItems(formRef.current).find((item) => unanswered.includes(item.name));
@@ -224,6 +226,7 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
   const state: QuestionnaireState = {
     isStepping: items !== null,
     isReadOnly: options.isReadOnly,
+    isDisabled: options.isDisabled,
     currentKey,
     position,
     count,

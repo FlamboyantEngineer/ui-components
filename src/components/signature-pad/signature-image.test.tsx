@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { signatureImage } from '../../../test/signature-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { SignaturePad } from './signature-pad.js';
@@ -75,6 +76,8 @@ function fileInput(container: HTMLElement) {
 function message(container: HTMLElement) {
   return requireDefined(container.querySelector('.ui-signature-pad__image-message'));
 }
+
+const refusal = () => screen.getByRole('status').textContent;
 
 function paste(target: Element, files: File[]) {
   const event = createEvent.paste(target);
@@ -151,6 +154,16 @@ describe('SignaturePad image mode', () => {
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-SIGNATURE-PAD-4.3 reads the same refusal out again', async () => {
+    render(<SignaturePad label="Signature" modes={['image']} />);
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(''));
+    const first = refusal();
+    paste(screen.getByRole('img', { name: 'Signature' }), []);
+    await waitFor(() => expect(refusal()).not.toBe(first));
+    expect(refusal()?.trim()).toContain(first);
+  });
+
   it('UIC-SIGNATURE-PAD-4.3 refuses another type, a file too large and an unreadable image', async () => {
     const user = userEvent.setup({ applyAccept: false });
     const onChange = vi.fn();
@@ -217,9 +230,7 @@ describe('SignaturePad image mode', () => {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
     paste(screen.getByRole('img', { name: 'Signature' }), [png()]);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await pause(0);
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 

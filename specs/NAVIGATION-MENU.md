@@ -16,7 +16,7 @@ Verification: `src/components/navigation-menu/navigation-menu.test.tsx`, `e2e/na
 A `NavigationMenuItem` shall render a `<button>` trigger (`ui-navigation-menu__trigger`) holding its `label` and an indicator glyph (`ui-navigation-menu__indicator`), and a panel (`ui-navigation-menu__panel`) after it holding its children. The trigger carries `aria-expanded` and controls the panel, which the trigger names; a closed panel is hidden and its content leaves the tab order. The item publishes `data-open` while its panel is open and `data-disabled` while `isDisabled`. A disabled item's trigger refuses presses and hover, and its panel stays closed.
 
 Implementation: `src/components/navigation-menu/navigation-menu-items.tsx`
-Verification: `src/components/navigation-menu/navigation-menu.test.tsx`, `e2e/navigation-menu.spec.ts`
+Verification: `src/components/navigation-menu/navigation-menu.test.tsx`
 
 ### UIC-NAVIGATION-MENU-1.3 - Links
 

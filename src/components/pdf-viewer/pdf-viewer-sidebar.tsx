@@ -5,7 +5,7 @@ import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import type { Key } from '../../primitives/index.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
+import { PlainTabsList, Tabs, TabsContent, TabsTrigger } from '../tabs/tabs.js';
 import { Tree } from '../tree/tree.js';
 import type { PdfOutlineNode, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import { PdfViewerThumbnails } from './pdf-viewer-thumbnails.js';
@@ -108,10 +108,10 @@ export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent
         defaultSelectedKey={hasOutline ? 'outline' : 'pages'}
         disabledKeys={hasOutline ? [] : ['outline']}
       >
-        <TabsList aria-label={strings.sidebar}>
+        <PlainTabsList aria-label={strings.sidebar}>
           <TabsTrigger id="pages">{strings.pages}</TabsTrigger>
           <TabsTrigger id="outline">{strings.outline}</TabsTrigger>
-        </TabsList>
+        </PlainTabsList>
         <TabsContent id="pages" ref={thumbnailsRef}>
           <PdfViewerThumbnails
             view={view}

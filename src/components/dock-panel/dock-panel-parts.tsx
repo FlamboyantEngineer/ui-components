@@ -14,7 +14,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { containsComposed, getComposedActiveElement, isFocused } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
-import { moveInto, readScrollPositions } from '../../utils/move-element.js';
+import { moveInto, trackScrollPositions } from '../../utils/move-element.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIsClient } from '../../utils/use-is-client.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
@@ -200,12 +200,8 @@ function createPaneHost(): PaneHost {
     body: null,
     drawer: null,
   };
-  // A hidden holder takes no scroll position, so the ones read before the move wait until it shows.
-  let restore: (() => void) | null = null;
-  const restoreScroll = () => {
-    restore?.();
-    restore = null;
-  };
+  // A move drops the positions of the panes it finds hidden too, so each is put back as it shows.
+  const restoreScroll = trackScrollPositions(element);
   const place = () => {
     const holder = holders.drawer ?? holders.body;
     if (!holder || element.parentNode === holder) return;
@@ -213,7 +209,6 @@ function createPaneHost(): PaneHost {
     // holder may still be hidden while React commits, so focus that does not take is retried once
     // the commit has shown it.
     const active = getComposedActiveElement(element);
-    restore ??= readScrollPositions(element);
     moveInto(holder, element);
     if (holder === holders.drawer) restoreScroll();
     if (!isHTMLElement(active) || !containsComposed(element, active)) return;
@@ -268,7 +263,7 @@ export function DockPanelPanes({
   const selected = panes.find((pane) => pane.launcher.id === open.selectedKey);
   useLayoutEffect(() => {
     if (isShown) host?.restoreScroll();
-  }, [host, isShown]);
+  }, [host, isShown, open.selectedKey]);
   const elements = (
     <DockPanelPaneContext value>{panes.map((entry) => entry.element)}</DockPanelPaneContext>
   );

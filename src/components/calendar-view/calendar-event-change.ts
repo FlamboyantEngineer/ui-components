@@ -32,7 +32,10 @@ const leastChangeMinutes = 15;
 
 const minuteMs = 60_000;
 
-/** An instant shifted by wall-clock days and minutes in `timeZone`; a skipped time resolves later. */
+/**
+ * An instant shifted by wall-clock days and minutes in `timeZone`. A time the clocks skip resolves
+ * in the direction of the shift, so an earlier shift never lands later than it started.
+ */
 function shiftWall(instant: number, shift: EventShift, timeZone: string): number {
   const source = fromDate(new Date(instant), timeZone);
   const wall = toCalendarDateTime(source).add({
@@ -40,9 +43,12 @@ function shiftWall(instant: number, shift: EventShift, timeZone: string): number
     minutes: shift.minutes,
   });
   const compatible = toZoned(wall, timeZone);
+  const isSkipped = toCalendarDateTime(compatible).compare(wall) !== 0;
+  if (isSkipped && wall.compare(toCalendarDateTime(source)) < 0) {
+    return toZoned(wall, timeZone, 'earlier').toDate().getTime();
+  }
   if (compatible.offset === source.offset) return compatible.toDate().getTime();
-  // When clocks go back, keep a move within the second pass on that pass. Skipped wall times
-  // still resolve forward as usual.
+  // When clocks go back, keep a move within the second pass on that pass.
   const later = toZoned(wall, timeZone, 'later');
   return (later.offset === source.offset ? later : compatible).toDate().getTime();
 }

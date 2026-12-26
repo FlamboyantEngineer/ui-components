@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { nextFrame } from '../../../test/frames.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { DeleteGlyph, StarGlyph } from '../../core/glyphs.js';
 import type { Key, Orientation } from '../../core/props.js';
@@ -82,12 +83,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
     expect(onDuplicate).toHaveBeenCalledWith('banana');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     // The click focused the tab, so the closing menu returns focus to it.
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(banana).toHaveFocus();
 
     fireEvent.contextMenu(tab('Apple'));
@@ -113,12 +109,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
     await userEvent.keyboard('{Shift>}{F10}{/Shift}');
     expect(menuItems()).toEqual(['Rename']);
     await userEvent.keyboard('{Enter}');
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(screen.getByRole('textbox', { name: 'Rename Apple' })).toHaveFocus();
   });
 

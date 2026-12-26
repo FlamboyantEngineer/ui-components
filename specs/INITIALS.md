@@ -6,7 +6,7 @@
 
 ### UIC-INITIALS-1.1 - Words
 
-`getInitials(name)` shall return the first character of the first word and of the last word of a name with two or more words, otherwise the first two characters of the name, upper-cased. Leading, trailing and repeated whitespace is ignored. A blank name yields `?`.
+`getInitials(name)` shall return the first letter or digit ([UIC-INITIALS-2.1](#uic-initials-21---first-letter-or-digit)) of the first word and of the last word of a name with two or more words, otherwise the first two characters of the name without punctuation and invisible marks, upper-cased, so `Ana Lopez (Guest)` yields `AG` and `(Guest)` yields `GU`. A word without a letter or a digit, such as an emoji or a dash, does not count beside a word that has one; a name made only of such words keeps their first characters. Leading, trailing and repeated whitespace is ignored. A blank name yields `?`.
 
 Implementation: `src/utils/initials.ts`
 Verification: `src/utils/initials.test.ts`

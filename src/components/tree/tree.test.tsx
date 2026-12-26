@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -622,65 +623,51 @@ describe('Tree', () => {
 
   it('UIC-TREE-4.5 renders only the fixed-height rows in view when virtualized', () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-    const sizes = { clientWidth: 300, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(300, 200);
     const many = Array.from({ length: 400 }, (_, index) => ({
       id: `fruit-${index}`,
       name: `Fruit ${index + 1}`,
     }));
-    try {
-      const { container } = render(
-        <Tree
-          aria-label="Many"
-          items={many}
-          getTextValue={(item) => item.name}
-          virtualized
-          size="md"
-        />,
-      );
-      const tree = screen.getByRole('treegrid', { name: 'Many' });
-      expect(tree).toHaveAttribute('data-virtualized', 'true');
-      const rows = screen.getAllByRole('row');
-      expect(rows.length).toBeGreaterThan(5);
-      expect(rows.length).toBeLessThan(40);
-      expect(rows[0]?.parentElement?.style.height).toBe('32px');
-      expectHooksMatchSpec(container, 'TREE', { slots: ['item', 'label'] });
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    const { container } = render(
+      <Tree
+        aria-label="Many"
+        items={many}
+        getTextValue={(item) => item.name}
+        virtualized
+        size="md"
+      />,
+    );
+    const tree = screen.getByRole('treegrid', { name: 'Many' });
+    expect(tree).toHaveAttribute('data-virtualized', 'true');
+    const rows = screen.getAllByRole('row');
+    expect(rows.length).toBeGreaterThan(5);
+    expect(rows.length).toBeLessThan(40);
+    expect(rows[0]?.parentElement?.style.height).toBe('32px');
+    expectHooksMatchSpec(container, 'TREE', { slots: ['item', 'label'] });
   });
 
   it('UIC-TREE-4.6 keeps the selection and focused row as filtering and virtualizing toggle', async () => {
-    const sizes = { clientWidth: 300, clientHeight: 400 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
-    try {
-      const user = userEvent.setup();
-      const onSelectionChange = vi.fn();
-      const props = { selectionMode: 'single', onSelectionChange } as const;
-      const { rerender } = render(<FoodTree {...props} />);
-      await user.click(row('Nuts'));
-      expect(onSelectionChange).toHaveBeenCalledTimes(1);
-      // A virtual layout draws its rows after measuring, so focus returns once they are drawn.
-      const expectKept = async () => {
-        await waitFor(() => expect(row('Nuts')).toHaveFocus());
-        expect(row('Nuts')).toHaveAttribute('aria-selected', 'true');
-      };
-      rerender(<FoodTree {...props} filterText="" />);
-      await expectKept();
-      rerender(<FoodTree {...props} />);
-      await expectKept();
-      rerender(<FoodTree {...props} virtualized />);
-      await expectKept();
-      rerender(<FoodTree {...props} />);
-      await expectKept();
-      expect(onSelectionChange).toHaveBeenCalledTimes(1);
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    stubElementSize(300, 400);
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const props = { selectionMode: 'single', onSelectionChange } as const;
+    const { rerender } = render(<FoodTree {...props} />);
+    await user.click(row('Nuts'));
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
+    // A virtual layout draws its rows after measuring, so focus returns once they are drawn.
+    const expectKept = async () => {
+      await waitFor(() => expect(row('Nuts')).toHaveFocus());
+      expect(row('Nuts')).toHaveAttribute('aria-selected', 'true');
+    };
+    rerender(<FoodTree {...props} filterText="" />);
+    await expectKept();
+    rerender(<FoodTree {...props} />);
+    await expectKept();
+    rerender(<FoodTree {...props} virtualized />);
+    await expectKept();
+    rerender(<FoodTree {...props} />);
+    await expectKept();
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
   });
 });
 

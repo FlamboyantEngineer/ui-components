@@ -7,12 +7,19 @@ import { type ReactNode, type RefObject, useCallback, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, ReorderOptions } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
+import {
+  MoveStatus,
+  type MoveWatch,
+  noteMove,
+  toMovePlace,
+  useMoveWatch,
+} from '../../utils/move-status.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import type { IconSource } from '../icon/icon.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
@@ -27,6 +34,7 @@ import {
   type BoardLayout,
   type BoardMove,
   type BoardMoveDirection,
+  getCellCards,
   isAnyCellVirtualized,
   resolveBoardKeyboardMove,
   stepColumnMove,
@@ -157,13 +165,15 @@ function useCardKeys(options: {
   layout: BoardLayout;
   onMove: ((move: BoardMove) => void) | undefined;
   focus: FocusRequest;
+  moves: MoveWatch;
+  getTextValue: (key: Key) => string;
 }): BoardCardKeyDown | undefined {
   const { direction: textDirection } = useLocale();
   const latest = useLatest({ ...options, isRightToLeft: textDirection === 'rtl' });
   // One handler for the board's life, so that the cells' rows do not redraw when it would change.
   const onCardKeyDown = useCallback<BoardCardKeyDown>(
     (event, key) => {
-      const { layout, onMove, focus, isRightToLeft } = latest.current;
+      const { layout, onMove, focus, isRightToLeft, moves, getTextValue } = latest.current;
       const direction = toDirection(event.key, isRightToLeft);
       if (!onMove || !direction || !isMoveChord(event)) return false;
       const move = resolveBoardKeyboardMove(layout, { key, direction });
@@ -172,6 +182,7 @@ function useCardKeys(options: {
       event.stopPropagation();
       if (move) {
         focus('card', move.key);
+        noteMove(moves, move.key, getTextValue(move.key));
         onMove(move);
       }
       return true;
@@ -179,6 +190,19 @@ function useCardKeys(options: {
     [latest],
   );
   return options.onMove ? onCardKeyDown : undefined;
+}
+
+function titleOfColumn<T>(model: BoardModel<T>, key: Key): string {
+  return model.columns.find((column) => column.id === key)?.title ?? String(key);
+}
+
+/** Where a card sits in its cell. The arrow keys keep it in its lane, so its column names the cell. */
+function readCardPlace<T>(model: BoardModel<T>, key: Key) {
+  const address = model.layout.addresses.get(key);
+  if (!address) return null;
+  const cards = getCellCards(model.layout, address);
+  const container = { key: address.column, name: titleOfColumn(model, address.column) };
+  return toMovePlace(cards.indexOf(key), cards.length, container);
 }
 
 /** The column headers, with keyboard column moves that keep focus on the moved column's handle. */
@@ -194,34 +218,41 @@ function BoardColumnHeaders<T>({
   focus: FocusRequest;
 }) {
   const drag = useBoardColumnDrag({ columns: model.columnKeys, onMove: onColumnMove });
+  const moves = useMoveWatch((key) =>
+    toMovePlace(model.columnKeys.indexOf(key), model.columnKeys.length),
+  );
   const onStep = (key: Key, step: -1 | 1) => {
     const move = stepColumnMove(model.columnKeys, key, step);
     if (!move) return;
+    noteMove(moves, key, titleOfColumn(model, key));
     focus('column', key);
     onColumnMove?.(move);
   };
   return (
-    <div {...hooks.slot('columns')}>
-      {model.columns.map((column, index) => (
-        <BoardColumnHeader
-          key={toKeyIdentity(column.id)}
-          columnKey={column.id}
-          title={column.title}
-          icon={column.icon}
-          titleId={model.columnTitleId(index)}
-          count={model.countColumn(column.id)}
-          limit={column.limit}
-          isOverLimit={model.isOverLimit(column)}
-          isCollapsed={model.collapsedColumns.keys.has(column.id)}
-          onCollapsedChange={(isCollapsed) =>
-            model.collapsedColumns.setCollapsed(column.id, isCollapsed)
-          }
-          drag={drag}
-          onStep={onStep}
-          actions={renderColumnActions?.(column)}
-        />
-      ))}
-    </div>
+    <>
+      <div {...hooks.slot('columns')}>
+        {model.columns.map((column, index) => (
+          <BoardColumnHeader
+            key={toKeyIdentity(column.id)}
+            columnKey={column.id}
+            title={column.title}
+            icon={column.icon}
+            titleId={model.columnTitleId(index)}
+            count={model.countColumn(column.id)}
+            limit={column.limit}
+            isOverLimit={model.isOverLimit(column)}
+            isCollapsed={model.collapsedColumns.keys.has(column.id)}
+            onCollapsedChange={(isCollapsed) =>
+              model.collapsedColumns.setCollapsed(column.id, isCollapsed)
+            }
+            drag={drag}
+            onStep={onStep}
+            actions={renderColumnActions?.(column)}
+          />
+        ))}
+      </div>
+      {onColumnMove ? <MoveStatus {...moves} /> : null}
+    </>
   );
 }
 
@@ -235,19 +266,22 @@ function textOfCard<T>(
   return item ? getTextValue(item) : String(key);
 }
 
-/** The card moves of a board: its drag and drop and its Alt+Arrow keys. */
+/** The card moves of a board: its drag and drop and its Alt+Arrow keys, and what announces those. */
 function useCardMoves<T extends { id: Key }>(
   model: BoardModel<T>,
   options: Pick<BoardProps<T>, 'getTextValue' | 'reorder'> & { focus: FocusRequest },
 ) {
   const { getTextValue, focus } = options;
   const onMove = options.reorder?.onMove;
-  const drag = useBoardCardDrag({
+  const moves = useMoveWatch((key) => readCardPlace(model, key));
+  const source = {
     layout: model.layout,
     onMove,
-    getTextValue: (key) => textOfCard(model.itemsByKey, key, getTextValue),
-  });
-  return { drag, onCardKeyDown: useCardKeys({ layout: model.layout, onMove, focus }) };
+    getTextValue: (key: Key) => textOfCard(model.itemsByKey, key, getTextValue),
+  };
+  const drag = useBoardCardDrag(source);
+  const onCardKeyDown = useCardKeys({ ...source, focus, moves });
+  return { moves, drag: { drag, onCardKeyDown, keyShortcuts: onMove ? cardShortcuts : undefined } };
 }
 
 /** The Board itself, which `Board` memoizes. */
@@ -294,18 +328,16 @@ function BoardElement<T extends { id: Key }>({
     defaultCollapsedLanes,
     onCollapsedLanesChange,
   });
-  const { drag, onCardKeyDown } = useCardMoves(model, { reorder, getTextValue, focus });
+  const { drag, moves } = useCardMoves(model, { reorder, getTextValue, focus });
   // The cells are memoized on this object, so a change elsewhere on the board leaves them alone.
   const options = useShallowStable({
-    onCardKeyDown,
+    ...drag,
     renderCard,
     getTextValue,
     onAction,
     onAddCard,
-    keyShortcuts: reorder?.onMove ? cardShortcuts : undefined,
     virtualized,
     emptyState,
-    drag,
     isHandleDrag: reorder?.dragTrigger === 'handle',
     reveals,
   });
@@ -329,6 +361,7 @@ function BoardElement<T extends { id: Key }>({
         <BoardColumnHeaders {...{ model, onColumnMove, renderColumnActions, focus }} />
         <BoardLanes model={model} lanes={lanes} options={options} />
       </ScrollRegion>
+      {reorder ? <MoveStatus {...moves} /> : null}
     </div>
   );
 }

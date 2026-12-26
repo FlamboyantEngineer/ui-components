@@ -66,7 +66,7 @@ function Draft({ item }: { item: MediaViewerItem }) {
 const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
 
 function stage() {
-  return document.querySelector('.ui-media-viewer__stage');
+  return document.querySelector<HTMLElement>('.ui-media-viewer__stage');
 }
 
 describe('MediaViewer', () => {
@@ -273,12 +273,18 @@ describe('MediaViewer', () => {
     expect(drawn).not.toContain('Guide.pdf');
   });
 
-  it('UIC-MEDIA-VIEWER-1.3 shows the type glyph once a thumbnail fails', () => {
+  it('UIC-MEDIA-VIEWER-1.3 loads thumbnails lazily and shows the type glyph once one fails', () => {
     render(<Viewer />);
     const strip = screen.getByRole('group', { name: 'Thumbnails' });
     const harbour = within(strip).getByRole('button', { name: 'Harbour.jpg' });
     const image = elementOf(harbour.querySelector('img'), 'HTMLImageElement');
-    expect(image).toHaveAttribute('loading', 'lazy');
+    for (const picture of strip.querySelectorAll('img')) {
+      expect(picture).toHaveAttribute('loading', 'lazy');
+    }
+    expect(document.querySelector('.ui-media-viewer__image')).not.toHaveAttribute(
+      'loading',
+      'lazy',
+    );
     fireEvent.error(image);
     expect(harbour.querySelector('img')).toBeNull();
     expect(harbour.querySelector('[data-glyph="file-image"]')).toHaveClass(
@@ -640,13 +646,17 @@ describe('MediaViewer', () => {
       render(<Viewer />);
       expect(stage()).toHaveAttribute('data-status', 'loading');
       expect(document.querySelector('.ui-media-viewer__loading')).toHaveTextContent('Loading');
-      expect(document.querySelector('.ui-media-viewer__loading')).toHaveAttribute('role', 'status');
+      const status = within(requireDefined(stage())).getByRole('status');
+      expect(status).toHaveTextContent('Loading');
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeDisabled();
       await user.keyboard('+');
       expect(document.querySelector('.ui-zoom-control__value')).toHaveTextContent('100%');
       loadImage(800, 600);
       expect(stage()).toHaveAttribute('data-status', 'loaded');
       expect(document.querySelector('.ui-media-viewer__loading')).toBeNull();
+      // The region outlasts each image, so the wait for the next one is read out too.
+      expect(status).toBeInTheDocument();
+      expect(status).toBeEmptyDOMElement();
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeEnabled();
       expect(screen.getByRole('link', { name: /Download/ })).toBeInTheDocument();
     });
@@ -739,17 +749,6 @@ describe('MediaViewer', () => {
       expect(screen.getByRole('button', { name: 'Rotate clockwise' })).toBeDisabled();
       loadImage(800, 600);
       expect(stage()).toHaveAttribute('data-status', 'loaded');
-    });
-
-    it('UIC-MEDIA-VIEWER-1.3 loads thumbnails lazily', () => {
-      render(<Viewer />);
-      const thumbnails = document.querySelectorAll('.ui-media-viewer__thumbnail-image');
-      expect(thumbnails.length).toBeGreaterThan(0);
-      for (const thumbnail of thumbnails) expect(thumbnail).toHaveAttribute('loading', 'lazy');
-      expect(document.querySelector('.ui-media-viewer__image')).not.toHaveAttribute(
-        'loading',
-        'lazy',
-      );
     });
   });
 });

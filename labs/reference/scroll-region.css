@@ -53,11 +53,6 @@
   overflow: hidden;
 }
 
-.ui-scroll-region__viewport:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-scroll-region[data-columns] > .ui-scroll-region__viewport {
   display: grid;
   align-content: start;
@@ -156,11 +151,6 @@
 
 .ui-scroll-region__thumb:is(:hover, :focus-visible) {
   opacity: 1;
-}
-
-.ui-scroll-region__thumb:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
 }
 
 .ui-scroll-region__overview {
@@ -329,8 +319,4 @@
 
 .ui-scroll-overview__thumb:hover {
   background: color-mix(in srgb, var(--ref-text) 28%, transparent);
-}
-
-.ui-scroll-overview__thumb[hidden] {
-  display: none;
 }

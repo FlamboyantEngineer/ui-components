@@ -15,6 +15,7 @@ import {
   resolveNodeRect,
 } from './diagram-model.js';
 import type { DiagramPoint } from './edge-route.js';
+import { measureMinimapFoot } from './minimap-foot.js';
 import {
   type DiagramConnect,
   type DiagramConnection,
@@ -144,6 +145,7 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
     onViewportChange: options.onViewportChange,
     element: viewportElement,
     bounds,
+    measureCoveredFoot: (fitted) => measureMinimapFoot(viewportElement, options.nodes, fitted),
   });
   const allKeys = useMemo(
     () => [...options.nodes.map((node) => node.id), ...edges.map((edge) => edge.id)],
@@ -153,7 +155,6 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
   const moves = useNodeMoves({
     ...options,
     selected: selection.selected,
-    zoom: view.viewport.zoom,
     replaceSelection: selection.replace,
     announce,
   });

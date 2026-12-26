@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { NumberField } from '../number-field/number-field.js';
 import { ProblemList } from '../problem-list/problem-list.js';
 import { TextField } from '../text-field/text-field.js';
@@ -15,12 +16,7 @@ function field(name: string) {
 
 /** A native reset lands once every listener has seen it, after a zero timer. */
 async function settle() {
-  await act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      }),
-  );
+  await pause(5);
 }
 
 /** Two fields that lock once Lock is pressed. */

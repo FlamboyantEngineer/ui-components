@@ -1,17 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode, useEffect, useState } from 'react';
-import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../../test/animations.js';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
-import { advance, useFakeClock } from '../../../test/timers.js';
+import { advance, step, useFakeClock } from '../../../test/timers.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
-// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
-import type * as toastApi from './index.js';
 import { createToastQueue, ToastRegion } from './toast.js';
 
 const tones = ['info', 'success', 'warning', 'danger'] as const;
@@ -486,8 +485,7 @@ describe('ToastRegion', () => {
       </PortalHost>
     );
     const errors = vi.spyOn(console, 'error');
-    const { host, onRecoverableError } = await hydrateServerHtml(app);
-    expect(onRecoverableError).not.toHaveBeenCalled();
+    const { host } = await hydrateServerHtml(app);
     expect(errors).not.toHaveBeenCalled();
     expect(within(host).getByRole('region')).toHaveTextContent('Saved');
   });
@@ -509,11 +507,6 @@ describe('ToastRegion', () => {
 });
 
 describe('Toast', () => {
-  it('UIC-TOAST-2.3 draws toasts only through a region', () => {
-    expectTypeOf<typeof toastApi>().toHaveProperty('ToastRegion');
-    expectTypeOf<typeof toastApi>().not.toHaveProperty('ToastList');
-  });
-
   it('UIC-TOAST-3.1 publishes the tone and draws its glyph or a custom icon', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     for (const tone of tones) {
@@ -613,20 +606,6 @@ describe('Toast', () => {
     expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
   });
 
-  it('UIC-TOAST-3.5 forwards a region class, id and data attributes', () => {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    render(<ToastRegion queue={queue} className="caller" id="alerts" data-test="region" />);
-    act(() => {
-      queue.add({ tone: 'success', title: 'Saved' });
-    });
-    const region = screen.getByRole('region');
-    expect(region).toHaveClass('ui-toast-region', 'caller');
-    expect(region).toHaveAttribute('id', 'alerts');
-    expect(region).toHaveAttribute('data-test', 'region');
-    expect(document.querySelector('.ui-toast-region')).toBe(region);
-    expectHooksMatchSpec(document.body, 'TOAST', { callerAttributes: ['data-test'] });
-  });
-
   it('UIC-TOAST-1.1 refuses a queue that createToastQueue did not make', () => {
     const queue = { ...createToastQueue() };
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -648,12 +627,9 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
   const finished = exit.promise;
   const finish = () => exit.resolve();
   let isHolding = false;
-  Object.defineProperty(Element.prototype, 'getAnimations', {
-    configurable: true,
-    value(this: Element) {
-      return isHolding && matches(this) ? [{ finished }] : [];
-    },
-  });
+  stubAnimations((element) =>
+    isHolding && matches(element) ? [new AnimationStub({ finished })] : [],
+  );
   return {
     start: () => {
       isHolding = true;
@@ -668,10 +644,6 @@ function holdAnimations(matches: (element: Element) => boolean = () => true) {
 }
 
 describe('Toast updates and motion', () => {
-  afterEach(() => {
-    delete (Element.prototype as Partial<Element>).getAnimations;
-  });
-
   it('UIC-TOAST-1.5 updates a toast in place without moving it or restarting its timer', async () => {
     vi.useFakeTimers();
     const queue = createToastQueue();
@@ -1014,6 +986,72 @@ describe('Toast updates and motion', () => {
     });
     render(<ToastRegion queue={queue} />);
     expect(titles()).toEqual(['Next']);
+  });
+
+  it('UIC-TOAST-4.2 keeps a toast whose time would run out under the finger that swipes it', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const queue = createToastQueue({ defaultTimeout: 1000 });
+      render(<ToastRegion queue={queue} swipeDirection="left" swipeThreshold={40} />);
+      act(() => {
+        queue.add({ title: 'Row deleted' });
+      });
+      const toast = screen.getByRole('alertdialog', { name: 'Row deleted' });
+      pointer('pointerDown', toast, { clientX: 200, clientY: 10, pointerType: 'touch' });
+      pointer('pointerMove', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
+      step(5000);
+      expect(toast).toHaveAttribute('data-swiping', 'true');
+      expect(toast).not.toHaveAttribute('data-exiting');
+      pointer('pointerUp', toast, { clientX: 170, clientY: 10, pointerType: 'touch' });
+      step(999);
+      expect(toast).toBeInTheDocument();
+      expect(toast).not.toHaveAttribute('data-exiting');
+      step(1);
+      expect(screen.queryByRole('alertdialog', { name: 'Row deleted' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('UIC-TOAST-1.2 keeps a toast for a lifetime longer than a browser timer takes', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const timeout = 2 ** 31 + 10;
+      const queue = createToastQueue({ defaultTimeout: timeout });
+      render(<ToastRegion queue={queue} />);
+      act(() => {
+        queue.add({ title: 'Long' });
+      });
+      step(timeout - 1);
+      expect(screen.getByRole('alertdialog', { name: 'Long' })).toBeInTheDocument();
+      step(1);
+      expect(screen.queryByRole('alertdialog', { name: 'Long' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('UIC-TOAST-1.6 gives a settled toast its tone where the content leaves it undefined', async () => {
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    render(<ToastRegion queue={queue} />);
+    const contents = {
+      pending: { title: 'Saving' },
+      success: () => ({ title: 'Saved', tone: undefined }),
+      error: () => ({ title: 'Failed', tone: undefined }),
+    };
+    await act(async () => {
+      queue.promise(Promise.resolve(), contents);
+      queue.promise(Promise.reject(new Error('offline')), contents);
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole('alertdialog', { name: 'Saved' })).toHaveAttribute(
+      'data-tone',
+      'success',
+    );
+    expect(await screen.findByRole('alertdialog', { name: 'Failed' })).toHaveAttribute(
+      'data-tone',
+      'danger',
+    );
   });
 
   it('UIC-TOAST-4.2 swipes a toast away past the threshold and returns it otherwise', async () => {
@@ -1362,4 +1400,15 @@ describe('Toast close callbacks', () => {
       expect(later).not.toHaveBeenCalled();
     },
   );
+});
+
+it('UIC-TOAST-2.1 carries the description the caller names on the landmark', () => {
+  const queue = createToastQueue({ defaultTimeout: 0 });
+  render(<ToastRegion queue={queue} aria-describedby="hint" aria-details="more" />);
+  act(() => {
+    queue.add({ title: 'Saved' });
+  });
+  const region = screen.getByRole('region');
+  expect(region).toHaveAttribute('aria-describedby', 'hint');
+  expect(region).toHaveAttribute('aria-details', 'more');
 });

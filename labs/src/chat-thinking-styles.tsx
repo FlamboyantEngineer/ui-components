@@ -95,7 +95,7 @@ function StyleChat({
   id: string;
 }) {
   return (
-    <div style={{ height: 340 }}>
+    <div style={{ height: 340, width: 320 }}>
       <Chat
         {...styleOptions[style]}
         aria-label={`Conversation (${style}, ${phase})`}
@@ -152,9 +152,7 @@ export function ChatThinkingStyles() {
     >
       <Cluster space="lg">
         {styles.map((style) => (
-          <div key={style} style={{ width: 320 }}>
-            <StyleReplay style={style} />
-          </div>
+          <StyleReplay key={style} style={style} />
         ))}
       </Cluster>
       <StateMatrix

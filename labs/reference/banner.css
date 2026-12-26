@@ -15,10 +15,6 @@
   line-height: 1.4;
   transition: opacity var(--ref-duration);
 }
-.ui-banner:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
 .ui-banner:not([data-tone='neutral']) {
   border-color: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-border), var(--ref-canvas));
   background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-subtle), var(--ref-canvas));
@@ -62,7 +58,8 @@
 }
 .ui-banner__dismiss {
   flex: none;
-  margin: -4px -6px -4px 0;
+  margin-block: -4px;
+  margin-inline: 0 -6px;
 }
 
 .ui-banner[data-inline] {

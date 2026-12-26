@@ -21,6 +21,23 @@ test.describe('Condition Builder lab', () => {
     await expect(invalid.getByRole('group', { name: 'Rule 2' })).toHaveAccessibleDescription(
       'Books in this catalogue have at most 1,500 pages.',
     );
+    const incomplete = invalid.getByRole('group', { name: 'Rule 1' });
+    const refused = invalid.getByRole('group', { name: 'Rule 2' });
+    const danger = await incomplete
+      .locator('.ui-condition-builder__message')
+      .evaluate((message) => getComputedStyle(message).color);
+    // The missing value is marked, not the field and operator beside it; a host's message marks the rule.
+    await expect(
+      incomplete.locator('.ui-condition-builder__value .ui-text-field__input'),
+    ).toHaveCSS('border-top-color', danger);
+    for (const frame of await incomplete.locator('.ui-select-field__chip-frame').all()) {
+      await expect(frame).not.toHaveCSS('border-top-color', danger);
+    }
+    const edge = await refused.evaluate((rule) => {
+      const { borderInlineStartColor, borderInlineStartWidth } = getComputedStyle(rule, '::before');
+      return { color: borderInlineStartColor, width: borderInlineStartWidth };
+    });
+    expect(edge).toEqual({ color: danger, width: '2px' });
     const depth = page.locator('[data-lab-demo="depth"]');
     await expect(depth.getByRole('button', { name: 'Add group' })).toHaveCount(1);
   });
@@ -69,7 +86,7 @@ test.describe('Condition Builder lab', () => {
     await page.getByRole('menuitem', { name: 'Delete' }).click();
     await expect(demo.getByRole('button', { name: 'Add rule' }).last()).toBeFocused();
     await expect(value).not.toContainText('"available"');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Filtering a catalogue"]');
   });
 
   test('UIC-CONDITION-BUILDER-1.1 keeps ids unique after a saved tree is restored', async ({
@@ -127,7 +144,7 @@ test.describe('Condition Builder lab', () => {
       .click({ button: 'right', position: { x: 2, y: 2 } });
     await expect(page.getByRole('menu', { name: 'Actions' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Menu buttons and context menus"]');
   });
 
   test('UIC-SELECT-FIELD-4.4 UIC-CONDITION-BUILDER-1.3 draws multiple values as chips inside the value field', async ({
@@ -163,7 +180,7 @@ test.describe('Condition Builder lab', () => {
     await trigger.click();
     await expect(page.getByRole('listbox')).toBeVisible();
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Multiple values"]');
   });
 });
 

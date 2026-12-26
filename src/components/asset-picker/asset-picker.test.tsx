@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, useState } from 'react';
+import { Activity, type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { recordIntersections } from '../../../test/observers.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { AssetPicker, type AssetPickerItem } from './asset-picker.js';
 
@@ -44,6 +45,35 @@ function renderPicker(props: Partial<Parameters<typeof AssetPicker>[0]> = {}) {
 const grid = () => screen.getByRole('grid', { name: 'Images' });
 
 describe('AssetPicker', () => {
+  it('UIC-ASSET-PICKER-1.1 keeps Enter in the search from submitting the form around the picker', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Recipe" onSubmit={onSubmit}>
+        <AssetPicker
+          aria-label="Insert an image"
+          loadItems={searchAssets}
+          onSelect={vi.fn()}
+          searchDelay={0}
+        />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox'), 'rolls{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
+  });
+
+  it('UIC-ASSET-PICKER-1.1 says once that images load', async () => {
+    const { promise, resolve } = deferred<AssetPickerItem[]>();
+    renderPicker({ loadItems: () => promise });
+    const said = screen.getAllByRole('status').filter((region) => region.textContent !== '');
+    expect(said).toHaveLength(1);
+    expect(said[0]).toHaveTextContent('Loading');
+    await act(async () => resolve(assets));
+    expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+  });
+
   it('UIC-ASSET-PICKER-1.1 browses with the empty query and searches as the reader types', async () => {
     const user = userEvent.setup();
     const { loadItems, container } = renderPicker();
@@ -234,8 +264,14 @@ describe('AssetPicker', () => {
     });
     const { container } = renderPicker({ loadItems });
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     act(() => intersections.reachEnd());
-    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
+    // The status that was there before the failure reads it out.
+    await waitFor(() => expect(status).toHaveTextContent('Search is unavailable.'));
+    expect(container.querySelector('.ui-asset-picker__load-failed')).toHaveTextContent(
+      'Search is unavailable.',
+    );
     expect(within(grid()).getByRole('row', { name: 'Loaf' })).toBeVisible();
     expectHooksMatchSpec(container, 'ASSET-PICKER', {
       slots: ['search', 'results', 'load-failed', 'item', 'thumbnail', 'name', 'actions'],
@@ -269,12 +305,7 @@ describe('AssetPicker', () => {
     }
     render(<Host />);
     expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        }),
-    );
+    await pause(100);
     expect(calls).toBe(1);
     expect(screen.getByRole('status', { name: 'Searches' })).toHaveTextContent('1');
   });

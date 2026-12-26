@@ -210,7 +210,7 @@ describe('MultiDateField', () => {
     expect(screen.getByText('Choose up to 2 dates.')).toBeInTheDocument();
   });
 
-  it('UIC-MULTI-DATE-FIELD-1.3 changes nothing while read-only and disables everything while disabled', async () => {
+  it('UIC-MULTI-DATE-FIELD-1.3 changes nothing while read-only and, disabled, disables everything and still shows the chosen days', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { rerender } = renderField({ defaultValue: ['2026-04-14'], isReadOnly: true, onCommit });
@@ -225,6 +225,9 @@ describe('MultiDateField', () => {
       </UiProvider>,
     );
     expect(day(/Wednesday, April 15, 2026/)).toHaveAttribute('aria-disabled', 'true');
+    expect(day(/Tuesday, April 14, 2026/)).toHaveAttribute('data-selected', 'true');
+    expect(day(/Wednesday, April 15, 2026/)).not.toHaveAttribute('data-selected');
+    expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(1);
     expect(screen.getByRole('application', { name: /Days off/ })).toHaveAttribute(
       'data-disabled',
       'true',

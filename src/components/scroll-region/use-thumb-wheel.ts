@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect } from 'react';
 import { isZoomWheel } from '../../utils/use-wheel-steps.js';
-import { toWheelPixels } from '../../utils/wheel-scroll.js';
+import { canScrollStep, toWheelPixels } from '../../utils/wheel-scroll.js';
 
 interface ThumbWheelOptions {
   /** The viewport the thumb scrolls. */
@@ -11,31 +11,6 @@ interface ThumbWheelOptions {
   page: number;
   /** The viewport is right to left. */
   rtl: boolean;
-}
-
-/** A wheel step in pixels, and the viewport's direction. */
-interface ScrollStep {
-  left: number;
-  top: number;
-  rtl: boolean;
-}
-
-/** Distance, in pixels, below which a viewport counts as at its scroll edge. */
-const edgeTolerance = 0.5;
-
-/** Whether scrolling `element` by `left` and `top` pixels would move it. */
-function canScrollBy(element: HTMLElement, { left, top, rtl }: ScrollStep): boolean {
-  const maxTop = element.scrollHeight - element.clientHeight;
-  const maxLeft = element.scrollWidth - element.clientWidth;
-  // A right-to-left viewport's horizontal positions run from 0 down to -maxLeft.
-  const lowestLeft = rtl ? -maxLeft : 0;
-  const highestLeft = rtl ? 0 : maxLeft;
-  return (
-    (top < 0 && element.scrollTop > edgeTolerance) ||
-    (top > 0 && element.scrollTop < maxTop - edgeTolerance) ||
-    (left < 0 && element.scrollLeft > lowestLeft + edgeTolerance) ||
-    (left > 0 && element.scrollLeft < highestLeft - edgeTolerance)
-  );
 }
 
 /**
@@ -56,9 +31,9 @@ export function useThumbWheel(
       const scroller = viewport.current;
       event.stopPropagation();
       if (!scroller) return;
-      const { x: left, y: top } = toWheelPixels(event, { width: page, height: page });
-      if (canScrollBy(scroller, { left, top, rtl })) event.preventDefault();
-      scroller.scrollBy({ left, top });
+      const step = toWheelPixels(event, { width: page, height: page });
+      if (canScrollStep(scroller, step, { rtl })) event.preventDefault();
+      scroller.scrollBy({ left: step.x, top: step.y });
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);

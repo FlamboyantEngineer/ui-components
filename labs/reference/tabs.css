@@ -52,7 +52,7 @@
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 36px;
+  height: 2.25rem;
   padding: 0 12px;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-md);
@@ -62,12 +62,12 @@
   outline: none;
 }
 .ui-tabs[data-size='sm'] .ui-tabs__tab {
-  height: 30px;
+  height: 1.875rem;
   padding: 0 10px;
   font-size: var(--ref-font-size-sm);
 }
 .ui-tabs[data-size='lg'] .ui-tabs__tab {
-  height: 42px;
+  height: 2.625rem;
   padding: 0 16px;
   font-size: var(--ref-font-size);
 }
@@ -78,13 +78,6 @@
 .ui-tabs__tab[data-selected] {
   color: var(--ref-text);
   font-weight: var(--ref-font-weight-strong); /* layout-exempt: the label reserves this width */
-}
-.ui-tabs__tab[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-.ui-tabs__tab[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
 }
 
 .ui-tabs__indicator {
@@ -138,9 +131,6 @@
   padding: 12px;
   outline: none;
 }
-.ui-tabs__panel[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
 
 /*
  * The bar holds a list with its scroll buttons, edge fades, "more" menu or add button on one line.
@@ -181,9 +171,6 @@
 [dir='rtl'] .ui-tabs__fade[data-edge='end'] {
   background: linear-gradient(to right, var(--ref-canvas) 30%, transparent);
 }
-.ui-tabs__fade[hidden] {
-  display: none;
-}
 .ui-tabs__bar > .ui-tabs__list {
   flex: 0 1 auto;
   border-bottom: 0;
@@ -196,10 +183,6 @@
 .ui-tabs__add {
   flex: none;
 }
-.ui-tabs__scroll-button[hidden] {
-  display: none;
-}
-
 .ui-tabs__overflow {
   display: flex;
   flex: none;
@@ -268,10 +251,7 @@
   box-shadow: var(--ref-shadow);
 }
 
-/* A dragged tab dims; the tab it would land beside draws a bar on that side. */
-.ui-tabs__tab[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
-}
+/* The tab a dragged one would land beside draws a bar on that side. */
 .ui-tabs__tab[data-drop-position='before'] {
   box-shadow: inset 2px 0 0 var(--ref-accent);
 }

@@ -1,9 +1,18 @@
 'use client';
 
-import type { FocusEvent, KeyboardEvent, Ref, RefObject, TextareaHTMLAttributes } from 'react';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type Ref,
+  type RefObject,
+  type TextareaHTMLAttributes,
+  useCallback,
+} from 'react';
 import type { AriaLabellingProps, KeyboardEventProps } from '../../core/events.js';
 import { TextArea } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { followShadowedCaret } from '../../utils/text-selection.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { toCompletionInputAttributes } from '../completion-list/completion-list.js';
 import { type FieldTextInputProps, useFieldFormOwner } from '../field/field.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
@@ -202,6 +211,13 @@ export function CodeArea({ model, props, locks, ...area }: CodeAreaProps) {
   const { listId, caretRef, inputRef, id, value, wrap, multiline, isInvalid, describedBy } = area;
   const inputProps = useInputProps(model, { props, multiline, locks });
   const form = useFieldFormOwner();
+  const { setCaret } = model;
+  const followCaret = useCallback(
+    (input: HTMLTextAreaElement | null) =>
+      followShadowedCaret(input, () => setCaret(input && caretOf(input))),
+    [setCaret],
+  );
+  const inputRefs = useMergedRefs(followCaret, inputRef);
   return (
     <div {...hooks.slot('code')}>
       <CodeHighlight
@@ -217,7 +233,7 @@ export function CodeArea({ model, props, locks, ...area }: CodeAreaProps) {
         disabled={locks.isDisabled}
         aria-required={locks.isRequired || undefined}
         id={id}
-        ref={inputRef}
+        ref={inputRefs}
         value={value}
         wrap={wrap}
         rows={multiline ? undefined : 1}

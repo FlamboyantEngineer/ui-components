@@ -1,6 +1,6 @@
 import { expect, labTest } from './fixtures.js';
 
-const test = labTest('tree');
+const test = labTest('tree', { section: 'Locked while renaming' });
 
 test('UIC-TREE-7.3 preserves rejected inline names, does not resend them on blur and retries them', async ({
   page,

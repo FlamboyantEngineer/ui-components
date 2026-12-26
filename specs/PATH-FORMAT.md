@@ -22,12 +22,6 @@ Verification: `src/utils/path.test.ts`
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-PATH-FORMAT-1.4 - Resolved paths and fallback text
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`

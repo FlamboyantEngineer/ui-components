@@ -43,6 +43,32 @@ for (const [name, selector] of texts) {
   });
 }
 
+const labels = [
+  ['text-field', '.ui-field__label'],
+  ['checkbox', '.ui-checkbox__label'],
+  ['switch', '.ui-switch__label'],
+  ['choice-group', '.ui-choice__label'],
+  ['steps', '.ui-steps__description'],
+  ['transfer-list', '.ui-transfer-list__title'],
+] as const;
+
+for (const [name, selector] of labels) {
+  test(`UIC-LABS-3.14 breaks a long word inside ${selector}`, async ({ page, lab }) => {
+    await lab.open(name);
+    const label = page.locator(`#lab-root ${selector}`).first();
+    await expect(label).toBeVisible();
+    const past = await label.evaluate((element) => {
+      element.textContent = 'Geschwindigkeitsbegrenzungsschilderverordnungstext';
+      const holder = element.parentElement;
+      if (holder) holder.style.width = '140px';
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().right - (holder?.getBoundingClientRect().right ?? 0);
+    });
+    expect(past).toBeLessThanOrEqual(1);
+  });
+}
+
 const lines = [
   ['calendar-view', '.ui-calendar-view__event'],
   ['timeline', '.ui-timeline__scale-row'],
@@ -50,6 +76,13 @@ const lines = [
   ['merge-view', '.ui-merge-view__line'],
   ['text-diff', '.ui-text-diff__line'],
   ['code-editor', '.ui-code-editor__line'],
+  ['calendar-view', '.ui-calendar-view__gutter .ui-calendar-view__timed'],
+  ['multi-date-field', '.ui-date-time-field__calendar-cell'],
+  ['avatar', '.ui-avatar:not([data-size="fill"])'],
+  ['avatar-group', '.ui-avatar-group__overflow'],
+  ['tag-group', '.ui-tag-group__tag'],
+  ['select-field', '.ui-select-field__chip'],
+  ['select-field', '.ui-field-previous-value__value'],
 ] as const;
 
 for (const [name, selector] of lines) {
@@ -63,3 +96,26 @@ for (const [name, selector] of lines) {
     await expect.poll(height).toBeGreaterThan(before * 1.8);
   });
 }
+
+test('UIC-LABS-3.14 fits days, initials and tags at twice the font size', async ({ page, lab }) => {
+  for (const [name, selector] of [
+    ['multi-date-field', '.ui-date-time-field__calendar-cell'],
+    ['avatar', '.ui-avatar[data-size="md"] .ui-avatar__initials'],
+    ['tag-group', '.ui-tag-group__tag:not(:has(.ui-avatar))'],
+  ] as const) {
+    await lab.open(name);
+    await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
+    // How far the text of each box runs past it, across or down.
+    const past = await page.locator(`#lab-root ${selector}`).evaluateAll((elements) =>
+      elements.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return Math.round(Math.max(text.right - box.right, text.height - box.height));
+      }),
+    );
+    expect(past.length).toBeGreaterThan(0);
+    expect(Math.max(...past)).toBeLessThanOrEqual(0);
+  }
+});

@@ -141,7 +141,6 @@
   "confirm": "Confirmer",
   "ok": "OK",
   "actionFailed": "L’action n’a pas pu être effectuée.",
-  "more": "Plus",
   "moreOptions": "Plus d’options",
   "contextMenu": "Menu contextuel",
   "commandPalette": "Palette de commandes",
@@ -166,8 +165,6 @@
   "filterRows": "Filtrer les lignes",
   "scrollVertically": "Défiler verticalement",
   "scrollHorizontally": "Défiler horizontalement",
-  "add": "Ajouter",
-  "refresh": "Actualiser",
   "edit": "Modifier",
   "delete": "Supprimer",
   "save": "Enregistrer",
@@ -772,7 +769,7 @@
   "timelineProgress": "{percent} terminé",
   "timelineDependsOn": "Dépend de {names}",
   "timelineConflict": "Commence avant la fin d’un élément dont il dépend",
-  "timelineKeyboardHint": "{kind, select, bar {Les flèches le déplacent ; Maj et les flèches modifient sa fin} other {Les flèches le déplacent}}",
+  "timelineKeyboardHint": "{edits, select, move {Les flèches le déplacent} resize {Maj et les flèches modifient sa fin} other {Les flèches le déplacent ; Maj et les flèches modifient sa fin}}",
   "timelineQuarter": "T{quarter}",
   "timelineItemColumn": "Élément",
   "timelineRowColumn": "Ligne",
@@ -798,5 +795,7 @@
   "chatComposerHint": "{shortcut} pour {action, select, queue {mettre en attente} steer {réorienter} save {enregistrer} other {envoyer}}",
   "chatReorderQueued": "Réordonner le message en attente {position}",
   "chatQueueActions": "Actions du message en attente {position}",
-  "chatSteer": "Réorienter"
+  "chatSteer": "Réorienter",
+  "itemMoved": "{name} déplacé en position {position} sur {count}",
+  "itemMovedInto": "{hasContainer, select, true {{name} déplacé dans {container}, position {position}} other {{name} déplacé au niveau supérieur, position {position}}}"
 }

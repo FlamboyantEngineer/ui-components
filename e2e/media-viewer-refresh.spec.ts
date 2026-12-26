@@ -124,7 +124,7 @@ test('UIC-MEDIA-VIEWER-2.7 keeps the canvas through overlapping requests and ign
   const stage = page.locator('.ui-media-viewer__stage');
   await expect(stage).toHaveAttribute('data-status', 'loading');
   expect(await view(page)).toEqual(before);
-  await expect(scene(page).getByRole('status')).toBeInViewport();
+  await expect(scene(page).locator('.ui-media-viewer__loading')).toBeInViewport();
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(stage).toHaveAttribute('data-status', 'loaded');
   await route.fulfill({ contentType: 'image/svg+xml', body: 'invalid' });

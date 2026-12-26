@@ -5,8 +5,8 @@
 import { type ComponentProps, type KeyboardEvent, memo } from 'react';
 import type { Key } from '../../core/props.js';
 import { isElement } from '../../utils/is-element.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import { isTextControlKey } from '../../utils/text-control-keys.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import type { BoardCellOptions } from './board-cell.js';
 
 /** Whether a keydown's target is in a nested collection's row, such as a board drawn in the card. */
@@ -70,4 +70,6 @@ function BoardCardContentElement<T>({
 
 /** The caller's content of a card, drawn again only for another item, state or `renderCard`. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const BoardCardContent = memo(BoardCardContentElement) as typeof BoardCardContentElement;
+export const BoardCardContent = /* @__PURE__ */ memo(
+  BoardCardContentElement,
+) as typeof BoardCardContentElement;

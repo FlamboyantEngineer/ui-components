@@ -68,7 +68,7 @@ function ProseTableBodyCell({
 }
 
 /** A row drawn from the same row and headings as before is skipped, as while a table streams in. */
-const ProseTableBodyRow = memo(function ProseTableBodyRow({
+const ProseTableBodyRow = /* @__PURE__ */ memo(function ProseTableBodyRow({
   row,
   header,
 }: {

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { type AttachmentData, AttachmentList } from './attachment.js';
 
 const attachments: AttachmentData[] = [
@@ -41,6 +42,12 @@ function Composer({ initial, keepList }: { initial: AttachmentData[]; keepList: 
       <textarea ref={inputRef} aria-label="Message" />
     </>
   );
+}
+
+/** The picture in the preview button of `Soup.png`. */
+function soupImage() {
+  const button = screen.getByRole('button', { name: 'View Soup.png' });
+  return requireDefined(button.querySelector('img') ?? undefined);
 }
 
 describe('AttachmentList', () => {
@@ -219,5 +226,27 @@ describe('AttachmentList', () => {
       'ATTACHMENT',
     );
     expect(root).toBe(screen.getByRole('list'));
+  });
+
+  it('UIC-ATTACHMENT-2.2 keeps an image whose thumbnail fails in the gallery through its file', async () => {
+    const user = userEvent.setup();
+    const sent = {
+      id: 'soup',
+      name: 'Soup.png',
+      mediaType: 'image/png',
+      url: 'https://example.com/soup.png',
+      thumbnailUrl: 'blob:local-1',
+    };
+    render(<AttachmentList attachments={[sent]} />);
+    expect(soupImage()).toHaveAttribute('src', sent.thumbnailUrl);
+    fireEvent.error(soupImage());
+    expect(soupImage()).toHaveAttribute('src', sent.url);
+    await user.click(screen.getByRole('button', { name: 'View Soup.png' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Soup.png' });
+    expect(within(dialog).getByRole('img', { name: 'Soup.png' })).toHaveAttribute('src', sent.url);
+    await user.keyboard('{Escape}');
+    fireEvent.error(soupImage());
+    expect(screen.queryByRole('button', { name: 'View Soup.png' })).not.toBeInTheDocument();
+    expect(screen.getByText('Soup.png')).toBeInTheDocument();
   });
 });

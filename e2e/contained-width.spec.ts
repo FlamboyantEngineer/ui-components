@@ -61,7 +61,7 @@ for (const [id, name] of [
 
 for (const mode of ['virtual grid', 'waterfall']) {
   test(`UIC-CARD-5.2 narrows a ${mode} again after its column was wide`, async ({ page, lab }) => {
-    await lab.open('card');
+    await lab.open('card', { section: 'Switching layouts' });
     const demo = page.locator('[data-lab-demo="switching"]');
     await demo.getByRole('button', { name: `Show as ${mode}` }).click();
     const grid = demo.getByRole('grid', { name: 'Recipes to switch' });
@@ -79,7 +79,9 @@ for (const [demo, narrow] of [
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', {
+      section: ['A long collection in a panel', 'Moving cards and columns'],
+    });
     // The reference columns are of a fixed width; a stylesheet may let them share the board's.
     await page.addStyleTag({
       content: '.ui-board :is(.ui-board__column, .ui-board__cell) { flex: 1; width: auto; }',

@@ -274,12 +274,25 @@ describe('PropertyScope', () => {
     expect(within(view.container).getByRole('textbox', { name: 'Nickname' })).toBeInTheDocument();
   });
 
+  it('UIC-PROPERTY-PANEL-4.1 UIC-PROPERTY-PANEL-4.3 UIC-TEXT-MATCH-1.6 finds and marks rows without their accents', () => {
+    const { container } = render(
+      <PropertyScope query="reseau">
+        <PropertySection title="Général">
+          <PropertyRow label="Réseau">On</PropertyRow>
+          <PropertyRow label="Écran">Off</PropertyRow>
+        </PropertySection>
+      </PropertyScope>,
+    );
+    expect(screen.getByText('On')).toBeVisible();
+    expect(screen.getByText('Off')).not.toBeVisible();
+    expect(container.querySelector('mark')).toHaveTextContent('Réseau');
+  });
+
   it('UIC-PROPERTY-PANEL-4.4 reports a query nothing matches and offers to clear it', async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();
     const { container, rerender } = render(panel('', onClear));
-    const status = screen.getByRole('status');
-    expect(status).toHaveClass('ui-property-scope__status');
+    const status = htmlElement(scopeStatus());
     expect(status).toBeEmptyDOMElement();
 
     rerender(panel(' colr ', onClear));
@@ -294,6 +307,18 @@ describe('PropertyScope', () => {
 
     rerender(panel('col'));
     expect(status).toBeEmptyDOMElement();
+  });
+
+  it('UIC-PROPERTY-PANEL-4.4 says once that nothing matches while the query grows', () => {
+    const { rerender } = render(panel('x'));
+    const region = screen.getByRole('status');
+    expect(region).toHaveTextContent(/^No results$/);
+    const words = region.firstChild;
+    rerender(panel('xy'));
+    expect(region.firstChild).toBe(words);
+    expect(region).toHaveTextContent(/^No results$/);
+    rerender(panel(''));
+    expect(region).toBeEmptyDOMElement();
   });
 
   it('UIC-PROPERTY-PANEL-4.5 appends the caller class and forwards id and data attributes', () => {
@@ -345,9 +370,9 @@ describe('PropertyScope', () => {
     expect(rowByLabel('Width')).toHaveAttribute('hidden');
     expect(rowByLabel('Height')).toHaveAttribute('hidden');
     expect(document.querySelector('.ui-property-section')).toHaveAttribute('hidden');
-    expect(screen.getByRole('status')).toHaveTextContent('/');
+    expect(scopeStatus()).toHaveTextContent('/');
     rerender(<Scope query="_ / " />);
-    expect(screen.getByRole('status')).toHaveTextContent('_ /');
+    expect(scopeStatus()).toHaveTextContent('_ /');
     rerender(<Scope query="-" />);
     expect(rowByLabel('Width')).not.toHaveAttribute('hidden');
     expect(rowByLabel('Height')).toHaveAttribute('hidden');
@@ -366,11 +391,9 @@ describe('PropertyScope', () => {
       expect(document.querySelector('.ui-property-card')).not.toHaveAttribute('hidden');
       expect(scopeStatus()).toBeEmptyDOMElement();
     };
-    const { host, rerender, onRecoverableError } = await hydrateServerHtml(
-      <Inspector query="Width" />,
-      { onServer: expectMatchesShown },
-    );
-    expect(onRecoverableError).not.toHaveBeenCalled();
+    const { host, rerender } = await hydrateServerHtml(<Inspector query="Width" />, {
+      onServer: expectMatchesShown,
+    });
     expectMatchesShown();
     const input = within(host).getByRole('textbox', { name: 'Width value' });
     await user.type(input, 'draft');
@@ -401,7 +424,8 @@ describe('PropertyScope', () => {
         </PropertySection>
       </PropertyScope>,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('No properties match');
+    expect(scopeStatus()).toHaveTextContent('No properties match');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expect(document.querySelector('.ui-property-section')).toHaveAttribute('hidden');
   });
 

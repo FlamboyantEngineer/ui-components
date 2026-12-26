@@ -156,15 +156,19 @@ test.describe('Carousel lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('carousel');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="host-changes"]');
     const current = demo.locator('.ui-carousel__slide[data-current]');
+    const more = current.getByRole('link', { name: 'More' });
     await demo.getByRole('button', { name: 'Show the next city in one second' }).click();
-    await current.getByRole('link', { name: 'More' }).focus();
+    await more.focus();
+    await expect(more).toBeFocused();
     await page.clock.runFor(1000);
     await expect(current).toHaveAccessibleName('2 of 4');
     await expect(current).toBeFocused();
     await demo.getByRole('button', { name: 'Remove the shown city in one second' }).click();
-    await current.getByRole('link', { name: 'More' }).focus();
+    await more.focus();
+    await expect(more).toBeFocused();
     await page.clock.runFor(1000);
     await expect(current).toHaveAccessibleName('2 of 3');
     await expect(current).toContainText('Kyoto');
@@ -204,10 +208,7 @@ test.describe('Carousel lab', () => {
     await expect(current).toContainText('Quito');
   });
 
-  test('UIC-CAROUSEL-3.4 starts stopped for reduced motion and passes axe', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-CAROUSEL-3.4 starts stopped for reduced motion', async ({ page, lab }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await lab.open('carousel');
     const carousel = page.locator('[data-lab-carousel="autoplay"]');
@@ -218,7 +219,6 @@ test.describe('Carousel lab', () => {
     await expect(page.locator('[data-lab-carousel="single"] .ui-carousel__controls')).toHaveCount(
       0,
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-CAROUSEL-3.1 keeps requesting moves while the controlled index is held', async ({
@@ -376,8 +376,25 @@ test.describe('Carousel lab', () => {
     const [current, other] = [1, 2].map((index) =>
       carousel.getByRole('button', { name: `Slide ${index}`, exact: true }),
     );
-    expect((await requireDefined(current).evaluate(readBar)).color).not.toBe(
-      (await requireDefined(other).evaluate(readBar)).color,
+    const { color } = await requireDefined(current).evaluate(readBar);
+    expect(color).not.toBe((await requireDefined(other).evaluate(readBar)).color);
+    expect(color).not.toBe(
+      await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
     );
+  });
+
+  test('UIC-CAROUSEL-2.2 draws the focus ring of a slide over its picture', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('carousel', { section: 'Pagination' });
+    const slide = page
+      .getByRole('region', { name: 'Cities, thumbnails, no loop' })
+      .locator('.ui-carousel__slide[data-current]');
+    await slide.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(slide).toBeFocused();
+    await expect(slide).toHaveCSS('outline-style', 'solid');
+    await expect(slide).toHaveCSS('outline-offset', '-2px');
   });
 });

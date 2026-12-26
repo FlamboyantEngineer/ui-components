@@ -61,15 +61,14 @@ export function allowedGrowth(baseline, allowance) {
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 
 /**
- * Compares measurements (`{ [consumer]: { raw, gzip } }`) with the budgets. Returns the problems,
- * a consumer over its allowance or without a baseline, and notes, a consumer that shrank by more
- * than its allowance, so its baseline can be lowered.
+ * Compares measurements (`{ [consumer]: { raw, gzip } }`) with the budgets. Returns the problems:
+ * a consumer over its allowance or without a baseline, and one that shrank by more than its
+ * allowance, since a stale baseline would let the bundle grow back unseen.
  * @param {Record<string, BundleSizes>} measured
  * @param {BundleBudgets} budgets
  */
 export function compareBudgets(measured, budgets) {
   const problems = [];
-  const notes = [];
   for (const [consumer, sizes] of Object.entries(measured)) {
     const baseline = budgets.consumers[consumer];
     if (!baseline) {
@@ -82,13 +81,16 @@ export function compareBudgets(measured, budgets) {
       const summary = `${consumer} ${kind} ${kb(sizes[kind])} against a ${kb(baseline[kind])} baseline`;
       if (growth > allowed)
         problems.push(`${summary} grew by ${kb(growth)} (allowed ${kb(allowed)})`);
-      else if (-growth > allowed) notes.push(`${summary} shrank by ${kb(-growth)}`);
+      else if (-growth > allowed)
+        problems.push(
+          `${summary} shrank by ${kb(-growth)}; run \`npm run check:bundle-size -- --update\``,
+        );
     }
   }
   for (const consumer of Object.keys(budgets.consumers)) {
     if (!(consumer in measured)) problems.push(`${consumer} has a budget but no consumer`);
   }
-  return { problems, notes };
+  return problems;
 }
 
 /**

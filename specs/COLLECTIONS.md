@@ -6,7 +6,7 @@ The contract every library collection component (menus, list boxes, list views, 
 
 ### UIC-COLLECTIONS-1.1 - Virtualized rendering
 
-A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. A [Menu](MENU.md#uic-menu-53---virtualized-menu) of more than 100 data entries does so by itself.
+A library collection component that offers virtualized rendering shall take a `virtualized` boolean prop and, while it is set, render through the building block's virtualizer with the component's layout: only the items in view of its scroll container (plus a small buffer) are in the document, positioned with the layout's functional inline styles, while keyboard navigation reaches every item and each item keeps its hooks, `aria-setsize` and `aria-posinset`. It publishes `data-virtualized` on its root. Filtering, sections and loading more work the same virtualized or not. A collection of more than 100 entries given as data does so by itself where its own spec says so, as a [Menu](MENU.md#uic-menu-53---virtualized-menu) does.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`
@@ -23,7 +23,7 @@ Verification: `src/components/menu/menu.test.tsx`, `src/components/table/table-b
 Content that is not a React Aria collection (a plain list, a conversation, a grid of cards) shall load more through `LoadMore` with `autoLoad`, which requests the next page as the control comes into view, measured with `useInView` ([MEASUREMENT.md](MEASUREMENT.md#uic-measurement-41---in-view)).
 
 Implementation: `src/components/load-more/load-more.tsx`, `src/utils/use-in-view.ts`
-Verification: `src/components/load-more/load-more.test.tsx`, `e2e/load-more.spec.ts`
+Verification: `e2e/load-more.spec.ts`
 
 ### UIC-COLLECTIONS-1.4 - Layout options
 
@@ -48,7 +48,14 @@ Verification: `src/utils/use-collection-handle.test.tsx`, `src/components/table/
 
 ### UIC-COLLECTIONS-1.7 - One row in single selection
 
-A collection with `selectionMode="single"` shall show at most one item as selected: of a selection that holds more, as one kept from `selectionMode="multiple"` or passed by the host does, the first key it holds, and none of `'all'`. The change of mode calls no `onSelectionChange`, since the reader selected nothing, and the item the reader picks next is the whole selection. This holds for [List View](LIST-ROW.md), [Card Grid](CARD.md), [Table](TABLE.md#uic-table-31---selection), [Tree](TREE.md#uic-tree-32---selection-and-disabled-rows), [Tag Group](TAG-GROUP.md#uic-tag-group-24---selection) and [Menu](MENU.md).
+A collection with `selectionMode="single"` shall show at most one item as selected: of a selection that holds more, as one kept from `selectionMode="multiple"` or passed by the host does, the first key it holds, and none of `'all'`. The change of mode calls no `onSelectionChange`, since the reader selected nothing, and the item the reader picks next is the whole selection. This holds for [List View](LIST-ROW.md), [Card Grid](CARD.md), [Table](TABLE.md#uic-table-31---selection), [Tree](TREE.md#uic-tree-32---selection-and-disabled-rows), [Tag Group](TAG-GROUP.md#uic-tag-group-24---selection) and [Menu](MENU.md), a menu section with its own `selectionMode` included.
 
 Implementation: `src/utils/use-held-selection.ts`, `src/components/tree/use-tree-selection.ts`, `src/components/table/use-table-selection.ts`
 Verification: `src/utils/use-held-selection.test.tsx`
+
+### UIC-COLLECTIONS-1.8 - Hidden collections
+
+A virtualized collection whose scroll container has no box, as in a tab panel, a pane or a route a host hides with `display: none`, shall keep in the document the items it drew last, except those its data no longer holds, so what they hold themselves (typed text, an open menu, a loaded picture) is there when it is shown again. Shown, it draws the items in view of the box it then has.
+
+Implementation: `src/utils/hidden-layout.ts`
+Verification: `src/utils/hidden-layout.test.tsx`, `e2e/table-virtualized.spec.ts`

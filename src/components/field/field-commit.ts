@@ -53,10 +53,8 @@ interface UnsettledEdit<T> {
   /** What the field may still show before the answer: the value edited from, then earlier edits. */
   stale: readonly T[];
   next: T;
-  /** `commit()` ran before an answer rendered: the edited value is committed once it renders. */
+  /** `commit()` ran before an answer rendered: what the field shows meanwhile and the answer are saved. */
   isCommitted: boolean;
-  /** `commit()` ran on the stale value still shown: the edit was finished without its answer. */
-  isGivenUp: boolean;
   /** The field has rendered since the edit and still showed a stale value. */
   isLate: boolean;
 }
@@ -134,11 +132,12 @@ function useForgetReported<T>(
 /**
  * Commits the value: right away, or, after a controlled value changed, once the caller's answer has
  * rendered, in this render or a later one (a caller may change what it was given, or ignore it), so
- * the committed value is always one the field shows. While the field still shows a value from before
- * the edit the commit waits for the value the reader made; another value, the next edit, a lock, a
- * reset or unmounting ends the wait without a commit. A second `commit()` commits what the field
- * shows. A controlled value that comes from no edit is the caller's, so it becomes the committed
- * value without `onCommit`.
+ * the committed value is always one the field shows. When the field still shows a value from before
+ * the edit, that value is committed if it is itself unsaved (the caller may have refused the edit
+ * without rendering), and the commit goes on waiting for the answer; the next edit, a lock, a reset
+ * or unmounting ends the wait without a commit. A controlled value that replaces a saved one without
+ * an edit is the caller's, so it becomes the committed value without `onCommit`; one that replaces an
+ * unsaved edit stays unsaved, since the caller may have tidied that edit after it accepted it.
  */
 export function useCommit<T>(
   latestRef: { current: LatestSnapshot<T> },
@@ -155,7 +154,7 @@ export function useCommit<T>(
       if (options.value === undefined) return;
       const prior = editRef.current;
       const stale = prior ? [...prior.stale, prior.next] : [value];
-      editRef.current = { stale, next, isCommitted: false, isGivenUp: false, isLate: false };
+      editRef.current = { stale, next, isCommitted: false, isLate: false };
     },
     drop: () => {
       editRef.current = null;
@@ -164,12 +163,11 @@ export function useCommit<T>(
   }));
   const commitShown = useCallback(() => {
     const current = latestRef.current;
-    if (current.isEqual(current.value, current.committedValue)) return false;
+    if (current.isEqual(current.value, current.committedValue)) return;
     reportedRef.current = { value: current.value, committedValue: current.committedValue };
     current.committedValue = current.value;
     if (current.options.committedValue === undefined) setCommitted(current.value);
     current.options.onCommit?.(current.value);
-    return true;
   }, [latestRef, setCommitted]);
   /** Takes the shown value as committed: the caller gave it, so there is nothing to report. */
   const adoptShown = useCallback(() => {
@@ -183,42 +181,34 @@ export function useCommit<T>(
     const current = latestRef.current;
     if (current.isLocked || current.options.tracksChanges === false) return;
     const unsettled = editRef.current;
-    if (!unsettled || unsettled.isLate) {
-      if (commitShown()) editRef.current = null;
-      else if (unsettled) unsettled.isGivenUp = true;
-      return;
-    }
-    unsettled.isCommitted = true;
-    rerender();
+    if (unsettled) unsettled.isCommitted = true;
+    if (unsettled && !unsettled.isLate) rerender();
+    else commitShown();
   }, [latestRef, commitShown]);
   const commitUnreported = useCallback(() => {
     if (!reportedRef.current) commit();
   }, [commit]);
   useForgetReported(latestRef, reportedRef);
   useLayoutEffect(() => {
-    const { value, isEqual, isLocked } = latestRef.current;
-    const isNew = shownRef.current !== null && !isEqual(value, shownRef.current.value);
+    const { value, committedValue, isEqual, isLocked } = latestRef.current;
+    const prior = shownRef.current;
     shownRef.current = { value };
     const unsettled = editRef.current;
     if (!unsettled) {
-      if (isNew) adoptShown();
+      // Over an unsaved edit the value may be that edit, tidied by the caller: it stays unsaved.
+      const wasClean = prior !== null && isEqual(prior.value, committedValue);
+      if (wasClean) adoptShown();
       return;
     }
-    const isAnswer = isEqual(value, unsettled.next);
-    const isStale = !isAnswer && unsettled.stale.some((stale) => isEqual(stale, value));
+    const isStale =
+      !isEqual(value, unsettled.next) && unsettled.stale.some((stale) => isEqual(stale, value));
     if (isStale && !isLocked) {
       unsettled.isLate = true;
+      if (unsettled.isCommitted && !reportedRef.current) commitShown();
       return;
     }
     editRef.current = null;
-    if (isLocked) return;
-    // A caller that answers at once may change what it was given. A later value the reader did not
-    // make is the caller's own, unless the reader is still editing.
-    if (isAnswer || !unsettled.isLate) {
-      if (unsettled.isCommitted) commitShown();
-    } else if (unsettled.isCommitted || unsettled.isGivenUp) {
-      adoptShown();
-    }
+    if (unsettled.isCommitted && !isLocked) commitShown();
   });
   return { edit, commit, commitUnreported };
 }

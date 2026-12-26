@@ -355,6 +355,9 @@ describe('ConditionBuilder', () => {
     const button = within(rule('Rule 1')).getByRole('button', { name: 'Actions' });
     act(() => button.focus());
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
+    // With another modifier the keys are the system's or a screen reader's.
+    await user.keyboard('{Control>}{Alt>}{ArrowDown}{/Alt}{/Control}');
+    await user.keyboard('{Meta>}{Alt>}{ArrowDown}{/Alt}{/Meta}');
     expect(onValue).not.toHaveBeenCalled();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(ruleIds(lastTree(onValue))).toEqual([['pages', 'genre'], 'title']);

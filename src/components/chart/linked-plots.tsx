@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useText } from '../../core/provider.js';
-import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
+import { commonStrings, contentStrings, dashboardStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChartPlacement } from './chart-placement.js';
 import { LinkedLane } from './linked-lane.js';
@@ -26,7 +26,7 @@ export function LinkedPlots({
   highlights: readonly LinkedChartHighlight[];
 }) {
   const { view, width, height, lanes } = model;
-  const strings = useText(contentStrings, dashboardStrings);
+  const strings = useText(commonStrings, contentStrings, dashboardStrings);
   const { xLabel = strings.chartXAxis, xReferences = [] } = props;
   const xTicks = useMemo(() => view.axis.ticks(), [view.axis]);
   return props.layout === 'overlay' ? (
@@ -34,7 +34,10 @@ export function LinkedPlots({
       label={
         typeof props.label === 'string'
           ? props.label
-          : lanes.map((lane) => lane.channel.label).join(', ')
+          : strings.itemList(
+              lanes.map((lane) => lane.channel.label),
+              'unit',
+            )
       }
       lanes={lanes}
       axes={model.axes}

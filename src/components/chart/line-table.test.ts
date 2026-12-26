@@ -65,3 +65,21 @@ describe('toLineTable', () => {
     expect(read).toHaveBeenCalledTimes(3000);
   });
 });
+
+describe('createLineXAxis', () => {
+  it('UIC-CHART-6.1 names the zone of the times that occur twice as clocks go back', () => {
+    const values = ['2026-10-25T00:15Z', '2026-10-25T01:15Z', '2026-10-25T02:15Z'];
+    const axis = createLineXAxis({
+      values,
+      range: [0, 100],
+      tickCount: 3,
+      timeZone: 'Europe/Berlin',
+      locale: 'en-GB',
+    });
+    expect(values.map((value) => axis.format(value))).toEqual([
+      '25 Oct 2026, 02:15 CEST',
+      '25 Oct 2026, 02:15 CET',
+      '25 Oct 2026, 03:15',
+    ]);
+  });
+});

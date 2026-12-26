@@ -89,11 +89,6 @@
   text-decoration: underline;
 }
 
-.ui-problem-list__jump[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-problem-list__icon {
   align-self: center;
   flex: none;

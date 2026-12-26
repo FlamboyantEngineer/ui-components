@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures.js';
+import { contrastWith } from './contrast.js';
+import { expect, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const editor = (page: Page, cell: string) => page.locator(`[data-lab-editor="${cell}"]`);
@@ -199,12 +200,7 @@ test.describe('Completion List lab', () => {
     await lab.open('completion-list');
     const input = editor(page, 'documentation-footer');
     await input.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await input.focus();
     const list = page.getByRole('listbox', { name: 'Suggestions' });
     const options = list.getByRole('option');
@@ -271,12 +267,7 @@ test.describe('Completion List lab', () => {
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await input.pressSequentially('L');
     await expect(london).toBeVisible();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await expect(page.getByRole('option', { name: 'Lisbon', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -289,12 +280,7 @@ test.describe('Completion List lab', () => {
     await expect(page.locator('.ui-completion-list').filter({ has: london })).not.toHaveAttribute(
       'data-entering',
     );
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     const reopened = await boxOf(london);
     // A reader's pointer moves more than once; a busy browser may take the list's first move as
     // the stationary pointer it waits past. Each try leaves the option and comes back to a point
@@ -330,7 +316,9 @@ test.describe('Completion List lab', () => {
     await expect(zurich).toBeInViewport();
     await expect(page.getByRole('option', { name: 'Amsterdam' })).not.toBeInViewport();
     await expect(page.locator('.ui-completion-list__footer')).toContainText('38 matches');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Content and extras"], [data-lab-section="A long list"]',
+    );
     await lab.expectAccessible('[data-lab-list="long"]');
   });
 
@@ -390,7 +378,7 @@ test.describe('Completion List lab', () => {
     );
     await note.pressSequentially(' @Maria San');
     await expect(list.getByRole('option')).toContainText('Maria Santos');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Trigger characters"]');
   });
 });
 
@@ -409,3 +397,29 @@ test('UIC-COMPLETION-LIST-1.2 UIC-PORTAL-1.8 scrolls the active option into view
   await expect(active).toBeInViewport();
   expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  for (const theme of ['light', 'dark']) {
+    test(`UIC-COMPLETION-LIST-1.2 writes every kind in the text color in ${stylesheet} ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('completion-list', { stylesheet, theme });
+      await editor(page, 'documentation-footer').focus();
+      const option = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option').first();
+      await expect(option).toBeVisible();
+      for (const kind of ['keyword', 'function', 'field', 'value', 'person', 'city']) {
+        // A tag drawn as the option's `::before` is, for the helper to measure as an element.
+        await option.evaluate((element, name) => {
+          element.setAttribute('data-kind', name);
+          const { color, backgroundColor } = getComputedStyle(element, '::before');
+          const label = element.querySelector<HTMLElement>('.ui-completion-list__label');
+          label?.style.setProperty('color', color);
+          label?.style.setProperty('background-color', backgroundColor);
+        }, kind);
+        const tag = option.locator('.ui-completion-list__label');
+        expect(await contrastWith(tag, 'color', 'fill'), kind).toBeGreaterThan(7);
+      }
+    });
+  }
+}

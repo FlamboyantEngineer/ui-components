@@ -20,10 +20,10 @@ Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder
 
 ### UIC-TREE-REORDER-1.3 - Alt+Arrow moves
 
-With a movable row focused, Alt+ArrowUp and Alt+ArrowDown shall report a move past the neighbouring movable sibling and, at either end, prevent the key and move nothing. With `canMoveInto`, Alt+ArrowRight shall move the row into the sibling above it as its last child (expanding it) and Alt+ArrowLeft just after its parent, each under the same consent, and claim the key where the row cannot go; right to left, the two keys swap. Alt+Arrow on a row that cannot move, Alt+ArrowLeft and Alt+ArrowRight without `canMoveInto`, and arrows with other modifiers stay React Aria's. An owner key hook (`onItemKeyDown`) sees the key first. The moved row keeps focus across the owner's re-render.
+With a movable row focused, Alt+ArrowUp and Alt+ArrowDown shall report a move past the neighbouring movable sibling and, at either end, prevent the key and move nothing. With `canMoveInto`, Alt+ArrowRight shall move the row into the sibling above it as its last child (expanding it) and Alt+ArrowLeft just after its parent, each under the same consent, and claim the key where the row cannot go; right to left, the two keys swap. Alt+Arrow on a row that cannot move, Alt+ArrowLeft and Alt+ArrowRight without `canMoveInto`, and arrows with other modifiers stay React Aria's. An owner key hook (`onItemKeyDown`) sees the key first. The moved row keeps focus across the owner's re-render. Once the row has its new place, a visually hidden `role="status"` region beside the tree announces it: the position among its siblings after a move past one (the provider's `itemMoved`), or its new parent, or the top level, and the position there (`itemMovedInto`). The place is read from what the owner renders, so a move it turns down announces nothing.
 
-Implementation: `src/components/tree/use-tree-reorder.tsx`, `src/components/tree/use-tree-key-down.ts`, `src/utils/tree-reorder.ts`
-Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder.spec.ts`
+Implementation: `src/components/tree/use-tree-reorder.tsx`, `src/components/tree/use-tree-key-down.ts`, `src/utils/tree-reorder.ts`, `src/utils/move-status.tsx`
+Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder.spec.ts`, `src/utils/move-status.test.tsx`
 
 ### UIC-TREE-REORDER-1.4 - Several rows
 
@@ -46,7 +46,7 @@ Verification: `src/utils/tree-reorder.test.ts`
 `resolveTreeMove(rows, move, rules)` shall return the move (`{ keys, targetKey, position }`: the rows `keys` land together, in that order, beside or inside the target), or `null` when the row or the target is missing, when the row cannot move, when the move lands inside a disabled row, when the target is the row itself or one of its descendants, when the move lands inside the parent the row is already in or in the slot it already holds, or when it lands under another parent (a different sibling list or inside a row) without `rules.canMoveInto` accepting the row there (`null` for the top level). A row that cannot move (`canMove` refuses it) stays where it is but still takes rows beside it, and inside it where `canMoveInto` accepts them, so a host can fix its top-level folders and still fill them; a disabled row takes rows beside it but none inside.
 
 Implementation: `src/utils/tree-reorder.ts`
-Verification: `src/utils/tree-reorder.test.ts`, `e2e/tree-reorder.spec.ts`
+Verification: `src/utils/tree-reorder.test.ts`
 
 ### UIC-TREE-REORDER-2.3 - Drops
 

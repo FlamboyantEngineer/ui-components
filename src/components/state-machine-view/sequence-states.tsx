@@ -12,6 +12,7 @@ import { readInlineKeys, stepIndex } from '../../utils/arrow-keys.js';
 import { getComposedActiveElement, isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { isHiddenOrGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { Badge } from '../badge/badge.js';
@@ -255,7 +256,7 @@ function SequenceState({
           onBlur={(event) => onBlur(event.relatedTarget)}
           onKeyDown={(event) => {
             if (isContextMenuKey(event)) menu.onKeyDown?.(event);
-            else if (moveFocus(event)) event.preventDefault();
+            else if (!hasCommandModifier(event) && moveFocus(event)) event.preventDefault();
             else event.continuePropagation();
           }}
           onContextMenu={menu.onContextMenu}

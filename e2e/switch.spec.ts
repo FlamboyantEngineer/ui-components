@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { type PaintedColor, paintedFill } from './painted-fill.js';
+import { expectDashedEdge, expectDashedFill } from './read-only-edge.js';
 import { boxOf } from './rects.js';
 
 function cell(page: Page, state: string, value: string): Locator {
@@ -22,7 +24,6 @@ test.describe('Switch lab', () => {
     expect(onThumb.x - onTrack.x - (offThumb.x - offTrack.x)).toBe(12);
     await expect(cell(page, 'resting', 'on').getByRole('switch')).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Show the grid' })).toBeChecked();
-    await lab.expectAccessible();
   });
 
   test('UIC-SWITCH-1.2 flips from the label and Space, and not while locked', async ({
@@ -141,6 +142,29 @@ test.describe('Switch lab', () => {
     await expect(field.getByRole('switch', { name: '0', exact: true })).toHaveCount(1);
   });
 
+  test('UIC-SWITCH-1.2 edges an invalid track apart from a valid one', async ({ page, lab }) => {
+    await lab.open('switch');
+    const edge = (selector: string) =>
+      page
+        .locator(`${selector} .ui-switch__track`)
+        .first()
+        .evaluate((track) => getComputedStyle(track).borderTopColor);
+    expect(await edge('.ui-switch[data-invalid]')).not.toBe(
+      await edge('.ui-switch:not([data-invalid], [data-selected], [data-disabled])'),
+    );
+  });
+
+  test('UIC-SWITCH-1.2 UIC-LABS-3.10 keeps the dashes of a read-only track that is on in forced colors', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await lab.open('switch', { section: 'Values and states' });
+    const track = cell(page, 'read-only', 'on').locator('.ui-switch__track');
+    await expect(track).toHaveCSS('border-top-style', 'dashed');
+    await expect(track).toHaveCSS('background-clip', 'content-box');
+  });
+
   for (const stylesheet of ['reference', 'shadcn'] as const) {
     for (const theme of ['light', 'dark'] as const) {
       test(`UIC-SWITCH-1.2 dashes the edge of a read-only track where it shows (${stylesheet}, ${theme})`, async ({
@@ -148,36 +172,28 @@ test.describe('Switch lab', () => {
         lab,
       }) => {
         await lab.open('switch', { stylesheet, theme, section: 'Values and states' });
-        const look = (state: string, value: string) =>
-          cell(page, state, value)
-            .locator('.ui-switch__track')
-            .evaluate((node) => {
-              const style = getComputedStyle(node);
-              return {
-                edge: `${style.borderTopWidth} ${style.borderTopStyle}`,
-                edgeColor: style.borderTopColor,
-                fill: style.backgroundColor,
-                fillArea: style.backgroundClip,
-                gap: style.paddingTop,
-              };
-            });
-        const off = await look('read-only', 'off');
-        expect(off.edge).toBe('1px dashed');
-        expect(off.edgeColor).not.toMatch(/^rgba\(.*, 0\)$/);
-        for (const value of ['on']) {
-          const locked = await look('read-only', value);
-          const editable = await look('resting', value);
-          expect(locked.fill).toBe(editable.fill);
-          // The dashes take the fill's color, so a pixel of the page's ground parts the two.
-          expect(locked).toMatchObject({
-            edge: '1px dashed',
-            edgeColor: editable.fill,
-            fillArea: 'content-box',
-            gap: '1px',
-          });
-          expect(editable.fillArea).toBe('border-box');
-        }
+        const part = (state: string, value: string) =>
+          cell(page, state, value).locator('.ui-switch__track');
+        await expectDashedEdge(part('read-only', 'off'));
+        await expectDashedFill(part('read-only', 'on'), part('resting', 'on'));
       });
     }
+  }
+});
+
+/** The luminance of a light gray, from its one channel. */
+const luminance = ([red]: PaintedColor) => ((red / 255 + 0.055) / 1.055) ** 2.4;
+
+test('UIC-SWITCH-1.1 UIC-LABS-3.11 stands out while off in shadcn/ui, track from page and thumb from track', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('switch', { stylesheet: 'shadcn', theme: 'light', section: 'Values and states' });
+  const track = cell(page, 'resting', 'off').locator('.ui-switch__track');
+  const fill = await paintedFill(track);
+  const thumb = await paintedFill(track.locator('.ui-switch__thumb'));
+  const canvas = await paintedFill(page.locator('body'));
+  for (const light of [thumb, canvas]) {
+    expect((luminance(light) + 0.05) / (luminance(fill) + 0.05)).toBeGreaterThan(3);
   }
 });

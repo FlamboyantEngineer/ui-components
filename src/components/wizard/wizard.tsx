@@ -9,7 +9,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
-import { FieldScopeContext, useReadOnlyScope, useScopedReadOnly } from '../field/field.js';
+import { FieldScopeContext, usePausedScope } from '../field/field.js';
 import { Form } from '../form/form.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { type HeadingLevel, useHeadingLevel } from '../section-header/section-header.js';
@@ -112,6 +112,7 @@ function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps)
           variant="primary"
           isPending={isPending}
           isDisabled={isFinished}
+          focusableWhenDisabled
         >
           {isLast ? (finishLabel ?? strings.finish) : strings.next}
         </Button>
@@ -121,13 +122,11 @@ function WizardFooter({ navigation, steps, onCancel, finishLabel }: FooterProps)
 }
 
 /**
- * A step's content, whose fields are read-only while its check runs: the check answers for what the
+ * A step's content, paused while its check runs, so its fields are read-only: the check answers for what the
  * reader had entered, and focus stays where it was.
  */
 function StepContent({ isPending, children }: { isPending: boolean; children: ReactNode }) {
-  const isReadOnly = useScopedReadOnly(undefined);
-  const scope = useReadOnlyScope(isReadOnly || isPending);
-  return <FieldScopeContext value={scope}>{children}</FieldScopeContext>;
+  return <FieldScopeContext value={usePausedScope(isPending)}>{children}</FieldScopeContext>;
 }
 
 /**

@@ -159,6 +159,11 @@ function MultipleChoice({ propagation }: { propagation: boolean }) {
   );
 }
 
+const manyPlaces: Place[] = Array.from({ length: 300 }, (_, index) => ({
+  id: `place-${index + 1}`,
+  name: `Place ${index + 1}`,
+}));
+
 /** A press on a branch opens it; only leaves are chosen, unless branches are selectable. */
 function BranchChoice({ selectable }: { selectable: boolean }) {
   const [value, setValue] = useState<Key | null>(null);
@@ -303,6 +308,18 @@ export const treeChoices = (
       description="Search keeps each match's ancestors; Down moves from the search to the tree; a press, Enter or Space on a leaf chooses it and closes, and on a branch opens or closes it."
     >
       <SingleChoice />
+    </LabSection>
+    <LabSection
+      title="Tree choices: Long tree"
+      description="Above 100 nodes the tree draws only the rows in view; Down in the search still reaches its first row, however far it was scrolled."
+    >
+      <SelectField
+        mode="tree"
+        label="Place"
+        items={manyPlaces}
+        getTextValue={getTextValue}
+        data-lab-field="long"
+      />
     </LabSection>
     <LabSection
       title="Tree choices: Multiple choice"

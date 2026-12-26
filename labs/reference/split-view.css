@@ -134,11 +134,6 @@
   background: var(--ref-accent);
 }
 
-.ui-resize-handle:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-resize-handle[data-disabled] {
   cursor: default;
   opacity: var(--ref-disabled-opacity);

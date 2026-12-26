@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { walkTree } from '../../utils/walk-tree.js';
@@ -15,16 +15,44 @@ export interface TreeBranches {
   all: readonly Key[];
 }
 
-type TreeIndex<T> = ReadonlyMap<Key, { item: T; children: readonly T[] | undefined }>;
+interface TreeRow<T> {
+  item: T;
+  children: readonly T[] | undefined;
+}
 
-function listBranches<T>(index: TreeIndex<T>, hasChildItems: ((item: T) => boolean) | undefined) {
+function listBranches<T extends TreeItemData>(
+  rows: Iterable<TreeRow<T>>,
+  hasChildItems: ((item: T) => boolean) | undefined,
+): TreeBranches {
   const loaded: Key[] = [];
   const all: Key[] = [];
-  for (const [key, { item, children }] of index) {
-    if (children?.length) loaded.push(key);
-    if (children?.length || hasChildItems?.(item)) all.push(key);
+  for (const { item, children } of rows) {
+    if (children?.length) loaded.push(item.id);
+    if (children?.length || hasChildItems?.(item)) all.push(item.id);
   }
   return { loaded, all };
+}
+
+/**
+ * The branches the expansion menu acts on: `branches` of the whole tree, or, while a filter shows
+ * `shown` in its place, those among the shown rows, whose expansion the menu then changes.
+ */
+export function useShownBranches<T extends TreeItemData>(
+  branches: TreeBranches | null,
+  shown: { items: readonly T[]; getChildren: (item: T) => readonly T[] | undefined } | null,
+  hasChildItems: ((item: T) => boolean) | undefined,
+): TreeBranches | null {
+  const items = branches && shown?.items;
+  const getChildren = shown?.getChildren;
+  const listed = useMemo(() => {
+    if (!items || !getChildren) return null;
+    const rows = Array.from(walkTree(items, getChildren), (item) => ({
+      item,
+      children: getChildren(item),
+    }));
+    return listBranches(rows, hasChildItems);
+  }, [items, getChildren, hasChildItems]);
+  return listed ?? branches;
 }
 
 /**
@@ -42,14 +70,14 @@ export function useOwnerLoads<T extends TreeItemData>({
   const isIndexed = hasLoader || expansionMenu;
   const index = useMemo(() => {
     if (!isIndexed) return null;
-    const rows = new Map<Key, { item: T; children: readonly T[] | undefined }>();
+    const rows = new Map<Key, TreeRow<T>>();
     for (const item of walkTree(items, (entry) => rows.get(entry.id)?.children)) {
       rows.set(item.id, { item, children: getChildren(item) });
     }
     return rows;
   }, [items, getChildren, isIndexed]);
   const branches = useMemo(
-    () => (index && expansionMenu ? listBranches(index, hasChildItems) : null),
+    () => (index && expansionMenu ? listBranches(index.values(), hasChildItems) : null),
     [index, expansionMenu, hasChildItems],
   );
   const branchState = useCallback(
@@ -77,11 +105,17 @@ export function useOwnerLoads<T extends TreeItemData>({
   };
 }
 
+interface RefreshOnExpandOptions {
+  loads: TreeLoads | null;
+  branchState: (key: Key) => 'loaded' | 'lazy' | null;
+  /** The branches Expand all last opened: one command must not request every branch at once. */
+  openedRef: RefObject<readonly Key[]>;
+}
+
 /** Observe the reader's committed expansion, including controlled expansion, not a filter's. First loads stay with the sentinel. */
 export function useRefreshOnExpand(
   expandedKeys: ReadonlySet<Key>,
-  loads: TreeLoads | null,
-  branchState: (key: Key) => 'loaded' | 'lazy' | null,
+  { loads, branchState, openedRef }: RefreshOnExpandOptions,
 ) {
   const previous = useRef<ReadonlySet<Key>>(new Set());
   useLayoutEffect(
@@ -96,6 +130,10 @@ export function useRefreshOnExpand(
       if (before.size) previous.current = new Set();
       return;
     }
+    // An owner that turned Expand all down has not opened them all: what opens then is the reader's.
+    const isExpandAll = openedRef.current.every((key) => expandedKeys.has(key));
+    const opened = new Set(isExpandAll ? openedRef.current : []);
+    if (isExpandAll) openedRef.current = [];
     const open = new Set<Key>();
     for (const key of before) {
       if (!expandedKeys.has(key)) loads.cancel(key);
@@ -104,10 +142,10 @@ export function useRefreshOnExpand(
       const branch = branchState(key);
       if (!branch) continue;
       open.add(key);
-      if (before.has(key)) continue;
+      if (before.has(key) || opened.has(key)) continue;
       if (branch === 'loaded' || loads.hasLoaded(key) || loads.errorOf(key))
         loads.load(key, 'expand');
     }
     previous.current = open;
-  }, [expandedKeys, loads, branchState]);
+  }, [expandedKeys, loads, branchState, openedRef]);
 }

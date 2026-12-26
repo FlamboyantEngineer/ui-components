@@ -4,6 +4,7 @@ import { createRef, StrictMode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { stubInView } from '../../../test/observers.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { Tree, type TreeHandle, type TreeLoadContext } from './tree.js';
 
 interface Entry {
@@ -249,4 +250,27 @@ it('UIC-TREE-2.5 refreshes a branch the reader expands under a filter, not one t
   await user.click(within(row('Nuts')).getByRole('button', { name: /Expand/ }));
   await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   expect(load.mock.calls[1]?.[0]).toBe(nuts);
+});
+
+it('UIC-TREE-2.4 keeps a running request through a Suspense fallback', async () => {
+  stubInView();
+  const user = userEvent.setup();
+  const pending = deferred();
+  const load = request();
+  load.mockReturnValue(pending.promise);
+  const { suspend, resume } = renderBesideSuspending(
+    <Tree
+      {...base}
+      items={[{ id: 'empty', name: 'Empty' }]}
+      hasChildItems={() => true}
+      onLoadChildren={load}
+    />,
+  );
+  await user.click(within(row('Empty')).getByRole('button'));
+  await suspend();
+  await resume();
+  expect(context(load, 0).signal.aborted).toBe(false);
+  await act(async () => pending.resolve());
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(row('Empty')).not.toHaveAttribute('aria-busy');
 });

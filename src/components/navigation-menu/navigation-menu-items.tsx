@@ -14,13 +14,9 @@ import type { PressEvent } from '../../core/events.js';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { Glyph } from '../../core/provider.js';
-import {
-  Button as AriaButton,
-  Disclosure as AriaDisclosure,
-  DisclosurePanel as AriaDisclosurePanel,
-} from '../../primitives/index.js';
+import { Button as AriaButton, Disclosure as AriaDisclosure } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { DisclosureContentScope } from '../disclosure/disclosure.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { Link, type LinkProps } from '../link/link.js';
 import {
   navigationMenuHooks as hooks,
@@ -107,11 +103,9 @@ export function NavigationMenuItem({
           {label}
           <Glyph icon={ChevronDownGlyph} {...hooks.slot('indicator')} />
         </AriaButton>
-        <AriaDisclosurePanel ref={isOpen ? menu.panelRef : undefined} {...hooks.slot('panel')}>
-          <DisclosureContentScope>
-            <NavigationMenuPanelContext value>{children}</NavigationMenuPanelContext>
-          </DisclosureContentScope>
-        </AriaDisclosurePanel>
+        <PlainDisclosurePanel ref={isOpen ? menu.panelRef : undefined} {...hooks.slot('panel')}>
+          <NavigationMenuPanelContext value>{children}</NavigationMenuPanelContext>
+        </PlainDisclosurePanel>
       </AriaDisclosure>
     </li>
   );

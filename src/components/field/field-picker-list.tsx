@@ -13,10 +13,9 @@ import {
   ListBox,
   ListBoxLoadMoreItem,
   ListBoxSection,
-  ListLayout,
-  Virtualizer,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { useHighlightKeptInView } from '../../utils/use-highlight-kept-in-view.js';
 import {
   isPickerSection,
@@ -93,7 +92,10 @@ function PickerItemRows<T extends PickerOption>({
  * so a long closed list costs nothing when the field renders again.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `memo` calls the component with the props it gets, and only its type loses the type parameter.
-export const PickerItems = memo(PickerItemRows, isSameList) as typeof PickerItemRows;
+export const PickerItems = /* @__PURE__ */ memo(
+  PickerItemRows,
+  isSameList,
+) as typeof PickerItemRows;
 
 type PickerListBoxProps = HookProps & {
   /** The owning picker's hooks, which name the slots inside the listbox. */
@@ -145,9 +147,5 @@ export function PickerListBox({
     </ListBox>
   );
   if (!isVirtualized) return list;
-  return (
-    <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
-      {list}
-    </Virtualizer>
-  );
+  return <ListVirtualizer layoutOptions={pickerListLayout}>{list}</ListVirtualizer>;
 }

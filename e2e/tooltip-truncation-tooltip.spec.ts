@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { expect, matrix, matrixCell, test, twoFrames } from './fixtures.js';
 
 /** The truncation panel is portalled beside other families' controlled tooltips. */
 const tooltip = (page: Page) =>
@@ -80,12 +80,7 @@ test.describe('Truncation Tooltip lab', () => {
     await link.evaluate((element: HTMLElement) => element.focus());
     await expect(link).toBeFocused();
     // The panel would open at once; give it a frame or two to show if it were going to.
-    await page.evaluate(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(resolve));
-        }),
-    );
+    await twoFrames(page);
     await expect(tooltip(page)).toHaveCount(0);
   });
 
@@ -116,7 +111,7 @@ test.describe('Truncation Tooltip lab', () => {
     const textBox = await text.boundingBox();
     const panelBox = await panel.boundingBox();
     expect(panelBox?.y ?? 0).toBeGreaterThanOrEqual((textBox?.y ?? 0) + (textBox?.height ?? 0) - 1);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Placement"]');
   });
 
   for (const theme of ['light', 'dark'] as const) {
@@ -140,7 +135,7 @@ test.describe('Truncation Tooltip lab', () => {
       await expect(less).toBeFocused();
       await expect(less).toHaveAttribute('aria-expanded', 'true');
       expect((await text.boundingBox())?.height ?? 0).toBeGreaterThan(cutHeight * 2);
-      await lab.expectAccessible();
+      await lab.expectAccessible('[data-lab-section="Show more and less"]');
       await page.keyboard.press('Enter');
       await expect(text).not.toHaveAttribute('data-expanded');
       await expect(cell.getByRole('button', { name: 'Show more' })).toBeFocused();

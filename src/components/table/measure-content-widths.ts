@@ -47,10 +47,10 @@ function appendRow(
 }
 
 /**
- * Native table layout also measures the cells rendered as positioned elements by virtualization.
- * An auto-layout table sizes each column by its own cells, so only the measured columns are copied.
+ * An empty table that lays its cells out as the grid does. Native table layout also measures the
+ * cells rendered as positioned elements by virtualization.
  */
-function prepareMeasurement(grid: HTMLElement, wanted: ReadonlySet<string>): HTMLTableElement {
+function createMeasurementTable(grid: HTMLElement): HTMLTableElement {
   const table = grid.ownerDocument.createElement('table');
   table.className = grid.className;
   table.setAttribute('aria-hidden', 'true');
@@ -64,34 +64,51 @@ function prepareMeasurement(grid: HTMLElement, wanted: ReadonlySet<string>): HTM
     height: 'auto',
     tableLayout: 'auto',
   });
-  const sourceHeader = grid.querySelector<HTMLElement>('.ui-table__header, thead');
+  return table;
+}
+
+function copyHeader(grid: HTMLElement, wanted: ReadonlySet<string>): HTMLTableElement {
+  const table = createMeasurementTable(grid);
+  const source = grid.querySelector<HTMLElement>('.ui-table__header, thead');
   const header = table.createTHead();
-  header.className = sourceHeader?.className ?? '';
-  if (sourceHeader)
-    appendRow(header, sourceHeader.querySelectorAll<HTMLElement>('.ui-table__column, th'), {
+  header.className = source?.className ?? '';
+  if (source)
+    appendRow(header, source.querySelectorAll<HTMLElement>('.ui-table__column, th'), {
       grid,
       wanted,
       tag: 'th',
     });
+  return table;
+}
+
+/** A row in a table of its own, whose columns are as wide as this row's cells need. */
+function copyRow(
+  grid: HTMLElement,
+  row: HTMLElement,
+  wanted: ReadonlySet<string>,
+): HTMLTableElement {
+  const table = createMeasurementTable(grid);
   const body = table.createTBody();
   body.className = grid.querySelector('.ui-table__body, tbody')?.className ?? '';
-  for (const sourceRow of grid.querySelectorAll<HTMLElement>('.ui-table__row, tbody > tr')) {
-    if (
-      sourceRow.closest('.ui-table__grid') !== grid ||
-      sourceRow.parentElement?.closest('td, th, .ui-table__cell') ||
-      sourceRow.matches(
-        '.ui-table__group-row, .ui-table__detail-row, .ui-table__state-row, .ui-table__action-row',
-      )
-    )
-      continue;
-    appendRow(body, sourceRow.querySelectorAll<HTMLElement>('.ui-table__cell, td, th'), {
-      grid,
-      wanted,
-      tag: 'td',
-      className: sourceRow.className,
-    });
-  }
+  appendRow(body, row.querySelectorAll<HTMLElement>('.ui-table__cell, td, th'), {
+    grid,
+    wanted,
+    tag: 'td',
+    className: row.className,
+  });
   return table;
+}
+
+/** The grid's own data rows: no group, detail, state or action row, and no row of a nested grid. */
+function findRows(grid: HTMLElement): HTMLElement[] {
+  return [...grid.querySelectorAll<HTMLElement>('.ui-table__row, tbody > tr')].filter(
+    (row) =>
+      row.closest('.ui-table__grid') === grid &&
+      !row.parentElement?.closest('td, th, .ui-table__cell') &&
+      !row.matches(
+        '.ui-table__group-row, .ui-table__detail-row, .ui-table__state-row, .ui-table__action-row',
+      ),
+  );
 }
 
 /** A layout length the scale of the measurement is read from: exact, unlike a rounded `offsetWidth`. */
@@ -118,35 +135,56 @@ function measureScale(parent: HTMLElement): number {
   return scale > 0 ? scale : 1;
 }
 
+type Widths = Readonly<Record<string, number>>;
+
+/** The widths each drawn row needs, kept until its content or the layout around it changes. */
+export type MeasuredRows = WeakMap<Node, Widths>;
+
+function readWidths(table: HTMLTableElement, wanted: ReadonlySet<string>, scale: number): Widths {
+  const widths = createRecord<number>();
+  for (const cell of table.querySelectorAll<HTMLElement>(
+    ':scope > thead > tr > [data-column], :scope > tbody > tr > [data-column]',
+  )) {
+    const id = cell.dataset.column;
+    if (!id || !wanted.has(id) || cell.closest('.ui-table__grid') !== table) continue;
+    // Rounded up to whole layout pixels; a scaled rect's float error is no reason to add one.
+    const width = Math.ceil(cell.getBoundingClientRect().width / scale - 0.001);
+    if (width > 0) widths[id] = Math.max(widths[id] ?? 0, width);
+  }
+  return widths;
+}
+
 /**
  * Intrinsic header and rendered-cell widths in the containing page's typography and spacing, in
- * layout pixels: the CSS widths that fit the content, whatever an ancestor's scale or zoom.
+ * layout pixels: the CSS widths that fit the content, whatever an ancestor's scale or zoom. Only
+ * the header and the rows not in `measured` are laid out; their widths are added to it.
  */
 export function measureContentWidths(
   root: HTMLElement,
   columns: readonly string[],
-): Readonly<Record<string, number>> | null {
+  measured: MeasuredRows,
+): Widths | null {
   const grid = root.querySelector<HTMLElement>('.ui-table__grid');
   if (!grid || grid.getBoundingClientRect().width === 0) return null;
   const parent = grid.parentElement;
   if (!parent) return null;
   const scale = measureScale(parent);
   const wanted = new Set(columns);
-  const table = prepareMeasurement(grid, wanted);
-  parent.append(table);
+  const header = copyHeader(grid, wanted);
+  const rows = findRows(grid);
+  const copies = new Map(
+    rows.filter((row) => !measured.has(row)).map((row) => [row, copyRow(grid, row, wanted)]),
+  );
+  parent.append(header, ...copies.values());
   try {
     const widths = createRecord<number>();
-    for (const cell of table.querySelectorAll<HTMLElement>(
-      ':scope > thead > tr > [data-column], :scope > tbody > tr > [data-column]',
-    )) {
-      const id = cell.dataset.column;
-      if (!id || !wanted.has(id) || cell.closest('.ui-table__grid') !== table) continue;
-      // Rounded up to whole layout pixels; a scaled rect's float error is no reason to add one.
-      const width = Math.ceil(cell.getBoundingClientRect().width / scale - 0.001);
-      if (width > 0) widths[id] = Math.max(widths[id] ?? 0, width);
-    }
+    for (const [row, copy] of copies) measured.set(row, readWidths(copy, wanted, scale));
+    for (const part of [readWidths(header, wanted, scale), ...rows.map((row) => measured.get(row))])
+      for (const [id, width] of Object.entries(part ?? {}))
+        widths[id] = Math.max(widths[id] ?? 0, width);
     return widths;
   } finally {
-    table.remove();
+    header.remove();
+    for (const copy of copies.values()) copy.remove();
   }
 }

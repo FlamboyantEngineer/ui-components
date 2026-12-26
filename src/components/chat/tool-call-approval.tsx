@@ -2,7 +2,7 @@
 
 // A tool call's approval: the request with its buttons and deny reason form, then the decision.
 
-import { type FocusEvent, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type FocusEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import {
@@ -13,9 +13,11 @@ import {
 } from '../../core/strings/index.js';
 import { containsFocus } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
+import { useTranscriptNotice } from '../chat-transcript/chat-transcript.js';
 import { Form } from '../form/form.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { toolCallHooks as hooks } from './tool-call-hooks.js';
 import type { ToolCallApprovalState } from './use-tool-call-approval.js';
 
@@ -72,16 +74,14 @@ function useFocusWithin() {
 /** Moves focus to the fallback when the approval leaves the page while it holds focus. */
 function useFocusRescue(getFallbackFocus: () => HTMLElement | null) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const fallbackRef = useRef(getFallbackFocus);
-  useLayoutEffect(() => {
-    fallbackRef.current = getFallbackFocus;
-  });
+  const fallbackRef = useLatest(getFallbackFocus);
   useLayoutEffect(() => {
     const container = containerRef.current;
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest fallback is the one to use, not the one of the render that ran the effect
       if (containsFocus(container)) fallbackRef.current()?.focus();
     };
-  }, []);
+  }, [fallbackRef]);
   return containerRef;
 }
 
@@ -173,7 +173,7 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
         state.sendDenial();
       }}
     >
-      <TextField
+      <PlainTextField
         className={hooks.slotClass('reason')}
         label={strings.toolCallDenyReason}
         value={state.reason}
@@ -191,6 +191,20 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
 }
 
 /**
+ * Announces a decision made while the approval shows through the transcript around it, whose
+ * message may turn busy in the same update; tells whether there is one.
+ */
+function useTranscriptDecision(text: string | null): boolean {
+  const notice = useTranscriptNotice();
+  const previous = useRef(text);
+  useEffect(() => {
+    if (text !== null && text !== previous.current) notice?.(text);
+    previous.current = text;
+  }, [notice, text]);
+  return notice !== null;
+}
+
+/**
  * The approval: while pending, the request and its buttons (or the deny reason form); once
  * resolved, the decision in a status. Resolved buttons stay, `aria-disabled`, while focus is on
  * them, and focus moves to the fallback when the approval leaves while holding it.
@@ -203,6 +217,8 @@ export function ToolCallApproval({ label, getFallbackFocus, ...props }: ToolCall
   const focus = useFocusWithin();
   const containerRef = useFocusRescue(getFallbackFocus);
   const decision = approval?.decision;
+  const decisionText = decision ? strings.toolCallDecision(decision, approval?.reason) : null;
+  const isInTranscript = useTranscriptDecision(decisionText);
   const showsActions = isPending || focus.hasFocus;
   return (
     <div
@@ -220,8 +236,8 @@ export function ToolCallApproval({ label, getFallbackFocus, ...props }: ToolCall
       ) : null}
       {state.isDenying ? <DenyForm state={state} /> : null}
       {showsActions && !state.isDenying ? <ApprovalActions {...props} /> : null}
-      <div {...hooks.slot('decision')} id={decisionId} role="status">
-        {decision ? strings.toolCallDecision(decision, approval?.reason) : null}
+      <div {...hooks.slot('decision')} id={decisionId} role={isInTranscript ? undefined : 'status'}>
+        {decisionText}
       </div>
     </div>
   );

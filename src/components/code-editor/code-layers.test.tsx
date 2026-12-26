@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
+import { step } from '../../../test/timers.js';
 import { CodeEditor } from './code-editor.js';
 import type { CodeSyntax } from './code-languages.js';
 
@@ -128,9 +129,7 @@ describe('highlighted copy', () => {
     await user.click(input);
     await user.keyboard('{Control>}{End}{/Control}"');
     expect(strings(container)).toEqual([]);
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
+    step(400);
     expect(strings(container)).toEqual(['"open', 'let b = 1', '"']);
   });
 });

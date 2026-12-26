@@ -7,11 +7,12 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, queryStrings } from '../../core/strings/index.js';
 import { CheckboxGroup as AriaCheckboxGroup, useNumberFormatter } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { useScopedReadOnly } from '../field/field.js';
-import { SearchField } from '../search-field/search-field.js';
+import { FilterSearchField } from '../search-field/search-field.js';
 import { useHeadingLevel } from '../section-header/section-header.js';
 import { type FacetListOption, listFacetOptions } from './facet-options.js';
 
@@ -81,7 +82,7 @@ function orderTicked(options: readonly FacetListOption[], ticked: readonly strin
  * One value's checkbox, named by its label with its count. Memoized: a tick still redraws each
  * checkbox, which reads the group's state, but no option draws again on its own account.
  */
-const FacetOption = memo(function FacetOption({
+const FacetOption = /* @__PURE__ */ memo(function FacetOption({
   option,
   format,
 }: {
@@ -114,16 +115,23 @@ interface FacetSearchProps {
 function FacetSearch({ label, query, onQueryChange }: FacetSearchProps) {
   const strings = useText(commonStrings, contentStrings, queryStrings);
   return (
-    <SearchField
+    <FilterSearchField
       size="sm"
       label={strings.filterLabel(label)}
-      isReadOnly={false}
       className={hooks.slotClass('search')}
       value={query}
       onChange={onQueryChange}
-      // The query is no value of a form around the list: Enter must not submit that form.
-      onSubmit={() => {}}
     />
+  );
+}
+
+/** What shows in place of the values once the search leaves none. */
+function NoMatches() {
+  const strings = useText(commonStrings);
+  return (
+    <p {...hooks.slot('empty')}>
+      <FilterNotice>{strings.noResults}</FilterNotice>
+    </p>
   );
 }
 
@@ -182,7 +190,6 @@ export function FacetList({
   id,
   ...rest
 }: FacetListProps) {
-  const strings = useText(commonStrings, contentStrings, queryStrings);
   const isReadOnly = useScopedReadOnly(undefined);
   const labelId = useId();
   const optionsId = useId();
@@ -220,20 +227,22 @@ export function FacetList({
       <div {...hooks.slot('label')} id={labelId} role="heading" aria-level={headingLevel}>
         {label}
       </div>
-      {isFilterable ? <FacetSearch label={label} query={query} onQueryChange={setQuery} /> : null}
-      <AriaCheckboxGroup
-        {...hooks.slot('options')}
-        id={optionsId}
-        aria-labelledby={labelId}
-        value={groupValue}
-        isReadOnly={isReadOnly}
-        onChange={choose}
-      >
-        {shown.map((option) => (
-          <FacetOption key={option.value} option={option} format={format} />
-        ))}
-      </AriaCheckboxGroup>
-      {matchCount === 0 ? <p {...hooks.slot('empty')}>{strings.noResults}</p> : null}
+      <FilterStatus isFilterable={isFilterable}>
+        {isFilterable ? <FacetSearch label={label} query={query} onQueryChange={setQuery} /> : null}
+        <AriaCheckboxGroup
+          {...hooks.slot('options')}
+          id={optionsId}
+          aria-labelledby={labelId}
+          value={groupValue}
+          isReadOnly={isReadOnly}
+          onChange={choose}
+        >
+          {shown.map((option) => (
+            <FacetOption key={option.value} option={option} format={format} />
+          ))}
+        </AriaCheckboxGroup>
+        {matchCount === 0 ? <NoMatches /> : null}
+      </FilterStatus>
       {canFold ? (
         <FoldButton
           nextCount={nextCount}

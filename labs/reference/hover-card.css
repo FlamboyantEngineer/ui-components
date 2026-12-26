@@ -9,6 +9,12 @@
   outline: none;
 }
 
+/* What does not fit the room beside the trigger scrolls; an arrow, outside the frame, forbids it. */
+.ui-hover-card:not(:has(> .ui-hover-card__arrow)) {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .ui-hover-card > p:first-of-type {
   margin-top: 0;
 }

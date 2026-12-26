@@ -36,6 +36,18 @@ function Sizes(props: Omit<ChoiceGroupProps, 'label' | 'children'>) {
   );
 }
 
+function Portions({ disabled }: { disabled: readonly string[] }) {
+  return (
+    <ChoiceGroup label="Size" value="medium">
+      {['small', 'medium', 'large'].map((value) => (
+        <Choice key={value} value={value} isDisabled={disabled.includes(value)}>
+          {value}
+        </Choice>
+      ))}
+    </ChoiceGroup>
+  );
+}
+
 const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => (
   <div {...props} data-swapped={state.isSelected ? 'selected' : 'idle'} />
 );
@@ -257,6 +269,50 @@ describe('ChoiceGroup', () => {
     await user.tab();
     expect(radio('Medium')).toHaveFocus();
     expect(radio('Medium')).not.toBeChecked();
+  });
+
+  it.each([
+    { stored: 'a choice that is not on screen', value: 'gone' },
+    { stored: 'a disabled choice', value: 'small' },
+  ])(
+    'UIC-CHOICE-GROUP-2.2 enters on the first enabled radio when it stores $stored',
+    async ({ value }) => {
+      const user = userEvent.setup();
+      render(
+        <ChoiceGroup label="Size" defaultValue={value}>
+          <Choice value="small" isDisabled>
+            Small
+          </Choice>
+          <Choice value="medium">Medium</Choice>
+          <Choice value="large">Large</Choice>
+        </ChoiceGroup>,
+      );
+      await user.tab();
+      expect(radio('Medium')).toHaveFocus();
+      expect(radio('Medium')).not.toBeChecked();
+      await user.keyboard('{ArrowDown}');
+      expect(radio('Large')).toBeChecked();
+      await user.tab();
+      await user.tab({ shift: true });
+      expect(radio('Large')).toHaveFocus();
+    },
+  );
+
+  it('UIC-CHOICE-GROUP-2.2 keeps one Tab stop as choices are disabled and enabled', async () => {
+    const { rerender } = render(<Portions disabled={[]} />);
+    const stops = () =>
+      ['small', 'medium', 'large'].filter(
+        (name) => !radio(name).disabled && radio(name).tabIndex === 0,
+      );
+    const waitForStops = (expected: string[]) => waitFor(() => expect(stops()).toEqual(expected));
+    await waitForStops(['medium']);
+    rerender(<Portions disabled={['medium']} />);
+    expect(radio('medium')).toBeChecked();
+    await waitForStops(['small']);
+    rerender(<Portions disabled={['small', 'medium']} />);
+    await waitForStops(['large']);
+    rerender(<Portions disabled={[]} />);
+    await waitForStops(['medium']);
   });
 
   it('UIC-CHOICE-GROUP-2.3 disables radios and refuses picks while read-only', async () => {

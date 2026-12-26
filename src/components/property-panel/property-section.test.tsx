@@ -216,8 +216,9 @@ describe('PropertySection', () => {
     expect(screen.getByRole('button', { name: 'Print' })).toHaveAttribute('aria-expanded', 'false');
     view.unmount();
 
+    const stored = createMemoryStorage({ 'sections.print': 'true' });
     render(
-      <UiProvider storage={storage}>
+      <UiProvider storage={stored}>
         <PropertySection title="Print" persistKey="sections.print" isExpanded>
           <p>Copies</p>
         </PropertySection>
@@ -226,7 +227,7 @@ describe('PropertySection', () => {
     const trigger = screen.getByRole('button', { name: 'Print' });
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(trigger);
-    expect(storage.getItem('sections.print')).toBe('false');
+    expect(stored.getItem('sections.print')).toBe('true');
   });
 
   it('UIC-PROPERTY-PANEL-2.4 starts from defaultExpanded when the stored state is not a boolean', async () => {

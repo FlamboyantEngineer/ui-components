@@ -8,10 +8,21 @@ import { CommentComposer } from '../comment-composer/comment-composer.js';
 import { ConditionBuilder, type ConditionGroup } from '../condition-builder/condition-builder.js';
 import { FileUpload } from '../file-upload/file-upload.js';
 import { FilterBar, type FilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
+import { FormLayoutDesigner } from '../form-layout/form-layout-designer.js';
 import { InlineTextField } from '../inline-text-field/inline-text-field.js';
 import { MessageComposer } from '../message-composer/message-composer.js';
 import { RichMessageComposer } from '../message-composer/rich/rich-message-composer.js';
 import { PropertyPanel } from '../property-panel/property-panel.js';
+import {
+  Questionnaire,
+  QuestionnaireActions,
+  QuestionnaireChoice,
+  QuestionnaireChoices,
+  QuestionnaireInput,
+  QuestionnaireItem,
+  QuestionnaireSubmit,
+  QuestionnaireTitle,
+} from '../questionnaire/questionnaire.js';
 import { StepListEditor } from '../step-list-editor/step-list-editor.js';
 import { Tag, TagGroup } from '../tag-group/tag-group.js';
 import { TransferList } from '../transfer-list/transfer-list.js';
@@ -231,6 +242,51 @@ const composites: readonly CompositeCase[] = [
       await user.type(within(root).getByRole('searchbox'), '{Enter}');
     },
   },
+  {
+    root: 'form-layout-designer',
+    render: (onEdit, isReadOnly) => (
+      <FormLayoutDesigner
+        defaultValue={[
+          { id: 'name', type: 'text', label: 'Name' },
+          { id: 'city', type: 'text', label: 'City' },
+        ]}
+        types={{ text: { label: 'Text' } }}
+        palette={[
+          { id: 'text', label: 'Text', type: 'text', create: () => ({ id: 'new', type: 'text' }) },
+        ]}
+        onChange={onEdit}
+        isReadOnly={isReadOnly}
+      />
+    ),
+    edit: async (root, user) => {
+      const node = within(root).getByRole('group', { name: 'Name' });
+      await pressKeysOn(node, user, '{Alt>}{ArrowDown}{/Alt}{Delete}');
+    },
+  },
+  {
+    root: 'questionnaire',
+    render: (onEdit, isReadOnly) => (
+      <Questionnaire aria-label="Trip" onSubmit={onEdit} isReadOnly={isReadOnly}>
+        <QuestionnaireItem name="crossing">
+          <QuestionnaireTitle>Which crossing?</QuestionnaireTitle>
+          <QuestionnaireChoices onChange={onEdit}>
+            <QuestionnaireChoice value="ferry">Ferry</QuestionnaireChoice>
+          </QuestionnaireChoices>
+        </QuestionnaireItem>
+        <QuestionnaireItem name="note">
+          <QuestionnaireTitle>Note</QuestionnaireTitle>
+          <QuestionnaireInput onChange={onEdit} />
+        </QuestionnaireItem>
+        <QuestionnaireActions>
+          <QuestionnaireSubmit />
+        </QuestionnaireActions>
+      </Questionnaire>
+    ),
+    edit: async (root, user) => {
+      await user.click(within(root).getByText('Ferry'));
+      await user.type(within(root).getByRole('textbox'), 'a{Enter}');
+    },
+  },
 ];
 
 const containers = [
@@ -297,6 +353,8 @@ describe('the lock a container gives its controls', () => {
     ['file-upload', 'Remove notes.txt'],
     ['step-list-editor', 'Add step'],
     ['tag-group', 'Remove Red'],
+    ['form-layout-designer', 'Text'],
+    ['questionnaire', 'Submit'],
   ])(
     'UIC-FIELD-10.2 keeps a %s with isReadOnly={false} usable in a read-only panel',
     async (name, command) => {

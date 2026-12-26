@@ -77,7 +77,7 @@ function findFocusTarget(collection: Element, place: FocusPlace, isLate: boolean
  * scrolling: the carried scroll offset already places the view. Stops when focus lands anywhere
  * first, or after a few frames. Returns a function that stops waiting.
  */
-function refocusItem(collection: HTMLElement, place: FocusPlace): () => void {
+export function refocusItem(collection: HTMLElement, place: FocusPlace): () => void {
   const owner = collection.ownerDocument;
   const view = owner.defaultView;
   const attempt = (isLate = false) => {

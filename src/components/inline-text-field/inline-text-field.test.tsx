@@ -235,4 +235,16 @@ describe('InlineTextField', () => {
     expect(input).toHaveValue('A pear');
     expect(onCommit).not.toHaveBeenCalled();
   });
+
+  it('UIC-INLINE-TEXT-FIELD-1.6 asks for text only while the field can be edited', () => {
+    const { rerender } = render(
+      <InlineTextField value="" aria-label="Caption" placeholder="Add a caption" />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Caption' });
+    expect(input).toHaveAttribute('placeholder', 'Add a caption');
+    rerender(
+      <InlineTextField value="" aria-label="Caption" placeholder="Add a caption" isReadOnly />,
+    );
+    expect(input).not.toHaveAttribute('placeholder');
+  });
 });

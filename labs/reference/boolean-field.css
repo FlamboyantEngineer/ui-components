@@ -49,23 +49,10 @@
   border-color: var(--ref-border-strong);
 }
 
-.ui-boolean-field__toggle-button[data-pressed] {
-  background: var(--ref-pressed);
-}
-
 .ui-boolean-field__toggle-button[data-selected] {
   border-color: var(--ref-accent);
   background: var(--ref-accent);
   color: var(--ref-on-fill);
-}
-
-.ui-boolean-field__toggle-button[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
-.ui-boolean-field__toggle-button[data-disabled] {
-  cursor: not-allowed;
 }
 
 .ui-boolean-field[data-readonly] .ui-boolean-field__toggle-button {
@@ -84,11 +71,22 @@
 }
 
 .ui-boolean-field[data-dirty]
-  :is(.ui-switch__track, .ui-checkbox__box, .ui-boolean-field__toggle-button) {
+  :is(
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
+    .ui-segmented-choice,
+    .ui-boolean-field__toggle-button
+  ) {
   border-color: var(--ref-dirty);
 }
 
-.ui-boolean-field[data-validation='warning'] .ui-boolean-field__toggle-button {
+.ui-boolean-field[data-validation='warning']
+  :is(
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
+    .ui-segmented-choice,
+    .ui-boolean-field__toggle-button
+  ) {
   border-color: var(--ref-warning);
 }
 
@@ -99,11 +97,6 @@
 }
 
 /* The dropdown is the select field's control; its field states live on this root. */
-.ui-boolean-field[data-readonly] .ui-select-field__trigger {
-  border-style: dashed;
-  cursor: default;
-}
-
 .ui-boolean-field[data-validation='warning'] .ui-select-field__trigger {
   border-color: var(--ref-warning);
 }
@@ -114,8 +107,8 @@
 
 .ui-boolean-field[data-validation='invalid']
   :is(
-    .ui-switch__track,
-    .ui-checkbox__box,
+    .ui-switch .ui-switch__track,
+    .ui-checkbox .ui-checkbox__box,
     .ui-segmented-choice,
     .ui-boolean-field__toggle-button
   ) {

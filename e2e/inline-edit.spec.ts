@@ -1,4 +1,4 @@
-import { cellSelector, expect, labTest } from './fixtures.js';
+import { cellSelector, expect, labTest, test as bareTest } from './fixtures.js';
 
 const test = labTest('inline-edit');
 
@@ -115,13 +115,19 @@ test.describe('Inline Edit lab', () => {
     await expect(bakeOn.locator('.ui-inline-edit__value')).toHaveText('Jun 2, 2026');
   });
 
-  test('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page }) => {
+  bareTest('UIC-INLINE-EDIT-1.8 freezes an open editor while locked', async ({ page, lab }) => {
+    await page.clock.install();
+    await lab.open('inline-edit');
+    await page.clock.pauseAt(Date.now() + 1000);
     const lockable = page.locator('[data-lab-field="lockable"]');
     await lockable.getByRole('button', { name: 'Lock in 1.5 seconds' }).click();
     await lockable.getByRole('button', { name: /^Edit Note/ }).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.type('Bake at dawn');
     const note = lockable.getByRole('textbox', { name: 'Note' });
+    await expect(note).toHaveValue('Bake at dawn');
+    await page.clock.runFor(1500);
+    await page.clock.resume();
     await expect(note).toBeDisabled();
     await expect(note).toHaveValue('Bake at dawn');
     await expect(lockable.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -152,7 +158,9 @@ test.describe('Inline Edit lab', () => {
       page.locator(field('title')).getByRole('button', { name: 'Edit Title Seeded rye loaf' }),
     ).toBeVisible();
     await page.locator(cell('state=value buttons=with')).getByRole('button').click();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      `[data-lab-section="A recipe's details"], [data-lab-section="States"]`,
+    );
   });
 
   test('UIC-INLINE-EDIT-1.6 keeps and saves text typed while a save runs', async ({ page }) => {
@@ -255,5 +263,24 @@ test.describe('Inline Edit host cases', () => {
     await expect(box).toHaveCount(0, { timeout: 5000 });
     await expect(demo.locator('.ui-inline-edit__value')).toHaveText('Proof overnight');
     await lab.expectAccessible('[data-lab-demo="pending-editor"]');
+  });
+
+  test('UIC-INLINE-EDIT-1.8 draws a disabled value muted', async ({ page }) => {
+    const read = (state: string) =>
+      page.locator(cell(`state=${state} buttons=without`)).getByRole('button');
+    await expect(read('value')).toHaveCSS('color', 'rgb(31, 35, 40)');
+    await expect(read('disabled')).toHaveCSS('color', 'rgb(89, 99, 110)');
+    await expect(read('value').locator('.ui-inline-edit__icon')).toHaveCSS('opacity', '0');
+  });
+
+  test.describe('on a touch screen', () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('UIC-INLINE-EDIT-1.1 shows the edit glyph at rest', async ({ page }) => {
+      const icon = page
+        .locator(cell('state=value buttons=without'))
+        .locator('.ui-inline-edit__icon');
+      await expect(icon).toHaveCSS('opacity', '0.6');
+    });
   });
 });

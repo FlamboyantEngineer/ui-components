@@ -251,3 +251,12 @@ test('UIC-OUTLINE-4.2 starts from seeded sections and toggles them independently
   await expect(toggle('Mains')).toHaveAttribute('aria-expanded', 'false');
   await lab.expectAccessible('[data-lab-demo="seeded"]');
 });
+
+test('UIC-OUTLINE-4.2 UIC-LABS-3.11 draws no fill behind an open section’s chevron in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('outline', { stylesheet: 'shadcn', section: 'States' });
+  const toggle = page.locator('.ui-outline .ui-expand-toggle[aria-expanded="true"]').first();
+  await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});

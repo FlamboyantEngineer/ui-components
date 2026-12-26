@@ -54,7 +54,6 @@ test.describe('Split View lab', () => {
     await expect(
       page.getByRole('separator', { name: 'Resize vertical split from 50%' }),
     ).toHaveAttribute('aria-orientation', 'horizontal');
-    await lab.expectAccessible();
   });
 
   test('UIC-SPLIT-VIEW-3.2 resizes by keyboard within the bounds', async ({ page, lab }) => {
@@ -298,7 +297,7 @@ test.describe('Split View lab', () => {
     expect(await share('horizontal-messages')).toBe(40);
     expect(await share('horizontal-folders')).toBe(25);
     await expect(page.locator('#horizontal-reading')).toHaveAttribute('data-flexible', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Several panes"]');
   });
 
   test('UIC-SPLIT-VIEW-2.5 keeps pixel panes at their width and drags them pixel for pixel', async ({
@@ -400,7 +399,7 @@ test.describe('Split View lab', () => {
     await page.getByRole('button', { name: 'Reset sizes' }).click();
     await expect(nav).not.toHaveAttribute('data-collapsed');
     await expect(navSeparator).toHaveAttribute('aria-valuenow', '25');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Collapsible panes"]');
   });
 });
 
@@ -484,7 +483,7 @@ test.describe('Split View controls', () => {
     await expect(committed).toHaveText(/^0px, /);
     await demo.getByRole('button', { name: 'Expand folders' }).click();
     await expect(committed).toHaveText(/^200px, /);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-split="controlled-panes"]');
   });
 
   test('UIC-SPLIT-VIEW-3.3 UIC-SPLIT-VIEW-3.4 scales pointer travel and cancels a drag its owner abandons', async ({

@@ -86,10 +86,7 @@ test.describe('Steps in narrow containers', () => {
     });
   }
 
-  test('UIC-STEPS-1.8 moves to the rail below 80px a column and in the compact density', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-STEPS-1.8 moves to the rail below 80px a column', async ({ page, lab }) => {
     await lab.open('steps');
     const labels = async (steps: string, density: string, width: string) =>
       (await visibleBoxes(list(page, steps, density, width).locator('.ui-steps__label'))).length;
@@ -126,6 +123,6 @@ test.describe('Steps in narrow containers', () => {
     await page.keyboard.press('Tab');
     await expect(implement).toBeFocused();
     await expect(implement).toHaveAttribute('data-focus-visible', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Narrow containers"]');
   });
 });

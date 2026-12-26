@@ -50,10 +50,10 @@ Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`
 
 ### UIC-WIZARD-2.2 - Next and Finish
 
-Pressing Next or Finish, or Enter in a field, shall submit the form: the [Form](FORM.md) shows each field's validation and, while a field is invalid, keeps the step and focuses that field. Once the fields pass, the step's `validate` runs; returning `false` keeps the step, and returning a message keeps it and shows the message in an [Inline Error](INLINE-ERROR.md) (`ui-wizard__error`). Otherwise Next moves to the following step and Finish calls `onFinish`. While the check runs, or `onFinish`'s promise does, the primary button is pending, the other buttons and the list of steps are disabled, the step's fields are read-only (they keep focus and refuse edits, so the check answers for the values that move on), the root publishes `data-pending`, and a second submit is refused. A rejected check or finish shows the error's message, or the provider's `actionFailed` string.
+Pressing Next or Finish, or Enter in a field, shall submit the form: the [Form](FORM.md) shows each field's validation and, while a field is invalid, keeps the step and focuses that field. Once the fields pass, the step's `validate` runs; returning `false` keeps the step, and returning a message keeps it and shows the message in an [Inline Error](INLINE-ERROR.md) (`ui-wizard__error`). Otherwise Next moves to the following step and Finish calls `onFinish`. While the check runs, or `onFinish`'s promise does, the primary button is pending, the other buttons and the list of steps are disabled, the step's fields are read-only (they keep focus and refuse edits, so the check answers for the values that move on), a file upload in it keeps its place with its buttons disabled ([UIC-FILE-UPLOAD-1.8](FILE-UPLOAD.md#uic-file-upload-18---paused)), the root publishes `data-pending`, and a second submit is refused. A rejected check or finish shows the error's message, or the provider's `actionFailed` string.
 
 Implementation: `src/components/wizard/wizard.tsx`, `src/components/wizard/wizard-navigation.ts`
-Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`
+Verification: `src/components/wizard/wizard.test.tsx`, `src/components/wizard/wizard-files.test.tsx`, `e2e/wizard.spec.ts`
 
 ### UIC-WIZARD-2.3 - Failed step
 
@@ -85,7 +85,7 @@ Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`
 
 ### UIC-WIZARD-2.7 - Finished workflow
 
-Once the last step passes and `onFinish` succeeds (returns, or its promise fulfils), the wizard shall be finished: the list of steps shows every step as complete, or skipped where the reader skipped it, and none as current (no `aria-current`); the root publishes `data-finished`; and Finish is disabled, so a second submit is refused. A finish that fails, or that the wizard left (UIC-WIZARD-2.6), does not finish it. Showing another step (Back, a step in the list, or a controlled `currentKey`) or replacing the steps makes the workflow unfinished again, with the shown step current.
+Once the last step passes and `onFinish` succeeds (returns, or its promise fulfils), the wizard shall be finished: the list of steps shows every step as complete, or skipped where the reader skipped it, and none as current (no `aria-current`); the root publishes `data-finished`; and Finish is disabled but keeps keyboard focus (`aria-disabled`), so a second submit is refused. A finish that fails, or that the wizard left (UIC-WIZARD-2.6), does not finish it. Showing another step (Back, a step in the list, or a controlled `currentKey`) or replacing the steps makes the workflow unfinished again, with the shown step current.
 
 Implementation: `src/components/wizard/wizard.tsx`, `src/components/wizard/wizard-navigation.ts`
 Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`

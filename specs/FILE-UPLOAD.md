@@ -27,7 +27,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.4 - Disabled
 
-`isDisabled`, or a disabled fieldset, form or property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
+`isDisabled`, or a disabled fieldset, form or property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall disable the buttons (the listed files' remove buttons included) and the drop zone, which refuses drops (a file held over it shows the not-allowed pointer and is not left to the browser, which would open it), abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-disabled` on the root.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`
@@ -44,7 +44,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `src/components
 `isReadOnly`, or a read-only property panel around the upload ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall list the files without the command, the refusal message or the remove buttons, keeping each file's preview and actions, abandon offers still waiting for the owner's check (UIC-FILE-UPLOAD-2.7), and publish `data-readonly` on the root. `isReadOnly={false}` keeps the upload usable in a read-only container.
 
 Implementation: `src/components/file-upload/file-upload.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/components/file-upload/file-upload.test.tsx`
 
 ### UIC-FILE-UPLOAD-1.7 - Owner naming and focus
 
@@ -52,6 +52,13 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/comp
 
 Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-upload-intake.ts`, `src/components/file-upload/file-upload-drop.tsx`
 Verification: `src/components/file-upload/file-upload-files.test.tsx`
+
+### UIC-FILE-UPLOAD-1.8 - Paused
+
+In a container that is paused for a moment, as a wizard's step is while its check runs ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the upload shall keep its layout: the command, the drop zone, the drag handles and the remove buttons stay drawn, disabled, and the root publishes neither `data-readonly` nor `data-disabled`. Offers wait instead of being abandoned: nothing is handed to `onSelect`, `onReject` or `onError` until the pause ends, and then each offer is handed on or refused in the order it was made. An upload that unmounts while paused, as when the wizard moves on, abandons them (UIC-FILE-UPLOAD-2.7). An upload that is read-only or disabled by its own prop or by another container is not paused but locked, and `isReadOnly={false}` keeps one usable. A `FileField` does the same, and keeps the marks of its added files and its removed files.
+
+Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-upload-intake.ts`, `src/components/file-field/file-field.tsx`
+Verification: `src/components/wizard/wizard-files.test.tsx`
 
 ## UIC-FILE-UPLOAD-2 - Checking files
 
@@ -101,7 +108,7 @@ Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/f
 
 ### UIC-FILE-UPLOAD-2.7 - Owner's check
 
-`validateFile` shall check each offered file that matches the types and fits the size limits, given the earlier files of the same offer that have passed their checks and fit the available places when the check starts, so it can refuse names, duplicates or image dimensions: a message it returns refuses the file with the reason `invalid` and that message. It may answer with a promise, including one from another window; the offer is then handed on once every answer has come. File reads and validation share one offer queue: an offer made while an earlier one still waits for a file read or its validation answers is processed after the earlier one is handed on or its read failure is reported, so overlapping offers never pass `maxFiles` together and the refusals shown are the latest offer's. A `validateFile` that throws, or answers with a promise that rejects, refuses its file as `unchecked` and the offer goes on with the next file, so no error or rejection from the check escapes; errors the `onSelect` and `onReject` callbacks throw are not caught. An answer reaches the `onSelect` and `onReject` the upload last rendered with. When the upload unmounts, or becomes disabled or read-only, while offers wait for their answers, they are abandoned with the offers queued behind them: no later file of an abandoned offer is sent to `validateFile`, its answers call nothing and show nothing, and an offer made after the upload is enabled again is checked on its own. The checks run in this order: type, size, `validateFile`, count.
+`validateFile` shall check each offered file that matches the types and fits the size limits, given the earlier files of the same offer that have passed their checks and fit the available places when the check starts, so it can refuse names, duplicates or image dimensions: a message it returns refuses the file with the reason `invalid` and that message. It may answer with a promise, including one from another window; the offer is then handed on once every answer has come. File reads and validation share one offer queue: an offer made while an earlier one still waits for a file read or its validation answers is processed after the earlier one is handed on or its read failure is reported, so overlapping offers never pass `maxFiles` together and the refusals shown are the latest offer's. A `validateFile` that throws, or answers with a promise that rejects, refuses its file as `unchecked` and the offer goes on with the next file, so no error or rejection from the check escapes; errors the `onSelect` and `onReject` callbacks throw are not caught. An answer reaches the `onSelect` and `onReject` the upload last rendered with. When the upload unmounts, or becomes disabled or read-only, while offers wait for their answers, they are abandoned with the offers queued behind them: no later file of an abandoned offer is sent to `validateFile`, its answers call nothing and show nothing, and an offer made after the upload is enabled again is checked on its own. A `Suspense` fallback that hides the upload for a moment abandons nothing. The checks run in this order: type, size, `validateFile`, count.
 
 Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`, `src/components/file-upload/file-upload-read.test.tsx`, `e2e/file-upload.spec.ts`
@@ -155,7 +162,7 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 `renderFilePreview` shall replace a listed file's thumbnail or glyph with what it returns for the file (such as an audio or video player), in `ui-file-upload__file-media`; when it returns nothing (`null`, `undefined`, a boolean or an empty string) the file keeps its built-in preview.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `e2e/file-upload.spec.ts`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-3.7 - Type glyph
 
@@ -169,7 +176,7 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`, `src/util
 `renderFileActions` shall render what it returns for each listed file (such as open or download links) in `ui-file-upload__file-actions`, after the file's progress and error and before its remove button; a file it returns nothing for has no actions part.
 
 Implementation: `src/components/file-upload/file-upload-files.tsx`
-Verification: `src/components/file-upload/file-upload-files.test.tsx`, `e2e/file-upload.spec.ts`
+Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-3.9 - Changed files
 

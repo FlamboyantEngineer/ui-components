@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { expect, labTest, matrixCell } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
@@ -28,6 +29,17 @@ function readDonePart(item: Element) {
   const { color, backgroundColor } = getComputedStyle(item);
   const fill = getComputedStyle(done).backgroundColor;
   return { label: contrast(color, fill), rest: contrast(backgroundColor, fill) };
+}
+
+/** Drags a bar 35 pixels to the end without letting go, and returns the box it started from. */
+async function liftBar(page: Page, bar: Locator) {
+  await bar.scrollIntoViewIfNeeded();
+  const box = await boxOf(bar);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
+  await expect(bar).toHaveAttribute('data-dragging', 'true');
+  return box;
 }
 
 test.describe('Timeline lab', () => {
@@ -164,12 +176,7 @@ test.describe('Timeline lab', () => {
   test('UIC-TIMELINE-2.1 moves and resizes a bar by dragging', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
-    await bar.scrollIntoViewIfNeeded();
-    const box = await boxOf(bar);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
-    await expect(bar).toHaveAttribute('data-dragging', 'true');
+    const box = await liftBar(page, bar);
     await page.mouse.up();
     await expect(plan.locator('[data-lab-demo="last-change"]')).toHaveText(
       'Last change: Strip kitchen: Mar 18, 2026 to Mar 22, 2026',
@@ -193,12 +200,7 @@ test.describe('Timeline lab', () => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const lastChange = plan.locator('[data-lab-demo="last-change"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
-    await bar.scrollIntoViewIfNeeded();
-    const box = await boxOf(bar);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
-    await expect(bar).toHaveAttribute('data-dragging', 'true');
+    await liftBar(page, bar);
     await plan.getByRole('button', { name: 'Postpone demolition' }).press('Space');
     await expect(bar).not.toHaveAttribute('data-dragging');
     await page.mouse.up();
@@ -212,12 +214,7 @@ test.describe('Timeline lab', () => {
   test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({ page }) => {
     const plan = page.locator('[data-lab-demo="plan"]');
     const bar = plan.getByRole('button', { name: 'Strip kitchen' });
-    await bar.scrollIntoViewIfNeeded();
-    const box = await boxOf(bar);
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
-    await expect(bar).toHaveAttribute('data-dragging', 'true');
+    await liftBar(page, bar);
     await plan.getByRole('button', { name: 'Show March only' }).press('Space');
     await expect(bar).not.toHaveAttribute('data-dragging');
     await page.mouse.up();
@@ -271,7 +268,7 @@ test.describe('Timeline lab', () => {
     await expect(plan.locator('[data-lab-demo="selection"]')).toHaveText('Selected: 1');
     await expect(measure).toHaveAttribute('aria-pressed', 'false');
     await expect(strip).toHaveAttribute('aria-pressed', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="plan"]');
   });
 
   for (const direction of ['ltr', 'rtl'] as const) {
@@ -322,12 +319,7 @@ test.describe('Timeline lab', () => {
       const plan = page.locator('[data-lab-demo="plan"]');
       const lastChange = plan.locator('[data-lab-demo="last-change"]');
       const bar = plan.getByRole('button', { name: 'Strip kitchen' });
-      await bar.scrollIntoViewIfNeeded();
-      const box = await boxOf(bar);
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
-      await expect(bar).toHaveAttribute('data-dragging', 'true');
+      const box = await liftBar(page, bar);
       const group = plan.getByRole('button', { name: 'Build', exact: true });
       if (away === 'table') {
         await plan.getByRole('radio', { name: 'Table' }).press('Space');
@@ -486,6 +478,23 @@ test.describe('Timeline lab', () => {
     await lab.expectAccessible('[data-lab-demo="plan"]');
   });
 
+  test('UIC-TIMELINE-3.1 offers Retry when the table cannot be downloaded', async ({
+    page,
+    lab,
+  }) => {
+    const plan = page.locator('[data-lab-demo="plan"]');
+    await page.route('**/chunks/**', (route) => route.abort());
+    await plan.getByRole('radio', { name: 'Table' }).click();
+    await expect(plan.getByRole('alert')).toBeVisible();
+    await expect(plan.locator('.ui-timeline')).not.toHaveAttribute('aria-busy');
+    // The browser logs the download the test refused.
+    lab.errors.length = 0;
+    await page.unroute('**/chunks/**');
+    await plan.getByRole('button', { name: 'Retry' }).press('Enter');
+    await expect(plan.getByRole('grid', { name: 'Kitchen renovation' })).toBeVisible();
+    await expect(plan.locator('.ui-timeline__table :focus')).toHaveCount(1);
+  });
+
   test('UIC-TIMELINE-1.11 UIC-TIMELINE-2.2 runs time from the right edge in a right-to-left locale', async ({
     page,
     lab,
@@ -529,3 +538,43 @@ for (const scale of [1.5, 0.5]) {
     expect(Math.abs(moved.x - box.x - 32 * scale)).toBeLessThanOrEqual(1);
   });
 }
+
+test.describe('Timeline lab on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('UIC-HOOKS-3.2 UIC-TIMELINE-2.2 scrolls the page by a swipe that starts on an editable bar', async ({
+    page,
+  }) => {
+    const bar = page.locator('.ui-timeline__item[data-kind="bar"]:not([data-readonly])').first();
+    await bar.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    const box = await boxOf(bar);
+    const placed = await bar.evaluate((element: HTMLElement) => element.style.cssText);
+    const scrolled = await page.evaluate(() => window.scrollY);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', travel = 0) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd'
+            ? []
+            : [{ x: box.x + box.width / 2, y: box.y + box.height / 2 - travel, id: 1 }],
+      });
+    await touch('touchStart');
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', step * 16);
+    await touch('touchEnd');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled + 50);
+    expect(await bar.evaluate((element: HTMLElement) => element.style.cssText)).toBe(placed);
+  });
+});
+
+test('UIC-TIMELINE-1.6 draws a milestone’s label before it at the end of the range', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('timeline', { section: 'End of the range' });
+  const milestone = page.getByRole('button', { name: 'Last day' });
+  const label = milestone.locator('.ui-timeline__item-label');
+  await expect(label).toHaveAttribute('data-side', 'start');
+  const [diamond, text] = [await boxOf(milestone), await boxOf(label)];
+  expect(text.x + text.width).toBeLessThanOrEqual(diamond.x);
+});

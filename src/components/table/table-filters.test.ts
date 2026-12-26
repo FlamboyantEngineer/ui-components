@@ -30,6 +30,8 @@ const columns: TableColumn<Fruit>[] = [
 ];
 const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
 
+const day = (id: string, picked: string) => ({ id, picked: new Date(picked) });
+
 const inYear = (year: number) => {
   const date = new Date(2024, 4, 1, 23, 30);
   date.setFullYear(year);
@@ -151,7 +153,7 @@ describe('table filter helpers', () => {
   });
 
   it('UIC-TABLE-2.8 lists a set filter its options, else the sorted distinct values', () => {
-    expect(listFilterOptions(fruit, requireDefined(columns[1]), 'en-US')).toEqual([
+    expect(listFilterOptions(fruit, requireDefined(columns[1]), { locale: 'en-US' })).toEqual([
       'Red',
       'Yellow',
     ]);
@@ -159,14 +161,36 @@ describe('table filter helpers', () => {
       listFilterOptions(
         fruit,
         { id: 'color', filter: { type: 'set', options: ['Green'] } },
-        'en-US',
+        { locale: 'en-US' },
       ),
     ).toEqual(['Green']);
-    expect(listFilterOptions(fruit, requireDefined(columns[2]), 'en-US')).toEqual([
+    expect(listFilterOptions(fruit, requireDefined(columns[2]), { locale: 'en-US' })).toEqual([
       '30',
       '100',
       '120',
     ]);
+  });
+
+  it('UIC-TABLE-2.8 lists and filters dates by their day in the time zone', () => {
+    const rows = [
+      day('a', '2026-03-01T09:00:00Z'),
+      day('b', '2026-03-01T10:00:00Z'),
+      day('c', '2025-04-01T23:30:00Z'),
+    ];
+    const column = { id: 'picked', filter: { type: 'set' as const } };
+    expect(listFilterOptions(rows, column, { locale: 'en-US', timeZone: 'UTC' })).toEqual([
+      '2025-04-01',
+      '2026-03-01',
+    ]);
+    expect(listFilterOptions(rows, column, { locale: 'en-US', timeZone: 'Europe/Berlin' })).toEqual(
+      ['2025-04-02', '2026-03-01'],
+    );
+    const kept = filterTableRows(rows, {
+      columns: [column],
+      filter: { columns: { picked: ['2026-03-01'] } },
+      timeZone: 'UTC',
+    });
+    expect(kept.map((row) => row.id)).toEqual(['a', 'b']);
   });
 
   it('UIC-TABLE-2.9 reads the day of a text as the filter bar does', () => {

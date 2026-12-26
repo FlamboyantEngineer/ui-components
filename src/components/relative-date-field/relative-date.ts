@@ -19,14 +19,10 @@ import {
   toCalendarDateTime,
   toZoneDate,
 } from '../../primitives/index.js';
+import { capitalizeText } from '../../utils/capitalize-text.js';
 import { type BoundIssue, findOrderedBoundIssue } from '../../utils/date-bounds.js';
+import { getDateFormatter, getRelativeTimeFormat } from '../../utils/intl-format.js';
 import {
-  getDateFormatter,
-  getNumberFormat,
-  getRelativeTimeFormat,
-} from '../../utils/intl-format.js';
-import {
-  capitalizeText,
   describeRelativeTime,
   type RelativeTimeRelation,
   untilMidnight,
@@ -194,16 +190,6 @@ export function formatRelativePreset(preset: RelativeDatePreset, locale: string)
     getRelativeTimeFormat(locale, { numeric: 'auto' }).format(preset.amount, preset.unit),
     locale,
   );
-}
-
-/** A range preset's count of units, such as `7 days`, for the `Last …` and `Next …` labels. */
-export function formatRelativePeriod(preset: RelativeDatePreset, locale: string): string {
-  const formatter = getNumberFormat(locale, {
-    style: 'unit',
-    unit: preset.unit,
-    unitDisplay: 'long',
-  });
-  return formatter.format(Math.abs(preset.amount));
 }
 
 /** The value a preset stands for, counted from `now`, as a date or a local date and time. */

@@ -40,6 +40,10 @@ function Retrying({ removable }: { removable: boolean }) {
   );
 }
 
+function failPicture() {
+  fireEvent.error(screen.getByRole('img', { name: 'Harbour.png' }));
+}
+
 describe('Attachment', () => {
   it('UIC-ATTACHMENT-1.1 UIC-ATTACHMENT-1.3 shows a file as a chip with its glyph, name and size', () => {
     const { container } = render(<Attachment {...report} />);
@@ -112,7 +116,9 @@ describe('Attachment', () => {
   });
 
   it('UIC-ATTACHMENT-1.2 falls back to the chip when the image fails to load', () => {
-    const { container } = render(<Attachment {...photo} onPreview={() => {}} />);
+    const { container } = render(
+      <Attachment {...photo} thumbnailUrl={undefined} onPreview={() => {}} />,
+    );
     const image = container.querySelector('.ui-attachment__thumbnail');
     if (!image) throw new Error('No thumbnail');
     fireEvent.error(image);
@@ -252,5 +258,15 @@ describe('Attachment', () => {
     expect(element).toHaveAttribute('data-kind', 'pdf');
     expect(element).not.toHaveAttribute('id');
     expectHooksMatchSpec(container, 'ATTACHMENT', { callerAttributes: ['data-testid'] });
+  });
+
+  it('UIC-ATTACHMENT-1.2 shows the file itself when its thumbnail fails, and the chip when both do', () => {
+    const { container, rerender } = render(<Attachment {...photo} thumbnailUrl="/dead.png" />);
+    failPicture();
+    expect(screen.getByRole('img', { name: 'Harbour.png' })).toHaveAttribute('src', photo.url);
+    failPicture();
+    expect(root(container)).toHaveAttribute('data-display', 'chip');
+    rerender(<Attachment {...photo} thumbnailUrl="/fresh.png" />);
+    expect(screen.getByRole('img', { name: 'Harbour.png' })).toHaveAttribute('src', '/fresh.png');
   });
 });

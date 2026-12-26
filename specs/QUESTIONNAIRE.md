@@ -34,7 +34,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`
 
 ### UIC-QUESTIONNAIRE-1.5 - Read-only
 
-With `isReadOnly` the form shall publish `data-read-only` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions, but a read-only form never submits: Submit is unavailable (`aria-disabled`, staying focusable, so a host that makes the form read-only while its request runs keeps focus on it), and Enter on the last question (or in a form that shows every question) does not call `onSubmit`.
+With `isReadOnly`, or in a read-only container while it is not given ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), the form shall publish `data-readonly` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions, but a read-only form never submits: Submit is unavailable (`aria-disabled`, staying focusable, so a host that makes the form read-only while its request runs keeps focus on it), and Enter on the last question (or in a form that shows every question) does not call `onSubmit`. In a disabled container the form publishes `data-disabled`, every question is disabled as by its own `isDisabled`, and the form never submits either.
 
 Implementation: `src/components/questionnaire/questionnaire.tsx`, `src/components/questionnaire/questionnaire-answers.tsx`
 Verification: `src/components/questionnaire/questionnaire.test.tsx`
@@ -50,7 +50,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questi
 
 ### UIC-QUESTIONNAIRE-2.2 - Required questions
 
-Next shall stop at an enabled required question without an answer: it marks it invalid (`data-invalid` on the item), keeps it shown and focuses its answer, unless focus is already in the question, which keeps it where it is. `QuestionnaireError` renders, only while its question is invalid, a `ui-questionnaire__error` `<p>` with its children or the provider's `questionAnswerToContinue` string, which then describes the question after its description, and an input in it publishes `aria-invalid`. The question stops being invalid as soon as it has an answer or is disabled. A disabled question stays in the sequence and keeps its configured `data-required` hook. Next proceeds from it without an answer, and enabling it restores its requirement. Native disabled state inherited from an enclosing fieldset updates validation as the fieldset changes, even when the questionnaire itself does not render again.
+Next shall stop at an enabled required question without an answer: it marks it invalid (`data-invalid` on the item), keeps it shown and focuses its answer, unless focus is already in the question, which keeps it where it is. `QuestionnaireError` renders, only while its question is invalid, a `ui-questionnaire__error` `<p>` with its children or the provider's `questionAnswerToContinue` string, which then describes the question after its description, and an input in it publishes `aria-invalid`. A required question says so before it is refused: its radio group or its input carries `aria-required` (a `multiple` group's role takes none). The question stops being invalid as soon as it has an answer or is disabled. A disabled question stays in the sequence and keeps its configured `data-required` hook. Next proceeds from it without an answer, and enabling it restores its requirement. Native disabled state inherited from an enclosing fieldset updates validation as the fieldset changes, even when the questionnaire itself does not render again.
 
 Implementation: `src/components/questionnaire/questionnaire.tsx`, `src/components/questionnaire/use-questionnaire.ts`, `labs/reference/questionnaire.css`
 Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questionnaire.spec.ts`
@@ -64,29 +64,29 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questi
 
 ## Hooks
 
-| Hook                            | Kind      | Values                              | Description                          |
-| ------------------------------- | --------- | ----------------------------------- | ------------------------------------ |
-| `ui-questionnaire`              | root      | `questionnaire`                     | The `<form>`.                        |
-| `ui-questionnaire__progress`    | slot      | `questionnaire-progress`            | Where the reader is, while stepping. |
-| `ui-questionnaire__item`        | slot      | `questionnaire-item`                | One question's `<fieldset>`.         |
-| `ui-questionnaire__title`       | slot      | `questionnaire-title`               | The question, as its legend.         |
-| `ui-questionnaire__description` | slot      | `questionnaire-description`         | More about the question.             |
-| `ui-questionnaire__choices`     | slot      | `questionnaire-choices`             | The question's options.              |
-| `ui-questionnaire__choice`      | slot      | `questionnaire-choice`              | One option around its Choice.        |
-| `ui-questionnaire__input`       | slot      | `questionnaire-input`               | An answer in the reader's words.     |
-| `ui-questionnaire__error`       | slot      | `questionnaire-error`               | Why the question cannot be left.     |
-| `ui-questionnaire__actions`     | slot      | `questionnaire-actions`             | The row of actions.                  |
-| `ui-questionnaire__previous`    | slot      | `questionnaire-previous`            | Back to the previous question.       |
-| `ui-questionnaire__skip`        | slot      | `questionnaire-skip`                | Passes over an optional question.    |
-| `ui-questionnaire__next`        | slot      | `questionnaire-next`                | On to the next question.             |
-| `ui-questionnaire__submit`      | slot      | `questionnaire-submit`              | Submits the answers.                 |
-| `data-stepping`                 | state     | `true`                              | Questions show one at a time.        |
-| `data-read-only`                | state     | `true`                              | The answers cannot be changed.       |
-| `data-status`                   | state     | `unanswered`, `answered`, `skipped` | A question's answer.                 |
-| `data-current`                  | state     | `true`                              | The question shown while stepping.   |
-| `data-required`                 | state     | `true`                              | The question needs an answer.        |
-| `data-invalid`                  | state     | `true`                              | A step stopped at it unanswered.     |
-| `data-disabled`                 | state     | `true`                              | The question is disabled.            |
-| `data-selection-mode`           | attribute | `single`, `multiple`                | One choice or several.               |
-| `data-orientation`              | state     | `vertical`                          | The options stack (React Aria).      |
-| `data-selected`                 | state     | `true`                              | The option is chosen.                |
+| Hook                            | Kind      | Values                              | Description                           |
+| ------------------------------- | --------- | ----------------------------------- | ------------------------------------- |
+| `ui-questionnaire`              | root      | `questionnaire`                     | The `<form>`.                         |
+| `ui-questionnaire__progress`    | slot      | `questionnaire-progress`            | Where the reader is, while stepping.  |
+| `ui-questionnaire__item`        | slot      | `questionnaire-item`                | One question's `<fieldset>`.          |
+| `ui-questionnaire__title`       | slot      | `questionnaire-title`               | The question, as its legend.          |
+| `ui-questionnaire__description` | slot      | `questionnaire-description`         | More about the question.              |
+| `ui-questionnaire__choices`     | slot      | `questionnaire-choices`             | The question's options.               |
+| `ui-questionnaire__choice`      | slot      | `questionnaire-choice`              | One option around its Choice.         |
+| `ui-questionnaire__input`       | slot      | `questionnaire-input`               | An answer in the reader's words.      |
+| `ui-questionnaire__error`       | slot      | `questionnaire-error`               | Why the question cannot be left.      |
+| `ui-questionnaire__actions`     | slot      | `questionnaire-actions`             | The row of actions.                   |
+| `ui-questionnaire__previous`    | slot      | `questionnaire-previous`            | Back to the previous question.        |
+| `ui-questionnaire__skip`        | slot      | `questionnaire-skip`                | Passes over an optional question.     |
+| `ui-questionnaire__next`        | slot      | `questionnaire-next`                | On to the next question.              |
+| `ui-questionnaire__submit`      | slot      | `questionnaire-submit`              | Submits the answers.                  |
+| `data-stepping`                 | state     | `true`                              | Questions show one at a time.         |
+| `data-readonly`                 | state     | `true`                              | The answers cannot be changed.        |
+| `data-status`                   | state     | `unanswered`, `answered`, `skipped` | A question's answer.                  |
+| `data-current`                  | state     | `true`                              | The question shown while stepping.    |
+| `data-required`                 | state     | `true`                              | The question needs an answer.         |
+| `data-invalid`                  | state     | `true`                              | A step stopped at it unanswered.      |
+| `data-disabled`                 | state     | `true`                              | The form or the question is disabled. |
+| `data-selection-mode`           | attribute | `single`, `multiple`                | One choice or several.                |
+| `data-orientation`              | state     | `vertical`                          | The options stack (React Aria).       |
+| `data-selected`                 | state     | `true`                              | The option is chosen.                 |

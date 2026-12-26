@@ -5,7 +5,8 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { chatSourcesStrings } from '../../core/strings/index.js';
-import { Button as AriaButton, Disclosure, DisclosurePanel } from '../../primitives/index.js';
+import { Button as AriaButton, Disclosure } from '../../primitives/index.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { type ChatSource, ChatSourceSummary } from './chat-source-summary.js';
 
@@ -82,7 +83,7 @@ export function SourcesList({
             </span>
             <SourcesIndicator isExpanded={isExpanded} />
           </AriaButton>
-          <DisclosurePanel className={hooks.slotClass('panel')}>
+          <PlainDisclosurePanel className={hooks.slotClass('panel')}>
             <ol {...hooks.slot('list')} start={start} aria-labelledby={labelId}>
               {sources.map((source) => (
                 <li key={source.id} {...hooks.slot('item')}>
@@ -90,7 +91,7 @@ export function SourcesList({
                 </li>
               ))}
             </ol>
-          </DisclosurePanel>
+          </PlainDisclosurePanel>
         </>
       )}
     </Disclosure>

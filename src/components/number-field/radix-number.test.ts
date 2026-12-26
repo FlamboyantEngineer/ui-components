@@ -30,3 +30,8 @@ describe('radix numbers', () => {
     }
   });
 });
+
+it('UIC-NUMBER-FIELD-4.1 reads full-width digits an input method types', () => {
+  expect(parseRadixNumber('\uff11\uff10', 16)).toBe(16);
+  expect(parseRadixNumber('\uff12', 2)).toBeNaN();
+});

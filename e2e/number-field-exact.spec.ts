@@ -1,12 +1,11 @@
-import { expect, labField, labOutput, labTest } from './fixtures.js';
-
-const test = labTest('number-field');
+import { expect, labField, labOutput, test } from './fixtures.js';
 
 test.describe('Number Field exact decimal lab', () => {
   test('UIC-NUMBER-FIELD-9.2 UIC-NUMBER-FIELD-9.4 UIC-NUMBER-FIELD-9.5 keeps values beyond a number exactly', async ({
     page,
     lab,
   }) => {
+    await lab.open('number-field', { section: 'Exact decimal values' });
     const input = labField(page, 'exact').getByRole('spinbutton', { name: 'Exact value' });
     await expect(input).toHaveValue('9,007,199,254,740,993');
     await input.focus();
@@ -29,7 +28,9 @@ test.describe('Number Field exact decimal lab', () => {
 
   test('UIC-NUMBER-FIELD-10.5 UIC-NUMBER-FIELD-11.1 steps exactly from the keyboard and the buttons', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', { section: 'Exact decimal steps, scale and rounding' });
     const ratio = labField(page, 'ratio');
     const input = ratio.getByRole('spinbutton', { name: 'Ratio' });
     await input.focus();
@@ -47,7 +48,11 @@ test.describe('Number Field exact decimal lab', () => {
 
   test('UIC-NUMBER-FIELD-9.3 UIC-NUMBER-FIELD-9.4 reads locale text and reports an unreadable draft', async ({
     page,
+    lab,
   }) => {
+    await lab.open('number-field', {
+      section: ['Exact decimal locales', 'Exact decimal steps, scale and rounding'],
+    });
     const german = labField(page, 'locale-de-DE').getByRole('spinbutton');
     await expect(german).toHaveValue('-1.234.567,891');
     await expect(labField(page, 'locale-fr-FR').getByRole('spinbutton')).toHaveValue(

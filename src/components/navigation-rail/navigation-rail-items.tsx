@@ -2,7 +2,7 @@
 
 // The sections, links and groups a navigation rail lists.
 
-import { type ReactNode, useContext, useId, useLayoutEffect } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { PressEvent } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -11,13 +11,12 @@ import { commonStrings } from '../../core/strings/index.js';
 import {
   Button as AriaButton,
   Disclosure as AriaDisclosure,
-  DisclosurePanel as AriaDisclosurePanel,
   useLocale,
 } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { getInitials } from '../../utils/initials.js';
 import { Badge } from '../badge/badge.js';
-import { DisclosureContentScope } from '../disclosure/disclosure.js';
+import { PlainDisclosurePanel } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
 import { Link, renderLinkElement } from '../link/link.js';
@@ -227,15 +226,10 @@ export function NavigationRailGroup({
 }: NavigationRailGroupProps) {
   const rail = useContext(NavigationRailContext);
   const [isOpen, setOpen] = useControllableState(expandedProp, defaultExpanded, onExpandedChange);
-  const [holdsCurrent, register] = useCurrentItems();
-  useReportCurrent(holdsCurrent);
   // The current page moving inside opens an uncontrolled group; leaving it changes nothing.
-  const isControlled = expandedProp !== undefined;
-  useLayoutEffect(() => {
-    if (holdsCurrent && !isControlled) setOpen(true);
-    // Only the current page arriving opens the group, not each render while it stays.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the current page arriving opens the group
-  }, [holdsCurrent, isControlled]);
+  const [holdsCurrent, register] = useCurrentItems(() => {
+    if (expandedProp === undefined) setOpen(true);
+  });
   const glyph = useExpandGlyph(isOpen && !rail.isCollapsed);
   const changeExpanded = (next: boolean) => {
     if (rail.isCollapsed) rail.expand();
@@ -259,13 +253,11 @@ export function NavigationRailGroup({
             <Glyph icon={glyph} className={hooks.slotClass('indicator')} />
           </AriaButton>
         </Tooltip>
-        <AriaDisclosurePanel {...hooks.slot('group-panel')}>
-          <DisclosureContentScope>
-            <CurrentItemContext value={register}>
-              <ul {...hooks.slot('list')}>{children}</ul>
-            </CurrentItemContext>
-          </DisclosureContentScope>
-        </AriaDisclosurePanel>
+        <PlainDisclosurePanel {...hooks.slot('group-panel')}>
+          <CurrentItemContext value={register}>
+            <ul {...hooks.slot('list')}>{children}</ul>
+          </CurrentItemContext>
+        </PlainDisclosurePanel>
       </AriaDisclosure>
     </li>
   );

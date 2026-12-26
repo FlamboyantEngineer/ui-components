@@ -87,13 +87,14 @@
 .ui-annotation-layer__marker {
   display: inline-grid;
   place-items: center;
-  min-width: 28px;
-  height: 28px;
+  min-width: 1.75rem;
+  height: 1.75rem;
   padding: 0 4px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
   background: var(--ref-surface);
   color: var(--ref-muted);
+  font: inherit;
   font-size: var(--ref-font-size-xs);
   cursor: pointer;
 }
@@ -111,11 +112,6 @@
 .ui-annotation-layer__marker[data-current] {
   border-color: var(--ref-warning-fill);
   color: var(--ref-text);
-}
-
-.ui-annotation-layer__marker:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
 }
 
 .ui-annotation-layer__entry > .ui-annotation-layer__card {

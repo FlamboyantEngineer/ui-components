@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createRef } from 'react';
+import { Activity, createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { pause } from '../../../test/timers.js';
 import { MiniApp, type MiniAppProps } from './mini-app.js';
 
 const source = { html: '<p>Total: <output>0</output></p>' };
@@ -98,6 +100,68 @@ describe('MiniApp', () => {
     await waitFor(() => expect(frame).toHaveAttribute('height', '10'));
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('UIC-MINI-APP-3.1 draws no frame in server HTML and starts it once hydrated', async () => {
+    const onReady = vi.fn();
+    const { serverHtml } = await hydrateServerHtml(
+      <MiniApp title="Loan calculator" source={source} onReady={onReady} />,
+    );
+    expect(serverHtml).not.toContain('<iframe');
+    expect(serverHtml).toContain('Loading Loan calculator…');
+    const frame = frameOf();
+    const { send } = connect(frame);
+    send({ type: 'ready' });
+    await waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    expect(rootOf(frame)).toHaveAttribute('data-status', 'ready');
+  });
+
+  it('UIC-MINI-APP-3.3 keeps its session while an Activity hides it', async () => {
+    const onStateChange = vi.fn();
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <MiniApp
+          title="Loan calculator"
+          source={source}
+          capabilities={{ rate: () => 42 }}
+          onStateChange={onStateChange}
+        />
+      </Activity>
+    );
+    const { rerender } = render(page('visible'));
+    const frame = frameOf();
+    const { send, replies } = connect(frame);
+    send({ type: 'ready' });
+    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
+    rerender(page('hidden'));
+    rerender(page('visible'));
+    expect(frameOf()).toBe(frame);
+    send({ type: 'call', id: 1, name: 'rate', args: null });
+    send({ type: 'state', value: { amount: 5 } });
+    await waitFor(() => expect(replies).toEqual([{ id: 1, ok: true, value: 42 }]));
+    await waitFor(() => expect(onStateChange).toHaveBeenCalledExactlyOnceWith({ amount: 5 }));
+  });
+
+  it('UIC-MINI-APP-3.3 starts its frame over when an Activity hid it before its channel arrived', async () => {
+    const onError = vi.fn();
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <MiniApp title="Loan calculator" source={source} onError={onError} />
+      </Activity>
+    );
+    const { rerender } = render(page('hidden'));
+    expect(screen.queryByTitle('Loan calculator')).not.toBeInTheDocument();
+    rerender(page('visible'));
+    const missed = frameOf();
+    rerender(page('hidden'));
+    connect(missed);
+    rerender(page('visible'));
+    const frame = frameOf();
+    expect(frame).not.toBe(missed);
+    const { send } = connect(frame);
+    send({ type: 'ready' });
+    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('UIC-MINI-APP-4.1 follows the height the frame reports in whole pixels', async () => {
@@ -396,12 +460,7 @@ describe('MiniApp', () => {
     const bridge = connect(frame);
     const late = connect(frame);
     for (const other of [stranger, unknown, late]) other.send({ type: 'ready' });
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 20);
-        }),
-    );
+    await pause(20);
     expect(rootOf(frame)).toHaveAttribute('data-status', 'loading');
     bridge.send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
@@ -494,5 +553,12 @@ describe('MiniApp', () => {
     await waitFor(() => expect(second).toHaveBeenCalledWith('second'));
     expect(first).not.toHaveBeenCalled();
     expect(rootOf(frameOf('Second'))).toHaveAttribute('data-status', 'loading');
+  });
+
+  it('UIC-MINI-APP-1.5 hands the nonce of the page to the frame and not to its own root', () => {
+    render(<MiniApp title="Tally" source={source} nonce="page-nonce" />);
+    const frame = frameOf('Tally');
+    expect(frame).toHaveAttribute('srcdoc', expect.stringContaining('<script nonce="page-nonce">'));
+    expect(rootOf(frame)).not.toHaveAttribute('nonce');
   });
 });

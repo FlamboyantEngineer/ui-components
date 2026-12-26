@@ -19,7 +19,6 @@ const fields: ScatterChartSeries[] = [
   {
     id: 'west',
     label: 'West field',
-    tone: 'info',
     points: [
       { id: 'w1', x: 12, y: 3.1, label: 'Plot 6' },
       { id: 'w2', x: 22, y: 3.6, label: 'Plot 7' },

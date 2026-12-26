@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -175,13 +176,34 @@ describe('SelectField list', () => {
     expect(onCommit).toHaveBeenCalledWith('damson');
   });
 
+  it('UIC-SELECT-FIELD-3.5 finds an option by a keyword it does not show', async () => {
+    const user = userEvent.setup();
+    const options = [
+      { id: 'ab', label: 'Aubergine', description: 'Purple', keywords: ['Eggplant', 'SKU-17'] },
+      { id: 'co', label: 'Courgette', description: 'Green' },
+    ];
+    render(<SelectField label="Crop" options={options} isFilterable />);
+    await user.click(screen.getByRole('button', { name: /Crop$/ }));
+    await user.keyboard('eggpl');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: 'Aubergine Purple' })).not.toHaveTextContent(
+      'Eggplant',
+    );
+    await user.clear(screen.getByRole('searchbox'));
+    await user.keyboard('sku-17');
+    expect(screen.getByRole('option')).toHaveTextContent('Aubergine');
+  });
+
   it('UIC-SELECT-FIELD-3.5 reopens with an empty filter and says when nothing matches', async () => {
     const user = userEvent.setup();
     render(<SelectField label="Fruit" options={orchard} defaultValue="damson" />);
     await user.click(trigger('Damson Fruit'));
     expect(screen.getByRole('searchbox')).toHaveValue('');
     await user.keyboard('xyz');
-    expect(screen.getByText('No results')).toHaveClass('ui-select-field__empty');
+    expect(document.querySelector('.ui-select-field__empty')).toHaveTextContent('No results');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain(
+      'No results',
+    );
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', { slots: ['empty'] });
     // Leave the filter as it opened, so its unmount does not trigger a late change event.
     await user.clear(screen.getByRole('searchbox'));
@@ -214,12 +236,10 @@ describe('SelectField list', () => {
     const search = screen.getByRole('searchbox');
     await user.type(search, 'man');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onCommit).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(search, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(search).toHaveValue('man');
     await user.keyboard('{Enter}');
@@ -246,10 +266,8 @@ describe('SelectField list', () => {
     render(<SelectField label="Fruit" options={orchard} defaultValue="kiwi" />);
     const button = trigger('Kiwi Fruit');
     act(() => button.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(button, { key: 'm', keyCode: 229 });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(button, { key: 'm', isComposing: true });
+    pressComposing(button, 'm', 'after');
+    pressComposing(button, 'm');
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
 

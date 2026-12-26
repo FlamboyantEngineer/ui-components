@@ -71,15 +71,6 @@ const PRIMITIVES_MODULES = {
   message: 'Labs use the public API, not src/primitives (UIC-PRIMITIVES-1.4).',
 };
 
-// The accessibility sweep scans every lab in both themes (UIC-LABS-3.4), so a component spec does not
-// scan a lab it has only just opened.
-const UNTOUCHED_SCAN_SYNTAX = {
-  selector:
-    "ExpressionStatement[expression.argument.callee.object.name='lab'][expression.argument.callee.property.name='open'] + ExpressionStatement[expression.argument.callee.property.name='expectAccessible'][expression.argument.arguments.length=0]",
-  message:
-    'The accessibility sweep already scans every lab as it opens, in both themes; scan only what the test changed (UIC-LABS-3.4).',
-};
-
 // e2e/fixtures.ts owns the lab's cell and family addresses (matrix, matrixCell and their selectors).
 const LAB_ADDRESS_SYNTAX = [
   {
@@ -177,16 +168,17 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ENUM_SYNTAX, CONTEXT_PROVIDER_SYNTAX] },
   },
   {
-    // Component specs: no dark reload for the sweep's scan, cells and sections addressed through
+    // Component specs: the sweep's scan left to the sweep, cells and sections addressed through
     // e2e/fixtures.ts, and control heights read from the scale.
     files: ['e2e/**/*.ts'],
     ignores: ['e2e/fixtures.ts', 'e2e/accessibility.spec.ts'],
+    plugins: { ui: local },
     rules: {
+      'ui/no-untouched-lab-scan': 'error',
       'no-restricted-syntax': [
         'error',
         ENUM_SYNTAX,
         CONTEXT_PROVIDER_SYNTAX,
-        UNTOUCHED_SCAN_SYNTAX,
         ...LAB_ADDRESS_SYNTAX,
         CONTROL_HEIGHT_SYNTAX,
       ],
@@ -200,7 +192,6 @@ export default tseslint.config(
         'error',
         ENUM_SYNTAX,
         CONTEXT_PROVIDER_SYNTAX,
-        UNTOUCHED_SCAN_SYNTAX,
         ...LAB_ADDRESS_SYNTAX,
       ],
     },

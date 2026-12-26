@@ -1,3 +1,4 @@
+import { escapeMarkup } from '../../utils/escape-markup.js';
 import { miniAppBridge } from './mini-app-bridge.js';
 
 /** A mini-app's own code: body markup, a stylesheet and a script, each self-contained. */
@@ -29,6 +30,8 @@ interface MiniAppDocumentOptions {
   allowedOrigins?: readonly string[] | undefined;
   /** The state the mini-app reads as `miniApp.state` when it starts. */
   initialState?: MiniAppState | undefined;
+  /** The nonce the host page's own policy asks of inline scripts and styles. */
+  nonce?: string | undefined;
 }
 
 /** A host name or IP address, without the wildcard a URL would accept in a host. */
@@ -89,15 +92,6 @@ function escapeRawText(code: string, tag: 'script' | 'style'): string {
     .replaceAll('<!--', String.raw`<\!--`);
 }
 
-/** Text that is safe in an attribute value or as element content. */
-function escapeText(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
 /**
  * An expression that reads `value` back from its JSON, safe inside a `<script>` element. An object
  * literal would take a `__proto__` key for the object's prototype.
@@ -117,18 +111,22 @@ export function createMiniAppDocument({
   locale,
   allowedOrigins,
   initialState,
+  nonce,
 }: MiniAppDocumentOptions): string {
   const policy = createMiniAppPolicy(readAllowedOrigins(allowedOrigins));
   const state = toScriptLiteral(initialState ?? null);
-  const css = source.css ? `<style>${escapeRawText(source.css, 'style')}</style>` : '';
-  const script = source.script ? `<script>${escapeRawText(source.script, 'script')}</script>` : '';
+  const allowed = nonce ? ` nonce="${escapeMarkup(nonce)}"` : '';
+  const css = source.css ? `<style${allowed}>${escapeRawText(source.css, 'style')}</style>` : '';
+  const script = source.script
+    ? `<script${allowed}>${escapeRawText(source.script, 'script')}</script>`
+    : '';
   return [
-    `<!doctype html><html lang="${escapeText(locale.locale)}" dir="${locale.direction}">`,
+    `<!doctype html><html lang="${escapeMarkup(locale.locale)}" dir="${locale.direction}">`,
     '<head><meta charset="utf-8">',
-    `<meta http-equiv="Content-Security-Policy" content="${escapeText(policy)}">`,
-    `<title>${escapeText(title)}</title>`,
+    `<meta http-equiv="Content-Security-Policy" content="${escapeMarkup(policy)}">`,
+    `<title>${escapeMarkup(title)}</title>`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<script>${miniAppBridge.replace('__STATE__', () => state)}</script>`,
+    `<script${allowed}>${miniAppBridge.replace('__STATE__', () => state)}</script>`,
     `${css}</head><body>${source.html}${script}</body></html>`,
   ].join('');
 }

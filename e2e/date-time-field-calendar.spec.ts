@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { expectPopoverFits } from './date-popover-fit.js';
 import { expect, labField, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -17,7 +16,7 @@ test.describe('Date Time Field calendar options', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Visible months' });
     const dialog = await openCalendar(page, 'visible-months');
     const grids = dialog.getByRole('grid');
     await expect(grids).toHaveCount(3);
@@ -44,7 +43,7 @@ test.describe('Date Time Field calendar options', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Visible months' });
     const dialog = await openCalendar(page, 'month-paging');
     await expect(dialog.getByRole('button', { name: /December 30, 2026/ })).toBeFocused();
     await page.keyboard.press('ArrowRight');
@@ -55,19 +54,6 @@ test.describe('Date Time Field calendar options', () => {
     await expect(dialog.getByRole('grid')).toHaveCount(2);
     await expect(dialog.getByRole('grid').first()).toHaveAccessibleName(/January 2027/);
   });
-
-  for (const dir of ['ltr', 'rtl'] as const) {
-    test(`UIC-DATE-TIME-FIELD-3.5 stacks three months in a 320 pixel viewport (${dir})`, async ({
-      page,
-      lab,
-    }) => {
-      await page.setViewportSize({ width: 320, height: 700 });
-      await lab.open('date-time-field');
-      await page.evaluate((value) => document.documentElement.setAttribute('dir', value), dir);
-      await openCalendar(page, 'visible-months');
-      await expectPopoverFits(page.locator('.ui-date-time-field__popover'));
-    });
-  }
 });
 
 test.describe('Date Time Field weeks', () => {
@@ -75,7 +61,7 @@ test.describe('Date Time Field weeks', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Week start and week numbers' });
     const dialog = await openCalendar(page, 'iso-weeks');
     const december = dialog.getByRole('grid', { name: /December 2026/ });
     await expect(december.getByRole('rowheader').last()).toHaveAccessibleName('Week 53');
@@ -95,7 +81,7 @@ test.describe('Date Time Field weeks', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Week start and week numbers' });
     const dialog = await openCalendar(page, 'week-start');
     const grids = dialog.getByRole('grid');
     await expect(grids).toHaveCount(2);
@@ -115,7 +101,7 @@ test.describe('Date Time Field ranges across unavailable days', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Ranges across unavailable days' });
     const dialog = await openCalendar(page, 'range-endpoints');
     await dialog.getByRole('button', { name: /Monday, April 13, 2026/ }).click();
     await dialog.getByRole('button', { name: /Friday, April 17, 2026/ }).click();
@@ -137,7 +123,7 @@ test.describe('Date Time Field ranges across unavailable days', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Ranges across unavailable days' });
     const dialog = await openCalendar(page, 'range-contiguous');
     await expect(dialog.getByRole('button', { name: 'Holiday week' })).toBeDisabled();
     await page.keyboard.press('Escape');

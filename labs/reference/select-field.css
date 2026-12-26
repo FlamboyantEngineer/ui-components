@@ -13,6 +13,11 @@
   max-width: 100%;
 }
 
+/* On its own, without a field to size it, it takes the base type. */
+.ui-select-field__select:not(.ui-field *) {
+  font-size: var(--ref-font-size);
+}
+
 .ui-select-field__frame {
   display: flex;
   align-items: center;
@@ -38,7 +43,8 @@
   min-width: 0;
   max-width: 100%;
   height: var(--ref-control-height);
-  padding: 0 8px 0 var(--ref-select-field-trigger-start);
+  padding-block: 0;
+  padding-inline: var(--ref-select-field-trigger-start) 8px;
   color: inherit;
   font: inherit;
   text-align: start;
@@ -109,6 +115,10 @@
   font: var(--ref-font-size-md)/1.3 var(--ref-font);
 }
 
+.ui-select-field__popover .ui-tree {
+  font-size: inherit;
+}
+
 .ui-select-field__search {
   display: flex;
   padding: 4px;
@@ -144,6 +154,13 @@
 /* A virtualized list takes the popover's width instead of sizing it from rows it lays out to that width. */
 .ui-select-field__listbox[data-virtualized] {
   contain: inline-size;
+  padding-inline: 0;
+}
+
+/* The virtualizer lays rows out over the whole box, so the rows keep the side padding themselves. */
+.ui-select-field__listbox[data-virtualized]
+  :is(.ui-select-field__option, .ui-select-field__section-header) {
+  margin-inline: 4px;
 }
 
 /* A group's options follow its heading; a rule sets each group apart from what precedes it. */
@@ -173,18 +190,6 @@
   border-radius: var(--ref-radius-sm);
   cursor: default;
   outline: none;
-}
-
-.ui-select-field__option[data-focused] {
-  background: var(--ref-hover);
-}
-
-.ui-select-field__option[data-selected] {
-  background: var(--ref-selected);
-}
-
-.ui-select-field__option[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 /* The reference sheet marks a single choice by the row's selected state, so its check stays hidden. */
@@ -244,6 +249,7 @@
   flex-basis: 100%;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .ui-select-field__load-more {
@@ -295,7 +301,8 @@
   flex: none;
 }
 
-.ui-select-field .ui-select-field__chip-frame .ui-select-field__trigger {
+/* Four classes, so the room the icons and the restore button take below widens no trigger here. */
+.ui-select-field .ui-select-field__chip-frame .ui-select-field__select .ui-select-field__trigger {
   flex: 1 1 auto;
   width: auto;
   height: calc(var(--ref-control-height) - 6px);
@@ -324,8 +331,9 @@
   gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
-  height: 22px;
-  padding: 0 4px 0 8px;
+  height: 1.375rem;
+  padding-block: 0;
+  padding-inline: 8px 4px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
   background: var(--ref-surface);
@@ -337,22 +345,18 @@
   padding-inline-end: 8px;
 }
 
-.ui-select-field__chip[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-select-field__chip[data-change='added'] {
   border-color: var(--ref-success);
 }
 
 .ui-select-field__chip-icon {
-  width: 12px;
-  height: 12px;
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .ui-select-field__chip-remove.ui-button[data-content='icon'] {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   border-radius: 50%;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isThenable } from '../../utils/is-thenable.js';
@@ -20,10 +20,11 @@ export function useTreeRenameRequest(onInterrupt: () => void): TreeRenameRequest
   const token = useRef<symbol | null>(null);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  useLayoutEffect(
+  useEffect(
     () => () => {
       // Activity hides the tree without discarding its state. Retire a pending edit
-      // with its token so a late result cannot lock or close the next editor.
+      // with its token so a late result cannot lock or close the next editor. A Suspense
+      // fallback runs no passive clean-up, so a rename outlives it.
       if (token.current === null) return;
       token.current = null;
       setPending(false);

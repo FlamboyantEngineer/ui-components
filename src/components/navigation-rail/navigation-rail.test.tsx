@@ -1,10 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { pause } from '../../../test/timers.js';
 import {
   CalendarGlyph,
   FolderGlyph,
@@ -407,24 +408,16 @@ describe('NavigationRail', () => {
     expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('300px');
   });
 
-  it('UIC-NAVIGATION-RAIL-1.4 falls back to the default for an unreadable value', () => {
-    const storage = createMemoryStorage({ 'rail:width': 'wide' });
+  it.each([
+    ['an unreadable value', { 'rail:width': 'wide' }],
+    ['stored values of the wrong type', { 'rail:width': '"wide"', 'rail:collapsed': '"no"' }],
+  ])('UIC-NAVIGATION-RAIL-1.4 falls back to the default for %s', (_, stored) => {
     render(
-      <UiProvider storage={storage}>
+      <UiProvider storage={createMemoryStorage(stored)}>
         <Rail persistKey="rail" isResizable defaultWidth={220} />
       </UiProvider>,
     );
     expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('220px');
-  });
-
-  it('UIC-NAVIGATION-RAIL-1.4 falls back to the default for stored values of the wrong type', () => {
-    const storage = createMemoryStorage({ 'rail:width': '"wide"', 'rail:collapsed': '"no"' });
-    render(
-      <UiProvider storage={storage}>
-        <Rail persistKey="rail" isResizable defaultWidth={240} />
-      </UiProvider>,
-    );
-    expect(nav().style.getPropertyValue('--ui-navigation-rail-width')).toBe('240px');
     expect(nav()).not.toHaveAttribute('data-collapsed');
   });
 
@@ -636,10 +629,46 @@ describe('NavigationRail', () => {
     const user = userEvent.setup();
     render(<Rail />);
     await user.hover(screen.getByRole('link', { name: 'Harvest plan' }));
-    await new Promise((resolve) => {
-      setTimeout(resolve, 700);
-    });
+    await pause(700);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('UIC-NAVIGATION-RAIL-2.5 keeps a group the reader closed when Activity shows the rail again', async () => {
+    const user = userEvent.setup();
+    const onFields = vi.fn();
+    const onNorth = vi.fn();
+    const page = (mode: 'visible' | 'hidden', current: string) => (
+      <Activity mode={mode}>
+        <NavigationRail aria-label="Main navigation">
+          <NavigationRailSection>
+            <NavigationRailGroup label="Fields" onExpandedChange={onFields}>
+              <NavigationRailGroup label="North" onExpandedChange={onNorth}>
+                <NavigationRailItem label="Upper" href="/upper" isCurrent={current === 'upper'} />
+                <NavigationRailItem label="Lower" href="/lower" isCurrent={current === 'lower'} />
+              </NavigationRailGroup>
+            </NavigationRailGroup>
+          </NavigationRailSection>
+        </NavigationRail>
+      </Activity>
+    );
+    const { rerender } = render(page('visible', 'upper'));
+    await user.click(screen.getByRole('button', { name: 'North' }));
+    await user.click(screen.getByRole('button', { name: 'Fields' }));
+    expect(onFields.mock.calls).toEqual([[true], [false]]);
+    rerender(page('hidden', 'upper'));
+    rerender(page('visible', 'upper'));
+    const fields = screen.getByRole('button', { name: 'Fields' });
+    expect(fields).toHaveAttribute('aria-expanded', 'false');
+    expect(fields.closest('.ui-navigation-rail__item')).toHaveAttribute('data-current', 'true');
+    // Nor does a move between two items of a closed group open it.
+    rerender(page('visible', 'lower'));
+    expect(onFields.mock.calls).toEqual([[true], [false]]);
+    expect(onNorth.mock.calls).toEqual([[true], [false]]);
+    // The current page leaving and coming back does.
+    rerender(page('visible', 'none'));
+    rerender(page('visible', 'lower'));
+    expect(fields).toHaveAttribute('aria-expanded', 'true');
+    expect(onNorth.mock.calls).toEqual([[true], [false], [true]]);
   });
 
   it('UIC-NAVIGATION-RAIL-2.5 opens and closes a group under its button', async () => {

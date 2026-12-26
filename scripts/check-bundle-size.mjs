@@ -48,6 +48,11 @@ const use = (names, from) => `import { ${names.join(', ')} } from '${from}';
 globalThis.used = [${names.join(', ')}];`;
 
 const CONSUMERS = [
+  // Every export of the root: what a component split into a lazy chunk costs a page that uses it all.
+  {
+    name: 'everything',
+    entry: `import * as everything from '${PACKAGE}';\nglobalThis.used = everything;`,
+  },
   { name: 'button-root', entry: use(['Button'], PACKAGE), excludes: HEAVY },
   { name: 'button', entry: use(['Button'], `${PACKAGE}/button`), excludes: HEAVY },
   {
@@ -82,6 +87,14 @@ globalThis.loadEngine = () => import('pdfjs-dist');`,
     name: 'math-preview',
     entry: use(['MathPreview'], `${PACKAGE}/math-preview`),
     includes: ['katex'],
+  },
+  { name: 'chat', entry: use(['Chat'], `${PACKAGE}/chat`) },
+  { name: 'filter-bar', entry: use(['FilterBar'], `${PACKAGE}/filter-bar`), excludes: HEAVY },
+  { name: 'timeline', entry: use(['Timeline'], `${PACKAGE}/timeline`), excludes: HEAVY },
+  {
+    name: 'image-hotspots',
+    entry: use(['ImageHotspots'], `${PACKAGE}/image-hotspots`),
+    excludes: HEAVY,
   },
 ];
 
@@ -160,11 +173,7 @@ if (shouldUpdate) {
     `\nWrote the measured baselines to ${BUDGETS}; review the change before committing it.`,
   );
 } else {
-  const comparison = compareBudgets(measured, budgets);
-  for (const note of comparison.notes) {
-    console.log(`note: ${note}; lower its baseline with \`npm run check:bundle-size -- --update\``);
-  }
-  for (const problem of comparison.problems) {
+  for (const problem of compareBudgets(measured, budgets)) {
     const consumer = problem.split(' ')[0] ?? '';
     const owners = report[consumer]?.owners.slice(0, 8) ?? [];
     problems.push(

@@ -52,6 +52,12 @@ export interface FieldScope {
   isDisabled?: boolean | undefined;
   /** Makes every field inside read-only. */
   isReadOnly?: boolean | undefined;
+  /**
+   * Makes every field inside read-only for a moment, as while a wizard step is being checked. A
+   * control whose read-only form is laid out differently keeps its layout meanwhile
+   * (`useScopedPause`).
+   */
+  isPaused?: boolean | undefined;
   /** Registers a field for submit validation and returns the function that removes it. */
   register?: ((field: FieldRegistration) => () => void) | undefined;
   /** Called after the issues a registered field shows, or its label, change. */
@@ -71,8 +77,8 @@ export interface FieldScope {
 export const FieldScopeContext = createContext<FieldScope>({});
 
 /** What a fieldset gives: the part of a scope that crosses a form boundary. */
-function toFieldsetScope({ isDisabled, isReadOnly }: FieldScope): FieldScope {
-  return { isDisabled, isReadOnly };
+function toFieldsetScope({ isDisabled, isReadOnly, isPaused }: FieldScope): FieldScope {
+  return { isDisabled, isReadOnly, isPaused };
 }
 
 /**
@@ -95,14 +101,28 @@ export function useScopedDisabled(isDisabled: boolean | undefined): boolean {
   return Boolean(isDisabled || scope.isDisabled);
 }
 
+/** Whether the scope makes its fields read-only, for good or for a moment. */
+export function isReadOnlyScope({ isReadOnly, isPaused }: FieldScope): boolean {
+  return Boolean(isReadOnly || isPaused);
+}
+
 /**
- * Whether a control is read-only: as its own `isReadOnly` says, or else as the read-only panel,
- * fieldset or form around it. An explicit `false` keeps a control that only changes what is shown
+ * Whether a control is read-only: as its own `isReadOnly` says, or else as the read-only
+ * property panel or paused step around it. An explicit `false` keeps a control that only changes what is shown
  * (a search of a list, a switch of views) usable in a locked container.
  */
 export function useScopedReadOnly(isReadOnly: boolean | undefined): boolean {
   const scope = useFieldScope();
-  return isReadOnly ?? scope.isReadOnly ?? false;
+  return isReadOnly ?? isReadOnlyScope(scope);
+}
+
+/**
+ * Whether a control is read-only only because its container is paused, and not by its own
+ * `isReadOnly` or a read-only container: it then stays as it is drawn, with its buttons disabled.
+ */
+export function useScopedPause(isReadOnly: boolean | undefined): boolean {
+  const scope = useFieldScope();
+  return isReadOnly === undefined && Boolean(scope.isPaused && !scope.isReadOnly);
 }
 
 interface ScopedLock {
@@ -127,11 +147,20 @@ export function useScopedLock(own: Pick<FieldScope, 'isDisabled' | 'isReadOnly'>
 
 /**
  * The scope a composite gives the fields inside it, so its own `isReadOnly`, an explicit `false`
- * included, reaches them in place of the container's.
+ * included, reaches them in place of the container's; without one they follow the container.
  */
-export function useReadOnlyScope(isReadOnly: boolean): FieldScope {
+export function useReadOnlyScope(isReadOnly: boolean | undefined): FieldScope {
   const parent = useFieldScope();
-  return useMemo(() => ({ ...parent, isReadOnly }), [parent, isReadOnly]);
+  return useMemo(
+    () => (isReadOnly === undefined ? parent : { ...parent, isReadOnly, isPaused: false }),
+    [parent, isReadOnly],
+  );
+}
+
+/** The scope of content that is paused while `isPaused`: its fields are read-only until then. */
+export function usePausedScope(isPaused: boolean): FieldScope {
+  const parent = useFieldScope();
+  return useMemo(() => (isPaused ? { ...parent, isPaused } : parent), [parent, isPaused]);
 }
 
 /**

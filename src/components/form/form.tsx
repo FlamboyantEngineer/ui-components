@@ -21,6 +21,7 @@ import { isHTMLElement } from '../../utils/is-element.js';
 import { isSameList } from '../../utils/is-same-list.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { observeMutations } from '../../utils/observe-changes.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import {
@@ -127,11 +128,11 @@ function useValidity(
   onValidityChange: FormProps['onValidityChange'],
 ) {
   const [validity] = useState(() => createFormValidityStore(fields));
-  const latest = useRef(onValidityChange);
-  useEffect(() => {
-    latest.current = onValidityChange;
-  }, [onValidityChange]);
-  useEffect(() => validity.subscribe(() => latest.current?.(validity.getBlockers())), [validity]);
+  const latest = useLatest(onValidityChange);
+  useEffect(
+    () => validity.subscribe(() => latest.current?.(validity.getBlockers())),
+    [validity, latest],
+  );
   return { validity, notifyValidity: useBatchedNotify(validity) };
 }
 

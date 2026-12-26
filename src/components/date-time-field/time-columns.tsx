@@ -1,14 +1,16 @@
 'use client';
 
-import { useId, useMemo, useRef } from 'react';
+import { useId, useRef } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat, getNumberFormat } from '../../utils/intl-format.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 import type { DateTimeFieldGranularity } from './date-values.js';
+import { useDayPeriodNames } from './day-period-keys.js';
 import {
   buildTimeColumns,
   type DayBounds,
@@ -41,31 +43,20 @@ function useHourCycle(hourCycle: 12 | 24 | undefined): 12 | 24 {
   return cycle === 'h11' || cycle === 'h12' ? 12 : 24;
 }
 
-/** The locale's names of the two day periods, such as `AM` and `PM`. */
-function useDayPeriodNames(): readonly [string, string] {
-  const { locale } = useLocale();
-  return useMemo(() => {
-    const format = getDateTimeFormat(locale, {
-      hour: 'numeric',
-      hourCycle: 'h12',
-      timeZone: 'UTC',
-    });
-    const name = (hour: number) =>
-      format.formatToParts(Date.UTC(2000, 0, 1, hour)).find((part) => part.type === 'dayPeriod')
-        ?.value ?? (hour < 12 ? 'AM' : 'PM');
-    return [name(9), name(21)] as const;
-  }, [locale]);
-}
-
-/** How each column writes its options: two-digit numbers, a 12 hour clock's hours, period names. */
+/**
+ * How each column writes its options: two-digit numbers, a 12 hour clock's hours, period names. A
+ * 12 hour clock starts at 12, or at 0 where the locale counts it so, as Japanese does.
+ */
 function useOptionText(hourCycle: 12 | 24) {
   const { locale } = useLocale();
   const periods = useDayPeriodNames();
   const twoDigits = getNumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
   const plain = getNumberFormat(locale, { useGrouping: false });
+  const twelveHours = getDateTimeFormat(locale, { hour: 'numeric', hour12: true });
+  const firstHour = twelveHours.resolvedOptions().hourCycle === 'h11' ? 0 : 12;
   return (unit: TimeColumnUnit, id: number) => {
     if (unit === 'dayPeriod') return id === 0 ? periods[0] : periods[1];
-    if (unit === 'hour' && hourCycle === 12) return plain.format(id === 0 ? 12 : id);
+    if (unit === 'hour' && hourCycle === 12) return plain.format(id || firstHour);
     return twoDigits.format(id);
   };
 }
@@ -74,9 +65,8 @@ function useOptionText(hourCycle: 12 | 24) {
 function centerInColumn(chosen: HTMLElement | null) {
   const list = chosen?.closest<HTMLElement>('[role="listbox"]');
   if (!chosen || !list) return;
-  const frame = list.getBoundingClientRect();
-  const box = chosen.getBoundingClientRect();
-  list.scrollTop += box.top - frame.top - (frame.height - box.height) / 2;
+  const box = measureInScroller(chosen, list);
+  list.scrollTop = box.top - (list.clientHeight - box.height) / 2;
 }
 
 interface TimeColumnListProps {

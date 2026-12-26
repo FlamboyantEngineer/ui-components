@@ -45,11 +45,10 @@ interface Cascade<T> {
 
 const noKeys: ReadonlySet<Key> = new Set();
 
+/** Every enabled row at or below `items`, those under a disabled row included. */
 function collectKeys<T extends TreeItemData>(items: readonly T[], cascade: Cascade<T>): Key[] {
   const keys: Key[] = [];
-  const getChildren = (item: T) =>
-    cascade.disabled.has(item.id) ? undefined : cascade.getChildren(item);
-  for (const item of walkTree(items, getChildren)) {
+  for (const item of walkTree(items, cascade.getChildren)) {
     if (!cascade.disabled.has(item.id)) keys.push(item.id);
   }
   return keys;
@@ -91,9 +90,10 @@ function withDescendants<T extends TreeItemData>(
   if (keys.size === 0) return keys;
   let result: Set<Key> | null = null;
   // A selected row's subtree is taken whole, so the walk need not go below it.
-  const getChildren = (item: T) => (keys.has(item.id) ? undefined : cascade.getChildren(item));
+  const isChosen = (item: T) => keys.has(item.id) && !cascade.disabled.has(item.id);
+  const getChildren = (item: T) => (isChosen(item) ? undefined : cascade.getChildren(item));
   for (const item of walkTree(items, getChildren)) {
-    if (!keys.has(item.id) || cascade.disabled.has(item.id)) continue;
+    if (!isChosen(item)) continue;
     for (const key of collectKeys(cascade.getChildren(item) ?? [], cascade)) {
       if (keys.has(key)) continue;
       result ??= new Set(keys);
@@ -121,23 +121,24 @@ function pushDown<T extends TreeItemData>(
   }
 }
 
-/** Selects each row whose enabled children are all selected, and deselects the others. */
+/**
+ * Selects each row whose enabled children are all selected, and deselects the others. A disabled
+ * child stands for the enabled rows below it, and counts for nothing without any.
+ */
 function pullUp<T extends TreeItemData>(
   items: readonly T[],
   result: Set<Key>,
   cascade: Cascade<T>,
 ): void {
-  mapTree(
-    items,
-    (item) => (cascade.getChildren(item) ?? []).filter((child) => !cascade.disabled.has(child.id)),
-    (item, children: T[]) => {
-      if (children.length > 0 && !cascade.disabled.has(item.id)) {
-        if (children.every((child) => result.has(child.id))) result.add(item.id);
-        else result.delete(item.id);
-      }
-      return item;
-    },
-  );
+  mapTree(items, cascade.getChildren, (item, children: boolean[]) => {
+    const isDisabled = cascade.disabled.has(item.id);
+    if (children.length === 0) return isDisabled ? null : result.has(item.id);
+    const isWhole = children.every(Boolean);
+    if (isDisabled) return isWhole;
+    if (isWhole) result.add(item.id);
+    else result.delete(item.id);
+    return isWhole;
+  });
 }
 
 /** Rows that are not selected while a descendant is. */
@@ -159,7 +160,7 @@ function findIndeterminate<T extends TreeItemData>(
  * The selection, held by the tree unless controlled, so React Aria's tree mounting afresh keeps
  * it. With `selectionPropagation` in multiple selection it is also cascaded: a row whose selection
  * changes takes its loaded, enabled descendants along, and then each branch is selected exactly
- * when all its enabled children are.
+ * when all its enabled children are, a disabled child standing for the enabled rows below it.
  */
 export function useTreeSelection<T extends TreeItemData>(
   options: TreeSelectionOptions<T>,

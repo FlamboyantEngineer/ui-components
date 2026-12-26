@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AnimationStub } from '../../test/animations.js';
+import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub, stubAnimations } from '../../test/animations.js';
 import { deferred } from '../../test/deferred.js';
 import { useEnterExit } from './use-enter-exit.js';
 
@@ -42,24 +42,13 @@ function createAnimation({
   };
 }
 
-/** Gives every element the animations returned by `next`, as `Element.getAnimations` would. */
-function stubAnimations(next: () => FakeAnimation[]) {
-  const getAnimations = vi.fn(() => next().map(({ animation }) => animation));
-  Object.defineProperty(Element.prototype, 'getAnimations', {
-    configurable: true,
-    value: getAnimations,
-  });
-  return getAnimations;
-}
-
-afterEach(() => {
-  delete (Element.prototype as Partial<Element>).getAnimations;
-});
+const runAnimations = (next: () => FakeAnimation[]) =>
+  stubAnimations(() => next().map(({ animation }) => animation));
 
 /** Renders the notice open, without animations; `show` opens or closes it with those given. */
 function renderNotice() {
   let animations: FakeAnimation[] = [];
-  stubAnimations(() => animations);
+  runAnimations(() => animations);
   const { rerender } = render(<Notice isOpen />);
   const show = (isOpen: boolean, next: FakeAnimation[]) => {
     animations = next;
@@ -82,7 +71,7 @@ describe('useEnterExit', () => {
 
   it('UIC-ENTER-EXIT-1.2 stays entering until the enter animations finish', async () => {
     const animation = createAnimation();
-    stubAnimations(() => [animation]);
+    runAnimations(() => [animation]);
     render(<Notice isOpen />);
     expect(screen.getByText('Saved')).toHaveAttribute('data-entering', 'true');
     await act(async () => animation.finish());
@@ -143,7 +132,7 @@ describe('useEnterExit', () => {
   it('UIC-ENTER-EXIT-1.2 reads the enter animations a frame later with readsEnterLater', async () => {
     vi.useFakeTimers();
     const fade = createAnimation();
-    const getAnimations = stubAnimations(() => [fade]);
+    const getAnimations = runAnimations(() => [fade]);
     render(<Notice isOpen readsEnterLater />);
     const notice = screen.getByText('Saved');
     expect(getAnimations).not.toHaveBeenCalled();

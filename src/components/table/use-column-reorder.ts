@@ -13,9 +13,10 @@ import { useLocale } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
+import { type MoveWatch, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
-import { stepColumnMove, type TableColumnMove } from './table-columns.js';
+import { getColumnText, stepColumnMove, type TableColumnMove } from './table-columns.js';
 import type { TableColumn } from './table-rows.js';
 
 /** What every reorderable header of one table shares for dragging columns (`useColumnDrag`). */
@@ -31,6 +32,8 @@ export interface TableColumnDrag {
 export interface ColumnReorder {
   /** What the reorderable headers share for dragging, or null while no column reorders. */
   drag: TableColumnDrag | null;
+  /** What `MoveStatus` announces the Alt+Arrow moves from. */
+  moves: MoveWatch;
   /** Handlers for the table root: Alt+ArrowLeft/Right on a focused header. */
   rootProps: {
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
@@ -42,11 +45,6 @@ interface ColumnReorderOptions<T> {
   columns: readonly TableColumn<T>[];
   moveColumn: (move: TableColumnMove) => void;
 }
-
-const stepKeys = new Map<string, -1 | 1>([
-  ['ArrowLeft', -1],
-  ['ArrowRight', 1],
-]);
 
 /** The data column headers of the table whose root is `root`. */
 function listHeaders(root: Element): HTMLElement[] {
@@ -88,12 +86,20 @@ export function useColumnReorder<T>({
     if (header && !isFocused(header)) header.focus();
   });
 
+  const moves = useMoveWatch((key) =>
+    toMovePlace(
+      columns.findIndex((column) => column.id === key),
+      columns.length,
+    ),
+  );
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const step = stepKeys.get(event.key);
+    const step = readMoveStep(event, { orientation: 'horizontal', isRtl });
     const id = findColumnId(event.target, event.currentTarget);
-    if (!step || !isMoveChord(event) || id === undefined || !isReorderable(id)) return;
-    const move = stepColumnMove(columns, id, isRtl ? (step === 1 ? -1 : 1) : step);
+    if (!step || id === undefined || !isReorderable(id)) return;
+    const move = stepColumnMove(columns, id, step);
     if (move) {
+      const column = columns.find((candidate) => candidate.id === id);
+      noteMove(moves, id, column ? getColumnText(column) : id);
       refocus.current = { id, root: event.currentTarget };
       moveColumn(move);
     }
@@ -109,5 +115,5 @@ export function useColumnReorder<T>({
     () => (hasDrag ? { dragType, dragging, isRtl, moveColumn: moveLatest } : null),
     [hasDrag, dragType, isRtl, moveLatest],
   );
-  return { drag, rootProps: { onKeyDownCapture } };
+  return { drag, moves, rootProps: { onKeyDownCapture } };
 }

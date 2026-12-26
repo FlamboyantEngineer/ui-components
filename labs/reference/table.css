@@ -5,6 +5,8 @@
 }
 .ui-table__action-cell {
   padding: 1px;
+  /* The cell cuts a ring around its button, so the ring is drawn inside. */
+  --ref-focus-halo: inset 0 0 0 2px var(--ref-focus), inset 0 0 0 3px var(--ref-canvas);
 }
 
 .ui-table {
@@ -37,7 +39,8 @@
   align-items: center;
   gap: 6px;
   max-width: 280px;
-  padding: 0 6px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 6px;
   color: var(--ref-muted);
 }
 .ui-table__filter-icon {
@@ -53,9 +56,6 @@
   font: inherit;
   outline: none;
 }
-.ui-table__filter-input::placeholder {
-  color: var(--ref-muted);
-}
 .ui-table__filter-input::-webkit-search-cancel-button {
   display: none;
 }
@@ -67,9 +67,6 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-.ui-table__filter-clear[data-hovered] {
-  background: var(--ref-hover);
 }
 .ui-table__filter[data-empty] .ui-table__filter-clear {
   visibility: hidden;
@@ -117,10 +114,6 @@
   > .ui-table__column-group {
   grid-column: span var(--ui-table-span);
 }
-.ui-table__grid[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__header {
   background: var(--ref-surface);
 }
@@ -146,7 +139,6 @@
 .ui-table:not([data-virtualized])
   :is(
     .ui-table__column,
-    .ui-table__column-group,
     .ui-table__cell,
     .ui-table__footer-cell,
     .ui-table__group-cell,
@@ -203,9 +195,6 @@
 .ui-table__column:is([data-hovered], [data-sort-direction]) {
   color: var(--ref-text);
 }
-.ui-table__column[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
 /* The content spans the header, its padding included, so a dragged column lands anywhere on it. */
 .ui-table__column-content {
   display: flex;
@@ -224,9 +213,6 @@
 }
 .ui-table__column[data-align='end'] .ui-table__column-content {
   justify-content: flex-end;
-}
-.ui-table__column[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 .ui-table__column-label {
   min-width: 0;
@@ -275,17 +261,8 @@
 .ui-table[data-reordering] .ui-table__row {
   cursor: grab;
 }
-.ui-table__row[data-hovered] {
-  background: var(--ref-hover);
-}
-.ui-table__row[data-selected] {
-  background: var(--ref-selected);
-}
 .ui-table__row[data-disabled] {
   color: var(--ref-muted);
-}
-.ui-table__row[data-dragging] {
-  opacity: var(--ref-dragging-opacity);
 }
 /*
  * A static table's pinned rows stick at their edge of the scroll area, past the sticky header or
@@ -321,15 +298,6 @@
 .ui-table__row[data-status='low'] > .ui-table__cell:last-child {
   background: color-mix(in srgb, var(--ref-warning-fill) var(--ref-tint), transparent);
 }
-:is(
-  .ui-table__row,
-  .ui-table__state-row,
-  .ui-table__cell,
-  .ui-table__state-cell
-)[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__drop-indicator[data-drop-target] {
   outline: 2px solid var(--ref-accent);
   outline-offset: -1px;
@@ -355,9 +323,6 @@
 .ui-table__checkbox:is([data-selected], [data-indeterminate]) .ui-table__checkbox-box {
   border-color: var(--ref-accent);
   background: var(--ref-accent);
-}
-.ui-table__checkbox[data-focus-visible] .ui-table__checkbox-box {
-  box-shadow: var(--ref-focus-halo);
 }
 .ui-table__checkbox[data-disabled] {
   cursor: default;
@@ -412,6 +377,7 @@
 
 .ui-table__column-group {
   box-sizing: border-box;
+  align-content: center;
   height: 32px;
   padding: 0 8px;
   border-bottom: 1px solid var(--ref-border);
@@ -485,6 +451,9 @@
 :is(.ui-table__cell, .ui-table__footer-cell)[data-pinned] {
   background-color: var(--ref-canvas);
 }
+.ui-table__row[data-pinned] > .ui-table__cell[data-pinned] {
+  background-color: var(--ref-surface);
+}
 .ui-table__footer-cell[data-pinned] {
   background-color: var(--ref-surface);
 }
@@ -532,9 +501,6 @@
   background: var(--ref-hover);
   color: var(--ref-text);
 }
-.ui-table__expand[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
 
 .ui-table__cell[data-editing] {
   padding: 0 4px;
@@ -554,10 +520,6 @@
 
 .ui-table__detail-row {
   outline: none;
-}
-.ui-table__detail-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 .ui-table__detail-cell {
   padding: 12px 16px;
@@ -593,10 +555,6 @@
 .ui-table__footer-row {
   outline: none;
 }
-.ui-table__footer-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
 .ui-table__footer-cell {
   border-top: 1px solid var(--ref-border);
   border-bottom: 0;
@@ -629,10 +587,6 @@
 .ui-table__group-row {
   background: var(--ref-surface);
   outline: none;
-}
-.ui-table__group-row[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 .ui-table__group-cell,
 .ui-table__aggregate-cell {

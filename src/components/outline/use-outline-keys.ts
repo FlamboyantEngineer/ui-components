@@ -12,6 +12,7 @@ import { useLocale } from '../../primitives/index.js';
 import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { foldText } from '../../utils/fold-text.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { type OutlineEntry, readFragment } from './outline-tree.js';
 
 /** How long typed letters keep adding to one type-ahead search, in milliseconds. */
@@ -155,7 +156,7 @@ export function useOutlineKeys({
       if (id !== undefined) setFocused(id);
     },
     onKeyDown: (event: KeyboardEvent) => {
-      if (event.altKey || (event.shiftKey && event.key.startsWith('Arrow'))) return;
+      if (hasCommandModifier(event) || (event.shiftKey && event.key.startsWith('Arrow'))) return;
       const entry = byId.get(readLinkId(event.target) ?? '');
       if (entry && handle(event, entry)) event.preventDefault();
     },

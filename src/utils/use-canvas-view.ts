@@ -15,6 +15,7 @@ import { toLocalPoint } from './element-scale.js';
 import { requireDefined } from './require-defined.js';
 import { useElementSize } from './use-element-size.js';
 import { useLatest } from './use-latest.js';
+import { usePinch } from './use-pinch.js';
 import { findWheelScroller, toWheelPixels } from './wheel-scroll.js';
 import { defaultZoomLevels, findNextZoomLevel } from './zoom-levels.js';
 
@@ -29,6 +30,11 @@ interface CanvasViewOptions {
   element: HTMLElement | null;
   /** Content bounds in canvas coordinates. Without bounds, fitting does nothing. */
   bounds?: CanvasRect | null | undefined;
+  /**
+   * How much of the view's foot, in screen pixels, something drawn over it would take from the
+   * content in a fitted view; fitting then keeps the content above it.
+   */
+  measureCoveredFoot?: ((fitted: CanvasViewport) => number) | undefined;
 }
 
 export interface CanvasView {
@@ -108,6 +114,16 @@ function useWheel(element: HTMLElement | null, state: CanvasView): void {
   }, [element, latest]);
 }
 
+/** Two fingers zoom the view around the point between them and carry it along with that point. */
+function useViewPinch(element: HTMLElement | null, { panBy, zoomBy }: CanvasView): void {
+  usePinch(element, ({ factor, from, to }) => {
+    const start = localPoint(element, from.x, from.y);
+    const at = localPoint(element, to.x, to.y);
+    if (at.x !== start.x || at.y !== start.y) panBy({ x: at.x - start.x, y: at.y - start.y });
+    if (factor !== 1) zoomBy(factor, at);
+  });
+}
+
 /**
  * The viewport, controlled or not, and the last one requested: gestures that arrive before React
  * renders build on the request, not on the view still shown. Each render starts from the shown view,
@@ -158,7 +174,16 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
       width: bounds.width + fitPadding * 2,
       height: bounds.height + fitPadding * 2,
     };
-    setViewport(fitCanvasViewport({ bounds: padded, size, zoomRange: [canvasZoomRange[0], 100] }));
+    const fitAbove = (foot: number) =>
+      fitCanvasViewport({
+        bounds: padded,
+        size: { width: size.width, height: size.height - foot },
+        zoomRange: [canvasZoomRange[0], 100],
+      });
+    const fitted = fitAbove(0);
+    const foot = options.measureCoveredFoot?.(fitted) ?? 0;
+    // A foot that takes most of a low view leaves too little to fit into: the whole view stays.
+    setViewport(foot > 0 && foot < size.height / 2 ? fitAbove(foot) : fitted);
   };
   const reveal = (rect: CanvasRect) => {
     if (!size) return;
@@ -195,6 +220,7 @@ export function useCanvasView(options: CanvasViewOptions): CanvasView {
     toContentPoint,
   };
   useWheel(element, state);
+  useViewPinch(element, state);
   const fitted = useRef(isGiven);
   const latestFit = useLatest(fit);
   useLayoutEffect(() => {

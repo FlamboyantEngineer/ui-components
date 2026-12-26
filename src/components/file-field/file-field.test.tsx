@@ -364,7 +364,7 @@ describe('FileField', () => {
     expect(new FormData(form).getAll('files')).toEqual([]);
   });
 
-  it('UIC-FILE-FIELD-2.1 lists held files with their preview, glyph, size and download link', () => {
+  it('UIC-FILE-FIELD-2.1 UIC-FILE-FIELD-4.2 lists held files with their preview, glyph, size and download link', () => {
     const { container } = render(
       <Attachments allowsMultiple defaultValue={[report, photo, song]} />,
     );
@@ -504,7 +504,7 @@ describe('FileField', () => {
     expectHooksMatchSpec(container, 'FILE-FIELD');
   });
 
-  it('UIC-FILE-FIELD-3.2 shows a removed file like a held one: glyph, size and download link beside its restore button', async () => {
+  it('UIC-FILE-FIELD-3.2 UIC-FILE-FIELD-4.2 shows a removed file like a held one: glyph, size and download link beside its restore button', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(
@@ -567,12 +567,5 @@ describe('FileField', () => {
     for (const glyph of container.querySelectorAll('.ui-file-upload__file-icon')) {
       expect(glyph).toHaveAttribute('aria-hidden', 'true');
     }
-  });
-
-  it('UIC-FILE-FIELD-4.2 carries its hooks', () => {
-    const { container } = render(
-      <Attachments allowsMultiple value={[report]} committedValue={[photo]} />,
-    );
-    expectHooksMatchSpec(container, 'FILE-FIELD', { slots: ['upload', 'download', 'removed'] });
   });
 });

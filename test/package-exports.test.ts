@@ -48,7 +48,7 @@ describe('package exports', () => {
     ]);
   });
 
-  it('UIC-PRIMITIVES-2.4 imports every explicit JavaScript entry by its package specifier', () => {
+  it('UIC-PRIMITIVES-2.4 imports every JavaScript entry by its package specifier', () => {
     const withTooling = {
       ...exportMap,
       './tooling/eslint': './tooling/eslint.mjs',
@@ -57,8 +57,10 @@ describe('package exports', () => {
       './tooling/prettier': './tooling/prettier.json',
       './conditional-css': { import: './labs/build/reference.css' },
     };
-    expect(importableEntries(withTooling, '@scope/lib')).toEqual([
+    expect(importableEntries(withTooling, new Set(complete), '@scope/lib')).toEqual([
       '@scope/lib',
+      '@scope/lib/button',
+      '@scope/lib/rich-text-editor/kit',
       '@scope/lib/button/group',
       '@scope/lib/tooling/eslint',
       '@scope/lib/tooling/build',

@@ -11,11 +11,12 @@
 
 .ui-dialog__panel {
   position: relative;
-  border: 0;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-  line-height: calc(1.25 / 0.875);
+}
+
+/* A tone tints the hairline, as it tints the border of the reference panel. */
+.ui-dialog:not([data-tone='neutral'], [data-side]) .ui-dialog__panel {
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--ref-tone-fill) var(--ref-tint-border), var(--border));
 }
 
 /* An alert dialog keeps the page's line height. */
@@ -50,10 +51,11 @@
   line-height: calc(1.25 / 0.875);
 }
 
-.ui-dialog__close {
+/* The cross in the corner; a closing button with a label stays where the caller puts it. */
+.ui-dialog__header .ui-dialog__close {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   width: var(--ref-control-height-sm);
   height: var(--ref-control-height-sm);
   margin: 0;
@@ -75,18 +77,9 @@
   background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 
-/* Footer buttons keep their own width; the cancel button is shadcn/ui's outline button. */
+/* Footer buttons keep their own width; button.css draws the cancel button as the outline one. */
 :is(.ui-dialog__cancel, .ui-dialog__secondary, .ui-dialog__primary) {
   min-width: 0;
-}
-
-.ui-dialog__footer .ui-dialog__cancel[data-variant='secondary'] {
-  border-color: var(--border);
-  background: var(--background);
-}
-
-.ui-dialog__footer .ui-dialog__cancel[data-variant='secondary']:is([data-hovered], [data-pressed]) {
-  background: var(--muted);
 }
 
 /* Sheets */
@@ -126,9 +119,14 @@
   margin-top: 2px;
 }
 
-.ui-dialog[data-side] .ui-dialog__close {
+.ui-dialog[data-side] .ui-dialog__header .ui-dialog__close {
   top: 12px;
-  right: 12px;
+  inset-inline-end: 12px;
+}
+
+/* The row stops before the cross, in a dialog and in a sheet. */
+.ui-dialog .ui-dialog__header:has(> .ui-dialog__close) {
+  padding-inline-end: calc(var(--ref-control-height-sm) + 16px);
 }
 
 .ui-dialog[data-side] .ui-dialog__body {
@@ -149,15 +147,4 @@
 .ui-dialog[data-side] .ui-dialog__actions {
   flex-direction: column-reverse;
   margin-inline-start: 0;
-}
-
-:where(.dark, [data-theme='dark']) .ui-dialog__footer .ui-dialog__cancel[data-variant='secondary'] {
-  border-color: var(--input);
-  background: color-mix(in oklab, var(--input) 30%, transparent);
-}
-
-:where(.dark, [data-theme='dark'])
-  .ui-dialog__footer
-  .ui-dialog__cancel[data-variant='secondary']:is([data-hovered], [data-pressed]) {
-  background: color-mix(in oklab, var(--input) 50%, transparent);
 }

@@ -111,15 +111,52 @@
   inset-inline-start: 50%;
 }
 
-.ui-rating-field__radio[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-rating-field__radio:is([data-readonly], [data-disabled]) {
   cursor: default;
 }
 
-.ui-rating-field__group[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
+/* The states: a frame around the glyphs, which read the same in each, dashed while read-only. */
+.ui-rating-field:is([data-readonly], [data-validation='warning'], [data-validation='invalid'])
+  .ui-rating-field__group {
+  border-radius: var(--ref-radius-sm);
+  outline: 1px solid var(--ref-rating-field-mark);
+  outline-offset: 2px;
+}
+
+.ui-rating-field[data-readonly] {
+  --ref-rating-field-mark: var(--ref-border-strong);
+}
+
+.ui-rating-field[data-readonly] .ui-rating-field__group {
+  outline-style: dashed;
+}
+
+.ui-rating-field[data-dirty]:not([data-validation='warning'], [data-validation='invalid'])
+  .ui-rating-field__group {
+  border-radius: var(--ref-radius-sm);
+  outline: var(--ref-dirty-outline);
+  outline-offset: 2px;
+}
+
+.ui-rating-field[data-validation='warning'] {
+  --ref-rating-field-mark: var(--ref-warning);
+}
+
+.ui-rating-field[data-validation='invalid'] {
+  --ref-rating-field-mark: var(--ref-danger);
+}
+
+/* On touch each radio is 24 pixels wide or more, whatever the glyph's size (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-rating-field__item {
+    grid-template-columns: var(--ref-rating-field-size);
+    grid-template-rows: var(--ref-rating-field-size);
+    place-content: center;
+    width: max(24px, var(--ref-rating-field-size));
+    height: max(24px, var(--ref-rating-field-size));
+  }
+
+  .ui-rating-field[data-step='half'] .ui-rating-field__item {
+    width: 48px;
+  }
 }

@@ -4,12 +4,14 @@ import { type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubMedia } from '../../../test/match-media.js';
 import {
   expectAutoFocusInside,
   expectEscapeSharedWithContent,
   expectFocusKeptInside,
   expectHeadingsBelowTitle,
 } from '../../../test/modal-surface-cases.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -46,9 +48,7 @@ async function settle() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 60);
-    });
+    await pause(60);
   });
 }
 
@@ -75,7 +75,7 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  stubMedia();
 });
 
 const backdrop = () => document.querySelector('.ui-drawer__backdrop');

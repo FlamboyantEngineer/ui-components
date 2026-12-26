@@ -77,12 +77,20 @@ test.describe('Command Palette lab', () => {
     lab,
   }) => {
     await lab.open('command-palette');
-    // Plays animations at a quarter speed, so the 250ms fade lasts a second of wall time and the
-    // checks below run while it plays; its own duration stays 250ms.
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Animation.enable');
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.25 });
+    const overlay = page.locator('[data-lab-palette="global"]');
     const opener = labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' });
+    // The fade lasts a quarter second; make it a minute, so the checks below run while it plays.
+    await opener.click();
+    const exitDuration = await overlay.evaluate((node) =>
+      getComputedStyle(node).getPropertyValue('--ref-command-palette-exit-duration'),
+    );
+    expect(exitDuration).toMatch(/^(?:250ms|0?\.25s)$/);
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+    await page.addStyleTag({
+      content:
+        ':root, .ui-command-palette { --ref-command-palette-exit-duration: 60s !important; }',
+    });
     for (const how of ['Escape', 'outside', 'command'] as const) {
       await opener.click();
       const search = palette(page).getByRole('searchbox');
@@ -94,17 +102,12 @@ test.describe('Command Palette lab', () => {
         await expect(command(page, /^New file/)).toHaveAttribute('data-focused', 'true');
         await page.keyboard.press('Enter');
       }
-      const closed = await page.evaluate(() => performance.now());
-      // Focus is back while the palette still fades (a second of wall time), and the leaving
-      // palette takes no press or key. Measured against the fade rather than a fixed wait, so a
-      // loaded runner that answers the close late does not fail it.
+      // Focus is back while the palette still fades, and the leaving palette takes no press or key.
       await expect(opener, how).toBeFocused();
-      const overlay = page.locator('[data-lab-palette="global"]');
       await expect(overlay).toHaveAttribute('data-exiting', 'true');
-      expect((await page.evaluate(() => performance.now())) - closed, how).toBeLessThan(800);
       await expect(overlay).toHaveCSS('pointer-events', 'none');
       expect(await overlay.evaluate((node: HTMLElement) => node.inert)).toBe(true);
-      // One fade of a quarter second, running now.
+      // One fade of that length, running now.
       const fade = await overlay.evaluate((node) =>
         node.getAnimations().map((animation) => ({
           name: animation instanceof CSSAnimation ? animation.animationName : null,
@@ -112,22 +115,23 @@ test.describe('Command Palette lab', () => {
           state: animation.playState,
         })),
       );
-      expect(fade).toEqual([{ name: 'ref-command-palette-out', duration: 250, state: 'running' }]);
-      await expect(overlay).toHaveCount(0, { timeout: 4000 });
-      const gone = await page.evaluate(() => performance.now());
-      // The overlay leaves when its fade ends (a second at quarter speed), not on a longer timer.
-      expect(gone - closed).toBeGreaterThan(800);
-      expect(gone - closed).toBeLessThan(2500);
+      expect(fade).toEqual([
+        { name: 'ref-command-palette-out', duration: 60_000, state: 'running' },
+      ]);
+      // The overlay leaves when its fade ends, not on a longer timer.
+      await overlay.evaluate((node) => {
+        for (const animation of node.getAnimations()) animation.finish();
+      });
+      await expect(overlay).toHaveCount(0);
       await expect(opener).toBeFocused();
     }
 
     // Under reduced motion the palette leaves at once.
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await opener.click();
     await expect(palette(page).getByRole('searchbox')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.locator('[data-lab-palette="global"]')).toHaveCount(0, { timeout: 150 });
+    await expect(overlay).toHaveCount(0);
     await expect(opener).toBeFocused();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
@@ -435,4 +439,23 @@ test('UIC-COMMAND-PALETTE-1.1 UIC-COMMAND-PALETTE-1.4 opens on mount with defaul
   await page.keyboard.press('Enter');
   await expect(demo.locator('[data-lab-output="ran"]')).toHaveText('scale');
   await expect(demo.locator('[data-lab-output="palette"]')).toHaveText('closed');
+});
+
+test('UIC-COMMAND-PALETTE-2.3 starts a description under its command', async ({ page, lab }) => {
+  for (const stylesheet of ['reference', 'shadcn']) {
+    await lab.open('command-palette', { stylesheet });
+    await labSection(page, 'Document shortcut').getByRole('button', { name: 'Commands' }).click();
+    const row = command(page, /^Open recent/);
+    const lefts = await row
+      .locator('.ui-menu-item__label, .ui-menu-item__description')
+      .evaluateAll((parts) =>
+        parts.map((part) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          return Math.round(range.getBoundingClientRect().left);
+        }),
+      );
+    expect(lefts).toHaveLength(2);
+    expect(lefts[1]).toBe(lefts[0]);
+  }
 });

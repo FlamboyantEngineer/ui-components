@@ -202,6 +202,16 @@ export async function waitForLab(page: Page): Promise<void> {
   });
 }
 
+/** Waits two animation frames, for work the page does in the frame after a scroll or a layout. */
+export async function twoFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
 /** Where a lab locator searches: the whole page or a part of it. */
 export type LabScope = Page | Locator;
 

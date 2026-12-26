@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -133,6 +134,16 @@ describe('Tab renaming', { timeout: 15_000 }, () => {
     expect(field()).toHaveValue('Appl');
   });
 
+  it('UIC-TABS-3.1 leaves F2 with a modifier to the system and the page', async () => {
+    const user = userEvent.setup();
+    render(<Renameable />);
+    await user.click(tab('Apple'));
+    await user.keyboard('{Control>}{F2}{/Control}{Alt>}{F2}{/Alt}');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await user.keyboard('{F2}');
+    expect(field()).toHaveFocus();
+  });
+
   it('UIC-TABS-3.1 abandons the edit on Escape, and on a blank or unchanged name', async () => {
     const onRename = vi.fn();
     render(<Renameable onRename={onRename} />);
@@ -189,12 +200,7 @@ describe('Tab renaming', { timeout: 15_000 }, () => {
     render(<Renameable />);
     await userEvent.dblClick(tab('Banana'));
     act(() => tab('Banana').focus());
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(field()).toHaveFocus();
   });
 

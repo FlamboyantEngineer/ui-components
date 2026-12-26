@@ -106,7 +106,7 @@ test.describe('Banner lab', () => {
     expect(await finishAnimations()).toBeGreaterThan(0);
     await expect(banner).toHaveCount(0);
     await expect(demo.getByRole('button', { name: 'Show notice' })).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="enter-exit"]');
   });
 
   test('UIC-BANNER-1.5 moves keyboard focus to a newly shown critical banner', async ({
@@ -122,7 +122,7 @@ test.describe('Banner lab', () => {
     await expect(banner).toHaveAttribute('tabindex', '-1');
     await page.keyboard.press('Tab');
     await expect(banner.getByRole('button', { name: 'Try again' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="auto-focus"]');
     await page.keyboard.press('Enter');
     await expect(banner).toHaveCount(0);
   });

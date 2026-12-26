@@ -5,7 +5,7 @@ test.describe('Button asynchronous actions', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Lifecycle' });
     const save = matrix(page, 'button-action-cases').locator('[data-lab-action="save"]');
     await save.click();
     await expect(save).toHaveAttribute('data-pending', 'true');
@@ -21,7 +21,7 @@ test.describe('Button asynchronous actions', () => {
   });
 
   test('UIC-BUTTON-21.2 submits its form once per action', async ({ page, lab }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Form submission' });
     const send = matrix(page, 'button-action-cases').locator('[data-lab-action="submit"]');
     const submits = matrix(page, 'button-action-cases').locator('[data-lab-output="submits"]');
     await send.click();
@@ -38,7 +38,7 @@ test.describe('Button asynchronous actions', () => {
   });
 
   test('UIC-BUTTON-21.2 submits once for two clicks in the same task', async ({ page, lab }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Form submission' });
     const cases = matrix(page, 'button-action-cases');
     await cases.getByRole('button', { name: 'Send twice' }).click();
     await expect(cases.locator('[data-lab-output="submits"]')).toHaveText('1');
@@ -53,7 +53,7 @@ test.describe('Button asynchronous actions', () => {
       page,
       lab,
     }) => {
-      await lab.open('button');
+      await lab.open('button', { section: 'Asynchronous: Form submission' });
       const cases = matrix(page, 'button-action-cases');
       const send = cases.locator('[data-lab-action="submit"]');
       const submits = cases.locator('[data-lab-output="submits"]');
@@ -74,7 +74,7 @@ test.describe('Button asynchronous actions', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Lifecycle' });
     const upload = matrix(page, 'button-action-cases').locator('[data-lab-action="fail"]');
     await upload.click();
     await expect(upload).toHaveAttribute('data-pending', 'true');
@@ -86,7 +86,7 @@ test.describe('Button asynchronous actions', () => {
   });
 
   test('UIC-BUTTON-21.6 keeps its hint and shortcut while pending', async ({ page, lab }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Hint and shortcut' });
     const pending = matrix(page, 'button-action-cases').locator(
       `${cellSelector('state=pending size=md')} .ui-button`,
       {
@@ -118,7 +118,7 @@ test.describe('Button asynchronous actions', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('button');
+    await lab.open('button', { section: 'Asynchronous: Pending delay' });
     await page.clock.pauseAt(Date.now() + 1000);
     const publish = matrix(page, 'button-action-cases').locator('[data-lab-action="delayed"]');
     await publish.focus();

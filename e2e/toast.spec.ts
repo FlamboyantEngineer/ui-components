@@ -16,7 +16,7 @@ test.describe('Toast lab', () => {
     }
     await region.focus();
     await expect(region).toHaveAttribute('data-expanded', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="tones"]');
   });
 
   test('UIC-TOAST-3.1 centres the glyph, action and close button on the content', async ({
@@ -119,19 +119,20 @@ test.describe('Toast lab', () => {
   }) => {
     await page.clock.install();
     await lab.open('toast');
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.locator('[data-lab-push="short"]').click();
     const toast = page.getByRole('alertdialog', { name: 'Copied' });
     await expect(toast).toBeVisible();
-    await expect(toast).toHaveCount(0, { timeout: 5000 });
+    await page.clock.runFor(2000);
+    await expect(toast).toHaveCount(0);
 
     await page.locator('[data-lab-push="short"]').click();
     await page.getByRole('alertdialog', { name: 'Copied' }).hover();
     await page.clock.runFor(2500);
     await expect(page.getByRole('alertdialog', { name: 'Copied' })).toBeVisible();
     await page.mouse.move(0, 0);
-    await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0, {
-      timeout: 5000,
-    });
+    await page.clock.runFor(2500);
+    await expect(page.getByRole('alertdialog', { name: 'Copied' })).toHaveCount(0);
   });
 
   test('UIC-TOAST-1.2 runs a covered or hidden toast on with the time that remained', async ({
@@ -240,6 +241,31 @@ test.describe('Toast lab', () => {
     await page.mouse.move(startX + 90, y, { steps: 6 });
     await expect(toast).toHaveAttribute('style', /--ui-toast-swipe-x: 90px/);
     await page.mouse.up();
+    await expect(toast).toHaveCount(0);
+  });
+
+  test('UIC-TOAST-4.2 swipes a toast away with a finger that starts on its title', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toast');
+    await page.locator('[data-lab-push="action"]').click();
+    const toast = page.getByRole('alertdialog', { name: 'Row deleted' });
+    await expect(toast).toBeVisible();
+    await expect(toast).not.toHaveAttribute('data-entering');
+    const title = await toast.locator('.ui-toast__title').boundingBox();
+    const startX = (title?.x ?? 0) + 10;
+    const y = (title?.y ?? 0) + (title?.height ?? 0) / 2;
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x === undefined ? [] : [{ x, y }],
+      });
+    await touch('touchStart', startX);
+    for (const travel of [20, 60, 100, 144]) await touch('touchMove', startX + travel);
+    await expect(toast).toHaveAttribute('style', /--ui-toast-swipe-x: \d+px/);
+    await touch('touchEnd');
     await expect(toast).toHaveCount(0);
   });
 

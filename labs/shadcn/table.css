@@ -1,0 +1,12 @@
+/*
+ * shadcn/ui stylesheet: tables. The selection box of a row takes the edge and the corner of the
+ * checkbox of shadcn/ui's "nova" style: this look's larger radius would round it into a radio.
+ */
+
+.ui-table__checkbox:not([data-selected], [data-indeterminate]) .ui-table__checkbox-box {
+  border-color: var(--ref-field-border);
+}
+
+.ui-table__checkbox-box {
+  border-radius: var(--ref-radius-xs);
+}

@@ -123,8 +123,6 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
   const snapshot = useToastSnapshot(lifecycle);
   const ref = useRef<HTMLDivElement>(null);
   const { isMounted, isEntering, isExiting } = useEnterExit(ref, snapshot.isOpen);
-  const isPaused = useIsStackPaused();
-  useToastTimer(lifecycle, snapshot, isPaused);
   useToastPresence(lifecycle, isMounted);
   const { index, offset, swipeThreshold, ...stack } = useToastStackPosition(toast.key, ref);
   const { direction } = useLocale();
@@ -134,6 +132,8 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
     threshold: swipeThreshold,
     onDismiss: () => state?.close(toast.key),
   });
+  const isStackPaused = useIsStackPaused();
+  useToastTimer(lifecycle, snapshot, isStackPaused || swipe.isSwiping);
   if (!isMounted) return null;
 
   const { tone = 'info', title, description, icon, action, isPending = false } = snapshot.content;
@@ -202,6 +202,10 @@ export function ToastRegion({
   const { isExpanded, isPaused, regionProps } = useStackExpanded(hasToasts);
   const stack = useToastStack({ swipeDirection, swipeThreshold }, isPaused);
   const zIndex = useLayerZIndex('toast');
+  const description = {
+    'aria-describedby': rest['aria-describedby'],
+    'aria-details': rest['aria-details'],
+  };
   return (
     // React Aria's own mark, so an open modal does not hide the announcer with the page around it.
     <Announcer data-live-announcer="true">
@@ -212,8 +216,9 @@ export function ToastRegion({
             queue={ariaQueue}
             {...regionHooks.root({ className, data: { expanded: isExpanded } })}
             style={{ zIndex }}
-            // React Aria's region forwards no focus handlers, so they join its props here.
-            render={(props) => <div {...mergeProps(props, regionProps)} />}
+            // React Aria's region forwards no focus handlers and no description, so they join its
+            // props here.
+            render={(props) => <div {...mergeProps(props, regionProps, description)} />}
           >
             <AriaToastList className={listHooks.className}>{renderToast}</AriaToastList>
           </AriaToastRegion>

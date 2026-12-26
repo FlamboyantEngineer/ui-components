@@ -25,6 +25,7 @@ import { Button } from '../button/button.js';
 import { FieldFormValue } from '../field/field.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { ComboboxChips, type ComboboxChipsProps } from './combobox-chips.js';
+import { type ComboboxHeaderRefs, tabIntoHeader } from './combobox-header-tab.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
 import {
   type ComboboxCompletion,
@@ -47,6 +48,8 @@ interface ComboboxFrameProps {
   completion: InlineCompletion | null;
   /** The input element, for the combobox's own use, and the ref to put on it. */
   input: { ref: RefObject<HTMLInputElement | null>; setRef: RefCallback<HTMLInputElement> };
+  /** The list's headers, which Tab in the input goes to first. */
+  headersRef: ComboboxHeaderRefs['headersRef'];
   /** Called on each key in the input, after React Aria's own handling. */
   onKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
 }
@@ -141,6 +144,7 @@ export function ComboboxFrame({
   chips,
   completion,
   input,
+  headersRef,
   onKeyDown,
   fieldProps,
 }: ComboboxFrameProps) {
@@ -155,7 +159,8 @@ export function ComboboxFrame({
         if (event.target === inputRef.current) markLeaving();
       }}
       onKeyDownCapture={(event) => {
-        if (event.key === 'Tab' && event.target === inputRef.current) markLeaving();
+        if (event.key !== 'Tab' || event.target !== inputRef.current) return;
+        if (!tabIntoHeader(event, headersRef)) markLeaving();
       }}
     >
       {/* Chips and the input wrap together, so the controls after them keep the trailing edge. */}

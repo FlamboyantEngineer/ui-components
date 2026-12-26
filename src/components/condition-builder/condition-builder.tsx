@@ -1,17 +1,18 @@
 'use client';
 
-import { type RefObject, useCallback, useId, useMemo, useRef } from 'react';
+import { type RefObject, useCallback, useId, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, queryStrings } from '../../core/strings/index.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { MoveStatus, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { FieldScopeContext, useReadOnlyScope, useScopedLock } from '../field/field.js';
 import { createFilterCondition, type FilterField } from '../filter-bar/filter-bar.js';
 import {
@@ -61,8 +62,8 @@ export interface ConditionBuilderProps
    */
   menuIcons?: ConditionMenuIcons | undefined;
   /**
-   * Shows the rules without letting the reader change them. Defaults to the read-only panel,
-   * fieldset or form around it; `false` keeps it usable there.
+   * Shows the rules without letting the reader change them. Defaults to the read-only property panel around it;
+   * `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }
@@ -94,12 +95,34 @@ function useNodeFocusRequest(rootRef: RefObject<HTMLElement | null>) {
   );
 }
 
+/** The nodes' moves among their siblings, for the region that announces them. */
+function useNodeMoves(tree: ConditionGroup) {
+  const strings = useText(queryStrings);
+  const moves = useMoveWatch((id) => {
+    const siblings = findParentGroup(String(id), tree)?.rules ?? [];
+    return toMovePlace(
+      siblings.findIndex((node) => node.id === id),
+      siblings.length,
+    );
+  });
+  const noteNodeMove = (id: string) => {
+    const place = moves.readPlace(id);
+    if (!place) return;
+    // A rule is called by its number, so by the one it has before the move.
+    const isGroup = findConditionNode(tree, id)?.type === 'group';
+    noteMove(moves, id, isGroup ? strings.conditionGroup : strings.conditionRule(place.position));
+  };
+  return { moves, noteNodeMove };
+}
+
 function useBuilderActions(options: {
   tree: ConditionGroup;
   setTree: (tree: ConditionGroup) => void;
   fields: readonly FilterField[];
   elementId: (id: string, part?: 'add') => string;
   rootRef: RefObject<HTMLElement | null>;
+  /** Notes a move of a node for its announcement. */
+  noteNodeMove: (id: string) => void;
 }): ConditionBuilderActions {
   const { elementId } = options;
   // The actions read the current tree and fields when they run, so they stay the same object.
@@ -134,6 +157,7 @@ function useBuilderActions(options: {
         if (parent) requestFocus({ elementId: elementId(parent.id, 'add') });
       },
       move: (id, delta) => {
+        latest.current.noteNodeMove(id);
         edit((tree) => moveConditionNode(tree, id, delta));
         requestFocus({
           elementId: elementId(id),
@@ -198,8 +222,7 @@ export function ConditionBuilder({
   'aria-label': ariaLabel,
   ...rest
 }: ConditionBuilderProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const strings = useText(contentStrings, queryStrings);
   const [tree, setTree] = useControllableState(value, defaultValue, onChange);
   const baseId = useId();
@@ -208,8 +231,10 @@ export function ConditionBuilder({
     [baseId],
   );
   const { isDisabled, isReadOnly, isLocked } = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(isReadOnly);
-  const actions = useBuilderActions({ tree, setTree, fields, elementId, rootRef });
+  const scope = useReadOnlyScope(ownReadOnly);
+  const { moves, noteNodeMove } = useNodeMoves(tree);
+  const options = { tree, setTree, fields, elementId, rootRef, noteNodeMove };
+  const actions = useBuilderActions(options);
   useNodeFocusRecovery({
     rootRef,
     tree,
@@ -246,6 +271,7 @@ export function ConditionBuilder({
           <ConditionGroupView group={tree} depth={1} />
         </FieldScopeContext>
       </ConditionBuilderContext>
+      {isLocked ? null : <MoveStatus {...moves} />}
     </div>
   );
 }

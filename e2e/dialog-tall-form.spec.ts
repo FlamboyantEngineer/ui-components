@@ -33,54 +33,52 @@ async function expectFrameInPlace(page: Page) {
   }
 }
 
-for (const theme of ['light', 'dark']) {
-  test(`UIC-DIALOG-1.7 keeps a tall form's frame in place while fields take focus in the ${theme} theme`, async ({
-    page,
-    lab,
-    isMobile,
-  }) => {
-    const widths = isMobile ? [390, 320, 390, 320] : [1440, 390, 320];
-    const height = 844;
-    await page.setViewportSize({ width: requireDefined(widths[0]), height });
-    await lab.open('dialog', { theme });
-    const opener = page.getByRole('button', { name: 'Edit the trip' });
-    for (const width of widths) {
-      await page.setViewportSize({ width, height });
-      await opener.scrollIntoViewIfNeeded();
-      await opener.click();
-      const dialog = page.getByRole('dialog', { name: 'Trip settings' });
-      await expect(dialog).toBeFocused();
-      await expectFrameInPlace(page);
-      const travellers = dialog.getByRole('textbox', { name: 'Travellers' });
-      await travellers.fill('5');
-      await page.keyboard.press('Tab');
-      await expect(dialog.getByRole('button', { name: 'Restore Travellers' })).toBeFocused();
-      await expectFrameInPlace(page);
-      await page.keyboard.press('Enter');
-      await expect(travellers).toHaveValue('2');
-      await page.setViewportSize({ width: width === 320 ? 390 : 320, height });
-      await expectFrameInPlace(page);
-      await page.setViewportSize({ width, height });
-      await dialog.getByRole('button', { name: 'Contacts' }).click();
-      const note = dialog.getByRole('textbox', { name: 'Contacts note' });
-      // The panel grows to its height in a transition; a field focused before it ends is scrolled
-      // to where it stood then, and the growing panel moves it on out of view.
-      const panel = dialog.locator('.ui-disclosure__panel', {
-        has: page.getByRole('textbox', { name: 'Contacts note' }),
-      });
-      await expect
-        .poll(() =>
-          panel.evaluate((node) => node.style.getPropertyValue('--disclosure-panel-height')),
-        )
-        .toBe('auto');
-      await note.focus();
-      await expect(note).toBeInViewport();
-      await expectFrameInPlace(page);
-      const body = dialog.locator('.ui-dialog__body');
-      expect(await body.evaluate((node) => node.scrollTop > 0)).toBe(true);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(opener).toBeFocused();
-    }
-  });
-}
+test("UIC-DIALOG-1.7 keeps a tall form's frame in place while fields take focus", async ({
+  page,
+  lab,
+  isMobile,
+}) => {
+  const widths = isMobile ? [390, 320, 390, 320] : [1440, 390, 320];
+  const height = 844;
+  await page.setViewportSize({ width: requireDefined(widths[0]), height });
+  await lab.open('dialog');
+  const opener = page.getByRole('button', { name: 'Edit the trip' });
+  for (const width of widths) {
+    await page.setViewportSize({ width, height });
+    await opener.scrollIntoViewIfNeeded();
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Trip settings' });
+    await expect(dialog).toBeFocused();
+    await expectFrameInPlace(page);
+    const travellers = dialog.getByRole('textbox', { name: 'Travellers' });
+    await travellers.fill('5');
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Restore Travellers' })).toBeFocused();
+    await expectFrameInPlace(page);
+    await page.keyboard.press('Enter');
+    await expect(travellers).toHaveValue('2');
+    await page.setViewportSize({ width: width === 320 ? 390 : 320, height });
+    await expectFrameInPlace(page);
+    await page.setViewportSize({ width, height });
+    await dialog.getByRole('button', { name: 'Contacts' }).click();
+    const note = dialog.getByRole('textbox', { name: 'Contacts note' });
+    // The panel grows to its height in a transition; a field focused before it ends is scrolled
+    // to where it stood then, and the growing panel moves it on out of view.
+    const panel = dialog.locator('.ui-disclosure__panel', {
+      has: page.getByRole('textbox', { name: 'Contacts note' }),
+    });
+    await expect
+      .poll(() =>
+        panel.evaluate((node) => node.style.getPropertyValue('--disclosure-panel-height')),
+      )
+      .toBe('auto');
+    await note.focus();
+    await expect(note).toBeInViewport();
+    await expectFrameInPlace(page);
+    const body = dialog.locator('.ui-dialog__body');
+    expect(await body.evaluate((node) => node.scrollTop > 0)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});

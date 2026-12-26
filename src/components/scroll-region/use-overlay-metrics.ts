@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { measureScale } from '../../utils/element-scale.js';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import type { SharedViewportObserver } from './use-shared-viewport-observer.js';
@@ -74,11 +75,15 @@ function measureLift(element: HTMLElement): number {
     (child) => child.getBoundingClientRect().bottom - top,
     0,
   );
-  return Math.max(0, Math.floor(element.clientHeight - bottom));
+  return Math.max(0, Math.floor(element.clientHeight - bottom / measureScale(element).y));
 }
 
 function measureHeaders(headers: Iterable<HTMLElement>): number {
-  return findMaximum(headers, (header) => header.getBoundingClientRect().height, 0);
+  return findMaximum(
+    headers,
+    (header) => header.getBoundingClientRect().height / measureScale(header).y,
+    0,
+  );
 }
 
 function readMetrics(element: HTMLElement, tracks: Tracks, header: number): OverlayMetrics {

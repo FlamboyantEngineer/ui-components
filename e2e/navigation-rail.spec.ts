@@ -254,6 +254,24 @@ test.describe('Navigation Rail lab', () => {
     await expect(rail).toHaveAttribute('data-collapsed', 'true');
     await rail.getByRole('button', { name: 'Expand navigation' }).click();
     await expect(rail.getByRole('separator')).toHaveAttribute('aria-valuenow', '360');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="bounded"]');
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-NAVIGATION-RAIL-2.3 keeps a collapsed count inside its own item in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('navigation-rail', { stylesheet, section: 'Items' });
+    const rail = page.locator('.ui-navigation-rail[data-collapsed]');
+    for (const name of ['Shared lists', 'Market days']) {
+      const link = rail.getByRole('link', { name });
+      const item = await boxOf(link);
+      const count = await boxOf(link.locator('.ui-navigation-rail__count'));
+      expect(count.y, name).toBeGreaterThanOrEqual(item.y);
+      expect(count.x + count.width, name).toBeLessThanOrEqual(item.x + item.width);
+      expect(count.y + count.height, name).toBeLessThan(item.y + item.height / 2);
+    }
+  });
+}

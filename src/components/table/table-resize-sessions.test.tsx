@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { Table, type TableProps } from './table.js';
@@ -48,21 +49,6 @@ function seeded() {
   return storage;
 }
 
-/** Records pointer capture on the resizer, which jsdom does not implement. */
-function capturing(element: HTMLElement) {
-  const capture = { id: null as number | null };
-  Object.assign(element, {
-    setPointerCapture: (id: number) => {
-      capture.id = id;
-    },
-    hasPointerCapture: (id: number) => capture.id === id,
-    releasePointerCapture: (id: number) => {
-      if (capture.id === id) capture.id = null;
-    },
-  });
-  return capture;
-}
-
 const pointer = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', clientX: number) => {
   const target = resizer();
   if (!target) throw new Error('The column must have a resizer');
@@ -85,22 +71,38 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     const view = render(
       <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
     );
-    const capture = capturing(htmlElement(resizer()));
+    const held = capturePointer(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     expect(tracks()).toBe('190px minmax(75px, 1fr)');
-    expect(capture.id).toBe(3);
+    expect([...held]).toEqual([3]);
     view.rerender(
       <Letters storage={storage} persistKey="second" onColumnLayoutChange={onColumnLayoutChange} />,
     );
     expect(tracks()).toBe('220px minmax(75px, 1fr)');
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     pointer('pointerMove', 180);
     pointer('pointerUp', 180);
     expect(tracks()).toBe('220px minmax(75px, 1fr)');
     expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
     expect(storage.getItem('second')).toBe('{"widths":{"a":220}}');
     expect(onColumnLayoutChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABLE-4.2 starts one keyboard resize while Enter is held', async () => {
+    const user = userEvent.setup();
+    const onColumnLayoutChange = vi.fn();
+    render(<Letters storage={createMemoryStorage()} onColumnLayoutChange={onColumnLayoutChange} />);
+    screen.getByRole('columnheader', { name: /^A/ }).focus();
+    await user.keyboard('{ArrowRight}{Enter>}');
+    const slider = screen.getByRole('slider', { name: /^Resize A/ });
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(slider, { key: 'Enter', repeat: true })).toBe(false);
+    // Still resizing: the arrow keys change the width and a new Enter keeps it.
+    await user.keyboard('{/Enter}{ArrowRight}');
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onColumnLayoutChange).toHaveBeenCalledOnce();
   });
 
   it('UIC-TABLE-4.2 cancels a keyboard resize when the storage adapter changes', async () => {
@@ -140,7 +142,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
   it('UIC-TABLE-4.2 drops a drag when the table becomes virtualized', () => {
     const storage = seeded();
     const view = render(<Letters storage={storage} persistKey="first" />);
-    capturing(htmlElement(resizer()));
+    capturePointer(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     view.rerender(<Letters storage={storage} persistKey="first" virtualized />);
@@ -155,7 +157,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     render(
       <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
     );
-    capturing(htmlElement(resizer()));
+    capturePointer(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     pointer('pointerUp', 150);
@@ -172,7 +174,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     render(
       <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
     );
-    capturing(htmlElement(resizer()));
+    capturePointer(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     fireEvent.pointerCancel(htmlElement(resizer()), { pointerId: 3, isPrimary: true });

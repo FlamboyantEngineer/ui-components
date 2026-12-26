@@ -5,7 +5,6 @@
 
 import type { TextOfModules } from '../../core/strings.js';
 import type { contentStrings, fieldStrings } from '../../core/strings/index.js';
-import { getListFormat } from '../../utils/intl-format.js';
 import type { NumberControlConfig } from './number-field.js';
 import { addStep, type NumberSteps } from './number-field-parts.js';
 import { formatRadixNumber, type NumberFieldRadix, parseRadixNumber } from './radix-number.js';
@@ -78,12 +77,11 @@ export function createQuantityText({
   strings,
 }: QuantityTextOptions): NumberText {
   const names = listUnits(units).map(([unit]) => unit);
-  const list = getListFormat(locale, { type: 'disjunction' }).format(names);
   return {
     parse: (text) => parseQuantity(text, units, { locale, options: formatOptions }),
     format: (value) => (value === null ? '' : format(value)),
     describe: (value) => `${format(value)} ${units.unit}`,
     inputMode: 'text',
-    unreadable: { severity: 'error', message: strings.quantityUnreadable(list) },
+    unreadable: { severity: 'error', message: strings.quantityUnreadable(names) },
   };
 }

@@ -65,7 +65,7 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 `onExitComplete` shall be called once each time the dialog has closed and left the page, after its exit animation has ended (at once without one), in every presentation. It is not called when the component is removed while the dialog is open.
 
 Implementation: `src/components/dialog/dialog-surface.tsx`
-Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-presentations.test.tsx`, `e2e/dialog.spec.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-1.6 - Trigger
 
@@ -205,14 +205,14 @@ Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-5.4 - Separate openings
 
-Closing the modal shall clear its pending state and its failure. An action from an earlier opening that settles later shall not announce an error, release the pending state or close a later opening. Hiding the dialog in an `Activity` (which keeps its state) ends the running action the same way: its answer is dropped and its button is no longer pending, so the dialog shows again ready for a new press.
+Closing the modal shall clear its pending state and its failure. An action from an earlier opening that settles later shall not announce an error, release the pending state or close a later opening. Hiding the dialog in an `Activity` (which keeps its state) ends the running action the same way: its answer is dropped and its button is no longer pending, so the dialog shows again ready for a new press. A `Suspense` fallback that hides the dialog for a moment does not end the action: its button is still pending when the dialog is back, and its answer closes the dialog or announces the failure.
 
 Implementation: `src/components/dialog/use-dialog-actions.ts`
 Verification: `src/components/dialog/dialog.test.tsx`
 
 ### UIC-DIALOG-5.5 - Footer message
 
-The footer shall show one message: `error`, else an action's failure, as an alert (`role="alert"`, `data-tone="danger"`), else `status` as a polite status (`role="status"`, `data-tone="neutral"`). Switching between the two shall insert a fresh element, so the new role is announced.
+The footer shall show one message: `error`, else an action's failure, as an alert (`role="alert"`, `data-tone="danger"`), else `status` (`data-tone="neutral"`) inside a polite `role="status"` region the footer always holds, so a status that appears later is read. Switching between the two shall insert a fresh element, so the new message is announced.
 
 Implementation: `src/components/dialog/dialog-footer.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`
@@ -228,7 +228,7 @@ A focused library Button inside the dialog, including Cancel, the close button a
 The same holds for every other control in the dialog that Enter presses or opens: a select, a time zone, a date (its segments and its calendar button), a color, a segmented choice, a disclosure, the read view of an inline edit, and the rows, cells and column headers of tables and lists. Control+Enter runs the primary action and does nothing to the control: no list or calendar opens, no row action runs, no cell editor opens and nothing sorts. An open inline edit or cell editor keeps the key and saves its own edit first, so the next press runs the primary action with it. A date segment counts as a one-line field, not as an editable region.
 
 Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/button/button-state.tsx`, `src/utils/primary-action-keys.tsx`, `src/primitives/actions.ts`
-Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-focused-shortcuts.test.tsx`, `src/components/dialog/dialog-control-shortcuts.test.tsx`, `src/components/dialog/dialog-consumed-escape.test.tsx`, `e2e/dialog.spec.ts`
+Verification: `src/components/dialog/dialog.test.tsx`, `src/components/dialog/dialog-focused-shortcuts.test.tsx`, `src/components/dialog/dialog-control-shortcuts.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-6.2 - Caller keys
 

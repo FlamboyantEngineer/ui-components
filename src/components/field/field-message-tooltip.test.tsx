@@ -1,6 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity } from 'react';
 import { describe, expect, it } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { FieldValidation } from './field.js';
@@ -25,6 +27,12 @@ const listIssues = (_validation: FieldValidation, issues: readonly { message: st
       <li key={issue.message}>{issue.message}</li>
     ))}
   </ul>
+);
+
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <TextField options={options} messageDisplay="tooltip" />
+  </Activity>
 );
 
 describe('Field message tooltip', () => {
@@ -59,6 +67,10 @@ describe('Field message tooltip', () => {
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.click(input);
     expect(tooltip()).not.toBeNull();
+    pressComposing(input, 'Escape');
+    expect(input).toHaveFocus();
+    await user.keyboard('{Shift}');
+    expect(tooltip()).not.toBeNull();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(tooltip()).toBeNull());
     await user.tab();
@@ -66,6 +78,18 @@ describe('Field message tooltip', () => {
     await waitFor(() => expect(root).not.toHaveAttribute('data-focused'));
     act(() => input.focus());
     expect(tooltip()).not.toBeNull();
+  });
+
+  it('UIC-FIELD-3.13 stays closed after an Activity hid the field as the pointer left', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activityPage('visible'));
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.hover(input);
+    expect(tooltip()).not.toBeNull();
+    await user.unhover(input);
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
+    await waitFor(() => expect(tooltip()).toBeNull());
   });
 
   it('UIC-FIELD-3.13 shows while the pointer rests on the field and lists every issue', async () => {

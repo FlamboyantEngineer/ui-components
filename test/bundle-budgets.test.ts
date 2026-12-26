@@ -25,22 +25,16 @@ describe('consumer bundle budgets', () => {
     expect(allowedGrowth(10_000, budgets.allowance)).toBe(2048);
   });
 
-  it('UIC-LABS-1.8 fails a consumer over its allowance and notes one well under it', () => {
-    expect(compareBudgets({ button: { raw: 105_000, gzip: 30_500 } }, budgets)).toEqual({
-      problems: [],
-      notes: [],
-    });
+  it('UIC-LABS-1.8 fails a consumer over its allowance and one well under it', () => {
+    expect(compareBudgets({ button: { raw: 105_000, gzip: 30_500 } }, budgets)).toEqual([]);
     const grown = compareBudgets({ button: { raw: 105_001, gzip: 30_000 } }, budgets);
-    expect(grown.problems).toEqual([expect.stringMatching(/^button raw .* grew by /)]);
+    expect(grown).toEqual([expect.stringMatching(/^button raw .* grew by /)]);
     const shrunk = compareBudgets({ button: { raw: 90_000, gzip: 30_000 } }, budgets);
-    expect(shrunk).toEqual({
-      problems: [],
-      notes: [expect.stringMatching(/^button raw .* shrank by /)],
-    });
+    expect(shrunk).toEqual([expect.stringMatching(/^button raw .* shrank by .* --update/)]);
   });
 
   it('UIC-LABS-1.8 fails a consumer without a budget and a budget without a consumer', () => {
-    const { problems } = compareBudgets({ table: { raw: 1, gzip: 1 } }, budgets);
+    const problems = compareBudgets({ table: { raw: 1, gzip: 1 } }, budgets);
     expect(problems).toEqual([
       expect.stringMatching(/^table has no budget/),
       expect.stringMatching(/^button has a budget but no consumer/),

@@ -1,6 +1,6 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, memo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -176,8 +176,9 @@ function pickOnArrow(
       moveAcross(group, getComposedActiveElement(group), step);
     }
     const focused = getComposedActiveElement(group);
-    const text = focused && group.contains(focused) ? focused.getAttribute('data-value') : null;
-    const option = options.find((candidate) => String(candidate.id) === text);
+    // By place, as each option draws one segment: two ids may read the same in writing.
+    const place = focused ? [...group.querySelectorAll('[role="radio"]')].indexOf(focused) : -1;
+    const option = options[place];
     if (option) onArrowPick(option.id);
   };
 }
@@ -254,12 +255,7 @@ function toGroupSelection({
   return { selectedKeys, onSelectionChange, selectionMode };
 }
 
-/**
- * One of a few mutually exclusive values, drawn as a run of segments, or with
- * `selectionMode="multiple"` a group of toggles that press independently. A selection indicator
- * slides between segments as the choice moves.
- */
-export function SegmentedChoice<
+function SegmentedChoiceContent<
   M extends SegmentedChoiceSelectionMode = 'single',
   K extends Key = Key,
 >({
@@ -339,3 +335,13 @@ export function SegmentedChoice<
     </ToggleButtonGroup>
   );
 }
+
+/**
+ * One of a few mutually exclusive values, drawn as a run of segments, or with
+ * `selectionMode="multiple"` a group of toggles that press independently. A selection indicator
+ * slides between segments as the choice moves.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const SegmentedChoice = /* @__PURE__ */ memo(
+  SegmentedChoiceContent,
+) as typeof SegmentedChoiceContent;

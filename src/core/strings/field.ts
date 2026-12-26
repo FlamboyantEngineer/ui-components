@@ -1,5 +1,5 @@
 import { english } from '../locales/en/field.js';
-import { defineStrings } from '../message-format.js';
+import { defineStrings, type MessageQuantity } from '../message-format.js';
 /** Strings of the field base and the field controls. */
 export interface FieldStrings {
   /** Opens a file chooser. */
@@ -79,7 +79,7 @@ export interface FieldStrings {
   /** The message of a number below its minimum, given the formatted minimum. */
   rangeUnderflow: (minimum: string) => string;
   /** The message of typed text that is no number in one of the units a field reads (`mm, cm, or m`). */
-  quantityUnreadable: (units: string) => string;
+  quantityUnreadable: (units: readonly string[]) => string;
   /** The message of typed text that is no decimal number. */
   decimalUnreadable: string;
   /** No decimal satisfies the field's bounds, step and scale together. */
@@ -198,10 +198,10 @@ export interface FieldStrings {
   dateIncomplete: string;
   /** The message of a value the field cannot read as a date or time of its mode, such as `2026-02-30`. */
   dateUnreadable: string;
-  /** A preset of the dates up to today, from a count of units such as `7 days`. */
-  lastPeriod: (period: string) => string;
-  /** A preset of the dates from today, from a count of units such as `7 days`. */
-  nextPeriod: (period: string) => string;
+  /** A preset of the dates up to today, from its count of units (7 of `day`). */
+  lastPeriod: (amount: number, unit: MessageQuantity['unit']) => string;
+  /** A preset of the dates from today, from its count of units (7 of `day`). */
+  nextPeriod: (amount: number, unit: MessageQuantity['unit']) => string;
   /** Names the start thumb of a range slider, read before the slider's label. */
   rangeMinimum: string;
   /** Names a signature pad's choice between drawing and typing the signature. */
@@ -267,7 +267,7 @@ export const fieldStrings = defineStrings<FieldStrings>(english, {
   retryValidation: (label) => ({ label }),
   fieldActions: (label) => ({ label }),
   rangeUnderflow: (minimum) => ({ minimum }),
-  quantityUnreadable: (units) => ({ units }),
+  quantityUnreadable: (units) => ({ units: { items: units, type: 'or' } }),
   rangeOverflow: (maximum) => ({ maximum }),
   stepMismatch: (step) => ({ step }),
   revealValue: (label) => ({ label }),
@@ -284,8 +284,8 @@ export const fieldStrings = defineStrings<FieldStrings>(english, {
   tooManyDates: (maxValues) => ({ maxValues }),
   dateTooEarly: (minValue) => ({ minValue }),
   dateTooLate: (maxValue) => ({ maxValue }),
-  lastPeriod: (period) => ({ period }),
-  nextPeriod: (period) => ({ period }),
+  lastPeriod: (amount, unit) => ({ period: { amount, unit } }),
+  nextPeriod: (amount, unit) => ({ period: { amount, unit } }),
   signatureStrokes: (count) => ({ count }),
   signatureImageSize: (size) => ({ size }),
   ratingValue: (value, max) => ({ value, max }),

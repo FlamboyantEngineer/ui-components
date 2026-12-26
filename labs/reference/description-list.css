@@ -84,6 +84,8 @@
 .ui-description-list[data-layout='stacked'] > .ui-description-list__row {
   grid-column: span var(--ref-description-list-span);
   grid-template-columns: minmax(0, 1fr);
+  /* A row as high as its neighbour keeps its value by its label. */
+  align-content: start;
   gap: 4px;
 }
 

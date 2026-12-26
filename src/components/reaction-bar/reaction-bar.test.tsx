@@ -258,7 +258,7 @@ describe('ReactionBar', () => {
   });
 
   it('UIC-REACTION-BAR-1.6 takes its names from the caller and the provider', () => {
-    const { container, rerender } = render(
+    const { rerender } = render(
       <UiProvider
         messages={{
           reactions: 'Réactions',
@@ -271,19 +271,11 @@ describe('ReactionBar', () => {
     expect(screen.getByRole('group', { name: 'Réactions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '👍:2:Ana Lima and Ben Ode' })).toBeInTheDocument();
     rerender(
-      <ReactionBar
-        reactions={reactions.slice(0, 1)}
-        aria-label="Reactions to the report"
-        className="extra"
-        id="bar"
-        data-test="bar"
-      />,
+      <ReactionBar reactions={reactions.slice(0, 1)} aria-label="Reactions to the report" />,
     );
-    const root = screen.getByRole('group', { name: 'Reactions to the report' });
-    expect(root).toHaveClass('ui-reaction-bar', 'extra');
-    expect(root).toHaveAttribute('id', 'bar');
-    expect(root).toHaveAttribute('data-test', 'bar');
-    expectHooksMatchSpec(container, 'REACTION-BAR', { callerAttributes: ['data-test'] });
+    expect(screen.getByRole('group', { name: 'Reactions to the report' })).toHaveClass(
+      'ui-reaction-bar',
+    );
   });
 });
 

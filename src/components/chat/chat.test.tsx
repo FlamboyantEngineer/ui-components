@@ -8,6 +8,7 @@ import {
   assistantPeople,
   conversation,
   message,
+  pressAction,
   renderChat,
 } from '../../../test/chat-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
@@ -233,7 +234,7 @@ describe('Chat', () => {
     expect(onRetry.mock.calls).toEqual([['e1'], ['f1']]);
   });
 
-  it('UIC-CHAT-1.5 draws the parts with the chat callbacks, the DOM ids prefixed', async () => {
+  it('UIC-CHAT-1.5 draws the parts with the chat callbacks', async () => {
     const approvals: ChatRequestTarget[] = [];
     const { user } = renderChat({
       ...assistantChat,
@@ -242,7 +243,6 @@ describe('Chat', () => {
         approvals.push(id);
       },
     });
-    expect(document.querySelector('.ui-chat-tool-call')).toHaveClass('ui-chat-tool-call');
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     expect(approvals).toEqual([{ messageId: 'r1', partId: 'book' }]);
   });
@@ -594,16 +594,14 @@ describe('Chat', () => {
 
   it('UIC-CHAT-2.2 copies a message’s text and reports it', async () => {
     const { user, onCopy } = renderChat();
-    await user.hover(article('m3'));
-    await user.click(within(article('m3')).getByRole('button', { name: 'Copy' }));
+    await pressAction(user, 'm3', 'Copy');
     expect(await navigator.clipboard.readText()).toBe('I will bring **snacks**.');
     await waitFor(() => expect(onCopy).toHaveBeenCalledWith('m3'));
   });
 
   it('UIC-CHAT-2.1 UIC-CHAT-2.2 copies without a listener and allows an explicit opt-out', async () => {
     const { user, rerenderWith } = renderChat({ allowsCopy: true, onCopy: undefined });
-    await user.hover(article('m3'));
-    await user.click(within(article('m3')).getByRole('button', { name: 'Copy' }));
+    await pressAction(user, 'm3', 'Copy');
     expect(await navigator.clipboard.readText()).toBe('I will bring **snacks**.');
     rerenderWith({ allowsCopy: false });
     expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument();

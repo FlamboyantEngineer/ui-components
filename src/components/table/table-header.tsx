@@ -264,4 +264,4 @@ function TableHeaderElement<T>(props: TableHeaderProps<T>) {
  * Memoized: a header drawn again gives React Aria a new collection, which draws every row again.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the wrapped component keeps it
-export const TableHeader = memo(TableHeaderElement) as typeof TableHeaderElement;
+export const TableHeader = /* @__PURE__ */ memo(TableHeaderElement) as typeof TableHeaderElement;

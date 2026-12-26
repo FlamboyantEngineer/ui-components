@@ -223,3 +223,20 @@ test.describe('Form Layout lab', () => {
     await expect(demo(page).locator('[data-lab-output="Submitted"]')).toContainText('"name":"Ada"');
   });
 });
+
+const readFont = (node: Element) => getComputedStyle(node).fontFamily;
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-FORM-LAYOUT-3.5 draws the palette in the library’s look in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('form-layout', { stylesheet });
+    const item = page.locator('.ui-form-layout-designer__palette-item').first();
+    expect(await item.evaluate(readFont)).toBe(await page.locator('#lab-root').evaluate(readFont));
+    await expect(item).toHaveCSS('border-top-style', 'solid');
+    const rest = await item.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await item.hover();
+    await expect(item).not.toHaveCSS('background-color', rest);
+  });
+}

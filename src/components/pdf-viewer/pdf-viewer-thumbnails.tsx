@@ -15,15 +15,10 @@ import {
 } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
-import {
-  ListBox,
-  ListBoxItem,
-  ListLayout,
-  type Selection,
-  Virtualizer,
-} from '../../primitives/index.js';
+import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { ListVirtualizer } from '../../utils/list-virtualizer.js';
 import { readSingleKey } from '../../utils/read-single-key.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { capCanvasPixels, drawPage } from './page-bitmap.js';
@@ -124,6 +119,7 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
 
   useEffect(() => {
     const pdfPage = view.pages[pageIndex];
+    if (view.isClosed()) return undefined;
     if (!canvas || !pdfPage || pixels.width === 0 || page.width === 0) return undefined;
     const rotation = toPageRotation(pdfPage, view.rotation);
     const viewport = pdfPage.getViewport({ scale: width / page.width, rotation });
@@ -151,7 +147,9 @@ function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextConte
 
 /** A thumbnail draws again only when its own page, nearness or document changes. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
-const PdfThumbnailCanvas = memo(PdfThumbnailCanvasContent) as typeof PdfThumbnailCanvasContent;
+const PdfThumbnailCanvas = /* @__PURE__ */ memo(
+  PdfThumbnailCanvasContent,
+) as typeof PdfThumbnailCanvasContent;
 
 function ThumbnailPage({ pageIndex }: ThumbnailItem) {
   return use(DrawThumbnailContext)(pageIndex);
@@ -182,13 +180,12 @@ function ThumbnailVirtualizer({
 }) {
   if (rowHeight === null) return children;
   return (
-    <Virtualizer
-      layout={ListLayout}
+    <ListVirtualizer
       layoutOptions={{ estimatedRowHeight: rowHeight, gap: listGap, padding: listPadding }}
       shouldObserveItemSize
     >
       {children}
-    </Virtualizer>
+    </ListVirtualizer>
   );
 }
 

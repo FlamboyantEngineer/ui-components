@@ -82,12 +82,6 @@
   color: var(--ref-text);
 }
 
-.ui-dashboard-grid__move:focus-visible,
-.ui-dashboard-grid__resize:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-dashboard-grid__move .ui-glyph,
 .ui-dashboard-grid__resize .ui-glyph {
   width: var(--ref-icon-size-lg);

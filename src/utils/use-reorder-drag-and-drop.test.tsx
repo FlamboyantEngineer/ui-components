@@ -4,11 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DragHandle } from '../components/drag-handle/drag-handle.js';
 import type { Key } from '../core/props.js';
 import { DropIndicator, GridList, GridListItem, useDragAndDrop } from '../primitives/index.js';
-import {
-  type CollectionDropTarget,
-  isMoveChord,
-  useReorderDragAndDrop,
-} from './use-reorder-drag-and-drop.js';
+import { type CollectionDropTarget, useReorderDragAndDrop } from './use-reorder-drag-and-drop.js';
 
 interface Move {
   keys: Key[];
@@ -54,13 +50,6 @@ async function dragPlumByKeyboard() {
   return user;
 }
 
-const chord = (init: {
-  altKey?: boolean;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  shiftKey?: boolean;
-}) => isMoveChord({ altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...init });
-
 // Keyboard drag and drop in a full React Aria collection is slow in jsdom on a busy machine.
 describe('useReorderDragAndDrop', { timeout: 15_000 }, () => {
   it('reports the move resolveMove makes for an accepted drop', async () => {
@@ -87,13 +76,5 @@ describe('useReorderDragAndDrop', { timeout: 15_000 }, () => {
     } finally {
       await user.keyboard('{Escape}');
     }
-  });
-
-  it('treats Alt alone as the move chord', () => {
-    expect(chord({ altKey: true })).toBe(true);
-    expect(chord({})).toBe(false);
-    expect(chord({ altKey: true, shiftKey: true })).toBe(false);
-    expect(chord({ altKey: true, ctrlKey: true })).toBe(false);
-    expect(chord({ altKey: true, metaKey: true })).toBe(false);
   });
 });

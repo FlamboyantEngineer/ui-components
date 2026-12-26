@@ -26,8 +26,9 @@ import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { containedWidth } from '../../utils/contained-width.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
-import { keepMeasuredSizes } from '../../utils/measured-layout.js';
+import { keepItemsFindable, keepMeasuredSizes } from '../../utils/measured-layout.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -105,7 +106,7 @@ type CardLayoutOptions = NonNullable<ConstructorParameters<typeof ListLayout>[0]
  * layout instance, since library source extends no class (I1).
  */
 function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
-  const layout = keepMeasuredSizes(new ListLayout<unknown, CardLayoutOptions>());
+  const layout = keepItemsFindable(keepMeasuredSizes(new ListLayout<unknown, CardLayoutOptions>()));
   let isVirtualized = true;
   const update = layout.update.bind(layout);
   layout.update = (context) => {
@@ -118,7 +119,7 @@ function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
   const getVisible = layout.getVisibleLayoutInfos.bind(layout);
   layout.getVisibleLayoutInfos = (rect) =>
     getVisible(isVirtualized ? rect : new Rect(0, 0, Infinity, Infinity));
-  return layout;
+  return keepDrawnWhileHidden(layout);
 }
 
 const renderDropIndicator = createDropIndicator(hooks.slotClass('drop-indicator'));
@@ -328,4 +329,4 @@ function BoardCellElement<T extends { id: Key }>(props: BoardCellProps<T>) {
  * cell whose cards and state stay the same is not drawn again (UIC-BOARD-1.11).
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
-export const BoardCell = memo(BoardCellElement) as typeof BoardCellElement;
+export const BoardCell = /* @__PURE__ */ memo(BoardCellElement) as typeof BoardCellElement;

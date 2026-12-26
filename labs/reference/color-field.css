@@ -44,6 +44,8 @@
 .ui-color-field__popover {
   --ref-color-field-alpha-direction: to right;
   padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
   border-radius: var(--ref-radius);
   font-size: var(--ref-font-size-md);
 }
@@ -98,6 +100,10 @@
 .ui-color-field__alpha-value {
   color: var(--ref-muted);
   white-space: nowrap;
+}
+
+.ui-color-field__group > .ui-color-field__alpha-value {
+  padding-inline-end: 8px;
 }
 
 .ui-color-field__track:has(> .ui-color-field__alpha-fill) {
@@ -207,11 +213,6 @@
   border-start-end-radius: 0;
   border-end-end-radius: 0;
   background: transparent;
-}
-
-.ui-color-field .ui-color-field__group .ui-color-field__trigger[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-color-field__entry {

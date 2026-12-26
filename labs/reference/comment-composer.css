@@ -29,11 +29,6 @@
   opacity: 0.8;
 }
 
-/* Fields here reserve no message line or restore place, so they stay as tall as their control. */
-.ui-comment-composer .ui-field:not([data-dirty])::after {
-  content: none;
-}
-
 .ui-comment-composer .ui-field__message:empty {
   min-height: 0;
   margin-top: 0;
@@ -56,10 +51,6 @@
   font: var(--ref-font-size) / 1.25rem var(--ref-font);
   resize: none;
   overflow: hidden;
-}
-
-.ui-comment-composer textarea.ui-comment-composer__field::placeholder {
-  color: var(--ref-muted);
 }
 
 /*
@@ -102,7 +93,8 @@
 
 /* On a line of images only: as wide as its size, a row's images side by side. */
 .ui-comment-composer__image[data-placement='block'] {
-  margin: 4px 6px 4px 0;
+  margin-block: 4px;
+  margin-inline: 0 6px;
 }
 
 .ui-comment-composer__image[data-placement='block'] .ui-comment-composer__image-picture {
@@ -162,7 +154,7 @@
 .ui-comment-composer__image-menu {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   background: var(--ref-surface);
   opacity: 0;
 }
@@ -176,8 +168,7 @@
 /* An image inside a sentence is too small to hold its menu: it opens below it. */
 .ui-comment-composer__image[data-placement='inline'] .ui-comment-composer__image-menu {
   top: 100%;
-  right: auto;
-  left: 0;
+  inset-inline: 0 auto;
   z-index: 1;
 }
 

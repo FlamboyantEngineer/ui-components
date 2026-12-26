@@ -1,16 +1,26 @@
 import type { Locator } from '@playwright/test';
-import { expect, labDemo, labTest, matrixCell } from './fixtures.js';
-
-const test = labTest('relation-matrix');
+import { expect, labDemo, matrixCell, test } from './fixtures.js';
 
 const cell = (matrix: Locator, row: number, column: number) =>
   matrix.locator(`[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`);
 
 test.describe('Relation Matrix lab', () => {
+  test('UIC-LABS-3.4 leaves room for more than one column beside the pinned headings on a phone', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await lab.open('relation-matrix', { section: 'States' });
+    const matrix = matrixCell(page, 'cells=read only labels=rotated').getByRole('grid');
+    const heading = matrix.getByRole('rowheader').first();
+    await expect(heading).toHaveCSS('width', '128px');
+  });
+
   test('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-1.2 UIC-RELATION-MATRIX-1.3 UIC-RELATION-MATRIX-1.4 UIC-RELATION-MATRIX-4.1 shows counts, coverage gaps and marks', async ({
     page,
     lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'States' });
     const matrix = matrixCell(page, 'cells=read only labels=rotated').getByRole('grid', {
       name: 'Coverage, rotated, read only',
     });
@@ -35,7 +45,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-2.4 UIC-RELATION-MATRIX-2.5 edits relations, rows and columns from context menus', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Editing with menus' });
     const section = labDemo(page, 'editable');
     const matrix = section.getByRole('grid', { name: 'Editable requirements by test' });
     const output = section.locator('[data-lab-output]');
@@ -91,7 +103,8 @@ test.describe('Relation Matrix lab', () => {
     await expect(output).toHaveText('column test-4: move-before');
   });
 
-  test('UIC-RELATION-MATRIX-2.5 offers only the header actions given', async ({ page }) => {
+  test('UIC-RELATION-MATRIX-2.5 offers only the header actions given', async ({ page, lab }) => {
+    await lab.open('relation-matrix', { section: 'Header action subsets' });
     const section = labDemo(page, 'axis-subsets');
     const choose = (name: string) => section.getByRole('radio', { name }).click();
     const firstRow = () => section.getByRole('rowheader').first();
@@ -116,7 +129,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-3.1 keeps headers and cells in line at a taller row height', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Large matrix' });
     const section = labDemo(page, 'large');
     await section.getByRole('radio', { name: '48 pixels' }).click();
     const matrix = section.getByRole('grid', { name: 'Large matrix' });
@@ -140,7 +155,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-3.1 windows by itself at the row height the stylesheet draws', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Tall rows, windowed by itself' });
     const matrix = labDemo(page, 'tall-automatic').getByRole('grid', {
       name: 'Tall rows, windowed by itself',
     });
@@ -160,7 +177,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-3.1 keeps the measured row height once the measured row scrolls away', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Tall rows, windowed by itself' });
     const matrix = labDemo(page, 'tall-automatic').getByRole('grid', {
       name: 'Tall rows, windowed by itself',
     });
@@ -181,7 +200,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-2.4 edits a cell of a windowed matrix far from the start', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Large matrix' });
     const matrix = labDemo(page, 'large').getByRole('grid', { name: 'Large matrix' });
     await matrix.evaluate((node) => {
       node.scrollTop = 32 * 1500;
@@ -199,7 +220,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-2.1 UIC-RELATION-MATRIX-2.2 moves by keyboard and toggles relations', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Traceability' });
     const section = labDemo(page, 'traceability');
     const matrix = section.getByRole('grid', { name: 'Requirements by test' });
     await cell(matrix, 0, 0).click();
@@ -230,7 +253,9 @@ test.describe('Relation Matrix lab', () => {
 
   test('UIC-RELATION-MATRIX-2.3 keeps acting on the focused cell as its row moves', async ({
     page,
+    lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Rows sorted by coverage' });
     const section = labDemo(page, 'sorted');
     const matrix = section.getByRole('grid', { name: 'Least covered requirements first' });
     const output = section.locator('[data-lab-output]');
@@ -255,7 +280,8 @@ test.describe('Relation Matrix lab', () => {
     await expect(output).toHaveText('Added Requirement 2 × Test 1 (verifies)');
   });
 
-  test('UIC-RELATION-MATRIX-3.1 windows both axes of a large matrix', async ({ page }) => {
+  test('UIC-RELATION-MATRIX-3.1 windows both axes of a large matrix', async ({ page, lab }) => {
+    await lab.open('relation-matrix', { section: 'Large matrix' });
     const matrix = labDemo(page, 'large').getByRole('grid', { name: 'Large matrix' });
     await expect(matrix).toHaveAttribute('data-virtualized', 'true');
     await expect(matrix).toHaveAttribute('aria-rowcount', '2001');
@@ -289,6 +315,7 @@ test.describe('Relation Matrix lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('relation-matrix', { section: 'Turning windowing on' });
     const section = labDemo(page, 'switched');
     const matrix = section.getByRole('grid', { name: 'Switched matrix' });
     await matrix.scrollIntoViewIfNeeded();

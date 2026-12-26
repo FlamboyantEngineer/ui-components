@@ -32,7 +32,7 @@
 .ui-relation-matrix__corner,
 .ui-relation-matrix__row-header {
   box-sizing: border-box;
-  width: 16rem;
+  width: clamp(7rem, 40vw, 16rem);
   border-inline-end: 1px solid var(--ref-border);
   background: var(--ref-surface);
 }
@@ -120,18 +120,6 @@
 
 .ui-relation-matrix[data-actionable] .ui-relation-matrix__cell {
   cursor: pointer;
-}
-
-.ui-relation-matrix[data-actionable] .ui-relation-matrix__cell:hover {
-  background: var(--ref-hover);
-}
-
-.ui-relation-matrix__corner:focus-visible,
-.ui-relation-matrix__column:focus-visible,
-.ui-relation-matrix__row-header:focus-visible,
-.ui-relation-matrix__cell:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
 }
 
 .ui-relation-matrix__mark {

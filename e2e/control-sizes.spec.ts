@@ -80,7 +80,6 @@ test('UIC-LABS-3.7 every control takes the height of its size, not of its conten
   const missing = cells.filter(({ height }) => height === null).map(({ address }) => address);
   expect(missing, 'cells without their control').toEqual([]);
   expect(offSize(cells), 'controls off their size').toEqual([]);
-  await lab.expectAccessible();
 });
 
 test('UIC-LABS-3.7 overriding the control scale moves every control of that size', async ({
@@ -201,10 +200,7 @@ for (const [size, height] of [
     expect((await option.boundingBox())?.height).toBe(height);
     const font = await input.evaluate((element) => getComputedStyle(element).fontSize);
     await expect(option).toHaveCSS('font-size', font);
-    await expect(async () => {
-      await input.fill('zz');
-      await expect(page.locator('.ui-combobox__empty')).toBeVisible();
-    }).toPass();
+    await input.fill('zz');
     const empty = page.locator('.ui-combobox__empty');
     await expect(empty).toHaveText('No results');
     await expect(empty).toHaveCSS('font-size', font);

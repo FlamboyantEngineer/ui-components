@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Markdown } from '../markdown/markdown.js';
 import {
   QuestionnaireDescription,
   QuestionnaireItem,
@@ -15,7 +14,7 @@ import {
   type ChatQuestionItem,
   type QuestionDraft,
 } from './chat-question-model.js';
-import { readQuestionText } from './chat-question-text.js';
+import { QuestionMarkdown, readQuestionText } from './chat-question-text.js';
 
 interface QuestionItemProps {
   item: ChatQuestionItem;
@@ -68,7 +67,7 @@ export function QuestionItem({ item, draft, onDraftChange, isRequired }: Questio
       <QuestionnaireTitle className={hooks.slotClass('question')}>{text.title}</QuestionnaireTitle>
       {text.body ? (
         <QuestionnaireDescription className={hooks.slotClass('body')}>
-          <Markdown source={text.body} />
+          <QuestionMarkdown source={text.body} />
         </QuestionnaireDescription>
       ) : null}
       <QuestionAnswer item={item} label={text.words} draft={draft} onDraftChange={onDraftChange} />

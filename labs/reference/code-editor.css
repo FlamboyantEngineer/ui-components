@@ -19,6 +19,11 @@
   background: var(--ref-field-fill-inactive);
 }
 
+/* The tokens keep their colors, so the whole source fades. */
+.ui-code-editor[data-disabled] .ui-code-editor__highlight {
+  opacity: var(--ref-disabled-opacity);
+}
+
 .ui-code-editor__toolbar {
   display: flex;
   align-items: center;
@@ -149,7 +154,11 @@
   flex: none;
   overflow: hidden;
   box-sizing: border-box;
-  width: calc(3ch + 2 * var(--ref-code-editor-pad));
+  /* As wide as the widest number, at least three digits, between its paddings, and the border. */
+  --ref-code-editor-numbers: calc(
+    max(3, var(--ui-code-editor-line-digits, 3)) * 1ch + 2 * var(--ref-code-editor-pad)
+  );
+  width: calc(var(--ref-code-editor-numbers) + 1px);
   padding-block: var(--ref-code-editor-pad);
   border-inline-end: 1px solid var(--ref-border);
   background: var(--ref-surface);
@@ -161,7 +170,7 @@
 /* The number, then a hidden copy of the line as wide as the input's text, so wrapped lines match. */
 .ui-code-editor__line {
   display: grid;
-  grid-template-columns: calc(3ch + var(--ref-code-editor-pad)) max-content;
+  grid-template-columns: var(--ref-code-editor-numbers) max-content;
   align-items: start;
 }
 
@@ -233,10 +242,6 @@
   caret-color: var(--ref-text);
   resize: none;
   outline: none;
-}
-
-.ui-code-editor__input::placeholder {
-  color: var(--ref-muted);
 }
 
 .ui-code-editor__input::selection {
@@ -398,9 +403,7 @@
 .ui-code-editor__surface {
   position: relative;
 }
-.ui-code-editor__input {
-  scrollbar-gutter: auto;
-}
+.ui-code-editor__input,
 .ui-code-editor__highlight {
   scrollbar-gutter: auto;
 }

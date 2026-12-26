@@ -44,7 +44,7 @@ test('UIC-PROSE-TABLE-2.5 pins the header from the first pixel of scrolling', as
 });
 
 test('UIC-MENU-5.3 keeps virtualized menus at a stable width', async ({ page, lab }) => {
-  await lab.open('menu');
+  await lab.open('menu', { section: ['Virtualized menu', 'Virtualized and loading more'] });
   for (const label of ['5000 cities', 'Tall rows']) {
     await page.getByRole('button', { name: label, exact: true }).click();
     const menu = page.getByRole('menu', { name: label, exact: true });
@@ -84,5 +84,25 @@ test('UIC-POPOVER-1.5 demonstrates start placement with and without an arrow', a
     expect(gap).toBeLessThanOrEqual(arrow === 'arrow' ? 1.5 : 9);
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
+  }
+});
+
+test('UIC-LABS-3.1 keeps the type of components on a page with its own type size', async ({
+  page,
+  lab,
+}) => {
+  for (const [name, part] of [
+    ['empty-state', '.ui-empty-state__description'],
+    ['list-row', '.ui-list-row[data-size="md"] .ui-list-row__primary'],
+    ['board', '.ui-board__column-title'],
+    ['tree', '.ui-tree__label'],
+    ['card', '.ui-card__body'],
+  ] as const) {
+    await lab.open(name);
+    const text = page.locator(`#lab-root ${part}`).first();
+    await expect(text, name).toHaveCSS('font-size', '14px');
+    await page.addStyleTag({ content: 'html body { font-size: 20px !important; }' });
+    await expect(page.locator('body')).toHaveCSS('font-size', '20px');
+    await expect(text, name).toHaveCSS('font-size', '14px');
   }
 });

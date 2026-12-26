@@ -78,12 +78,12 @@ Verification: `src/components/tag-group/tag-group.test.tsx`, `src/components/tag
 
 ### UIC-TAG-GROUP-2.3 - Disabled tags and read-only group
 
-A tag with `isDisabled`, listed in the group's `disabledKeys`, or inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall publish `data-disabled`, leave the tab order and arrow-key path, and draw no remove button.
+A tag with `isDisabled`, listed in the group's `disabledKeys`, or inside a disabled fieldset, form or property panel ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)), shall publish `data-disabled`, leave the tab order and arrow-key path, and draw no remove button. A list whose tags are all disabled is no tab stop either.
 
 With `isReadOnly`, or inside a read-only property panel, the group shall publish `data-readonly` and be as one without `onRemove`: its tags stay focusable, and presses and keys neither remove nor select one. `isReadOnly={false}` keeps the group editable in a read-only container.
 
 Implementation: `src/components/tag-group/tag-group.tsx`
-Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`, `src/components/field/field-scope.test.tsx`
+Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`
 
 ### UIC-TAG-GROUP-2.4 - Selection
 

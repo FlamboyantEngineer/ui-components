@@ -1,4 +1,4 @@
-const maximumDelay = 2 ** 31 - 1;
+import { startTimer } from '../../utils/start-timer.js';
 
 /**
  * A toast counts only its running time. Zero remaining is due. Null has no lifetime. It reads the
@@ -7,30 +7,23 @@ const maximumDelay = 2 ** 31 - 1;
 export function createToastTimer(timeout: number, onExpire: () => void) {
   let remaining = timeout > 0 ? timeout : null;
   let deadline = 0;
-  let handle: ReturnType<typeof setTimeout> | undefined;
+  let stop: (() => void) | undefined;
 
   function pause() {
-    if (handle === undefined) return;
-    clearTimeout(handle);
-    handle = undefined;
+    if (!stop) return;
+    stop();
+    stop = undefined;
     remaining = Math.max(0, deadline - performance.now());
   }
 
   function resume() {
-    if (handle !== undefined || remaining === null) return;
-    const delay = Math.min(remaining, maximumDelay);
-    const needsAnotherTimeout = delay < remaining;
+    if (stop || remaining === null) return;
     deadline = performance.now() + remaining;
-    handle = setTimeout(() => {
-      handle = undefined;
-      if (needsAnotherTimeout) {
-        remaining = Math.max(0, deadline - performance.now());
-        resume();
-        return;
-      }
+    stop = startTimer(remaining, () => {
+      stop = undefined;
       remaining = null;
       onExpire();
-    }, delay);
+    });
   }
 
   let runners = 0;

@@ -18,6 +18,7 @@ import { TableStateContext, useFocusRing, useHover, useLocale } from '../../prim
 import { readInlineKeys } from '../../utils/arrow-keys.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
@@ -169,11 +170,17 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     isKeyHeld.current = true;
     if (!isResizing) {
-      if (event.key !== 'Enter') return;
+      if (event.key !== 'Enter' || !isFreeEditKey(event.nativeEvent)) return;
       event.preventDefault();
+      if (event.repeat) return;
       hasStepped.current = false;
       resize.resize(resize.readWidth());
       setMode(true);
+      return;
+    }
+    if (event.key === 'Enter' && !isFreeEditKey(event.nativeEvent)) {
+      // Ctrl+Enter keeps the width and goes on to the dialog around, which acts on it.
+      end(true);
       return;
     }
     const { forward: grow, backward: shrink } = readInlineKeys(isRtl);
@@ -182,6 +189,8 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     if (event.key !== 'Tab') event.preventDefault();
     event.stopPropagation();
     if (step === undefined) {
+      // The Enter that began the resize, still held, does not end it.
+      if (event.key === 'Enter' && event.repeat) return;
       end(event.key !== 'Escape');
       return;
     }
@@ -220,6 +229,7 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
     resetKey: props.owner,
     onCancel: () => resize.cancel(),
     cancelsOnUnmount: true,
+    cancelsOnEscape: (state) => state.last !== null,
     onStart: (press) => ({
       x: press.clientX,
       from: resize.readWidth(),

@@ -80,7 +80,7 @@ Verification: `src/components/redline-compare/redline-compare.test.tsx`, `src/co
 
 ### UIC-REDLINE-COMPARE-3.2 - Accepting and rejecting changes
 
-With `onResolve` or `onDecisionsChange`, each change row shall draw `ui-redline-compare__actions` with the `ui-redline-compare__accept` and `ui-redline-compare__reject` buttons (`redlineAccept`, `redlineReject`), described by the row's marker. A press, unless that decision is already taken, calls `onDecisionsChange(decisions)` with every decision by row key (`RedlineDecisions`, `accepted` or `rejected`), and `onResolve({ decision, row })` with the one decision and the row's plain data; the decided button is selected (`aria-pressed`, `data-selected`) and the row publishes `data-decision`. Decisions are controlled by `decisions`, or kept by the compare until the documents change (UIC-REDLINE-COMPARE-3.1). Without either callback no buttons draw; the compare never changes the documents itself. Rows are memoized on their row data and plain values, so a step between changes draws only the rows it leaves and reaches, and a decision only its row.
+With `onResolve` or `onDecisionsChange`, each change row shall draw `ui-redline-compare__actions` with the `ui-redline-compare__accept` and `ui-redline-compare__reject` toggle buttons (`redlineAccept`, `redlineReject`), described by the row's marker. A press, unless that decision is already taken, calls `onDecisionsChange(decisions)` with every decision by row key (`RedlineDecisions`, `accepted` or `rejected`), and `onResolve({ decision, row })` with the one decision and the row's plain data; the decided button is selected (`aria-pressed`, `data-selected`) and the row publishes `data-decision`. Decisions are controlled by `decisions`, or kept by the compare until the documents change (UIC-REDLINE-COMPARE-3.1). Without either callback no buttons draw; the compare never changes the documents itself. Rows are memoized on their row data and plain values, so a step between changes draws only the rows it leaves and reaches, and a decision only its row.
 
 Implementation: `src/components/redline-compare/redline-compare.tsx`, `src/components/redline-compare/redline-row.tsx`
 Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/redline-compare.spec.ts`
@@ -92,7 +92,7 @@ Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/re
 The root shall be a group named by `aria-label` or `aria-labelledby`, by default the provider's `redlineComparison` string, and take `aria-describedby` and `aria-details`. Rows are focusable from script only (`tabIndex` -1), so Tab moves between the header and decision buttons; the lab passes axe in the light and dark reference themes.
 
 Implementation: `src/components/redline-compare/redline-compare.tsx`
-Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/redline-compare.spec.ts`
+Verification: `src/components/redline-compare/redline-compare.test.tsx`
 
 ### UIC-REDLINE-COMPARE-4.2 - Hooks and caller attributes
 

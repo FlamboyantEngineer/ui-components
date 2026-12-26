@@ -60,6 +60,35 @@ test('UIC-CHART-15.4 follows a moving cursor before pointer release and drags a 
   await expect(lane.getByRole('button', { name: 'Voltage peak', exact: true })).toBeVisible();
 });
 
+test('UIC-CHART-15.4 UIC-HOOKS-3.2 drags a Y handle by touch without scrolling the page', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'Measurement showcase' });
+  const lane = page
+    .getByRole('figure', { name: 'Captured signals' })
+    .getByRole('region', { name: 'Voltage' });
+  const start = lane.getByRole('slider', { name: 'Voltage excursion · Start' });
+  const diamond = start.locator('path');
+  await diamond.scrollIntoViewIfNeeded();
+  const before = await boxOf(diamond);
+  const scrolled = await page.evaluate(() => window.scrollY);
+  const x = before.x + before.width / 2;
+  const y = before.y + before.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y: at }],
+    });
+  await touch('touchStart', y);
+  for (const step of [6, 12, 18, 24, 30, 36]) await touch('touchMove', y - step);
+  await touch('touchEnd', y - 36);
+  await expect.poll(async () => Math.round((await boxOf(diamond)).y - before.y)).toBe(-36);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
 test('UIC-CHART-15.4 creates, binds, releases and removes a differential pair with the keyboard', async ({
   page,
   lab,

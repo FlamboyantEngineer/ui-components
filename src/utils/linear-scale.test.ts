@@ -147,6 +147,22 @@ describe('createLinearScale', () => {
     expect(createLinearScale({ domain: [5, 5], range: [0, 1], nice: true }).domain).toEqual([5, 5]);
   });
 
+  it('UIC-SCALES-1.4 ends the domain on ticks however often widening raises the step', () => {
+    const scale = createLinearScale({ domain: [-7, 41], range: [0, 1], tickCount: 2, nice: true });
+    expect(scale.domain).toEqual([-100, 100]);
+    const wrong: string[] = [];
+    for (let low = 0; low >= -200; low -= 7) {
+      for (let high = 1; high <= 1000; high += 13) {
+        const options = { domain: [low, high], range: [0, 1], tickCount: 2, nice: true } as const;
+        const { domain, ticks } = createLinearScale(options);
+        const values = ticks().map(({ value }) => value);
+        if (values[0] !== domain[0] || values.at(-1) !== domain[1])
+          wrong.push([low, high].join(' to '));
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('UIC-SCALES-1.5 labels values with the decimals of the step for the locale', () => {
     const scale = createLinearScale({ domain: [0, 1], range: [0, 1], locale: 'en-US' });
     expect(scale.ticks().map((tick) => tick.label)).toEqual([

@@ -240,10 +240,10 @@ export type {
 export {
   AccordionTrigger,
   CollapsibleTrigger,
-  DisclosureContentScope,
   DisclosureHeader,
   DisclosurePanel,
   DisclosureTitle,
+  PlainDisclosurePanel,
 } from './disclosure-parts.js';
 export {
   DisclosurePanel as AccordionContent,

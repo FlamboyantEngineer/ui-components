@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -14,9 +14,9 @@ import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useAnnouncement } from '../../utils/use-announcement.js';
 import { isGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { findNeighbour } from '../../utils/use-removal-focus.js';
 import { useRowReorder } from '../../utils/use-row-drag.js';
 import { Button } from '../button/button.js';
@@ -54,7 +54,7 @@ export interface StepListEditorProps
   committedValue?: readonly StepListEditorStep[] | undefined;
   /**
    * Shows the steps without handles, menus or the add button, their fields read-only. Defaults to
-   * the read-only panel, fieldset or form around it; `false` keeps it usable there.
+   * the read-only property panel around it; `false` keeps it usable there.
    */
   isReadOnly?: boolean | undefined;
 }
@@ -87,20 +87,16 @@ function useStepFocusRecovery(
   root: RefObject<HTMLDivElement | null>,
   steps: readonly StepListEditorStep[],
 ) {
-  const previous = useRef(steps);
-  const recover = (lost: Element) => {
+  const recover = (lost: Element, previous: typeof steps) => {
     const id = lost.closest(`.${hooks.slotClass('step')}`)?.getAttribute('data-key');
     if (id === null || id === undefined) return null;
     const listed = new Set(steps.map((step) => step.id));
-    const order = previous.current.map((step) => step.id);
+    const order = previous.map((step) => step.id);
     const next = listed.has(id) ? id : findNeighbour(order, id, listed);
     if (next === undefined) return findAddButton(root.current);
     return findFocusPart(findStepElement(root.current, next), 'field');
   };
-  useFocusRecovery(root, recover, { isUnavailable: isGone });
-  useLayoutEffect(() => {
-    previous.current = steps;
-  }, [steps]);
+  useFocusRecovery(root, recover, { committed: steps, isUnavailable: isGone });
 }
 
 /** The edits a step's menu, its keys and its drag make, each followed by a focus move. */
@@ -236,9 +232,8 @@ export function StepListEditor({
   const strings = useText(commonStrings, contentStrings, editingStrings);
   const [steps, setSteps] = useControllableState(value, defaultValue, onChange);
   const { isDisabled, isReadOnly, data } = useScopedLock({ isReadOnly: ownReadOnly });
-  const scope = useReadOnlyScope(isReadOnly);
-  const root = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(root, ref);
+  const scope = useReadOnlyScope(ownReadOnly);
+  const [root, rootRefs] = useForwardedRef(ref);
   const actions = useStepActions({ steps, setSteps, root });
   useStepFocusRecovery(root, steps);
   const keys = steps.map((step) => step.id);

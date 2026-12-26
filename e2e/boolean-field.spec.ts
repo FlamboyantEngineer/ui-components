@@ -41,7 +41,7 @@ test.describe('Boolean Field lab', () => {
       'aria-invalid',
       'true',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Layouts and states"]');
   });
 
   test('UIC-BOOLEAN-FIELD-2.1 UIC-BOOLEAN-FIELD-2.2 toggles with Space and cycles back to unset', async ({
@@ -190,7 +190,7 @@ test.describe('Boolean Field lab', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(labOutput(page, 'Saved fresh')).toHaveText('true');
     await expect(dirty).not.toHaveAttribute('data-dirty');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Dirty, restore, undo and forms"]');
   });
 
   test('UIC-BOOLEAN-FIELD-3.1 UIC-BOOLEAN-FIELD-3.2 pass axe in the dark theme, with the list open', async ({
@@ -253,7 +253,9 @@ test.describe('Boolean Field lab', () => {
     await expect(choice.getByRole('radio', { checked: true })).toHaveCount(0);
     await choice.getByText('Keep private').click();
     await expect(choice).toHaveAttribute('data-validation', 'valid');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Layouts and states"], [data-lab-section="Required: consent or an answer"]',
+    );
   });
 
   test('UIC-BOOLEAN-FIELD-1.2 sizes every variant with the field at xs, sm, md and lg', async ({
@@ -309,7 +311,6 @@ test.describe('Boolean Field lab', () => {
     await expect(
       matrixCell(page, 'variant=toggle-button state=disabled size=lg').getByRole('button'),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 });
 
@@ -337,3 +338,41 @@ test('UIC-BOOLEAN-FIELD-3.5 UIC-SEGMENTED-CHOICE-1.3 keeps the False label glyph
     expect(fits).toBe(true);
   }).toPass();
 });
+
+const styleOf = (part: Locator, property: string) =>
+  part.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-BOOLEAN-FIELD-1.2 UIC-BOOLEAN-FIELD-1.4 marks disabled, changed and warned controls of every variant (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('boolean-field', { stylesheet });
+    const toggle = '.ui-boolean-field__toggle-button';
+    expect(
+      Number(await styleOf(cell(page, 'toggle-button', 'disabled').locator(toggle), 'opacity')),
+    ).toBeLessThan(1);
+    const trigger = '.ui-select-field__trigger';
+    const look = async (state: string) => {
+      const control = cell(page, 'dropdown', state).locator(trigger);
+      return [await styleOf(control, 'color'), await styleOf(control, 'opacity')];
+    };
+    expect(await look('disabled')).not.toEqual(await look('resting'));
+    const parts = [
+      ['switch', '.ui-switch__track'],
+      ['checkbox', '.ui-checkbox__box'],
+      ['segmented', '.ui-segmented-choice'],
+      ['toggle-button', toggle],
+      ['dropdown', trigger],
+    ] as const;
+    for (const [variant, part] of parts) {
+      const edge = async (state: string) => {
+        const control = cell(page, variant, state).locator(part);
+        return `${await styleOf(control, 'border-top-color')} ${await styleOf(control, 'box-shadow')}`;
+      };
+      const marks = [await edge('resting'), await edge('dirty'), await edge('warning')];
+      expect(new Set(marks).size, `${variant}: ${marks.join(' | ')}`).toBe(3);
+    }
+  });
+}

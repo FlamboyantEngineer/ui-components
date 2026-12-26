@@ -69,7 +69,6 @@ test.describe('ProgressBar circular shape', () => {
 
   test('UIC-PROGRESS-BAR-11.7 colors each status and marks a full ring complete', async ({
     page,
-    lab,
   }) => {
     const ring = (tone: string, progress: string) =>
       matrixCell(page, `tone=${tone} progress=${progress}`, {
@@ -87,7 +86,6 @@ test.describe('ProgressBar circular shape', () => {
       ),
     );
     expect(colors.size).toBe(4);
-    await lab.expectAccessible();
   });
 });
 

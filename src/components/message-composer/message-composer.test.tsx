@@ -9,7 +9,9 @@ import {
   expectReplacedSourceDropsCompletions,
   expectReplacedValueDropsCompletions,
 } from '../../../test/completion-fixtures.js';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubCoarsePointer } from '../../../test/match-media.js';
 import { collectPackages } from '../../../test/module-imports.js';
 import {
   type Completion,
@@ -22,15 +24,6 @@ import { MessageComposer, type MessageComposerProps } from './message-composer.j
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const action = () => screen.getByRole('button');
 const root = (container: HTMLElement) => container.querySelector('.ui-message-composer');
-
-/** Makes the primary pointer coarse, as on a touch screen. */
-function stubCoarsePointer() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(pointer: coarse)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-}
 
 const people: Completion[] = [
   { label: 'Maria Santos', insertText: '@Maria ' },
@@ -240,10 +233,8 @@ describe('MessageComposer', () => {
     const onSubmit = vi.fn();
     render(<MessageComposer defaultValue="こんにちは" onSubmit={onSubmit} />);
     await user.click(input());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- the Enter some browsers report as a composition ends
-    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    pressComposing(input(), 'Enter');
+    pressComposing(input(), 'Enter', 'after');
     expect(onSubmit).not.toHaveBeenCalled();
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(onSubmit).toHaveBeenCalledWith('こんにちは');
@@ -252,16 +243,14 @@ describe('MessageComposer', () => {
   it('UIC-MESSAGE-COMPOSER-1.2 leaves Escape and the recall arrows of a composition to the input method', () => {
     const onCancel = vi.fn();
     const { unmount } = render(<MessageComposer editValue="Draft" onCancel={onCancel} />);
-    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229
-      expect(fireEvent.keyDown(input(), { key: 'Escape', ...composing })).toBe(true);
+    for (const how of ['during', 'after'] as const) {
+      expect(pressComposing(input(), 'Escape', how)).toBe(true);
     }
     expect(onCancel).not.toHaveBeenCalled();
     unmount();
     render(<MessageComposer history={['Earlier message']} />);
-    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229
-      expect(fireEvent.keyDown(input(), { key: 'ArrowUp', ...composing })).toBe(true);
+    for (const how of ['during', 'after'] as const) {
+      expect(pressComposing(input(), 'ArrowUp', how)).toBe(true);
     }
     expect(input()).toHaveValue('');
     // eslint-disable-next-line testing-library/prefer-user-event -- the same key outside a composition

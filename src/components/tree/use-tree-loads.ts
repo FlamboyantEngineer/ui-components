@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
@@ -72,6 +72,9 @@ function useBranchRequests(
   const mounted = useRef(true);
   useLayoutEffect(() => {
     mounted.current = true;
+  }, []);
+  // Passive, so a Suspense fallback, which hides the tree for a moment, aborts no request.
+  useEffect(() => {
     const requests = running.current;
     return () => {
       mounted.current = false;

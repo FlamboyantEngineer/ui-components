@@ -301,7 +301,7 @@ test.describe('Popover lab', () => {
     await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
     await lab.expectAccessible('.ui-popover');
     await page.keyboard.press('Escape');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Placements and arrow"]');
   });
 
   test('UIC-POPOVER-2.1 stays open on an Escape its content handled', async ({ page, lab }) => {
@@ -462,5 +462,43 @@ for (const [name, open, panel] of [
     };
     const width = await measure(0);
     expect(await measure(1000)).toBeCloseTo(width, 0);
+  });
+}
+
+for (const arrow of ['no arrow', 'arrow'] as const) {
+  test(`UIC-POPOVER-1.3 UIC-POPOVER-1.4 scrolls what a low screen leaves no room for (${arrow})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('popover');
+    const cell = matrixCell(page, { placement: 'bottom', arrow });
+    await cell.scrollIntoViewIfNeeded();
+    await page.setViewportSize({ width: 640, height: 150 });
+    await cell.getByRole('button', { name: 'Open bottom' }).click();
+    const panel = page.locator('.ui-popover');
+    await expect(panel).toBeVisible();
+    const last = panel.getByRole('textbox', { name: 'Radius' });
+    await last.scrollIntoViewIfNeeded();
+    const result = await panel.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      const input = element.querySelector('input')?.getBoundingClientRect() ?? new DOMRect();
+      const dialog = element.querySelector('.ui-popover__dialog') ?? element;
+      const scroller = element.querySelector('.ui-popover__arrow') ? dialog : element;
+      const tip = element.querySelector('.ui-popover__arrow')?.getBoundingClientRect();
+      return {
+        isInside: input.bottom <= frame.bottom && input.top >= frame.top,
+        overflows: scroller.scrollHeight > scroller.clientHeight,
+        scrolls: getComputedStyle(scroller).overflowY,
+        pointsOut: tip ? tip.top < frame.top || tip.bottom > frame.bottom : null,
+        keepsArrow: getComputedStyle(element).overflowY,
+      };
+    });
+    expect(result.isInside).toBe(true);
+    expect(result.overflows).toBe(true);
+    expect(result.scrolls).toBe('auto');
+    if (arrow === 'arrow') {
+      expect(result.pointsOut).toBe(true);
+      expect(result.keepsArrow).toBe('visible');
+    }
   });
 }

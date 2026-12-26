@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type RefObject, useId, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useId, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDoubleLeftGlyph, ChevronDoubleRightGlyph } from '../../core/glyphs.js';
 import { measuredProperty } from '../../core/hooks.js';
@@ -15,12 +15,13 @@ import { isFromWithin, isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { booleanCodec, numberCodec } from '../../utils/json-codec.js';
+import { readFiniteProp } from '../../utils/number-props.js';
 import {
   closestHiddenSubtree,
   isHiddenOrGone,
   useFocusRecovery,
 } from '../../utils/use-focus-recovery.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useStateFor } from '../../utils/use-state-for.js';
@@ -172,6 +173,17 @@ function useRailFocusRecovery(rootRef: RefObject<HTMLElement | null>) {
   });
 }
 
+function readWidth(value: number | undefined, prop: string): number {
+  return readFiniteProp(value, 240, `NavigationRail ${prop}`);
+}
+
+function readBounds(min: number | undefined, max: number | undefined) {
+  return [
+    readFiniteProp(min, 180, 'NavigationRail minWidth'),
+    readFiniteProp(max, 400, 'NavigationRail maxWidth'),
+  ] as const;
+}
+
 /**
  * The side navigation of an application (a `navigation` landmark): a header with a collapse
  * button, sections of links and groups, and a footer. Collapsed, it shows icons with tooltips; it
@@ -187,17 +199,17 @@ export function NavigationRail({
   onCollapsedChange,
   isResizable = false,
   width: widthProp,
-  defaultWidth = 240,
+  defaultWidth,
   onWidthChange,
-  minWidth = 180,
-  maxWidth = 400,
+  minWidth: minWidthProp,
+  maxWidth: maxWidthProp,
   persistKey,
   className,
   ...rest
 }: NavigationRailProps) {
   const bodyId = `${useId()}-body`;
-  const rootRef = useRef<HTMLElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [minWidth, maxWidth] = readBounds(minWidthProp, maxWidthProp);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   useRailFocusRecovery(rootRef);
   const [isCollapsed, setCollapsed] = usePersistedValue({
     value: collapsedProp,
@@ -207,8 +219,8 @@ export function NavigationRail({
     codec: booleanCodec,
   });
   const [committedWidth, setWidth] = usePersistedValue({
-    value: widthProp,
-    defaultValue: defaultWidth,
+    value: widthProp === undefined ? undefined : readWidth(widthProp, 'width'),
+    defaultValue: readWidth(defaultWidth, 'defaultWidth'),
     onChange: onWidthChange,
     persistKey: persistKey === undefined ? undefined : `${persistKey}:width`,
     codec: numberCodec,

@@ -17,16 +17,16 @@ import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useAnnounce } from '../announcer/announcer.js';
 import type { FieldIssues } from '../field/field.js';
 import { errorIssue } from '../field/field-issue.js';
 import {
+  type PlainTextFieldProps,
   SubmittingTextField,
   type TextFieldControlProps,
   type TextFieldElement,
-  type TextFieldProps,
 } from '../text-field/text-field.js';
 import {
   deleteAcrossLiterals,
@@ -47,7 +47,7 @@ import {
 export type MaskedTextFieldFormValue = 'raw' | 'formatted';
 
 export interface MaskedTextFieldProps extends Omit<
-  TextFieldProps,
+  PlainTextFieldProps,
   | 'type'
   | 'multiline'
   | 'minRows'
@@ -55,8 +55,6 @@ export interface MaskedTextFieldProps extends Omit<
   | 'textAreaRef'
   | 'transformInput'
   | 'displayValue'
-  | 'completions'
-  | 'renderCompletion'
   | 'allowsReveal'
   | 'isRevealed'
   | 'defaultRevealed'
@@ -250,8 +248,7 @@ function MaskedTextFieldContent({
     readValue(defaultValue ?? ''),
     onChange,
   );
-  const input = useRef<HTMLInputElement | null>(null);
-  const ref = useMergedRefs(input, inputRef);
+  const [input, ref] = useForwardedRef(inputRef);
   // A refused paste says so in place of the description until the next edit the field takes.
   const refusal = useOverfillRefusal(input, mask);
   const takeRaw = (next: string) => {
@@ -277,7 +274,8 @@ function MaskedTextFieldContent({
       defaultValue={toText(defaultValue)}
       committedValue={toText(committedValue)}
       onChange={(text) => (composition.isActive() ? composition.edit(text) : takeRaw(toRaw(text)))}
-      controlProps={composition.controlProps}
+      // The slots of a mask run left to right on any page.
+      controlProps={{ dir: 'ltr', ...composition.controlProps }}
       onCommit={onCommit ? (text) => onCommit(toRaw(text)) : undefined}
       validate={check}
       transformInput={(text) => maskText(toRaw(text), mask)}
@@ -302,6 +300,8 @@ function MaskedTextFieldContent({
  * Backspace and Delete next to a separator remove the nearest character past it.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
-export const MaskedTextField = memo(MaskedTextFieldContent) as typeof MaskedTextFieldContent;
+export const MaskedTextField = /* @__PURE__ */ memo(
+  MaskedTextFieldContent,
+) as typeof MaskedTextFieldContent;
 
 export type { MaskToken } from './text-mask.js';

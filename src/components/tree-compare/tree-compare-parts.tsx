@@ -16,6 +16,7 @@ import {
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { structureStrings } from '../../core/strings/index.js';
+import { useLocale } from '../../primitives/index.js';
 import type {
   ComparedTreeRow,
   CompareTreeNode,
@@ -183,10 +184,12 @@ export function TreeCompareRowContent<T extends CompareTreeNode>(props: {
 /** The button on a moved row that goes to the node's other position. */
 export function TreeCompareJump(props: { isOldPosition: boolean; onPress: () => void }) {
   const strings = useText(structureStrings);
+  // The columns follow the reading direction, so the other position lies the other way right to left.
+  const isRtl = useLocale().direction === 'rtl';
   return (
     <Button
       className={hooks.slotClass('jump')}
-      icon={props.isOldPosition ? ArrowRightGlyph : ArrowLeftGlyph}
+      icon={props.isOldPosition === isRtl ? ArrowLeftGlyph : ArrowRightGlyph}
       label={props.isOldPosition ? strings.treeGoToNewPosition : strings.treeGoToOldPosition}
       size="xs"
       variant="ghost"

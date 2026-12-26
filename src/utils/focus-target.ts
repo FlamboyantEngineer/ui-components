@@ -17,6 +17,7 @@ export {
   isFocused,
   isFocusLost,
 } from './composed-focus.js';
+import { useLatest } from './use-latest.js';
 
 /** An element to focus: a ref, or a function asked for the element when focus moves. */
 export type FocusTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null | undefined);
@@ -78,12 +79,9 @@ export function resolveFocusTarget(target: FocusTarget | undefined): HTMLElement
  * restoration, which then stands down.
  */
 export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusReturnOptions) {
-  const optionsRef = useRef({ finalFocus, fallback });
+  const optionsRef = useLatest({ finalFocus, fallback });
   // The return waiting for its commit; Strict Mode's rehearsed unmount of an open one is dropped.
   const returning = useRef<object | null>(null);
-  useLayoutEffect(() => {
-    optionsRef.current = { finalFocus, fallback };
-  });
   useLayoutEffect(() => {
     returning.current = null;
     const container = containerRef.current;
@@ -95,6 +93,7 @@ export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusRetu
       if (!isFocusLost(owner) && !(container && containsComposed(container, active))) return;
       // A frame keeps its focused element while the page around it holds focus; that is not ours.
       if (owner.defaultView?.frameElement && !owner.hasFocus()) return;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the latest targets are the ones to use, not those of the render that ran the effect
       const { finalFocus: chosen, fallback } = optionsRef.current;
       const opener = fallback?.() ?? null;
       const target =
@@ -113,5 +112,5 @@ export function useFocusReturn({ containerRef, finalFocus, fallback }: FocusRetu
         if (returning.current === token) target.focus();
       });
     };
-  }, [containerRef]);
+  }, [containerRef, optionsRef]);
 }

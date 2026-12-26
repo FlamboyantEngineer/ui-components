@@ -10,7 +10,6 @@ Fix the choice field findings from the second library review.
 - Boolean Field: an unset switch is described by its caption. The `name` doc now matches every variant.
 - Masked Text Field: a raw value whose characters a literal also spells reads as raw. The raw form value follows a disabled scope.
 - Time Zone Field: a change of the chosen zone no longer describes every listed zone again.
-- Snippet Field: an equal value passed inline keeps the reader's draft, and a loader that throws at once reports its error.
 - Completion triggers: a query with spaces holds at most `maxWords` words (three by default).
 - Transfer List: move up and down step among the rows the filter shows.
 - Choice: a multiple-mode choice keeps the caller's `data-*` attributes on its root.

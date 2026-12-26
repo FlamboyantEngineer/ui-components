@@ -1,11 +1,10 @@
-import { expect, labTest } from './fixtures.js';
-
-const test = labTest('tree');
+import { expect, test } from './fixtures.js';
 
 test('UIC-TREE-3.8 UIC-TREE-3.9 activates and opens menus on a virtualized row', async ({
   page,
   lab,
 }) => {
+  await lab.open('tree', { section: 'Item actions and context menus on virtualized rows' });
   const area = page.locator('[data-lab-demo="item-actions"]');
   const tree = area.getByRole('treegrid');
   const action = area.locator('[data-lab-output="action"]');
@@ -40,6 +39,7 @@ test('UIC-TREE-2.5 refreshes a loaded branch on expansion and by handle, retaini
   page,
   lab,
 }) => {
+  await lab.open('tree', { section: 'Refreshing branches' });
   const area = page.locator('[data-lab-demo="refresh-branches"]');
   const list = (n: number) => area.getByRole('row', { name: `Plants list ${n}` });
   await area.getByRole('button', { name: 'Expand Plants' }).click();
@@ -53,7 +53,25 @@ test('UIC-TREE-2.5 refreshes a loaded branch on expansion and by handle, retaini
   await lab.expectAccessible('[data-lab-demo="refresh-branches"]');
 });
 
+test('UIC-TREE-3.10 keeps focus in the tree when Collapse all hides the row', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tree', { section: 'Expand all and Collapse all' });
+  const tree = page.locator('[data-lab-demo="expansion-menu"]').getByRole('treegrid');
+  await tree.getByRole('row', { name: 'Notes' }).press('Shift+F10');
+  const menu = page.getByRole('menu');
+  await menu.getByRole('menuitem', { name: 'Expand all' }).press('Enter');
+  await tree.getByRole('row', { name: 'Harbor' }).click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: 'Collapse all' }).press('Enter');
+  await expect(tree.getByRole('row')).toHaveCount(3);
+  await expect(tree.getByRole('row', { name: 'Stories' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(tree.getByRole('row', { name: 'Reference' })).toBeFocused();
+});
+
 test('UIC-TREE-3.10 expands and collapses every branch from a row menu', async ({ page, lab }) => {
+  await lab.open('tree', { section: 'Expand all and Collapse all' });
   const area = page.locator('[data-lab-demo="expansion-menu"]');
   const tree = area.getByRole('treegrid');
   const expanded = area.locator('[data-lab-output="expanded"]');
@@ -71,6 +89,7 @@ test('UIC-TREE-3.10 expands and collapses every branch from a row menu', async (
   await menu.getByRole('menuitem', { name: 'Collapse all' }).press('Enter');
   await expect(tree.getByRole('row')).toHaveCount(3);
   await expect(expanded).toHaveText('None');
+  await expect(notes).toBeFocused();
   await expect(area.locator('[data-lab-output="action"]')).toHaveText('None');
   await lab.expectAccessible('[data-lab-demo="expansion-menu"]');
 });

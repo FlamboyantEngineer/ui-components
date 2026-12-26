@@ -91,7 +91,7 @@ function SearchResultRow({ result, isReadOnly, isCurrent, onActivate }: SearchRe
       onPressStart={() => {
         if (isCurrent) onActivate();
       }}
-      {...hooks.slot('result', { readOnly: isReadOnly })}
+      {...hooks.slot('result', { readonly: isReadOnly })}
     >
       {/* The spaces between the parts keep the row's name, read from its text, in words. */}
       {result.label ? <span {...hooks.slot('result-label')}>{result.label} </span> : null}

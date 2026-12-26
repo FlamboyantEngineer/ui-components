@@ -68,7 +68,9 @@ for (const density of ['default', 'compact']) {
       'true',
     );
 
-    for (const label of await scope.locator('.ui-state-machine-view__transition-label').all()) {
+    const labels = scope.locator('.ui-state-machine-view__transition-label');
+    await expect(labels).toHaveCount(9);
+    for (const label of await labels.all()) {
       await label.scrollIntoViewIfNeeded();
       expect(
         await label.evaluate((element) => {
@@ -102,3 +104,26 @@ for (const density of ['default', 'compact']) {
     ).toEqual(['Choose a state to highlight its outgoing transitions.']);
   });
 }
+
+test('UIC-LABS-3.7 keeps the fill of a chosen transition label over its line, hovered too', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('state-machine-view');
+  const label = page
+    .locator(
+      '[data-presentation="sequence"] .ui-state-machine-view__transition-label[data-selected]',
+    )
+    .first();
+  const readFill = () =>
+    label.evaluate((node) => {
+      const { backgroundColor, backgroundImage } = getComputedStyle(node);
+      return { backgroundColor, backgroundImage };
+    });
+  const resting = await readFill();
+  expect(resting.backgroundColor).toMatch(/^rgb\(/);
+  expect(resting.backgroundImage).toContain('linear-gradient');
+  await label.hover();
+  await expect(label).toHaveAttribute('data-hovered', 'true');
+  expect(await readFill()).toEqual(resting);
+});

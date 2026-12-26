@@ -5,6 +5,7 @@ import { mergeClassNames } from '../../core/hooks.js';
 import type { Orientation, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { readBarValues, splitBarScaleOptions, useBarChartModel } from './bar-chart-model.js';
 import type { BarChartLayout, BarGeometry } from './bar-geometry.js';
@@ -14,7 +15,7 @@ import { type ChartDatum, type ChartFormatProps, toDatum, toTooltipText } from '
 import { barChartHooks } from './chart-hooks.js';
 import { useSeriesLegend } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
-import type { SeriesChartProps } from './chart-props.js';
+import { defaultChartHeight, type SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { useChartFrame } from './use-chart-box.js';
 
@@ -68,7 +69,7 @@ interface BarPlotProps {
  * The axes and the bars, each bar a focusable value with a tooltip. It skips a render while its
  * inputs are unchanged, as when the chart around it renders for its summary.
  */
-const BarPlot = memo(function BarPlot(props: BarPlotProps) {
+const BarPlot = /* @__PURE__ */ memo(function BarPlot(props: BarPlotProps) {
   const { geometry, width, height, categories, series, orientation, references } = props;
   const strings = useText(contentStrings, dashboardStrings);
   const { writeValue } = props;
@@ -118,8 +119,9 @@ const BarPlot = memo(function BarPlot(props: BarPlotProps) {
         gridLength={isVertical ? plot.right - plot.left : plot.bottom - plot.top}
       />
       <ChartAxis {...categoryAxis} ticks={bands.ticks()} />
-      <ChartReferences placed={references} />
-      <ChartMarks shapes={shapes} points={points} />
+      <ChartReferences placed={references}>
+        <ChartMarks shapes={shapes} points={points} />
+      </ChartReferences>
     </ChartPlot>
   );
 });
@@ -138,7 +140,7 @@ export function BarChart(props: BarChartProps) {
     layout = 'grouped',
     orientation = 'vertical',
     references,
-    height = 240,
+    height: heightProp,
     formatValue,
     renderTooltip,
     categoryLabel,
@@ -154,6 +156,7 @@ export function BarChart(props: BarChartProps) {
   } = chartProps;
   const strings = useText(contentStrings, dashboardStrings);
   const { width, element, frameRef } = useChartFrame(ref);
+  const height = readSizeProp(heightProp, defaultChartHeight, 'BarChart height');
   const format = useValueFormat(scale.formatOptions, series, readBarValues);
   const { hidden, legend } = useSeriesLegend(series, {
     showLegend,

@@ -8,29 +8,17 @@ React Aria places every overlay of the library. The package has no placement sol
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-1.2 - Height constraint
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-1.3 - Alignment
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-1.4 - Viewport and content modes
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-1.5 - Point anchors
 
@@ -43,22 +31,13 @@ Verification: `src/components/context-menu/menu-anchor.test.tsx`
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-1.7 - Centre alignment and cross offset
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-1.8 - Available size and anchor point
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-1.9 - Width of an overlay
 
@@ -73,24 +52,15 @@ Verification: `e2e/popover.spec.ts`
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-2.2 - Submenu direction
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ## UIC-OVERLAY-POSITION-3 - Measuring
 
 ### UIC-OVERLAY-POSITION-3.1 - Boundary
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.2 - Scroll container
 
@@ -103,15 +73,9 @@ Verification: `src/utils/find-scroll-container.test.ts`
 
 Withdrawn.
 
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
-
 ### UIC-OVERLAY-POSITION-3.4 - Geometry equality
 
 Withdrawn.
-
-Implementation: `src/utils/index.ts`
-Verification: `src/utils/withdrawn-exports.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.5 - Auto-update
 

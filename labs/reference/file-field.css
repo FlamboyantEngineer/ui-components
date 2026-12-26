@@ -26,10 +26,6 @@
   display: none;
 }
 
-.ui-file-field__download:hover {
-  background: var(--ref-hover);
-}
-
 .ui-file-field .ui-field__control {
   flex-direction: column;
   gap: 8px;
@@ -56,7 +52,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   column-gap: 8px;
-  padding: 4px 4px 4px 8px;
+  padding-block: 4px;
+  padding-inline: 8px 4px;
   border: 1px dashed var(--ref-danger);
   border-radius: var(--ref-radius);
 }

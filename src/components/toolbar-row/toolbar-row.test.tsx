@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextField } from '../text-field/text-field.js';
@@ -316,10 +317,21 @@ describe('ToolbarRow refs', () => {
     await user.tab();
     expect(field).toHaveValue('alpha');
     expect(field).toHaveFocus();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send a composing Tab
-    fireEvent.keyDown(field, { key: 'Tab', keyCode: 229, isComposing: true });
+    pressComposing(field, 'Tab');
     expect(field).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
   });
+});
+
+it("UIC-TOOLBAR-ROW-1.1 puts the caller's description on the toolbar, beside its name", () => {
+  render(
+    <ToolbarRow aria-label="Tools" aria-describedby="hint" aria-details="more">
+      <button type="button">Edit</button>
+    </ToolbarRow>,
+  );
+  const toolbar = screen.getByRole('toolbar', { name: 'Tools' });
+  expect(toolbar).toHaveAttribute('aria-describedby', 'hint');
+  expect(toolbar).toHaveAttribute('aria-details', 'more');
+  expect(rowOf(toolbar)).not.toHaveAttribute('aria-describedby');
 });

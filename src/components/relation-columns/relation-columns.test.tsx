@@ -148,12 +148,9 @@ describe('RelationColumns', () => {
     expectRootProps((props) => <Walk {...props} />, 'ui-relation-columns', 'RELATION-COLUMNS');
   });
 
-  it('UIC-RELATION-COLUMNS-1.1 UIC-RELATION-COLUMNS-1.5 UIC-RELATION-COLUMNS-3.1 shows the item between its upstream and downstream columns', () => {
-    const { container } = render(<Walk id="trace" className="mine" data-test="walk" />);
-    const root = screen.getByRole('group', { name: 'Trace' });
-    expect(root).toHaveClass('ui-relation-columns', 'mine');
-    expect(root).toHaveAttribute('id', 'trace');
-    expect(root).toHaveAttribute('data-test', 'walk');
+  it('UIC-RELATION-COLUMNS-1.1 UIC-RELATION-COLUMNS-3.1 shows the item between its upstream and downstream columns', () => {
+    const { container } = render(<Walk />);
+    expect(screen.getByRole('group', { name: 'Trace' })).toHaveClass('ui-relation-columns');
     const titles = [...container.querySelectorAll('.ui-relation-columns__column-title')].map(
       (title) => title.textContent,
     );
@@ -181,7 +178,6 @@ describe('RelationColumns', () => {
         'item',
         'item-count',
       ],
-      callerAttributes: ['data-test'],
     });
   });
 

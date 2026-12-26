@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { hydrateServerHtml } from '../../../test/hydrate.js';
+import { step } from '../../../test/timers.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -269,9 +270,7 @@ describe('ShortcutScope and useShortcut', () => {
       await user.keyboard('dd');
       expect(ran).toHaveBeenCalledTimes(2);
       await user.keyboard('j');
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      step(1000);
       await user.keyboard('d');
       expect(ran).toHaveBeenCalledTimes(3);
       await user.keyboard('j{ArrowUp}d');
@@ -298,9 +297,7 @@ describe('ShortcutScope and useShortcut', () => {
     press({ key: 'i' });
     expect(ran).toHaveBeenCalledTimes(1);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(press({ key: 'i' }).defaultPrevented).toBe(false);
     press({ key: 'g' });
     press({ key: 'x' });
@@ -317,9 +314,7 @@ describe('ShortcutScope and useShortcut', () => {
     const ran = vi.fn();
     render(<Action name="Inbox" shortcut={['G', 'I']} onPress={ran} sequenceTimeout={Infinity} />);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(60_000);
-    });
+    step(60_000);
     press({ key: 'i' });
     expect(ran).toHaveBeenCalledTimes(1);
   });
@@ -334,14 +329,10 @@ describe('ShortcutScope and useShortcut', () => {
       </>,
     );
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(press({ key: 'i' }).defaultPrevented).toBe(false);
     press({ key: 'g' });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     press({ key: 'd' });
     expect(ran.mock.calls).toEqual([['Drafts']]);
   });
@@ -430,6 +421,25 @@ describe('ShortcutScope and useShortcut', () => {
     expect(ran.mock.calls).toEqual([['Anywhere'], ['Owned close']]);
   });
 
+  it('UIC-SHORTCUT-4.4 claims the repeats of a held chord without running it again', () => {
+    const ran = vi.fn();
+    render(
+      <>
+        <input aria-label="Name" />
+        <Action name="Save" shortcut="Ctrl+S" onPress={ran} />
+        <Action name="Play" shortcut="Space" onPress={ran} />
+        <Action name="Inbox" shortcut={['G', 'I']} onPress={ran} />
+      </>,
+    );
+    press({ key: 's', ctrlKey: true });
+    expect(press({ key: 's', ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+    expect(press({ key: ' ', repeat: true }).defaultPrevented).toBe(true);
+    expect(press({ key: 'g', repeat: true }).defaultPrevented).toBe(false);
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    expect(press({ key: ' ', repeat: true }, field).defaultPrevented).toBe(false);
+    expect(ran.mock.calls).toEqual([['Save']]);
+  });
+
   it('UIC-SHORTCUT-4.4 rechecks a shortcut against the reserved chords when its chord changes', () => {
     const ran = vi.fn();
     const { rerender } = render(<Action name="Close" shortcut="Ctrl+W" onPress={ran} />);
@@ -497,9 +507,8 @@ describe('ShortcutScope and useShortcut', () => {
         </button>
       );
     }
-    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<Save />);
+    const { serverHtml } = await hydrateServerHtml(<Save />);
     expect(serverHtml).toContain('aria-keyshortcuts="Control+S"');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
       'aria-keyshortcuts',
       'Meta+S',

@@ -268,7 +268,10 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
   const [engine] = useState(() =>
     createChatEngine(() => config.current, options.initialMessages ?? []),
   );
-  useEffect(() => () => engine.dispose(), [engine]);
+  useEffect(() => {
+    engine.connect();
+    return () => engine.dispose();
+  }, [engine]);
   const state = useStoreValue(engine.store);
   const props = useChatProps(engine, state, options);
   return {

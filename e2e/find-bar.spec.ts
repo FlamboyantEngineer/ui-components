@@ -172,7 +172,7 @@ test.describe('Find Bar lab', () => {
     await expect(area.locator('.ui-find-bar')).toHaveCount(0);
     await area.getByRole('button', { name: 'Find' }).click();
     await expect(box).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Find and replace in a passage"]');
   });
 });
 

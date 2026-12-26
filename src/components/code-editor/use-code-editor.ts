@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnnouncement } from '../../utils/use-announcement.js';
 import type { Completions, CompletionsModel } from '../completion-list/completion-list.js';
 import type { CodeEdit } from './code-editing.js';
 import { revealRange } from './code-geometry.js';
@@ -68,7 +69,7 @@ export interface CodeEditorModel {
   /** The latest message read out after moving to a problem. */
   announcement: string;
   /** Records the caret for bracket matching; `null` while the text area has no focus. */
-  setCaret(caret: number | null): void;
+  setCaret: (caret: number | null) => void;
   /** Handles the editing keys; returns whether a key was used. */
   handleKeyDown: ReturnType<typeof useCodeKeys>;
   /** Makes an edit as one undo step of the text area, then selects the edit's selection. */
@@ -286,7 +287,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   });
   const search = useCodeSearch({ value, inputRef: layers.input, applyEdit });
   const [caret, setCaret] = useCaret();
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, announce] = useAnnouncement();
   const { codeLines, codeWindow } = useDrawnLines(options, { completion, layers });
   const { marked, bracket } = useDecoratedText(options, caret, codeLines);
   const highlight = useHighlight(codeLines, {
@@ -313,7 +314,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     revealRange(input, highlight, problem.range);
     alignLayers(layers);
     hover.showAt(problem.range);
-    setAnnouncement(problem.diagnostic.message);
+    announce(problem.diagnostic.message);
     return true;
   };
   const handleKeyDown = useCodeKeys({

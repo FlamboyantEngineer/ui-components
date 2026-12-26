@@ -34,7 +34,8 @@
   column-gap: 4px;
   min-width: 0;
   min-height: var(--ref-control-height);
-  padding: 0 4px 0 8px;
+  padding-block: 0;
+  padding-inline: 8px 4px;
   line-height: 1.25;
 }
 
@@ -48,9 +49,13 @@
   font-size: var(--ref-font-size-sm);
 }
 
+/*
+ * The segments stay one run of inline text, so a time keeps its order in a right-to-left page:
+ * React Aria writes direction marks around it, which reach no further than a line of text.
+ */
 .ui-date-time-field__input {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  align-content: center;
   min-height: calc(var(--ref-control-height) - 2px);
   white-space: nowrap;
 }
@@ -98,14 +103,6 @@
 .ui-date-time-field__button .ui-glyph {
   width: var(--ref-icon-size-lg);
   height: var(--ref-icon-size-lg);
-}
-
-.ui-date-time-field__button:is([data-hovered], [data-pressed]) {
-  background: var(--ref-hover);
-}
-
-.ui-date-time-field__button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-date-time-field__button[data-disabled] {
@@ -226,8 +223,9 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 24px;
-  padding: 0 4px 0 6px;
+  height: 1.5rem;
+  padding-block: 0;
+  padding-inline: 6px 4px;
   border: 1px solid transparent;
   border-radius: var(--ref-radius-sm);
   background: none;
@@ -239,10 +237,6 @@
 
 .ui-date-time-field__calendar-select-button[data-hovered] {
   border-color: var(--ref-border);
-}
-
-.ui-date-time-field__calendar-select-button[data-focus-visible] {
-  outline: var(--ref-focus-ring);
 }
 
 .ui-date-time-field__calendar-select-button .ui-glyph {
@@ -268,14 +262,6 @@
   border-radius: var(--ref-radius-sm);
   cursor: default;
   outline: none;
-}
-
-.ui-date-time-field__calendar-select-option[data-focused] {
-  background: var(--ref-hover);
-}
-
-.ui-date-time-field__calendar-select-option[data-selected] {
-  background: var(--ref-selected);
 }
 
 .ui-date-time-field__calendar-nav.ui-button[data-content='icon'] {
@@ -311,7 +297,7 @@
 }
 
 .ui-date-time-field__calendar-weekday {
-  width: 30px;
+  width: 1.875rem;
   padding: 4px 0;
   font-size: var(--ref-font-size-xs);
   font-weight: var(--ref-font-weight-medium);
@@ -333,8 +319,8 @@
 .ui-date-time-field__calendar-cell {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
   margin: 1px;
   border-radius: var(--ref-radius-sm);
   cursor: default;
@@ -343,10 +329,6 @@
 
 .ui-date-time-field__calendar-cell[data-outside-month] {
   color: var(--ref-muted);
-}
-
-.ui-date-time-field__calendar-cell[data-hovered] {
-  background: var(--ref-hover);
 }
 
 .ui-date-time-field__calendar-cell[data-today] {
@@ -369,13 +351,14 @@
   color: inherit;
 }
 
-.ui-date-time-field__calendar-cell[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-date-time-field__calendar-cell:is([data-disabled], [data-unavailable]) {
   color: var(--ref-muted);
   text-decoration: none;
+}
+
+/* A chosen day of a disabled calendar keeps a fill, a fainter one than a day that can change. */
+.ui-date-time-field__calendar-cell[data-selected][data-disabled] {
+  background: var(--ref-selected);
 }
 
 .ui-date-time-field__time-range {
@@ -407,8 +390,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 48px;
-  height: 168px;
+  width: 3rem;
+  height: 10.5rem;
   padding: 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -418,14 +401,9 @@
   outline: none;
 }
 
-.ui-date-time-field__time-column[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
 .ui-date-time-field__time-column[data-unit='dayPeriod'] {
   width: max-content;
-  min-width: 48px;
+  min-width: 3rem;
 }
 
 .ui-date-time-field__time-option {
@@ -436,20 +414,6 @@
   text-align: center;
   cursor: default;
   outline: none;
-}
-
-.ui-date-time-field__time-option[data-hovered],
-.ui-date-time-field__time-option[data-focused] {
-  background: var(--ref-hover);
-}
-
-.ui-date-time-field__time-option[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
-.ui-date-time-field__time-option[data-selected] {
-  background: var(--ref-selected);
 }
 
 .ui-date-time-field__time-option[data-disabled] {
@@ -502,10 +466,6 @@
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--ref-border) 4px 5px);
 }
 
-.ui-date-time-field__calendar-cell[data-unavailable][data-outside-month] {
-  opacity: var(--ref-disabled-opacity);
-}
-
 /* A narrow viewport stacks presets above the calendar and a range's months one under the other. */
 @media (max-width: 30rem) {
   .ui-date-time-field__dialog:has(> .ui-date-time-field__presets) {
@@ -542,4 +502,11 @@
 .ui-date-time-field .ui-date-time-field__group > .ui-field-restore-button {
   width: calc(var(--ref-control-height) - 6px);
   height: calc(var(--ref-control-height) - 6px);
+}
+
+/* On touch the steps sit side by side, each as tall as the field (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-date-time-field__steps {
+    flex-direction: row;
+  }
 }

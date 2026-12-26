@@ -32,9 +32,9 @@ Every component directory is the `Implementation:` of some requirement, and so i
 
   - `<AREA>` is the spec's name in upper case (`BUTTON`, `DIALOG`, `HOOKS`, `PROVIDER`).
   - `Implementation:` lists the files that implement the requirement, each in backticks.
-  - `Verification:` lists the tests that verify it, each in backticks. At least one of those tests names the requirement ID in a test title or comment.
+  - `Verification:` lists the tests that verify it, each in backticks. Each of those tests names the requirement ID in a test title or comment.
   - Within a group, requirements are numbered from 1 without gaps and appear in number order, and groups appear in ascending order (gaps between group numbers are allowed). A requirement sits under its own group's heading.
-  - IDs are never reused. A withdrawn requirement keeps its heading with the statement `Withdrawn.` and its last verification.
+  - IDs are never reused. A withdrawn requirement keeps its heading with a statement that starts with `Withdrawn.` and may say where the behaviour went. It needs no `Implementation:` or `Verification:` line and no test.
 
 - Optional test sequences use `### UIC-<AREA>-T<n>.<m> - <Title>` headings for multi-step browser checks.
 - A component spec ends with a `## Hooks` section holding one table:
@@ -56,7 +56,7 @@ Every component directory is the `Implementation:` of some requirement, and so i
   - `property`: a measured `--ui-*` custom property set inline.
   - `Values` lists the allowed values in backticks; empty means free text (an ID, a count). On a `root` or `slot` row it holds the part's shadcn/ui `data-slot` name, when it has one (HOOK-CONTRACT.md UIC-HOOKS-1.5).
 
-`npm run check:specs` enforces this format, including the group headings and numbering, the existence of every listed path, that the listed tests name each ID, that every component directory is implemented by some spec, and that the reference stylesheet partials (`labs/reference/`) style every root and slot hook. The test helper `expectHooksMatchSpec` in `test/hooks.ts` fails a test when rendered markup carries a hook its spec does not declare.
+`npm run check:specs` enforces this format, including the group headings and numbering, the existence of every listed path, that every listed test names the ID, that every component directory is implemented by some spec, and that the reference stylesheet partials (`labs/reference/`) style every root and slot hook. The test helper `expectHooksMatchSpec` in `test/hooks.ts` fails a test when rendered markup carries a hook its spec does not declare.
 
 ## Host requirement IDs
 

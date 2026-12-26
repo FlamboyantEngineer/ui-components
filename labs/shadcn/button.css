@@ -8,7 +8,6 @@
  */
 
 .ui-button {
-  --ref-button-icon: var(--ref-icon-size-lg);
   line-height: calc(1.25 / 0.875);
   background-clip: padding-box;
   transition:
@@ -18,19 +17,23 @@
 }
 
 .ui-button[data-size='xs'] {
-  --ref-button-icon: var(--ref-icon-size-sm);
+  --ref-radius: min(calc(var(--radius) * 0.8), 10px);
   gap: 4px;
-  padding: 0 8px;
-  border-radius: min(calc(var(--radius) * 0.8), 10px);
   line-height: calc(1 / 0.75);
 }
 
 .ui-button[data-size='sm'] {
-  --ref-button-icon: var(--ref-icon-size-md);
+  --ref-radius: min(calc(var(--radius) * 0.8), 12px);
   gap: 4px;
-  padding: 0 10px;
-  border-radius: min(calc(var(--radius) * 0.8), 12px);
   line-height: 1.5;
+}
+
+.ui-button[data-size='xs']:where(:not([data-variant='chip'], [data-variant='bare'])) {
+  padding: 0 8px;
+}
+
+.ui-button[data-size='sm']:where(:not([data-variant='chip'], [data-variant='bare'])) {
+  padding: 0 10px;
 }
 
 .ui-button[data-size='lg'] {
@@ -144,9 +147,16 @@
   border-color: transparent;
 }
 
-.ui-button:is([data-variant='tertiary'], [data-variant='outline']) {
+/* The outline button, which a dialog's cancel button and pagination's current page are drawn as. */
+.ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+.ui-dialog__footer .ui-dialog__cancel.ui-button[data-variant='secondary'],
+.ui-pagination__page.ui-button[data-current][data-variant] {
   border-color: var(--border);
   background: var(--background);
+}
+
+.ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+.ui-pagination__page.ui-button[data-current][data-variant] {
   color: var(--foreground);
 }
 
@@ -154,14 +164,16 @@
     [data-hovered],
     [data-pressed],
     [aria-expanded='true']
-  ) {
+  ),
+.ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary']:is([data-hovered], [data-pressed]),
+.ui-pagination__page.ui-button[data-current][data-variant]:is([data-hovered], [data-pressed]) {
   background: var(--muted);
 }
 
 .ui-button[data-variant='destructive'] {
   border-color: transparent;
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
-  color: var(--ref-danger);
 }
 
 .ui-button[data-variant='destructive']:is([data-hovered], [data-pressed]) {
@@ -173,7 +185,11 @@
   border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
-.ui-button[data-variant='ghost']:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+.ui-button[data-variant='ghost']:is(
+    [data-hovered],
+    [data-pressed],
+    [aria-expanded='true']:where(:not(.ui-expand-toggle))
+  ) {
   background: var(--muted);
   color: var(--foreground);
 }
@@ -219,13 +235,31 @@
   background: var(--muted);
 }
 
+/* A toggle of a variant shadcn/ui has none for: on, a wash of the text color, or a filled one's
+   deeper tone. */
+.ui-button[data-variant='chip'][data-selected] {
+  background: var(--ref-selected);
+}
+
+.ui-button[data-variant='primary'][data-selected] {
+  background: color-mix(in oklab, var(--primary) 65%, var(--primary-foreground));
+}
+
+.ui-button[data-variant='accent'][data-selected] {
+  background: color-mix(in oklab, var(--ref-success-fill) 75%, var(--foreground));
+}
+
 /* Focus turns any variant's border to the ring color, inside the ring the bridge draws. */
 .ui-button[data-focus-visible]:not([data-variant='destructive']) {
   border-color: var(--ref-focus);
 }
 
 :where(.dark, [data-theme='dark'])
-  .ui-button:is([data-variant='tertiary'], [data-variant='outline']) {
+  .ui-button:is([data-variant='tertiary'], [data-variant='outline']),
+:where(.dark, [data-theme='dark'])
+  .ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary'],
+:where(.dark, [data-theme='dark']) .ui-pagination__page.ui-button[data-current][data-variant] {
   border-color: var(--input);
   background: color-mix(in oklab, var(--input) 30%, transparent);
 }
@@ -235,7 +269,12 @@
     [data-hovered],
     [data-pressed],
     [aria-expanded='true']
-  ) {
+  ),
+:where(.dark, [data-theme='dark'])
+  .ui-dialog__footer
+  .ui-dialog__cancel.ui-button[data-variant='secondary']:is([data-hovered], [data-pressed]),
+:where(.dark, [data-theme='dark'])
+  .ui-pagination__page.ui-button[data-current][data-variant]:is([data-hovered], [data-pressed]) {
   background: color-mix(in oklab, var(--input) 50%, transparent);
 }
 
@@ -249,8 +288,26 @@
 }
 
 :where(.dark, [data-theme='dark'])
-  .ui-button[data-variant='ghost']:is([data-hovered], [data-pressed], [aria-expanded='true']) {
+  .ui-button[data-variant='ghost']:is(
+    [data-hovered],
+    [data-pressed],
+    [aria-expanded='true']:where(:not(.ui-expand-toggle))
+  ) {
   background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.ui-button[data-variant='destructive'][data-selected] {
+  background: var(--destructive);
+  color: var(--primary-foreground);
+}
+
+/* A working button pales its fill, not its spinner. */
+.ui-button[data-variant='primary'][data-pending] {
+  background: color-mix(in oklab, var(--primary) 80%, var(--background));
+}
+
+.ui-button[data-variant='accent'][data-pending] {
+  background: color-mix(in oklab, var(--ref-success-fill) 80%, var(--background));
 }
 
 /* In the dark, the outline keeps its input border under focus. */
@@ -275,7 +332,6 @@
 }
 
 .ui-button-group__text {
-  gap: 8px;
   padding-inline: 10px;
   border-color: var(--border);
   background: var(--muted);

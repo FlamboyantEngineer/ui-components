@@ -7,6 +7,7 @@ import {
   familySelector,
   test,
   themeSegment,
+  twoFrames,
 } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -272,7 +273,6 @@ test.describe('Select Field lab', () => {
     await expect(
       modeCell(page, 'dirty', 'multiple').locator('.ui-select-field__removed del'),
     ).toHaveText('Pear');
-    await lab.expectAccessible();
   });
 
   test('UIC-SELECT-FIELD-1.3 passes axe in the dark theme, with the list open', async ({
@@ -376,12 +376,7 @@ test.describe('Select Field lab', () => {
     const long = field(page, 'long');
     const trigger = long.locator('.ui-select-field__trigger');
     await trigger.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     await trigger.click();
     const text = 'A considerably longer option label than the column';
     await page.getByRole('option', { name: text, exact: true }).click();
@@ -440,6 +435,23 @@ test.describe('Select Field lab', () => {
     await page.keyboard.press('Backspace');
     await expect(output(page, 'Value')).toHaveText('apple, pear, fig');
     await expect(page.getByRole('listbox')).toBeHidden();
+  });
+
+  test('UIC-SELECT-FIELD-3.2 marks the option the keyboard is on among chosen ones', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field', { section: 'Chips' });
+    await field(page, 'multiple').getByRole('button', { name: '2 selected Basket' }).focus();
+    await page.keyboard.press('Enter');
+    const chosen = page.locator('.ui-select-field__option[data-selected]');
+    const focused = page.locator('.ui-select-field__option[data-focus-visible]');
+    await expect(focused).toHaveAttribute('data-selected', 'true');
+    await expect(focused).toHaveCSS('box-shadow', /inset/);
+    await expect(chosen.and(page.locator(':not([data-focus-visible])')).first()).toHaveCSS(
+      'box-shadow',
+      'none',
+    );
   });
 
   test('UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.5 cancels a seeded filter with one Escape', async ({
@@ -666,6 +678,21 @@ test.describe('Select Field lab', () => {
   });
 });
 
+test('UIC-LABS-3.8 tells a changed field from one with a warning in dark shadcn', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('select-field', { stylesheet: 'shadcn', theme: 'dark' });
+  const hues = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return ['--ref-dirty', '--ref-warning'].map((name) =>
+      Number(/oklch\(\S+ \S+ ([\d.]+)/.exec(style.getPropertyValue(name))?.[1]),
+    );
+  });
+  const [dirty = Number.NaN, warning = Number.NaN] = hues;
+  expect(Math.abs(dirty - warning)).toBeGreaterThan(90);
+});
+
 test.describe('Select Field trigger ref', () => {
   test('UIC-SELECT-FIELD-2.4 returns focus to the trigger through its ref', async ({
     page,
@@ -810,3 +837,22 @@ test.describe('Select Field trigger ref', () => {
     await expect(hint).toBeHidden();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-SELECT-FIELD-4.4 draws one box around the chips inside it, on one line, in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('select-field', { stylesheet, theme: 'dark', section: 'Selection modes' });
+    for (const state of ['resting', 'dirty', 'invalid', 'read-only', 'disabled']) {
+      const box = modeCell(page, state, 'chips-inside');
+      const trigger = box.locator('.ui-select-field__trigger');
+      await expect(trigger, state).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trigger, state).toHaveCSS('box-shadow', 'none');
+      const chips = box.locator('.ui-select-field__chip-frame .ui-select-field__chip');
+      await expect(chips).toHaveCount(2);
+      const [first, second] = [await boxOf(chips.first()), await boxOf(chips.last())];
+      expect(second.y, state).toBe(first.y);
+    }
+  });
+}

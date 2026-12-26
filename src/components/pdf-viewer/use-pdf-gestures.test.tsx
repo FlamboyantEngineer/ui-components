@@ -147,6 +147,44 @@ describe('PdfViewer selection changes', () => {
     expect(onSelectionChange).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-PDF-VIEWER-11.3 reports a touch selection once it rests, though no pointer is released', async () => {
+    const onSelectionChange = vi.fn();
+    const { container } = await renderReady({ defaultZoom: 100, onSelectionChange });
+    const run = runOf(container, 'Pear: a short harvest window.');
+    const text = requireDefined(run.firstChild);
+    const select = (end: number) => {
+      selectText(text, 0, end);
+      fireEvent(document, new Event('selectionchange'));
+    };
+    vi.useFakeTimers();
+    try {
+      // The browser takes the touch over for its own selection, then moves the handles itself.
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
+      fireEvent.pointerDown(run, { pointerType: 'touch' });
+      select(4);
+      fireEvent.pointerCancel(run, { pointerType: 'touch' });
+      vi.advanceTimersByTime(200);
+      select(13);
+      vi.advanceTimersByTime(299);
+      expect(onSelectionChange).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ text: 'Pear: a short' }),
+      );
+
+      // After a mouse press, a selection a script sets is no reader's.
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
+      fireEvent.pointerDown(run, { pointerType: 'mouse' });
+      // eslint-disable-next-line testing-library/prefer-user-event -- user-event waits on real time while the clock is faked
+      fireEvent.pointerUp(run, { pointerType: 'mouse' });
+      select(4);
+      vi.advanceTimersByTime(1000);
+      expect(onSelectionChange).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('UIC-PDF-VIEWER-11.3 ignores selections outside the viewer and ends one on unmount', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

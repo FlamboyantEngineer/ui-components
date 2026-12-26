@@ -9,9 +9,9 @@ import {
 import { DocumentGlyph } from '../../core/glyphs.js';
 import {
   getAttachmentGlyph,
-  getAttachmentImage,
   getAttachmentKind,
   getImageSize,
+  listAttachmentImages,
   resolveAttachmentStatus,
   toAttachmentUrl,
 } from './attachment-model.js';
@@ -70,16 +70,16 @@ describe('attachment model', () => {
     expect(toAttachmentUrl('javascript:alert(1)')).toBeUndefined();
     expect(toAttachmentUrl(undefined)).toBeUndefined();
     expect(
-      getAttachmentImage({
+      listAttachmentImages({
         name: 'a.png',
         mediaType: 'image/png',
         thumbnailUrl: 'javascript:alert(1)',
         url: '/a.png',
       }),
-    ).toBe('/a.png');
-    expect(getAttachmentImage({ name: 'a.pdf', mediaType: 'application/pdf', url: '/a.pdf' })).toBe(
-      undefined,
-    );
+    ).toEqual(['/a.png']);
+    expect(
+      listAttachmentImages({ name: 'a.pdf', mediaType: 'application/pdf', url: '/a.pdf' }),
+    ).toEqual([]);
   });
 
   it('UIC-ATTACHMENT-1.10 reads an image size only from two finite sides of at least a pixel', () => {

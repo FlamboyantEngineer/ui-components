@@ -16,7 +16,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px 2px 12px;
+  padding-block: 2px;
+  padding-inline: 12px 4px;
   border-bottom: 1px solid var(--ref-border);
   background: var(--ref-surface);
 }
@@ -39,6 +40,8 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
+  /* The labels share a row, so one that wraps moves every pane's lines alike. */
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   border-bottom: 1px solid var(--ref-border);
 }
@@ -47,6 +50,11 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
+}
+
+.ui-merge-view__sides > .ui-merge-view__side {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 
 .ui-merge-view__sides > .ui-merge-view__side + .ui-merge-view__side {
@@ -131,7 +139,8 @@
 
 .ui-merge-view__content {
   width: 100%;
-  padding: 0 12px 0 4px;
+  padding-block: 0;
+  padding-inline: 4px 12px;
   white-space: pre;
 }
 
@@ -214,11 +223,6 @@
 
 .ui-merge-view__editor textarea {
   font: var(--ref-font-size-sm)/1.25rem var(--ref-mono);
-}
-
-/* Fields here reserve no message line or restore place, so they stay as tall as their control. */
-.ui-merge-view .ui-field:not([data-dirty])::after {
-  content: none;
 }
 
 .ui-merge-view .ui-field__message:empty {

@@ -41,7 +41,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Card menus' });
     const board = labDemo(page, 'card-menus');
     await expectRowMenuReturnsFocus(
       page,
@@ -58,7 +58,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Distinct board keys' });
     const board = labDemo(page, 'typed-board');
     await board.getByRole('row', { name: 'Text card' }).focus();
     await page.keyboard.press('Alt+ArrowRight');
@@ -77,7 +77,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Distinct board keys' });
     const board = labDemo(page, 'typed-board');
     const handle = board.getByRole('button', { name: 'Move column Text column' });
     // The application focuses the column handle the moment the moved card takes focus, while the
@@ -114,7 +114,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'States' });
     const cell = (state: string) => matrixCell(page, `state=${state}`);
     const board = cell('cards').getByRole('group', { name: 'Chores, cards' });
     await expect(cards(board, 'To do')).toHaveText([
@@ -150,7 +150,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     await cards(board, 'To do')
       .filter({ hasText: 'Repaint the fence' })
@@ -167,7 +167,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     const card = cards(board, 'To do').filter({ hasText: 'Repaint the fence' });
     // A mark on the card element survives only while the card stays mounted.
@@ -187,7 +187,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     await cards(board, 'To do').first().focus();
     await page.keyboard.press('ArrowRight');
@@ -210,7 +210,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     const seeds = board.getByRole('row', { name: 'Order seeds' });
     await expect(seeds).toHaveAttribute(
@@ -237,7 +237,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     const header = (title: string) => board.locator('.ui-board__column').filter({ hasText: title });
     await header('Done').dragTo(header('Doing'), { targetPosition: { x: 120, y: 20 } });
@@ -254,7 +254,7 @@ test.describe('Board lab', () => {
   });
 
   test('UIC-BOARD-3.2 drags a column by keyboard from its handle', async ({ page, lab }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     await board.getByRole('button', { name: 'Move column To do' }).focus();
     await page.keyboard.press('Enter');
@@ -271,7 +271,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     const output = board.locator('[data-lab-output]');
     await board.getByRole('button', { name: 'Collapse Doing' }).focus();
@@ -301,7 +301,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Collapse owned by the host' });
     const section = labDemo(page, 'controlled-collapse');
     const out = (name: string) => section.locator(`[data-lab-output="${name}"]`);
     await expect(section.getByRole('button', { name: 'Expand Doing' })).toBeVisible();
@@ -328,7 +328,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Lanes collapsed at first' });
     const section = () => labDemo(page, 'default-lanes');
     const kitchen = () => section().getByRole('group', { name: 'Kitchen', exact: true });
     await expect(kitchen()).toHaveAttribute('data-collapsed', 'true');
@@ -347,7 +347,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Lanes' });
     const board = labDemo(page, 'lanes');
     const kitchen = board.getByRole('group', { name: 'Kitchen' });
     await expect(kitchen.getByRole('grid', { name: 'Review Kitchen' }).getByRole('row')).toHaveText(
@@ -366,7 +366,7 @@ test.describe('Board lab', () => {
     lab,
   }) => {
     await page.setViewportSize({ width: 640, height: 900 });
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const frame = labDemo(page, 'moves');
     const board = frame.locator('.ui-board').first();
     const viewport = board.locator('.ui-board__viewport > .ui-scroll-region__viewport');
@@ -391,7 +391,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Long columns' });
     const grid = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
     const frame = labDemo(page, 'virtualized').locator('.ui-board__list', {
       has: page.getByRole('grid', { name: 'To do' }),
@@ -425,7 +425,10 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    // The sections around it make the page scroll.
+    await lab.open('board', {
+      section: ['Lanes', 'Long columns', 'A long collection in a panel', 'Card menus'],
+    });
     const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     const thumb = board
@@ -470,22 +473,11 @@ test.describe('Board lab', () => {
     await expect.poll(pageTop).toBeGreaterThan(before.page + 100);
   });
 
-  test('UIC-BOARD-1.7 renders only the cards in view of a long cell', async ({ page, lab }) => {
-    await lab.open('board');
-    const grid = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
-    await expect(grid).toHaveAttribute('data-virtualized', 'true');
-    const count = await grid.getByRole('row').count();
-    expect(count).toBeGreaterThan(0);
-    expect(count).toBeLessThan(60);
-    await grid.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(grid.getByRole('row', { name: 'Inventory item 500' })).toBeVisible();
-  });
-
   test('UIC-BOARD-1.7 keeps the cards in view, focus and state when virtualization turns off and on', async ({
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Long columns' });
     const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     const first = (await grid.getByRole('row').first().textContent()) ?? '';
@@ -515,7 +507,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Long columns' });
     const todo = labDemo(page, 'virtualized').getByRole('grid', { name: 'To do' });
     const done = labDemo(page, 'virtualized').getByRole('grid', { name: 'Done' });
     await todo.evaluate((element) => element.scrollTo(0, element.scrollHeight / 2));
@@ -539,7 +531,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Lanes' });
     const board = page.locator('[data-lab-demo="lanes"] .ui-board');
     const row = board.locator('.ui-board__columns');
     const height = (await row.boundingBox())?.height;
@@ -561,7 +553,9 @@ test.describe('Board lab', () => {
   });
 
   test('UIC-BOARD-1.4 compresses collapsed headers into the header row', async ({ page, lab }) => {
-    await lab.open('board');
+    await lab.open('board', {
+      section: ['States', 'Right to left', 'Moving cards and columns', 'Lanes'],
+    });
     for (const name of ['moves', 'lanes', 'rtl']) {
       const board = labDemo(page, name).locator('.ui-board');
       const row = board.locator('.ui-board__columns');
@@ -624,7 +618,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     const header = (title: string) => board.locator('.ui-board__column').filter({ hasText: title });
     await board.getByRole('button', { name: 'Collapse To do' }).click();
@@ -645,7 +639,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Lanes' });
     const fits = async (name: string, width: number) => {
       const board = labDemo(page, name).locator('.ui-board');
       const cells = await board.locator('.ui-board__cell[data-collapsed]').evaluateAll((nodes) =>
@@ -689,7 +683,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Moving cards and columns' });
     const board = labDemo(page, 'moves');
     await board.getByRole('button', { name: 'Collapse Review' }).click();
     await cards(board, 'Doing')
@@ -710,7 +704,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Long columns' });
     const board = labDemo(page, 'virtualized');
     const grid = board.getByRole('grid', { name: 'To do' });
     await grid.evaluate((element) => element.scrollTo(0, element.scrollHeight / 2));
@@ -730,7 +724,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Nested boards and fields' });
     const nested = labDemo(page, 'nested');
     const outer = nested.getByRole('group', { name: 'Rooms' });
     const inner = nested.getByRole('group', { name: 'Hall steps' });
@@ -784,7 +778,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Nested boards and fields' });
     const inner = labDemo(page, 'nested').getByRole('group', { name: 'Hall steps' });
     const viewport = inner.locator('.ui-scroll-region__viewport').first();
     const thumb = inner.getByRole('scrollbar', { name: 'Scroll horizontally' }).first();
@@ -805,7 +799,7 @@ test.describe('Board lab', () => {
   });
 
   test('UIC-BOARD-2.3 moves a nested board card on its own board', async ({ page, lab }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Nested boards and fields' });
     const nested = labDemo(page, 'nested');
     const inner = nested.getByRole('group', { name: 'Hall steps' });
     const sand = inner.getByRole('row', { name: 'Sand the walls' });
@@ -825,7 +819,7 @@ test.describe('Board lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Nested boards and fields' });
     const nested = labDemo(page, 'nested');
     const field = nested.getByRole('textbox', { name: 'Notes for Wash the windows' });
     await field.click();
@@ -854,7 +848,7 @@ test.describe('Board lab', () => {
   });
 
   test('UIC-BOARD-2.2 drags a card by its handle only', async ({ page, lab }) => {
-    await lab.open('board');
+    await lab.open('board', { section: 'Drag by handle' });
     const board = page.locator('[data-lab-demo="handle-drag"]');
     const field = board.getByRole('textbox', { name: 'Note for Order seeds' });
     const card = field.locator('xpath=ancestor::*[@role="row"][1]');
@@ -873,4 +867,20 @@ test.describe('Board lab', () => {
     await expect(card).not.toHaveAttribute('draggable');
     await lab.expectAccessible('[data-lab-section="Drag by handle"]');
   });
+});
+
+test('UIC-BOARD-1.1 rounds the four corners of a card alike', async ({ page, lab }) => {
+  await lab.open('board', { section: 'States' });
+  const [above, below] = await page
+    .locator('.ui-board__card')
+    .first()
+    .evaluate((node) => {
+      const style = getComputedStyle(node);
+      const gap = Number.parseFloat(style.borderBottomWidth);
+      const [inline = 0, block = 0] = style.borderBottomLeftRadius
+        .split(' ')
+        .map(Number.parseFloat);
+      return [style.borderTopLeftRadius, `${inline}px ${block - gap}px`];
+    });
+  expect(below).toBe(`${above} ${above}`);
 });

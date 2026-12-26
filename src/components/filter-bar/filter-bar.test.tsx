@@ -30,6 +30,7 @@ const fields: FilterField[] = [
 ];
 
 const genre: FilterCondition = { field: 'genre', operator: 'any-of', value: ['history', 'travel'] };
+const title = (value: string): FilterCondition => ({ field: 'title', operator: 'contains', value });
 const pages: FilterCondition = { field: 'pages', operator: 'at-least', value: null };
 
 // An open editor hides the page from assistive technology, so chips are found by their hook.
@@ -154,6 +155,29 @@ describe('FilterBar', () => {
     rerender(bar([genre, { ...pages, value: 10 }]));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chipsInDocument()[1]).not.toHaveAttribute('data-open');
+  });
+
+  it('UIC-FILTER-BAR-2.2 closes the editor of a condition the host removes before another of its field', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(bar([title('one'), title('two'), title('three'), title('four')]));
+    await user.click(screen.getByRole('button', { name: /^Title.*two/ }));
+    await screen.findByRole('dialog', { name: 'Title' });
+    // One after it leaves the open one where it is.
+    rerender(bar([title('one'), title('two'), title('three')]));
+    expect(screen.getByRole('dialog', { name: 'Title' })).toBeVisible();
+    rerender(bar([title('two'), title('three')]));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('UIC-FILTER-BAR-2.2 keeps the editor closed after the bar was locked for a while', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Controlled />);
+    await user.click(screen.getByRole('button', { name: 'Pages is at least' }));
+    await screen.findByRole('dialog', { name: 'Pages' });
+    rerender(<Controlled isReadOnly />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    rerender(<Controlled />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('UIC-FILTER-BAR-2.3 adds a filter from the menu and opens its editor', async () => {

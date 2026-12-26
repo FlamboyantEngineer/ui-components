@@ -141,7 +141,6 @@
   "confirm": "確認",
   "ok": "OK",
   "actionFailed": "操作を完了できませんでした。",
-  "more": "その他",
   "moreOptions": "その他のオプション",
   "contextMenu": "コンテキストメニュー",
   "commandPalette": "コマンドパレット",
@@ -166,8 +165,6 @@
   "filterRows": "行を絞り込む",
   "scrollVertically": "縦にスクロール",
   "scrollHorizontally": "横にスクロール",
-  "add": "追加",
-  "refresh": "更新",
   "edit": "編集",
   "delete": "削除",
   "save": "保存",
@@ -772,7 +769,7 @@
   "timelineProgress": "{percent} 完了",
   "timelineDependsOn": "{names}に依存",
   "timelineConflict": "依存先の項目が終わる前に始まります",
-  "timelineKeyboardHint": "{kind, select, bar {矢印キーで移動、Shift と矢印キーで終了日を変更} other {矢印キーで移動}}",
+  "timelineKeyboardHint": "{edits, select, move {矢印キーで移動} resize {Shift と矢印キーで終了日を変更} other {矢印キーで移動、Shift と矢印キーで終了日を変更}}",
   "timelineQuarter": "第{quarter}四半期",
   "timelineItemColumn": "項目",
   "timelineRowColumn": "行",
@@ -798,5 +795,7 @@
   "chatComposerHint": "{shortcut} で{action, select, queue {キューに追加} steer {方向を変更} save {保存} other {送信}}",
   "chatReorderQueued": "待機中のメッセージ {position} を並べ替え",
   "chatQueueActions": "待機中のメッセージ {position} の操作",
-  "chatSteer": "方向を変更"
+  "chatSteer": "方向を変更",
+  "itemMoved": "{name} を {count} 件中 {position} 番目に移動しました",
+  "itemMovedInto": "{hasContainer, select, true {{name} を {container} の {position} 番目に移動しました} other {{name} を最上位の {position} 番目に移動しました}}"
 }

@@ -309,6 +309,17 @@ describe('createTimeScale', () => {
     ]);
   });
 
+  it('UIC-SCALES-2.5 names the zone of the hours that occur twice as clocks go back', () => {
+    const scale = createTimeScale({
+      domain: ['2026-10-25T00:00', '2026-10-25T04:00'],
+      range: [0, 400],
+      timeZone: 'Europe/Berlin',
+      locale: 'en-GB',
+    });
+    const labels = scale.ticks({ unit: 'hour' }).map(({ label }) => label);
+    expect(labels).toEqual(['0:00', '1:00', '02:00 CEST', '02:00 CET', '3:00', '4:00']);
+  });
+
   it('UIC-SCALES-2.5 labels ticks for the unit and the locale', () => {
     const scale = utc({ domain: ['2026-01-01', '2026-12-31'] });
     expect(scale.format('2026-03-05', 'day')).toBe('Mar 5');
@@ -370,5 +381,36 @@ describe('floorToTimeUnit and addTimeUnits', () => {
     expect(addTimeUnits('2026-03-18', 'day', 1.7)).toBe('2026-03-19');
     expect(addTimeUnits('soon', 'day', 1)).toBe('');
     expect(addTimeUnits('2026-03-18', 'day', Number.NaN)).toBe('');
+  });
+});
+
+describe('time scale labels in another calendar', () => {
+  it.each([
+    {
+      unit: 'year',
+      domain: ['2025-01-01', '2026-12-31'],
+      labels: ['2025-01-01 ۲۰۲۵', '2026-01-01 ۲۰۲۶'],
+    },
+    {
+      unit: 'month',
+      domain: ['2026-01-01', '2026-03-31'],
+      labels: ['2026-01-01 ژانویه ۲۰۲۶', '2026-02-01 فوریه ۲۰۲۶', '2026-03-01 مارس ۲۰۲۶'],
+    },
+  ] as const)('UIC-SCALES-2.3 names a $unit by the Gregorian one it starts', (sample) => {
+    const [from, to] = sample.domain;
+    const scale = createTimeScale({
+      domain: [from, to],
+      range: [0, 100],
+      locale: 'fa-IR',
+      timeZone: 'UTC',
+    });
+    const ticks = scale.ticks({ unit: sample.unit });
+    expect(ticks.map(({ value, label }) => `${value} ${label}`)).toEqual(sample.labels);
+  });
+
+  it('UIC-SCALES-2.3 keeps the years of a calendar that shares the months', () => {
+    const domain = ['2026-01-01', '2026-12-31'] as const;
+    const scale = createTimeScale({ domain, range: [0, 1], locale: 'th-TH', timeZone: 'UTC' });
+    expect(scale.ticks({ unit: 'year' }).map(({ label }) => label)).toEqual(['พ.ศ. 2569']);
   });
 });

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { capturePointer } from '../../../test/pointer-capture.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -64,17 +65,7 @@ function prepareDrag(container: HTMLElement, size = { width: 1000, height: 500 }
     clientHeight: { configurable: true, value: size.height },
   });
   const handle = screen.getByRole('separator');
-  const capture = { id: null as number | null };
-  Object.assign(handle, {
-    setPointerCapture: (id: number) => {
-      capture.id = id;
-    },
-    hasPointerCapture: (id: number) => capture.id === id,
-    releasePointerCapture: (id: number) => {
-      if (capture.id === id) capture.id = null;
-    },
-  });
-  return { root, handle, capture };
+  return { root, handle, held: capturePointer(handle) };
 }
 
 function pointer(
@@ -428,13 +419,13 @@ describe('SplitView owners', () => {
     const storage = createMemoryStorage({ a: storedPair(30), b: storedPair(70) });
     const onSizesChangeEnd = vi.fn();
     const { container, rerender } = render(persisted(storage, { onSizesChangeEnd }));
-    const { root, handle, capture } = prepareDrag(container);
+    const { root, handle, held } = prepareDrag(container);
     pointer('pointerDown', handle, { clientX: 300 });
     pointer('pointerMove', handle, { clientX: 400 });
     expect(handle).toHaveAttribute('aria-valuenow', '40');
     rerender(persisted(storage, { onSizesChangeEnd, persistKey: 'b' }));
     expect(handle).toHaveAttribute('aria-valuenow', '70');
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     expect(root).not.toHaveAttribute('data-resizing');
     expect(handle).not.toHaveAttribute('data-resizing');
     expect(document.querySelector('.ui-resize-handle__shield')).toBeNull();
@@ -455,12 +446,12 @@ describe('SplitView owners', () => {
     const first = createMemoryStorage({ a: storedPair(30) });
     const second = createMemoryStorage({ a: storedPair(60) });
     const { container, rerender } = render(persisted(first));
-    const { handle, capture } = prepareDrag(container);
+    const { handle, held } = prepareDrag(container);
     pointer('pointerDown', handle, { clientX: 300 });
     pointer('pointerMove', handle, { clientX: 200 });
     rerender(persisted(second));
     expect(handle).toHaveAttribute('aria-valuenow', '60');
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     pointer('pointerCancel', handle, { clientX: 200 });
     expect(first.getItem('a')).toBe(storedPair(30));
     expect(second.getItem('a')).toBe(storedPair(60));
@@ -471,14 +462,14 @@ describe('SplitView owners', () => {
     const onSizesChangeEnd = vi.fn();
     const props = { onSizesChange, onSizesChangeEnd };
     const { container, rerender } = render(resizable(props));
-    const { handle, capture } = prepareDrag(container);
+    const { handle, held } = prepareDrag(container);
     pointer('pointerDown', handle, { clientX: 300 });
     pointer('pointerMove', handle, { clientX: 450 });
     expect(handle).toHaveAttribute('aria-valuenow', '45');
     const narrower = [{ ...panes[0], maxSize: 60 }, panes[1]];
     rerender(resizable({ ...props, panes: narrower }));
     expect(handle).toHaveAttribute('aria-valuenow', '30');
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     onSizesChange.mockClear();
     pointer('pointerMove', handle, { clientX: 500 });
     pointer('pointerUp', handle, { clientX: 500 });
@@ -505,7 +496,6 @@ describe('SplitView owners', () => {
     const { rerender } = render(<ResizeHandle {...props} tabIndex={-1} />);
     const handle = screen.getByRole('separator', { name: 'Resize details' });
     expect(handle).toHaveAttribute('tabindex', '-1');
-    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', handle, { clientX: 100 });
     pointer('pointerMove', handle, { clientX: 130 });
     expect(onChange).toHaveBeenLastCalledWith(330);
@@ -563,7 +553,6 @@ describe('SplitView owners', () => {
     };
     const { rerender } = render(<ResizeHandle {...props} resetKey="first" />);
     const handle = screen.getByRole('separator', { name: 'Resize details' });
-    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', handle, { clientY: 100 });
     rerender(<ResizeHandle {...props} resetKey="second" />);
     expect(onResizingChange.mock.calls).toEqual([[true], [false]]);
@@ -572,6 +561,29 @@ describe('SplitView owners', () => {
     pointer('pointerDown', handle, { clientY: 100 });
     pointer('pointerUp', handle, { clientY: 140 });
     expect(onChangeEnd).toHaveBeenCalledExactlyOnceWith(340);
+  });
+
+  it('UIC-SPLIT-VIEW-2.6 collapses once while Enter is held', async () => {
+    const user = userEvent.setup();
+    const onCollapse = vi.fn();
+    const onExpand = vi.fn();
+    render(
+      <SplitView
+        panes={[{ id: 'list', minSize: 20, isCollapsible: true }, { id: 'detail' }]}
+        onCollapse={onCollapse}
+        onExpand={onExpand}
+      >
+        <div>List</div>
+        <div>Detail</div>
+      </SplitView>,
+    );
+    const handle = screen.getByRole('separator');
+    handle.focus();
+    await user.keyboard('{Enter>}');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(handle, { key: 'Enter', repeat: true })).toBe(false);
+    expect(onCollapse).toHaveBeenCalledOnce();
+    expect(onExpand).not.toHaveBeenCalled();
   });
 
   it('UIC-SPLIT-VIEW-2.6 reopens a pane at its earlier size only under the key it collapsed in', async () => {
@@ -669,12 +681,12 @@ describe('SplitView reopening', () => {
       </UiProvider>
     );
     const { container, rerender } = render(view(['a', 'b']));
-    const { root, handle, capture } = prepareDrag(container);
+    const { root, handle, held } = prepareDrag(container);
     pointer('pointerDown', handle, { clientX: 300 });
     pointer('pointerMove', handle, { clientX: 0 });
     expect(onCollapse).toHaveBeenCalledExactlyOnceWith('a');
     rerender(view(ids));
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     expect(root).not.toHaveAttribute('data-resizing');
     expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', first);
     pointer('pointerUp', handle, { clientX: 0 });
@@ -1054,6 +1066,24 @@ describe('SplitView panes', () => {
     expect(onExpand).toHaveBeenCalledTimes(3);
   });
 
+  it('UIC-SPLIT-VIEW-2.6 UIC-DIALOG-6.1 leaves Ctrl+Enter to the surface around', async () => {
+    const user = userEvent.setup();
+    const onCollapse = vi.fn();
+    render(
+      <SplitView
+        panes={[{ id: 'list' }, { id: 'more', isCollapsible: true }]}
+        onCollapse={onCollapse}
+      >
+        {[<p key="a">List</p>, <p key="b">More</p>]}
+      </SplitView>,
+    );
+    act(() => screen.getByRole('separator').focus());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onCollapse).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onCollapse).toHaveBeenCalledWith('more');
+  });
+
   it('UIC-SPLIT-VIEW-2.6 pairs a collapse reported during an abandoned drag with an opening', () => {
     const onCollapse = vi.fn();
     const onExpand = vi.fn();
@@ -1219,7 +1249,6 @@ describe('ResizeHandle', () => {
       />,
     );
     const handle = screen.getByRole('separator', { name: 'Resize details' });
-    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', handle, { clientX: 100 });
     pointer('pointerUp', handle, { clientX: 100 });
     expect(onChangeEnd).not.toHaveBeenCalled();
@@ -1245,7 +1274,6 @@ describe('ResizeHandle', () => {
       />,
     );
     const handle = screen.getByRole('separator', { name: 'Resize details' });
-    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', handle, { clientX: 100 });
     unmount();
     expect(onResizingChange.mock.calls).toEqual([[true], [false]]);
@@ -1263,7 +1291,6 @@ describe('ResizeHandle', () => {
     const props = { ...handleProps, onChange, onChangeEnd, onChangeCancel };
     const { rerender } = render(<ResizeHandle {...props} orientation="vertical" />);
     const handle = screen.getByRole('separator', { name: 'Resize details' });
-    Object.assign(handle, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', handle, { clientX: 100, clientY: 400 });
     rerender(<ResizeHandle {...props} orientation="vertical" {...change} />);
     expect(onChangeCancel).toHaveBeenCalledOnce();
@@ -1289,7 +1316,6 @@ describe('ResizeHandle', () => {
     );
     const { rerender } = render(handle('en-US'));
     const separator = screen.getByRole('separator', { name: 'Resize details' });
-    Object.assign(separator, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() });
     pointer('pointerDown', separator, { clientX: 100 });
     rerender(handle('he-IL'));
     expect(onChangeCancel).toHaveBeenCalledOnce();
@@ -1393,12 +1419,12 @@ describe('ResizeHandle', () => {
     const onSizesChange = vi.fn();
     const onSizesChangeEnd = vi.fn();
     const { container } = render(resizable({ onSizesChange, onSizesChangeEnd }));
-    const { root, handle, capture } = prepareDrag(container);
+    const { root, handle, held } = prepareDrag(container);
 
     pointer('pointerDown', handle, { clientX: 100, button: 2 });
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     pointer('pointerDown', handle, { clientX: 100 });
-    expect(capture.id).toBe(7);
+    expect([...held]).toEqual([7]);
     expect(handle).toHaveAttribute('data-resizing', 'true');
     expect(root).toHaveAttribute('data-resizing', 'true');
     const shield = requireDefined(document.querySelector<HTMLElement>('.ui-resize-handle__shield'));
@@ -1422,7 +1448,7 @@ describe('ResizeHandle', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '80');
 
     pointer('pointerCancel', handle, { clientX: 900 });
-    expect(capture.id).toBeNull();
+    expect(held.size).toBe(0);
     expect(handle).not.toHaveAttribute('data-resizing');
     expect(root).not.toHaveAttribute('data-resizing');
     expect(document.querySelector('.ui-resize-handle__shield')).toBeNull();

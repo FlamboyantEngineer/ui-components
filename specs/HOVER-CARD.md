@@ -75,7 +75,7 @@ Verification: `src/components/hover-card/hover-card-tag.test.tsx`
 `PreviewTrigger` shall render its children inside a button, the `ui-preview-trigger` root while it has a card, named by that content, with `aria-expanded` reporting whether the card is open. It takes the press handlers (`onPress` runs as well as opening the card) and `isDisabled`, appends the caller's `className`, forwards caller `data-*` attributes and `id`, and publishes `data-hovered`, `data-pressed`, `data-focused`, `data-focus-visible` and `data-disabled` states. The reference stylesheet sets a trigger holding only text inline on the surrounding sentence's baseline, wrapping with it, and keeps triggers holding an avatar or an identity row as centred inline boxes.
 
 Implementation: `src/components/hover-card/preview-trigger.tsx`, `labs/reference/hover-card.css`
-Verification: `src/components/hover-card/preview-trigger.test.tsx`, `src/components/hover-card/hover-card-tag.test.tsx`, `e2e/hover-card-preview-trigger.spec.ts`
+Verification: `src/components/hover-card/preview-trigger.test.tsx`, `e2e/hover-card-preview-trigger.spec.ts`
 
 ### UIC-HOVER-CARD-4.2 - Opening and dismissing
 

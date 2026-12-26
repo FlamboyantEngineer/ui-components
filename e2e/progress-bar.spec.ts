@@ -80,7 +80,6 @@ test.describe('Progress Bar lab', () => {
       ]);
       expect(box).toEqual([edge, edge]);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-1.8 colors each status and marks a full bar complete', async ({
@@ -112,7 +111,6 @@ test.describe('Progress Bar lab', () => {
       await expect(indeterminate).not.toHaveAttribute('data-complete');
       await expect(indeterminate).not.toHaveAttribute('aria-valuenow');
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.2 names a standalone spinner', async ({ page, lab }) => {
@@ -124,7 +122,6 @@ test.describe('Progress Bar lab', () => {
     await expect(spinner).toHaveAccessibleName('Loading recipes');
     await expect(spinner).not.toHaveAttribute('aria-hidden');
     expect(await spinner.evaluate((node: HTMLElement) => node.offsetWidth)).toBe(16);
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.2 keeps a named spinner inline in a sentence', async ({ page, lab }) => {
@@ -243,7 +240,6 @@ test.describe('Progress Bar lab', () => {
       const text = await spinner.evaluate((node) => getComputedStyle(node).color);
       expect(stroke).toBe(text);
     }
-    await lab.expectAccessible();
   });
 
   test('UIC-PROGRESS-BAR-2.1 rests a spinner scrolled out of view', async ({ page, lab }) => {
@@ -264,4 +260,32 @@ test.describe('Progress Bar lab', () => {
     });
     await expect.poll(isDrawn).toBe(false);
   });
+});
+
+test('UIC-PROGRESS-BAR-11.3 draws a finished neutral ring in the success color', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('progress-bar', { section: 'Circular: Status' });
+  const stroke = (tone: string) =>
+    matrixCell(page, `tone=${tone} progress=100%`)
+      .locator('.ui-progress-bar__fill')
+      .evaluate((node) => getComputedStyle(node).stroke);
+  expect(await stroke('neutral')).toBe(await stroke('success'));
+  expect(await stroke('warning')).not.toBe(await stroke('success'));
+});
+
+test('UIC-PROGRESS-BAR-21.3 UIC-LABS-3.11 keeps a meter’s label clear of its value in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('progress-bar', { stylesheet: 'shadcn', section: 'Meter: Labels and value text' });
+  const meter = matrixCell(page, 'option=value label').locator('.ui-meter');
+  const gap = await meter.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node.querySelector('.ui-meter__label') ?? node);
+    const value = node.querySelector('.ui-meter__value')?.getBoundingClientRect();
+    return (value?.left ?? 0) - range.getBoundingClientRect().right;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
 });

@@ -4,41 +4,61 @@
     "absolute": 2048
   },
   "consumers": {
+    "everything": {
+      "raw": 2840567,
+      "gzip": 928820
+    },
     "button-root": {
-      "raw": 132329,
-      "gzip": 43137
+      "raw": 138287,
+      "gzip": 44910
     },
     "button": {
-      "raw": 132329,
-      "gzip": 43137
+      "raw": 138287,
+      "gzip": 44910
     },
     "button-with-reference-css": {
-      "raw": 654012,
-      "gzip": 122020
+      "raw": 678424,
+      "gzip": 130574
     },
     "text-field": {
-      "raw": 380343,
-      "gzip": 118404
+      "raw": 270944,
+      "gzip": 87956
     },
     "table": {
-      "raw": 682871,
-      "gzip": 209125
+      "raw": 702865,
+      "gzip": 215990
     },
     "markdown": {
-      "raw": 166807,
-      "gzip": 63324
+      "raw": 171715,
+      "gzip": 65090
     },
     "rich-text-editor": {
-      "raw": 671823,
-      "gzip": 206179
+      "raw": 520599,
+      "gzip": 162793
     },
     "pdf-viewer": {
-      "raw": 746082,
-      "gzip": 230822
+      "raw": 732536,
+      "gzip": 226143
     },
     "math-preview": {
-      "raw": 55940,
-      "gzip": 18234
+      "raw": 57902,
+      "gzip": 18946
+    },
+    "chat": {
+      "raw": 1367482,
+      "gzip": 439072
+    },
+    "filter-bar": {
+      "raw": 468798,
+      "gzip": 148532
+    },
+    "timeline": {
+      "raw": 590107,
+      "gzip": 185245
+    },
+    "image-hotspots": {
+      "raw": 158909,
+      "gzip": 52068
     }
   }
 }

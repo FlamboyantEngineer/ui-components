@@ -46,11 +46,11 @@ Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/t
 Pasted text that holds a delimiter or a line break shall replace the input's selection and be added whole as tags, split at every delimiter and line break (LF, CRLF or CR); pasted text without one pastes into the input as typed text. The caret keeps its place before the text that followed the selection when refused tags leave that text in the input. Large entries shall check membership against the existing and newly accepted tags without copying or rescanning the growing list for every tag.
 
 Implementation: `src/components/tags-input/tags-input-parts.tsx`, `src/components/tags-input/tag-entry.ts`
-Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/tags-input/tag-entry.test.ts`, `e2e/tags-input.spec.ts`
+Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/tags-input/tag-entry.test.ts`
 
 ### UIC-TAGS-INPUT-2.3 - Typed text
 
-The input's text shall be the caller's `inputValue` when given, else the field's own, starting at `defaultInputValue` (empty without it), and every change (typing, and the text left after tags are added) shall call `onInputChange` with the new text. `placeholder` shows while the input is empty. Typing does not render the tags again, so it stays fast with many tags.
+The input's text shall be the caller's `inputValue` when given, else the field's own, starting at `defaultInputValue` (empty without it), and every change (typing, and the text left after tags are added) shall call `onInputChange` with the new text. `placeholder` shows while the input is empty and the field is editable, neither read-only nor disabled. Typing does not render the tags again, so it stays fast with many tags.
 
 Implementation: `src/components/tags-input/tags-input.tsx`, `src/components/tags-input/tags-input-parts.tsx`, `src/core/controllable-state.ts`
 Verification: `src/components/tags-input/tags-input.test.tsx`, `src/components/tags-input/tags-input-parts.test.tsx`

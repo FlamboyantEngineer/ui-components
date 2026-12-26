@@ -204,7 +204,7 @@ test.describe('Tour lab', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(start).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="A guided page"]');
   });
 
   test('UIC-TOUR-2.2 leaves Escape to a field of the step that handles it', async ({

@@ -1,14 +1,12 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { scratchDir } from './scratch.js';
 
 const command = [join(process.cwd(), 'tooling', 'bin.mjs'), 'check-references'];
-const dirs: string[] = [];
-
 function encode(source: string, flags = 'i') {
   return { source: Buffer.from(source).toString('base64'), flags };
 }
@@ -20,30 +18,18 @@ const sampleDenylist = [
   encode('quux', 'gi'),
 ];
 
-function tempDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-references-'));
-  dirs.push(dir);
-  return dir;
-}
-
 function scan(
   files: Record<string, string>,
   denylist: typeof sampleDenylist | 'repository' = sampleDenylist,
 ) {
-  const dir = tempDir();
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  const dir = scratchDir('ui-references', files);
   const args = [...command, '--dir', dir];
   if (denylist !== 'repository') {
-    const listFile = join(tempDir(), 'denylist.json');
-    writeFileSync(listFile, JSON.stringify(denylist));
-    args.push('--denylist', listFile);
+    const lists = scratchDir('ui-references', { 'denylist.json': JSON.stringify(denylist) });
+    args.push('--denylist', join(lists, 'denylist.json'));
   }
   return spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 5000 });
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe('no-reference check', () => {
   it('UIC-TOOLING-2.1 prints an encoded denylist entry', () => {
@@ -55,7 +41,7 @@ describe('no-reference check', () => {
   });
 
   it('UIC-LABS-1.2 UIC-TOOLING-2.1 accepts the original PDF runtime and rejects changed copies', () => {
-    const dir = tempDir();
+    const dir = scratchDir('ui-references');
     const vendorDir = join(dir, 'labs/build/vendor');
     mkdirSync(vendorDir, { recursive: true });
     const resolvePackage = createRequire(import.meta.url).resolve;

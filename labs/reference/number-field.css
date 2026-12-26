@@ -37,10 +37,6 @@
   outline: none;
 }
 
-.ui-number-field__input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-number-field__decrement,
 .ui-number-field__increment {
   display: inline-flex;
@@ -62,14 +58,6 @@
 
 .ui-number-field__increment {
   border-inline-start: 1px solid var(--ref-border);
-}
-
-:is(.ui-number-field__decrement, .ui-number-field__increment)[data-hovered] {
-  background: var(--ref-hover);
-}
-
-:is(.ui-number-field__decrement, .ui-number-field__increment)[data-pressed] {
-  background: var(--ref-pressed);
 }
 
 :is(.ui-number-field__decrement, .ui-number-field__increment)[data-disabled] {
@@ -352,11 +340,6 @@
   cursor: grabbing;
 }
 
-.ui-number-field__thumb[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-number-field__thumb-label {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -476,4 +459,13 @@
 
 .ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {
   inset-inline-end: calc(var(--ref-control-height) - 2px + var(--ref-field-restore-inset));
+}
+
+/* On touch the step buttons are 24 pixels wide or more (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-number-field:has(.ui-number-field__increment) .ui-field__control > .ui-field-restore-button {
+    inset-inline-end: calc(
+      max(24px, var(--ref-control-height) - 2px) + var(--ref-field-restore-inset)
+    );
+  }
 }

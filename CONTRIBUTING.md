@@ -9,6 +9,7 @@
   - `npm run test:labs`: Playwright against the built labs (run `npm run build:labs` first).
 - Locally, run the checks that cover your change ([AGENTS.md](AGENTS.md#gates) lists them): `npm run test:changed` runs only the unit tests related to your changes since `origin/dev`, and each changed component's browser tests run by name.
 - Every pull request that changes the published package adds a changeset (`npx changeset`).
+- A pull request that removes or renames an API no release has shipped also deletes the pending changesets that announce it, or cuts the name from those that describe something else too: `changeset version` copies each file into the changelog.
 
 ## Versioning
 
@@ -43,7 +44,7 @@ Hosts can also install a branch or commit before it is released: npm runs `prepa
 
 ### Bundle-size budgets
 
-`npm run check:bundle-size`, after `npm run build:package`, packs the package and bundles a small matrix of consumers under production webpack, with React external: `Button` from the root and from its entry point (with and without `reference.css`), `TextField`, `Table`, `Markdown`, `RichTextEditor`, `PdfViewer` with its engine as a lazy chunk, and `MathPreview`. Each consumer's initial code has a raw and gzipped baseline in `scripts/bundle-budgets.json`; growth beyond 5% or 2 KB, whichever is larger, fails with the largest modules by owner. The simple consumers must also leave out the rich-text, PDF and math code and every language file but English. `npm run check` runs it. `--report <file>` writes every size and its module attribution as JSON.
+`npm run check:bundle-size`, after `npm run build:package`, packs the package and bundles a small matrix of consumers under production webpack, with React external: `Button` from the root and from its entry point (with and without `reference.css`), `TextField`, `Table`, `Markdown`, `RichTextEditor`, `PdfViewer` with its engine as a lazy chunk, `MathPreview`, `Chat`, `FilterBar`, `Timeline` and `ImageHotspots`. Each consumer's initial code has a raw and gzipped baseline in `scripts/bundle-budgets.json`; growth or shrinkage beyond 5% or 2 KB, whichever is larger, fails with the largest modules by owner; after a bundle shrank, lower its baseline with `--update`. The simple consumers must also leave out the rich-text, PDF and math code and every language file but English. `npm run check` runs it. `--report <file>` writes every size and its module attribution as JSON.
 
 When a change grows or shrinks a bundle on purpose, run `npm run check:bundle-size -- --update`, review the new baselines in the diff and say why they moved in the pull request. Do not raise the allowance to absorb a regression; find the module that grew instead.
 

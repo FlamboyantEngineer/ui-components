@@ -10,6 +10,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* Beside a taller field the spare height stays below, so labels and controls keep their lines. */
+  align-content: start;
   column-gap: 6px;
   box-sizing: border-box;
   width: 280px;
@@ -85,8 +87,7 @@
 }
 
 .ui-field[data-label-layout='label-colon-control']
-  > :not(.ui-field__description, .ui-field__message),
-.ui-field[data-label-layout='label-colon-control']::after {
+  > :not(.ui-field__description, .ui-field__message) {
   grid-row: 1;
 }
 
@@ -128,6 +129,17 @@
   display: flex;
   flex: 1 1 120px;
   min-width: 0;
+}
+
+/* A label after a control narrower than the slot stays beside it. */
+.ui-field[data-label-layout='control-label']:is(
+    .ui-pin-input,
+    .ui-rating-field,
+    .ui-relative-date-field,
+    .ui-select-field
+  )
+  .ui-field__control {
+  max-width: max-content;
 }
 
 /* A plain input or text area placed in the control slot. */
@@ -283,22 +295,27 @@
   max-width: 100%;
 }
 
+/* A block of text, so a cut value ends in an ellipsis (the shared list in the base sheet). */
 .ui-field-previous-value__value {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  display: inline-block;
   min-width: 0;
   box-sizing: border-box;
-  height: 22px;
+  height: 1.375rem;
   padding: 0 4px;
   border: 1px dashed var(--ref-danger);
   border-radius: var(--ref-radius-sm);
   color: var(--ref-danger);
+  line-height: 1.25rem;
+}
+
+.ui-field-previous-value__value > :is(svg, img, .ui-icon) {
+  margin-inline-end: 4px;
+  vertical-align: middle;
 }
 
 .ui-field-previous-value .ui-field-restore-button {
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 /* Stacked changes: the previous value takes its own line above the current one. */

@@ -6,7 +6,8 @@ import { useText } from '../../core/provider.js';
 import { contentStrings, editingStrings, fieldStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
+import { isRemovalKey } from '../../utils/is-free-edit-key.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { formLayoutColumnsStyle, renderFormLayoutBody } from './form-layout.js';
 import { formLayoutDesignerHooks as hooks } from './form-layout-hooks.js';
@@ -117,9 +118,9 @@ function createNodeKeyHandler(
     } else if (along && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       model.focusAlong(node.id, along);
-    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    } else if (isRemovalKey(event.nativeEvent)) {
       event.preventDefault();
-      model.remove(node.id);
+      if (!event.repeat) model.remove(node.id);
     }
   };
 }

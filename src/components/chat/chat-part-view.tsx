@@ -2,6 +2,7 @@
 import { type ReactNode, useId } from 'react';
 import type { MathRenderer } from '../../core/math-renderer.js';
 import type { BaseProps } from '../../core/props.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { readOwn } from '../../utils/read-own.js';
 import { AttachmentList } from '../attachment/attachment.js';
 import { CodeBlock } from '../code-block/code-block.js';
@@ -38,6 +39,7 @@ export interface PartContext extends Omit<
   | 'textFormat'
   | 'math'
   | 'renderMath'
+  | 'images'
   | 'expandedParts'
   | 'onExpandedPartsChange'
 > {
@@ -46,6 +48,7 @@ export interface PartContext extends Omit<
   math: boolean;
   renderMath: MathRenderer | undefined;
   renderNode: MarkdownRenderNode;
+  images: MarkupImagePolicy;
   /** The DOM id of a part: its id, prefixed by the message's. */
   toDomId: (id: string) => string;
   toStateKey: (id: string) => string;
@@ -79,6 +82,7 @@ function ReasoningView({ part, context }: PartViewProps<ChatReasoningPart>) {
       title={part.title}
       status={part.status}
       durationMs={part.durationMs}
+      images={context.images}
       isExpanded={readOwn(expansion.expanded.parts, part.id)}
       onExpandedChange={(isExpanded) => expansion.setExpanded('parts', part.id, isExpanded)}
     />
@@ -148,6 +152,7 @@ function QuestionView({ part, context }: PartViewProps<ChatQuestionPart>) {
       onSubmit={onAnswerQuestion && ((answers) => onAnswerQuestion(target, answers))}
       onDismiss={onDismissQuestion && (() => onDismissQuestion(target))}
       answeredMark={questionAnsweredMark}
+      images={context.images}
     />
   );
 }
@@ -193,6 +198,7 @@ export function ChatPartView({ part, context, sourceStart }: PartViewProps<ChatP
           math={context.math}
           renderMath={context.renderMath}
           renderNode={context.renderNode}
+          images={context.images}
           getReference={context.getReference}
         />
       );

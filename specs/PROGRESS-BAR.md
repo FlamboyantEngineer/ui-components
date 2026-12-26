@@ -30,7 +30,7 @@ Verification: `src/components/progress-bar/progress-bar.test.tsx`, `e2e/progress
 The value text shall default to a locale-formatted percentage that reads 100% only once the work is complete, so 299 of 300 reads 99% (`formatOptions` changes the format and leaves the rounding to it). `valueLabel`, plain text, replaces it, both visibly and as `aria-valuetext`, for counts such as `2/3` or explanations such as `About a minute left`; blank text, or a value that is not text, keeps the formatted value. Being plain text, it reads the same as it shows, and the `valueText` a `render` callback receives is always a string.
 
 Implementation: `src/components/progress-bar/progress-bar.tsx`
-Verification: `src/components/progress-bar/progress-bar.test.tsx`, `src/components/progress-bar/progress-value-label.test.tsx`, `e2e/progress-bar.spec.ts`
+Verification: `src/components/progress-bar/progress-bar.test.tsx`, `src/components/progress-bar/progress-value-label.test.tsx`
 
 ### UIC-PROGRESS-BAR-1.5 - Truthful values
 

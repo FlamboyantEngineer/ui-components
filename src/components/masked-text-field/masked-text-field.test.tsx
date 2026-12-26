@@ -49,6 +49,15 @@ describe('MaskedTextField', () => {
     expectHooksMatchSpec(container, 'MASKED-TEXT-FIELD');
   });
 
+  it('UIC-MASKED-TEXT-FIELD-1.1 runs left to right on a right-to-left page', () => {
+    render(
+      <UiProvider locale="ar-EG">
+        <Phone />
+      </UiProvider>,
+    );
+    expect(textbox()).toHaveAttribute('dir', 'ltr');
+  });
+
   it('UIC-MASKED-TEXT-FIELD-1.2 UIC-MASKED-TEXT-FIELD-1.3 keeps raw characters apart from the formatted text', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -163,6 +163,23 @@ describe('SelectionToolbar', () => {
       'https://example.com/pears{Enter}',
     );
     expect(screen.queryByRole('textbox', { name: 'Link address' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveTextContent(/^pears$/);
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com/pears');
     expect(onSubmit).not.toHaveBeenCalled();
   });
+});
+
+it('UIC-RICH-TEXT-EDITOR-7.1 describes its row as the caller asks', () => {
+  renderEditor({
+    defaultValue: pearNote,
+    children: (
+      <>
+        <ViewProbe />
+        <SelectionToolbar aria-describedby="hint" aria-details="more" />
+      </>
+    ),
+  });
+  selectRange(6, 11);
+  expect(floating()).toHaveAttribute('aria-describedby', 'hint');
+  expect(floating()).toHaveAttribute('aria-details', 'more');
 });

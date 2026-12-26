@@ -13,6 +13,13 @@ function snippetFor(match: string, options = {}) {
   return buildSearchSnippet({ source, start, end: start + match.length }, options);
 }
 
+const directionOf = (text: string, match: string) => {
+  const start = text.indexOf(match);
+  const snippet = buildSearchSnippet({ source: text, start, end: start + match.length });
+  const { container } = render(<SearchSnippet snippet={snippet} />);
+  return container.querySelector('.ui-search-snippet')?.getAttribute('dir');
+};
+
 describe('SearchSnippet', () => {
   it('UIC-SEARCH-PANE-4.2 draws the context, the near words and the match in a mark, in order', () => {
     const ref = createRef<HTMLSpanElement>();
@@ -28,6 +35,7 @@ describe('SearchSnippet', () => {
     const root = container.querySelector('.ui-search-snippet');
     expect(ref.current).toBe(root);
     expect(root).toHaveClass('host');
+    expect(root).toHaveAttribute('dir', 'auto');
     expect(root).toHaveAttribute('data-row', '1');
     expect(root).toHaveAttribute('id', 's');
     expect(root).toHaveTextContent(
@@ -81,5 +89,12 @@ describe('SearchSnippet', () => {
     const near = container.querySelector('.ui-search-snippet__near');
     expect(near?.textContent).toBe(`…${'x'.repeat(8)}`);
     expect(near?.querySelector('.ui-search-snippet__ellipsis')).not.toBeNull();
+  });
+
+  it('UIC-SEARCH-PANE-4.2 writes out the direction of right-to-left text', () => {
+    expect(directionOf('לקלף את האגסים ולחתוך', 'האגסים')).toBe('rtl');
+    expect(directionOf('1. (قشر) الكمثرى', '1.')).toBe('rtl');
+    expect(directionOf('Peel האגסים first', 'Peel')).toBe('auto');
+    expect(directionOf('12.5', '12')).toBe('auto');
   });
 });

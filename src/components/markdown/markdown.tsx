@@ -122,7 +122,8 @@ export function Markdown({
 export function renderMarkdownInlines(
   nodes: readonly MarkdownInline[],
   renderNode?: MarkdownRenderNode,
+  images: MarkupImagePolicy = 'show',
 ): ReactNode[] {
-  const context = { renderNode, headingIdPrefix: undefined, images: 'show' } as const;
+  const context = { renderNode, headingIdPrefix: undefined, images };
   return renderMarkdownNodes(nodes, { ...context, headingIds: new Set() });
 }

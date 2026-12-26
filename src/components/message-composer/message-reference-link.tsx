@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { mergeProps, useFocusRing, useHover } from '../../primitives/index.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { hasTextSelectionIn } from '../../utils/text-selection.js';
 import {
   ContextMenu,
   type MenuController,
@@ -36,13 +37,6 @@ interface ReferenceTextLinkProps {
   menuLabel: string | undefined;
   /** The `content` slot's hook props, which the text's element takes. */
   slotProps: HTMLAttributes<HTMLSpanElement>;
-}
-
-/** Whether the document's selection covers some of `element`, as after dragging across its text. */
-function hasSelectionIn(element: Element): boolean {
-  const selection = element.ownerDocument.getSelection();
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
-  return selection.getRangeAt(0).intersectsNode(element);
 }
 
 /**
@@ -84,7 +78,7 @@ function useClickOpens(controller: MenuController) {
       pressStart.current = null;
       const at = { x: event.clientX, y: event.clientY };
       const moved = start ? Math.hypot(at.x - start.x, at.y - start.y) > clickTolerance : false;
-      if (moved || hasSelectionIn(event.currentTarget)) return;
+      if (moved || hasTextSelectionIn(event.currentTarget)) return;
       event.preventDefault();
       event.currentTarget.focus({ preventScroll: true });
       controller.open(at);

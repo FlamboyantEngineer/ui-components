@@ -11,7 +11,8 @@ import {
   TableLayout,
   Virtualizer,
 } from '../../primitives/index.js';
-import { keepMeasuredSizes } from '../../utils/measured-layout.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
+import { keepItemsFindable, keepMeasuredSizes } from '../../utils/measured-layout.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 
 /** The collection React Aria's table layout lays out. */
@@ -150,7 +151,7 @@ function moveBelowHeader({
  * member of the layout is read or replaced (UIC-TABLE-7.3, UIC-TABLE-8.7, UIC-TABLE-12.1).
  */
 function createTableLayout(): TableVirtualLayout {
-  const layout = keepMeasuredSizes(new TableLayout<unknown>());
+  const layout = keepItemsFindable(keepMeasuredSizes(new TableLayout<unknown>()));
   let { shift, rowSize } = readOptions(undefined);
   let moved = new WeakMap<LayoutInfo, LayoutInfo>();
   let summaries = new Map<Key, LayoutInfo>();
@@ -176,8 +177,10 @@ function createTableLayout(): TableVirtualLayout {
       readOptions(next).shift !== readOptions(previous).shift ||
       layout.shouldInvalidateLayoutOptions(next, previous),
     getVisibleLayoutInfos(rect: VisibleRect) {
-      // React Aria's layout rounds the rectangle it is given in place, so it gets its own.
-      const query = new Rect(rect.x, rect.y - shift, rect.width, rect.height);
+      // React Aria's layout rounds the rectangle it is given in place, so it gets its own. It starts
+      // no higher than the content: above it, the layout would keep the old header after a resize.
+      const top = Math.max(0, rect.y - shift);
+      const query = new Rect(rect.x, top, rect.width, rect.maxY - shift - top);
       const infos = layout.getVisibleLayoutInfos(query);
       const rows = collection();
       const added = rows
@@ -209,7 +212,7 @@ function createTableLayout(): TableVirtualLayout {
     getDropTargetLayoutInfo: (target: DropTargetInfoQuery) =>
       move(layout.getDropTargetLayoutInfo(target)),
   };
-  return table;
+  return keepDrawnWhileHidden(table);
 }
 
 /**

@@ -33,7 +33,7 @@ test.describe('Prose Table lab', () => {
     await expect(table).not.toHaveAttribute('tabindex');
     await table.getByRole('link', { name: 'Pear' }).focus();
     await expect(table.getByRole('link', { name: 'Pear' })).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Content"]');
   });
 
   test('UIC-PROSE-TABLE-2.1 UIC-PROSE-TABLE-2.2 UIC-PROSE-TABLE-2.3 UIC-PROSE-TABLE-2.4 draws a caption, row headers, aligned columns and a footer', async ({

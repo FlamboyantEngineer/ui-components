@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expectCompositionGeometry } from './composition-geometry.js';
 import { expect, labSection, test } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 test('UIC-COMPOSITION-6.3 keeps editor recipes usable with reference styling at compact and wide widths', async ({
   page,
@@ -118,4 +119,20 @@ test("UIC-COMPOSITION-6.4 switches a typed row's numeric field and bounds host-o
   await expect(rows.getByRole('textbox', { name: 'Target (%)' })).toBeDisabled();
   await expect(rows.getByRole('textbox', { name: 'Target (%)' })).toHaveValue('80');
   await expect(add).toBeDisabled();
+});
+
+test('UIC-COMPOSITION-6.4 stands buttons on the line of the fields beside them', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('composition-editors');
+  for (const [section, fieldName, buttonName] of [
+    ['Raw source editing', 'Cell reference', 'Apply'],
+    ['Selected row actions', 'Group for selected rows', 'Set group'],
+  ] as const) {
+    const scope = labSection(page, section);
+    const field = await boxOf(scope.getByRole('textbox', { name: fieldName }));
+    const button = await boxOf(scope.getByRole('button', { name: buttonName, exact: true }));
+    expect(Math.abs(field.y + field.height - button.y - button.height), section).toBeLessThan(2);
+  }
 });

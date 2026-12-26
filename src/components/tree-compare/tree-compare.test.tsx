@@ -100,6 +100,10 @@ beforeEach(() => {
   scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
 });
 
+/** The glyph of a moved row's jump button. */
+const arrow = (name: string) =>
+  row(name).querySelector('.ui-tree-compare__jump .ui-glyph')?.getAttribute('data-glyph');
+
 describe('TreeCompare', () => {
   it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
     const expandedKeys = ['intro'].values();
@@ -113,12 +117,8 @@ describe('TreeCompare', () => {
     expectRootProps((props) => <Compare {...props} />, 'ui-tree-compare', 'TREE-COMPARE');
   });
 
-  it('UIC-TREE-COMPARE-2.1 UIC-TREE-COMPARE-6.2 aligns both trees in one tree of rows', () => {
-    const { container } = render(<Compare className="mine" id="outline" data-test="compare" />);
-    const root = container.firstElementChild;
-    expect(root).toHaveClass('ui-tree-compare', 'mine');
-    expect(root).toHaveAttribute('data-test', 'compare');
-    expect(root).toHaveAttribute('id', 'outline');
+  it('UIC-TREE-COMPARE-2.1 aligns both trees in one tree of rows', () => {
+    const { container } = render(<Compare />);
     expect(screen.getByRole('treegrid', { name: 'Outline' })).toHaveClass(
       'ui-tree',
       'ui-tree-compare__tree',
@@ -135,10 +135,7 @@ describe('TreeCompare', () => {
     const labels = container.querySelectorAll('.ui-tree-compare__column-label');
     expect([...labels].map((label) => label.textContent)).toEqual(['Before', 'After']);
     expect(labels[1]).toHaveAttribute('data-side', 'right');
-    expectHooksMatchSpec(container, 'TREE-COMPARE', {
-      slots: 'all',
-      callerAttributes: ['data-test'],
-    });
+    expectHooksMatchSpec(container, 'TREE-COMPARE', { slots: 'all' });
   });
 
   it('UIC-TREE-COMPARE-2.2 marks each row with its change and names it', () => {
@@ -389,6 +386,22 @@ describe('TreeCompare', () => {
     expect(screen.getByRole('button', { name: 'Next difference' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous difference' })).toBeDisabled();
   });
+
+  it.each([
+    ['en-US', 'arrow-right', 'arrow-left'],
+    ['ar-EG', 'arrow-left', 'arrow-right'],
+  ])(
+    'UIC-TREE-COMPARE-4.2 points each jump at the column it goes to in %s',
+    (locale, toRight, toLeft) => {
+      render(
+        <UiProvider locale={locale}>
+          <Compare />
+        </UiProvider>,
+      );
+      expect(arrow('Tools, moved away')).toBe(toRight);
+      expect(arrow('Tools, moved here')).toBe(toLeft);
+    },
+  );
 
   it('UIC-TREE-COMPARE-4.2 links the two positions of a moved node', async () => {
     const user = userEvent.setup();

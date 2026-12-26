@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { getNow, renderInLocale } from '../../../test/relative-date-fixtures.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { FieldMenus } from '../field/menus/index.js';
@@ -83,9 +84,7 @@ describe('RelativeDateField', () => {
     );
     expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Today');
     expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('1 minute ago');
-    await act(async () => {
-      vi.advanceTimersByTime(60_000);
-    });
+    await advance(60_000);
     expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Yesterday');
     expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('2 minutes ago');
     expect(container.querySelector('.ui-relative-date-field')).toHaveAttribute(

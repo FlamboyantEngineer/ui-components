@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
 import type { TableCellEditor, TableCellValue, TableColumn } from './table-rows.js';
@@ -135,6 +136,26 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
     expect(onCellsChange).toHaveBeenCalledWith([{ row: fruit[0], columnId: 'weight', value: 45 }]);
     expect(cell('45')).toHaveFocus();
     expect(cell('45')).not.toHaveAttribute('data-editing');
+  });
+
+  it('UIC-TABLE-11.2 edits a number with the decimal sign of the locale', async () => {
+    const user = userEvent.setup();
+    const onCellsChange = vi.fn();
+    render(
+      <UiProvider locale="de-DE">
+        <Fruits onCellsChange={onCellsChange} />
+      </UiProvider>,
+    );
+    await user.dblClick(cell('30'));
+    await user.clear(screen.getByRole('textbox', { name: 'Weight' }));
+    await user.keyboard('1,5{Enter}');
+    expect(onCellsChange).toHaveBeenCalledExactlyOnceWith([
+      { row: fruit[0], columnId: 'weight', value: 1.5 },
+    ]);
+    await user.keyboard('{F2}');
+    expect(screen.getByRole('textbox', { name: 'Weight' })).toHaveValue('1,5');
+    await user.keyboard('{Enter}');
+    expect(onCellsChange).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-TABLE-11.1 UIC-TABLE-11.2 opens on Enter and a double click, cancels on Escape', async () => {

@@ -400,7 +400,7 @@ describe('nesting', () => {
         messages={{ close: 'Fermer' }}
         storage={outerStorage}
       >
-        <UiProvider glyphs={{ check: CheckStar }} messages={{ more: 'Plus' }}>
+        <UiProvider glyphs={{ check: CheckStar }} messages={{ next: 'Suivant' }}>
           <Probe />
           <StorageProbe />
         </UiProvider>

@@ -12,9 +12,11 @@ import {
   ModalOverlay,
   OverlayTriggerStateContext,
   useModalOverlay,
+  useOwnWindowBlock,
 } from '../../primitives/index.js';
 import { FormBoundary } from '../../utils/form-boundary.js';
 import { DEFAULT_OVERLAY_GUTTER, POPOVER_OFFSET } from '../../utils/overlay-defaults.js';
+import { keepOverlayFocus } from '../../utils/overlay-focus.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -243,9 +245,10 @@ function RetainedDialog({ state, rootProps, children, ...dismissal }: BlockingDi
   const layer = useStackedLayer('modal');
   const zIndex = useLayerZIndex(layer);
   const overlayRef = useRef<HTMLDivElement>(null);
-  const overlayRefs = useMergedRefs(overlayRef, rootProps.ref);
+  const overlayRefs = useMergedRefs(keepOverlayFocus, overlayRef, rootProps.ref);
   const panelRef = useRef<HTMLDivElement>(null);
   const phase = useEnterExit(overlayRef, state.isOpen);
+  useOwnWindowBlock(overlayRef, state.isOpen);
   const { modalProps, underlayProps } = useModalOverlay(dismissal, state, panelRef);
   const stackIndex = useDialogStackIndex(state.isOpen);
   return (

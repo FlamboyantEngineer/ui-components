@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -114,7 +115,12 @@ describe('AnnotationMargin icons', () => {
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('second');
     await user.keyboard('{End}');
     expect(screen.getByRole('button', { name: 'Annotation 3 of 3' })).toHaveFocus();
-    await user.click(screen.getByRole('textbox', { name: 'Reply to second' }));
+    const reply = screen.getByRole('textbox', { name: 'Reply to second' });
+    await user.type(reply, 'かな');
+    // An input method's Escape drops its candidate: the card stays with its draft.
+    pressComposing(reply, 'Escape');
+    expect(reply).toHaveValue('かな');
+    expect(reply).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(second).toHaveFocus();

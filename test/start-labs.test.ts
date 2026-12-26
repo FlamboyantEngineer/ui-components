@@ -1,10 +1,8 @@
 // @vitest-environment node
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -13,28 +11,19 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from '../scripts/lib/fonts.mjs';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
-
-const fixtures: string[] = [];
-
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
-});
+import { readUntil, SERVER_URL, stop } from './child-output.js';
+import { copyFromRepository, scratchDir, writeFiles } from './scratch.js';
 
 /**
  * A checkout holding the start and serve scripts, with each file written at the given time in
  * seconds, so the scripts judge it by those times.
  */
 function checkout(files: Record<string, number>) {
-  const fixture = mkdtempSync(join(tmpdir(), 'ui-lab-start-'));
-  fixtures.push(fixture);
-  mkdirSync(join(fixture, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(fixture, 'bin'));
-  mkdirSync(join(fixture, 'tooling', 'lib'), { recursive: true });
+  const fixture = scratchDir('ui-lab-start');
   // The scripts date from before every file, so the lab library among them is no newer than a build.
   const scripts = [
     'scripts/start-labs.mjs',
@@ -48,13 +37,10 @@ function checkout(files: Record<string, number>) {
     'bin/serve-labs.mjs',
     'bin/lab-server.mjs',
   ];
-  for (const script of scripts) {
-    copyFileSync(join(process.cwd(), script), join(fixture, script));
-    utimesSync(join(fixture, script), 1, 1);
-  }
+  copyFromRepository(fixture, scripts);
+  for (const script of scripts) utimesSync(join(fixture, script), 1, 1);
   for (const [path, seconds] of Object.entries(files)) {
-    mkdirSync(dirname(join(fixture, path)), { recursive: true });
-    writeFileSync(join(fixture, path), path);
+    writeFiles(fixture, { [path]: path });
     utimesSync(join(fixture, path), seconds, seconds);
     utimesSync(dirname(join(fixture, path)), seconds, seconds);
   }
@@ -95,16 +81,13 @@ const upToDate = {
 
 function checkoutBuildSources() {
   const fixture = checkout({});
-  copyFileSync(
-    join(process.cwd(), 'scripts/build-labs.mjs'),
-    join(fixture, 'scripts/build-labs.mjs'),
-  );
+  copyFromRepository(fixture, ['scripts/build-labs.mjs']);
   symlinkSync(
     join(process.cwd(), 'node_modules'),
     join(fixture, 'node_modules'),
     process.platform === 'win32' ? 'junction' : 'dir',
   );
-  for (const [file, content] of Object.entries({
+  writeFiles(fixture, {
     'labs/reference.css': '@import "./reference/base.css";',
     'labs/reference/base.css': ':root { color: black }',
     'labs/shadcn.css': '@import "./shadcn/bridge.css";',
@@ -117,10 +100,7 @@ function checkoutBuildSources() {
     'labs/samples/seasonal-report.pdf': 'Sample document',
     'labs/samples/seasonal-report-locked.pdf': 'Sample locked document',
     'labs/samples/landscape.svg': '<svg/>',
-  })) {
-    mkdirSync(dirname(join(fixture, file)), { recursive: true });
-    writeFileSync(join(fixture, file), content);
-  }
+  });
   return fixture;
 }
 
@@ -155,15 +135,14 @@ describe('lab start', () => {
 
   it('UIC-LABS-1.2 UIC-LABS-1.3 packs an empty shared chunk and rejects missing build outputs', () => {
     const fixture = checkoutBuildSources();
-    for (const script of [
+    copyFromRepository(fixture, [
       'scripts/pack-labs.mjs',
       'tooling/bin.mjs',
       'tooling/check-references.mjs',
       'tooling/config.mjs',
       'tooling/lib/tar.mjs',
       'tooling/reference-denylist.json',
-    ])
-      copyFileSync(join(process.cwd(), script), join(fixture, script));
+    ]);
     writeFileSync(join(fixture, 'labs/index.html'), '<title>Labs</title>');
     writeFileSync(join(fixture, 'labs/button.html'), '<title>Button</title>');
     writeFileSync(join(fixture, 'package.json'), JSON.stringify({ version: '0.0.0' }));
@@ -307,21 +286,11 @@ describe('lab start', () => {
       '0',
     ]);
     try {
-      const url = await new Promise<string>((resolve, reject) => {
-        server.stdout.on('data', (chunk: Buffer) => {
-          const match = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
-          if (match) resolve(match);
-        });
-        server.once('exit', (code) => reject(new Error(`Lab server exited with ${code}`)));
-      });
+      const url = await readUntil(server, SERVER_URL);
       const response = await fetch(`${url}index.html`);
       expect(await response.text()).toBe('labs/index.html');
     } finally {
-      const stopped = new Promise<void>((resolve) => {
-        server.once('exit', () => resolve());
-      });
-      server.kill();
-      await stopped;
+      await stop(server);
     }
   });
 });

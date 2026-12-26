@@ -65,7 +65,7 @@ export function useComposerActions(
 ) {
   const kept = useKeptDraft({ value, defaultValue, persistKey });
   const { draft, draftOwner, draftVisit, setOwn, flush, replaceOwn } = kept;
-  const { isFocused, focusHandlers } = useFocusWithin(flush);
+  const { isFocused, adoptFocus, focusHandlers } = useFocusWithin(flush);
   const [hasFailed, setFailed] = useStateFor(draftOwner, false);
   const releaseUploads = useUploadRelease(draft, draftOwner);
   const submission = useDraftSubmission({
@@ -116,6 +116,7 @@ export function useComposerActions(
     draftVisit,
     imageQueue,
     isFocused,
+    adoptFocus,
     focusHandlers,
     ...showActions({ canAct, hasText, isPending, isFocused, onCancel, actionsOnFocus }),
     canAct,

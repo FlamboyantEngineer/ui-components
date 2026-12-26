@@ -171,6 +171,37 @@ describe('routeDiagramEdge', () => {
     expect(route.arrow).toBe('M 250 200 L 246 192 L 254 192 Z');
   });
 
+  it('UIC-DIAGRAM-CANVAS-2.1 UIC-DIAGRAM-CANVAS-2.3 goes around the boxes between crossing sides, each parallel its own way', () => {
+    const box = { x: 0, y: 0, width: 160, height: 48 };
+    for (const x of [-300, -120, 80, 300]) {
+      for (const y of [-200, -122, 122, 200]) {
+        const rect = { ...box, x, y };
+        for (const side of ['left', 'right'] as const) {
+          for (const crossing of ['top', 'bottom'] as const) {
+            const [source, target] = [end(box, side), end(rect, crossing)];
+            const routing = 'orthogonal';
+            const paths = [0, 12, -12].map(
+              (offset) => routeDiagramEdge({ source, target, routing, offset }).path,
+            );
+            const back = routeDiagramEdge({ source: target, target: source, routing, offset: 12 });
+            for (const path of [...paths, back.path]) {
+              const points = pointsOf(path);
+              for (const [index, point] of points.slice(1).entries()) {
+                const before = points[index] ?? point;
+                expect(runsInside(before, point, box) || runsInside(before, point, rect)).toBe(
+                  false,
+                );
+              }
+            }
+            const reversed = JSON.stringify(pointsOf(back.path).reverse());
+            expect(new Set(paths).size).toBe(3);
+            expect(reversed).not.toBe(JSON.stringify(pointsOf(paths[1] ?? '')));
+          }
+        }
+      }
+    }
+  });
+
   it('UIC-DIAGRAM-CANVAS-2.2 starts and ends at ports and leaves along their side', () => {
     expect(resolvePortPoint(left, { side: 'top', position: 0.25 })).toEqual({ x: 25, y: 0 });
     expect(resolvePortPoint(left, { side: 'bottom', position: 0.5 })).toEqual({ x: 50, y: 40 });
@@ -270,6 +301,30 @@ describe('routeDiagramEdge', () => {
       expect(second?.label).toEqual({ x: 200, y: 36 });
     });
 
+    it.each(['bezier', 'orthogonal', 'straight'] as const)(
+      'keeps the labels of a vertical %s pair a line apart along the route',
+      (routing) => {
+        const lower = { x: 0, y: 160, width: 100, height: 48 };
+        const down = routeDiagramEdge({
+          source: { rect: a },
+          target: { rect: lower },
+          routing,
+          offset: -12,
+        });
+        const up = routeDiagramEdge({
+          source: { rect: lower },
+          target: { rect: a },
+          routing,
+          offset: -12,
+        });
+        expect(Math.abs(down.label.y - up.label.y)).toBeGreaterThanOrEqual(23.5);
+        for (const { label } of [down, up]) {
+          expect(label.y).toBeGreaterThan(48);
+          expect(label.y).toBeLessThan(160);
+        }
+      },
+    );
+
     it('nests further loops from the same points with their own labels', () => {
       const loops = [0, 24, 48].map((offset) =>
         routeDiagramEdge({ source: { rect: a }, target: { rect: { ...a } }, offset }),
@@ -285,6 +340,45 @@ describe('routeDiagramEdge', () => {
     const route = routeDiagramEdge({ source: { rect: left }, target: { rect: { ...left } } });
     expect(route.path).toBe('M 34 0 C 10 -48 90 -48 66 0');
     expect(route.label).toEqual({ x: 50, y: -36 });
+  });
+
+  describe('UIC-DIAGRAM-CANVAS-2.3 loops with ports', () => {
+    const box = { x: 0, y: 0, width: 160, height: 48 };
+    const sides = ['top', 'right', 'bottom', 'left'] as const;
+    const routings = ['bezier', 'orthogonal', 'straight'] as const;
+
+    it('goes around the box between any two sides, further out for each further loop', () => {
+      for (const from of sides) {
+        for (const to of sides) {
+          if (from === to) continue;
+          const [source, target] = [end(box, from), end(box, to)];
+          const routes = [0, 24].map((offset) =>
+            routeDiagramEdge({ source, target, routing: 'orthogonal', offset }),
+          );
+          expect(new Set(routes.map((route) => route.path)).size).toBe(2);
+          for (const { path } of routes) {
+            const points = pointsOf(path);
+            expect(points[0]).toEqual(resolvePortPoint(box, { side: from, position: 0.5 }));
+            expect(points.at(-1)).toEqual(resolvePortPoint(box, { side: to, position: 0.5 }));
+            for (const [index, point] of points.slice(1).entries()) {
+              expect(runsInside(points[index] ?? point, point, box)).toBe(false);
+            }
+          }
+        }
+      }
+    });
+
+    it.each(routings)(
+      'loops a %s edge out of one port, or on to the top, outside the box',
+      (routing) => {
+        const port = end(box, 'right');
+        const same = routeDiagramEdge({ source: port, target: port, routing });
+        expect(same.path).toBe('M 160 24 C 208 -16 208 64 160 24');
+        const toTop = routeDiagramEdge({ source: port, target: { rect: box }, routing });
+        expect(ends(toTop.path)).toEqual({ start: [160, 24], end: [80, 0] });
+        expect(toTop.label.x > 160 || toTop.label.y < 0).toBe(true);
+      },
+    );
   });
 
   it('UIC-DIAGRAM-CANVAS-2.1 reaches a bare point, as a connection preview does', () => {

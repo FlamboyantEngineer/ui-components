@@ -15,9 +15,10 @@ import {
   type CellRenderProps,
   Collection,
   Row,
-  useDateFormatter,
+  useLocale,
   useNumberFormatter,
 } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { isDate } from '../../utils/is-date.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -35,7 +36,7 @@ import { tableHooks as hooks } from './table-hooks.js';
 import { TableDataRow } from './table-row.js';
 import type { TableRowModel } from './table-row-model.js';
 import { getCellValue, type TableColumn, type TableRow } from './table-rows.js';
-import { renderLabelledRow } from './table-spanning-row.js';
+import { renderCellElement, renderLabelledRow } from './table-spanning-row.js';
 import { getColumnCellProps, TableEdgeCell } from './table-structural-cell.js';
 import { getColumnPin, getPinStyle } from './table-structure.js';
 
@@ -61,7 +62,10 @@ function renderAggregate<T extends TableRow>(
  */
 function useGroupHeading<T>(group: TableGroup<T>, format: Intl.NumberFormat): string {
   const strings = useText(commonStrings, contentStrings, historyStrings, tableStrings);
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: useTimeZone() });
+  const days = getDateFormatter(useLocale().locale, {
+    dateStyle: 'medium',
+    timeZone: useTimeZone(),
+  });
   const { value } = group;
   const text = formatGroupValue(value);
   if (text === '') return strings.groupHeading(group.label, strings.emptyValue);
@@ -123,10 +127,13 @@ function TableGroupRow<T extends TableRow>({
     ...measuredProperty('table-level', String(level)),
   });
   const labelId = useId();
+  const textValue = strings.labelWithCount(heading, strings.itemCount(group.rows.length));
+  // The expand button is named after its cell, whose own name leaves the button's words out.
+  const cellName = model.renderGroupLabel ? undefined : { 'aria-label': textValue };
   return (
     <Row
       id={id}
-      textValue={strings.labelWithCount(heading, strings.itemCount(group.rows.length))}
+      textValue={textValue}
       // Focusable to expand and collapse, never selectable.
       isDisabled
       disabledBehavior="selection"
@@ -140,6 +147,7 @@ function TableGroupRow<T extends TableRow>({
       {/* One cell per column, as React Aria counts a parent row's cells to number its rows. */}
       <Cell
         style={labelStyle}
+        render={renderCellElement(structure.isVirtualized, cellName)}
         {...hooks.slot('group-cell', { column: firstColumn?.id, pinned: labelPin })}
       >
         {(values) => (

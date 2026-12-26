@@ -18,7 +18,7 @@
   gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
-  height: 22px;
+  height: 1.375rem;
   padding: 0 8px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
@@ -31,13 +31,13 @@
 }
 
 .ui-tag-group[data-size='sm'] .ui-tag-group__tag {
-  height: 18px;
+  height: 1.125rem;
   padding: 0 6px;
   font-size: var(--ref-font-size-2xs);
 }
 
 .ui-tag-group[data-size='lg'] .ui-tag-group__tag {
-  height: 26px;
+  height: 1.625rem;
   padding: 0 10px;
   font-size: var(--ref-font-size);
 }
@@ -58,15 +58,6 @@
 
 .ui-tag-group__tag[data-selected] {
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), var(--ref-canvas));
-}
-
-.ui-tag-group__tag[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
-}
-
-.ui-tag-group__tag[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-tag-group__label {
@@ -109,4 +100,11 @@
   min-height: 0;
   padding: 0;
   border: 0;
+}
+
+/* On touch the remove buttons of small tags on two lines sit 24 pixels apart (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-tag-group[data-size='sm'] .ui-tag-group__list {
+    row-gap: 6px;
+  }
 }

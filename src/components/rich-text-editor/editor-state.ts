@@ -9,6 +9,7 @@ import { EditorState, type Plugin, type Transaction } from 'prosemirror-state';
 import { ReplaceStep } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import { requireDefined } from '../../utils/require-defined.js';
+import { readRichTextNode } from './engine-schema.js';
 import {
   isRichTextEqual,
   isSameData,
@@ -43,8 +44,8 @@ export function isDocumentBlank(node: RichTextNode, schema: Schema): boolean {
  * The plugins an editor runs: `reactKeys`, which lets the React view keep node identities, then
  * the kit's plugins in priority order.
  */
-export function createEditorPlugins<C>(kit: RichTextKit<C>, context: C): Plugin[] {
-  return [reactKeys(), ...kit.buildPlugins(context)];
+export function createEditorPlugins(kit: RichTextKit): Plugin[] {
+  return [reactKeys(), ...kit.buildPlugins(undefined)];
 }
 
 /** The JSON of each engine node, built once: nodes are immutable and edits share unchanged ones. */
@@ -89,7 +90,7 @@ function adoptJson(node: Node, json: RichTextNode) {
  * the JSON of the nodes read from it, so the documents of later edits share its unchanged parts.
  */
 function readDocument(schema: Schema, document: RichTextNode): Node {
-  const node = schema.nodeFromJSON(document);
+  const node = readRichTextNode(schema, document);
   if (isRichTextEqual(toRichTextJson(node), document)) adoptJson(node, document);
   return node;
 }

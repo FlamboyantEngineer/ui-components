@@ -43,7 +43,7 @@ Verification: `src/components/banner/banner.test.tsx`, `e2e/banner.spec.ts`
 
 ### UIC-BANNER-2.1 - Roles and urgency
 
-The banner's `ui-banner__content` (its title and description) shall be its live region: `role="alert"` and `aria-live="assertive"` for a `danger` banner, `role="status"` and `aria-live="polite"` for a `neutral`, `info`, `success` or `warning` one, always `aria-atomic="true"`, so an update is read as one message. The actions and the dismiss button sit beside it, so their labels are never read with the message. The caller's `aria-label` names the live region. The caller cannot override the role or urgency. The root keeps `aria-busy` and is the element `autoFocus` focuses.
+The banner's `ui-banner__content` (its title and description) shall be its live region: `role="alert"` and `aria-live="assertive"` for a `danger` banner, `role="status"` and `aria-live="polite"` for a `neutral`, `info`, `success` or `warning` one, always `aria-atomic="true"`, so an update is read as one message. The actions and the dismiss button sit beside it, so their labels are never read with the message. The caller's `aria-label` names the live region. The caller cannot override the role or urgency. The root is the element `autoFocus` focuses. It is never marked `aria-busy`, which would hold the announcements back.
 
 Implementation: `src/components/banner/banner.tsx`
 Verification: `src/components/banner/banner.test.tsx`, `e2e/banner.spec.ts`
@@ -59,7 +59,7 @@ Verification: `src/components/banner/banner.test.tsx`, `e2e/banner.spec.ts`
 
 ### UIC-BANNER-3.1 - Pending
 
-`isPending` shall replace the glyph with a decorative `ui-banner__spinner` slot, set `aria-busy="true"` and publish `data-pending`. Without it neither attribute renders. The reference sheet spins the spinner unless the reader prefers reduced motion, when it stands still as an open ring.
+`isPending` shall replace the glyph with a decorative `ui-banner__spinner` slot and publish `data-pending`; the text and its updates are still announced ([UIC-BANNER-2.1](#uic-banner-21---roles-and-urgency)). The reference sheet spins the spinner unless the reader prefers reduced motion, when it stands still as an open ring.
 
 Implementation: `src/components/banner/banner.tsx`, `labs/reference/banner.css`, `labs/reference/empty-state.css`
 Verification: `src/components/banner/banner.test.tsx`, `e2e/banner.spec.ts`

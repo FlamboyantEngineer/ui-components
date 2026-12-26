@@ -1,11 +1,13 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  article,
   assistantPeople,
+  box,
+  editQueued,
   message,
+  pressAction,
   TestChat,
   type TestChatProps,
 } from '../../../test/chat-fixtures.js';
@@ -20,7 +22,6 @@ import type { ChatComposerHandle, ChatDraft } from './chat.js';
 
 installEditorDom();
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana', label: '@Ana Lopez' } as const;
 
 const assistantChat: TestChatProps['messages'] = [
@@ -185,8 +186,7 @@ describe('Chat composer handle', () => {
       onSendError: vi.fn(),
       onSend,
     });
-    await user.hover(article('a1'));
-    await user.click(within(article('a1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'a1', 'Reply');
     await user.click(screen.getByRole('button', { name: 'Add Ana' }));
     await user.keyboard('is it direct?{Enter}');
     expect(onSend).toHaveBeenCalledWith({
@@ -225,8 +225,7 @@ describe('Chat composer handle', () => {
       return result;
     };
     expect(insert()).toBe('inserted');
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     expect(insert()).toBe('editing');
     rerenderWith({ isDisabled: true, onSend: vi.fn() });
     expect(insert()).toBe('disabled');
@@ -246,8 +245,7 @@ describe('Chat composer handle', () => {
       { kind: 'mention', id: 'sam', label: 'Sam Rivera' },
       { kind: 'mention', id: 'map-c4-pin2', label: 'map:C4:pin2', bare: true },
     ] as const;
-    await user.hover(article('a1'));
-    await user.click(within(article('a1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'a1', 'Reply');
     await user.keyboard('Ask');
     let results: string[] = [];
     act(() => {

@@ -173,13 +173,10 @@ describe('Spinner', () => {
   it('UIC-PROGRESS-BAR-2.2 names a standalone spinner as an indeterminate progress bar', () => {
     const warn = vi.spyOn(console, 'warn');
     const error = vi.spyOn(console, 'error');
-    const { container, rerender } = render(
-      <Spinner label="Loading recipes" size="lg" className="caller" id="busy" />,
-    );
+    const { container, rerender } = render(<Spinner label="Loading recipes" size="lg" />);
     const spinner = screen.getByRole('progressbar', { name: 'Loading recipes' });
     expect(spinner.tagName).toBe('SPAN');
-    expect(spinner).toHaveClass('ui-spinner', 'caller');
-    expect(spinner).toHaveAttribute('id', 'busy');
+    expect(spinner).toHaveClass('ui-spinner');
     expect(spinner).toHaveAttribute('data-size', 'lg');
     expect(spinner).not.toHaveAttribute('aria-hidden');
     expect(spinner).not.toHaveAttribute('aria-valuenow');

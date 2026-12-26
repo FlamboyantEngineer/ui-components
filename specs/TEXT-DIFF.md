@@ -126,7 +126,7 @@ Verification: `src/components/text-diff/text-diff.test.tsx`
 `splitTextDiff(before, after)` shall split two values around their one contiguous change, comparing code points: the longest common prefix, the removed middle of `before`, the added middle of `after`, and the longest common suffix that does not overlap the prefix.
 
 Implementation: `src/components/text-diff/inline-word-diff.ts`
-Verification: `src/components/text-diff/inline-text-diff.test.tsx`, `e2e/text-diff-inline-text-diff.spec.ts`
+Verification: `src/components/text-diff/inline-text-diff.test.tsx`
 
 ### UIC-TEXT-DIFF-4.2 - Bounded excerpt
 
@@ -140,7 +140,7 @@ Verification: `src/components/text-diff/inline-text-diff.test.tsx`, `e2e/text-di
 `createInlineWordDiff(before, after)` shall return a segment for each hunk of `diffWords(before, after)` (UIC-DIFF-2), in order and uncut: equal text as `text`, deleted text as `removed` and inserted text as `added`, so a value edited in several places shows each change in place, its removed run before its added run.
 
 Implementation: `src/components/text-diff/inline-word-diff.ts`, `src/utils/diff.ts`
-Verification: `src/components/text-diff/inline-text-diff.test.tsx`, `e2e/text-diff-inline-text-diff.spec.ts`
+Verification: `src/components/text-diff/inline-text-diff.test.tsx`
 
 ## UIC-TEXT-DIFF-5 - Rendering
 

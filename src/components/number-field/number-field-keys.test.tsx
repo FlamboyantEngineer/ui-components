@@ -149,3 +149,55 @@ describe('NumberField keys with modifier steps', () => {
     expect(onChange).toHaveBeenCalledWith(19);
   });
 });
+
+describe('NumberField modifier steps from what the input shows', () => {
+  it.each([
+    ['a plain number', {}],
+    ['a quantity with units', { units: { unit: 'mm', conversions: { cm: 10 } } }],
+    ['a nondecimal base', { radix: 16 }],
+  ] as const)(
+    'UIC-NUMBER-FIELD-3.2 steps a half-typed minus as empty in %s',
+    async (_, variant) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <NumberField
+          label="Width"
+          defaultValue={5}
+          minValue={-4}
+          largeStep={10}
+          onChange={onChange}
+          {...variant}
+        />,
+      );
+      const input = screen.getByLabelText('Width');
+      await user.clear(input);
+      onChange.mockClear();
+      await user.type(input, '-{Shift>}{ArrowUp}{/Shift}');
+      expect(onChange.mock.lastCall).toEqual([-4]);
+    },
+  );
+
+  it('UIC-NUMBER-FIELD-3.2 UIC-NUMBER-FIELD-10.5 steps an exact decimal by an unmodified press only', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <NumberField
+        valueType="decimal"
+        label="Width"
+        defaultValue="1.5"
+        showStepper
+        onChange={onChange}
+      />,
+    );
+    const decrease = screen.getByRole('button', { name: /Decrease/ });
+    for (const modifier of ['Shift', 'Alt']) {
+      await user.keyboard(`{${modifier}>}`);
+      await user.click(decrease);
+      await user.keyboard(`{/${modifier}}`);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(decrease);
+    expect(onChange.mock.calls).toEqual([['0.5']]);
+  });
+});

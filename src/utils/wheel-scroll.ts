@@ -20,19 +20,48 @@ export function toWheelPixels(
 
 const scrollingOverflow = new Set(['auto', 'scroll', 'overlay']);
 
-/** Whether `element` scrolls along one axis and has room left in the direction of `delta`. */
+/** Pixels left, below which a scroller counts as at its end: a position may be fractional. */
+const edgeTolerance = 1;
+
+/** Whether a scroller has room left in the direction of `delta` along one axis. */
 function hasRoom(
   delta: number,
-  {
-    overflow,
-    position,
-    size,
-    extent,
-  }: { overflow: string; position: number; size: number; extent: number },
+  { position, size, extent }: { position: number; size: number; extent: number },
 ): boolean {
-  if (delta === 0 || !scrollingOverflow.has(overflow) || extent <= size) return false;
+  if (delta === 0) return false;
   const travelled = Math.abs(position);
-  return delta > 0 ? travelled + size < extent - 1 : travelled > 0;
+  return (delta > 0 ? extent - size - travelled : travelled) > edgeTolerance;
+}
+
+/** How an element scrolls: right to left, and its computed overflow, `auto` unless given. */
+interface ScrollAxes {
+  rtl: boolean;
+  overflowX?: string;
+  overflowY?: string;
+}
+
+/** Whether `step`, in pixels, would scroll `element` along an axis whose `overflow` scrolls. */
+export function canScrollStep(
+  element: Element,
+  step: { x: number; y: number },
+  { rtl, overflowX = 'auto', overflowY = 'auto' }: ScrollAxes,
+): boolean {
+  // In RTL, negative physical input increases the distance from the inline start.
+  const x = rtl ? -step.x : step.x;
+  const down = {
+    position: element.scrollTop,
+    size: element.clientHeight,
+    extent: element.scrollHeight,
+  };
+  const across = {
+    position: element.scrollLeft,
+    size: element.clientWidth,
+    extent: element.scrollWidth,
+  };
+  return (
+    (scrollingOverflow.has(overflowY) && hasRoom(step.y, down)) ||
+    (scrollingOverflow.has(overflowX) && hasRoom(x, across))
+  );
 }
 
 /**
@@ -47,23 +76,10 @@ export function findWheelScroller(
   const view = getOwnerWindow(boundary);
   let node = target instanceof view.Element ? target : null;
   while (node && node !== boundary && boundary.contains(node)) {
-    const style = view.getComputedStyle(node);
+    const { direction, overflowX, overflowY } = view.getComputedStyle(node);
     // A text area scrolls its own text whatever the stylesheet says.
-    const isTextArea = node.localName === 'textarea';
-    const canScrollY = hasRoom(step.y, {
-      overflow: isTextArea ? 'auto' : style.overflowY,
-      position: node.scrollTop,
-      size: node.clientHeight,
-      extent: node.scrollHeight,
-    });
-    // In RTL, negative physical input increases the distance from the inline start.
-    const canScrollX = hasRoom(style.direction === 'rtl' ? -step.x : step.x, {
-      overflow: isTextArea ? 'auto' : style.overflowX,
-      position: node.scrollLeft,
-      size: node.clientWidth,
-      extent: node.scrollWidth,
-    });
-    if (canScrollY || canScrollX) return node;
+    const overflow = node.localName === 'textarea' ? {} : { overflowX, overflowY };
+    if (canScrollStep(node, step, { rtl: direction === 'rtl', ...overflow })) return node;
     node = node.parentElement;
   }
   return null;

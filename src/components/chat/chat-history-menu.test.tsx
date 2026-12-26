@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderChat } from '../../../test/chat-fixtures.js';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { toHistoryAge } from './chat-history-menu.js';
@@ -56,12 +57,10 @@ describe('Chat history menu', () => {
     const search = await open();
     await user.type(search, 'tick');
     await expectActive(search, 'Tickets');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onHistorySelect).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    const isUnhandled = fireEvent.keyDown(search, { key: 'Escape', isComposing: true });
+    const isUnhandled = pressComposing(search, 'Escape');
     expect(isUnhandled).toBe(false);
     expect(search).toHaveValue('tick');
     await user.keyboard('{Enter}');
@@ -106,7 +105,10 @@ describe('Chat history menu', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     await open();
     await user.keyboard('river square');
-    expect(screen.getByText('No matching conversations')).toBeInTheDocument();
+    expect(within(screen.getByRole('listbox')).getByRole('option')).toHaveTextContent(
+      'No matching conversations',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('No matching conversations');
     await user.clear(screen.getByRole('searchbox'));
     await user.keyboard('square café');
     expect(options()).toHaveLength(1);
@@ -138,7 +140,7 @@ describe('Chat history menu', () => {
     rerenderWith({ getNow, historyMenu: trips, onHistorySelect });
     await open();
     await user.keyboard('missing');
-    expect(screen.getByText('No matching conversations')).toBeInTheDocument();
+    expect(screen.getByRole('listbox')).toHaveTextContent('No matching conversations');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(onHistorySelect).not.toHaveBeenCalled();

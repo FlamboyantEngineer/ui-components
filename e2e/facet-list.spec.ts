@@ -22,7 +22,7 @@ test.describe('Facet List lab', () => {
       'aria-expanded',
       'true',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Modes"]');
   });
 
   test('UIC-FACET-LIST-1.2 UIC-FACET-LIST-1.3 UIC-FACET-LIST-1.5 searches, ticks and lists ticked values first', async ({
@@ -69,6 +69,6 @@ test.describe('Facet List lab', () => {
     await demo.getByRole('searchbox', { name: 'Filter Code' }).fill('code');
     await expect(boxes).toHaveCount(100);
     await expect(toggle).toHaveText('Show 100 more');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="long"]');
   });
 });

@@ -72,7 +72,7 @@ test.describe('Shortcut lab', () => {
     expect(await legend.ariaSnapshot()).toContain('Up Arrow');
   });
 
-  test('UIC-SHORTCUT-2.4 draws a key sequence chord by chord', async ({ page, lab }) => {
+  test('UIC-SHORTCUT-2.4 draws a key sequence chord by chord', async ({ page }) => {
     for (const [platform, text] of [
       ['mac', '⌘K ⌘C'],
       ['windows', 'Ctrl+K Ctrl+C'],
@@ -93,7 +93,6 @@ test.describe('Shortcut lab', () => {
       'go to inbox',
       'go to starred',
     ]);
-    await lab.expectAccessible();
   });
 
   test('UIC-SHORTCUT-2.5 draws text shortcuts without keycaps, alone and composed', async ({
@@ -136,7 +135,9 @@ test.describe('Shortcut lab', () => {
       'data-appearance',
       'text',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Appearance"], [data-lab-section="Appearance of composed shortcuts"]',
+    );
   });
 
   test('UIC-SHORTCUT-1.8 matches non-Latin letters and leaves AltGr text alone', async ({

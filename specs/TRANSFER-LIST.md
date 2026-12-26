@@ -29,7 +29,7 @@ Verification: `src/components/transfer-list/transfer-list.test.tsx`, `e2e/transf
 
 ### UIC-TRANSFER-LIST-1.4 - Filtering
 
-Text in a side's search field shall show only the side's rows whose label holds every word of it, ignoring case and accents. Enter there never submits a form around the list. A side without rows to show reads the provider's `noResults` string while it filters, else `noItems`, in `ui-transfer-list__empty`.
+Text in a side's search field shall show only the side's rows whose label holds every word of it, ignoring case and accents. Enter there never submits a form around the list. A side without rows to show reads the provider's `noResults` string while it filters, else `noItems`, in `ui-transfer-list__empty`. While it filters, a hidden status (`role="status"`) in the side says `noResults` once as its list empties.
 
 Query terms are split as [Text Match](TEXT-MATCH.md) does, including `/`, `_` and `-` separators, and prepared once for the side rather than reparsed for each row.
 

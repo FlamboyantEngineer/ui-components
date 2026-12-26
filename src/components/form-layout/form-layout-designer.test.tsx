@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -362,7 +362,7 @@ describe('FormLayoutDesigner', () => {
       </>,
     );
     const [locked, off, free] = container.querySelectorAll('.ui-form-layout-designer');
-    expect(locked).toHaveAttribute('data-read-only', 'true');
+    expect(locked).toHaveAttribute('data-readonly', 'true');
     expect(off).toHaveAttribute('data-disabled', 'true');
     expect(within(htmlElement(locked)).queryByRole('button')).not.toBeInTheDocument();
     expect(
@@ -381,4 +381,18 @@ describe('FormLayoutDesigner', () => {
     ).not.toBeInTheDocument();
     expect(within(htmlElement(locked)).getByRole('group', { name: 'Name' })).toBeInTheDocument();
   });
+});
+
+it('UIC-FORM-LAYOUT-3.3 removes one node for a held key, and none for a chord', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<FormLayoutDesigner defaultValue={layout} types={types} onChange={onChange} />);
+  act(() => node('Name').focus());
+  await user.keyboard('{Control>}{Backspace}{/Control}{Meta>}{Delete}{/Meta}');
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event marks no held key as a repeat
+  expect(fireEvent.keyDown(node('Name'), { key: 'Delete', repeat: true })).toBe(false);
+  expect(onChange).not.toHaveBeenCalled();
+  await user.keyboard('{Delete}');
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(node('Place')).toHaveFocus();
 });

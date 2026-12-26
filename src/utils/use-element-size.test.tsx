@@ -291,35 +291,6 @@ function Panel({ elementKey }: { elementKey: string | null }): ReactElement | nu
   sizes.push(useElementSize(element));
   return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
 }
-test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts and reset when replaced', async () => {
-  const root = createRoot(appendElement(document.body, 'div'));
-  roots.push(root);
-  const renderPanel = (elementKey: string | null) =>
-    commit(root, createElement(Panel, { elementKey }));
-
-  await renderPanel(null);
-  expect(FakeObserver.instances).toHaveLength(0);
-  await renderPanel('first');
-  const observer = requireDefined(FakeObserver.instances[0]);
-  const first = requireDefined(observer.targets[0]).element;
-  await act(async () => observer.report({ width: 100, height: 20 }));
-  expect(latest()).toEqual({ width: 100, height: 20 });
-  await act(async () => observer.report({ width: 200, height: 20 }));
-  expect(frames.pending()).toBe(1);
-
-  await renderPanel('second');
-  expect(requireDefined(observer.targets[0]).element).not.toBe(first);
-  expect(latest()).toBeNull();
-  expect(frames.pending()).toBe(0);
-  await act(async () => observer.report({ width: 900, height: 900 }, first));
-  expect(latest()).toBeNull();
-  await act(async () => observer.report({ width: 300, height: 40 }));
-  expect(latest()).toEqual({ width: 300, height: 40 });
-
-  await renderPanel(null);
-  expect(latest()).toBeNull();
-  expect(observer.disconnected).toBe(true);
-});
 
 function LateRefPanel({ elementKey }: { elementKey: string | null }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
@@ -327,33 +298,41 @@ function LateRefPanel({ elementKey }: { elementKey: string | null }): ReactEleme
   return elementKey === null ? null : <div ref={ref} key={elementKey} />;
 }
 
-test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or replaces the last', async () => {
-  const root = createRoot(appendElement(document.body, 'div'));
-  roots.push(root);
-  const renderPanel = (elementKey: string | null) =>
-    commit(root, createElement(LateRefPanel, { elementKey }));
+test.each([
+  ['an element held in state', Panel],
+  ['a stable ref', LateRefPanel],
+])(
+  'UIC-MEASUREMENT-2.5 measures %s when it mounts and starts again when it is replaced',
+  async (_name, Host) => {
+    const root = createRoot(appendElement(document.body, 'div'));
+    roots.push(root);
+    const renderPanel = (elementKey: string | null) =>
+      commit(root, createElement(Host, { elementKey }));
 
-  await renderPanel(null);
-  expect(FakeObserver.instances).toHaveLength(0);
-  await renderPanel('first');
-  const observer = requireDefined(FakeObserver.instances[0]);
-  const first = requireDefined(observer.targets[0]).element;
-  await act(async () => observer.report({ width: 100, height: 20 }));
-  expect(latest()).toEqual({ width: 100, height: 20 });
+    await renderPanel(null);
+    expect(FakeObserver.instances).toHaveLength(0);
+    await renderPanel('first');
+    const observer = requireDefined(FakeObserver.instances[0]);
+    const first = requireDefined(observer.targets[0]).element;
+    await act(async () => observer.report({ width: 100, height: 20 }));
+    expect(latest()).toEqual({ width: 100, height: 20 });
+    await act(async () => observer.report({ width: 200, height: 20 }));
+    expect(frames.pending()).toBe(1);
 
-  await renderPanel('second');
-  expect(requireDefined(observer.targets[0]).element).not.toBe(first);
-  expect(latest()).toBeNull();
-  await act(async () => observer.report({ width: 900, height: 900 }, first));
-  expect(latest()).toBeNull();
-  await act(async () => observer.report({ width: 300, height: 40 }));
-  expect(latest()).toEqual({ width: 300, height: 40 });
+    await renderPanel('second');
+    expect(requireDefined(observer.targets[0]).element).not.toBe(first);
+    expect(latest()).toBeNull();
+    expect(frames.pending()).toBe(0);
+    await act(async () => observer.report({ width: 900, height: 900 }, first));
+    expect(latest()).toBeNull();
+    await act(async () => observer.report({ width: 300, height: 40 }));
+    expect(latest()).toEqual({ width: 300, height: 40 });
 
-  await renderPanel(null);
-  expect(latest()).toBeNull();
-  expect(observer.disconnected).toBe(true);
-});
-
+    await renderPanel(null);
+    expect(latest()).toBeNull();
+    expect(observer.disconnected).toBe(true);
+  },
+);
 function StatePanel({
   visible,
   rowKey,
@@ -414,4 +393,26 @@ test('UIC-MEASUREMENT-2.1 keeps the last size when the element leaves the docume
     frames.run();
   });
   expect(latest()).toEqual({ width: 300, height: 40 });
+});
+
+test('UIC-MEASUREMENT-2.1 keeps the last size while the element is hidden, not one laid out at no size', async () => {
+  await mount();
+  const observer = requireDefined(FakeObserver.instances[0]);
+  const { element } = requireDefined(observer.targets[0]);
+  const reportNothing = () =>
+    act(async () => {
+      observer.report({ width: 0, height: 0 }, element);
+      frames.run();
+    });
+  // Mounted hidden: a hidden element draws no box, as jsdom says of every element.
+  await reportNothing();
+  expect(latest()).toBeNull();
+  await act(async () => observer.report({ width: 300, height: 40 }));
+  await reportNothing();
+  expect(latest()).toEqual({ width: 300, height: 40 });
+  const box = new DOMRect(0, 0, 0, 0);
+  const rects = Object.assign([box], { item: () => box });
+  vi.spyOn(element, 'getClientRects').mockReturnValue(rects);
+  await reportNothing();
+  expect(latest()).toEqual({ width: 0, height: 0 });
 });

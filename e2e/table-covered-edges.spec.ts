@@ -23,8 +23,11 @@ function isFocusedRowClear(page: Page) {
   });
 }
 
-/** Focuses a cell low in the section's scroll area, scrolls on a little, then presses Arrow Up. */
-async function sweepUp(page: Page, name: string) {
+/**
+ * Focuses a cell low in the section's scroll area and scrolls on a little; every Arrow Up from there
+ * brings its row clear.
+ */
+async function expectRowsClearMovingUp(page: Page, name: string) {
   const section = page.locator(`[data-lab-section="${name}"]`);
   const scroller = section.locator('.ui-table__scroll').first();
   await scroller.scrollIntoViewIfNeeded();
@@ -39,17 +42,13 @@ async function sweepUp(page: Page, name: string) {
   await scroller.evaluate((element) => {
     element.scrollTop += 60;
   });
-  const covered: number[] = [];
   for (let press = 0; press < 14; press += 1) {
     await page.keyboard.press('ArrowUp');
     // React Aria reveals the cell on the next frame, a measured row once it is measured.
-    // oxlint-disable-next-line playwright/no-wait-for-timeout -- React Aria reveals the cell on the next frame and a measured row once measured; the check records each press, so it cannot poll
-    await page.waitForTimeout(150);
-    const isClear = await isFocusedRowClear(page);
-    expect(isClear, name).not.toBe('focus left the table');
-    if (isClear !== true) covered.push(press);
+    await expect
+      .poll(() => isFocusedRowClear(page), { message: `${name}, press ${press}` })
+      .toBe(true);
   }
-  return covered;
 }
 
 test.describe('Table covered edges', () => {
@@ -66,7 +65,7 @@ test.describe('Table covered edges', () => {
     }) => {
       test.slow();
       await lab.open('table', { section: name });
-      expect(await sweepUp(page, name)).toEqual([]);
+      await expectRowsClearMovingUp(page, name);
     });
   }
 

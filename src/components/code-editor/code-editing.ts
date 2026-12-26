@@ -86,26 +86,40 @@ export function outdentSelection(
   };
 }
 
+/** The columns between two stops of a tab character, as the stylesheet's `tab-size` draws it. */
+const tabWidth = 2;
+
+/** The column `text`, the start of a line, reaches: a tab goes on to the next tab stop. */
+function columnAfter(text: string): number {
+  let column = 0;
+  for (const character of text.split('')) {
+    column += character === '\t' ? tabWidth - (column % tabWidth) : 1;
+  }
+  return column;
+}
+
 /**
  * Tab: a caret or selection within one line takes spaces up to the next indentation stop; a
- * selection across lines indents each non-empty line it touches by one level.
+ * selection across lines indents each line with text it touches by one level.
  */
 export function indentSelection(value: string, selection: CodeSelection, size: number): CodeEdit {
   if (!value.slice(selection.start, selection.end).includes('\n')) {
-    const column = selection.start - findLineStart(value, selection.start);
+    const lineStart = findLineStart(value, selection.start);
+    const column = columnAfter(value.slice(lineStart, selection.start));
     const text = ' '.repeat(size - (column % size));
     const caret = selection.start + text.length;
     return { ...selection, text, selection: { start: caret, end: caret } };
   }
   const { from, to, lines } = selectedLines(value, selection);
   const unit = ' '.repeat(size);
-  const text = lines.map((line) => (line ? unit + line : line)).join('\n');
+  const text = lines.map((line) => (line.trim() ? unit + line : line)).join('\n');
   return {
     start: from,
     end: to,
     text,
     selection: {
-      start: selection.start === from || !lines[0] ? selection.start : selection.start + size,
+      start:
+        selection.start === from || !lines[0]?.trim() ? selection.start : selection.start + size,
       end: selection.end + text.length - (to - from),
     },
   };
@@ -119,13 +133,16 @@ export function breakLine(value: string, selection: CodeSelection, size: number)
   const lineStart = findLineStart(value, selection.start);
   const indentation = leadingSpace(value.slice(lineStart, selection.start));
   const before = value.slice(lineStart, selection.start).trimEnd().at(-1) ?? '';
-  const after = value.slice(selection.end, lineEndAt(value, selection.end)).trimStart();
+  const rest = value.slice(selection.end, lineEndAt(value, selection.end));
+  const after = rest.trimStart();
   const opens = openers.has(before);
   const inner = opens ? indentation + ' '.repeat(size) : indentation;
   const closes = opens && after.startsWith(openers.get(before) ?? '');
   const text = `\n${inner}${closes ? `\n${indentation}` : ''}`;
   const caret = selection.start + 1 + inner.length;
-  return { ...selection, text, selection: { start: caret, end: caret } };
+  // The space before the bracket goes, so it stands at the indentation.
+  const end = closes ? selection.end + rest.length - after.length : selection.end;
+  return { start: selection.start, end, text, selection: { start: caret, end: caret } };
 }
 
 /** Whether typing `character` inserts its partner: a bracket or quote before space or a closer. */

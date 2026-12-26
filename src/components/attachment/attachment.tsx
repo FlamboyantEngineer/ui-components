@@ -8,16 +8,16 @@ import { DownloadLink } from '../../utils/download-link.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { AttachmentFrame, type AttachmentFrameProps } from './attachment-frame.js';
 import {
   type AttachmentData,
   type AttachmentStatus,
   getAttachmentGlyph,
-  getAttachmentImage,
   getAttachmentKind,
   getImageSize,
+  listAttachmentImages,
   resolveAttachmentStatus,
   toAttachmentUrl,
 } from './attachment-model.js';
@@ -84,7 +84,7 @@ function isFileAttachment(props: AttachmentProps): props is AttachmentFileProps 
  */
 export function Attachment(props: AttachmentProps) {
   const file = isFileAttachment(props);
-  const thumbnail = useThumbnail(file ? getAttachmentImage(props) : undefined);
+  const thumbnail = useThumbnail(file ? listAttachmentImages(props) : []);
   return file ? (
     <AttachmentFile {...props} thumbnail={thumbnail} />
   ) : (
@@ -114,8 +114,7 @@ export function AttachmentFile({
   ...rest
 }: AttachmentFileProps & { thumbnail: ReturnType<typeof useThumbnail> }) {
   const strings = useText(attachmentStrings);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const removeRef = useRef<HTMLElement>(null);
   const shownName = fileNameText(name);
   const kind = getAttachmentKind(mediaType, name);

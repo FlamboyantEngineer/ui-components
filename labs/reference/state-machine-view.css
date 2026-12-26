@@ -29,7 +29,9 @@
   border: 1px solid var(--ref-border-strong);
   border-radius: var(--ref-radius-full);
   background: var(--ref-raised);
+  font: inherit;
   font-size: var(--ref-font-size-md);
+  line-height: 1.2;
 }
 
 .ui-state-machine-view__state[data-current] {
@@ -188,9 +190,10 @@
   color: var(--ref-muted);
 }
 
+/* The viewport clips anything outside the note. */
 .ui-state-machine-view__empty:focus-visible {
   outline: 2px solid var(--ref-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .ui-state-machine-view__empty-content {
@@ -264,16 +267,17 @@
   font-size: var(--ref-font-size-lg);
 }
 
+.ui-state-machine-view__transition-label[data-hovered] {
+  background: var(--ref-raised);
+}
+
+/* The tint lies over the label's own fill, which hides the line beneath. */
 .ui-state-machine-view__transition-label[data-selected] {
-  background: var(--ref-selected);
+  background: linear-gradient(var(--ref-selected), var(--ref-selected)), var(--ref-surface);
 }
 
 .ui-state-machine-view__transition-label[data-outgoing] {
   border-color: var(--ref-accent);
-}
-
-.ui-state-machine-view__transition-label[data-hovered] {
-  background: var(--ref-raised);
 }
 
 .ui-state-machine-view__transition-label[data-focus-visible] {

@@ -155,14 +155,13 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const { host, onRecoverableError } = await hydrateServerHtml(tree, {
+    const { host } = await hydrateServerHtml(tree, {
       onServer: (host) => {
         expect(
           host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
         ).toBeNull();
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     const anchors = [...host.querySelectorAll('a')];
     expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute('href')])).toEqual([
       ['a', 'https://example.com/a'],
@@ -336,6 +335,8 @@ describe('RedlineCompare', () => {
     expect(row.key).toBe(requireDefined(compareBlocks(before, after).rows[1]).key);
     expect(rows[1]).toHaveAttribute('data-decision', 'accepted');
     expect(accept).toHaveAttribute('aria-pressed', 'true');
+    // The other choice says that it can be pressed.
+    expect(screen.queryAllByRole('button', { pressed: false }).length).toBeGreaterThan(0);
     await user.click(accept);
     expect(onResolve).toHaveBeenCalledTimes(1);
     await user.click(within(requireDefined(rows[1])).getByRole('button', { name: 'Reject' }));

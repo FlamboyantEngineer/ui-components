@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { useShortcut } from '../shortcut/shortcut.js';
 import { SearchPane, type SearchPaneProps } from './search-pane.js';
 import type { SearchPaneResult } from './search-results.js';
 import type { SearchPaneHandle } from './use-search-pane.js';
@@ -244,6 +246,32 @@ describe('SearchPane', () => {
     document.removeEventListener('keydown', browserFind);
   });
 
+  it('UIC-SEARCH-PANE-1.4 leaves Ctrl+Shift+F and Ctrl+Shift+H to the host', async () => {
+    const user = userEvent.setup();
+    const onSearchAll = vi.fn();
+    function Host() {
+      useShortcut('Ctrl+Shift+F', onSearchAll, { isGlobal: true, allowsEditable: true });
+      useShortcut('Ctrl+Shift+H', onSearchAll, { isGlobal: true, allowsEditable: true });
+      return pane({ replaceMode: 'shown' });
+    }
+    render(<Host />);
+    await user.click(queryBox());
+    await user.keyboard('{Control>}{Shift>}F{/Shift}{/Control}');
+    await user.keyboard('{Control>}{Shift>}H{/Shift}{/Control}');
+    expect(onSearchAll).toHaveBeenCalledTimes(2);
+    expect(queryBox()).toHaveFocus();
+  });
+
+  it('UIC-SEARCH-PANE-3.1 points the closed replace toggle along the reading direction', () => {
+    render(
+      <UiProvider locale="he-IL">
+        {pane({ replaceMode: 'hidable', onReplace: () => undefined })}
+      </UiProvider>,
+    );
+    const [toggle] = screen.getAllByRole('button', { expanded: false });
+    expect(toggle?.querySelector('[data-glyph="chevron-left"]')).not.toBeNull();
+  });
+
   it('UIC-SEARCH-PANE-1.4 UIC-SEARCH-PANE-3.1 takes Ctrl+F and Ctrl+H inside the pane, Ctrl+H only to replace', async () => {
     const user = userEvent.setup();
     const outside = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
@@ -473,7 +501,7 @@ describe('SearchPane', () => {
     handleRef.current?.focusReplacement();
     expect(screen.queryByRole('textbox', { name: 'Replace with' })).not.toBeInTheDocument();
     expect(container.querySelector('.ui-search-pane__result-read-only')).toBeNull();
-    expect(container.querySelector('[data-read-only]')).toBeNull();
+    expect(container.querySelector('[data-readonly]')).toBeNull();
   });
 
   it('UIC-SEARCH-PANE-3.2 shows and hides the replace controls from its toggle', async () => {
@@ -672,9 +700,9 @@ describe('SearchPane', () => {
     };
     const { container, rerender } = render(pane({ ...props, defaultCurrentKey: 'r2' }));
     const rows = within(list()).getAllByRole('option');
-    expect(rows[1]).toHaveAttribute('data-read-only', 'true');
+    expect(rows[1]).toHaveAttribute('data-readonly', 'true');
     expect(rows[1]).toHaveTextContent('Can’t be replaced');
-    expect(rows[0]).not.toHaveAttribute('data-read-only');
+    expect(rows[0]).not.toHaveAttribute('data-readonly');
     expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Replace all' })).toBeEnabled();
     await user.click(screen.getByRole('textbox', { name: 'Replace with' }));
@@ -720,4 +748,11 @@ describe('SearchPane', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expectHooksMatchSpec(container, 'SEARCH-PANE', { slots: ['show-earlier', 'show-later'] });
   });
+});
+
+it('UIC-SEARCH-PANE-1.1 carries the description the caller names', () => {
+  render(pane({ 'aria-describedby': 'hint', 'aria-details': 'more' }));
+  const landmark = screen.getByRole('search');
+  expect(landmark).toHaveAttribute('aria-describedby', 'hint');
+  expect(landmark).toHaveAttribute('aria-details', 'more');
 });

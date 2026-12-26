@@ -38,7 +38,7 @@ test.describe('Problem List lab', () => {
     await expect(list.getByRole('status')).toHaveText('No problems');
     await form.getByRole('button', { name: 'Book' }).click();
     await expect(page.locator('[data-lab-output="booked"]')).toHaveText('Ana × 3');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="With a form"]');
   });
 
   test('UIC-PROBLEM-LIST-1.3 moves focus to a document section and reports the problem', async ({
@@ -50,10 +50,7 @@ test.describe('Problem List lab', () => {
     await expect(page.locator('[data-lab-output="picked"]')).toHaveText('risks');
   });
 
-  test('UIC-PROBLEM-LIST-1.5 draws the problems near the view of a long list', async ({
-    page,
-    lab,
-  }) => {
+  test('UIC-PROBLEM-LIST-1.5 draws the problems near the view of a long list', async ({ page }) => {
     const box = page.locator('[data-lab-demo="long"]');
     await box.scrollIntoViewIfNeeded();
     await expect(box.getByRole('status')).toHaveText('2,250 errors, 750 warnings');
@@ -78,6 +75,5 @@ test.describe('Problem List lab', () => {
       };
     });
     expect(Math.abs(row - line)).toBeLessThanOrEqual(1.5);
-    await lab.expectAccessible();
   });
 });

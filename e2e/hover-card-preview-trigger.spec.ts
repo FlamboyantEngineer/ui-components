@@ -252,7 +252,7 @@ test.describe('Preview Trigger lab', () => {
       card,
       control: card.getByRole('button', { name: 'Message' }),
     });
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Hover and focus"]');
   });
 
   test('UIC-HOVER-CARD-4.4 loads a card on opening and follows a controlled state', async ({

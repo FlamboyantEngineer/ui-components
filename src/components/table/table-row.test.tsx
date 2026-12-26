@@ -63,6 +63,9 @@ describe('Table nested and detail rows', { timeout: 15_000 }, () => {
     expect(names()).toEqual(['Portugal', 'Norway', 'Iceland']);
     const expand = within(portugal).getByRole('button', { name: 'Expand Portugal' });
     expect(expand).toHaveClass('ui-table__expand');
+    // The cell that names the row and the button leaves out the button's own words.
+    expect(within(portugal).getByRole('rowheader')).toHaveAccessibleName('Portugal');
+    expect(portugal).toHaveAccessibleName('Portugal');
     expect(expand.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'chevron-right');
     expect(container.querySelector('.ui-table__expand-spacer')).not.toBeNull();
     await user.click(expand);

@@ -4,13 +4,13 @@ import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { stubReducedMotion } from '../../../test/match-media.js';
 import {
   distanceToBottom,
   getViewport,
   installTranscriptLayout,
   offsetInViewport,
   scrollViewport,
-  stubReducedMotion,
   uninstallTranscriptLayout,
 } from '../../../test/transcript-layout-fixtures.js';
 import {
@@ -209,7 +209,7 @@ describe('ChatTranscript virtualized', () => {
 
   it('UIC-CHAT-TRANSCRIPT-1.6 retains a sent anchor and highlight after a batch and mounts keyboard targets', async () => {
     // The anchor, not the glide to it, is under test here.
-    stubReducedMotion(true);
+    stubReducedMotion();
     const user = userEvent.setup();
     const { rerender } = render(<LongHistory last={100} scrollMode="anchor" />);
     rerender(<LongHistory last={200} sent={101} scrollMode="anchor" />);

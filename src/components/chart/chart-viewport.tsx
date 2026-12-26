@@ -1,6 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, dashboardStrings } from '../../core/strings/index.js';
@@ -19,6 +26,7 @@ import {
   isAxisRange,
   moveChartRange,
 } from './numeric-axis.js';
+import { useMenuMarkHandover } from './use-mark-handover.js';
 import {
   type PlotDragAt,
   type PlotPoint,
@@ -156,14 +164,24 @@ interface MenuLocation {
 /** Where the plot menu opened, and its entries there. */
 function useViewportMenu(
   view: NumericViewport,
-  { getItems, startMark, menuAt }: Pick<ViewportSurfaceProps, 'getItems' | 'startMark' | 'menuAt'>,
+  {
+    getItems,
+    startMark,
+    menuAt,
+    rootRef,
+  }: Pick<ViewportSurfaceProps, 'getItems' | 'startMark' | 'menuAt'> & {
+    rootRef: RefObject<HTMLElement | null>;
+  },
 ) {
   const strings = useText(commonStrings, dashboardStrings);
   const [location, setLocation] = useState<MenuLocation>();
   const { axis } = view;
   const middle = axis.invert((axis.range[0] + axis.range[1]) / 2);
-  const locate = (target: EventTarget, x: number, point?: PlotPoint) =>
+  const noteMark = useMenuMarkHandover(rootRef);
+  const locate = (target: EventTarget, x: number, point?: PlotPoint) => {
+    noteMark(target);
     setLocation({ x, target: startMark?.(target)?.id, point });
+  };
   /** Opens the menu at a pointer: the plot coordinate under it and the drawing point. */
   const locatePointer = (event: MouseEvent<HTMLDivElement>) =>
     locate(
@@ -194,6 +212,7 @@ export function ViewportSurface({
     getItems,
     startMark,
     menuAt,
+    rootRef,
   });
   const { axis } = view;
   const { selection, active, drag, ownsPress } = useViewportDrag(view, startMark, dragAt);
@@ -222,8 +241,8 @@ export function ViewportSurface({
         role="group"
         aria-label={label}
         tabIndex={0}
-        // Touch drags pan and brush the chart; a vertical swipe still scrolls the page.
-        style={{ touchAction: 'pan-y' }}
+        // Touch drags pan and brush the chart; a vertical swipe and two fingers stay the page's.
+        style={{ touchAction: 'pan-y pinch-zoom' }}
         onKeyDown={keyDown}
         onPointerDownCapture={(event) => {
           if (event.pointerType === 'touch') locatePointer(event);

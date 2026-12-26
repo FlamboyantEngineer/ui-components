@@ -1,4 +1,4 @@
-import { expect, labField, labTest } from './fixtures.js';
+import { expect, labField, labTest, matrixCell } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('multi-date-field');
@@ -28,6 +28,22 @@ test.describe('Multi Date Field lab', () => {
     await calendar.getByRole('button', { name: /May 1, 2026/ }).press('Space');
     await expect(output).toHaveText('["2026-04-08","2026-04-09","2026-04-20","2026-04-30"]');
   });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-MULTI-DATE-FIELD-1.3 fills the chosen days of a disabled field, ${theme}`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('multi-date-field', { theme, section: 'States' });
+      const chosen = page
+        .locator('[role="application"][data-disabled]')
+        .getByRole('gridcell', { selected: true })
+        .getByRole('button');
+      await expect(chosen).toHaveCount(2);
+      for (const day of await chosen.all())
+        await expect(day).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    });
+  }
 
   test('UIC-MULTI-DATE-FIELD-1.3 removes dates from their tags and keeps focus in the field', async ({
     page,
@@ -73,4 +89,26 @@ test.describe('Multi Date Field lab', () => {
     const day = await boxOf(planning.locator('.ui-date-time-field__calendar-cell').first());
     expect(week.x).toBeGreaterThan(day.x);
   });
+});
+
+test('UIC-MULTI-DATE-FIELD-1.4 marks a changed, warned and read-only calendar on its frame', async ({
+  page,
+}) => {
+  const frame = (state: string) =>
+    matrixCell(page, `state=${state}`)
+      .locator('.ui-multi-date-field__calendar')
+      .evaluate((element) => {
+        const { borderTopColor, borderTopStyle, backgroundColor } = getComputedStyle(element);
+        return { borderTopColor, borderTopStyle, backgroundColor };
+      });
+  const resting = await frame('resting');
+  const [dirty, warning, readOnly] = [
+    await frame('dirty'),
+    await frame('warning'),
+    await frame('read-only'),
+  ];
+  const colors = [resting, dirty, warning].map((style) => style.borderTopColor);
+  expect(new Set(colors).size).toBe(3);
+  expect(readOnly.borderTopStyle).toBe('dashed');
+  expect(readOnly.backgroundColor).not.toBe(resting.backgroundColor);
 });

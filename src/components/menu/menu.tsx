@@ -23,11 +23,11 @@ import {
   RootMenuTriggerStateContext,
   SearchField,
   SubmenuTrigger as AriaSubmenuTrigger,
-  useFilter,
   useSlottedContext,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { isFocused } from '../../utils/composed-focus.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -35,6 +35,7 @@ import { useItemSnapshot } from '../../utils/memoize-collection.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { type MenuSize, MenuSizeContext } from './menu-context.js';
 import { renderMenuChildren } from './menu-entries.js';
@@ -145,21 +146,23 @@ function MenuFilter({
   children: ReactNode;
 }) {
   const strings = useText(commonStrings);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   return (
     <Autocomplete filter={contains}>
-      <SearchField
-        className={hooks.slotClass('search')}
-        aria-label={strings.search}
-        autoFocus={isOpenedByTrigger}
-      >
-        <Input
-          className={hooks.slotClass('search-input')}
-          placeholder={strings.search}
-          onKeyDownCapture={leaveComposingSearchKeys}
-        />
-      </SearchField>
-      {children}
+      <FilterStatus>
+        <SearchField
+          className={hooks.slotClass('search')}
+          aria-label={strings.search}
+          autoFocus={isOpenedByTrigger}
+        >
+          <Input
+            className={hooks.slotClass('search-input')}
+            placeholder={strings.search}
+            onKeyDownCapture={leaveComposingSearchKeys}
+          />
+        </SearchField>
+        {children}
+      </FilterStatus>
     </Autocomplete>
   );
 }
@@ -181,9 +184,15 @@ function AutocompleteMatches({ isOn, children }: { isOn: boolean; children: Reac
 function useEmptyState({ emptyState, loadingState, isFilterable }: MenuProps) {
   const strings = useText(commonStrings);
   if (loadingState !== undefined) return undefined;
-  if (emptyState !== undefined) return () => emptyState;
+  if (emptyState !== undefined) {
+    return () => (isFilterable ? <FilterNotice>{emptyState}</FilterNotice> : emptyState);
+  }
   if (!isFilterable) return undefined;
-  return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
+  return () => (
+    <span {...hooks.slot('empty')}>
+      <FilterNotice>{strings.noResults}</FilterNotice>
+    </span>
+  );
 }
 
 /**

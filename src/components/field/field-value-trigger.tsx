@@ -3,6 +3,7 @@
 import { type ReactNode, useId } from 'react';
 import type { HookProps } from '../../core/hooks.js';
 import { Button as AriaButton } from '../../primitives/index.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { toAriaControlProps } from './aria-control-props.js';
 import type { FieldControlProps } from './field-parts.js';
 import type { FieldState } from './field-state.js';
@@ -35,7 +36,8 @@ export function FieldValueTrigger({ control, state, hook, children }: FieldValue
       aria-describedby={aria['aria-describedby']}
       isDisabled={aria.isDisabled}
       onKeyDown={(event) => {
-        if ((event.key === 'Backspace' || event.key === 'Delete') && state.canClear) state.clear();
+        const isClearKey = event.key === 'Backspace' || event.key === 'Delete';
+        if (isClearKey && state.canClear && isFreeEditKey(event.nativeEvent)) state.clear();
         else event.continuePropagation();
       }}
     >

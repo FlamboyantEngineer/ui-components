@@ -181,7 +181,7 @@ test.describe('Badge lab', () => {
     );
     expect(dotBox?.y ?? 0).toBeLessThan(hostBox?.y ?? 0);
     expect(hostBox?.width).toBe((await host.getByRole('button').boundingBox())?.width);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="zero"]');
   });
 });
 
@@ -301,3 +301,45 @@ test('UIC-BADGE-1.10 lets go of the first screen that showed a badge', async ({
     expect(await screen.evaluate((held) => held.deref() === undefined)).toBe(true);
   }).toPass({ timeout: 10_000 });
 });
+
+test('UIC-BADGE-1.1 keeps its own width in a column that stretches its items', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('badge');
+  const widths = await page
+    .locator('#lab-root .ui-badge')
+    .first()
+    .evaluate((badge) => {
+      const own = badge.getBoundingClientRect().width;
+      const column = document.createElement('div');
+      column.style.cssText = 'display:flex;flex-direction:column;width:400px';
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;width:400px';
+      const inColumn = document.importNode(badge, true);
+      const inGrid = document.importNode(badge, true);
+      column.append(inColumn);
+      grid.append(inGrid);
+      badge.closest('#lab-root')?.append(column, grid);
+      return [own, inColumn.getBoundingClientRect().width, inGrid.getBoundingClientRect().width];
+    });
+  for (const width of widths) expect(width).toBeCloseTo(widths[0] ?? 0, 0);
+});
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-BADGE-1.5 drops the pill of a bare badge in every tone in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('badge', { stylesheet, section: 'Options' });
+    const colors = new Set<string>();
+    for (const tone of ['neutral', 'info', 'success', 'warning', 'danger']) {
+      const badge = matrixCell(page, `option=bare tone=${tone}`).locator('.ui-badge');
+      await expect(badge, tone).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(badge, tone).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(badge, tone).toHaveCSS('padding-inline-start', '0px');
+      colors.add(await badge.evaluate((node) => getComputedStyle(node).color));
+    }
+    expect(colors.size).toBe(5);
+  });
+}

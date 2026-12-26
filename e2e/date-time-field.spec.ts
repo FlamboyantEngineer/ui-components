@@ -15,9 +15,18 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', {
+      section: 'Saved values and placeholders in narrow columns',
+    });
     const narrow = matrix(page, 'narrow');
     await expect(narrow.locator('.ui-date-time-field__previous')).toHaveCount(3);
+    const cut = matrixCell(page, 'content=saved value mode=date-time-range').locator(
+      '.ui-field-previous-value__value',
+    );
+    expect(await cut.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    // Only a block of text ends in the ellipsis: a flex or grid box cuts a letter in half.
+    await expect(cut).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(cut).toHaveCSS('display', /^(inline-)?block$/);
     await expect(narrow.locator('[data-placeholder]').first()).toBeVisible();
     const contained = await narrow.locator('.ui-date-time-field__group').evaluateAll((frames) =>
       frames.every((frame) => {
@@ -47,12 +56,12 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Corrected range' });
     const previous = labField(page, 'reversed-previous').locator('.ui-date-time-field__previous');
     await expect(previous).toHaveText('Apr 3, 2026 – Apr 1, 2026');
   });
   test('UIC-DATE-TIME-FIELD-1.1 draws each mode in every state', async ({ page, lab }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Modes and states' });
     const cells = matrix(page, 'modes').locator('td[data-lab-cell]');
     expect(await cells.count()).toBe(8 * 5);
     const date = cell(page, 'resting', 'date');
@@ -78,14 +87,13 @@ test.describe('Date Time Field lab', () => {
     await expect(
       cell(page, 'disabled', 'date').getByRole('button', { name: /Calendar/ }),
     ).toBeDisabled();
-    await lab.expectAccessible();
   });
 
   test('UIC-DATE-TIME-FIELD-1.3 UIC-DATE-TIME-FIELD-2.1 UIC-DATE-TIME-FIELD-2.2 picks from the calendar and clears', async ({
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Bounds and calendar' });
     const bounded = labField(page, 'bounded');
     const group = bounded.getByRole('group', { name: 'Delivery' });
     await bounded.getByRole('button', { name: /Calendar/ }).click();
@@ -113,6 +121,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
+    // The whole lab, for a page that scrolls.
     await lab.open('date-time-field');
     const arrival = labField(page, 'scroll-page');
     await arrival.scrollIntoViewIfNeeded();
@@ -156,7 +165,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Bounds and calendar' });
     const bounded = labField(page, 'bounded');
     await bounded.getByRole('spinbutton', { name: /^month/ }).focus();
     await page.keyboard.type('05');
@@ -180,7 +189,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Bounds and calendar' });
     const bounded = labField(page, 'bounded');
     const commits = page.locator('[data-lab-output="Commits"]');
     const day = bounded.getByRole('spinbutton', { name: /^day/ });
@@ -206,7 +215,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Bounds and calendar' });
     const bounded = labField(page, 'bounded');
     await bounded.getByRole('spinbutton', { name: /^month/ }).focus();
     await page.keyboard.type('05');
@@ -225,7 +234,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field', { theme: 'dark' });
+    await lab.open('date-time-field', { section: 'Range', theme: 'dark' });
     await labField(page, 'range')
       .getByRole('button', { name: /Calendar/ })
       .click();
@@ -237,7 +246,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Unavailable dates and presets' });
     const picked = page.locator('[data-lab-output="Picked"]');
     const availability = labField(page, 'availability');
     await availability.getByRole('button', { name: /Calendar/ }).click();
@@ -273,7 +282,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Month and year selects' });
     await labField(page, 'heading')
       .getByRole('button', { name: /Calendar/ })
       .click();
@@ -296,7 +305,9 @@ test.describe('Date Time Field lab', () => {
   });
 
   test('UIC-DATE-TIME-FIELD-4.1 edits seconds', async ({ page, lab }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', {
+      section: 'Seconds, hour cycle, time zones and date-time ranges',
+    });
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
     const seconds = labField(page, 'seconds');
     await expect(seconds.getByRole('spinbutton', { name: /^hour/ })).toHaveText('06');
@@ -310,7 +321,9 @@ test.describe('Date Time Field lab', () => {
   });
 
   test('UIC-DATE-TIME-FIELD-4.2 edits a zoned hour', async ({ page, lab }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', {
+      section: 'Seconds, hour cycle, time zones and date-time ranges',
+    });
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
     const zoned = labField(page, 'zoned');
     await expect(zoned.getByRole('spinbutton', { name: /^hour/ })).toHaveText('12');
@@ -324,7 +337,9 @@ test.describe('Date Time Field lab', () => {
   });
 
   test('UIC-DATE-TIME-FIELD-4.3 edits a time-range endpoint', async ({ page, lab }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', {
+      section: 'Seconds, hour cycle, time zones and date-time ranges',
+    });
     const zonedOutput = page.locator('[data-lab-output="Zoned"]');
     const range = labField(page, 'time-range');
     await expect(range.locator('[data-type="timeZoneName"]')).toHaveCount(0);
@@ -342,7 +357,7 @@ test.describe('Date Time Field lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: "Errors for a range's ends" });
     const stay = labField(page, 'server-error');
     const booking = page.locator('[data-lab-output="Booking"]');
     await expect(stay.getByText('This end date is fully booked.')).toBeVisible();
@@ -356,14 +371,21 @@ test.describe('Date Time Field lab', () => {
   });
 
   for (const dir of ['ltr', 'rtl'] as const) {
-    test(`UIC-DATE-TIME-FIELD-2.1 fits its calendars in a 320 pixel viewport (${dir})`, async ({
+    test(`UIC-DATE-TIME-FIELD-2.1 UIC-DATE-TIME-FIELD-3.5 fits its calendars in a 320 pixel viewport (${dir})`, async ({
       page,
       lab,
     }) => {
       await page.setViewportSize({ width: 320, height: 700 });
-      await lab.open('date-time-field');
+      await lab.open('date-time-field', {
+        section: [
+          'Range',
+          'Unavailable dates and presets',
+          'Month and year selects',
+          'Visible months',
+        ],
+      });
       await page.evaluate((value) => document.documentElement.setAttribute('dir', value), dir);
-      for (const name of ['range', 'availability', 'range-presets', 'heading']) {
+      for (const name of ['range', 'availability', 'range-presets', 'heading', 'visible-months']) {
         const trigger = labField(page, name).getByRole('button', { name: /Calendar/ });
         await trigger.scrollIntoViewIfNeeded();
         await trigger.click();
@@ -382,7 +404,9 @@ test.describe('Date Time Field lab in another time zone', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', {
+      section: 'Seconds, hour cycle, time zones and date-time ranges',
+    });
     const launch = labField(page, 'offset');
     await expect(launch.getByRole('spinbutton', { name: /^hour/ })).toHaveText('11');
     await expect(launch.getByRole('spinbutton', { name: /^day/ })).toHaveText('13');
@@ -390,7 +414,7 @@ test.describe('Date Time Field lab in another time zone', () => {
 });
 
 test('UIC-DATE-TIME-FIELD-1.1 keeps the space before the day period', async ({ page, lab }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Modes and states' });
   const period = cell(page, 'resting', 'date-time').locator('[data-type="dayPeriod"]').first();
   const space = period.locator('xpath=preceding-sibling::*[1]');
   await expect(space).toHaveAttribute('data-type', 'literal');
@@ -402,7 +426,9 @@ test('UIC-DATE-TIME-FIELD-1.1 keeps the label beside the control and a range ins
   page,
   lab,
 }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', {
+    section: ['Layouts', 'Seconds, hour cycle, time zones and date-time ranges'],
+  });
   const after = matrixCell(page, 'layout=control-label').locator('.ui-date-time-field');
   const group = await boxOf(after.locator('.ui-date-time-field__group'));
   const label = await boxOf(after.locator('.ui-field__label'));
@@ -448,6 +474,7 @@ test.describe('Date Time Field time picker', () => {
     page,
     lab,
   }) => {
+    // The whole lab, for a page the wheel could scroll.
     await lab.open('date-time-field');
     const opening = labField(page, 'time-picker');
     await opening.scrollIntoViewIfNeeded();
@@ -477,7 +504,7 @@ test.describe('Date Time Field time picker', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Time picker' });
     await labField(page, 'range-picker')
       .getByRole('button', { name: /Calendar/ })
       .click();
@@ -500,7 +527,7 @@ test.describe('Date Time Field lab, Buddhist calendar', () => {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: 'Buddhist calendar years' });
     const buddhist = labField(page, 'buddhist');
     await buddhist.locator('[data-type="year"]').click();
     await page.keyboard.type('2570');
@@ -515,7 +542,7 @@ test('UIC-DATE-TIME-FIELD-4.4 submits canonical wall time even before the first 
   page,
   lab,
 }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Forms' });
   const appointment = labField(page, 'canonical-time');
   const form = page.locator('form').filter({ has: appointment });
   const submit = form.getByRole('button', { name: 'Submit' });
@@ -532,8 +559,30 @@ test('UIC-DATE-TIME-FIELD-4.4 submits canonical wall time even before the first 
 });
 
 test('UIC-FIELD-1.1 focuses the first segment by a press on the label', async ({ page, lab }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Modes and states' });
   const date = cell(page, 'resting', 'date');
   await date.locator('.ui-field__label').first().click();
   await expect(date.getByRole('spinbutton').first()).toBeFocused();
+});
+
+/** Where a segment starts, from the page's left. */
+async function left(scope: Locator, type: string) {
+  return (await boxOf(scope.locator(`[data-type="${type}"]`))).x;
+}
+
+test.describe('Date Time Field in Hebrew', () => {
+  test.use({ locale: 'he-IL' });
+
+  test('UIC-DATE-TIME-FIELD-1.1 UIC-LABS-3.1 keeps the order of a time and a date right to left', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('date-time-field', { section: 'Modes and states' });
+    await page.locator('html').evaluate((root) => root.setAttribute('dir', 'rtl'));
+    const time = cell(page, 'resting', 'time');
+    expect(await left(time, 'hour')).toBeLessThan(await left(time, 'minute'));
+    const date = cell(page, 'resting', 'date');
+    expect(await left(date, 'day')).toBeLessThan(await left(date, 'month'));
+    expect(await left(date, 'month')).toBeLessThan(await left(date, 'year'));
+  });
 });

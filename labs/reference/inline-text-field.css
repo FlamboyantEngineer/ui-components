@@ -13,10 +13,7 @@
   text-align: inherit;
 }
 
-.ui-inline-text-field::placeholder {
+.ui-inline-text-field[data-disabled] {
   color: var(--ref-muted);
-}
-
-.ui-inline-text-field:hover:not([data-readonly]) {
-  border-color: var(--ref-border);
+  cursor: not-allowed;
 }

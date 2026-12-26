@@ -7,6 +7,7 @@ import { useText } from '../../core/provider.js';
 import { chatQuestionStrings } from '../../core/strings/index.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useScopedLock } from '../field/field.js';
 import {
   type QuestionnaireAnswers,
   QuestionnaireContext,
@@ -36,7 +37,10 @@ export interface QuestionnaireProps
    * are answered, and what `onSubmit` receives, are read from them instead of the controls.
    */
   answers?: QuestionnaireAnswers | undefined;
-  /** Shows the answers without letting the reader change them. */
+  /**
+   * Shows the answers without letting the reader change them. Defaults to the read-only container
+   * around the questionnaire.
+   */
   isReadOnly?: boolean | undefined;
   /** The progress, the questions and the actions. */
   children?: ReactNode;
@@ -85,11 +89,12 @@ export function Questionnaire({
   onCurrentKeyChange,
   onSubmit,
   answers,
-  isReadOnly = false,
+  isReadOnly: ownReadOnly,
   className,
   children,
   ...rest
 }: QuestionnaireProps) {
+  const { isDisabled, isReadOnly } = useScopedLock({ isReadOnly: ownReadOnly });
   const questionnaire = useQuestionnaire({
     items,
     currentKey,
@@ -98,12 +103,16 @@ export function Questionnaire({
     onSubmit,
     answers,
     isReadOnly,
+    isDisabled,
   });
   const refs = useMergedRefs(questionnaire.formRef, ref);
   return (
     <form
       {...rest}
-      {...hooks.root({ className, data: { stepping: items !== undefined, readOnly: isReadOnly } })}
+      {...hooks.root({
+        className,
+        data: { stepping: items !== undefined, readonly: isReadOnly, disabled: isDisabled },
+      })}
       ref={refs}
       noValidate
       onSubmit={questionnaire.onSubmit}
@@ -153,12 +162,13 @@ export function QuestionnaireItem({
   ref,
   name,
   isRequired = false,
-  isDisabled = false,
+  isDisabled: ownDisabled = false,
   className,
   children,
   ...rest
 }: QuestionnaireItemProps) {
   const questionnaire = readQuestionnaire(useContext(QuestionnaireContext), 'QuestionnaireItem');
+  const isDisabled = ownDisabled || questionnaire.isDisabled;
   const titleId = useId();
   const descriptionId = useId();
   const errorId = useId();

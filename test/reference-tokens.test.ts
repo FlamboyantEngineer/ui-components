@@ -1,13 +1,10 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { scratchDir } from './scratch.js';
 
 const script = join(process.cwd(), 'scripts', 'check-reference-tokens.mjs');
-const dirs: string[] = [];
-
 const base = `:root {
   --ref-text: #1f2328;
   --ref-canvas: #ffffff;
@@ -22,16 +19,9 @@ const base = `:root {
 `;
 
 function check(partials: Record<string, string>, baseCss = base) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-tokens-'));
-  dirs.push(dir);
-  writeFileSync(join(dir, 'base.css'), baseCss);
-  for (const [name, css] of Object.entries(partials)) writeFileSync(join(dir, name), css);
+  const dir = scratchDir('ui-tokens', { 'base.css': baseCss, ...partials });
   return spawnSync(process.execPath, [script, '--dir', dir], { encoding: 'utf8' });
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe('reference token check', () => {
   it('UIC-LABS-3.5 passes the repository reference stylesheet', () => {
@@ -45,6 +35,20 @@ describe('reference token check', () => {
       'card.css': `.ui-card { color: var(--ref-text); background: var(--ref-canvas); border-radius: var(--ref-radius); font-size: var(--ref-font-size-sm); border-color: var(--ref-accent); }`,
     });
     expect(result.status).toBe(0);
+  });
+
+  it('UIC-LABS-3.1 rejects a shorthand that tells the left side from the right', () => {
+    const result = check({
+      'card.css': `.ui-card { padding: 1px 2px 1px 3px; }
+.ui-card__media { margin: 0 calc(1px + 2px) 4px auto; }
+.ui-card__title { border-radius: var(--ref-radius) 0 0 var(--ref-radius); }
+.ui-card__body { padding: 1px 2px 3px 2px; margin: 0 auto 4px; border-radius: 0 0 var(--ref-radius) var(--ref-radius); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('card.css:1: padding "1px 2px 1px 3px" gives the left');
+    expect(result.stderr).toContain('card.css:2: margin');
+    expect(result.stderr).toContain('card.css:3: border-radius');
+    expect(result.stderr).not.toContain('card.css:4');
   });
 
   it('UIC-LABS-3.13 rejects an accent frame on a selected or current item', () => {
@@ -71,6 +75,16 @@ describe('reference token check', () => {
     });
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
+  });
+
+  it('UIC-LABS-3.5 rejects a pseudo-element inside a selector function, where it never matches', () => {
+    const result = check({
+      'card.css': `:is(.ui-card, .ui-card:not([data-flush])::after) { color: var(--ref-text); }
+:is(.ui-card, .ui-tag)::after, .ui-card:not(.ui-tag)::before { color: var(--ref-text); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('card.css:1: a pseudo-element inside :is()');
+    expect(result.stderr).not.toContain('card.css:2:');
   });
 
   it('UIC-LABS-3.5 rejects a z-index above the in-page scale', () => {
@@ -195,6 +209,22 @@ describe('reference token check', () => {
     );
     expect(valid.stderr).toBe('');
     expect(valid.status).toBe(0);
+  });
+
+  it('UIC-LABS-3.14 keeps a box that sizes its text off fixed pixels', () => {
+    const common = `.ui-card { color: var(--ref-text); background: var(--ref-canvas); border-radius: var(--ref-radius); border-color: var(--ref-accent); font-size: var(--ref-font-size-sm); font-family: var(--ref-font); }`;
+    const result = check({
+      'card.css': `${common}
+.ui-card__chip { height: 22px; font-size: var(--ref-font-size-sm); }
+.ui-card__badge { width: 20px; font-size: var(--ref-font-size-sm); }
+.ui-card__frame { width: 280px; font-size: var(--ref-font-size-sm); }
+.ui-card__dot { width: 6px; height: 6px; }
+.ui-card__tag { height: 1.375rem; font-size: var(--ref-font-size-sm); }`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.match(/fixes the box of text in px/g)).toHaveLength(2);
+    expect(result.stderr).toContain('height "22px" fixes');
+    expect(result.stderr).toContain('width "20px" fixes');
   });
 
   it('UIC-LABS-3.6 UIC-LABS-3.7 checks every grouped selector without splitting functional or quoted commas', () => {

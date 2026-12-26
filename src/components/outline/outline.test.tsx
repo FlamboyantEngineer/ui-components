@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useRef, useState } from 'react';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { Activity, useRef, useState } from 'react';
+import { beforeEach, describe, expect, it, type Mock, onTestFinished, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { queueFrames } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -198,7 +199,8 @@ describe('Outline', () => {
   it('UIC-OUTLINE-1.4 shows loading and empty notices', () => {
     const { container, rerender } = render(<Outline headings={[]} loadingState="loading" />);
     const nav = screen.getByRole('navigation');
-    expect(nav).toHaveAttribute('aria-busy', 'true');
+    // A busy ancestor would hold the status back.
+    expect(nav).not.toHaveAttribute('aria-busy');
     expect(nav).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(container.querySelector('.ui-outline__empty')).toHaveClass('ui-empty-state');
@@ -258,85 +260,38 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-2.2 follows the heading the viewport is scrolled to', () => {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-      frames.push(callback),
-    );
-    // The heading tracking reads positions once per animation frame.
-    const scroll = (element: HTMLElement) => {
-      fireEvent.scroll(element);
-      act(() => frames.splice(0).forEach((callback) => callback(0)));
-    };
-    const tops = new Map([
-      ['intro', 0],
-      ['scope', 300],
-      ['terms', 600],
-      ['design', 900],
-    ]);
-    let scrollTop = 0;
+    const page = laidOutViewport();
     const onCurrentKeyChange = vi.fn();
-    function Reader({ currentKey, offset }: { currentKey?: string; offset?: number }) {
-      const ref = useRef<HTMLDivElement>(null);
-      return (
-        <>
-          <Outline
-            headings={headings.filter((heading) => tops.has(heading.id))}
-            viewportRef={ref}
-            currentKey={currentKey}
-            onCurrentKeyChange={onCurrentKeyChange}
-            trackingOffset={offset}
-          />
-          <div ref={ref} role="region" aria-label="Viewport">
-            {[...tops.keys()].map((id) => (
-              <h2 key={id} id={id}>
-                {id}
-              </h2>
-            ))}
-          </div>
-        </>
-      );
-    }
-    const { rerender } = render(<Reader />);
-    const viewport = screen.getByRole('region', { name: 'Viewport' });
-    Object.defineProperties(viewport, {
-      scrollTop: { configurable: true, get: () => scrollTop },
-      scrollHeight: { configurable: true, get: () => 2000 },
-      clientHeight: { configurable: true, get: () => 200 },
-    });
-    viewport.getBoundingClientRect = () => boxRect({ top: 0 });
-    for (const heading of viewport.querySelectorAll('h2')) {
-      heading.getBoundingClientRect = () =>
-        boxRect({ top: (tops.get(heading.id) ?? 0) - scrollTop });
-    }
-    scroll(viewport);
+    const outline = (props?: Partial<OutlineProps>) => (
+      <Outline
+        headings={tracked}
+        viewportRef={page.ref}
+        onCurrentKeyChange={onCurrentKeyChange}
+        {...props}
+      />
+    );
+    const { rerender } = render(outline());
     expect(currentName()).toBe('Introduction');
-    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro', { reason: 'scroll' });
-    scrollTop = 620;
-    scroll(viewport);
+    page.scrollTo(620);
     expect(currentName()).toBe('Terms');
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms', { reason: 'scroll' });
-    scrollTop = 560;
-    scroll(viewport);
+    page.scrollTo(0);
+    expect(currentName()).toBe('Introduction');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro', { reason: 'scroll' });
+    page.scrollTo(560);
     expect(currentName()).toBe('Scope');
-    rerender(<Reader offset={60} />);
+    rerender(outline({ trackingOffset: 60 }));
     expect(currentName()).toBe('Terms');
-    rerender(<Reader currentKey="design" />);
+    rerender(outline({ currentKey: 'design' }));
     expect(currentName()).toBe('Design');
     // A controlled outline still tracks and reports, and shows what the host passes.
-    scrollTop = 20;
-    scroll(viewport);
+    page.scrollTo(20);
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro', { reason: 'scroll' });
     expect(currentName()).toBe('Design');
   });
 
   it('UIC-OUTLINE-2.2 follows a viewport that mounts late or is replaced under the same ref', () => {
-    const frames = new Map<number, FrameRequestCallback>();
-    let frameId = 0;
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      frames.set(++frameId, callback);
-      return frameId;
-    });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    const frames = queueFrames();
     const { rerender } = render(<Late viewportKey={null} />);
     expect(currentName()).toBeUndefined();
     // Without layout every heading's top has reached the viewport's: the last is current.
@@ -352,11 +307,7 @@ describe('Outline', () => {
     scope.getBoundingClientRect = () => boxRect({ top: 500 });
     fireEvent.scroll(viewport);
     expect(currentName()).toBe('Scope');
-    act(() => {
-      const pending = [...frames.values()];
-      frames.clear();
-      pending.forEach((callback) => callback(0));
-    });
+    frames.run();
     expect(currentName()).toBe('Introduction');
   });
 
@@ -654,8 +605,7 @@ describe('Outline', () => {
 
 /** A viewport already laid out when the outline mounts, scrolled by `scrollTo`. */
 function laidOutViewport() {
-  const frames: FrameRequestCallback[] = [];
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+  const frames = queueFrames();
   const tops = new Map([
     ['intro', 0],
     ['scope', 300],
@@ -679,15 +629,15 @@ function laidOutViewport() {
     viewport.append(heading);
   }
   document.body.append(viewport);
+  onTestFinished(() => viewport.remove());
   return {
     ref: { current: viewport },
     viewport,
     scrollTo(top: number) {
       scrollTop = top;
       fireEvent.scroll(viewport);
-      act(() => frames.splice(0).forEach((callback) => callback(0)));
+      frames.run();
     },
-    remove: () => viewport.remove(),
   };
 }
 
@@ -712,7 +662,6 @@ describe('Outline tracking start', () => {
     page.scrollTo(620);
     expect(currentName()).toBe('Terms');
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms', { reason: 'scroll' });
-    page.remove();
   });
 
   it('UIC-OUTLINE-2.2 shows the tracked heading at mount without a starting key, reporting nothing', () => {
@@ -723,7 +672,6 @@ describe('Outline tracking start', () => {
     );
     expect(currentName()).toBe('Introduction');
     expect(onCurrentKeyChange).not.toHaveBeenCalled();
-    page.remove();
   });
 
   it('UIC-OUTLINE-3.1 keeps a followed entry current through its own reveal scroll', async () => {
@@ -743,7 +691,22 @@ describe('Outline tracking start', () => {
     page.scrollTo(320);
     expect(currentName()).toBe('Scope');
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('scope', { reason: 'scroll' });
-    page.remove();
+  });
+
+  it('UIC-OUTLINE-2.2 UIC-OUTLINE-3.1 tracks the scroll again after it was hidden just after an entry was followed', async () => {
+    const user = userEvent.setup();
+    const page = laidOutViewport();
+    const outline = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <Outline headings={tracked} viewportRef={page.ref} />
+      </Activity>
+    );
+    const { rerender } = render(outline('visible'));
+    await user.click(screen.getByRole('link', { name: 'Design' }));
+    rerender(outline('hidden'));
+    rerender(outline('visible'));
+    page.scrollTo(320);
+    expect(currentName()).toBe('Scope');
   });
 
   it('UIC-OUTLINE-4.2 UIC-COMPOSITION-4.1 keeps expanded keys given as a one-shot iterator', () => {

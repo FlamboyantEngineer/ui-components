@@ -36,6 +36,7 @@ test.describe('Code Block lab', () => {
       'count-nights.ts',
       'Code',
     ]);
+    // eslint-disable-next-line ui/no-untouched-lab-scan -- the sweep can scan before the highlighters have loaded
     await lab.expectAccessible();
   });
 
@@ -105,11 +106,8 @@ test.describe('Code Block lab', () => {
   test('UIC-CODE-BLOCK-2.1 UIC-CODE-BLOCK-3.1 copies code exactly and a terminal block’s commands', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await lab.open('code-block');
     const languages = page.locator('[data-lab-demo="languages"]');
     const json = languages.getByRole('group', { name: 'json' });
@@ -172,11 +170,8 @@ test.describe('Code Block lab', () => {
   test('UIC-CODE-BLOCK-1.5 keeps line numbers level with their lines and out of the text', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await lab.open('code-block');
     const demo = page.locator('[data-lab-demo="line-numbers"]');
     const script = demo.getByRole('group', { name: 'count-nights.js' });
@@ -411,5 +406,15 @@ test('UIC-CODE-BLOCK-6.1 UIC-CODE-BLOCK-6.2 draws a composed block with marked l
     'data-line-number',
     '12',
   );
-  await lab.expectAccessible('[data-lab-section="Composed from parts"]');
+});
+
+test('UIC-CODE-BLOCK-1.1 draws the focus outline of overflowing code inside its frame', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-block');
+  const code = page.locator('.ui-code-block__code[data-overflowing]').first();
+  await code.focus();
+  await page.keyboard.press('Shift');
+  await expect(code).toHaveCSS('outline-offset', '-2px');
 });

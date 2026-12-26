@@ -1,5 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderInActivity } from '../../test/activity.js';
+import { step } from '../../test/timers.js';
 import type { ClipboardWriter } from './clipboard.js';
 import { DEFAULT_COPY_TIMEOUT, useClipboard } from './use-clipboard.js';
 
@@ -54,13 +56,21 @@ describe('useClipboard', () => {
     expect(written).toEqual(['Report.pdf']);
     expect(result.current.status).toBe('copied');
 
-    act(() => {
-      vi.advanceTimersByTime(DEFAULT_COPY_TIMEOUT - 1);
+    step(DEFAULT_COPY_TIMEOUT - 1);
+    expect(result.current.status).toBe('copied');
+    step(1);
+    expect(result.current.status).toBe('idle');
+  });
+
+  it('UIC-CLIPBOARD-2.1 returns to idle when an Activity hides it before the timeout', async () => {
+    const { clipboard } = createClipboard();
+    const { hide, result } = renderInActivity(() => useClipboard({ clipboard }));
+    await act(async () => {
+      await result.current.copy('Report.pdf');
     });
     expect(result.current.status).toBe('copied');
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    hide(true);
+    hide(false);
     expect(result.current.status).toBe('idle');
   });
 
@@ -70,21 +80,15 @@ describe('useClipboard', () => {
     await act(async () => {
       await result.current.copy('Lisbon');
     });
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
+    step(400);
     await act(async () => {
       await result.current.copy('Porto');
     });
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
+    step(400);
     expect(result.current.status).toBe('copied');
     act(() => result.current.reset());
     expect(result.current.status).toBe('idle');
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(result.current.status).toBe('idle');
   });
 
@@ -111,17 +115,13 @@ describe('useClipboard', () => {
       expect(await latest).toBe(true);
     });
     expect(result.current.status).toBe('copied');
-    act(() => {
-      vi.advanceTimersByTime(DEFAULT_COPY_TIMEOUT - 1);
-    });
+    step(DEFAULT_COPY_TIMEOUT - 1);
     await act(async () => {
       writes[0]?.reject(new Error('Denied'));
       expect(await earlier).toBe(false);
     });
     expect(result.current.status).toBe('copied');
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(result.current.status).toBe('idle');
   });
 

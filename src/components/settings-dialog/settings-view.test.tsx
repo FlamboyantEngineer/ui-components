@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { nextFrame } from '../../../test/frames.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { testSections, type TestValues, testValues } from '../../../test/settings-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -24,6 +25,20 @@ function treeRow(name: string) {
 }
 
 describe('SettingsView', () => {
+  it('UIC-SETTINGS-DIALOG-2.1 keeps Enter in the search box from submitting the form around the view', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Preferences" onSubmit={onSubmit}>
+        <View />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'motion{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: 'Reduce motion' })).toBeInTheDocument();
+  });
+
   it('UIC-SETTINGS-DIALOG-1.1 UIC-SETTINGS-DIALOG-5.2 draws the search box, the section tree and the page', () => {
     const { container } = render(
       <View className="host" id="prefs" data-testid="prefs" aria-label="Preferences" />,
@@ -108,6 +123,12 @@ describe('SettingsView', () => {
     const tree = screen.getByRole('treegrid', { name: 'Settings' });
     expect(within(tree).queryByRole('row', { name: 'Network' })).not.toBeInTheDocument();
     expect(within(tree).getByRole('row', { name: 'Motion' })).toBeInTheDocument();
+    // A search opens every branch it leaves, so its rows offer no Expand all or Collapse all.
+    await user.pointer({
+      keys: '[MouseRight]',
+      target: within(tree).getByRole('row', { name: 'Motion' }),
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-SETTINGS-DIALOG-2.2 empties the query when a tree row opens its page', async () => {
@@ -132,6 +153,15 @@ describe('SettingsView', () => {
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(viewRoot()).toHaveAttribute('data-state', 'page');
+  });
+
+  it('UIC-SETTINGS-DIALOG-2.2 reads the notice out in a region the results already had', async () => {
+    const user = userEvent.setup();
+    render(<View defaultQuery="reduc" />);
+    const [status] = screen.getAllByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    await user.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'zz');
+    expect(status).toHaveTextContent('No settings match “reduczz”.');
   });
 
   it('UIC-SETTINGS-DIALOG-2.2 shows the caller notice for a query nothing matches', () => {
@@ -186,12 +216,7 @@ describe('SettingsView', () => {
     await user.click(treeRow('Network'));
     await user.keyboard('{End}{Enter}');
     expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
-    await act(
-      () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        }),
-    );
+    await nextFrame();
     expect(treeRow('About')).toHaveFocus();
   });
 

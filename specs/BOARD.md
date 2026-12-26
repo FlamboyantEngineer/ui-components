@@ -25,7 +25,7 @@ Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 With `lanes`, the board shall render one group per lane (`ui-board__lane`), named by its header (`ui-board__lane-header`): a collapse toggle, the lane's `title` in a `ui-board__lane-title` slot and its card count across columns, in the provider locale's digits, in a `ui-board__lane-count` slot, read as the provider's `cardCount` string. The lane's cells follow its header, one per column, each grid list named by its column's title and the lane's title. `getLane` places each card in a lane; cards whose lane is not on the board are left out.
 
 Implementation: `src/components/board/board-lane.tsx`, `src/components/board/board-moves.ts`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-1.4 - Collapsing columns and lanes
 
@@ -46,7 +46,7 @@ Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 With `onAddCard`, every open cell shall end with a [Button](BUTTON.md) (`ui-board__add`) reading the provider's `addCard` string, described by its column's title (and its lane's), that calls `onAddCard({ column, lane })` with the cell's column key and lane key (`null` without lanes). Without `onAddCard` no button renders.
 
 Implementation: `src/components/board/board-cell.tsx`
-Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`
 
 ### UIC-BOARD-1.7 - Virtualized cells
 
@@ -101,12 +101,12 @@ Verification: `src/components/board/board.test.tsx`, `src/components/board/board
 
 ### UIC-BOARD-2.3 - Keyboard moves
 
-With `reorder`, Alt+ArrowUp and Alt+ArrowDown on a card shall report the move past its neighbouring card in the cell, and Alt+ArrowLeft and Alt+ArrowRight (mirrored right to left) the move to the same place in the neighbouring column of its lane, collapsed or open, at the end when that cell holds fewer cards. Focus stays on the moved card once the owner renders the move, following the shared [focus request lifecycle](STEP-LIST-EDITOR.md#uic-step-list-editor-42---focus-after-an-edit); in a virtualized cell that does not render the moved card, the cell scrolls toward it until it renders and takes focus. Positions are read in the scroller's own pixels, so this holds under an ancestor `transform: scale()` as without one. At either end the chord is claimed and moves nothing. Cards publish the chords in `aria-keyshortcuts`. A text control inside a card (a field, editable content of any `contenteditable` value but `false`, or an element with role `textbox` or `combobox`) keeps its keys: the move chords, the arrow, Home, End and page keys and typed characters stop at the card's row, so neither a move, React Aria's row and grid navigation nor typeahead takes focus or the caret from the control, and the row does not prevent the control's own editing. Tab and Escape pass on to the grid. A card's row takes only the chords that come from the row itself or from a widget drawn in the card, after that widget has had them: a widget that handles a chord and calls `preventDefault` keeps it, the chords skip React Aria's row navigation so it does not move focus first, and a card of another collection drawn in the card (such as a board in a card) keeps its chords, moving on its own board or, without `onMove` there, nothing. Content a card renders in a portal is outside the row and moves no card.
+With `reorder`, Alt+ArrowUp and Alt+ArrowDown on a card shall report the move past its neighbouring card in the cell, and Alt+ArrowLeft and Alt+ArrowRight (mirrored right to left) the move to the same place in the neighbouring column of its lane, collapsed or open, at the end when that cell holds fewer cards. Focus stays on the moved card once the owner renders the move, following the shared [focus request lifecycle](STEP-LIST-EDITOR.md#uic-step-list-editor-42---focus-after-an-edit); in a virtualized cell that does not render the moved card, the cell scrolls toward it until it renders and takes focus. Positions are read in the scroller's own pixels, so this holds under an ancestor `transform: scale()` as without one. At either end the chord is claimed and moves nothing. Cards publish the chords in `aria-keyshortcuts`. A text control inside a card (a field, editable content of any `contenteditable` value but `false`, or an element with role `textbox` or `combobox`) keeps its keys: the move chords, the arrow, Home, End and page keys and typed characters stop at the card's row, so neither a move, React Aria's row and grid navigation nor typeahead takes focus or the caret from the control, and the row does not prevent the control's own editing. Tab and Escape pass on to the grid. A card's row takes only the chords that come from the row itself or from a widget drawn in the card, after that widget has had them: a widget that handles a chord and calls `preventDefault` keeps it, the chords skip React Aria's row navigation so it does not move focus first, and a card of another collection drawn in the card (such as a board in a card) keeps its chords, moving on its own board or, without `onMove` there, nothing. Content a card renders in a portal is outside the row and moves no card. Once the card has its new place, a visually hidden `role="status"` region in the board announces it: the position in its cell (the provider's `itemMoved`), or its new column and the position there (`itemMovedInto`). The place is read from what the owner renders, so a move it turns down announces nothing.
 
 Card, column and lane keys retain their primitive type; numeric `1` and text `"1"` identify separate items. Card actions, moves and focus restoration shall preserve that distinction, including keys containing whitespace. Public callbacks retain the original keys; a card's React Aria `data-key` is opaque.
 
-Implementation: `src/components/board/board.tsx`, `src/components/board/board-moves.ts`, `src/components/board/board-cell.tsx`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`, `src/components/board/board-collapsed.test.tsx`
+Implementation: `src/components/board/board.tsx`, `src/components/board/board-moves.ts`, `src/components/board/board-cell.tsx`, `src/utils/move-status.tsx`
+Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`, `src/components/board/board-collapsed.test.tsx`, `src/utils/move-status.test.tsx`
 
 ### UIC-BOARD-2.4 - Applying moves
 
@@ -122,14 +122,14 @@ Verification: `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
 With `onColumnMove`, each column header shall start with a drag handle (`ui-board__column-handle`, an [Button](BUTTON.md) named by the provider's `moveColumn` string with the title), and the reader shall drag a column header onto another by pointer (React Aria's `useDrag` and `useDrop`): the dragged column takes the target's slot, reported as one `onColumnMove({ key, targetKey, position })`, `after` when it comes from the start side and `before` otherwise. The dragged header publishes `data-dragging` and the header under it `data-drop-target` with `data-position`. Without `onColumnMove` no handle renders and no header drags.
 
 Implementation: `src/components/board/board-column-header.tsx`, `src/components/board/use-board-drag.ts`, `src/components/board/board-moves.ts`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
+Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-3.2 - Keyboard column moves
 
-Alt+ArrowLeft and Alt+ArrowRight on a column's drag handle (mirrored right to left) shall report the move of the column one place, keeping focus on its handle once the owner renders the move; at either end they do nothing. Enter on the handle shall start a keyboard drag of the column (React Aria's drag button), which lands on the other column headers in turn as Tab moves and drops on Enter, reported as for a pointer drop. The handle publishes both chords in `aria-keyshortcuts` and is described by React Aria's drag button description, which tells the reader how to start a keyboard drag.
+Alt+ArrowLeft and Alt+ArrowRight on a column's drag handle (mirrored right to left) shall report the move of the column one place, keeping focus on its handle once the owner renders the move; at either end they do nothing. Enter on the handle shall start a keyboard drag of the column (React Aria's drag button), which lands on the other column headers in turn as Tab moves and drops on Enter, reported as for a pointer drop. The handle publishes both chords in `aria-keyshortcuts` and is described by React Aria's drag button description, which tells the reader how to start a keyboard drag. The moved column is announced with its position among the columns, as a card is (UIC-BOARD-2.3).
 
-Implementation: `src/components/board/board-column-header.tsx`, `src/components/board/board.tsx`, `src/components/board/board-moves.ts`, `src/utils/use-item-drag.ts`
-Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`
+Implementation: `src/components/board/board-column-header.tsx`, `src/components/board/board.tsx`, `src/components/board/board-moves.ts`, `src/utils/use-item-drag.ts`, `src/utils/move-status.tsx`
+Verification: `src/components/board/board.test.tsx`, `src/components/board/board-moves.test.ts`, `e2e/board.spec.ts`, `src/utils/move-status.test.tsx`
 
 ## UIC-BOARD-4 - Accessibility
 

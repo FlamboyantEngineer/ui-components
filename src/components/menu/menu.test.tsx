@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
@@ -331,7 +332,6 @@ describe('Menu', () => {
     await user.keyboard('{End}{ArrowRight}{Enter}');
     expect(actionKeys(onAction)).toEqual(['cherry']);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-MENU-4.1 opens from its trigger with popup attributes and arrow keys', async () => {
@@ -430,13 +430,9 @@ describe('Menu', () => {
     stubElementSize(200, 100);
     stubRowHeight();
     const reportInView = stubIntersections();
-    const cities: MenuEntry[] = Array.from({ length: 500 }, (_, index) => ({
-      id: index,
-      label: `City ${index}`,
-    }));
     const onLoadMore = vi.fn();
     const user = userEvent.setup();
-    render(<Menu aria-label="Cities" items={cities} virtualized onLoadMore={onLoadMore} />);
+    render(<Menu aria-label="Cities" items={cities(500)} virtualized onLoadMore={onLoadMore} />);
     const rows = screen.getAllByRole('menuitem');
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(20);
@@ -498,6 +494,7 @@ describe('Menu', () => {
       screen.queryAllByRole('menuitem').filter((row) => row.textContent !== 'No results'),
     ).toHaveLength(0);
     expect(document.querySelector('.ui-menu__empty')).toHaveTextContent('No results');
+    expect(screen.getByRole('status')).toHaveTextContent('No results');
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['search', 'search-input', 'empty'] });
   });
@@ -510,8 +507,7 @@ describe('Menu', () => {
     const search = screen.getByRole('searchbox', { name: 'Search' });
     await user.keyboard('lim');
     await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant'));
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+    pressComposing(search, 'Enter', 'after');
     expect(onAction).not.toHaveBeenCalled();
     expect(search).toBeInTheDocument();
     await user.keyboard('{Enter}');

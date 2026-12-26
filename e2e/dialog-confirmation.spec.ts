@@ -34,7 +34,7 @@ test.describe('Dialog confirmation helpers', () => {
         }
       }
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Confirmation: Tones, sizes and focus"]');
   });
 
   test('UIC-DIALOG-21.2 reports the answer of the declarative dialog', async ({ page, lab }) => {

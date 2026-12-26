@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-import { boxOf } from './rects.js';
+import { boxOf, viewportBox, viewportBoxes } from './rects.js';
 
 const section = (page: Page, name: string) => page.locator(`[data-lab="${name}"]`);
 
@@ -122,6 +122,34 @@ test.describe('Virtualized table layout', () => {
     await expect(grid.getByRole('row', { name: /Reading 2\b/ }).first()).toBeInViewport();
   });
 
+  test('UIC-TABLE-12.1 shows keyboard focus on a cell of the summary', async ({ page, lab }) => {
+    await lab.open('table', { section: 'Virtualized groups and summary' });
+    const grid = section(page, 'virtualized-groups').getByRole('grid', {
+      name: 'Readings, virtualized',
+    });
+    await grid.getByRole('rowheader', { name: 'Reading 2', exact: true }).click();
+    await page.keyboard.press('Control+End');
+    const summary = grid.getByRole('row', { name: 'Summary' });
+    await expect(summary.locator(':focus')).toHaveCount(1);
+    await page.keyboard.press('ArrowLeft');
+    const cell = summary.locator('.ui-table__footer-cell:focus-visible');
+    await expect(cell).toHaveCSS('outline-style', 'solid');
+    await expect(cell).toHaveCSS('outline-width', '2px');
+  });
+
+  test('UIC-TABLE-12.1 centres the name of a column group in its cell', async ({ page, lab }) => {
+    await lab.open('table', { section: 'Virtualized measured rows' });
+    const group = page.locator('.ui-table__column-group:not([data-ungrouped])').first();
+    const offset = await group.evaluate((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const text = range.getBoundingClientRect();
+      const box = cell.getBoundingClientRect();
+      return text.top + text.height / 2 - (box.top + box.height / 2);
+    });
+    expect(Math.abs(offset)).toBeLessThan(1.5);
+  });
+
   test('UIC-TABLE-2.1 UIC-TABLE-12.1 sorts and keeps the summary of every row', async ({
     page,
     lab,
@@ -162,8 +190,7 @@ function expectStacked(rows: { top: number; height: number }[]) {
   }
 }
 
-const notesRow = (root: Locator, name: string) =>
-  root.getByRole('row', { name: `Expand ${name}`, exact: true });
+const notesRow = (root: Locator, name: string) => root.getByRole('row', { name, exact: true });
 
 test.describe('Virtualized measured rows', () => {
   test('UIC-TABLE-7.5 gives wrapped rows their height and stacks rows without gaps', async ({
@@ -342,4 +369,74 @@ test.describe('Virtualized measured rows', () => {
       expect(end.y + end.height).toBeLessThan(view.y + view.height + 1);
     }).toPass();
   });
+
+  for (const [name, top] of [
+    ['Virtualized measured rows', 0],
+    ['Virtualized groups and summary', 900],
+  ] as const) {
+    test(`UIC-COLLECTIONS-1.8 keeps the rows of "${name}" while the page hides it`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('table', { section: name });
+      const root = page.locator('.ui-table').first();
+      await scrollTo(root, top);
+      const rows = root.getByRole('row');
+      await expect(rows.nth(3)).toBeInViewport();
+      // Each row drawn now carries a mark, which a row built anew would lack.
+      const count = await rows.evaluateAll((elements) => {
+        elements.forEach((element) => element.setAttribute('data-seen', ''));
+        return elements.length;
+      });
+      const places = () =>
+        root
+          .locator('[data-seen]')
+          .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().y));
+      const before = await places();
+      const setHidden = (isHidden: boolean) =>
+        root.evaluate((element, hidden) => {
+          element.style.display = hidden ? 'none' : '';
+        }, isHidden);
+      await setHidden(true);
+      await expect(root.locator('.ui-table__scroll')).toBeHidden();
+      await expect(root.locator('[data-seen]')).toHaveCount(count);
+      await setHidden(false);
+      await expect(rows.nth(3)).toBeInViewport();
+      await expect(root.locator('[data-seen]')).toHaveCount(count);
+      expect(await places()).toEqual(before);
+    });
+  }
+
+  for (const { title, name, scrolled } of [
+    { title: 'Virtualized measured rows', name: 'virtualized-measured', scrolled: 0 },
+    { title: 'Virtualized measured rows', name: 'virtualized-measured', scrolled: 900 },
+    { title: 'Virtualizing by itself', name: 'auto-virtualized', scrolled: 0 },
+  ]) {
+    test(`UIC-TABLE-7.5 UIC-TABLE-8.7 follows its container's width in "${title}" from ${String(scrolled)} px`, async ({
+      page,
+      lab,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await lab.open('table', { section: title });
+      const root = section(page, name);
+      if (scrolled > 0) await scrollTo(root, scrolled);
+      for (const width of [2000, 1000]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(async () => {
+          const grid = await viewportBox(root.locator('.ui-table__grid'));
+          const headers = await viewportBoxes(root.locator('.ui-table__column'));
+          const row = root.getByRole('row').filter({ has: page.locator('.ui-table__cell') });
+          const cells = await viewportBoxes(row.last().locator('.ui-table__cell'));
+          expect(headers.map(({ x }) => Math.round(x))).toEqual(
+            cells.map(({ x }) => Math.round(x)),
+          );
+          expect(headers.at(-1)?.right).toBeCloseTo(grid.right, 0);
+          const overflow = await root
+            .locator('.ui-table__scroll')
+            .evaluate((node) => node.scrollWidth - node.clientWidth);
+          expect(overflow).toBe(0);
+        }).toPass();
+      }
+    });
+  }
 });

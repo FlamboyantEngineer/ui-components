@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { memo, useLayoutEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { useText } from '../../core/provider.js';
@@ -105,6 +105,8 @@ function ColorTrigger({ control, state, color, text, alphaScale }: ColorTriggerP
         const value = (
           <span
             {...hooks.slot('value', { placeholder: color === null })}
+            // A color's notation runs left to right on any page, as code does.
+            dir={color === null ? undefined : 'ltr'}
             id={readout ? undefined : valueId}
           >
             {text}
@@ -178,10 +180,10 @@ function useShowsAlpha(allowsTransparency: boolean, color: string | null, isOpen
 }
 
 /**
- * The issue of text typed into the picker's hex input that is no color, shown as the field's issue:
+ * The issue of text typed into the picker's inputs that is no color or number, shown as the field's issue:
  * by the field's own text input when it has one (`allowsTyping`), which reports its own text first.
  */
-function useHexIssue(state: FieldState<string | null>, allowsTyping: boolean) {
+function useInputIssue(state: FieldState<string | null>, allowsTyping: boolean) {
   const [issue, setIssue] = useState<FieldIssue | null>(null);
   const { setDraftIssue } = state;
   useLayoutEffect(() => {
@@ -203,14 +205,7 @@ function usePickerOpen(state: FieldState<string | null>, props: OpenStateProps) 
   return { isOpen: open.isOpen, changeOpen };
 }
 
-/**
- * A field for a color value, stored as lowercase hex (or in `valueFormat`) or `null`. Its trigger
- * shows a swatch and the color text (or, with `allowsTyping`, a swatch button and a text input) and
- * opens a picker: a format choice, a saturation and brightness area, a hue slider (and, with
- * `allowsTransparency` or a translucent color, an alpha slider), the format's inputs, an eye dropper, preset swatches and,
- * unless required, a Clear button. The picked color commits when the picker closes. With `name`, a hidden input submits the stored value.
- */
-export function ColorField({
+function ColorFieldContent({
   format,
   defaultFormat = 'hex',
   onFormatChange,
@@ -243,7 +238,7 @@ export function ColorField({
     allowsTransparency,
   });
   const display = getColorDisplay(color, shownFormat, { allowsTransparency, alphaScale });
-  const [hexIssue, setHexIssue] = useHexIssue(state, allowsTyping);
+  const [inputIssue, setInputIssue] = useInputIssue(state, allowsTyping);
   const trigger = { ...display, text: display.text || shownPlaceholder };
   return (
     <Field
@@ -265,7 +260,7 @@ export function ColorField({
                 allowsTransparency={allowsTransparency}
                 placeholder={shownPlaceholder}
                 textInput={{ autoComplete, inputMode, spellCheck, enterKeyHint }}
-                pickerIssue={hexIssue}
+                pickerIssue={inputIssue}
               />
             ) : (
               <ColorTrigger {...trigger} control={control} state={state} />
@@ -281,7 +276,7 @@ export function ColorField({
               swatches={swatches}
               allowsEyeDropper={allowsEyeDropper}
               hueControl={hueControl}
-              onHexIssue={setHexIssue}
+              onInputIssue={setInputIssue}
             />
           </DialogTrigger>
           <FieldFormValue name={props.name} value={state.value} isDisabled={state.isDisabled} />
@@ -290,6 +285,16 @@ export function ColorField({
     </Field>
   );
 }
+
+/**
+ * A field for a color value, stored as lowercase hex (or in `valueFormat`) or `null`. Its trigger
+ * shows a swatch and the color text (or, with `allowsTyping`, a swatch button and a text input) and
+ * opens a picker: a format choice, a saturation and brightness area, a hue slider (and, with
+ * `allowsTransparency` or a translucent color, an alpha slider), the format's inputs, an eye dropper, preset swatches and,
+ * unless required, a Clear button. The picked color commits when the picker closes. With `name`, a hidden input submits the stored value.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const ColorField = /* @__PURE__ */ memo(ColorFieldContent) as typeof ColorFieldContent;
 
 export type { ColorFieldAlphaScale } from './color-field-alpha.js';
 export type { ColorFieldHueControl } from './color-field-panel.js';

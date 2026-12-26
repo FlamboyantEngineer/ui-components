@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Fieldset } from '../../src/components/field/field.js';
 import { InlineTextField } from '../../src/components/inline-text-field/inline-text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
@@ -87,18 +88,21 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="Empty with a placeholder, filled, and read only. Hover or focus shows the frame."
+      description="Empty with a placeholder, filled, read only, and disabled. Hover or focus shows the frame, except on a disabled one."
     >
       <StateMatrix
-        axes={{ value: ['empty', 'filled'], mode: ['editable', 'read only'] }}
-        render={({ value, mode }) => (
-          <InlineTextField
-            value={value === 'empty' ? '' : 'A basket of pears'}
-            aria-label={`Caption ${value} ${mode}`}
-            placeholder="Add a caption"
-            isReadOnly={mode === 'read only'}
-          />
-        )}
+        axes={{ value: ['empty', 'filled'], mode: ['editable', 'read only', 'disabled'] }}
+        render={({ value, mode }) => {
+          const field = (
+            <InlineTextField
+              value={value === 'empty' ? '' : 'A basket of pears'}
+              aria-label={`Caption ${value} ${mode}`}
+              placeholder="Add a caption"
+              isReadOnly={mode === 'read only'}
+            />
+          );
+          return mode === 'disabled' ? <Fieldset isDisabled>{field}</Fieldset> : field;
+        }}
       />
     </LabSection>
     <LabSection

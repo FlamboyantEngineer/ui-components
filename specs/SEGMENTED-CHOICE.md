@@ -9,7 +9,7 @@
 `SegmentedChoice` shall render one segment per entry of `options`, each a `ui-segmented-choice__segment` button named by its `label` (in the `ui-segmented-choice__label` slot) and publishing its `id` as text in `data-value`. An option is `{ id, label }` as a picker option is ([Select Field](SELECT-FIELD.md)): `id` is a `Key`, a string or a number, and the value is made of those ids as given, so a numeric id is reported as a number and submitted with a form as text. The segment whose id equals `value` (or `defaultValue` when uncontrolled) is selected; `null` selects none. Picking another segment shall report its value through `onChange` and, when uncontrolled, select it.
 
 Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `src/components/segmented-choice/segment.tsx`
-Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `e2e/segmented-choice.spec.ts`, `e2e/boolean-field.spec.ts`
+Verification: `src/components/segmented-choice/segmented-choice.test.tsx`
 
 ### UIC-SEGMENTED-CHOICE-1.2 - Icons
 
@@ -71,8 +71,8 @@ Verification: `src/components/segmented-choice/pending-change.test.tsx`, `e2e/se
 
 With `iconOnly="auto"`, and every option with an icon, the group shall show its labels while they fit and fold to icon-only segments (UIC-SEGMENTED-CHOICE-1.7, with `data-icon-only`) once its labels need more width than its parent gives it: the group's content width, plus what each label cut short by an ellipsis lacks, against the parent's width inside its padding. It shows its labels again once the parent gives back the width they needed, so the presentation does not flip back and forth at one width. Labels that say something else (shorter options, another count or size), a loaded font, and more room around a parent that is itself only as wide as its content are measured once with the labels before the browser paints, and the labels stay when they fit. It measures after every render, when fonts load and, at most once a frame, when the group or its parent resizes. With an option lacking an icon, `auto` keeps the labels. Folding and unfolding keep each segment element, with its focus and selection.
 
-Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `src/components/segmented-choice/use-icon-fallback.ts`, `src/utils/use-room-growth.ts`
-Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `src/utils/use-room-growth.test.tsx`, `e2e/segmented-choice.spec.ts`, `e2e/composition-workflows.spec.ts`
+Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `src/components/segmented-choice/use-icon-fallback.ts`, `src/utils/use-label-fold.ts`, `src/utils/use-room-growth.ts`
+Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `src/utils/use-room-growth.test.tsx`, `e2e/segmented-choice.spec.ts`
 
 ### UIC-SEGMENTED-CHOICE-1.11 - Variant
 
@@ -137,7 +137,7 @@ Verification: `src/components/segmented-choice/pending-change.test.tsx`, `e2e/se
 A native reset of the form the group is in (a reset button or `form.reset()`), in the document or inside a shadow root, shall put back the value the group had when it mounted, as the browser does for its own controls and as fields do: an uncontrolled group shows its `defaultValue` again (no value or no pressed values when it had none), so its segments, their ARIA state and the values it submits agree, and `onChange` reports that value when the value in effect differs, which is how a controlled group puts it back. The reset applies once every listener has seen it, and a reset a listener cancels with `preventDefault` changes nothing. A change still pending ([UIC-SEGMENTED-CHOICE-2.6](#uic-segmented-choice-26---asynchronous-change)) is dropped: its promise settles without effect.
 
 Implementation: `src/components/segmented-choice/pending-change.ts`, `src/components/segmented-choice/segmented-choice.tsx`, `src/utils/use-native-reset.ts`
-Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `e2e/segmented-choice.spec.ts`
+Verification: `src/components/segmented-choice/segmented-choice.test.tsx`
 
 ## UIC-SEGMENTED-CHOICE-3 - States
 

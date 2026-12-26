@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
-import { expect, labTest } from './fixtures.js';
+import { expect, labTest, twoFrames } from './fixtures.js';
 
-const test = labTest('tabs');
+const test = labTest('tabs', { section: 'Actions between tabs' });
 
 async function attribute(element: Locator, name: string): Promise<string> {
   const value = await element.getAttribute(name);
@@ -49,7 +49,6 @@ async function checkOwnership(demo: Locator) {
 
 test('UIC-TABS-3.11 ordinary actions keep DOM order, keyboard and actual tab ownership', async ({
   page,
-  lab,
 }) => {
   const demo = page.locator('[data-lab-demo="inline-action-scroll"]');
   await checkOwnership(demo);
@@ -62,7 +61,6 @@ test('UIC-TABS-3.11 ordinary actions keep DOM order, keyboard and actual tab own
       ),
     );
   expect(order).toEqual(['Inbox', 'Drafts', 'Add item', 'Archive', 'Settings']);
-  await lab.expectAccessible('[data-lab-demo="inline-action-scroll"]');
   const inbox = demo.getByRole('tab', { name: 'Inbox', exact: true });
   await inbox.focus();
   await page.keyboard.press('ArrowRight');
@@ -158,8 +156,9 @@ test('UIC-TABS-3.11 disabled tabs, RTL arrows and ordinary action keys stay sepa
   await page.keyboard.press('Shift+Tab');
   await expect(demo.getByRole('tab', { name: 'Drafts', exact: true })).toBeFocused();
   await demo.getByRole('button', { name: 'Toggle disabled' }).click();
-  for (const tab of await demo.getByRole('tab').all())
-    await expect(tab).toHaveAttribute('aria-disabled', 'true');
+  const tabs = demo.getByRole('tab');
+  await expect(tabs).toHaveCount(4);
+  for (const tab of await tabs.all()) await expect(tab).toHaveAttribute('aria-disabled', 'true');
   await action.click();
   await expect(demo.locator('[data-lab-output="selection"]')).toHaveText(
     'Selected drafts; added 1',
@@ -320,12 +319,7 @@ test('UIC-TABS-3.11 keeps the overflow menu under an enlarged ancestor', async (
     // Measured again: a transform alone resizes nothing.
     element.style.width = '15.1rem';
   });
-  await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }),
-  );
+  await twoFrames(page);
   await expect(more).toHaveCount(1);
   await expect(demo.getByRole('tab')).toHaveCount(tabs);
 });

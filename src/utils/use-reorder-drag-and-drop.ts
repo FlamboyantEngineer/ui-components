@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, type JSX, type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { createElement, type JSX, useMemo, useRef, useState } from 'react';
 import type { Key } from '../core/props.js';
 import { useLatest } from './use-latest.js';
 
@@ -44,13 +44,6 @@ interface ReorderDragAndDropOptions<Move> {
    * browser's picture of the dragged element. Read when the hook first renders.
    */
   renderDragPreview?: ((keys: ReadonlySet<Key>) => JSX.Element) | undefined;
-}
-
-/** Whether a keydown holds Alt and no other modifier, as a collection's keyboard moves do. */
-export function isMoveChord(
-  event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
-): boolean {
-  return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
 
 /**

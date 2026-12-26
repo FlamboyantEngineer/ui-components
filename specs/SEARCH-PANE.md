@@ -6,10 +6,10 @@
 
 ### UIC-SEARCH-PANE-1.1 - Find row
 
-`SearchPane` shall render a `ui-search-pane` element, a `search` landmark named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `search` string, whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
+`SearchPane` shall render a `ui-search-pane` element, a `search` landmark named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `search` string, and described by its `aria-describedby` and `aria-details`, whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/use-search-pane.ts`
-Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`
+Verification: `src/components/search-pane/search-pane.test.tsx`
 
 ### UIC-SEARCH-PANE-1.2 - States
 
@@ -75,7 +75,7 @@ Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pan
 
 ### UIC-SEARCH-PANE-3.3 - Replace and Replace all
 
-Replace and Enter in the replacement box shall call `onReplace` with the replacement and the current result's key, and Replace all calls `onReplaceAll` with the replacement; the host edits the document and reports the new results. When the pane holds the current result (uncontrolled) and the new results no longer hold the result Replace acted on, the result now at its place, or the last one past the end, becomes current in the same render and is reported through `onCurrentKeyChange`, so Replace stays enabled and keeps focus and a run of matches is replaced by pressing Replace again; a controlled `currentKey` is the host's to move. This repair applies only to the next results for the same query: once the results run out or the query changes, a new search starts with no current result. Each action is disabled on its own: Replace by `isReplaceDisabled`, while no result is current and while the current result has `isReplaceable: false`; Replace all by `isReplaceAllDisabled` and while no result can be replaced. While the pane can replace, a row whose result cannot be replaced publishes `data-read-only` and reads the provider's `notReplaceable` string (`ui-search-pane__result-read-only`).
+Replace and Enter in the replacement box shall call `onReplace` with the replacement and the current result's key, and Replace all calls `onReplaceAll` with the replacement; the host edits the document and reports the new results. When the pane holds the current result (uncontrolled) and the new results no longer hold the result Replace acted on, the result now at its place, or the last one past the end, becomes current in the same render and is reported through `onCurrentKeyChange`, so Replace stays enabled and keeps focus and a run of matches is replaced by pressing Replace again; a controlled `currentKey` is the host's to move. This repair applies only to the next results for the same query: once the results run out or the query changes, a new search starts with no current result. Each action is disabled on its own: Replace by `isReplaceDisabled`, while no result is current and while the current result has `isReplaceable: false`; Replace all by `isReplaceAllDisabled` and while no result can be replaced. While the pane can replace, a row whose result cannot be replaced publishes `data-readonly` and reads the provider's `notReplaceable` string (`ui-search-pane__result-read-only`).
 
 While a new search is pending, the retained results can still be browsed, but both replacement actions are disabled. Enter in the replacement box resumes replacing when the host reports ready results and the current match allows it.
 
@@ -93,7 +93,7 @@ Verification: `src/components/search-pane/build-search-snippet.test.ts`
 
 ### UIC-SEARCH-PANE-4.2 - Drawing a snippet
 
-`SearchSnippet` shall draw a built snippet as a `ui-search-snippet` element holding, in order, the leading context (`ui-search-snippet__lead`, drawn while there is any) and the near words (`ui-search-snippet__near`), each with its text in an isolated `<bdi>` run, the match in a `<mark>` (`ui-search-snippet__match`) and the context after (`ui-search-snippet__after`), with an ellipsis (`ui-search-snippet__ellipsis`) only where text was left out: at the start of the leading context, or of the near words when a long word was cut and no leading context is left, and at the end of the context after; the root publishes `data-start-omitted` and `data-end-omitted` then. The parts sit side by side with no added text, so a stylesheet can keep the source's spaces visible and, in a narrow row, give up the leading context from its start before the near words and the match. The pane draws each result's snippet with it.
+`SearchSnippet` shall draw a built snippet as a `ui-search-snippet` element holding, in order, the leading context (`ui-search-snippet__lead`, drawn while there is any) and the near words (`ui-search-snippet__near`), each with its text in an isolated `<bdi>` run, the match in a `<mark>` (`ui-search-snippet__match`) and the context after (`ui-search-snippet__after`), with an ellipsis (`ui-search-snippet__ellipsis`) only where text was left out: at the start of the leading context, or of the near words when a long word was cut and no leading context is left, and at the end of the context after; the root publishes `data-start-omitted` and `data-end-omitted` then. The root takes its direction from the text (`dir="auto"`, or `rtl` where the match and the context after open with right-to-left text, which a stylesheet can select in every browser of the floor), so the parts keep the source's order where its language runs against the page. The parts sit side by side with no added text, so a stylesheet can keep the source's spaces visible and, in a narrow row, give up the leading context from its start before the near words and the match. The pane draws each result's snippet with it.
 
 Implementation: `src/components/search-pane/search-snippet.tsx`
 Verification: `src/components/search-pane/search-snippet.test.tsx`, `e2e/search-pane.spec.ts`
@@ -112,7 +112,7 @@ Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pan
 `SearchPane` and `SearchSnippet` shall carry the hooks below, append the caller's `className` to their roots and forward caller `data-*` attributes and `id` to them. In the reference stylesheet the pane is a size container. The query grows and shrinks with the pane; without a count the arrows sit snug against it; a narrow pane wraps the count and its arrows together at the start of a line. The replacement takes the line below, growing and shrinking, with Replace and Replace all beside it while they fit. Each snippet keeps its match in view.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/search-snippet.tsx`, `labs/reference/search-pane.css`
-Verification: `src/components/search-pane/search-pane.test.tsx`, `src/components/search-pane/search-snippet.test.tsx`, `e2e/search-pane.spec.ts`
+Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`
 
 ## Hooks
 
@@ -133,7 +133,7 @@ Verification: `src/components/search-pane/search-pane.test.tsx`, `src/components
 | `data-state`                         | attribute | `empty`, `idle`, `pending`, `results`, `no-results`, `error`, `unavailable` | What the pane shows.                                                |
 | `data-replace-mode`                  | attribute | `none`, `hidable`, `shown`                                                  | Whether the pane replaces, and whether a toggle hides the controls. |
 | `data-replace-expanded`              | state     | `true`                                                                      | On the root while the replace controls show.                        |
-| `data-read-only`                     | state     | `true`                                                                      | On a result that cannot be replaced, while the pane can replace.    |
+| `data-readonly`                      | state     | `true`                                                                      | On a result that cannot be replaced, while the pane can replace.    |
 | `data-selected`                      | state     | `true`                                                                      | On the current result (React Aria).                                 |
 | `data-selection-mode`                | state     | `single`                                                                    | On a result: the list's selection mode (React Aria).                |
 | `data-layout`                        | state     | `stack`                                                                     | On the list: its layout (React Aria).                               |

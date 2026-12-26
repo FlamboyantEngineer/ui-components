@@ -1,6 +1,6 @@
-// Where the offset of a time zone changes.
+// Where the offset of a time zone changes, and the times that repeat there.
 
-import { fromDate } from '../primitives/index.js';
+import { fromDate, toCalendarDateTime, toZoned } from '../primitives/index.js';
 
 /**
  * The first millisecond after `start` with another offset from UTC, when the offset at `end`
@@ -17,4 +17,10 @@ export function findOffsetChange(start: number, end: number, timeZone: string): 
     else right = middle;
   }
   return left;
+}
+
+/** Whether an instant's wall-clock time occurs twice in `timeZone`, as when clocks go back. */
+export function isRepeatedTime(instant: number, timeZone: string): boolean {
+  const wall = toCalendarDateTime(fromDate(new Date(instant), timeZone));
+  return toZoned(wall, timeZone, 'earlier').compare(toZoned(wall, timeZone, 'later')) !== 0;
 }

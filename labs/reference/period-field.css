@@ -61,7 +61,7 @@
 
 .ui-period-field__grid {
   display: grid;
-  grid-template-columns: repeat(3, 64px);
+  grid-template-columns: repeat(3, 4rem);
   gap: 4px;
   outline: none;
 }
@@ -69,24 +69,16 @@
 .ui-period-field__period {
   display: grid;
   place-items: center;
-  height: 32px;
+  height: 2rem;
   border-radius: var(--ref-radius-sm);
   cursor: default;
   outline: none;
   font-variant-numeric: tabular-nums;
 }
 
-.ui-period-field__period[data-hovered] {
-  background: var(--ref-hover);
-}
-
 .ui-period-field__period[data-selected] {
   background: var(--ref-accent);
   color: var(--ref-on-fill);
-}
-
-.ui-period-field__period[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-period-field__period[data-disabled] {

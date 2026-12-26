@@ -1,6 +1,6 @@
 'use client';
 
-import { type DragEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type DragEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -27,6 +27,8 @@ function useIntakeCount({ held, identity }: ListedFiles) {
   const isCurrent = count.held === held && count.identity === identity;
   if (!isCurrent) setCount({ held, identity, accepted: 0 });
   useLayoutEffect(() => {
+    // A Suspense fallback runs this again for the same list, whose accepted files still count.
+    if (countRef.current.held === held && countRef.current.identity === identity) return;
     countRef.current = { held, identity, accepted: 0 };
   }, [held, identity]);
   const reserve = (accepted: number) => {
@@ -63,7 +65,8 @@ function useIntakeLifetime(isLocked: boolean) {
     lifetimeRef.current = {};
     queueRef.current = null;
   }, [isLocked]);
-  useLayoutEffect(
+  // Passive, so a Suspense fallback, which hides the upload for a moment, drops no offer.
+  useEffect(
     () => () => {
       lifetimeRef.current = {};
       queueRef.current = null;
@@ -73,6 +76,33 @@ function useIntakeLifetime(isLocked: boolean) {
   return { queueRef, lifetimeRef };
 }
 
+interface IntakeHold {
+  release: Promise<void>;
+  open?: () => void;
+}
+
+function createHold(): IntakeHold {
+  const hold: Partial<IntakeHold> = {};
+  const release = new Promise<void>((resolve) => {
+    hold.open = resolve;
+  });
+  return { ...hold, release };
+}
+
+/** Holds offers while the upload is paused; one that is removed meanwhile never releases them. */
+function useIntakeHold(isPaused: boolean) {
+  const holdRef = useRef<IntakeHold | null>(null);
+  useLayoutEffect(() => {
+    if (isPaused) {
+      holdRef.current ??= createHold();
+      return;
+    }
+    holdRef.current?.open?.();
+    holdRef.current = null;
+  }, [isPaused]);
+  return () => holdRef.current?.release ?? null;
+}
+
 /**
  * Checks offered files, reports the refusals and hands on the accepted ones, and judges a drag
  * before the drop. `listed` describes the owner's files. Files handed on stay counted against `maxFiles`
@@ -80,9 +110,10 @@ function useIntakeLifetime(isLocked: boolean) {
  * made before the owner lists them never pass the limit together. An offer made while an earlier
  * one still waits for a file read or `validateFile` is checked once the earlier one is handed on, and the latest
  * offer's refusals are the ones shown. Offers still waiting when the upload unmounts or becomes
- * disabled or read-only are abandoned: they call nothing and show nothing.
+ * disabled or read-only are abandoned: they call nothing and show nothing. While it is paused they
+ * wait, and are handed on or refused once the pause ends.
  */
-export function useFileIntake(props: FileUploadProps, listed: ListedFiles) {
+export function useFileIntake(props: FileUploadProps & { isPaused: boolean }, listed: ListedFiles) {
   const { allowsMultiple, acceptDirectory, isDisabled, isReadOnly } = props;
   const isLocked = Boolean(isDisabled || isReadOnly);
   const { acceptedFileTypes, maxSize, minSize, maxFiles, validateFile } = props;
@@ -92,6 +123,7 @@ export function useFileIntake(props: FileUploadProps, listed: ListedFiles) {
   const [isDragAcceptable, setDragAcceptable] = useState(true);
   const { count, readHeld, reserve } = useIntakeCount(listed);
   const { queueRef, lifetimeRef } = useIntakeLifetime(isLocked);
+  const waitForRelease = useIntakeHold(props.isPaused);
   const callbacks = useLatest(props);
   const isMultiple = Boolean(allowsMultiple || acceptDirectory);
   const rejectsMultiple = !isMultiple && props.multipleFileBehavior === 'reject';
@@ -113,6 +145,7 @@ export function useFileIntake(props: FileUploadProps, listed: ListedFiles) {
     const outcome = partitionFiles(files, rules, {
       isCurrent: () => owner === lifetimeRef.current,
       readRemaining,
+      waitForRelease,
       report: (result) => {
         if (owner === lifetimeRef.current) report(result);
       },
@@ -123,8 +156,10 @@ export function useFileIntake(props: FileUploadProps, listed: ListedFiles) {
     const offered = readOffer(files);
     if (isLocked) return;
     const owner = lifetimeRef.current;
-    const settle = (offer: IntakeOffer) => {
+    const settle = (offer: IntakeOffer): Promise<void> | undefined => {
       if (owner !== lifetimeRef.current) return undefined;
+      const release = waitForRelease();
+      if (release) return release.then(() => settle(offer));
       if ('files' in offer) return judge(offer.files, owner);
       setRejections([]);
       setReadFailure({ error: offer.error });

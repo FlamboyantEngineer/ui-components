@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubReportedSize } from '../../../test/observers.js';
+import { advance, step } from '../../../test/timers.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -120,22 +122,16 @@ describe('NavigationMenu', () => {
     render(<Menu />);
     await user.hover(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
+    await advance(200);
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     // Into the panel and onto the next item: the open panel switches at once.
     await user.hover(screen.getByRole('link', { name: 'Apples' }));
     await user.hover(trigger('Guides'));
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Guides'));
-    await act(async () => {
-      vi.advanceTimersByTime(250);
-    });
+    await advance(250);
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
-    await act(async () => {
-      vi.advanceTimersByTime(100);
-    });
+    await advance(100);
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -146,23 +142,17 @@ describe('NavigationMenu', () => {
     const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
     await user.hover(trigger('Guides'));
     rerender(<Menu openKey={null} showGuides={false} onOpenKeyChange={change} />);
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(change).not.toHaveBeenCalled();
     rerender(<Menu openKey={null} onOpenKeyChange={change} />);
     await user.hover(trigger('Guides'));
     rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(change).not.toHaveBeenCalled();
     rerender(<Menu openKey={null} onOpenKeyChange={change} />);
     await user.hover(trigger('Fruit'));
     rerender(<Menu openKey={null} openOnHover={false} onOpenKeyChange={change} />);
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(change).not.toHaveBeenCalled();
   });
 
@@ -172,17 +162,13 @@ describe('NavigationMenu', () => {
     const change = vi.fn();
     const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
     await user.hover(trigger('Fruit'));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(change).toHaveBeenCalledWith('fruit');
     rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
     rerender(<Menu openKey={null} onOpenKeyChange={change} />);
     rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
     await user.unhover(trigger('Fruit'));
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
+    step(400);
     expect(change).toHaveBeenCalledTimes(1);
   });
 
@@ -192,9 +178,7 @@ describe('NavigationMenu', () => {
     const change = vi.fn();
     const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
     await user.hover(trigger('Fruit'));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(change.mock.calls).toEqual([['fruit']]);
     await user.unhover(trigger('Fruit'));
     rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
@@ -207,15 +191,11 @@ describe('NavigationMenu', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Menu />);
     await user.hover(trigger('Fruit'));
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
+    await advance(200);
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     act(() => screen.getByRole('link', { name: 'Apples' }).focus());
     await user.unhover(trigger('Fruit'));
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
+    await advance(1000);
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('link', { name: 'Apples' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Outside' }));
@@ -227,23 +207,31 @@ describe('NavigationMenu', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Menu />);
     await user.hover(trigger('Fruit'));
-    await act(async () => {
-      vi.advanceTimersByTime(200);
-    });
+    await advance(200);
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Fruit'));
-    await act(async () => {
-      vi.advanceTimersByTime(1000);
-    });
+    await advance(1000);
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
     await user.hover(trigger('Archive'));
-    await act(async () => {
-      vi.advanceTimersByTime(500);
-    });
+    await advance(500);
     expect(trigger('Archive')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('UIC-NAVIGATION-MENU-2.3 UIC-NAVIGATION-MENU-2.5 opens on hover once the pressed item is gone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { rerender } = render(<Menu />);
+    await user.click(trigger('Guides'));
+    expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
+    rerender(<Menu showGuides={false} />);
+    await user.hover(trigger('Fruit'));
+    // The menu is closed, so the item opens after the delay, not at once.
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
+    await advance(200);
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('UIC-NAVIGATION-MENU-2.4 closes on Escape and returns focus to the trigger', async () => {
@@ -261,8 +249,7 @@ describe('NavigationMenu', () => {
     render(<Menu defaultOpenKey="fruit" />);
     const pears = screen.getByRole('link', { name: 'Pears' });
     act(() => pears.focus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing
-    fireEvent.keyDown(pears, { key: 'Escape', isComposing: true });
+    pressComposing(pears, 'Escape');
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     pears.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{Escape}');

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
+import { step } from '../../test/timers.js';
 import { requireDefined } from './require-defined.js';
 import { focusWithRetry, useFocusRequest } from './use-focus-request.js';
 
@@ -131,9 +132,7 @@ describe('useFocusRequest', () => {
     const { result, rerender } = renderHook(() => useFocusRequest());
     act(() => result.current(target));
     rerender();
-    act(() => {
-      vi.advanceTimersByTime(16 * 100);
-    });
+    step(16 * 100);
     expect(target).toHaveBeenCalledTimes(60);
     expect(vi.getTimerCount()).toBe(0);
   });

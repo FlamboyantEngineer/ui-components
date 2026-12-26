@@ -73,11 +73,6 @@
   border-color: var(--ref-accent-ink);
 }
 
-.ui-choice__button[data-focus-visible] .ui-choice__indicator {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-choice__button[data-invalid]:not([data-selected]) .ui-choice__indicator {
   border-color: var(--ref-danger);
 }
@@ -133,6 +128,15 @@
   padding-bottom: 4px;
   border-bottom: 1px solid var(--ref-border);
   font-weight: var(--ref-font-weight-medium);
+}
+/* In a row, the rule stands between it and the options, and it keeps their height. */
+.ui-choice-group__box[data-orientation='horizontal'] > .ui-choice-group__select-all {
+  align-self: auto;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  padding-inline-end: 16px;
+  border-inline-end: 1px solid var(--ref-border);
+  border-bottom: 0;
 }
 .ui-choice-group__box > .ui-choice .ui-checkbox {
   margin-inline-start: 0;

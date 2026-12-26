@@ -1,40 +1,32 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { shadcnStylesheetProblems } from '../scripts/lib/reference-stylesheet.mjs';
+import { scratchDir, writeFiles } from './scratch.js';
 
 const script = join(process.cwd(), 'scripts', 'check-shadcn-stylesheet.mjs');
-const dirs: string[] = [];
-
 const load = async <T>(path: string) =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the lab script library has no declarations (it exports more than these tests read); each caller names the exports it uses
   (await import(pathToFileURL(join(process.cwd(), path)).href)) as T;
 
 function check(parts: Record<string, string>) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-shadcn-'));
-  dirs.push(dir);
+  const dir = scratchDir('ui-shadcn');
   const reference = join(dir, 'reference');
   const shadcn = join(dir, 'shadcn');
-  mkdirSync(reference);
+  writeFiles(reference, {
+    'base.css':
+      ':root { --ref-text: #000; --ref-radius: 6px; }\n.ui-button { color: var(--ref-text); }\n',
+    'card.css': '.ui-card { border-radius: var(--ref-radius); }\n',
+  });
   mkdirSync(shadcn);
-  writeFileSync(
-    join(reference, 'base.css'),
-    ':root { --ref-text: #000; --ref-radius: 6px; }\n.ui-button { color: var(--ref-text); }\n',
-  );
-  writeFileSync(join(reference, 'card.css'), '.ui-card { border-radius: var(--ref-radius); }\n');
-  for (const [name, css] of Object.entries(parts)) writeFileSync(join(shadcn, name), css);
+  writeFiles(shadcn, parts);
   return spawnSync(process.execPath, [script, '--dir', shadcn, '--reference', reference], {
     encoding: 'utf8',
   });
 }
-
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe('shadcn/ui stylesheet parts', () => {
   it('UIC-LABS-3.11 passes the repository parts', () => {

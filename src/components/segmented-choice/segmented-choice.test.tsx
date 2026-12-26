@@ -6,8 +6,10 @@ import { deferred } from '../../../test/deferred.js';
 import { stubSizes } from '../../../test/element-size.js';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -237,6 +239,22 @@ describe('SegmentedChoice', () => {
     rerender(<SegmentedChoice aria-label="View" options={views} spacing="spaced" />);
     expect(group).toHaveAttribute('data-spacing', 'spaced');
     expectHooksMatchSpec(container, 'SEGMENTED-CHOICE');
+  });
+
+  it('UIC-SEGMENTED-CHOICE-1.1 UIC-SEGMENTED-CHOICE-2.1 picks the focused one of two ids that read the same', async () => {
+    const onChange = vi.fn();
+    const options: SegmentedChoiceOption<number | string>[] = [
+      { id: 1, label: 'Number' },
+      { id: '1', label: 'Text' },
+    ];
+    render(
+      <SegmentedChoice aria-label="Key" options={options} defaultValue={1} onChange={onChange} />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Text' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Text' })).toBeChecked();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('1');
   });
 
   it('UIC-SEGMENTED-CHOICE-2.1 takes the arrows across its orientation in a single choice', async () => {
@@ -740,12 +758,7 @@ describe('SegmentedChoice', () => {
 
     isCancelling = true;
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(
-      async () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 0);
-        }),
-    );
+    await pause(0);
     expect(data()).toEqual(['view=week', 'filter=month', 'days=day']);
 
     isCancelling = false;
@@ -861,6 +874,7 @@ describe('SegmentedChoice', () => {
       { id: 'fit', label: 'Fit', icon: FitPageGlyph },
     ];
     let room = 300;
+    // Each render gives a new list, so the group measures its room again without a resize report.
     stubSizes({
       '[data-host="row"]': { clientWidth: () => room },
       '.ui-segmented-choice[data-icon-only]': { scrollWidth: 60 },
@@ -868,7 +882,7 @@ describe('SegmentedChoice', () => {
     });
     const { container, rerender } = render(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     const group = requireDefined(container.querySelector<HTMLElement>('.ui-segmented-choice'));
@@ -877,7 +891,7 @@ describe('SegmentedChoice', () => {
     room = 120;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     await waitFor(() => expect(group).toHaveAttribute('data-icon-only', 'true'));
@@ -888,14 +902,14 @@ describe('SegmentedChoice', () => {
     room = 180;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     expect(group).toHaveAttribute('data-icon-only', 'true');
     room = 220;
     rerender(
       <div data-host="row">
-        <SegmentedChoice aria-label="Tools" options={iconViews} value="sort" iconOnly="auto" />
+        <SegmentedChoice aria-label="Tools" options={[...iconViews]} value="sort" iconOnly="auto" />
       </div>,
     );
     await waitFor(() => expect(group).not.toHaveAttribute('data-icon-only'));
@@ -921,31 +935,22 @@ describe('SegmentedChoice', () => {
       '[data-host="row"]': { clientWidth: 120 },
       '.ui-segmented-choice': { scrollWidth: (group) => group.textContent.length * letterWidth },
     });
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    try {
-      const { rerender } = render(toolsRow('Ascending'));
-      const group = screen.getByRole('radiogroup', { name: 'Tools' });
-      expect(group).toHaveAttribute('data-icon-only', 'true');
-      rerender(toolsRow('Up'));
-      expect(group).not.toHaveAttribute('data-icon-only');
-      expect(screen.getByRole('radio', { name: 'Up' })).toHaveTextContent('Up');
-      // Another label that is still too long stays an icon.
-      rerender(toolsRow('Ascending'));
-      rerender(toolsRow('Descending'));
-      expect(group).toHaveAttribute('data-icon-only', 'true');
-      letterWidth = 5;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(group).not.toHaveAttribute('data-icon-only');
-      letterWidth = 20;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(group).toHaveAttribute('data-icon-only', 'true');
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const loadFonts = provideFonts();
+    const { rerender } = render(toolsRow('Ascending'));
+    const group = screen.getByRole('radiogroup', { name: 'Tools' });
+    expect(group).toHaveAttribute('data-icon-only', 'true');
+    rerender(toolsRow('Up'));
+    expect(group).not.toHaveAttribute('data-icon-only');
+    expect(screen.getByRole('radio', { name: 'Up' })).toHaveTextContent('Up');
+    // Another label that is still too long stays an icon.
+    rerender(toolsRow('Ascending'));
+    rerender(toolsRow('Descending'));
+    expect(group).toHaveAttribute('data-icon-only', 'true');
+    letterWidth = 5;
+    loadFonts();
+    expect(group).not.toHaveAttribute('data-icon-only');
+    letterWidth = 20;
+    loadFonts();
+    expect(group).toHaveAttribute('data-icon-only', 'true');
   });
 });

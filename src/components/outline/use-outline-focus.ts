@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isHiddenOrGone, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 import { type OutlineEntry, readFragment } from './outline-tree.js';
@@ -26,17 +26,14 @@ export function useOutlineFocusRecovery(
   rootRef: RefObject<HTMLElement | null>,
   entries: readonly OutlineEntry[],
 ) {
-  const previous = useRef(entries);
-  useFocusRecovery(rootRef, (lost) => {
+  const recover = (lost: Element, previous: readonly OutlineEntry[]) => {
     const id = readFragment(lost.closest('li')?.querySelector('a'));
     const links = [...(rootRef.current?.querySelectorAll('a') ?? [])];
-    for (const candidate of id === undefined ? [] : listCandidates(previous.current, id)) {
+    for (const candidate of id === undefined ? [] : listCandidates(previous, id)) {
       const link = links.find((element) => element.getAttribute('href') === `#${candidate}`);
       if (isHTMLElement(link) && !isHiddenOrGone(link)) return link;
     }
     return null;
-  });
-  useLayoutEffect(() => {
-    previous.current = entries;
-  }, [entries]);
+  };
+  useFocusRecovery(rootRef, recover, { committed: entries });
 }

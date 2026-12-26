@@ -1,8 +1,9 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import {
   getViewport,
   installTranscriptLayout,
@@ -102,15 +103,11 @@ describe('ChatTranscript announcements', () => {
     rerender(<Conversation virtualized lines={lines} />);
     expect(announcer()).toHaveTextContent(/^New message: Reply 1$/);
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^99 new messages$/);
     scrollViewport(getViewport(), 2500);
     rerender(<Conversation virtualized lines={[...lines]} />);
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
+    step(2000);
     expect(announcer()).toHaveTextContent(/^99 new messages$/);
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
     expect(screen.queryByText('Reply 1')).not.toBeInTheDocument();
@@ -135,9 +132,7 @@ describe('ChatTranscript announcements', () => {
       expect(screen.queryByText('Reply 2')).not.toBeInTheDocument();
       expect(screen.getAllByRole('article').length).toBeLessThan(40);
       expect(viewport.scrollHeight).toBe(6500);
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       expect(announcer()).toHaveTextContent(/^98 new messages$/);
       const finished = streaming.map((line) =>
         line.id === 'reply'
@@ -185,9 +180,7 @@ describe('ChatTranscript announcements', () => {
       scrollViewport(viewport, 500);
       expect(screen.queryByText('Finished')).not.toBeInTheDocument();
       expect(viewport.scrollHeight).toBe(6950);
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       expect(announcer()).toHaveTextContent(new RegExp(`^${expected}$`));
     },
   );
@@ -203,13 +196,9 @@ describe('ChatTranscript announcements', () => {
     rerender(interactiveReply('streaming'));
     expect(screen.getByRole('article')).toHaveAttribute('aria-busy', 'true');
     rerender(interactiveReply('complete', 'The next ferry leaves at noon.'));
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^New message: The next ferry leaves at noon\.$/);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^New message: The next ferry leaves at noon\.$/);
   });
 
@@ -224,9 +213,7 @@ describe('ChatTranscript announcements', () => {
       rerender(<Conversation lines={[...history, failure]} />);
       expect(announcer()).toHaveTextContent(/^No connection\.$/);
       expect(screen.getByText(line.text)).toBeInTheDocument();
-      act(() => {
-        vi.advanceTimersByTime(1000);
-      });
+      step(1000);
       expect(announcer()).toHaveTextContent(/^No connection\.$/);
       rerender(<Conversation lines={[...history, failure, arrival(2)]} />);
       expect(announcer()).toHaveTextContent(/^New message: Reply 2$/);
@@ -252,16 +239,12 @@ describe('ChatTranscript announcements', () => {
     // It arrives already failed.
     const refused: Line = { id: 'n1', text: 'Booking', status: 'error', error: 'No seats left.' };
     rerender(<Conversation lines={[...failedHistory, unsent, refused]} />);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^No seats left\.$/);
     // The same failure again, after a retry, is read again.
     rerender(<Conversation lines={[...failedHistory, sending, refused]} />);
     rerender(<Conversation lines={[...failedHistory, unsent, refused]} />);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^The network dropped\.$/);
   });
 
@@ -273,9 +256,7 @@ describe('ChatTranscript announcements', () => {
     // Hiding stops the effects within the second the announcer waits between announcements.
     rerender(shown(arrived, 'hidden'));
     rerender(shown(arrived));
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     rerender(shown([...arrived, arrival(2)]));
     expect(announcer()).toHaveTextContent(/^New message: Reply 2$/);
   });
@@ -310,16 +291,12 @@ describe('ChatTranscript announcements', () => {
     ];
     rerender(<Conversation lines={second} />);
     expect(announcer()).toHaveTextContent('New message from Ana Lima: Booked.');
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^2 new messages$/);
     rerender(
       <Conversation lines={[...second, { id: 'n5', text: 'Ok', origin: 'sent' as const }]} />,
     );
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^2 new messages$/);
   });
 
@@ -335,9 +312,7 @@ describe('ChatTranscript announcements', () => {
       rerender(
         <Conversation virtualized={virtualized} lines={reply('The train leaves', 'streaming')} />,
       );
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       expect(announcer()).toHaveTextContent(/^$/);
       rerender(
         <Conversation
@@ -346,18 +321,14 @@ describe('ChatTranscript announcements', () => {
         />,
       );
       expect(announcer()).toHaveTextContent('New message from Helper: The train leaves at nine.');
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       rerender(
         <Conversation
           virtualized={virtualized}
           lines={reply('The train leaves at nine.', 'complete')}
         />,
       );
-      act(() => {
-        vi.advanceTimersByTime(2000);
-      });
+      step(2000);
       expect(announcer()).toHaveTextContent('New message from Helper: The train leaves at nine.');
     },
   );
@@ -367,9 +338,7 @@ describe('ChatTranscript announcements', () => {
     const { rerender } = render(<Conversation lines={history} />);
     rerender(<Conversation lines={[...history, notice]} />);
     expect(announcer()).toHaveTextContent(/^New message: Ben Okafor joined\.$/);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     rerender(<Conversation lines={[...history, notice, { ...notice, id: 'n2' }]} />);
     // The repeat differs by an invisible character, so the live region changes and reads it.
     expect(announcer()).toHaveTextContent(/^New message: Ben Okafor joined\.\u200b$/, {
@@ -386,9 +355,7 @@ describe('ChatTranscript announcements', () => {
     expect(announcer()).toBeEmptyDOMElement();
     rerender(<Conversation lines={[...next, arrival(3)]} />);
     expect(announcer()).toHaveTextContent(/^New message: Reply 3$/);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toHaveTextContent(/^New message: Reply 3$/);
   });
 
@@ -404,9 +371,7 @@ describe('ChatTranscript announcements', () => {
     );
     rerender(<ChatTranscript isTranscriptInert>{next}</ChatTranscript>);
     rerender(<ChatTranscript>{next}</ChatTranscript>);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(announcer()).toBeEmptyDOMElement();
   });
 

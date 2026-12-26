@@ -1,8 +1,9 @@
 // Shared fixtures for native form reset tests: a form that cancels its reset or lets it through.
 
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { pause } from './timers.js';
 
 /** A form named `Pantry` with a Reset button; `cancels` makes its `onReset` cancel the reset. */
 export function ResetForm({ cancels, children }: { cancels: boolean; children: ReactNode }) {
@@ -27,10 +28,5 @@ export function readPantry(): [string, FormDataEntryValue][] {
 /** Presses Reset and waits until every reset listener has run. */
 export async function pressReset(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: 'Reset' }));
-  await act(
-    () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      }),
-  );
+  await pause(0);
 }

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { capturePointer as provideCapture } from '../../test/pointer-capture.js';
 import { capturePointer } from './pointer-drag.js';
 import { requireDefined } from './require-defined.js';
 import { usePointerDrag } from './use-pointer-drag.js';
@@ -9,7 +10,7 @@ import { usePointerDrag } from './use-pointer-drag.js';
 interface GestureProps {
   isDisabled?: boolean | undefined;
   resetKey?: unknown;
-  cancelsOnEscape?: boolean | undefined;
+  cancelsOnEscape?: (() => boolean) | undefined;
   onCancel?: ((state: { x: number }) => void) | undefined;
   onStart?: ((id: number) => void) | undefined;
   onMove: (delta: number) => void;
@@ -47,21 +48,18 @@ function Gesture({
   });
   return (
     <button type="button" {...handlers}>
-      Move
+      <span>Move</span>
     </button>
   );
 }
 
+/** Gives `element` pointer capture and records what the hook asks of it. */
 function observeCapture(element: Element) {
-  const pointers = new Set<number>();
-  const capture = vi.fn((id: number) => pointers.add(id));
-  const release = vi.fn((id: number) => pointers.delete(id));
-  Object.defineProperties(element, {
-    setPointerCapture: { configurable: true, value: capture },
-    hasPointerCapture: { configurable: true, value: (id: number) => pointers.has(id) },
-    releasePointerCapture: { configurable: true, value: release },
-  });
-  return { capture, release };
+  provideCapture(element);
+  return {
+    capture: vi.spyOn(element, 'setPointerCapture'),
+    release: vi.spyOn(element, 'releasePointerCapture'),
+  };
 }
 
 describe('usePointerDrag', () => {
@@ -72,8 +70,8 @@ describe('usePointerDrag', () => {
     const onCancel = vi.fn();
     const onKeyDown = vi.fn();
     document.body.addEventListener('keydown', onKeyDown);
-    const gesture = (cancelsOnEscape: boolean) => (
-      <Gesture {...{ cancelsOnEscape, onMove, onEnd, onCancel }} />
+    const gesture = (isDragging: boolean) => (
+      <Gesture cancelsOnEscape={() => isDragging} {...{ onMove, onEnd, onCancel }} />
     );
     const { rerender } = render(gesture(false));
     const button = screen.getByRole('button', { name: 'Move' });
@@ -207,6 +205,21 @@ describe('usePointerDrag', () => {
     fireEvent.lostPointerCapture(button, { pointerId });
     await user.pointer({ keys: '[/MouseLeft]' });
     expect(onEnd.mock.calls).toEqual([[true], [true]]);
+  });
+
+  it('UIC-DRAG-INTERACTIONS-1.3 goes on when a child loses the capture of a touch to the element', async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    render(<Gesture capture={false} onStart={onStart} onMove={vi.fn()} onEnd={onEnd} />);
+    const button = screen.getByRole('button', { name: 'Move' });
+    observeCapture(button);
+    await user.pointer({ keys: '[TouchA>]', target: screen.getByText('Move') });
+    const pointerId = requireDefined(onStart.mock.calls[0])[0];
+    fireEvent.lostPointerCapture(screen.getByText('Move'), { pointerId });
+    expect(onEnd).not.toHaveBeenCalled();
+    fireEvent.lostPointerCapture(button, { pointerId });
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('UIC-DRAG-INTERACTIONS-1.6 starts no text selection while a gesture is active', async () => {

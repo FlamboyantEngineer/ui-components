@@ -1,14 +1,18 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   article,
   assistantPeople,
+  box,
+  editQueued,
   message,
+  pressAction,
   renderChat,
   TestChat,
 } from '../../../test/chat-fixtures.js';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -20,7 +24,6 @@ import { ChatModelPicker } from './chat-model-picker.js';
 
 installEditorDom();
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana' } as const;
 const imageFile = (name: string) => ({ id: name, name, mediaType: 'image/png' });
 const quoteIn = (id: string) => within(article(id)).getByRole('button', { name: /^Quote from/ });
@@ -28,7 +31,8 @@ const quoteIn = (id: string) => within(article(id)).getByRole('button', { name: 
 const getReference = (reference: { id: string }) =>
   reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
 
-function QueueHost() {
+/** Two queued messages the host keeps; with `onSteer` a reply runs and a steered one leaves. */
+function QueueHost({ onSteer }: { onSteer?: (id: string) => void }) {
   const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
     { id: 'q1', text: 'First' },
     { id: 'q2', text: 'Second' },
@@ -37,8 +41,16 @@ function QueueHost() {
     <TestChat
       participants={assistantPeople}
       onSend={() => undefined}
+      isPending={onSteer !== undefined}
       queue={queue}
       onQueueChange={setQueue}
+      onSteer={
+        onSteer &&
+        ((id) => {
+          onSteer(id);
+          setQueue((entries) => entries.filter((entry) => entry.id !== id));
+        })
+      }
     />
   );
 }
@@ -129,13 +141,10 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-2.4 leaves a composing Escape to the input method and keeps the reply', async () => {
     const { user, container } = renderChat();
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await waitFor(() => expect(box()).toHaveFocus());
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(box(), { key: 'Escape', isComposing: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-    fireEvent.keyDown(box(), { key: 'Escape', keyCode: 229 });
+    pressComposing(box(), 'Escape');
+    pressComposing(box(), 'Escape', 'after');
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent('Replying to');
     await user.keyboard('{Escape}');
     expect(container.querySelector('.ui-chat__banner')).toBeNull();
@@ -143,8 +152,7 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-2.4 replies to a message from its banner, and Escape cancels the reply', async () => {
     const { user, onSend, container } = renderChat();
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     const banner = htmlElement(container.querySelector('.ui-chat__banner'));
     expect(banner).toHaveTextContent('Replying to');
     expect(within(banner).getByText('Ana Lopez')).toBeVisible();
@@ -172,8 +180,7 @@ describe('Chat composer', () => {
         <TestChat onSend={() => {}} allowsReply />
       </Dialog>,
     );
-    await user.hover(article('m1'));
-    await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'm1', 'Reply');
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('{Escape}');
     expect(container.ownerDocument.querySelector('.ui-chat__banner')).toBeNull();
@@ -202,8 +209,7 @@ describe('Chat composer', () => {
     );
     expect(quoteIn('to-code')).toHaveAccessibleName('Quote from Ana Lopez: **as is**');
     expect(quoteIn('to-files')).toHaveAccessibleName('Quote from Ana Lopez: map.png, gate.png');
-    await user.hover(article('plan'));
-    await user.click(within(article('plan')).getByRole('button', { name: 'Reply' }));
+    await pressAction(user, 'plan', 'Reply');
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent(
       'Plan I will bring snacks and a map.',
     );
@@ -316,8 +322,7 @@ describe('Chat composer', () => {
   it('UIC-CHAT-2.5 edits from the action and Escape leaves the edit', async () => {
     const own = message('o2', 'sam', { text: 'Bring tea' });
     const { user, onEdit, container } = renderChat({ messages: [own] });
-    await user.hover(article('o2'));
-    await user.click(within(article('o2')).getByRole('button', { name: 'Edit' }));
+    await pressAction(user, 'o2', 'Edit');
     await waitFor(() => expect(box()).toHaveFocus());
     expect(box()).toHaveTextContent('Bring tea');
     await user.keyboard('{Escape}');
@@ -354,13 +359,11 @@ describe('Chat composer', () => {
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['And lunch?', 'And dinner?']);
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     expect(container.querySelector('.ui-chat__queue-item')).toHaveAttribute('data-editing', 'true');
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent(
       'Editing a queued message',
     );
-    await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard(' Soup{Enter}');
     expect(onQueueChange).toHaveBeenLastCalledWith(
       [{ ...queue[0], text: 'And lunch? Soup', tokens: [] }, queue[1]],
@@ -380,8 +383,7 @@ describe('Chat composer', () => {
       queue,
       onQueueChange,
     });
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent(
       'Editing a queued message',
     );
@@ -403,8 +405,7 @@ describe('Chat composer', () => {
       queue,
       onQueueChange,
     });
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     expect(container.querySelector('.ui-chat__banner')).toHaveTextContent(
       'Editing a queued message',
     );
@@ -421,31 +422,11 @@ describe('Chat composer', () => {
   it('UIC-CHAT-3.4 steers with a queued message, except the one the composer edits', async () => {
     const user = userEvent.setup();
     const onSteer = vi.fn();
-    function SteerHost() {
-      const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
-        { id: 'q1', text: 'First' },
-        { id: 'q2', text: 'Second' },
-      ]);
-      return (
-        <TestChat
-          participants={assistantPeople}
-          onSend={() => undefined}
-          isPending
-          queue={queue}
-          onQueueChange={setQueue}
-          onSteer={(id) => {
-            onSteer(id);
-            setQueue((entries) => entries.filter((entry) => entry.id !== id));
-          }}
-        />
-      );
-    }
-    const { container } = render(<SteerHost />);
+    const { container } = render(<QueueHost onSteer={onSteer} />);
     const steer = container.querySelectorAll('.ui-chat__queue-steer');
     expect(steer).toHaveLength(2);
     expect(steer[0]).toHaveClass('ui-button');
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 2' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 2' }));
+    await editQueued(user, 2);
     expect(
       screen.queryByRole('button', { name: 'Steer with queued message 2' }),
     ).not.toBeInTheDocument();
@@ -478,8 +459,7 @@ describe('Chat composer', () => {
     await user.click(screen.getByRole('button', { name: 'Steer with queued message 3' }));
     await user.click(screen.getByRole('button', { name: 'Steer with queued message 2' }));
     expect(onSteer.mock.calls).toEqual([['q3'], ['q2']]);
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await editQueued(user, 1);
     expect(onQueuedEditChange).toHaveBeenLastCalledWith('q1');
     expect(
       screen.queryByRole('button', { name: 'Steer with queued message 1' }),
@@ -487,9 +467,7 @@ describe('Chat composer', () => {
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('{Escape}');
     await waitFor(() => expect(onQueuedEditChange).toHaveBeenLastCalledWith(undefined));
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 2' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 2' }));
-    await waitFor(() => expect(box()).toHaveFocus());
+    await editQueued(user, 2);
     await user.keyboard(' too{Enter}');
     await waitFor(() => expect(onQueuedEditChange).toHaveBeenLastCalledWith(undefined));
     expect(onQueuedEditChange.mock.calls).toEqual([['q1'], [undefined], ['q2'], [undefined]]);
@@ -507,9 +485,7 @@ describe('Chat composer', () => {
       ...props,
       onQueuedEditChange: (id) => reports.push(id),
     });
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
-    await waitFor(() => expect(box()).toHaveFocus());
+    await editQueued(user, 1);
     rerenderWith({ ...props, onQueuedEditChange: (id) => reports.push(id) });
     rerenderWith({ ...props, onQueuedEditChange: (id) => reports.push(id) });
     expect(reports).toEqual(['q1']);
@@ -548,9 +524,7 @@ describe('Chat composer', () => {
     expect(lists[0]).toHaveClass('ui-attachment-list');
     expect(lists[0]?.querySelectorAll('.ui-attachment[data-kind="image"]')).toHaveLength(1);
     expect(container.querySelectorAll('.ui-chat__queue-text')).toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
-    await waitFor(() => expect(box()).toHaveFocus());
+    await editQueued(user, 1);
     await user.keyboard(' Left?{Enter}');
     expect(onQueueChange).toHaveBeenLastCalledWith(
       [{ ...queue[0], text: 'Which way? Left?', tokens: [] }, queue[1]],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ana, helper, message, people, reader } from '../../../test/chat-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import { readMessageExcerpt } from './chat-message-words.js';
 import {
   findLastOwnText,
   findMessageMatches,
@@ -67,6 +68,26 @@ describe('chat model', () => {
     expect(long).toHaveLength(140);
     expect(long.endsWith('…')).toBe(true);
     expect(toExcerpt('x'.repeat(138) + '🍐'.repeat(5))).toBe(`${'x'.repeat(138)}…`);
+  });
+
+  it('UIC-CHAT-2.2 quotes a message of files alone by their names, joined as the locale does', () => {
+    const files: ChatMessageData = {
+      ...message('f', 'ana'),
+      parts: [
+        {
+          type: 'files',
+          attachments: [
+            { id: '1', name: 'pears.pdf', mediaType: 'application/pdf' },
+            { id: '2', name: 'plums.pdf', mediaType: 'application/pdf' },
+          ],
+        },
+      ],
+    };
+    const format = new Intl.ListFormat('ja-JP', { type: 'unit' });
+    const listNames = (names: string[]) => format.format(names);
+    expect(readMessageExcerpt(files, undefined, listNames)).toBe(
+      format.format(['pears.pdf', 'plums.pdf']),
+    );
   });
 
   it('UIC-CHAT-3.2 adds the trigger to sent tokens and takes it off for the composer', () => {

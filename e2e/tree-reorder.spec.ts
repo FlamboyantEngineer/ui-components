@@ -1,7 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
-
-const test = labTest('tree');
+import { expect, matrixCell, test } from './fixtures.js';
 
 const order = (tree: Locator) =>
   tree
@@ -11,7 +9,9 @@ const order = (tree: Locator) =>
 test.describe('Tree reordering', () => {
   test('UIC-TREE-REORDER-1.1 offers drag affordances only on rows that can move', async ({
     page,
+    lab,
   }) => {
+    await lab.open('tree', { section: ['Reordering', 'Variants and sizes'] });
     const tree = page.locator('[data-lab-reorder="siblings"]');
     await expect(tree.getByRole('row', { name: 'Lisbon.pdf' })).toHaveAttribute(
       'draggable',
@@ -27,7 +27,9 @@ test.describe('Tree reordering', () => {
 
   test('UIC-TREE-REORDER-1.1 keeps the rows mounted when reordering turns off and on', async ({
     page,
+    lab,
   }) => {
+    await lab.open('tree', { section: 'Reordering' });
     const area = page.locator('[data-lab-reorder="siblings"]');
     const tree = area.getByRole('treegrid');
     const lisbon = tree.getByRole('row', { name: 'Lisbon.pdf' });
@@ -44,7 +46,8 @@ test.describe('Tree reordering', () => {
     await expect(lisbon).toHaveAttribute('data-lab-mark', '');
   });
 
-  test('UIC-TREE-REORDER-1.2 moves a row by pointer drag and drop', async ({ page }) => {
+  test('UIC-TREE-REORDER-1.2 moves a row by pointer drag and drop', async ({ page, lab }) => {
+    await lab.open('tree', { section: 'Reordering' });
     const tree = page.locator('[data-lab-reorder="siblings"]');
     await tree
       .getByRole('row', { name: 'Tomato soup.txt' })
@@ -60,7 +63,8 @@ test.describe('Tree reordering', () => {
     await expect(tree.locator('[data-dragging], [data-drop-target]')).toHaveCount(0);
   });
 
-  test('UIC-TREE-REORDER-1.2 moves a row into another folder by pointer', async ({ page }) => {
+  test('UIC-TREE-REORDER-1.2 moves a row into another folder by pointer', async ({ page, lab }) => {
+    await lab.open('tree', { section: 'Reordering' });
     const tree = page.locator('[data-lab-reorder="parents"]');
     await tree
       .getByRole('row', { name: 'Oslo.pdf' })
@@ -83,7 +87,9 @@ test.describe('Tree reordering', () => {
 
   test('UIC-TREE-REORDER-1.2 moves a row by keyboard drag and drop from its handle', async ({
     page,
+    lab,
   }) => {
+    await lab.open('tree', { section: 'Reordering' });
     const tree = page.locator('[data-lab-reorder="siblings"]');
     await tree.getByRole('row', { name: 'Oslo.pdf' }).focus();
     await page.keyboard.press('ArrowRight');
@@ -97,7 +103,9 @@ test.describe('Tree reordering', () => {
 
   test('UIC-TREE-REORDER-1.3 moves the focused row with Alt+Arrow keys and keeps focus on it', async ({
     page,
+    lab,
   }) => {
+    await lab.open('tree', { section: 'Reordering' });
     const tree = page.locator('[data-lab-reorder="parents"]');
     const lisbon = tree.getByRole('row', { name: 'Lisbon.pdf' });
     await expect(lisbon).toHaveAttribute(
@@ -125,7 +133,8 @@ test.describe('Tree reordering', () => {
     await expect(tart).toBeFocused();
   });
 
-  test('UIC-TREE-REORDER-1.4 drags the selected rows together', async ({ page }) => {
+  test('UIC-TREE-REORDER-1.4 drags the selected rows together', async ({ page, lab }) => {
+    await lab.open('tree', { section: 'Reordering several rows' });
     const tree = page.locator('[data-lab-reorder="multiple"]');
     await expect(
       tree.getByRole('row', { name: 'Porto' }).locator('.ui-tree__drag-handle'),

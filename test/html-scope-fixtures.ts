@@ -7,6 +7,10 @@ function excludeElements(...excluded: string[]): HtmlPolicy {
   };
 }
 
+function includeElements(...included: string[]): HtmlPolicy {
+  return { ...defaultHtmlPolicy, elements: [...defaultHtmlPolicy.elements, ...included] };
+}
+
 interface ScopeCase {
   name: string;
   markup: string;
@@ -24,10 +28,31 @@ export const htmlScopeCases: readonly ScopeCase[] = [
     html: '<p>BeforeInside<strong>kept</strong>After</p>',
     text: 'BeforeInsidekeptAfter',
   },
+  ...['dialog', 'menu', 'search', 'hgroup', 'center', 'dir'].map((tag) => ({
+    name: `a paragraph closed by a retained ${tag}`,
+    markup: `<p>Before<${tag}>Inside</${tag}>After`,
+    policy: includeElements(tag),
+    html: `<p>Before</p><${tag}>Inside</${tag}>After`,
+    text: 'BeforeInsideAfter',
+  })),
+  ...['button', 'nobr'].map((tag) => ({
+    name: `a ${tag} closed by the next`,
+    markup: `<${tag}>Before<${tag}>After</${tag}>`,
+    policy: includeElements(tag),
+    html: `<${tag}>Before</${tag}><${tag}>After</${tag}>`,
+    text: 'BeforeAfter',
+  })),
+  {
+    name: 'a form inside a retained form',
+    markup: '<form>Before<div><form>Inside</div>After</form>',
+    policy: includeElements('form'),
+    html: '<form>Before<div>Inside</div>After</form>',
+    text: 'BeforeInsideAfter',
+  },
   {
     name: 'retained button boundary',
     markup: '<p>Before<button><div>Inside</div></button>After</p>',
-    policy: { ...defaultHtmlPolicy, elements: [...defaultHtmlPolicy.elements, 'button'] },
+    policy: includeElements('button'),
     html: '<p>Before<button><div>Inside</div></button>After</p>',
     text: 'BeforeInsideAfter',
   },

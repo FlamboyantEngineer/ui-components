@@ -15,7 +15,7 @@ import { useLatest } from '../../utils/use-latest.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import type { ChatGroupableMessage, ChatSequenceItem } from './chat-grouping.js';
 import { TranscriptAnnouncerRegion } from './transcript-announcer.js';
-import { TranscriptContext } from './transcript-context.js';
+import { TranscriptContext, TranscriptNoticeContext } from './transcript-context.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
 import { collectTranscriptItems } from './transcript-items.js';
 import {
@@ -108,7 +108,9 @@ function TranscriptFeed({
         onFocus={(event) => handleTranscriptFocus(event, navigation)}
         onBlur={(event) => handleTranscriptBlur(event, navigation)}
       >
-        {renderTranscriptItems(model)}
+        <TranscriptNoticeContext value={model.notice}>
+          {renderTranscriptItems(model)}
+        </TranscriptNoticeContext>
       </div>
     </TranscriptContext>
   );
@@ -298,3 +300,5 @@ export type { ChatReader } from './chat-read-receipts.js';
 export { ChatReadReceipts } from './chat-read-receipts.js';
 export { ChatTypingIndicator } from './chat-typing-indicator.js';
 export { ChatUnreadDivider } from './chat-unread-divider.js';
+export type { TranscriptNotice } from './transcript-announcer.js';
+export { useTranscriptNotice } from './transcript-context.js';

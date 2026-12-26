@@ -155,7 +155,9 @@ test.describe('Dropdown Menu lab', () => {
     await page.keyboard.press('Enter');
     await expect(output).toHaveText('save-copy');
     await expect(toggle).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Split buttons"], [data-lab-section="Split action"]',
+    );
   });
 
   test('UIC-DROPDOWN-MENU-1.4 opens a filterable menu', async ({ page, lab }) => {
@@ -170,7 +172,9 @@ test.describe('Dropdown Menu lab', () => {
     await expect(area.locator('[data-lab-output="moved"]')).toHaveText('oslo');
     await area.getByRole('button', { name: 'Move to' }).click();
     await page.keyboard.type('zz');
-    await expect(menuPopovers(page).getByText('No city matches')).toBeVisible();
+    await expect(
+      menuPopovers(page).getByRole('menuitem', { name: 'No city matches' }),
+    ).toBeVisible();
   });
 
   test('UIC-DROPDOWN-MENU-1.9 UIC-DROPDOWN-MENU-1.10 names a value trigger and explains its lock', async ({
@@ -241,7 +245,7 @@ test.describe('Dropdown Menu lab', () => {
     await item('Pie chart').click({ force: true });
     await expect(result).toHaveText('line-chart');
     await expect(item('Pie chart')).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="Insert"]');
   });
 
   test('UIC-MENU-4.5 keeps nested submenus inside the window at the edge and in right-to-left text', async ({
@@ -336,4 +340,19 @@ test('UIC-DROPDOWN-MENU-1.5 navigates submenus inside a dialog and restores focu
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
+});
+
+test('UIC-DROPDOWN-MENU-1.7 UIC-LABS-3.11 joins a split button at every size in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dropdown-menu', { stylesheet: 'shadcn', section: 'Split buttons' });
+  for (const size of ['xs', 'sm', 'md', 'lg']) {
+    const split = matrixCell(page, `action=primary size=${size}`);
+    const action = split.locator('.ui-dropdown-menu__action');
+    await expect(action, size).toHaveCSS('border-start-end-radius', '0px');
+    await expect(action, size).not.toHaveCSS('border-start-start-radius', '0px');
+    const toggle = split.locator('.ui-dropdown-menu__toggle');
+    await expect(toggle, size).toHaveCSS('border-start-start-radius', '0px');
+  }
 });

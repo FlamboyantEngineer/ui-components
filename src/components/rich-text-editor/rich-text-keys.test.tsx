@@ -49,6 +49,13 @@ describe('rich text input rules', () => {
     ]);
   });
 
+  it.each(['src/_a_', 'a,_b_', 'foo`bar`', '` a `', '_ a _'])(
+    'UIC-RICH-TEXT-EDITOR-3.2 leaves %s as typed, opened inside a word or around white space',
+    async (keys) => {
+      expect(await typed(keys)).toEqual([{ type: 'paragraph', content: [text(keys)] }]);
+    },
+  );
+
   it('UIC-RICH-TEXT-EDITOR-3.2 wraps marks only between delimiters at word edges', async () => {
     expect(await typed('2*3*4')).toEqual([{ type: 'paragraph', content: [text('2*3*4')] }]);
     expect(await typed('a *b *')).toEqual([{ type: 'paragraph', content: [text('a *b *')] }]);

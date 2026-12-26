@@ -47,7 +47,8 @@
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  padding: 10px 10px 10px 12px;
+  padding-block: 10px;
+  padding-inline: 12px 10px;
   --ref-toast-tone: var(--ref-info);
   border: 1px solid
     color-mix(in srgb, var(--ref-toast-tone) var(--ref-tint-border), var(--ref-border));

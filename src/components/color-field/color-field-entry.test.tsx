@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { pause } from '../../../test/timers.js';
 import { Form } from '../form/form.js';
 import { ColorField } from './color-field.js';
 
@@ -207,29 +209,30 @@ describe('ColorField typing', () => {
   });
 
   it.each([
-    { name: 'during a composition', init: { isComposing: true } },
-    { name: 'that confirms a candidate', init: { keyCode: 229 } },
-  ])('UIC-COLOR-FIELD-4.3 leaves Enter and Escape $name to the input method', async ({ init }) => {
-    const user = userEvent.setup();
-    const onCommit = vi.fn();
-    render(<ColorField label="Accent" allowsTyping defaultValue="#ff0000" onCommit={onCommit} />);
-    await user.clear(input());
-    await user.type(input(), 'rgb(12');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-    fireEvent.keyDown(input(), { key: 'Escape', ...init });
-    expect(input()).toHaveValue('rgb(12');
-    await user.type(input(), ', 0, 0)');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-    fireEvent.keyDown(input(), { key: 'Enter', ...init });
-    expect(onCommit).not.toHaveBeenCalled();
-    expect(input()).toHaveValue('rgb(12, 0, 0)');
-    await user.keyboard('{Enter}');
-    expect(onCommit).toHaveBeenCalledOnce();
-    expect(onCommit).toHaveBeenLastCalledWith('#0c0000');
-    await user.type(input(), '0');
-    await user.keyboard('{Escape}');
-    expect(input()).toHaveValue('#0C0000');
-  });
+    { name: 'during a composition', how: 'during' },
+    { name: 'that confirms a candidate', how: 'after' },
+  ] as const)(
+    'UIC-COLOR-FIELD-4.3 leaves Enter and Escape $name to the input method',
+    async ({ how }) => {
+      const user = userEvent.setup();
+      const onCommit = vi.fn();
+      render(<ColorField label="Accent" allowsTyping defaultValue="#ff0000" onCommit={onCommit} />);
+      await user.clear(input());
+      await user.type(input(), 'rgb(12');
+      pressComposing(input(), 'Escape', how);
+      expect(input()).toHaveValue('rgb(12');
+      await user.type(input(), ', 0, 0)');
+      pressComposing(input(), 'Enter', how);
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(input()).toHaveValue('rgb(12, 0, 0)');
+      await user.keyboard('{Enter}');
+      expect(onCommit).toHaveBeenCalledOnce();
+      expect(onCommit).toHaveBeenLastCalledWith('#0c0000');
+      await user.type(input(), '0');
+      await user.keyboard('{Escape}');
+      expect(input()).toHaveValue('#0C0000');
+    },
+  );
 
   it('UIC-COLOR-FIELD-4.3 submits the color typed while the input keeps focus', async () => {
     const user = userEvent.setup();
@@ -283,9 +286,7 @@ const moveTo = (form: string) => {
 
 const reset = async (name: string) => {
   act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
-  await new Promise((resolve) => {
-    setTimeout(resolve, 5);
-  });
+  await pause(5);
 };
 
 describe('ColorField native reset', () => {
@@ -312,9 +313,7 @@ describe('ColorField native reset', () => {
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Lid' });
     const reset = async () => {
       act(() => form.reset());
-      await new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      });
+      await pause(5);
     };
     await user.clear(input());
     await user.type(input(), '#12');

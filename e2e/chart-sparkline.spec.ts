@@ -54,7 +54,6 @@ test.describe('Sparkline lab', () => {
         '.ui-sparkline__marker',
       ),
     ).toHaveCount(0);
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-12.3 UIC-CHART-13.2 breaks at gaps and describes each series', async ({
@@ -148,7 +147,6 @@ test.describe('Sparkline lab', () => {
     expect(await bounds(zero, 'line')).toMatchObject({ top: 12, bottom: 12, length: 74 });
     expect(await bounds(zero, 'area')).toMatchObject({ top: 12, bottom: 12 });
     await expect(zero).toHaveAccessibleDescription('Low 0, high 0, last 0');
-    await lab.expectAccessible();
   });
 
   test('UIC-CHART-12.3 redraws a live random trace and pauses', async ({ page, lab }) => {

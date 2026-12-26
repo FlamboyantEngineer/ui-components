@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { pause } from '../../../test/timers.js';
 import { TextMatch, TextMatchProvider } from './text-match.js';
 
 describe('TextMatchProvider registration', () => {
@@ -27,11 +28,7 @@ describe('TextMatchProvider registration', () => {
       );
     }
     render(<Host />);
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    await pause(50);
     expect(calls).toBe(1);
     expect(screen.getByText('Shown: The quick brown fox')).toBeInTheDocument();
   });

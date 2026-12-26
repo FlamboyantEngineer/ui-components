@@ -216,7 +216,7 @@ function renderCrumbs(
 
 /** A location trail: crumbs from the outermost container to the current page. * Memoized: a parent render with the same props renders nothing.
  */
-export const Breadcrumb = memo(function Breadcrumb({
+export const Breadcrumb = /* @__PURE__ */ memo(function Breadcrumb({
   items,
   size = 'md',
   separator,

@@ -16,6 +16,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useAnnouncement } from '../../utils/use-announcement.js';
 import type { MenuEntry } from '../menu/menu.js';
@@ -96,6 +97,8 @@ interface DashboardGridShared {
   /** The handle to focus again after a keyboard move, once the tiles have rendered. */
   refocus: RefObject<{ id: Key; kind: TileMoveKind } | null>;
   measureStep: () => CellStep;
+  /** Where the grid's top left corner is on the page now. */
+  measureStart: () => { x: number; y: number };
   /** Starts a gesture session, ending any other: only the latest session previews and commits. */
   begin: () => number;
   /** Shows where a gesture that started from `origin` would put the tile. */
@@ -159,7 +162,7 @@ interface DashboardGridCellProps {
  * One tile's place in the grid. It renders again only when its own cells, its move or the grid's
  * shared state change, so a preview leaves the tiles it does not move alone.
  */
-const DashboardGridCell = memo(
+const DashboardGridCell = /* @__PURE__ */ memo(
   function DashboardGridCell({ shared, item, moving, render }: DashboardGridCellProps) {
     const value = useMemo(() => ({ ...shared, item, moving }), [shared, item, moving]);
     return <DashboardGridContext value={value}>{render(item)}</DashboardGridContext>;
@@ -251,7 +254,7 @@ export function DashboardGrid({
   persistKey,
   columns: columnsProp = 12,
   minColumnWidth,
-  rowHeight = 80,
+  rowHeight: rowHeightProp,
   isEditing = false,
   tileMenu,
   tileMenuIcons,
@@ -264,6 +267,7 @@ export function DashboardGrid({
   ...rest
 }: DashboardGridProps) {
   const columns = toColumnCount(columnsProp);
+  const rowHeight = readSizeProp(rowHeightProp, 80, 'DashboardGrid rowHeight');
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const committed = useDashboardLayout(
     { items, layout, defaultLayout, onLayoutChange, persistKey },

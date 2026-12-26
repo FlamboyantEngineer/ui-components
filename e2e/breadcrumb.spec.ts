@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { expect, matrixCell, test } from './fixtures.js';
 
 test.describe('Breadcrumb lab', () => {
   test('UIC-BREADCRUMB-1.5 draws four type scales', async ({ page, lab }) => {
@@ -105,7 +105,7 @@ test.describe('Breadcrumb lab', () => {
     await actions.getByRole('link', { name: 'Home' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Activated home')).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Routing"], [data-lab-section="Actions"]');
   });
 
   for (const theme of ['light', 'dark']) {
@@ -131,13 +131,14 @@ test.describe('Breadcrumb lab', () => {
       const panel = page.getByRole('tooltip');
       await expect(panel).toHaveText(current);
       await expect(panel).toHaveClass(/ui-truncation-tooltip__panel/);
-      await lab.expectAccessible();
+      await lab.expectAccessible('[data-lab-section="States and truncation"]');
       await page.mouse.move(0, 0);
       await expect(panel).toHaveCount(0);
 
       const narrow = page.getByRole('navigation', { name: 'Long trail, default, 240px' });
       await narrow.getByRole('link', { name: 'Home' }).focus();
-      await expect(page.getByRole('tooltip')).toHaveText('Home');
+      // A short first crumb is whole, so it has no tooltip.
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
       await page.keyboard.press('ArrowRight');
       const link = narrow.getByRole('link', { name: seasonal });
       await expect(link).toBeFocused();
@@ -178,7 +179,7 @@ test.describe('Breadcrumb lab', () => {
     await expect(page.getByRole('menuitem', { name: 'Recipes' })).toBeVisible();
     await page.getByRole('menuitem', { name: 'Recipes' }).click();
     await expect(page).toHaveURL(/#recipes$/);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Overflow menu"]');
   });
 
   test('UIC-BREADCRUMB-1.7 keeps the first and current crumbs, shrunk, in a trail narrower than them', async ({
@@ -224,7 +225,7 @@ test.describe('Breadcrumb lab', () => {
       'Home',
       'Lemon tart',
     ]);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Narrower than the endpoints"]');
   });
 
   test('UIC-BREADCRUMB-1.8 opens the places beside a crumb from the button after it', async ({
@@ -243,7 +244,7 @@ test.describe('Breadcrumb lab', () => {
     await page.getByRole('menuitem', { name: 'Menus' }).click();
     await expect(demo.locator('[data-lab-output="sibling"]')).toHaveText('Picked Menus');
     await expect(button).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="siblings"]');
   });
   test('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 keeps a focused crumb as the trail starts and stops collapsing', async ({
     page,
@@ -297,3 +298,17 @@ test.describe('Breadcrumb lab', () => {
     await expect(collapsed.locator('.ui-breadcrumb__separator').first()).toBeVisible();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-BREADCRUMB-1.5 keeps a short first crumb whole in a narrow trail in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('breadcrumb', { stylesheet, section: 'States and truncation' });
+    const label = matrixCell(page, 'state=default width=240px')
+      .locator('.ui-breadcrumb__label')
+      .first();
+    await expect(label).toHaveText('Home');
+    expect(await label.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  });
+}

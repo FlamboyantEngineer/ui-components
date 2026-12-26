@@ -24,15 +24,6 @@
   border: 0;
 }
 
-.ui-questionnaire__item[hidden] {
-  display: none;
-}
-
-.ui-questionnaire__item:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-questionnaire__title {
   padding: 0;
   font-size: var(--ref-font-size);
@@ -70,10 +61,6 @@
   padding: 0 10px;
   color: inherit;
   font: inherit;
-}
-
-.ui-questionnaire__input::placeholder {
-  color: var(--ref-muted);
 }
 
 .ui-questionnaire__input[data-focus-visible] {

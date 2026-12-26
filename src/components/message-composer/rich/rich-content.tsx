@@ -11,24 +11,26 @@ import type { EditorView } from 'prosemirror-view';
 import {
   type FocusEvent,
   type RefObject,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react';
 import { useText } from '../../../core/provider.js';
 import { commonStrings, composerStrings, contentStrings } from '../../../core/strings/index.js';
 import { useFocusRing, useHover } from '../../../primitives/index.js';
+import { rowsToHeight } from '../../../utils/auto-grow-fit.js';
 import { isComposingKey } from '../../../utils/is-composing-key.js';
 import { mergeProps } from '../../../utils/merge-props.js';
-import { readLineBox } from '../../../utils/read-line-box.js';
+import { useAnnouncement } from '../../../utils/use-announcement.js';
 import { useForwardedRef } from '../../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../../utils/use-latest.js';
-import { useResizeObserver } from '../../../utils/use-resize-observer.js';
 import { CompletionList, type CompletionListItem } from '../../completion-list/completion-list.js';
-import { takeDomSelection, useEarlyFocus } from '../../rich-text-editor/rich-text-editor.js';
+import {
+  takeDomSelection,
+  useCaretThroughRenders,
+  useEarlyFocus,
+} from '../../rich-text-editor/rich-text-editor.js';
 import { UserIdentity } from '../../user-identity/user-identity.js';
 import { VisuallyHidden } from '../../visually-hidden/visually-hidden.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -52,19 +54,15 @@ type RichCompletions = ReturnType<typeof useRichCompletions>;
 
 /**
  * Keeps the input between `minRows` and `maxRows` rows of its own line height; past that it
- * scrolls. The limits follow the row counts and, through the input's size, its font metrics.
+ * scrolls. The limits are written in its lines, so they follow its font by themselves.
  */
 function useRowLimits(ref: RefObject<HTMLElement | null>, minRows: number, maxRows: number) {
-  const apply = useCallback(() => {
+  useLayoutEffect(() => {
     const element = ref.current;
-    const box = element && readLineBox(element);
-    if (!element || !box) return;
-    const { lineHeight, frame } = box;
-    element.style.minHeight = `${minRows * lineHeight + frame}px`;
-    element.style.maxHeight = `${maxRows * lineHeight + frame}px`;
+    if (!element) return;
+    element.style.minHeight = rowsToHeight(element, minRows) ?? '';
+    element.style.maxHeight = rowsToHeight(element, maxRows) ?? '';
   }, [ref, minRows, maxRows]);
-  useResizeObserver([ref], apply);
-  useLayoutEffect(apply, [apply]);
 }
 
 /**
@@ -247,6 +245,7 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   // Before the completions, which read on mount whether the view holds focus.
   useAutoFocus(Boolean(editor.autoFocus), editor.field);
   const noteEarlyFocus = useEarlyFocus();
+  useCaretThroughRenders();
   const completions = useRichCompletions({
     mentions: props.mentions,
     commands: props.commands,
@@ -256,14 +255,14 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
     fieldOwner: editor.fieldOwner,
     canTrigger: editor.field?.canTrigger,
   });
-  const [status, setStatus] = useState('');
+  const [status, announce] = useAnnouncement();
   const [contentRef, docRef] = useForwardedRef(props.ref);
   useRowLimits(contentRef, props.minRows ?? 1, props.maxRows ?? 8);
   useEditorHandle(editor.handleRef);
   useFieldReady(editor.field?.onReady);
   useSelectionReport(props.onSelectionChange);
   const actions = { ...state, keys: editor.keys, onCancel: props.onCancel };
-  useRichKeys(completions, actions, (label) => setStatus(strings.removedFromMessage(label)));
+  useRichKeys(completions, actions, (label) => announce(strings.removedFromMessage(label)));
   const focus = useFocusRing({ isTextInput: true });
   const hover = useHover({ isDisabled: !isEditable });
   const handlers = {

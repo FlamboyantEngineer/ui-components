@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, labTest, matrix, matrixCell } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('avatar-group');
 
@@ -28,6 +29,31 @@ test.describe('Avatar Group lab', () => {
     await expect(none.locator('.ui-avatar-group__overflow')).toHaveText('+6');
     const one = matrixCell(page, 'setup=one person list=no', { family: 'avatar-group-main' });
     await expect(one.locator('.ui-avatar-group__overflow')).toHaveCount(0);
+  });
+
+  test('UIC-AVATAR-GROUP-1.2 keeps the whole count clear of the last avatar', async ({ page }) => {
+    for (const size of ['xs', 'sm', 'md', 'lg']) {
+      const cell = matrixCell(page, `variant=filled size=${size}`, { family: 'avatar-group-main' });
+      const last = await boxOf(cell.locator('.ui-avatar-group__avatar').last());
+      const textStart = await cell.locator('.ui-avatar-group__overflow').evaluate((count) => {
+        const range = document.createRange();
+        range.selectNodeContents(count);
+        return range.getBoundingClientRect().left;
+      });
+      expect(textStart).toBeGreaterThanOrEqual(last.x + last.width + 2);
+    }
+  });
+
+  test('UIC-LABS-3.10 marks the focused person of a strip', async ({ page }) => {
+    const people = page.locator('[data-lab-strip="cards"] button.ui-avatar');
+    const [first, second] = [people.nth(0), people.nth(1)];
+    await expect(first).toHaveCSS('box-shadow', 'none');
+    await first.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(first).toBeFocused();
+    await expect(first).not.toHaveCSS('box-shadow', 'none');
+    await expect(second).toHaveCSS('box-shadow', 'none');
   });
 
   test('UIC-AVATAR-GROUP-2.2 lists everyone from the keyboard and pointer, and passes axe', async ({
@@ -63,7 +89,7 @@ test.describe('Avatar Group lab', () => {
     await expect(dialog).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(dialog).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-group="list"]');
   });
 });
 
@@ -128,4 +154,16 @@ test('UIC-AVATAR-GROUP-13.1 sizes and stacks composed avatars and the count', as
   expect(second?.height).toBe(24);
   expect((second?.x ?? 0) - (first?.x ?? 0)).toBeLessThan(24);
   await expect(group.getByRole('img', { name: /3 more/i })).toHaveText('+3');
+});
+
+test('UIC-AVATAR-GROUP-1.1 leaves both initials of a covered person in view', async ({ page }) => {
+  for (const size of ['sm', 'md', 'lg']) {
+    const group = matrixCell(page, `variant=filled size=${size}`);
+    const [covered, next] = await group.locator('.ui-avatar').evaluateAll((nodes) => {
+      const range = document.createRange();
+      range.selectNodeContents(nodes[0]?.querySelector('.ui-avatar__initials') ?? document.body);
+      return [range.getBoundingClientRect().right, nodes[1]?.getBoundingClientRect().left ?? 0];
+    });
+    expect(covered, size).toBeLessThanOrEqual((next ?? 0) + 1);
+  }
 });

@@ -49,7 +49,8 @@ describe('Table notices', { timeout: 15_000 }, () => {
     expect(screen.getAllByRole('columnheader')).toHaveLength(4);
     expect(screen.queryByText('Lisbon')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Fetching cities');
-    expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
+    // A busy ancestor would hold the status back.
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     expect(stateRow(container)).toHaveAttribute('data-variant', 'loading');
     expect(container.querySelector('.ui-table__state-cell')).toHaveAttribute('colspan', '4');
     expectHooksMatchSpec(container, 'TABLE', { slots: ['state-row', 'state-cell'] });

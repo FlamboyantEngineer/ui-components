@@ -2,11 +2,10 @@
 
 import { type KeyboardEvent, useLayoutEffect, useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+import { readHistoryKey } from '../../utils/key-chords.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { walkTree } from '../../utils/walk-tree.js';
-import { readCommandKey } from '../shortcut/shortcut.js';
 import { createReportedCells, type ReportedCells } from './reported-cells.js';
 import {
   type HistoryApplier,
@@ -38,16 +37,6 @@ interface RecordedEditsOptions<T> {
 interface RecordedEdits<T> {
   onCellsChange: RecordedEditsOptions<T>['onCellsChange'];
   rootProps: object;
-}
-
-/** What Control or Command with Z or Y asks for: undo, or redo with Shift or with Y. */
-function readHistoryKey(event: KeyboardEvent<HTMLElement>): 'undo' | 'redo' | null {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || isComposingKey(event.nativeEvent)) {
-    return null;
-  }
-  const letter = readCommandKey(event);
-  if (letter === 'z') return event.shiftKey ? 'redo' : 'undo';
-  return letter === 'y' && !event.shiftKey ? 'redo' : null;
 }
 
 /** The cell an edit writes and the value its row held when the reader made it. */

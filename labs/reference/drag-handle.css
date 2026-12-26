@@ -18,12 +18,10 @@
   outline: none;
 }
 
-.ui-drag-handle[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-drag-handle[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
+/* Large enough for its dots to show on a screen of single density. */
+.ui-drag-handle > .ui-icon[data-size] {
+  width: 16px;
+  height: 16px;
 }
 
 .ui-drag-handle[data-disabled] {

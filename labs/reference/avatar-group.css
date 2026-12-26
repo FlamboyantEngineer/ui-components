@@ -1,9 +1,18 @@
-/* Avatar Group: avatars overlap by a third, each ringed in the canvas color. */
+/* Avatar Group: avatars overlap by a fifth, each ringed in the canvas color. */
 
 .ui-avatar-group {
+  --ref-avatar-group-overlap: 0.375rem;
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
+}
+
+.ui-avatar-group:is([data-size='xs'], [data-size='sm']) {
+  --ref-avatar-group-overlap: 0.25rem;
+}
+
+.ui-avatar-group[data-size='lg'] {
+  --ref-avatar-group-overlap: 0.5rem;
 }
 
 .ui-avatar-group__trigger {
@@ -16,27 +25,18 @@
   outline: none;
 }
 
-.ui-avatar-group__trigger[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-avatar-group__trigger[data-pressed] {
-  background: var(--ref-pressed);
-}
-
-.ui-avatar-group__trigger[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-avatar-group__avatar,
 .ui-avatar-group__overflow {
   box-shadow: 0 0 0 2px var(--ref-canvas);
 }
 
-.ui-avatar-group[data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -10px;
+.ui-avatar-group[data-layout='stack'] .ui-avatar ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
+  margin-inline-start: calc(-1 * var(--ref-avatar-group-overlap));
+}
+
+/* The initials of a covered avatar move into the part left to see: the overlap and the ring. */
+.ui-avatar-group[data-layout='stack'] .ui-avatar:not(:last-child) .ui-avatar__initials {
+  margin-inline-end: calc(var(--ref-avatar-group-overlap) / 2 + 1px);
 }
 
 .ui-avatar-group__overflow {
@@ -45,8 +45,8 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 32px;
-  height: 32px;
+  min-width: 2rem;
+  height: 2rem;
   padding: 0 4px;
   border-radius: var(--ref-radius-full);
   background: var(--ref-surface);
@@ -57,37 +57,27 @@
 }
 
 .ui-avatar-group[data-size='xs'] .ui-avatar-group__overflow {
-  min-width: 20px;
-  height: 20px;
+  min-width: 1.25rem;
+  height: 1.25rem;
   padding: 0 2px;
   font-size: var(--ref-font-size-2xs);
 }
 
 .ui-avatar-group[data-size='sm'] .ui-avatar-group__overflow {
-  min-width: 24px;
-  height: 24px;
+  min-width: 1.5rem;
+  height: 1.5rem;
   font-size: var(--ref-font-size-2xs);
 }
 
 .ui-avatar-group[data-size='lg'] .ui-avatar-group__overflow {
-  min-width: 40px;
-  height: 40px;
+  min-width: 2.5rem;
+  height: 2.5rem;
   font-size: var(--ref-font-size-md);
 }
 
-.ui-avatar-group[data-size='xs'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow),
-.ui-avatar-group[data-size='sm'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -6px;
-}
-
-.ui-avatar-group[data-size='lg'][data-layout='stack']
-  .ui-avatar-group__avatar
-  ~ :is(.ui-avatar-group__avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -12px;
+/* The count keeps its text clear of the avatar over its start: the overlap, the ring and a gap. */
+.ui-avatar-group[data-layout='stack'] .ui-avatar ~ .ui-avatar-group__overflow {
+  padding-inline-start: calc(var(--ref-avatar-group-overlap) + 4px);
 }
 
 .ui-avatar-group__popover {
@@ -109,12 +99,14 @@
 .ui-avatar-group[data-layout='strip'] {
   gap: 4px;
 }
-.ui-avatar-group:not([data-layout='stack']) .ui-avatar-group__avatar {
+.ui-avatar-group:not([data-layout='stack']) .ui-avatar-group__avatar:not([data-focus-visible]) {
   box-shadow: none;
 }
-.ui-avatar-group[data-layout='stack'] .ui-avatar-group__avatar {
-  box-shadow: 0 0 0 2px var(--ref-canvas);
+
+.ui-avatar-group[data-layout='stack'] .ui-avatar[data-focus-visible] {
+  z-index: 1;
 }
+
 .ui-avatar-group .ui-avatar[data-variant='outlined'],
 .ui-avatar-group .ui-avatar[data-variant='outlined'] .ui-avatar__surface {
   background: var(--ref-canvas);
@@ -127,14 +119,6 @@ button.ui-avatar-group__overflow {
 
 button.ui-avatar-group__overflow[data-hovered] {
   border-color: var(--ref-border-strong);
-}
-
-button.ui-avatar-group__overflow[data-pressed] {
-  background: var(--ref-pressed);
-}
-
-button.ui-avatar-group__overflow[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 .ui-avatar-group__menu {
@@ -164,22 +148,6 @@ button.ui-avatar-group__overflow[data-focus-visible] {
   font-weight: var(--ref-font-weight-medium);
 }
 
-.ui-avatar-group[data-layout='stack'] > .ui-avatar {
+.ui-avatar-group[data-layout='stack'] .ui-avatar:not([data-focus-visible]) {
   box-shadow: 0 0 0 2px var(--ref-canvas);
-}
-
-.ui-avatar-group[data-layout='stack'] > .ui-avatar ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -10px;
-}
-
-.ui-avatar-group[data-layout='stack']:is([data-size='xs'], [data-size='sm'])
-  > .ui-avatar
-  ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -6px;
-}
-
-.ui-avatar-group[data-layout='stack'][data-size='lg']
-  > .ui-avatar
-  ~ :is(.ui-avatar, .ui-avatar-group__overflow) {
-  margin-inline-start: -12px;
 }

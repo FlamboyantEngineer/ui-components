@@ -101,7 +101,8 @@
   --ref-category-9-fill: #c2410c;
   --ref-category-10-fill: #4338ca;
   --ref-category-11-fill: #a21caf;
-  --ref-category-0: var(--ref-accent-ink);
+  /* Not the accent: a chart draws its first series beside one in the info tone. */
+  --ref-category-0: #1d4ed8;
   --ref-category-1: #bf8700;
   --ref-category-2: #8250df;
   --ref-category-3: var(--ref-success);
@@ -152,6 +153,7 @@
    * --ref-focus with --ref-focus-ring-thin around it, and validation and dirty marks color it.
    */
   --ref-field-border: var(--ref-border);
+  --ref-field-border-hover: var(--ref-border-strong);
   --ref-field-fill: var(--ref-canvas);
   --ref-field-fill-inactive: var(--ref-surface);
 
@@ -218,6 +220,7 @@
   --ref-warning: #e3b341;
   --ref-warning-fill: #e3b341;
   --ref-tint-text: 55%;
+  --ref-category-0: #8ab4ff;
   --ref-category-1: #e3b341;
   --ref-category-2: #ab7df8;
   --ref-category-5: #39c5cf;
@@ -321,6 +324,20 @@
   to {
     transform: rotate(2turn);
   }
+}
+
+/* A prompt is the muted color in every input, never the browser's own gray. */
+:is([class^='ui-'], [class*=' ui-'])::placeholder {
+  color: var(--ref-muted);
+  opacity: 1;
+}
+
+/*
+ * `hidden` hides every part, whatever `display` its partial gives it. Content that find in page may
+ * reveal is hidden by the browser itself, and a hidden slide keeps its place in the carousel.
+ */
+:is([class^='ui-'], [class*=' ui-'])[hidden]:not([hidden='until-found'], .ui-carousel__slide) {
+  display: none !important;
 }
 
 /* Visually hidden: text kept for assistive technology but not drawn. */
@@ -557,6 +574,7 @@
 }
 
 .ui-cascader-field__branch-icon,
+.ui-cascader-field__chevron,
 .ui-chat-plan__glyph,
 .ui-chat-tool-call__status-glyph,
 .ui-relative-date-field__chevron,
@@ -603,6 +621,16 @@
     --ref-system-on-selected: HighlightText; /* token-exempt: a system color in forced colors */
   }
 
+  /* A tooltip is a fill without an edge, and its arrow is drawn with transparent borders, which the
+     system paints. */
+  .ui-tooltip {
+    border: 1px solid;
+  }
+
+  .ui-tooltip__arrow {
+    display: none;
+  }
+
   /*
    * The system also replaces every background with its own, so a state or a mark that a partial
    * draws with nothing but a fill would vanish. What a fill alone marks as chosen takes the system
@@ -621,7 +649,10 @@
     .ui-timeline__item[data-selected],
     .ui-pagination__page[data-current],
     .ui-navigation-rail__link[data-current],
-    .ui-navigation-menu__link[data-current]
+    .ui-navigation-menu__link[data-current],
+    .ui-carousel__dot[data-current],
+    .ui-grid-size-picker__cell[data-in-range],
+    .ui-state-machine-view__state[data-current]
   ) {
     border-color: var(--ref-system-selected) !important;
     background: var(--ref-system-selected) !important;
@@ -642,14 +673,122 @@
     .ui-card[data-selected],
     .ui-comment-thread[data-selected],
     .ui-annotation-layer__marker[data-current],
-    .ui-diagram-canvas__node[data-selected]
+    .ui-diagram-canvas__node[data-selected],
+    .ui-color-swatch-picker__item[data-selected]
   ) {
     border-color: var(--ref-system-selected) !important;
     outline: 2px solid var(--ref-system-selected);
   }
 
+  /*
+   * The chevrons of a state sequence are cut from two fills, which the system replaces: the states
+   * are plain boxes instead, the current one filled above and the selected one in a thicker frame.
+   */
+  .ui-state-machine-view[data-presentation='sequence'] .ui-state-machine-view__state {
+    min-width: 100% !important;
+    border: 1px solid var(--ref-system-ink) !important;
+    outline: none;
+    clip-path: none !important;
+
+    &::before {
+      display: none;
+    }
+
+    &[data-selected]:not([data-current]) {
+      background: none !important;
+      color: var(--ref-system-ink) !important;
+      outline: 2px solid var(--ref-system-selected);
+      outline-offset: -2px;
+      forced-color-adjust: auto;
+    }
+  }
+
+  /*
+   * A row's fill is see-through, which the system keeps, so a chosen row takes the same frame. Focus
+   * draws the same line there: on these rows it is dashed, and doubled on a chosen one.
+   */
+  :is(
+    .ui-tree__item,
+    .ui-list-view-item,
+    .ui-list-row__primary,
+    .ui-table__row,
+    .ui-chat-list__conversation,
+    .ui-search-pane__result,
+    .ui-diagram-canvas__outline-item,
+    .ui-emoji-picker__skin-tone
+  ):is(:focus-visible, [data-focus-visible]) {
+    outline-style: dashed !important;
+  }
+
+  :is(
+    .ui-tree[data-selected-mark='tint'] .ui-tree__item[data-selected],
+    .ui-tree[data-current-mark='tint'] .ui-tree__item[data-current],
+    .ui-list-view-item[data-selected],
+    .ui-list-row[data-current] > .ui-list-row__primary,
+    .ui-table__row[data-selected],
+    .ui-chat-list__conversation[data-selected],
+    .ui-search-pane__result[data-selected],
+    .ui-diagram-canvas__outline-item[data-selected],
+    .ui-emoji-picker__skin-tone[data-selected],
+    .ui-completion-list__option[data-focused]
+  ) {
+    outline: 2px solid var(--ref-system-selected);
+    outline-offset: -2px;
+
+    &:is(:focus-visible, [data-focus-visible]) {
+      outline: 6px double var(--ref-system-selected) !important;
+      outline-offset: -6px !important;
+    }
+  }
+
+  /* An inserted word is told by its line, as a removed one is by its strike. */
+  .ui-inline-text-diff__added {
+    text-decoration: underline !important;
+  }
+
+  /* A veil over the text would only gray it, so a mark is a line under it. */
+  .ui-annotation-layer__mark {
+    box-sizing: border-box;
+    border-block-end: 2px solid var(--ref-system-selected);
+    border-radius: 0;
+    background: none !important;
+  }
+
+  .ui-annotation-layer__mark[data-current] {
+    outline: 2px solid var(--ref-system-selected);
+  }
+
+  /* The system draws a transparent border in the ink: a caret keeps its shape, a card its gap. */
+  .ui-tree__state-mark::before,
+  .ui-tree__state-mark::after,
+  .ui-tree__new-mark::before {
+    --ref-accent: var(--ref-system-selected);
+    --ref-muted: var(--ref-system-ink);
+    forced-color-adjust: none;
+  }
+
+  .ui-board__card {
+    border-bottom-color: Canvas !important; /* token-exempt: a system color in forced colors */
+  }
+
+  .ui-calendar-view__event {
+    border: 1px solid var(--ref-system-ink);
+    border-inline-start-width: 3px;
+  }
+
+  .ui-calendar-view__event[data-continues-before] {
+    border-inline-start-width: 0;
+  }
+
+  .ui-calendar-view__event[data-continues-after] {
+    border-inline-end-width: 0;
+  }
+
   /* The page a reader is on reads apart from the links beside it. */
-  :is(.ui-breadcrumb__link, .ui-link)[data-current] {
+  :is(
+    .ui-breadcrumb__link,
+    .ui-link:not(.ui-navigation-rail__link, .ui-navigation-menu__link)
+  )[data-current] {
     color: var(--ref-system-ink) !important;
   }
 
@@ -659,7 +798,8 @@
 
   .ui-switch[data-selected] .ui-switch__track {
     border-color: var(--ref-system-selected) !important;
-    background: var(--ref-system-selected) !important;
+    /* Not the shorthand, which would run a read-only track's fill under its dashes. */
+    background-color: var(--ref-system-selected) !important;
     forced-color-adjust: none;
   }
 
@@ -673,6 +813,15 @@
     div.ui-meter__track,
     .ui-number-field__track
   ) {
+    outline: 1px solid var(--ref-system-ink);
+  }
+
+  /* A rule for each engine: one that does not know a pseudo-element drops the whole list. */
+  .ui-zoom-control__slider::-webkit-slider-runnable-track {
+    outline: 1px solid var(--ref-system-ink);
+  }
+
+  .ui-zoom-control__slider::-moz-range-track {
     outline: 1px solid var(--ref-system-ink);
   }
 
@@ -692,16 +841,17 @@
   /* Rules and handles drawn with a background, and the fills of tracks. */
   :is(
     .ui-switch:not([data-selected]) .ui-switch__thumb,
-    .ui-number-field__mark::before,
     .ui-separator:not([data-variant='dashed'], [data-variant='dotted'], [data-label-position]),
     .ui-separator[data-variant='wiggly'] > :is(.ui-separator__start-line, .ui-separator__end-line),
     .ui-stack__divider,
+    .ui-steps__connector,
     .ui-cluster__divider,
     .ui-list__separator,
     .ui-pin-input__separator,
     .ui-resize-handle__grip,
     .ui-scroll-region__thumb
-  ) {
+  ),
+  .ui-number-field__mark::before {
     background: var(--ref-system-ink) !important;
   }
 
@@ -710,9 +860,9 @@
     div.ui-meter__fill,
     .ui-progress-bar__segment[data-state='complete'],
     .ui-number-field__fill,
-    .ui-tabs__indicator,
-    .ui-carousel__thumbnail[data-current]::after
-  ) {
+    .ui-tabs__indicator
+  ),
+  .ui-carousel__thumbnail[data-current]::after {
     background: var(--ref-system-selected) !important;
   }
 
@@ -793,13 +943,331 @@
   .ui-empty-state,
   .ui-card__footer,
   .ui-field__message,
-  .ui-field__description
+  .ui-field__description,
+  .ui-field__label,
+  .ui-checkbox__label,
+  .ui-choice__label,
+  .ui-switch__label,
+  .ui-steps__description,
+  .ui-transfer-list__title
 ) {
   overflow-wrap: anywhere;
 }
 
+/* Fixed notation, such as a color or a masked number, runs left to right from the reading edge. */
+[dir='rtl'] input[dir='ltr']:is(.ui-color-field__input, .ui-text-field__input) {
+  text-align: end;
+}
+
 :is(.ui-popover, .ui-hover-card, .ui-card) {
   overflow-wrap: break-word;
+}
+
+/*
+ * State marks: the fill, ring and fade of an item, a button or a box that is hovered, pressed, chosen,
+ * focused, disabled or dragged. A part joins each list with its own selector; order is the order the
+ * states win in, and a condition in :where() keeps a selector as light as the marks after it. The
+ * partials follow this sheet, so a mark that has to win over a rule of the same weight in one of them,
+ * or whose look has a reason of its own, is written there.
+ */
+:is(.ui-number-field__decrement, .ui-number-field__increment)[data-hovered],
+:where(.ui-list-row:not([data-disabled])) > .ui-list-row__primary:is(:hover, [data-hovered]),
+.ui-avatar-group__trigger[data-hovered],
+.ui-carousel__dot[data-hovered],
+.ui-cascader-field__option[data-focused],
+.ui-character-grid__cell[data-hovered],
+.ui-chart__view-toggle[data-hovered],
+.ui-chart-legend__item[data-hovered],
+.ui-chat__history-item:is([data-hovered], [data-focused]),
+.ui-chat-list__conversation:is([data-hovered], [data-pressed], [data-menu-open]),
+.ui-chat-question .ui-chat-question__option:hover,
+.ui-chat-quote[data-hovered],
+.ui-combobox__button:is([data-hovered], [data-pressed]),
+.ui-combobox__create[data-focused],
+.ui-combobox__option[data-focused],
+.ui-date-time-field__button:is([data-hovered], [data-pressed]),
+.ui-date-time-field__calendar-cell[data-hovered],
+.ui-date-time-field__calendar-select-option[data-focused],
+.ui-date-time-field__time-option[data-focused],
+.ui-date-time-field__time-option[data-hovered],
+.ui-diagram-canvas__palette-item:hover:not(:disabled),
+.ui-disclosure__trigger[data-hovered],
+.ui-drag-handle[data-hovered],
+.ui-emoji-picker__cell[data-hovered],
+.ui-emoji-picker__search-clear[data-hovered],
+.ui-emoji-picker__skin-tone[data-hovered],
+.ui-file-field__download:hover,
+.ui-form-layout-designer__palette-item:hover:enabled,
+.ui-list-view-item:is([data-hovered], [data-pressed]),
+.ui-media-viewer__download:hover,
+.ui-menu-item:is([data-focused], [data-open]),
+.ui-menubar__trigger[data-focused],
+.ui-menubar__trigger[data-hovered],
+.ui-navigation-menu__item[data-open] > * > .ui-navigation-menu__trigger,
+.ui-navigation-menu__list > .ui-navigation-menu__item > .ui-navigation-menu__link[data-hovered],
+.ui-navigation-menu__trigger[data-hovered],
+.ui-navigation-rail__group-trigger[data-hovered],
+.ui-navigation-rail__link:is([data-hovered], :hover),
+.ui-outline__item[data-current-within]:not([data-expanded]) > .ui-outline__row > .ui-outline__link,
+.ui-outline__link:hover,
+.ui-pdf-viewer__thumbnail[data-hovered],
+.ui-period-field__period[data-hovered],
+.ui-property-card__trigger[data-hovered],
+.ui-property-section__trigger[data-hovered],
+.ui-relation-matrix[data-actionable] .ui-relation-matrix__cell:hover,
+.ui-relative-date-field__option[data-focused],
+.ui-search-pane__result[data-hovered],
+.ui-section-header__trigger[data-hovered],
+.ui-segmented-choice__segment[data-hovered],
+.ui-select-field__option[data-focused],
+.ui-table__filter-clear[data-hovered],
+.ui-table__row[data-hovered],
+.ui-tree__expand[data-hovered],
+.ui-tree__item[data-hovered] {
+  background: var(--ref-hover);
+}
+
+:is(.ui-number-field__decrement, .ui-number-field__increment)[data-pressed],
+.ui-avatar-group__trigger[data-pressed],
+.ui-boolean-field__toggle-button[data-pressed],
+.ui-character-grid__cell[data-pressed],
+.ui-chat-quote[data-pressed],
+.ui-disclosure__trigger[data-pressed],
+.ui-emoji-picker__cell[data-pressed],
+.ui-list-row__primary[data-pressed],
+.ui-menu-item[data-pressed],
+.ui-menubar__trigger[data-open],
+.ui-menubar__trigger[data-pressed],
+.ui-search-pane__result[data-pressed],
+.ui-segmented-choice__segment[data-pressed],
+.ui-tree__item[data-pressed],
+button.ui-avatar-group__overflow[data-pressed] {
+  background: var(--ref-pressed);
+}
+
+.ui-asset-picker__item[data-selected],
+.ui-cascader-field__option[data-selected],
+.ui-chart__view-toggle[data-selected],
+.ui-chat__queue-item[data-editing],
+.ui-chat__queue-item[data-steering],
+.ui-chat-message-actions__reason[data-selected],
+.ui-completion-list__option[data-focused],
+.ui-date-time-field__calendar-select-option[data-selected],
+.ui-date-time-field__time-option[data-selected],
+.ui-diagram-canvas__outline-item[data-selected],
+.ui-emoji-picker__skin-tone[data-selected],
+.ui-form-layout-designer__node[data-selected],
+.ui-linked-line-chart__measurements tr[aria-current='true'] > :is(th, td),
+.ui-list-row[data-current] > .ui-list-row__primary,
+.ui-list-view-item[data-selected],
+.ui-navigation-rail__link[data-current],
+.ui-outline__item[data-current] > .ui-outline__row > .ui-outline__link,
+.ui-pdf-viewer__thumbnail[data-selected],
+.ui-search-pane__result[data-selected],
+.ui-select-field__option[data-selected],
+.ui-table__row[data-selected],
+.ui-tree[data-selected-mark='tint'] .ui-tree__item[data-selected] {
+  background: var(--ref-selected);
+}
+
+.ui-annotation-layer__marker:focus-visible,
+.ui-banner:focus-visible,
+.ui-boolean-field__toggle-button[data-focus-visible],
+.ui-card-grid-item[data-focus-visible],
+.ui-chart__view-toggle[data-focus-visible],
+.ui-chat-model-picker__slider-thumb[data-focus-visible],
+.ui-checkbox[data-focus-visible] .ui-checkbox__box,
+.ui-choice__button[data-focus-visible] .ui-choice__indicator,
+.ui-comment-thread__item:focus-visible,
+.ui-comment-thread__status[data-icon-only]:focus-visible,
+.ui-diagram-canvas__node:focus-visible,
+.ui-diagram-canvas__outline-link:focus-visible,
+.ui-diagram-canvas__palette-item:focus-visible,
+.ui-diagram-canvas__port:focus-visible,
+.ui-form-layout-designer__canvas:focus-visible,
+.ui-form-layout-designer__node:focus-visible,
+.ui-form-layout-designer__palette-item:focus-visible,
+.ui-image-hotspots__hotspot.ui-button[data-focus-visible],
+.ui-linked-line-chart__mark-name:focus-visible,
+.ui-mini-app__frame:is(:focus-visible, [data-focus-visible]),
+.ui-navigation-menu__link[data-focus-visible],
+.ui-navigation-menu__trigger[data-focus-visible],
+.ui-number-field__thumb[data-focus-visible],
+.ui-questionnaire__item:focus-visible,
+.ui-relative-time:focus-visible,
+.ui-switch[data-focus-visible] .ui-switch__track,
+.ui-timeline__item:focus-visible {
+  outline: var(--ref-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-attachment:focus-visible,
+.ui-attribution__person:is(button)[data-focus-visible],
+.ui-calendar-view__event[data-focus-visible],
+.ui-chart-legend__item[data-focus-visible],
+.ui-color-swatch-picker__item[data-focus-visible],
+.ui-dashboard-grid__move:focus-visible,
+.ui-dashboard-grid__resize:focus-visible,
+.ui-date-time-field__time-column[data-focus-visible],
+.ui-file-upload__dropzone[data-focus-visible],
+.ui-grid-size-picker__cell:focus-visible,
+.ui-image-hotspots__viewport:focus-visible,
+.ui-media-viewer__viewport:focus-visible,
+.ui-media-viewer__viewport[data-focus-visible],
+.ui-pdf-viewer__annotation-layer .linkAnnotation > a:focus-visible,
+.ui-pdf-viewer__page-input[data-focus-visible],
+.ui-problem-list__jump[data-focus-visible],
+.ui-rating-field__radio[data-focus-visible],
+.ui-scroll-region__thumb:focus-visible,
+.ui-section-header__trigger[data-focus-visible],
+.ui-steps__step:is(button)[data-focus-visible],
+.ui-tag-group__tag[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+  outline-offset: 1px;
+}
+
+.ui-chat-quote[data-focus-visible],
+.ui-date-time-field__calendar-select-button[data-focus-visible],
+.ui-linked-line-chart__row-action:focus-visible,
+.ui-search-pane__results[data-focus-visible],
+.ui-truncation-tooltip__toggle[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+}
+
+:is(
+  .ui-table__row,
+  .ui-table__state-row,
+  .ui-table__cell,
+  .ui-table__state-cell,
+  .ui-table__footer-cell,
+  .ui-table__group-cell,
+  .ui-table__aggregate-cell,
+  .ui-table__detail-cell,
+  .ui-table__action-cell
+)[data-focus-visible],
+.ui-chart__viewport:focus-visible,
+.ui-chat-question__option:has(.ui-choice__button[data-focus-visible]),
+.ui-chat-reasoning__trigger[data-focus-visible],
+.ui-chat-sources__trigger[data-focus-visible],
+.ui-chat-steps__trigger[data-focus-visible],
+.ui-chat-tool-call__json > .ui-scroll-region__viewport:focus-visible,
+.ui-code-block__code[data-overflowing]:focus-visible,
+.ui-color-field .ui-color-field__group .ui-color-field__trigger[data-focus-visible],
+.ui-comment-text .ui-markdown__code-block:focus-visible,
+.ui-date-time-field__time-option[data-focus-visible],
+.ui-diagram-canvas__outline-item:focus-visible,
+.ui-disclosure__trigger[data-focus-visible],
+.ui-event-chart__event:focus-visible,
+.ui-markdown__table[data-overflowing]:focus-visible,
+.ui-outline__link:focus-visible,
+.ui-pdf-viewer__scroller:focus-visible,
+.ui-pdf-viewer__thumbnail[data-focus-visible],
+.ui-property-card__trigger[data-focus-visible],
+.ui-property-section__trigger[data-focus-visible],
+.ui-redline-compare__row:focus-visible,
+.ui-relation-matrix__cell:focus-visible,
+.ui-relation-matrix__column:focus-visible,
+.ui-relation-matrix__corner:focus-visible,
+.ui-relation-matrix__row-header:focus-visible,
+.ui-resize-handle:focus-visible,
+.ui-scroll-region__viewport:focus-visible,
+.ui-search-pane__result[data-focus-visible],
+.ui-table__detail-row[data-focus-visible],
+.ui-table__footer-row[data-focus-visible],
+.ui-table__grid[data-focus-visible],
+.ui-table__group-row[data-focus-visible],
+.ui-text-diff__line:focus-visible {
+  outline: var(--ref-focus-ring);
+  outline-offset: -2px;
+}
+
+.ui-attachment[data-display='thumbnail']
+  :is(.ui-attachment__download, .ui-attachment__remove)[data-focus-visible],
+.ui-avatar-group__trigger[data-focus-visible],
+.ui-breadcrumb__link[data-focus-visible],
+.ui-button[data-focus-visible],
+.ui-carousel__dot[data-focus-visible],
+.ui-carousel__thumbnail[data-focus-visible],
+.ui-combobox__button[data-focus-visible],
+.ui-date-time-field__button[data-focus-visible],
+.ui-date-time-field__calendar-cell[data-focus-visible],
+.ui-drag-handle[data-focus-visible],
+.ui-link[data-focus-visible],
+.ui-period-field__period[data-focus-visible],
+.ui-select-field__chip[data-focus-visible],
+.ui-table__checkbox[data-focus-visible] .ui-table__checkbox-box,
+.ui-table__expand[data-focus-visible],
+.ui-tree[data-focus-visible],
+button.ui-avatar-group__overflow[data-focus-visible] {
+  box-shadow: var(--ref-focus-halo);
+}
+
+.ui-board__cards[data-focus-visible],
+.ui-calendar-view__agenda-day:focus-visible,
+.ui-calendar-view__day:focus-visible,
+.ui-character-grid__cell[data-focus-visible],
+.ui-chat-list__conversation[data-focus-visible],
+.ui-dock-panel__launcher[data-focus-visible],
+.ui-emoji-picker__cell[data-focus-visible],
+.ui-emoji-picker__skin-tone[data-focus-visible],
+.ui-list-row__primary:focus-visible,
+.ui-list-view-item[data-focus-visible],
+.ui-list-view[data-focus-visible],
+.ui-menu-item[data-focus-visible],
+.ui-menubar__trigger[data-focus-visible],
+.ui-segmented-choice__segment[data-focus-visible],
+.ui-select-field__option[data-focus-visible],
+.ui-split-tabs__body:focus-visible,
+.ui-table__column[data-focus-visible],
+.ui-tabs__panel[data-focus-visible],
+.ui-tabs__tab[data-focus-visible],
+.ui-tree__item[data-focus-visible] {
+  box-shadow: var(--ref-focus-inset);
+}
+
+.ui-button[data-disabled],
+.ui-card-grid-item[data-disabled],
+.ui-cascader-field__option[data-disabled],
+.ui-chat-model-picker__slider[data-disabled],
+.ui-combobox__option[data-disabled],
+.ui-date-time-field__calendar-cell[data-unavailable][data-outside-month],
+.ui-dock-panel__handle[data-disabled] .ui-resize-handle__grip,
+.ui-file-upload__dropzone[data-disabled],
+.ui-menu-item[data-disabled],
+.ui-pagination[data-disabled],
+.ui-rating-field__group[data-disabled],
+.ui-select-field__option[data-disabled],
+.ui-shortcut-scope[data-disabled],
+.ui-signature-pad[data-disabled] .ui-signature-pad__image-preview,
+.ui-tag-group__tag[data-disabled],
+.ui-tree__item[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+}
+
+.ui-boolean-field__toggle-button[data-disabled],
+.ui-color-swatch-picker__item[data-disabled],
+.ui-dock-panel__launcher[data-disabled],
+.ui-form-layout-designer__palette-item:disabled,
+.ui-segmented-choice__segment[data-disabled],
+.ui-tabs__tab[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.ui-block-handle[data-dragging],
+.ui-board__card[data-dragging],
+.ui-board__column[data-dragging],
+.ui-chat__queue-item[data-dragging],
+.ui-file-upload__file[data-dragging],
+.ui-form-layout-designer__node[data-dragging],
+.ui-form-layout-designer__palette-item[data-dragging],
+.ui-list-view-item[data-dragging],
+.ui-step-list-editor__step[data-dragging],
+.ui-table__column[data-dragging],
+.ui-table__row[data-dragging],
+.ui-tabs__tab[data-dragging],
+.ui-tree__item[data-dragging] {
+  opacity: var(--ref-dragging-opacity);
 }
 
 /*
@@ -809,12 +1277,13 @@
  */
 .ui-cascader-field__trigger[data-hovered],
 .ui-color-field__trigger[data-hovered],
+.ui-inline-text-field:where(:not([data-readonly], [data-disabled])):hover,
 .ui-period-field__trigger[data-hovered],
 .ui-relative-date-field__trigger[data-hovered],
 .ui-select-field__trigger[data-hovered],
 .ui-select-field__chip-frame:hover,
 .ui-select-field__native:hover:enabled {
-  border-color: var(--ref-border-strong);
+  border-color: var(--ref-field-border-hover);
 }
 
 .ui-cascader-field__trigger[data-focus-visible],
@@ -863,8 +1332,10 @@
 .ui-color-field[data-dirty] .ui-color-field__group,
 .ui-combobox-field[data-dirty] .ui-combobox__field,
 .ui-date-time-field[data-dirty] .ui-date-time-field__group,
+.ui-expression-field[data-dirty] .ui-expression-field__editor,
 .ui-field[data-dirty] .ui-field__control > :is(input, textarea),
 .ui-inline-text-field[data-dirty],
+.ui-multi-date-field[data-dirty] .ui-multi-date-field__calendar,
 .ui-number-field[data-dirty] .ui-number-field__group,
 .ui-number-field[data-dirty] .ui-number-field__endpoint,
 .ui-period-field[data-dirty] .ui-period-field__trigger,
@@ -917,11 +1388,15 @@
 .ui-color-field[data-validation='warning'] .ui-color-field__trigger,
 .ui-color-field[data-validation='warning'] .ui-color-field__group,
 .ui-date-time-field[data-validation='warning'] .ui-date-time-field__group,
+.ui-expression-field[data-validation='warning'] .ui-expression-field__editor,
 .ui-field[data-validation='warning'] .ui-field__control > :is(input, textarea),
+.ui-multi-date-field[data-validation='warning'] .ui-multi-date-field__calendar,
 .ui-number-field[data-validation='warning'] .ui-number-field__group,
+.ui-number-field[data-validation='warning'] .ui-number-field__thumb,
 .ui-number-field[data-validation='warning'] .ui-number-field__endpoint,
 .ui-period-field[data-validation='warning'] .ui-period-field__trigger,
 .ui-relative-date-field[data-validation='warning'] .ui-relative-date-field__trigger,
+.ui-rich-text-editor[data-validation='warning'] .ui-rich-text-editor__frame,
 .ui-select-field[data-validation='warning'] .ui-select-field__chip-frame,
 .ui-select-field[data-validation='warning'] .ui-select-field__native,
 .ui-signature-pad[data-validation='warning']
@@ -938,6 +1413,9 @@
 .ui-combobox[data-readonly] .ui-combobox__field,
 .ui-date-time-field[data-readonly] .ui-date-time-field__group,
 .ui-field[data-readonly] .ui-field__control > :is(input, textarea),
+.ui-multi-date-field[data-readonly] .ui-multi-date-field__calendar,
+.ui-input[readonly]:not(:disabled, .ui-input-group__control),
+.ui-input-group:has(> .ui-input-group__control[readonly]:not(:disabled)),
 .ui-number-field[data-readonly] .ui-number-field__group,
 .ui-number-field[data-readonly] .ui-number-field__endpoint,
 .ui-pin-input__group[data-readonly] .ui-pin-input__cell,
@@ -945,11 +1423,13 @@
 .ui-search-field[data-readonly] .ui-search-field__group,
 .ui-select-field[data-readonly] .ui-select-field__chip-frame,
 .ui-text-field[data-readonly] .ui-text-field__input,
-.ui-text-field[data-readonly] .ui-text-field__group[data-framed] {
+.ui-text-field[data-readonly] .ui-text-field__group[data-framed],
+.ui-textarea[readonly]:not(:disabled, .ui-input-group__control) {
   border-style: dashed;
   background: var(--ref-field-fill-inactive);
 }
 
+.ui-boolean-field[data-readonly] .ui-select-field__trigger,
 .ui-relative-date-field[data-readonly] .ui-relative-date-field__trigger,
 .ui-select-field[data-readonly] .ui-select-field__trigger,
 .ui-select-field__native[aria-readonly='true'],
@@ -961,6 +1441,7 @@
   cursor: default;
 }
 
+.ui-boolean-field[data-disabled] .ui-select-field__trigger,
 .ui-color-field[data-disabled] :is(.ui-color-field__trigger, .ui-color-field__group),
 .ui-combobox[data-disabled] .ui-combobox__field,
 .ui-date-time-field[data-disabled] .ui-date-time-field__group,
@@ -987,4 +1468,37 @@
   background: var(--ref-field-fill-inactive);
   color: var(--ref-muted);
   cursor: not-allowed;
+}
+
+/*
+ * On a touch screen the smallest controls take a press within 24 pixels around their middle, and
+ * neighbours sit at least that far apart, here or beside their own rules (UIC-LABS-3.15). What is
+ * drawn keeps its size.
+ */
+@media (pointer: coarse) {
+  :is(
+    .ui-carousel__dot,
+    .ui-chat-message__actions .ui-button,
+    .ui-chat-message-actions .ui-button,
+    .ui-combobox__button,
+    .ui-combobox__clear,
+    .ui-date-time-field__step,
+    .ui-grid-size-picker__cell,
+    .ui-message-reference .ui-button[data-content='icon'],
+    .ui-number-field__decrement,
+    .ui-number-field__increment,
+    .ui-tag-group__remove
+  ) {
+    position: relative;
+
+    &:not(.ui-carousel__dot, .ui-grid-size-picker__cell, .ui-tag-group__remove) {
+      min-inline-size: 24px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 24px) / 2));
+    }
+  }
 }

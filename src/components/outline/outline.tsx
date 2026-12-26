@@ -10,7 +10,6 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -28,8 +27,8 @@ import {
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { scrollToStartWithin } from '../../utils/scroll-geometry.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -78,7 +77,7 @@ export interface OutlineProps
   /** How numbers are written, for `formatOutlineNumber`. */
   numberOptions?: FormatOutlineNumberOptions | undefined;
   /**
-   * What is loading: either value publishes `aria-busy`, and an empty outline shows a loading notice.
+   * What is loading: either value publishes `data-loading`; an empty outline shows a loading notice, one with headings `aria-busy`.
    */
   loadingState?: LoadingState | undefined;
   /** The notice an empty outline shows when it is not loading. Without it the outline shows nothing. */
@@ -149,7 +148,7 @@ function revealHeading(scope: Node, id: string, viewport: HTMLElement | null) {
   if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
 }
 
-const OutlineList = memo(function OutlineList(props: {
+const OutlineList = /* @__PURE__ */ memo(function OutlineList(props: {
   entries: readonly OutlineEntry[];
   id?: string | undefined;
   hidden?: boolean | undefined;
@@ -164,7 +163,7 @@ const OutlineList = memo(function OutlineList(props: {
 });
 
 /** One entry, drawn again only when its own marks change (UIC-OUTLINE-2.3). */
-const OutlineItem = memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
+const OutlineItem = /* @__PURE__ */ memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
   const strings = useText(commonStrings, contentStrings, richTextStrings);
   const context = requireDefined(useContext(OutlineContext));
   const { heading, children } = entry;
@@ -254,8 +253,7 @@ export function Outline(props: OutlineProps) {
   const parents = useMemo(() => entries.filter((entry) => entry.children.length > 0), [entries]);
   const { isExpanded, setExpanded } = useOutlineExpansion(parents, props);
   const { current, follow, currentAncestors } = useCurrentHeading(entries, props);
-  const rootRef = useRef<HTMLElement>(null);
-  const mergedRef = useMergedRefs(rootRef, ref);
+  const [rootRef, mergedRef] = useForwardedRef(ref);
   const keys = useOutlineKeys({ rootRef, entries, current, isExpanded, setExpanded });
   const view: OutlineMarks = {
     current,
@@ -298,7 +296,7 @@ export function Outline(props: OutlineProps) {
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-details={details}
-      aria-busy={isLoading || undefined}
+      aria-busy={(isLoading && !hasNotice) || undefined}
       onFocus={keys.onFocus}
       onKeyDown={keys.onKeyDown}
     >

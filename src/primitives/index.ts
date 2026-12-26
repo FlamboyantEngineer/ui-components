@@ -37,10 +37,8 @@ export {
   DefaultCollectionRenderer,
   GridLayout,
   GridList,
-  GridListHeader,
   GridListItem,
   GridListLoadMoreItem,
-  GridListSection,
   type ITableCollection,
   ItemNode,
   type Key,
@@ -76,14 +74,12 @@ export {
   TagGroup,
   TagList,
   Tree,
-  TreeHeader,
   TreeItem,
   TreeItemContent,
   type TreeItemContentRenderProps,
   type TreeItemRenderProps,
   TreeLoadMoreItem,
   type TreeLoadMoreItemRenderProps,
-  TreeSection,
   useDescription,
   useGridListItem,
   Virtualizer,
@@ -92,7 +88,6 @@ export {
 export { type Color, parseColor } from './color-values.js';
 export {
   ColorArea,
-  ColorField,
   ColorPicker,
   ColorPickerStateContext,
   ColorSlider,
@@ -218,12 +213,13 @@ export {
   FocusScope,
   getInteractionModality,
   setInteractionModality,
+  trackWindowInput,
   useFocusable,
   useFocusManager,
   useFocusRing,
   useFocusWithin,
 } from './focus.js';
-export { I18nProvider, useDateFormatter, useLocale, useNumberFormatter } from './i18n.js';
+export { I18nProvider, useLocale, useNumberFormatter } from './i18n.js';
 export {
   Autocomplete,
   type AutocompleteProps,
@@ -260,7 +256,6 @@ export {
   useDisclosure,
 } from './navigation.js';
 export {
-  Dialog,
   DialogContext,
   DialogTrigger,
   Modal,
@@ -296,3 +291,5 @@ export {
   usePreviewTrigger,
   useTooltipTrigger,
 } from './overlays.js';
+export { Dialog, GridListHeader, GridListSection, TreeHeader, TreeSection } from './own-names.js';
+export { useOwnWindowBlock } from './window-block.js';

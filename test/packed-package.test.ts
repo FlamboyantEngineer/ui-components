@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { expect, it } from 'vitest';
 import { createFontBundle, FONT_STYLESHEET } from '../scripts/lib/fonts.mjs';
 import { readManifest } from './manifest.js';
+import { scratchDir, writeFiles } from './scratch.js';
 
 const checker = join(process.cwd(), 'scripts/check-package.mjs');
 const componentStyles =
@@ -13,11 +13,7 @@ const componentStyles =
 
 /** A complete packable package small enough to check without building the library. */
 function writePackage(directory: string) {
-  const write = (file: string, content: string) => {
-    const target = join(directory, file);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  };
+  const write = (file: string, content: string) => writeFiles(directory, { [file]: content });
   write(
     'package.json',
     JSON.stringify({
@@ -95,48 +91,40 @@ function checkPackage(directory: string) {
 }
 
 it('UIC-LABS-1.5 accepts shipped and embedded sources and rejects missing maps and directory sources', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ui-source-map-package-'));
-  try {
-    writePackage(directory);
-    const complete = checkPackage(directory);
-    expect(complete.status, complete.stderr).toBe(0);
+  const directory = scratchDir('ui-source-map-package');
+  writePackage(directory);
+  const complete = checkPackage(directory);
+  expect(complete.status, complete.stderr).toBe(0);
 
-    rmSync(join(directory, 'dist/index.js.map'));
-    rmSync(join(directory, 'dist/index.d.ts.map'));
-    writeFileSync(join(directory, 'dist/labs/index.js'), 'export {};');
-    writeFileSync(
-      join(directory, 'dist/testing/index.d.ts.map'),
-      JSON.stringify({
-        version: 3,
-        names: [],
-        mappings: '',
-        sources: ['../../src'],
-        sourcesContent: 'Not a source text array',
-      }),
-    );
-    const broken = checkPackage(directory);
-    expect(broken.status).toBe(1);
-    expect(broken.stderr).toContain('dist/index.js links to missing source map dist/index.js.map');
-    expect(broken.stderr).toContain(
-      'dist/index.d.ts links to missing source map dist/index.d.ts.map',
-    );
-    expect(broken.stderr).toContain('dist/labs/index.js is missing its source map link');
-    expect(broken.stderr).toContain('dist/testing/index.d.ts.map -> ../../src');
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  rmSync(join(directory, 'dist/index.js.map'));
+  rmSync(join(directory, 'dist/index.d.ts.map'));
+  writeFileSync(join(directory, 'dist/labs/index.js'), 'export {};');
+  writeFileSync(
+    join(directory, 'dist/testing/index.d.ts.map'),
+    JSON.stringify({
+      version: 3,
+      names: [],
+      mappings: '',
+      sources: ['../../src'],
+      sourcesContent: 'Not a source text array',
+    }),
+  );
+  const broken = checkPackage(directory);
+  expect(broken.status).toBe(1);
+  expect(broken.stderr).toContain('dist/index.js links to missing source map dist/index.js.map');
+  expect(broken.stderr).toContain(
+    'dist/index.d.ts links to missing source map dist/index.d.ts.map',
+  );
+  expect(broken.stderr).toContain('dist/labs/index.js is missing its source map link');
+  expect(broken.stderr).toContain('dist/testing/index.d.ts.map -> ../../src');
 }, 30_000);
 
 it('UIC-PRIMITIVES-2.4 checks that a direct string JavaScript export loads from the tarball', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'ui-package-tool-'));
-  try {
-    writePackage(directory);
-    writeFileSync(join(directory, 'bin/tool.mjs'), 'throw new Error("Tool could not load");');
-    const broken = checkPackage(directory);
-    expect(broken.status).toBe(1);
-    expect(broken.stderr).toContain('Unable to import map-fixture/tool');
-    expect(broken.stderr).toContain('Tool could not load');
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const directory = scratchDir('ui-package-tool');
+  writePackage(directory);
+  writeFileSync(join(directory, 'bin/tool.mjs'), 'throw new Error("Tool could not load");');
+  const broken = checkPackage(directory);
+  expect(broken.status).toBe(1);
+  expect(broken.stderr).toContain('Unable to import map-fixture/tool');
+  expect(broken.stderr).toContain('Tool could not load');
 }, 30_000);

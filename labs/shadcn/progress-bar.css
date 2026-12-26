@@ -1,11 +1,14 @@
 /*
  * shadcn/ui stylesheet: progress bars and meters, after the progress of shadcn/ui's "nova" style.
  * A 4 pixel muted track with full rounding under a row of the 14 pixel medium label and, at the
- * row's end, the muted value in tabular figures, 12 pixels apart; the fill is the primary color.
+ * row's end, the muted value in tabular figures, 12 pixels apart; the fill is the primary color
+ * (the bridge's accent).
  * The large size thickens the track to 6 pixels; tones and the finished state keep their fills.
  */
 
 :is(.ui-progress-bar, .ui-meter) {
+  /* A label keeps its words, so a long value wraps instead of running into it. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   gap: 12px;
 }
 
@@ -26,8 +29,4 @@
 
 :is(.ui-progress-bar, .ui-meter)[data-size='lg'] :is(.ui-progress-bar__track, .ui-meter__track) {
   height: 6px;
-}
-
-:is(.ui-progress-bar__fill, .ui-meter__fill) {
-  background: var(--primary);
 }

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, labOutput, matrixCell, test } from './fixtures.js';
+import { expect, labOutput, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 
 function plant(page: Page): Locator {
@@ -248,50 +248,46 @@ test.describe('Diagram Canvas lab', () => {
     await expect(view).not.toContainText('at 100%');
   });
 
-  for (const { position, delta, childScrolls } of [
-    { position: 'start', delta: -20, childScrolls: true },
-    { position: 'start', delta: 20, childScrolls: false },
-    { position: 'middle', delta: -20, childScrolls: true },
-    { position: 'middle', delta: 20, childScrolls: true },
-    { position: 'end', delta: -20, childScrolls: false },
-    { position: 'end', delta: 20, childScrolls: true },
-  ] as const) {
-    test(`UIC-DIAGRAM-CANVAS-3.1 routes RTL wheel delta ${delta} at the ${position}`, async ({
-      page,
-      lab,
-    }) => {
-      await lab.open('diagram-canvas');
-      const entries = page.getByRole('region', { name: 'Log horizontal entries' });
-      await entries.scrollIntoViewIfNeeded();
-      await entries.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          }),
-      );
-      const start = await entries.evaluate((node, position) => {
-        const range = node.scrollWidth - node.clientWidth;
-        node.scrollLeft = position === 'start' ? 0 : position === 'end' ? -range : -range / 2;
-        return node.scrollLeft;
-      }, position);
-      const centre = await centreOf(entries);
-      await page.mouse.move(centre.x, centre.y);
-      const view = labOutput(page, 'log-view');
-      await expect(view).toHaveText('0,0 at 100%');
-      await page.mouse.wheel(delta, 0);
-      await expect(async () => {
-        const offset = await entries.evaluate((node) => node.scrollLeft);
-        if (childScrolls) {
-          if (delta < 0) expect(offset).toBeLessThan(start);
+  test('UIC-DIAGRAM-CANVAS-3.1 routes an RTL wheel to the control until its end', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('diagram-canvas');
+    const entries = page.getByRole('region', { name: 'Log horizontal entries' });
+    const view = labOutput(page, 'log-view');
+    await entries.scrollIntoViewIfNeeded();
+    await twoFrames(page);
+    await expect(view).toHaveText('0,0 at 100%');
+    // How far the wheel has moved the canvas; it returns to 0 when both ends have been passed.
+    let panned = 0;
+    for (const { position, delta, childScrolls } of [
+      { position: 'start', delta: -20, childScrolls: true },
+      { position: 'start', delta: 20, childScrolls: false },
+      { position: 'middle', delta: -20, childScrolls: true },
+      { position: 'middle', delta: 20, childScrolls: true },
+      { position: 'end', delta: -20, childScrolls: false },
+      { position: 'end', delta: 20, childScrolls: true },
+    ] as const) {
+      await test.step(`wheel ${delta} at the ${position}`, async () => {
+        const start = await entries.evaluate((node, position) => {
+          const range = node.scrollWidth - node.clientWidth;
+          node.scrollLeft = position === 'start' ? 0 : position === 'end' ? -range : -range / 2;
+          return node.scrollLeft;
+        }, position);
+        const centre = await centreOf(entries);
+        await page.mouse.move(centre.x, centre.y);
+        await page.mouse.wheel(delta, 0);
+        if (!childScrolls) panned -= delta;
+        await expect(async () => {
+          const offset = await entries.evaluate((node) => node.scrollLeft);
+          if (!childScrolls) expect(offset).toBe(start);
+          else if (delta < 0) expect(offset).toBeLessThan(start);
           else expect(offset).toBeGreaterThan(start);
-          await expect(view).toHaveText('0,0 at 100%');
-        } else {
-          expect(offset).toBe(start);
-          await expect(view).toHaveText(`${-delta},0 at 100%`);
-        }
-      }).toPass();
-    });
-  }
+          await expect(view).toHaveText(`${panned},0 at 100%`);
+        }).toPass();
+      });
+    }
+  });
 
   test('UIC-DIAGRAM-CANVAS-2.1 routes same-side ports around both parts', async ({ page, lab }) => {
     await lab.open('diagram-canvas');
@@ -453,7 +449,9 @@ test.describe('Diagram Canvas lab', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('diagram-canvas');
+    await page.clock.pauseAt(Date.now() + 1000);
     await viewportBox(page);
     const pump = part(page, 'Pump');
     await pump.click();
@@ -465,7 +463,8 @@ test.describe('Diagram Canvas lab', () => {
     await page.mouse.down();
     await page.mouse.move(start.x + 40, start.y + 30, { steps: 4 });
     await expect(pump).toHaveAttribute('data-moving', 'true');
-    await expect(pump).toHaveCount(0, { timeout: 5000 });
+    await page.clock.runFor(2000);
+    await expect(pump).toHaveCount(0);
     await expect(plant(page).locator('[data-moving]')).toHaveCount(0);
     await page.mouse.up();
     const kept = (before ?? '').split('; ').filter((entry) => !/^(Pump|Filter) /.test(entry));
@@ -568,13 +567,13 @@ test.describe('Diagram Canvas lab', () => {
     const outline = modules.getByRole('list', { name: 'Outline' });
     await outline.getByRole('button', { name: 'Report' }).first().click();
     await expect(outline.locator('.ui-diagram-canvas__outline-item').last()).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Read only graph"]');
   });
 
   test('UIC-DIAGRAM-CANVAS-1.4 passes axe in the dark theme', async ({ page, lab }) => {
     await lab.open('diagram-canvas', { theme: 'dark' });
     await part(page, 'Pump').click();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="plant"]');
   });
 });
 
@@ -679,5 +678,75 @@ test.describe('Diagram Canvas lab, host-owned cases', () => {
       await expect(demo.locator('path[data-route]')).toHaveCount(2);
     }
     await lab.expectAccessible('[data-lab-demo="route"]');
+  });
+});
+
+test('UIC-DIAGRAM-CANVAS-3.5 holds the view while a pointer trembles near the minimap edge', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('diagram-canvas');
+  const canvas = page
+    .locator('.ui-diagram-canvas')
+    .filter({ has: page.locator('.ui-diagram-canvas__minimap') })
+    .first();
+  const minimap = canvas.locator('.ui-diagram-canvas__minimap');
+  await minimap.scrollIntoViewIfNeeded();
+  const box = await boxOf(minimap);
+  const content = canvas.locator('.ui-diagram-canvas__minimap-viewport');
+  const start = async () => Number(await content.getAttribute('x'));
+  const [x, y] = [box.x + 4, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 1, y);
+  const first = await start();
+  for (let turn = 0; turn < 12; turn += 1) await page.mouse.move(x + (turn % 2), y);
+  expect(Math.abs((await start()) - first)).toBeLessThan(20);
+  await page.mouse.up();
+});
+
+test('UIC-DIAGRAM-CANVAS-3.3 fits every node clear of the minimap', async ({ page, lab }) => {
+  await lab.open('diagram-canvas', { section: 'Selection and view from outside' });
+  const canvas = page.locator('.ui-diagram-canvas').first();
+  const minimap = canvas.locator('.ui-diagram-canvas__minimap');
+  const expectClear = async () => {
+    const map = await boxOf(minimap);
+    for (const node of await canvas.locator('.ui-diagram-canvas__node').all()) {
+      const box = await boxOf(node);
+      expect(box.y + box.height <= map.y || box.x + box.width <= map.x).toBe(true);
+    }
+  };
+  await expectClear();
+  await canvas.getByRole('button', { name: 'Fit to view' }).click();
+  await expectClear();
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('UIC-DIAGRAM-CANVAS-3.2 zooms the diagram, not the page, with a pinch that starts on a node', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('diagram-canvas');
+    await viewportBox(page);
+    const pump = part(page, 'Pump');
+    const before = await boxOf(pump);
+    const { x, y } = await centreOf(pump);
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spreads: number[]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: spreads.map((spread, id) => ({ x: x + spread, y, id })),
+      });
+    await touch('touchStart', [-20]);
+    await touch('touchStart', [-20, 20]);
+    for (const spread of [25, 30]) await touch('touchMove', [-spread, spread]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await boxOf(pump)).width / before.width).toBeCloseTo(1.5, 1);
+    // The node keeps its place under the point between the fingers.
+    const after = await centreOf(pump);
+    expect(after.x).toBeCloseTo(x, 0);
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
   });
 });

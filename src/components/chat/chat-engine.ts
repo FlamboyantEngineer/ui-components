@@ -26,8 +26,11 @@ import {
   attachFiles,
   hasUploadedFiles,
   interruptUploads,
+  releaseUnheldPreviews,
   removeAttachment,
+  restorePreviews,
   retryAttachment,
+  suspendPreviews,
   takeUploadedFiles,
 } from './chat-uploads.js';
 
@@ -165,6 +168,7 @@ function setQueue(
     takeUploadedFiles(engine, new Set(operation.attachments.map((file) => file.id)));
   }
   patchState(engine, { queue });
+  releaseUnheldPreviews(engine);
   if (engine.isHeldForEdit && !engine.run) sendNextQueued(engine);
 }
 
@@ -306,10 +310,16 @@ export function createChatEngine(
     attach: command((files: File[]) => attachFiles(engine, files)),
     removeAttachment: command((id: string) => removeAttachment(engine, id)),
     retryAttachment: command((id: string) => retryAttachment(engine, id)),
-    /** Stops the running reply and the uploads, as when the hook's component unmounts. */
+    /** Shows the pictures `dispose` released again, as when the hook's component is revealed. */
+    connect: command(() => restorePreviews(engine)),
+    /**
+     * Stops the running reply and the uploads and releases the pictures of files not sent yet, as
+     * when the hook's component unmounts or is hidden.
+     */
     dispose: command(() => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
       interruptUploads(engine);
+      suspendPreviews(engine);
     }),
   };
 }

@@ -1,8 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { push, renderController } from '../../../test/chat-controller-fixtures.js';
-import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
+import { assistantPeople, message, pressAction, TestChat } from '../../../test/chat-fixtures.js';
 import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { Chat, type ChatComposerConfig, type ChatProps } from './chat.js';
@@ -147,8 +147,7 @@ describe('Chat sessions', () => {
       const pending = deferred<void>();
       vi.spyOn(navigator.clipboard, 'writeText').mockReturnValue(pending.promise);
       const { rerender } = render(<TestChat conversationId="a" onCopy={first} />);
-      await user.hover(article('m1'));
-      await user.click(within(article('m1')).getByRole('button', { name: 'Copy' }));
+      await pressAction(user, 'm1', 'Copy');
       if (switches) rerender(<TestChat conversationId="b" onCopy={last} />);
       rerender(<TestChat conversationId="a" onCopy={last} />);
       await act(async () => {

@@ -155,7 +155,11 @@ function useViewportId(id: string | undefined, overlay: boolean): string | undef
  * overlay scrollbars, so a region drawn again with only new children draws neither
  * (UIC-SCROLL-REGION-2.7).
  */
-const ScrollOverview = memo(function ScrollOverview({ paint }: { paint: ScrollOverviewPaint }) {
+const ScrollOverview = /* @__PURE__ */ memo(function ScrollOverview({
+  paint,
+}: {
+  paint: ScrollOverviewPaint;
+}) {
   if (!paint.visible) return null;
   return (
     <div

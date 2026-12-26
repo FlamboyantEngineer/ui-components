@@ -38,6 +38,8 @@ Every file in `src/`, `labs/src/`, `test/` and `e2e/` follows these rules; tests
 
 **S8. No import cycles between components.** Runtime imports (type-only imports aside) never form a cycle that spans two component directories: a leaf such as `Avatar` must not reach back, through a component it opens or wraps, to a module that imports it. Break such a cycle by moving the shared part into its own component, as `Avatar` opens its card through Hover Card's `PreviewTrigger`, which imports no avatar code. Cycles between the modules of one component are allowed but best avoided. **(enforced)**
 
+**S9. A component memoized at the top of its module is marked `/* @__PURE__ */ memo(…)`.** Without the mark a bundler keeps the component, and all it imports, for whoever uses anything else of the module. **(enforced: `test/bundle.test.ts`)**
+
 ## Inheritance and composition
 
 **I1. Function components only.** No classes in library source, including subclasses of third-party classes: wrap or compose them instead. **(enforced in library source)**

@@ -26,6 +26,7 @@ test.describe('Math Preview lab', () => {
       .first()
       .boundingBox();
     expect(inline?.height).toBeLessThan(40);
+    // eslint-disable-next-line ui/no-untouched-lab-scan -- the sweep can scan before the formulas are typeset
     await lab.expectAccessible();
   });
 
@@ -151,11 +152,8 @@ test.describe('Math Preview lab', () => {
   test('UIC-MATH-PREVIEW-4.1 UIC-MATH-PREVIEW-4.2 UIC-CLIPBOARD-1.8 copies an equation, its source and its drawing', async ({
     page,
     lab,
-    baseURL,
   }) => {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
-      origin: new URL(baseURL ?? 'http://127.0.0.1/').origin,
-    });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await lab.open('math-preview');
     const demo = page.locator('[data-lab-demo="copy"]');
     const result = demo.locator('[data-lab-output="Copy result"]');

@@ -98,8 +98,8 @@ export interface DashboardStrings {
   chartReferenceLine: (label: string, value: string) => string;
   /** Describes a chart's reference band by its label and the values it spans. */
   chartReferenceBand: (label: string, from: string, to: string) => string;
-  /** Adds a chart's references, already listed, to its generated summary. */
-  chartSummaryReferences: (summary: string, references: string) => string;
+  /** Adds a chart's references, each already described, to its generated summary. */
+  chartSummaryReferences: (summary: string, references: readonly string[]) => string;
   /** Describes a donut chart by its total and its largest segment with that segment's share. */
   donutSummary: (total: string, largest: string, share: string) => string;
   /** Names a donut segment by its label, its value and its share of the total. */
@@ -141,7 +141,10 @@ export const dashboardStrings = defineStrings<DashboardStrings>(english, {
   chartCoordinates: (coordinates) => ({ ...coordinates }),
   chartReferenceLine: (label, value) => ({ label, value }),
   chartReferenceBand: (label, from, to) => ({ label, from, to }),
-  chartSummaryReferences: (summary, references) => ({ summary, references }),
+  chartSummaryReferences: (summary, references) => ({
+    summary,
+    references: { items: references, type: 'unit' },
+  }),
   donutSummary: (total, largest, share) => ({ total, largest, share }),
   donutSegment: (label, value, share) => ({ label, value, share }),
   donutValue: (value, share) => ({ value, share }),

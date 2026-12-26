@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { matchCompletions, scoreCompletion } from '../completion-list/completion-list.js';
-import { indentInsertion, parseSnippet } from './completion-match.js';
+import { findCompletionQuery, indentInsertion, parseSnippet } from './completion-match.js';
 
 const labels = (query: string, names: string[]) =>
   matchCompletions(
     names.map((label) => ({ label })),
     query,
   ).map(({ label }) => label);
+
+const query = (text: string) => findCompletionQuery(text, text.length);
 
 describe('completion matching', () => {
   it('UIC-CODE-EDITOR-4.1 ranks prefixes first, then scattered matches from a word start', () => {
@@ -23,6 +25,15 @@ describe('completion matching', () => {
     ]);
     expect(labels('apple', ['apple', 'apples'])).toEqual(['apples']);
     expect(labels('', ['b', 'a'])).toEqual(['b', 'a']);
+  });
+
+  it('UIC-CODE-EDITOR-4.1 reads the whole word before the caret, in any alphabet', () => {
+    expect(query('let 9fruit.app')).toBe('fruit.app');
+    expect(query('1.5')).toBe('');
+    for (const word of ['grö', 'größe', 'naïve', 'nai\u0308ve', 'имя', '𐐀𐐁1']) {
+      expect(query(`(${word}`)).toBe(word);
+    }
+    expect(findCompletionQuery('größe', 3)).toBe('grö');
   });
 
   it('UIC-CODE-EDITOR-4.8 reads snippet fields and indents the lines after the first', () => {
@@ -69,5 +80,27 @@ describe('completion matching', () => {
       text: 'ok ${a\\}',
       fields: [{ start: 0, end: 2 }],
     });
+  });
+});
+
+describe('Completions across accents', () => {
+  it.each([
+    ['José', 'jose', 0],
+    ['Jose\u0301', 'josé', 0],
+    ['Müller', 'muller', 0],
+    ['Ångström', 'angstrom', 0],
+    ['Έλλη', 'ελλ', 0],
+    ['Łódź', 'lodz', 0],
+    ['Jose', 'josé', 0],
+    ['Ana Mu\u0308ller', 'mul', 1],
+    ['Große Straße', 'str', 1],
+  ])('UIC-COMPLETION-LIST-2.1 finds %s by %s', (label, query, score) => {
+    expect(scoreCompletion(label, query)).toBe(score);
+  });
+
+  it('UIC-COMPLETION-LIST-2.1 leaves out only the label that equals the query', () => {
+    const people = [{ label: 'José' }, { label: 'Jose' }, { label: 'Ana' }];
+    expect(matchCompletions(people, 'jose').map(({ label }) => label)).toEqual(['José', 'Jose']);
+    expect(matchCompletions(people, 'Jose').map(({ label }) => label)).toEqual(['José']);
   });
 });

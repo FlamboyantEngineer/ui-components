@@ -288,22 +288,16 @@ describe('CommentThread', () => {
   });
 
   it('UIC-COMMENT-THREAD-1.8 takes its name from the caller and the provider', () => {
-    const { container, rerender } = render(
+    const { rerender } = render(
       <UiProvider messages={{ commentThread: 'Fil de discussion' }}>
         <CommentThread>{replies(1)}</CommentThread>
       </UiProvider>,
     );
     expect(screen.getByRole('group', { name: 'Fil de discussion' })).toBeInTheDocument();
-    rerender(
-      <CommentThread aria-label="Thread on Report.pdf" className="extra" id="t1" data-test="t">
-        {replies(1)}
-      </CommentThread>,
+    rerender(<CommentThread aria-label="Thread on Report.pdf">{replies(1)}</CommentThread>);
+    expect(screen.getByRole('group', { name: 'Thread on Report.pdf' })).toHaveClass(
+      'ui-comment-thread',
     );
-    const thread = screen.getByRole('group', { name: 'Thread on Report.pdf' });
-    expect(thread).toHaveClass('ui-comment-thread', 'extra');
-    expect(thread).toHaveAttribute('id', 't1');
-    expect(thread).toHaveAttribute('data-test', 't');
-    expectHooksMatchSpec(container, 'COMMENT-THREAD', { callerAttributes: ['data-test'] });
   });
 
   it('UIC-COMMENT-THREAD-1.4 shows Resolve and Reopen as named icon buttons with a tooltip', async () => {

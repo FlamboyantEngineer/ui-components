@@ -3,7 +3,8 @@
 import { memo } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, timelineStrings } from '../../core/strings/index.js';
-import { useDateFormatter, useLocale } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
+import { getDateFormatter, gregorianMonthsCalendar } from '../../utils/intl-format.js';
 import type { TimeScaleUnit } from '../../utils/time-scale.js';
 import {
   type TimelineAxis,
@@ -37,8 +38,12 @@ function useScaleLabel(
 ): (date: string, unit: TimeScaleUnit, tier: ScaleTier) => string {
   const strings = useText(contentStrings, timelineStrings);
   const plan = timelineScales[scale];
-  const major = useDateFormatter({ ...labelFormats.get(`major:${plan.major}`), timeZone: 'UTC' });
-  const minor = useDateFormatter({ ...labelFormats.get(`minor:${plan.minor}`), timeZone: 'UTC' });
+  const { locale } = useLocale();
+  const calendar = gregorianMonthsCalendar(locale);
+  const format = (cell: string) =>
+    getDateFormatter(locale, { ...labelFormats.get(cell), ...calendar, timeZone: 'UTC' });
+  const major = format(`major:${plan.major}`);
+  const minor = format(`minor:${plan.minor}`);
   return (date, unit, tier) => {
     const instant = new Date(date);
     if (unit === 'quarter')
@@ -51,7 +56,7 @@ function useScaleLabel(
  * The time scale above the rows, pinned to the top of the viewport while the rows scroll: a row of
  * the larger unit (months or years) over a row of the scale's unit.
  */
-export const TimelineHeader = memo(function TimelineHeader({
+export const TimelineHeader = /* @__PURE__ */ memo(function TimelineHeader({
   axis,
   scale,
   cells,

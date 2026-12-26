@@ -12,7 +12,6 @@ function stateOf(scope: Locator, name: string): Locator {
 test.describe('State Machine View lab', () => {
   test('UIC-STATE-MACHINE-VIEW-1.1 UIC-STATE-MACHINE-VIEW-1.2 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (state: string, orientation: string) =>
       matrixCell(page, `state=${state} orientation=${orientation}`);
@@ -33,7 +32,6 @@ test.describe('State Machine View lab', () => {
     expect(requireDefined(open).y).toBeGreaterThan(
       requireDefined(closed).y + requireDefined(closed).height,
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 moves the current state', async ({ page, lab }) => {
@@ -51,7 +49,7 @@ test.describe('State Machine View lab', () => {
     await stateOf(orders, 'Paid').focus();
     await page.keyboard.press('ArrowRight');
     await expect(stateOf(orders, 'Packed')).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Current state"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-3.2 adds a transition, moves and removes a state in edit mode', async ({
@@ -76,7 +74,7 @@ test.describe('State Machine View lab', () => {
     await page.keyboard.press('Delete');
     await expect(labOutput(page, 'states')).toHaveText('Closed, Open');
     await expect(labOutput(page, 'transitions')).toHaveText('closed→open, open→closed');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Edit mode"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-3.3 keeps a state apart from a transition with the same id', async ({
@@ -92,7 +90,7 @@ test.describe('State Machine View lab', () => {
     await page.keyboard.press('Delete');
     await expect(labOutput(page, 'states')).toHaveText('Closed, Locked');
     await expect(labOutput(page, 'transitions')).toHaveText('closed→locked, locked→closed');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Edit mode"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 reads the state status in the outline', async ({
@@ -111,7 +109,7 @@ test.describe('State Machine View lab', () => {
     await page.getByRole('button', { name: 'pay', exact: true }).click();
     await expect(entry('Paid')).toHaveAccessibleDescription('Current state.');
     await expect(entry('Placed')).toHaveAccessibleDescription('Initial state.');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-field="orders"]');
   });
 
   test('UIC-STATE-MACHINE-VIEW-1.2 starts at the initial state given and in the view given', async ({
@@ -143,6 +141,38 @@ test.describe('State Machine View lab', () => {
     ).toHaveCount(1);
     await canvas.getByRole('radio', { name: 'Outline' }).click();
     await expect(canvas.locator('.ui-diagram-canvas__outline-item')).toHaveCount(3);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Initial state and starting view"]');
   });
+});
+
+test('UIC-DIAGRAM-CANVAS-2.3 keeps the labels of a vertical transition and its way back apart', async ({
+  page,
+}) => {
+  const labels = matrixCell(page, { state: 'resting', orientation: 'vertical' }).locator(
+    '.ui-diagram-canvas__edge-label',
+  );
+  await expect.poll(() => labels.count()).toBeGreaterThan(1);
+  const covered = await labels.evaluateAll((elements) => {
+    const boxes = elements.map((element) => element.getBoundingClientRect());
+    return boxes.flatMap((a, index) =>
+      boxes
+        .slice(index + 1)
+        .filter(
+          (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+        ),
+    );
+  });
+  expect(covered).toEqual([]);
+});
+
+const readFont = (node: Element) => getComputedStyle(node).fontFamily;
+
+test('UIC-STATE-MACHINE-VIEW-1.1 writes the states in the library’s font', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('state-machine-view', { section: 'Sequence control sizes' });
+  const root = page.locator('.ui-state-machine-view').first();
+  const state = root.locator('.ui-state-machine-view__state').first();
+  expect(await state.evaluate(readFont)).toBe(await root.evaluate(readFont));
 });

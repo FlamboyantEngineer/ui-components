@@ -18,16 +18,17 @@ import {
   Modal as AriaModal,
   ModalOverlay,
   SearchField,
-  useFilter,
 } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useOpenListVirtualization } from '../../utils/use-open-list-virtualization.js';
 import { useOpener } from '../../utils/use-opener.js';
 import { useOpeningCount } from '../../utils/use-opening-count.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import { Menu, type MenuProps, type MenuSize, prefixMenuDataSlots } from '../menu/menu.js';
 import { useLayerZIndex, usePortalContainer, useStackedLayer } from '../portal/portal.js';
-import { isChordPress, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
+import { matchesChord, type ShortcutChord, useShortcut } from '../shortcut/shortcut.js';
 import type { CommandPaletteEntry, CommandPaletteFilter } from './command-palette-entries.js';
 import { useReturnFocusOnClose } from './command-palette-focus.js';
 import { commandPaletteHooks as hooks } from './command-palette-hooks.js';
@@ -129,7 +130,7 @@ function CommandPaletteDialog({
   ...menu
 }: CommandPaletteDialogProps) {
   const strings = useText(commonStrings, contentStrings);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const { contains } = useTextFilter();
   const [query, setQuery] = useControllableState(
     inputValue,
     defaultInputValue ?? '',
@@ -171,18 +172,20 @@ function CommandPaletteDialog({
           onInputChange={setQuery}
           filter={pages.usesOwnFilter && filter !== null ? (filter ?? contains) : undefined}
         >
-          <SearchField {...hooks.slot('search')} aria-label={hint} autoFocus>
-            <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />
-            <Input ref={inputRef} {...hooks.slot('search-input')} placeholder={hint} />
-          </SearchField>
-          <MenuContext value={menuContext}>
-            <CommandList
-              menu={menu}
-              pages={pages}
-              emptyState={emptyState}
-              isVirtualized={isVirtualized}
-            />
-          </MenuContext>
+          <FilterStatus>
+            <SearchField {...hooks.slot('search')} aria-label={hint} autoFocus>
+              <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />
+              <Input ref={inputRef} {...hooks.slot('search-input')} placeholder={hint} />
+            </SearchField>
+            <MenuContext value={menuContext}>
+              <CommandList
+                menu={menu}
+                pages={pages}
+                emptyState={emptyState}
+                isVirtualized={isVirtualized}
+              />
+            </MenuContext>
+          </FilterStatus>
         </Autocomplete>
       </AvailableLoadingBoundary>
     </Dialog>
@@ -203,7 +206,14 @@ function CommandList({
 }) {
   const strings = useText(commonStrings, contentStrings);
   const empty = emptyState === undefined ? strings.noResults : emptyState;
-  const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
+  const emptyElement = useMemo(
+    () => (
+      <span {...hooks.slot('empty')}>
+        <FilterNotice>{empty}</FilterNotice>
+      </span>
+    ),
+    [empty],
+  );
   return (
     <DataSlotNames names={commandSlotNames}>
       <Menu
@@ -236,10 +246,13 @@ function createDialogKeys(options: {
     if (event.isPropagationStopped()) return;
     pages.onKeyDownCapture(event);
     if (event.isPropagationStopped()) return;
-    if (!isOpen || !shortcut || !isChordPress(event.nativeEvent, shortcut)) return;
+    const { nativeEvent } = event;
+    if (!isOpen || !shortcut || nativeEvent.isComposing) return;
+    if (!matchesChord(nativeEvent, shortcut)) return;
     event.preventDefault();
     event.stopPropagation();
-    close();
+    // The chord still held after opening the palette repeats: it neither closes it nor reaches the browser.
+    if (!event.repeat) close();
   };
 }
 
@@ -286,9 +299,8 @@ export function CommandPalette({
     allowsEditable: true,
     allowsReserved: true,
   });
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const [overlayRef, rootRefs] = useForwardedRef(ref);
   useReturnFocusOnClose(open, overlayRef);
-  const rootRefs = useMergedRefs(overlayRef, ref);
   return (
     <ModalOverlay
       ref={rootRefs}

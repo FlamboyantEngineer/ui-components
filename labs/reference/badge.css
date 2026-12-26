@@ -3,6 +3,9 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
+  /* As wide as its text in a grid or a column too, which stretch their items. */
+  justify-self: start;
+  width: fit-content;
   gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
@@ -29,7 +32,7 @@
   font-size: var(--ref-font-size);
 }
 
-.ui-badge[data-variant='subtle']:not([data-tone='neutral']) {
+.ui-badge[data-variant='subtle']:not([data-tone='neutral'], [data-bare]) {
   border-color: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-border), var(--ref-canvas));
   background: color-mix(in srgb, var(--ref-tone-fill) var(--ref-tint-subtle), var(--ref-canvas));
 }
@@ -39,7 +42,7 @@
   background: var(--ref-muted);
   color: var(--ref-canvas);
 }
-.ui-badge[data-variant='solid']:not([data-tone='neutral']) {
+.ui-badge[data-variant='solid']:not([data-tone='neutral'], [data-bare]) {
   background: var(--ref-tone-fill);
   color: var(--ref-on-tone-fill);
 }
@@ -47,7 +50,7 @@
 .ui-badge[data-variant='outline'] {
   background: transparent;
 }
-.ui-badge[data-variant='outline']:not([data-tone='neutral']) {
+.ui-badge[data-variant='outline']:not([data-tone='neutral'], [data-bare]) {
   border-color: var(--ref-tone-fill);
   color: var(--ref-tone);
 }
@@ -118,6 +121,17 @@
   border-color: transparent;
   background: none;
   color: var(--ref-text);
+}
+.ui-badge[data-bare][data-variant]:not([data-tone='neutral']) {
+  color: var(--ref-tone);
+}
+
+/* Forced colors would paint the transparent border in the text color. */
+@media (forced-colors: active) {
+  .ui-badge[data-bare],
+  .ui-badge[data-count][data-bare][data-variant] {
+    border-width: 0;
+  }
 }
 
 .ui-badge__dot {

@@ -67,3 +67,14 @@ test.describe('QR Code lab', () => {
     expect(colors).toEqual({ ground: 'rgb(255, 255, 255)', modules: 'rgb(0, 0, 0)' });
   });
 });
+
+test('UIC-QR-CODE-2.1 fits the box to the symbol, square at the corners', async ({ page, lab }) => {
+  await lab.open('qr-code', { section: 'Quiet zone and module size' });
+  for (const quietZone of [0, 4]) {
+    const code = matrixCell(page, `quietZone=${quietZone} moduleSize=2`).locator('.ui-qr-code');
+    const box = await code.boundingBox();
+    const symbol = await code.locator('.ui-qr-code__symbol').boundingBox();
+    expect(box).toEqual(symbol);
+    await expect(code).toHaveCSS('border-start-start-radius', '0px');
+  }
+});

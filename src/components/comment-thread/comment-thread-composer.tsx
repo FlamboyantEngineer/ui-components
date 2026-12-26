@@ -17,7 +17,7 @@ type ThreadComposerProps = Pick<
   isCollapsed: boolean;
 };
 
-const DefaultComposer = memo(function DefaultComposer({
+const DefaultComposer = /* @__PURE__ */ memo(function DefaultComposer({
   visibility: _visibility,
   isFirst,
   ...options

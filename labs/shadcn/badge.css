@@ -6,13 +6,16 @@
  * take a light tint of their color. Bare, dot and status badges keep the reference look.
  */
 
-.ui-badge:not([data-variant='dot']) {
+.ui-badge:not([data-variant='dot'], [data-bare]) {
   border-radius: calc(var(--radius) * 2.6);
 }
 
-.ui-badge[data-size='md']:not([data-variant='dot']) {
-  min-height: 20px;
+.ui-badge[data-size='md']:not([data-variant='dot'], [data-bare]) {
+  min-height: 1.25rem;
   padding: 0 8px;
+}
+
+.ui-badge[data-size='md']:not([data-variant='dot']) {
   font-size: var(--ref-font-size-xs);
   line-height: calc(1 / 0.75);
 }
@@ -22,11 +25,11 @@
   height: 12px;
 }
 
-.ui-badge[data-size='md']:has(> .ui-badge__start-icon):not([data-variant='status']) {
+.ui-badge[data-size='md']:has(> .ui-badge__start-icon):not([data-variant='status'], [data-bare]) {
   padding-inline-start: 6px;
 }
 
-.ui-badge[data-size='md']:has(> .ui-badge__end-icon) {
+.ui-badge[data-size='md']:has(> .ui-badge__end-icon):not([data-bare]) {
   padding-inline-end: 6px;
 }
 

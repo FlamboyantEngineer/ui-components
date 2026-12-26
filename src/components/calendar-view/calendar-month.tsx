@@ -58,7 +58,7 @@ interface MonthDayProps {
 }
 
 /** One day of the month: its bars lane by lane, spacers where a lane is taken or empty, then `+n more`. */
-const MonthDay = memo(function MonthDay(props: MonthDayProps) {
+const MonthDay = /* @__PURE__ */ memo(function MonthDay(props: MonthDayProps) {
   const { date, column, isFocused, isOutsideMonth, focusedColumn, covering, previews } = props;
   const { visibleLanes, dayEvents, day, event } = props;
   const shown = covering.filter((segment) => segment.lane < visibleLanes);
@@ -108,7 +108,7 @@ interface MonthWeekProps extends Pick<
 }
 
 /** One week row of the month, its events packed into lanes across its days. */
-const MonthWeek = memo(function MonthWeek(props: MonthWeekProps) {
+const MonthWeek = /* @__PURE__ */ memo(function MonthWeek(props: MonthWeekProps) {
   const { days, events, month, focusedColumn, maxEvents, day, event } = props;
   const titles = getCollator(useLocale().locale);
   const { segments, previews } = useMemo(

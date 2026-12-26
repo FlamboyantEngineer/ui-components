@@ -12,11 +12,6 @@
   cursor: help;
 }
 
-.ui-relative-time:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-relative-time[data-empty] {
   color: var(--ref-muted);
 }

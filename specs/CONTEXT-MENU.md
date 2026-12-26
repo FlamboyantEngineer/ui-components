@@ -20,7 +20,7 @@ Verification: `src/components/context-menu/context-menu-target.test.tsx`, `src/c
 
 ### UIC-CONTEXT-MENU-1.3 - Long press
 
-A touch that rests on the target for 500 milliseconds without moving more than 10 pixels shall open the menu at the touch point, also when it rests on a pressable (a `Button`, a list or table row, a tab, a menu item) or a gesture surface inside the target that stops the press on its way out: the target watches the touch on its way in and decides when the delay ends, after every handler ran. A touch on a text control inside the target leaves the platform's own text handling alone, unless `opensInsideText` asks for the menu there too, and an element inside that prevented the touch's default, or a nested target, keeps it ([UIC-CONTEXT-MENU-1.7](#uic-context-menu-17---requests-handled-elsewhere)). Disabling or unmounting the trigger cancels a pending touch; re-enabling does not resume it. A `contextmenu` event the platform sends for the same press is ignored, so the menu opens once.
+A touch that rests on the target for 500 milliseconds without moving more than 10 pixels shall open the menu at the touch point, also when it rests on a pressable (a `Button`, a list or table row, a tab, a menu item) or a gesture surface inside the target that stops the press on its way out: the target watches the touch on its way in and decides when the delay ends, after every handler ran. A touch on a text control inside the target leaves the platform's own text handling alone, unless `opensInsideText` asks for the menu there too, and an element inside that prevented the touch's default, or a nested target, keeps it ([UIC-CONTEXT-MENU-1.7](#uic-context-menu-17---requests-handled-elsewhere)). Disabling or unmounting the trigger cancels a pending touch; re-enabling does not resume it. A `contextmenu` event the platform sends for the same press is ignored, so the menu opens once. Opening ends the press that asked for it, a touch or a primary mouse press with Control (a secondary click on macOS), as cancelled, with any drag it began: sliding or lifting the pointer under the open menu moves, resizes and presses nothing.
 
 Implementation: `src/components/context-menu/context-menu-target.ts`
 Verification: `src/components/context-menu/context-menu-target.test.tsx`, `e2e/context-menu.spec.ts`
@@ -51,7 +51,7 @@ Verification: `src/components/context-menu/context-menu-target.test.tsx`, `src/c
 A secondary click, long touch or key whose default the target's own handler, or a handler on an element inside the target, prevented shall open no menu: a cancelled touch opens nothing when its delay ends and leaves the browser's later events alone, and a cancelled secondary click also drops a pending long press. Each of the target's own handlers runs once per event. A long touch on nested targets opens only the innermost target's menu, as a secondary click does. A target built with `useContextMenuTarget` and an `accepts` test opens nothing for a request whose event target that test refuses, such as one on a tile inside a grid whose menu is only for its empty space, and leaves that request's default alone, so the browser's menu or an outer target's still opens.
 
 Implementation: `src/components/context-menu/context-menu-target.ts`
-Verification: `src/components/context-menu/context-menu-cancel.test.tsx`, `src/components/dashboard-grid/dashboard-grid-menu.test.tsx`, `e2e/context-menu.spec.ts`
+Verification: `src/components/context-menu/context-menu-cancel.test.tsx`, `e2e/context-menu.spec.ts`
 
 ### UIC-CONTEXT-MENU-1.8 - Non-modal menus
 
@@ -80,7 +80,7 @@ Verification: `src/components/context-menu/menu-controller.test.ts`
 
 ### UIC-CONTEXT-MENU-2.2 - Controlled menu
 
-`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: at a point anchor, or at an element anchor's bottom start corner, as [UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits) places them, or against an element anchor with `placement` (a `Placement`) when one is given. Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close.
+`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: at a point anchor, or at an element anchor's bottom start corner, as [UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits) places them, or against an element anchor with `placement` (a `Placement`) when one is given. Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close. The menu mounts when it first opens and stays mounted, so a closed menu on every row of a long list costs next to nothing.
 
 Implementation: `src/components/context-menu/context-menu.tsx`, `src/components/context-menu/menu-state.ts`
 Verification: `src/components/context-menu/context-menu.test.tsx`, `e2e/context-menu.spec.ts`

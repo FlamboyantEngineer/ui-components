@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { FileUpload } from './file-upload.js';
@@ -36,6 +37,43 @@ function unreadableDirectory(error: unknown) {
 }
 
 describe('FileUpload asynchronous intake', () => {
+  it('UIC-FILE-UPLOAD-2.7 hands on a file whose check outlasts a Suspense fallback', async () => {
+    const user = userEvent.setup();
+    const check = deferred<string | null>();
+    const onSelect = vi.fn();
+    const { container, suspend, resume } = renderBesideSuspending(
+      <FileUpload label="Attach" validateFile={() => check.promise} onSelect={onSelect} />,
+    );
+    const notes = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    await user.upload(chooser(container), notes);
+    await suspend();
+    await resume();
+    await act(async () => check.resolve(null));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith([notes]);
+  });
+
+  it('UIC-FILE-UPLOAD-2.7 still counts the files handed on after a Suspense fallback', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onReject = vi.fn();
+    const { container, suspend, resume } = renderBesideSuspending(
+      <FileUpload
+        label="Attach"
+        allowsMultiple
+        maxFiles={2}
+        onSelect={onSelect}
+        onReject={onReject}
+      />,
+    );
+    const [first, second, third] = ['a', 'b', 'c'].map((name) => new File([name], `${name}.txt`));
+    await user.upload(chooser(container), requireDefined(first));
+    await suspend();
+    await resume();
+    await user.upload(chooser(container), [requireDefined(second), requireDefined(third)]);
+    expect(onSelect).toHaveBeenLastCalledWith([second]);
+    expect(onReject).toHaveBeenLastCalledWith([{ file: third, reason: 'count' }]);
+  });
+
   it('UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 handles a queued read rejection while an earlier validator waits', async () => {
     const user = userEvent.setup();
     const report = vi.fn<(result: readonly File[] | string) => void>();

@@ -89,7 +89,7 @@ interface ChunkRowsProps {
  * chunk not drawn stand in as one row of their text, padded alike, so the sides stay level.
  * Memoized, so moving between conflicts or scrolling draws only the blocks it changes.
  */
-const ChunkRows = memo(function ChunkRows(props: ChunkRowsProps) {
+const ChunkRows = /* @__PURE__ */ memo(function ChunkRows(props: ChunkRowsProps) {
   const { block, side, isCurrent, offset, drawn, chunkOf, watchRow, watchChunk } = props;
   const lines = block.lines[side];
   return (
@@ -154,7 +154,7 @@ export function MergePane({ side, label, paneRef, children }: MergeFrameProps) {
  * draws as many rows for a chunk and the sides stay level. Its props hold while the reader edits a
  * conflict's result, so typing redraws only the result pane.
  */
-export const MergeSidePane = memo(function MergeSidePane({
+export const MergeSidePane = /* @__PURE__ */ memo(function MergeSidePane({
   side,
   label,
   blocks,

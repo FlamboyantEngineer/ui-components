@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { cellSelector, expect, labTest } from './fixtures.js';
+import { cellSelector, expect, labTest, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('annotation-layer');
@@ -250,14 +250,7 @@ test.describe('Annotation Layer lab', () => {
     await page.mouse.move(done.x + done.width / 2, done.y + done.height / 2);
     await page.mouse.down();
     // A person holds a press for several frames; the card must not move meanwhile.
-    for (let frame = 0; frame < 2; frame += 1) {
-      await page.evaluate(
-        () =>
-          new Promise((resolve) => {
-            requestAnimationFrame(resolve);
-          }),
-      );
-    }
+    await twoFrames(page);
     expect(await offsetInDemo()).toBeCloseTo(offset, 0);
     await page.mouse.up();
     await expect(demo.locator('[data-lab-done]')).toHaveText('tins');
@@ -291,7 +284,7 @@ test.describe('Annotation Layer lab', () => {
     const empty = page.locator('[data-lab-demo="empty"] .ui-annotation-layer__margin');
     await expect(empty).toHaveAttribute('data-empty', 'true');
     await expect(empty).toBeHidden();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Icons"], [data-lab-section="Empty margin"]');
   });
 
   test('UIC-ANNOTATION-LAYER-2.7 starts each marker at its own sheet edge', async ({ page }) => {
@@ -306,5 +299,15 @@ test.describe('Annotation Layer lab', () => {
     expect(Math.round(wide.x - narrow.x)).toBe(120);
     await markers.nth(1).click();
     await expect(demo.locator('.ui-annotation-layer__card')).toHaveText('Note on rest');
+  });
+
+  test('UIC-ANNOTATION-LAYER-2.5 leaves the text room beside markers on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const layer = page.locator('[data-lab-demo="live"] .ui-annotation-layer');
+    await expect(layer.locator('.ui-annotation-layer__marker')).not.toHaveCount(0);
+    await expect(layer.locator('.ui-annotation-layer__card')).toHaveCount(0);
+    expect((await boxOf(layer.locator('p').first())).width).toBeGreaterThan(160);
   });
 });

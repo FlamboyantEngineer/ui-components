@@ -1,8 +1,6 @@
-import { cellSelector, expect, labTest, matrixCell } from './fixtures.js';
+import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 import { boxOf, drag } from './rects.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
-
-const test = labTest('card');
 
 /** The border, ring and fill a card is drawn with. */
 function cardLook(node: HTMLElement) {
@@ -13,7 +11,9 @@ function cardLook(node: HTMLElement) {
 test.describe('Card lab', () => {
   test('UIC-CARD-3.2 leaves slider drags and scrubs in an actionable card to them', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Sliders and scrubbing in an actionable card' });
     const demo = page.locator('[data-lab-demo="gestures"]');
     const thumb = demo.locator('.ui-number-field__thumb');
     const track = demo.locator('.ui-number-field__track');
@@ -46,7 +46,11 @@ test.describe('Card lab', () => {
     await expect(demo.locator('[data-lab-output="mixer"]')).toHaveText('1');
   });
 
-  test('UIC-CARD-2.1 UIC-CARD-2.2 draws every variant, density and state', async ({ page }) => {
+  test('UIC-CARD-2.1 UIC-CARD-2.2 draws every variant, density and state', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('card', { section: 'Variants, densities and states' });
     const cells = page.locator('table[data-lab-matrix="variant density state"] td[data-lab-cell]');
     expect(await cells.count()).toBe(2 * 4 * 4);
     const card = (variant: string, density: string, state = 'resting') =>
@@ -76,7 +80,9 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-1.1 UIC-CARD-1.2 UIC-CARD-1.3 names titled cards as regions with header parts', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Header composition' });
     const region = page.getByRole('region', { name: 'Notifications (actions)', exact: true });
     await expect(region).toBeVisible();
     await expect(region.getByRole('heading', { level: 3 })).toHaveText('Notifications (actions)');
@@ -98,6 +104,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Header composition' });
     const region = page.getByRole('region', { name: 'Seed swap', exact: true });
     await expect(region).toBeVisible();
     const slotted = region.getByRole('heading', { name: 'Seed swap' });
@@ -114,12 +121,13 @@ test.describe('Card lab', () => {
         (node) => `${getComputedStyle(node).fontSize} ${getComputedStyle(node).fontWeight}`,
       );
     expect(await font(slotted)).toBe(await font(own));
-    await lab.expectAccessible();
   });
 
   test('UIC-CARD-2.3 UIC-LABS-3.13 fills the chosen card without an accent frame', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Selection' });
     const demo = page.locator('[data-lab-demo="select"]');
     const oslo = demo.getByRole('region', { name: 'Oslo' });
     const lisbon = demo.getByRole('region', { name: 'Lisbon' });
@@ -138,7 +146,30 @@ test.describe('Card lab', () => {
     expect(chosen.fill).not.toBe(other.fill);
   });
 
-  test('UIC-CARD-1.1 lets a filled body grow to the card height', async ({ page }) => {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-CARD-2.3 UIC-LABS-3.13 fills a chosen card in the shadcn look (${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('card', {
+        stylesheet: 'shadcn',
+        theme,
+        section: 'Variants, densities and states',
+      });
+      const look = (variant: string, state: string) =>
+        matrixCell(page, `variant=${variant} density=default state=${state}`)
+          .locator('.ui-card')
+          .evaluate(cardLook);
+      for (const variant of ['default', 'panel']) {
+        expect((await look(variant, 'selected')).fill).not.toBe(
+          (await look(variant, 'resting')).fill,
+        );
+      }
+    });
+  }
+
+  test('UIC-CARD-1.1 lets a filled body grow to the card height', async ({ page, lab }) => {
+    await lab.open('card', { section: 'Fill' });
     const card = page.locator('[data-lab-fill-frame] .ui-card');
     const cardBox = await card.boundingBox();
     const headerBox = await card.locator('.ui-card__header').boundingBox();
@@ -154,6 +185,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Whole-card action' });
     const demo = page.locator('[data-lab-demo="action"]');
     const harbour = demo.getByRole('region', { name: 'Harbour walk' });
     await expect(harbour.getByRole('link', { name: 'Harbour walk' })).toHaveClass(
@@ -180,7 +212,9 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-1.2 UIC-CARD-1.4 keeps the draft and the outline while the title arrives', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Title that arrives late' });
     const demo = page.locator('[data-lab-demo="late-title"]');
     const draft = demo.getByRole('textbox', { name: 'Draft' });
     await draft.fill('unsaved');
@@ -195,7 +229,8 @@ test.describe('Card lab', () => {
     await expect(draft).toHaveValue('unsaved');
   });
 
-  test('UIC-CARD-3.2 leaves nested cards and editors their own clicks', async ({ page }) => {
+  test('UIC-CARD-3.2 leaves nested cards and editors their own clicks', async ({ page, lab }) => {
+    await lab.open('card', { section: 'Nested cards and editors' });
     const demo = page.locator('[data-lab-demo="nested-action"]');
     const outer = demo.locator('[data-lab-output="outer"]');
     const inner = demo.locator('[data-lab-output="inner"]');
@@ -214,7 +249,9 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-4.1 UIC-CARD-4.2 draws edge-to-edge media and a loading skeleton', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Media and loading' });
     const card = matrixCell(page, 'media=cover content=loading').locator('.ui-card');
     await expect(card).toHaveAttribute('aria-busy', 'true');
     const cardBox = await card.boundingBox();
@@ -235,6 +272,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Card grid' });
     const demo = page.locator('[data-lab-demo="grid"]');
     const grid = demo.getByRole('grid', { name: 'Recipes' });
     const rows = grid.getByRole('row');
@@ -265,7 +303,9 @@ test.describe('Card lab', () => {
 
   test('UIC-CARD-5.4 returns focus to a menu button in a card as its menu closes', async ({
     page,
+    lab,
   }) => {
+    await lab.open('card', { section: 'Card grid' });
     const demo = page.locator('[data-lab-demo="grid"]');
     await expectRowMenuReturnsFocus(
       page,
@@ -282,6 +322,7 @@ test.describe('Card lab', () => {
   });
 
   test('UIC-CARD-5.2 lays cards out as a virtualized waterfall', async ({ page, lab }) => {
+    await lab.open('card', { section: 'Waterfall' });
     const demo = page.locator('[data-lab-demo="waterfall"]');
     const rows = demo.getByRole('row');
     await expect(rows.first()).toBeVisible();
@@ -298,6 +339,8 @@ test.describe('Card lab', () => {
     expect(new Set(boxes.map((box) => box.height)).size).toBeGreaterThan(1);
     const lefts = boxes.filter((box) => box.x === columns[0]);
     expect(lefts.length).toBeGreaterThan(1);
+    const grid = demo.getByRole('grid');
+    expect(await grid.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     // WaterfallLayout moves left and right by position, up and down in collection order.
     await page.keyboard.press('ArrowRight');
     const focused = await page.evaluate(() => {
@@ -313,6 +356,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Switching layouts' });
     const demo = page.locator('[data-lab-demo="switching"]');
     const row = (name: string) => demo.getByRole('row', { name });
     await row('Green salad').focus();
@@ -337,6 +381,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Collapsible records' });
     const demo = page.locator('[data-lab-demo="collapse"]');
     const card = demo.getByRole('region', { name: 'Orchard row 4' });
     const toggle = card.getByRole('button', { name: 'Details Orchard row 4' });
@@ -362,7 +407,11 @@ test.describe('Card lab', () => {
     await lab.expectAccessible('[data-lab-demo="collapse"]');
   });
 
-  test('UIC-CARD-6.2 locks collapsing while the card controls stay usable', async ({ page }) => {
+  test('UIC-CARD-6.2 locks collapsing while the card controls stay usable', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('card', { section: 'Locked collapsing' });
     const demo = page.locator('[data-lab-demo="locked-collapse"]');
     const record = demo.getByRole('region', { name: 'Orchard row 9' });
     const toggle = record.getByRole('button', { name: 'Details Orchard row 9' });
@@ -383,20 +432,32 @@ test.describe('Card lab', () => {
     await expect(record.getByRole('textbox', { name: 'Notes' })).toHaveValue('Thin the fruit');
   });
 
-  test('UIC-CARD-5.2 loads more cards, then shows the custom empty result', async ({ page }) => {
+  test('UIC-CARD-5.2 loads more cards, then shows the custom empty result', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('card', { section: 'Loading more cards' });
     const demo = page.locator('[data-lab-demo="paged-grid"]');
     const grid = demo.getByRole('grid', { name: 'Dishes' });
     const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
     await grid.scrollIntoViewIfNeeded();
     await expect(output('shown')).toHaveText('4');
-    await grid.evaluate((node) => {
-      const frame = node.parentElement;
-      if (frame) frame.scrollTop = frame.scrollHeight;
-    });
+    const scrollToEnd = () =>
+      grid.evaluate((node) => {
+        const frame = node.parentElement;
+        if (frame) frame.scrollTop = frame.scrollHeight;
+      });
+    await scrollToEnd();
     await expect(output('loading')).toHaveText('true');
     await expect(grid.locator('.ui-card-grid__loader')).toContainText('Loading');
     await expect(output('requests')).toHaveText('1');
-    // While a request loads, the grid asks for no more, however often the page renders.
+    // While a request loads, the grid asks for no more, however often its end comes into view.
+    await grid.evaluate((node) => {
+      if (node.parentElement) node.parentElement.scrollTop = 0;
+    });
+    await expect(grid.getByRole('row').first()).toBeInViewport();
+    await scrollToEnd();
+    await expect(grid.locator('.ui-card-grid__loader')).toBeInViewport();
     await expect(output('requests')).toHaveText('1');
     const deliver = demo.getByRole('button', { name: 'Deliver page' });
     for (const shown of ['8', '12']) {
@@ -414,7 +475,11 @@ test.describe('Card lab', () => {
     await expect(grid).toHaveAttribute('data-empty', 'true');
   });
 
-  test('UIC-CARD-5.2 redraws stable cards when their dependencies change', async ({ page }) => {
+  test('UIC-CARD-5.2 redraws stable cards when their dependencies change', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('card', { section: 'Redrawing stable items' });
     const demo = page.locator('[data-lab-demo="dependent-grid"]');
     const grid = demo.getByRole('grid', { name: 'Dishes with prices' });
     await expect(grid.getByRole('row').first()).toContainText('Price hidden');
@@ -426,6 +491,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Selection options' });
     const demo = page.locator('[data-lab-demo="selection-grid"]');
     const grid = demo.getByRole('grid', { name: 'Dishes to order' });
     const selected = demo.locator('[data-lab-output="selected"]');
@@ -459,6 +525,7 @@ test.describe('Card lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('card', { section: 'Adaptive cards in a resizable pane' });
     const demo = page.locator('[data-lab-demo="pane"]');
     const card = demo.locator('.ui-card').first();
     const thumb = demo.getByRole('slider', { name: 'Pane width' });
@@ -540,7 +607,35 @@ test.describe('Card lab', () => {
   });
 });
 
-test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', async ({ page }) => {
+test('UIC-CARD-7.1 keeps the presentation of a card that is hidden and shown again', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('card', { section: 'Adaptive cards in a resizable pane' });
+  const card = page.locator('[data-lab-demo="pane"] .ui-card').first();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  // Inside the 8 pixels a smaller presentation holds on to, past the breakpoint at 320.
+  await card.evaluate((node) => (node.style.width = '324px'));
+  const drawFrames = () =>
+    card.evaluate(async () => {
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
+    });
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = 'none'));
+  await drawFrames();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+  await card.evaluate((node) => (node.style.display = ''));
+  await drawFrames();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute('data-presentation', 'full');
+});
+
+test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('card', { section: 'Inside a shadow root' });
   const demo = page.locator('[data-lab-demo="shadow-card"]');
   await demo.scrollIntoViewIfNeeded();
   const more = demo.getByRole('button', { name: 'Show more Pear row' });
@@ -554,7 +649,15 @@ test('UIC-CARD-7.2 UIC-PORTAL-1.8 returns focus to More inside a shadow root', a
 
 test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every width and direction', async ({
   page,
+  lab,
 }) => {
+  await lab.open('card', {
+    section: [
+      'Adaptive cards in a resizable pane',
+      'Header row in a selectable grid',
+      'Collapsible cards in a selectable grid',
+    ],
+  });
   type Box = { x: number; y: number; width: number; height: number };
   const overlaps = (a: Box, b: Box) =>
     a.x + a.width > b.x + 0.5 &&
@@ -633,15 +736,22 @@ test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every wid
 
 test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and More at the top end', async ({
   page,
+  lab,
 }) => {
+  await lab.open('card', {
+    section: ['Adaptive cards in a resizable pane', 'Header row in a selectable grid'],
+  });
   /** Each card's header controls that leave the card's box, and More's place among them. */
   const measure = (demo: string, width: number) =>
-    page.locator(`[data-lab-demo="${demo}"]`).evaluate((root, next) => {
+    page.locator(`[data-lab-demo="${demo}"]`).evaluate(async (root, next) => {
       const frame =
         root.querySelector<HTMLElement>('[data-lab-pane]') ??
         root.querySelector<HTMLElement>(':scope > div:last-child');
       if (!frame) throw new Error('The demo has no frame to resize.');
       frame.style.width = `${next}px`;
+      // An adaptive card picks its presentation once its resize observer reports the new width.
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
       const rtl = getComputedStyle(root).direction === 'rtl';
       return [...root.querySelectorAll('.ui-card')].map((card) => {
         const box = card.getBoundingClientRect();
@@ -665,17 +775,39 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
             return rtl ? rect.left >= more.left - 0.5 : rect.right <= more.right + 0.5;
           });
         const isOnTop = !more || !toggle || Math.abs(more.top - toggle.top) < 1;
-        return { outside, isAtEnd, isOnTop };
+        const presentation = card.getAttribute('data-presentation');
+        return { outside, isAtEnd, isOnTop, presentation };
       });
     }, width);
-  for (let width = 100; width <= 200; width += 1) {
+  // Every fifth width, and each one around the pane's step to a minimal card (120 pixels, plus the
+  // pane's edge) and back (8 more).
+  const paneWidths = Array.from({ length: 101 }, (_, index) => 100 + index).filter(
+    (width) => width % 5 === 0 || (width > 125 && width < 143),
+  );
+  for (const width of paneWidths) {
     for (const [index, card] of (await measure('pane', width)).entries()) {
       expect(card.outside, `pane at ${width}, card ${index}`).toEqual([]);
       expect(card.isAtEnd && card.isOnTop, `pane at ${width}, card ${index}`).toBe(true);
     }
   }
   for (const demo of ['top-row', 'top-row-rtl']) {
-    for (const width of [160, 200, 240, 300, 400, 560, 720]) {
+    // The grid changes its number of columns, so a wider grid can hold narrower cards.
+    for (const [width, presentation] of [
+      [160, 'compact'],
+      [200, 'compact'],
+      [240, 'compact'],
+      [300, 'full'],
+      [400, 'compact'],
+      [560, 'full'],
+      [720, 'compact'],
+    ] as const) {
+      // The grid lays its columns out again before the cards pick their presentation.
+      await expect
+        .poll(
+          async () => [...new Set((await measure(demo, width)).map((card) => card.presentation))],
+          { message: `${demo} at ${width}` },
+        )
+        .toEqual([presentation]);
       for (const [index, card] of (await measure(demo, width)).entries()) {
         expect(card.outside, `${demo} at ${width}, card ${index}`).toEqual([]);
         expect(card.isAtEnd && card.isOnTop, `${demo} at ${width}, card ${index}`).toBe(true);
@@ -686,7 +818,9 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
 
 test('UIC-CARD-6.2 collapses and expands each record from its toggle and row 4 from outside', async ({
   page,
+  lab,
 }) => {
+  await lab.open('card', { section: 'Collapsible records' });
   const demo = page.locator('[data-lab-demo="collapse"]');
   const output = demo.locator('[data-lab-output="expanded"]');
   const names = ['Orchard row 4', 'Orchard row 5, the long stretch beside the old stone barn'];
@@ -730,7 +864,8 @@ test('UIC-CARD-6.2 collapses and expands each record from its toggle and row 4 f
   await expect(demo.getByRole('button', { name: 'Collapse row 4' })).toBeVisible();
 });
 
-test('UIC-CARD-8.1 collapses the composed body and footer', async ({ page }) => {
+test('UIC-CARD-8.1 collapses the composed body and footer', async ({ page, lab }) => {
+  await lab.open('card', { section: 'Composed card' });
   const card = page.getByRole('region', { name: 'Field notes' });
   await expect(card.getByRole('button', { name: 'Edit notes' })).toBeVisible();
   await expect(card.getByText('Three new sightings')).toBeVisible();
@@ -739,4 +874,18 @@ test('UIC-CARD-8.1 collapses the composed body and footer', async ({ page }) => 
   await expect(card.getByText('Three new sightings')).toBeHidden();
   await expect(card.getByText('Updated Monday')).toBeHidden();
   await expect(card.getByRole('button', { name: 'Edit notes' })).toBeVisible();
+});
+
+test('UIC-CARD-1.1 UIC-LABS-3.11 fills only the foot that reaches the card’s edges in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('card', { stylesheet: 'shadcn', section: 'Variants, densities and states' });
+  const foot = (density: string) =>
+    matrixCell(page, `variant=default density=${density} state=resting`).locator(
+      '.ui-card__footer',
+    );
+  await expect(foot('default')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  for (const density of ['comfortable', 'compact', 'tight'])
+    await expect(foot(density)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });

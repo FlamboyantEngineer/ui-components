@@ -61,7 +61,8 @@ describe('DateTimeField availability and presets', () => {
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: /Monday, April 6, 2026/ }));
     await user.click(within(dialog).getByRole('button', { name: /Wednesday, April 15, 2026/ }));
-    expect(onCommit).not.toHaveBeenCalledWith({ start: '2026-04-06', end: '2026-04-15' });
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(dialog).toBeInTheDocument();
   });
 
   it('UIC-DATE-TIME-FIELD-3.2 offers presets that commit and close, disabling refused ones', async () => {

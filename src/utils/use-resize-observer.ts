@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { useLatest } from './use-latest.js';
 
 /** An element to observe: the element itself, a ref to it, or the element with the box to watch. */
 export type ResizeObserverTarget =
@@ -143,12 +144,8 @@ export function useResizeObserver(
   targets: ResizeObserverTargets,
   onResize: ResizeObserverCallback,
 ): void {
-  const callback = useRef(onResize);
+  const callback = useLatest(onResize);
   const observations = useRef<Observations>(new Map());
-
-  useLayoutEffect(() => {
-    callback.current = onResize;
-  }, [onResize]);
 
   useLayoutEffect(() => {
     const wanted = collectTargets(targets);

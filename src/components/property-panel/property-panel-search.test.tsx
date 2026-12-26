@@ -89,7 +89,7 @@ describe('PropertyPanel', () => {
     render(<Fruit />);
     const input = screen.getByRole('searchbox');
     await user.type(input, 'plum');
-    const status = screen.getByRole('status');
+    const status = htmlElement(document.querySelector('.ui-property-scope__status'));
     expect(status).toHaveTextContent('No properties match “plum”.');
     await user.click(within(status).getByRole('button', { name: 'Clear filter' }));
     expect(input).toHaveValue('');

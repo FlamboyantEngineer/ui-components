@@ -9,7 +9,7 @@
 `SettingsView` shall render a `ui-settings-view` element, named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `settings` string, holding in order a search box (`ui-settings-view__search`), a navigation landmark (`ui-settings-view__nav`) holding a [Tree](TREE.md) of the `sections` (`ui-settings-view__tree`), both named as the view is, and the page (`ui-settings-view__page`). A section (`SettingsSection`) has an `id` unique in the tree, a `label`, and optionally an `icon` drawn before the label in the tree, a `description`, `settings`, `children` (nested sections) and a `renderPage` callback. A top-level section may name a `category`: the tree groups top-level sections under one heading row per category, in the order of the category's first section, with uncategorized sections first.
 
 Implementation: `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-nav.tsx`
-Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`
+Verification: `src/components/settings-dialog/settings-view.test.tsx`
 
 ### UIC-SETTINGS-DIALOG-1.2 - Current section
 
@@ -36,14 +36,14 @@ Verification: `src/components/settings-dialog/settings-page.test.tsx`, `e2e/sett
 
 ### UIC-SETTINGS-DIALOG-2.1 - Query
 
-The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page.
+The search box shall be a [Search Field](SEARCH-FIELD.md) labelled by the provider's `searchSettings` string, holding the query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`). A setting matches when the text of its section's path (the labels from the top-level section down), its group, its label, its description and its keywords holds every term of the query, as [Text Match](TEXT-MATCH.md) splits and compares them. A blank query matches nothing and shows the current page. Enter in the box never submits a form around the view.
 
 Implementation: `src/components/settings-dialog/settings-search.ts`, `src/components/settings-dialog/settings-view.tsx`
 Verification: `src/components/settings-dialog/settings-search.test.ts`, `src/components/settings-dialog/settings-view.test.tsx`
 
 ### UIC-SETTINGS-DIALOG-2.2 - Results
 
-While the query is not blank, the page area shall list every matching setting of every section, in tree order, instead of the current page (`ui-settings-view__results`, a group named by the provider's `searchResults` string around a property scope of the query). The matches of one section and group sit under a property group headed by the section's path and the group's name, joined by the provider's path separator, and each is the setting's default row with its live control, so the reader can change a setting from the results. Matched words are marked. The tree keeps only the sections with matches and the branches above them, expanded, and is left out while nothing matches. Activating a tree row empties the query and opens that section's page. A query nothing matches shows the caller's `emptyState`, else the provider's `noSettingsMatch` string with a button (the provider's `clearSearch` string) that empties the query and focuses the search box.
+While the query is not blank, the page area shall list every matching setting of every section, in tree order, instead of the current page (`ui-settings-view__results`, a group named by the provider's `searchResults` string around a property scope of the query). The matches of one section and group sit under a property group headed by the section's path and the group's name, joined by the provider's path separator, and each is the setting's default row with its live control, so the reader can change a setting from the results. Matched words are marked. The tree keeps only the sections with matches and the branches above them, expanded, and is left out while nothing matches. Activating a tree row empties the query and opens that section's page. A query nothing matches shows the caller's `emptyState`, else the provider's `noSettingsMatch` string with a button (the provider's `clearSearch` string) that empties the query and focuses the search box, inside a `role="status"` region that the results have from the start, so a screen reader reads it.
 
 Implementation: `src/components/settings-dialog/settings-results.tsx`, `src/components/settings-dialog/settings-search.ts`
 Verification: `src/components/settings-dialog/settings-view.test.tsx`, `e2e/settings-dialog.spec.ts`
@@ -75,7 +75,7 @@ Verification: `src/components/settings-dialog/settings-dialog.test.tsx`, `e2e/se
 
 ### UIC-SETTINGS-DIALOG-4.3 - Refused Save
 
-In `save` mode, an `onSave` that throws or rejects with the error `createSettingsError(section, message)` makes (a `SettingsError`) shall refuse the Save without the footer error of UIC-SETTINGS-DIALOG-4.2: the dialog stays open with its draft, the values stay as they were, and the view leaves any search and opens `section`'s page, whose heading takes focus, with `message` in an [Inline Error](INLINE-ERROR.md) (`ui-settings-view__page-error`, role `alert`) under its header. The message stays until the reader changes a setting or the dialog closes; another rejection keeps the footer error.
+In `save` mode, an `onSave` that throws or rejects with the error `createSettingsError(section, message)` makes (a `SettingsError`) shall refuse the Save without the footer error of UIC-SETTINGS-DIALOG-4.2: the dialog stays open with its draft, the values stay as they were, and the view leaves any search and opens `section`'s page (its first child's page, for a section without settings of its own), whose heading takes focus, with `message` in an [Inline Error](INLINE-ERROR.md) (`ui-settings-view__page-error`, role `alert`) under its header. The message stays until the reader changes a setting, saves again or closes the dialog, and a refusal that comes after its opening was discarded is dropped. Another rejection, or a `section` that opens no page of this view, keeps the footer error with its message.
 
 Implementation: `src/components/settings-dialog/settings-dialog.tsx`, `src/components/settings-dialog/settings-refusal.ts`, `src/components/settings-dialog/settings-view.tsx`, `src/components/settings-dialog/settings-page.tsx`
 Verification: `src/components/settings-dialog/settings-dialog.test.tsx`

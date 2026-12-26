@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, type ReactNode, useState } from 'react';
+import { createContext, memo, type ReactNode, useState } from 'react';
 import type {
   ControlSize,
   Key,
@@ -70,12 +70,7 @@ function createChoiceEmptiness(listed: readonly string[] | null) {
   };
 }
 
-/**
- * A field that chooses one value with radios or several with checkboxes. Each pick commits. Only
- * the choices on screen count: a selected key whose choice is removed stays in the value, so it
- * returns with its choice, but it is not submitted and does not fill a required group.
- */
-export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
+function ChoiceGroupContent<M extends ChoiceGroupSelectionMode = 'single'>(
   choice: ChoiceGroupProps<M>,
 ) {
   const {
@@ -126,6 +121,14 @@ export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
     </Field>
   );
 }
+
+/**
+ * A field that chooses one value with radios or several with checkboxes. Each pick commits. Only
+ * the choices on screen count: a selected key whose choice is removed stays in the value, so it
+ * returns with its choice, but it is not submitted and does not fill a required group.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const ChoiceGroup = /* @__PURE__ */ memo(ChoiceGroupContent) as typeof ChoiceGroupContent;
 
 export type { ChoiceProps, ChoiceRenderState } from './choice.js';
 export { Choice } from './choice.js';

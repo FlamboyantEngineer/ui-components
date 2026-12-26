@@ -1,9 +1,10 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, memo, useEffect, useState } from 'react';
 import type { OpenStateProps } from '../../core/events.js';
+import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useText } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
 import {
   commonStrings,
   fieldStrings,
@@ -230,33 +231,33 @@ function CascaderTrigger({
   return (
     <FieldValueTrigger control={control} state={state} hook={hooks.slot('trigger')}>
       {(valueId) => (
-        <span {...hooks.slot('value', { placeholder: labels.length === 0 })} id={valueId}>
-          {labels.length === 0
-            ? placeholder
-            : labels.map((text, index) => (
-                <Fragment key={index}>
-                  {/* The spaces keep the segments apart in the trigger's name. */}
-                  {index > 0 ? (
-                    <>
-                      {' '}
-                      <span {...hooks.slot('separator')}>{strings.cascaderPathSeparator}</span>{' '}
-                    </>
-                  ) : null}
-                  <span {...hooks.slot('segment')}>{text}</span>
-                </Fragment>
-              ))}
-        </span>
+        <>
+          <span {...hooks.slot('value', { placeholder: labels.length === 0 })} id={valueId}>
+            {labels.length === 0
+              ? placeholder
+              : labels.map((text, index) => (
+                  <Fragment key={index}>
+                    {/* The spaces keep the segments apart in the trigger's name. */}
+                    {index > 0 ? (
+                      <>
+                        {' '}
+                        <span {...hooks.slot('separator')}>
+                          {strings.cascaderPathSeparator}
+                        </span>{' '}
+                      </>
+                    ) : null}
+                    <span {...hooks.slot('segment')}>{text}</span>
+                  </Fragment>
+                ))}
+          </span>
+          <Glyph icon={ChevronDownGlyph} className={hooks.slotClass('chevron')} />
+        </>
       )}
     </FieldValueTrigger>
   );
 }
 
-/**
- * A field for choosing one leaf of a hierarchy through adjacent panels: each option that holds
- * children opens the next level beside it, given now or loaded by the host on first opening, and
- * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
- */
-export function CascaderField(props: CascaderFieldProps) {
+function CascaderFieldContent(props: CascaderFieldProps) {
   const strings = useText(commonStrings, fieldStrings, pickerStrings, tableStrings);
   const model = useCascaderField(props);
   const { state, field, navigation } = model;
@@ -299,6 +300,16 @@ export function CascaderField(props: CascaderFieldProps) {
     </Field>
   );
 }
+
+/**
+ * A field for choosing one leaf of a hierarchy through adjacent panels: each option that holds
+ * children opens the next level beside it, given now or loaded by the host on first opening, and
+ * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const CascaderField = /* @__PURE__ */ memo(
+  CascaderFieldContent,
+) as typeof CascaderFieldContent;
 
 export type { CascaderOption, CascaderValue } from './cascader-options.js';
 export type { CascaderLoader } from './use-cascader-loads.js';

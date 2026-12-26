@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { renderBesideSuspending } from '../../../test/suspense.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -77,31 +79,42 @@ const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) =>
   />
 );
 
-function Nested() {
-  const [inner, setInner] = useState(false);
+function Nested(inner: Pick<DialogProps, 'children' | 'cancelAction'>) {
+  const [isOpen, setOpen] = useState(false);
   return (
     <Dialog title="Outer" isOpen>
-      <button type="button" onClick={() => setInner(true)}>
+      <button type="button" onClick={() => setOpen(true)}>
         More
       </button>
-      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner} cancelAction={{}}>
-        Inner body
-      </Dialog>
+      <Dialog title="Inner" isOpen={isOpen} onOpenChange={setOpen} {...inner} />
     </Dialog>
   );
 }
-function NestedDialogs() {
-  const [inner, setInner] = useState(false);
+
+/** A dialog whose Save the test holds, with a button that opens it again. */
+function Reopen({
+  onSave,
+  onOpenChange,
+}: {
+  onSave: NonNullable<DialogProps['primaryAction']>['onPress'];
+  onOpenChange?: (isOpen: boolean) => void;
+}) {
+  const [isOpen, setOpen] = useState(true);
   return (
-    <Dialog title="Outer" isOpen>
-      <button type="button" onClick={() => setInner(true)}>
-        More
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Reopen
       </button>
-      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner}>
-        <Portal layer="toast">Saved</Portal>
-        <Portal layer="tooltip">Hint</Portal>
-      </Dialog>
-    </Dialog>
+      <Dialog
+        title="Save"
+        isOpen={isOpen}
+        onOpenChange={(next) => {
+          onOpenChange?.(next);
+          setOpen(next);
+        }}
+        primaryAction={{ label: 'Save', onPress: onSave }}
+      />
+    </>
   );
 }
 
@@ -119,11 +132,11 @@ describe('Dialog', () => {
       });
     });
 
-    it('UIC-DIALOG-1.1 reports closes, opens uncontrolled from defaultOpen and follows a DialogTrigger', async () => {
+    it('UIC-DIALOG-1.1 reports closes and opens uncontrolled from defaultOpen', async () => {
       const user = userEvent.setup();
 
       const onOpenChange = vi.fn();
-      const { unmount } = render(
+      render(
         <Dialog title="Draft" defaultOpen onOpenChange={onOpenChange}>
           Body
         </Dialog>,
@@ -131,20 +144,6 @@ describe('Dialog', () => {
       expect(screen.getByRole('dialog', { name: 'Draft' })).toBeInTheDocument();
       await user.keyboard('{Escape}');
       expect(onOpenChange).toHaveBeenCalledWith(false);
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      unmount();
-
-      render(
-        <DialogTrigger>
-          <AriaButton>Details</AriaButton>
-          <Dialog title="Details" cancelAction={{ label: 'Done' }}>
-            Body
-          </Dialog>
-        </DialogTrigger>,
-      );
-      await user.click(screen.getByRole('button', { name: 'Details' }));
-      expect(await screen.findByRole('dialog', { name: 'Details' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Done' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -219,7 +218,12 @@ describe('Dialog', () => {
     it('UIC-DIALOG-1.2 stacks a modal opened from a modal above it, below the tooltip and toast layers', async () => {
       const user = userEvent.setup();
 
-      render(<NestedDialogs />);
+      render(
+        <Nested>
+          <Portal layer="toast">Saved</Portal>
+          <Portal layer="tooltip">Hint</Portal>
+        </Nested>,
+      );
       await user.click(screen.getByRole('button', { name: 'More' }));
       await screen.findByRole('dialog', { name: 'Inner' });
       const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];
@@ -532,7 +536,7 @@ describe('Dialog', () => {
       const { trigger } = await openHarness({ primaryAction: { label: 'Save' } });
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(trigger).toHaveFocus());
-      render(<Nested />);
+      render(<Nested cancelAction={{}}>Inner body</Nested>);
       const more = screen.getByRole('button', { name: 'More' });
       await user.click(more);
       await screen.findByRole('dialog', { name: 'Inner' });
@@ -906,38 +910,17 @@ describe('Dialog', () => {
       const requests = [deferred(), deferred(), deferred()];
       let attempts = 0;
       const onOpenChange = vi.fn();
-      function Reopen() {
-        const [open, setOpen] = useState(true);
-        return (
-          <>
-            <button type="button" onClick={() => setOpen((value) => !value)}>
-              Toggle
-            </button>
-            <Dialog
-              title="Save"
-              isOpen={open}
-              onOpenChange={(next) => {
-                onOpenChange(next);
-                setOpen(next);
-              }}
-              primaryAction={{
-                label: 'Save',
-                onPress: (close) => {
-                  const request = requireDefined(requests[attempts]);
-                  attempts += 1;
-                  return request.promise.then(close);
-                },
-              }}
-            />
-          </>
-        );
-      }
-      render(<Reopen />);
+      const onSave = (close: () => void) => {
+        const request = requireDefined(requests[attempts]);
+        attempts += 1;
+        return request.promise.then(close);
+      };
+      render(<Reopen onSave={onSave} onOpenChange={onOpenChange} />);
       await user.click(screen.getByRole('button', { name: 'Save' }));
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       onOpenChange.mockClear();
-      await user.click(screen.getByRole('button', { name: 'Toggle' }));
+      await user.click(screen.getByRole('button', { name: 'Reopen' }));
       const save = await screen.findByRole('button', { name: 'Save' });
       expect(save).not.toHaveAttribute('data-pending');
       await user.click(save);
@@ -982,34 +965,48 @@ describe('Dialog', () => {
       expect(onPress).toHaveBeenCalledTimes(2);
     });
 
+    it.each(['closes', 'announces the failure'])(
+      'UIC-DIALOG-5.4 keeps a running action through a Suspense fallback and %s',
+      async (outcome) => {
+        const user = userEvent.setup();
+        const task = deferred();
+        const onPress = vi.fn((close: () => void) => task.promise.then(close));
+        const onOpenChange = vi.fn();
+        const { suspend, resume } = renderBesideSuspending(
+          <Harness
+            title="Save"
+            initiallyOpen
+            onOpenChange={onOpenChange}
+            primaryAction={{ label: 'Save', onPress }}
+          />,
+        );
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+        await suspend();
+        await resume();
+        const save = screen.getByRole('button', { name: 'Save' });
+        expect(save).toHaveAttribute('data-pending', 'true');
+        await user.click(save);
+        expect(onPress).toHaveBeenCalledTimes(1);
+        if (outcome === 'closes') {
+          await act(async () => task.resolve());
+          expect(onOpenChange).toHaveBeenCalledWith(false);
+        } else {
+          await act(async () => task.reject(new Error('No room left')));
+          expect(await screen.findByRole('alert')).toHaveTextContent('No room left');
+        }
+      },
+    );
+
     it('UIC-DIALOG-5.4 does not let an earlier opening close a later one', async () => {
       const user = userEvent.setup();
 
       const first = deferred();
       let attempts = 0;
-      function Reopen() {
-        const [open, setOpen] = useState(true);
-        return (
-          <>
-            <button type="button" onClick={() => setOpen(true)}>
-              Reopen
-            </button>
-            <Dialog
-              title="Save"
-              isOpen={open}
-              onOpenChange={setOpen}
-              primaryAction={{
-                label: 'Save',
-                onPress: (close) => {
-                  attempts += 1;
-                  return attempts === 1 ? first.promise.then(close) : undefined;
-                },
-              }}
-            />
-          </>
-        );
-      }
-      render(<Reopen />);
+      const onSave = (close: () => void) => {
+        attempts += 1;
+        return attempts === 1 ? first.promise.then(close) : undefined;
+      };
+      render(<Reopen onSave={onSave} />);
       await user.click(screen.getByRole('button', { name: 'Save' }));
       await user.keyboard('{Escape}');
       await user.click(screen.getByRole('button', { name: 'Reopen' }));
@@ -1022,7 +1019,11 @@ describe('Dialog', () => {
     });
 
     it('UIC-DIALOG-5.5 shows one footer message, errors first, re-inserted when its tone changes', () => {
-      const { rerender } = render(
+      const { rerender } = render(<Dialog title="Save" isOpen primaryAction={{ label: 'Save' }} />);
+      // The live region is there before its text, or a screen reader would skip it.
+      const region = screen.getByRole('status');
+      expect(region).toBeEmptyDOMElement();
+      rerender(
         <Dialog
           title="Save"
           isOpen
@@ -1030,8 +1031,8 @@ describe('Dialog', () => {
           primaryAction={{ label: 'Save' }}
         />,
       );
-      const status = screen.getByRole('status');
-      expect(status).toHaveTextContent('Choose a destination.');
+      expect(region).toHaveTextContent('Choose a destination.');
+      const status = htmlElement(region.firstElementChild);
       expect(status).toHaveClass('ui-dialog__message');
       expect(status).toHaveAttribute('data-tone', 'neutral');
       rerender(
@@ -1047,7 +1048,7 @@ describe('Dialog', () => {
       expect(status.isConnected).toBe(false);
       expect(alert).toHaveTextContent('Save failed. Try again.');
       expect(alert).toHaveAttribute('data-tone', 'danger');
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(region).toBeEmptyDOMElement();
       expectHooksMatchSpec(document.body, 'DIALOG', { slots: ['message'] });
       rerender(
         <Dialog
@@ -1058,7 +1059,7 @@ describe('Dialog', () => {
         />,
       );
       expect(alert.isConnected).toBe(false);
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(region).toHaveTextContent('Choose a destination.');
     });
   });
 
@@ -1171,8 +1172,7 @@ describe('Dialog', () => {
       );
       await user.keyboard('{Enter}');
       expect(onPress).not.toHaveBeenCalled();
-      // eslint-disable-next-line testing-library/prefer-user-event -- Modified Enter at the end of IME composition.
-      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true, keyCode: 229 });
+      pressComposing(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true }, 'after');
       expect(onPress).not.toHaveBeenCalled();
       await user.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}');
       expect(onPress).not.toHaveBeenCalled();

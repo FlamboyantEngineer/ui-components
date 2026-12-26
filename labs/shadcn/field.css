@@ -2,12 +2,16 @@
  * shadcn/ui stylesheet: fields, after the field of shadcn/ui's "nova" style. A medium label, the
  * control and the help 8 pixels apart; the description and the message in 14 pixel type (smaller
  * fields keep their smaller help). A fieldset is a plain column 16 pixels apart under a medium
- * legend, with no frame.
+ * legend, with no frame. A read-only field keeps the reference sheet's quiet fill, also in the
+ * partials of the controls.
  */
+
+.ui-field[data-readonly] .ui-field__control > :is(input, textarea) {
+  background: var(--ref-field-fill-inactive);
+}
 
 .ui-field__label {
   margin-bottom: 8px;
-  font-weight: var(--ref-font-weight-medium);
   line-height: 1.375;
 }
 
@@ -19,6 +23,11 @@
 .ui-field:not([data-size='xs'], [data-size='sm']) :is(.ui-field__description, .ui-field__message) {
   margin-top: 8px;
   font-size: var(--ref-font-size-md);
+}
+
+/* Where an empty message keeps no line, it keeps no space above it either. */
+:is(.ui-property-row, .ui-field[data-density='compact']) .ui-field__message:empty {
+  margin-top: 0;
 }
 
 .ui-field__description {

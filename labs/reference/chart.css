@@ -40,19 +40,6 @@
   height: var(--ref-icon-size-md);
 }
 
-.ui-chart__view-toggle[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-chart__view-toggle[data-selected] {
-  background: var(--ref-selected);
-}
-
-.ui-chart__view-toggle[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-
 .ui-chart__summary {
   margin: 0;
   color: var(--ref-muted);
@@ -257,15 +244,16 @@
 }
 
 /* References: a dashed line or a faint band across the plot in its tone, labelled in small text. */
-.ui-chart__references {
+.ui-chart__references,
+.ui-chart__reference-labels {
   pointer-events: none;
 }
 
-.ui-chart__reference {
+:is(.ui-chart__reference, .ui-chart__reference-label) {
   --ref-chart-reference: var(--ref-text);
 }
 
-.ui-chart__reference[data-tone] {
+:is(.ui-chart__reference, .ui-chart__reference-label)[data-tone] {
   --ref-chart-reference: var(--ref-tone);
 }
 
@@ -280,10 +268,14 @@
   fill-opacity: 0.12;
 }
 
+/* The label stands over the values, legible across a bar or a line. */
 .ui-chart__reference-label {
   fill: var(--ref-chart-reference);
   font-size: var(--ref-font-size-xs);
   font-weight: var(--ref-font-weight-medium);
+  paint-order: stroke;
+  stroke: var(--ref-canvas);
+  stroke-width: 3px;
 }
 
 /* Legend: one compact toggle per series; a hidden series keeps an outlined swatch. */
@@ -318,15 +310,6 @@
 
 .ui-chart-legend__item:not([data-selected]) .ui-chart-legend__label {
   text-decoration: line-through;
-}
-
-.ui-chart-legend__item[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-chart-legend__item[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
 }
 
 .ui-chart-legend__label {
@@ -511,12 +494,6 @@
   pointer-events: none;
 }
 
-.ui-chart__viewport:focus-visible,
-.ui-event-chart__event:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: -2px;
-}
-
 .ui-event-chart,
 .ui-linked-line-chart,
 .ui-linked-line-chart__channel {
@@ -624,9 +601,9 @@
   stroke-width: 3px;
 }
 
-.ui-linked-line-chart__mark-name:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
+/* An editable name or time centres in its control's height; the values beside it stand level. */
+.ui-linked-line-chart__measurements tr:has(.ui-inline-edit) > * {
+  vertical-align: middle;
 }
 
 /* The saved label sizes the cell even while the input or its validation message is shown. */
@@ -796,10 +773,6 @@
   stroke-width: 3px;
 }
 
-.ui-linked-line-chart__measurements tr[aria-current='true'] > :is(th, td) {
-  background: var(--ref-selected);
-}
-
 .ui-linked-line-chart__measurements tr[aria-current='true'] > th {
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -821,10 +794,6 @@
   text-align: inherit;
   text-decoration: inherit;
   cursor: pointer;
-}
-
-.ui-linked-line-chart__row-action:focus-visible {
-  outline: var(--ref-focus-ring);
 }
 
 .ui-linked-line-chart__measurements tr[id] {

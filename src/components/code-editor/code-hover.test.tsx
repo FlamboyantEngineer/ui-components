@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import { Dialog } from '../dialog/dialog.js';
 import { type CodeDiagnostic, CodeEditor, type CodeEditorSurfaceProps } from './code-editor.js';
 
@@ -89,6 +90,12 @@ const describeBasket = (offset: number) => (offset === 12 ? 'basket: the chosen 
 
 const describeOffset = (offset: number) => `Offset ${offset}`;
 
+const activityPage = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Editor diagnostics={problems} />
+  </Activity>
+);
+
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = layOutCopy;
@@ -133,6 +140,19 @@ describe('CodeEditor problems and hover tips', () => {
     expect(tooltip()).toBeNull();
   });
 
+  it('UIC-CODE-EDITOR-3.5 reads the same message out again', async () => {
+    const user = userEvent.setup();
+    render(<Editor diagnostics={problems.slice(0, 1)} />);
+    await user.click(input());
+    await user.keyboard('{F8}');
+    const first = screen.getByRole('status').textContent;
+    expect(first).toContain('Unknown name "totl".');
+    await user.keyboard('{F8}');
+    const second = screen.getByRole('status').textContent;
+    expect(second).not.toBe(first);
+    expect(screen.getByRole('status')).toHaveTextContent('Unknown name "totl".');
+  });
+
   it('UIC-CODE-EDITOR-3.6 keeps a Dialog around the editor open on the Escape that closes the tip', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
@@ -162,6 +182,17 @@ describe('CodeEditor problems and hover tips', () => {
     expect(container.querySelector('.ui-code-editor__announcement')).toBeEmptyDOMElement();
   });
 
+  it('UIC-CODE-EDITOR-3.6 closes the tip when an Activity hides it as the pointer left', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(activityPage('visible'));
+    await user.pointer({ target: input(), coords: { clientX: 75, clientY: 25 } });
+    expect(tooltip()).not.toBeNull();
+    await user.pointer({ target: document.body });
+    rerender(activityPage('hidden'));
+    rerender(activityPage('visible'));
+    await waitFor(() => expect(tooltip()).toBeNull());
+  });
+
   it('UIC-CODE-EDITOR-3.6 shows the problems and the hover information under the pointer', async () => {
     // The leave delay is checked to the millisecond, so the clock moves only when the test moves
     // it; Testing Library settles each user-event call on a zero timer it advances through `jest`.
@@ -181,19 +212,13 @@ describe('CodeEditor problems and hover tips', () => {
     await user.pointer({ target: input(), coords: { clientX: 125, clientY: 5 } });
     expect(screen.getByRole('tooltip')).toHaveTextContent('basket: the chosen basket');
     await user.pointer({ target: input(), coords: { clientX: 25, clientY: 5 } });
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
+    step(100);
     expect(tooltip()).not.toBeNull();
     await user.hover(htmlElement(tooltip()));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(tooltip()).not.toBeNull();
     await user.unhover(htmlElement(tooltip()));
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    step(300);
     expect(tooltip()).toBeNull();
   });
 

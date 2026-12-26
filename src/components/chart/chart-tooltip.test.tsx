@@ -20,6 +20,18 @@ function listenForEscape() {
   return { reached, stop: () => document.removeEventListener('keydown', listener) };
 }
 
+it('UIC-CHART-4.4 shows the tooltip on every tap', async () => {
+  const user = userEvent.setup();
+  render(<BarChart aria-label="Values" categories={categories} series={[blue([3, 4, 5])]} />);
+  const bar = screen.getByRole('img', { name: 'Blue, First: 3' });
+  for (let tap = 0; tap < 3; tap += 1) {
+    await user.pointer({ keys: '[TouchA]', target: bar });
+    expect(tooltip()).toHaveTextContent('Blue');
+  }
+  await user.pointer({ keys: '[TouchA]', target: document.body });
+  expect(tooltip()).toBeNull();
+});
+
 describe('chart tooltip of a value that goes', () => {
   it('UIC-CHART-4.4 closes a hovered tooltip and gives back Escape when its bar goes', async () => {
     const user = userEvent.setup();

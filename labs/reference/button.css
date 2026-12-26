@@ -51,13 +51,6 @@
 .ui-button[data-pressed] {
   background: color-mix(in srgb, var(--ref-surface), var(--ref-text) var(--ref-tint-subtle));
 }
-.ui-button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-.ui-button[data-selected] {
-  background: var(--ref-selected);
-}
-
 .ui-button:is([data-variant='primary'], [data-variant='accent']) {
   background: var(--ref-accent);
   border-color: var(--ref-accent);
@@ -92,7 +85,7 @@
   border-color: transparent;
   background: transparent;
 }
-.ui-button[data-variant='ghost']:is([data-hovered], [data-selected]) {
+.ui-button[data-variant='ghost'][data-hovered] {
   background: var(--ref-hover);
 }
 .ui-button[data-variant='chip'] {
@@ -125,19 +118,44 @@
   font-weight: inherit;
 }
 
+/* A toggle that is on: the selection fill, also under the pointer, or a deeper tone of a filled one. */
+.ui-button[data-selected]:not([data-variant='primary'], [data-variant='accent']) {
+  background: var(--ref-selected);
+}
+.ui-button[data-selected]:is([data-variant='tertiary'], [data-variant='link']) {
+  color: var(--ref-text);
+}
+.ui-button[data-variant='destructive'][data-selected] {
+  background: var(--ref-danger-fill);
+  color: var(--ref-on-fill);
+}
+.ui-button[data-selected]:is(
+    [data-variant='primary'],
+    [data-variant='accent'],
+    [data-variant='destructive']
+  ) {
+  /* Over the fill and under the label, so the label keeps its contrast. */
+  background-image: linear-gradient(var(--ref-scrim-weak), var(--ref-scrim-weak));
+  filter: none;
+}
+
 .ui-button:is([data-disabled], [data-pending]) {
-  opacity: var(--ref-disabled-opacity);
   cursor: not-allowed;
   filter: none;
+}
+
+/* While it works only its fill pales, so the spinner, all there is to see, keeps its contrast. */
+.ui-button[data-pending]:is([data-variant='primary'], [data-variant='accent']) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ref-accent) 80%, var(--ref-canvas));
+}
+.ui-button[data-variant='accent'][data-pending] {
+  background: color-mix(in srgb, var(--ref-success-fill) 80%, var(--ref-canvas));
 }
 
 .ui-button[data-full-width] {
   display: flex;
   width: 100%;
-}
-/* A hidden button keeps the native hidden behaviour over the display rules above. */
-.ui-button[hidden] {
-  display: none;
 }
 .ui-button[data-align='start'] {
   justify-content: flex-start;

@@ -18,7 +18,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 The editor shall render the document with ProseMirror through `@handlewithcare/react-prosemirror`; only modules of this component (and of the message composer's rich mode, UIC-MESSAGE-COMPOSER-4.1) import them, a component that composes the rich mode (`Chat`, UIC-CHAT-1.1) ships from its own entry point as these do, and no public declaration exposes their types. The package ships no CSS: a host stylesheet must give the content element ProseMirror's required rules, which the reference partial includes: `white-space: pre-wrap` (then `break-spaces`), `overflow-wrap: break-word` and no ligatures on `ui-rich-text-editor__content`, `white-space: pre-wrap` on its `pre`, `position: relative` on its `li`, and the `ProseMirror-hideselection`, `ProseMirror-selectednode` and `ProseMirror-separator` rules. The rich mode reuses this component's engine glue through its main module rather than copying it: the placeholder decoration, the engine state kept in step with a value (`useSyncedEditorState`, given how to parse, serialise, compare and replace that value) and the `editable` callback, which keeps its identity while editability does. It sizes its rows with the line box (`readLineBox`) that the growing text area also reads. None of these is exported from the entry point.
 
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/editor-state.ts`, `src/components/rich-text-editor/rich-text-editor.tsx`, `src/utils/read-line-box.ts`, `labs/reference/rich-text-editor.css`, `package.json`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/utils/read-line-box.test.ts`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/utils/read-line-box.test.ts`
 
 ### UIC-RICH-TEXT-EDITOR-1.3 - Value as JSON
 
@@ -41,7 +41,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 `toolbar` shall render in `ui-rich-text-editor__toolbar` above the surface, and `children` inside the surface after the content: floating chrome such as `SelectionToolbar`, `InsertMenu` and `BlockHandle`. Both render inside the editor's context, where `useRichTextController` and the chrome components work; outside a `RichTextEditor` they throw.
 
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/rich-text-context.ts`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`
 
 ## UIC-RICH-TEXT-EDITOR-2 - Schema
 
@@ -50,14 +50,14 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 The default schema shall hold the nodes `doc`, `paragraph`, `heading` (`level` 1 to 3), `blockquote`, `codeBlock`, `horizontalRule`, `bulletList`, `orderedList` (`start`, any whole number including 0 and negatives; a missing or unreadable `start` reads as 1), `listItem`, `taskList`, `taskItem` (`checked`), `text` and `hardBreak`, and the marks `link` (`href`, `title`), `bold`, `italic`, `underline`, `strike` and `code`, named as most ProseMirror-based editors name them, so their JSON loads unchanged. Each parses its HTML elements (pasted or dropped) and renders standard HTML; links keep only safe addresses (`http`, `https`, `mailto`, `tel` or relative).
 
 Implementation: `src/components/rich-text-editor/default-schema.ts`, `src/components/rich-text-editor/rich-text-schema.ts`, `src/utils/safe-url.ts`
-Verification: `src/components/rich-text-editor/rich-text-schema.test.ts`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-schema.test.ts`
 
 ### UIC-RICH-TEXT-EDITOR-2.2 - Extending or replacing the schema
 
-`createRichTextSchema({ nodes, marks })` shall return a `RichTextSchema` (its node and mark names, in order) built from the defaults with the caller's types: a new name is added, a default's name replaces it in place, and `null` removes it (`doc` and `text` stay). Specs are library-owned (`RichTextNodeSpec`, `RichTextMarkSpec`): ProseMirror's content expressions, groups, attributes with defaults, parse rules by tag and a renderer returning a tag, attributes and the content hole (`['aside', { class: 'note' }, 0]`). A replacement's renderer applies both in the editor and in HTML serialization. The editor's `schema` prop takes one, created once outside render; chrome leaves out commands its types do not support.
+`createRichTextSchema({ nodes, marks })` shall return a `RichTextSchema` (its node and mark names, in order) built from the defaults with the caller's types: a new name is added, a default's name replaces it in place, and `null` removes it (`doc` and `text` stay). Specs are library-owned (`RichTextNodeSpec`, `RichTextMarkSpec`): ProseMirror's content expressions, groups, attributes with defaults, parse rules by tag and a renderer returning a tag, attributes and the content hole (`['aside', { class: 'note' }, 0]`). A replacement's renderer applies both in the editor and in HTML serialization. The editor's `schema` prop takes one, created once outside render; chrome leaves out commands its types do not support. A document read into the editor or an export throws a `RangeError` that names the type when an attribute holds, at any depth, a list whose first item is text: a renderer that shows the attribute as text would draw it as an element, scripts included. Other lists and objects stay.
 
 Implementation: `src/components/rich-text-editor/rich-text-schema.ts`, `src/components/rich-text-editor/engine-schema.ts`, `src/components/rich-text-editor/rich-text-editor.tsx`, `src/components/rich-text-editor/editor-surface.tsx`
-Verification: `src/components/rich-text-editor/rich-text-schema.test.ts`, `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-export.test.ts`, `src/components/rich-text-editor/rich-text-schema.test.ts`, `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
 ### UIC-RICH-TEXT-EDITOR-2.3 - Task items
 
@@ -70,7 +70,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-2.4 - Pasted tables
 
-While no node of the schema parses a table's elements, as in the default schema, pasted or dropped HTML shall bring each table row in as a paragraph of its own, with a tab between its cells (as the plain text of a copied table has them) and the marks of each cell's text; the blocks and line breaks inside a cell run on with a space between, and a caption is a paragraph before the rows. A schema with a node that parses `table`, `tr`, `td` or `th` keeps its own rules.
+While no node of the schema parses a table's elements, as in the default schema, pasted or dropped HTML shall bring each table row in as a paragraph of its own, with a tab between its cells (as the plain text of a copied table has them) and the marks of each cell's text; the blocks and line breaks inside a cell run on with a space between, and a caption is a paragraph before the rows. A schema with a node that parses `table`, `tr`, `td` or `th` keeps its own rules. A dropped file that no extension takes changes nothing, and the browser does not open it.
 
 Implementation: `src/components/rich-text-editor/paste-tables.ts`, `src/components/rich-text-editor/editor-surface.tsx`
 Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
@@ -96,7 +96,7 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/
 In a list item, Enter shall split the item (an empty item leaves the list), Tab or Mod+] nests it in the previous item and Shift+Tab or Mod+[ lifts it out; outside a list Tab moves focus as usual. Shift+Enter or Mod+Enter inserts a hard break, or leaves a code block for a new paragraph after it.
 
 Implementation: `src/components/rich-text-editor/rich-text-keys.ts`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-3.4 - History
 
@@ -107,10 +107,10 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 
 ### UIC-RICH-TEXT-EDITOR-3.5 - Edits at the latest caret
 
-A key, typed text, paste, cut or drop shall act at the browser's current selection, even when the caret moved while the editor was committing a render and the engine never saw the move: before handling one, the editor takes the browser's text selection into its state when they differ. It does the same when the editor loses focus, so a caret move whose selection change arrives after focus left still counts where the caret is kept (UIC-MESSAGE-COMPOSER-4.10 inserts there). Node selections and compositions are left alone. The rich composer mode (UIC-MESSAGE-COMPOSER-4.1) does the same.
+A key, typed text, paste, cut or drop shall act at the browser's current selection, even when the caret moved while the editor was committing a render and the engine never saw the move: before handling one, the editor takes the browser's text selection into its state when they differ. It does the same when the editor loses focus, so a caret move whose selection change arrives after focus left still counts where the caret is kept (UIC-MESSAGE-COMPOSER-4.10 inserts there). A render that commits between a caret move and the browser's report of it, such as the host's own, shall not put the caret back: before a commit that changes neither the document nor the selection, the focused editor takes the browser's text selection the same way while the move of a caret key (an arrow, Home, End, Page Up or Page Down) is still unheard of. Where the browser puts the caret as focus enters, the state's selection stands. Node selections and compositions are left alone. The rich composer mode (UIC-MESSAGE-COMPOSER-4.1) does the same.
 
-Implementation: `src/components/rich-text-editor/dom-selection-sync.ts`, `src/components/rich-text-editor/editor-surface.tsx`, `src/components/message-composer/rich/rich-editor.tsx`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Implementation: `src/components/rich-text-editor/dom-selection-sync.ts`, `src/components/rich-text-editor/use-caret-through-renders.ts`, `src/components/rich-text-editor/editor-surface.tsx`, `src/components/message-composer/rich/rich-editor.tsx`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`, `e2e/chat-mentions.spec.ts`
 
 ## UIC-RICH-TEXT-EDITOR-4 - Field behaviour
 
@@ -170,14 +170,14 @@ Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/
 `set-link` with an address shall link the selected text, change the whole link around a caret (every adjacent part that carries the same link, before and after the caret, whatever its other formatting), or at a caret outside a link insert the address as linked text; with `null` it removes the link from the selection or around the caret. An empty or unsafe address (`javascript:`) is refused, and so is a place no link can go: a caret in a block whose text takes no links (a code block) or inside a mark that excludes links (inline code), or a range with no text that could take one.
 
 Implementation: `src/components/rich-text-editor/insert-commands.ts`
-Verification: `src/components/rich-text-editor/engine-commands.test.ts`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/engine-commands.test.ts`
 
 ### UIC-RICH-TEXT-EDITOR-5.5 - Block commands
 
 The block commands shall act on the top-level blocks the selection touches, one or several (a select-all touches them all): `move-block` swaps them with the block before (`up`) or after (`down`) and keeps the selection in them (refused when there is no such block), `duplicate-block` inserts a copy of them after them and moves the selection into the copy, and `delete-block` removes them, leaving an empty paragraph when they were the whole document.
 
 Implementation: `src/components/rich-text-editor/block-commands.ts`, `src/components/rich-text-editor/block-handle.tsx`
-Verification: `src/components/rich-text-editor/engine-commands.test.ts`, `src/components/rich-text-editor/block-handle.test.tsx`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/engine-commands.test.ts`, `src/components/rich-text-editor/block-handle.test.tsx`
 
 ## UIC-RICH-TEXT-EDITOR-6 - Format Toolbar
 
@@ -206,7 +206,7 @@ Verification: `src/components/rich-text-editor/format-toolbar.test.tsx`, `src/co
 
 ### UIC-RICH-TEXT-EDITOR-7.1 - Floating over selected text
 
-`SelectionToolbar` shall show a [Floating Toolbar](FLOATING-TOOLBAR.md) (`ui-selection-toolbar`, beside `ui-floating-toolbar`) above a selected text range while the document or the toolbar has focus and the editor is editable, following the selection as it changes and as the layout moves it without an edit (a scroll, a window resize, the content resizing, rewrapping or moving, such as when a sidebar opens or fonts load), measured at most once per animation frame and only while it may show (a range in a read-only, unfocused or dismissed editor is not followed); a caret or a selected node shows none, and neither does a range scrolled out of the window or the content, until it shows again. It holds its toolbar row (also `ui-selection-toolbar__row`, its toolbar strip named by `aria-label`, `aria-labelledby` or `selectionFormatting`) of the mark buttons and the link button, then its `children`.
+`SelectionToolbar` shall show a [Floating Toolbar](FLOATING-TOOLBAR.md) (`ui-selection-toolbar`, beside `ui-floating-toolbar`) above a selected text range while the document or the toolbar has focus and the editor is editable, following the selection as it changes and as the layout moves it without an edit (a scroll, a window resize, the content resizing, rewrapping or moving, such as when a sidebar opens or fonts load), measured at most once per animation frame and only while it may show (a range in a read-only, unfocused or dismissed editor is not followed); a caret or a selected node shows none, and neither does a range scrolled out of the window or the content, until it shows again. It holds its toolbar row (also `ui-selection-toolbar__row`, its toolbar strip named by `aria-label`, `aria-labelledby` or `selectionFormatting` and described by `aria-describedby` and `aria-details`) of the mark buttons and the link button, then its `children`.
 
 Implementation: `src/components/rich-text-editor/selection-toolbar.tsx`, `src/components/floating-toolbar/floating-toolbar.tsx`, `src/utils/overlay-auto-update.ts`, `src/components/rich-text-editor/use-editor-focus.ts`
 Verification: `src/components/rich-text-editor/selection-toolbar.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
@@ -227,7 +227,7 @@ Verification: `src/components/rich-text-editor/selection-toolbar.test.tsx`, `e2e
 Each entry shall use its best label or keyword score, stopping its keyword scan once a prefix match is found without building a keyword score array or depending on an argument limit. All matching entries are ordered by score, preserving input order for ties. Under an ancestor's axis-aligned `transform: scale()`, the caret marker is placed in the editor surface's own layout pixels, so the menu opens at the caret; rotated or skewed ancestors are not supported.
 
 Implementation: `src/components/rich-text-editor/insert-menu.tsx`, `src/components/rich-text-editor/use-slash-menu.ts`, `src/components/rich-text-editor/use-editor-focus.ts`, `src/components/rich-text-editor/insert-items.ts`, `src/components/completion-list/completion-list.tsx`, `src/utils/element-scale.ts`
-Verification: `src/components/rich-text-editor/insert-items.test.ts`, `src/components/rich-text-editor/insert-menu.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/utils/element-scale.test.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
+Verification: `src/components/rich-text-editor/insert-items.test.ts`, `src/components/rich-text-editor/insert-menu.test.tsx`, `e2e/rich-text-editor.spec.ts`, `src/components/rich-text-editor/editor-focus.test.tsx`
 
 ### UIC-RICH-TEXT-EDITOR-8.2 - Keys and insertion
 
@@ -287,7 +287,7 @@ Verification: `src/components/rich-text-editor/rich-text-export.test.ts`, `e2e/r
 `serializeRichTextText(document, { schema })` shall return the document's text with one line per text block and a line break for each hard break.
 
 Implementation: `src/components/rich-text-editor/rich-text-export.ts`, `src/components/rich-text-editor/default-schema.ts`
-Verification: `src/components/rich-text-editor/rich-text-export.test.ts`, `e2e/rich-text-editor.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-export.test.ts`
 
 ## UIC-RICH-TEXT-EDITOR-11 - Accessibility and hooks
 
@@ -296,7 +296,7 @@ Verification: `src/components/rich-text-editor/rich-text-export.test.ts`, `e2e/r
 The document shall be a labelled multi-line text box; every toolbar is a named `toolbar` moved through with the arrow keys; every pointer interaction has a keyboard path (shortcuts, Alt+F10, the slash menu, the block menu, Alt+Shift+Up and Down); the lab passes axe in the light and dark reference themes with the toolbars, the selection toolbar and the slash menu shown.
 
 Implementation: `src/components/rich-text-editor/editor-surface.tsx`, `src/components/rich-text-editor/format-toolbar.tsx`, `src/components/rich-text-editor/selection-toolbar.tsx`, `src/components/rich-text-editor/insert-menu.tsx`, `src/components/rich-text-editor/block-handle.tsx`
-Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`, `e2e/accessibility.spec.ts`
+Verification: `src/components/rich-text-editor/rich-text-editor.test.tsx`, `e2e/rich-text-editor.spec.ts`
 
 ### UIC-RICH-TEXT-EDITOR-11.2 - Hooks and caller attributes
 

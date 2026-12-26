@@ -7,6 +7,26 @@
   font: var(--ref-font-size)/1.5 var(--ref-font);
 }
 
+/*
+ * React Aria limits the panel's height to the room beside its trigger: what does not fit scrolls.
+ * An arrow stands outside the frame, where a scrolling panel would cut it, so the dialog inside
+ * scrolls instead.
+ */
+.ui-popover:not(:has(> .ui-popover__arrow)),
+.ui-popover:has(> .ui-popover__arrow) > .ui-popover__dialog {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-popover:has(> .ui-popover__arrow) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-popover:has(> .ui-popover__arrow) > .ui-popover__dialog {
+  min-height: 0;
+}
+
 .ui-popover[data-match-trigger-width] {
   max-width: calc(100vw - 24px);
 }
@@ -89,7 +109,8 @@
 
 .ui-popover__close {
   flex: none;
-  margin: -4px -6px -4px auto;
+  margin-block: -4px;
+  margin-inline: auto -6px;
 }
 
 .ui-popover__body {

@@ -122,9 +122,13 @@ mountLab(
   <Announcer>
     <LabSection
       title="States"
-      description="Nothing chosen, some chosen, a allowsReordering chosen side, disabled items, a disabled list and no items."
+      description="Nothing chosen, some chosen, a reorderable chosen side, disabled items, a disabled list and no items."
     >
-      <StateMatrix axes={{ state: states }} render={({ state }) => <StateSample state={state} />} />
+      <StateMatrix
+        // One state a row, so each list has the width it is used at.
+        axes={{ state: states, list: ['both sides'] }}
+        render={({ state }) => <StateSample state={state} />}
+      />
     </LabSection>
     <LabSection
       title="Ordered columns"

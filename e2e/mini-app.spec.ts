@@ -1,4 +1,4 @@
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 
 const test = labTest('mini-app');
 
@@ -229,7 +229,7 @@ test.describe('Mini App lab', () => {
       'navigation',
     );
     const count = await frames.count();
-    expect(count).toBe(7);
+    expect(count).toBe(8);
     for (let index = 0; index < count; index += 1) {
       const frame = frames.nth(index);
       // Browsers pause rendering in frames of another origin while they are off screen.
@@ -301,3 +301,42 @@ test.describe('Mini App lab', () => {
     await expect.poll(overflow).toBe('auto');
   });
 });
+
+// The lab's other frames would inherit the policy too, if they were still loading.
+bareTest(
+  'UIC-MINI-APP-1.5 runs with the nonce of a page that refuses other inline code',
+  async ({ page, lab }) => {
+    await lab.open('mini-app', { section: 'Strict page policy' });
+    const demo = page.locator('[data-lab-demo="strict-policy"]');
+    const root = demo.locator('.ui-mini-app');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    // From here on the page holds a strict policy, which every frame it makes inherits.
+    await page.evaluate(() => {
+      const policy = document.createElement('meta');
+      policy.httpEquiv = 'Content-Security-Policy';
+      policy.content = "script-src 'self' 'nonce-lab-nonce'; style-src 'self' 'nonce-lab-nonce'";
+      document.head.append(policy);
+    });
+    await demo.getByRole('button', { name: 'Restart tally' }).click();
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    const app = page.frameLocator('iframe[title="Tally with a nonce"]');
+    await app.getByRole('button', { name: 'Add one' }).click();
+    await expect(app.locator('#count')).toHaveText('1');
+    // The page does refuse inline code without the nonce.
+    const refused = await app.locator('body').evaluate((body) => {
+      const script = document.createElement('script');
+      script.textContent = "document.body.dataset.ran = 'yes'";
+      return new Promise<string>((resolve) => {
+        document.addEventListener('securitypolicyviolation', (event) =>
+          resolve(event.effectiveDirective),
+        );
+        body.append(script);
+      });
+    });
+    expect(refused).toBe('script-src-elem');
+    await expect.poll(() => lab.errors.length).toBe(1);
+    expect(lab.errors.splice(0)).toEqual([
+      expect.stringContaining('Executing inline script violates'),
+    ]);
+  },
+);

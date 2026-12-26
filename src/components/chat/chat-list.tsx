@@ -14,6 +14,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, LoadingState, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { chatListStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import { FilterStatus } from '../../utils/filter-status.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection, useItemSnapshot } from '../../utils/memoize-collection.js';
 import { useListVirtualization } from '../../utils/use-list-virtualization.js';
@@ -24,13 +25,12 @@ import {
   useMenuControllerState,
 } from '../context-menu/context-menu.js';
 import type { LoadMoreProps } from '../load-more/load-more.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import { ConversationBody } from './chat-list-grid.js';
 import { ListFooter, useListLoadMore } from './chat-list-load-more.js';
 import { type ChatListMenu, openRowMenu } from './chat-list-menu.js';
 import { type ChatListLoadingRows, ListHeader, ListHeading } from './chat-list-parts.js';
 import { type ChatConversation, listHooks } from './chat-list-row.js';
-import { chatMatchOptions } from './chat-model.js';
 import { useConversationSelection } from './use-conversation-selection.js';
 
 export interface ChatListProps
@@ -108,15 +108,14 @@ function useShownConversations(
   isHostSearch: boolean,
 ) {
   const conversations = useItemSnapshot(items);
-  const text = query.trim();
   // Kept between renders: the list renders again as menus open and times move on.
   return useMemo(() => {
-    if (isHostSearch || !text) return conversations;
-    const terms = splitMatchTerms(text, chatMatchOptions);
+    const isMatch = isHostSearch ? null : createTextFilter(query);
+    if (!isMatch) return conversations;
     return conversations.filter(({ title, lastMessage = '' }) =>
-      textMatchesTerms(`${title}\n${lastMessage}`, terms, chatMatchOptions),
+      isMatch(`${title}\n${lastMessage}`),
     );
-  }, [conversations, text, isHostSearch]);
+  }, [conversations, query, isHostSearch]);
 }
 
 /**
@@ -272,26 +271,28 @@ export const ChatList = memoizeCollection(function ChatList({
       onKeyDown={menu.onKeyDown}
       onFocusCapture={rows.onFocusCapture}
     >
-      <ListHeader query={query} onSearch={onSearch} onNew={onNew} showSearch={showSearch} />
-      <ConversationBody
-        heading={<ListHeading id={headingId} heading={heading} />}
-        footer={
-          isLoading ? null : (
-            <ListFooter
-              {...loadMore}
-              onLoadMoreError={onLoadMoreError}
-              isLoadingMore={isLoadingMore}
-              shape={loadingRows}
-            />
-          )
-        }
-        {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
-        items={rows.items ?? shown}
-        isVirtualized={rows.isVirtualized}
-        aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
-        aria-labelledby={labelledBy}
-        timeOptions={{ fallbackAfterDays, getNow, timeZone }}
-      />
+      <FilterStatus isFilterable={showSearch}>
+        <ListHeader query={query} onSearch={onSearch} onNew={onNew} showSearch={showSearch} />
+        <ConversationBody
+          heading={<ListHeading id={headingId} heading={heading} />}
+          footer={
+            isLoading ? null : (
+              <ListFooter
+                {...loadMore}
+                onLoadMoreError={onLoadMoreError}
+                isLoadingMore={isLoadingMore}
+                shape={loadingRows}
+              />
+            )
+          }
+          {...{ query, selection, menu, isLoading, loadingRows, emptyState }}
+          items={rows.items ?? shown}
+          isVirtualized={rows.isVirtualized}
+          aria-label={labelledBy ? undefined : (ariaLabel ?? strings.conversations)}
+          aria-labelledby={labelledBy}
+          timeOptions={{ fallbackAfterDays, getNow, timeZone }}
+        />
+      </FilterStatus>
       {menu.element}
     </div>
   );

@@ -1,9 +1,11 @@
 'use client';
 
+import type { ComponentPropsWithRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import { FormContext, Switch as AriaSwitch, useSlottedContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { useInputRef, useResetHeldValue } from '../../utils/use-reset-held-value.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useResetHeldValue } from '../../utils/use-reset-held-value.js';
 import type { ToggleInputProps } from '../checkbox/checkbox.js';
 import { useScopedLock } from '../field/field.js';
 
@@ -19,6 +21,11 @@ const hooks = createHooks('switch', ['track', 'thumb', 'label'], {
   root: 'switch',
   thumb: 'switch-thumb',
 });
+
+/** React Aria's switch, unlike its checkbox, leaves `data-required` off the label it renders. */
+function renderRequiredRoot(props: ComponentPropsWithRef<'label'>) {
+  return <label {...props} data-required="true" />;
+}
 
 /**
  * An on-off switch on React Aria's `Switch`, with no field around it: a native input with role
@@ -38,12 +45,12 @@ export function Switch({
   const formBehavior = useSlottedContext(FormContext)?.validationBehavior;
   // The browser has no read-only checkbox: `required` would block the form for good.
   const behavior = isReadOnly ? 'aria' : (validationBehavior ?? formBehavior ?? 'native');
-  const input = useInputRef(rest.inputRef);
+  const [inputRef, setInputRef] = useForwardedRef(rest.inputRef);
   const held = useResetHeldValue({
     value: rest.isSelected,
     defaultValue: rest.defaultSelected ?? false,
     onChange: rest.onChange,
-    ref: input.ref,
+    ref: inputRef,
   });
   return (
     <AriaSwitch
@@ -52,10 +59,15 @@ export function Switch({
       isSelected={held.value}
       defaultSelected={undefined}
       onChange={held.onChange}
-      inputRef={input.setRef}
+      inputRef={setInputRef}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
-      {...hooks.root({ className, props: rest, data: { size, indeterminate: isIndeterminate } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { size, indeterminate: isIndeterminate },
+      })}
+      render={rest.isRequired ? renderRequiredRoot : undefined}
     >
       <span {...hooks.slot('track')} aria-hidden="true">
         <span {...hooks.slot('thumb')} />

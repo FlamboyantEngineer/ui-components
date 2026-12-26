@@ -5,7 +5,9 @@ for (const mode of ['date', 'date-time'] as const) {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await page.clock.install();
+    await lab.open('date-time-field', { section: 'Open state' });
+    await page.clock.pauseAt(Date.now() + 1000);
     const name = `${mode} field`;
     const demo = page.locator(`[data-lab-demo="host-open-${mode}"]`);
     const dialog = page.getByRole('dialog');
@@ -24,6 +26,7 @@ for (const mode of ['date', 'date-time'] as const) {
     await trigger.click();
     await expect(dialog).toBeVisible();
     await expect(labOutput(page, `Open requests ${name}`)).toHaveText('close, open');
+    await page.clock.runFor(2000);
     await expect(dialog).toHaveCount(0);
     await expect(labOutput(page, `Host open ${name}`)).toHaveText('false');
 
@@ -36,6 +39,7 @@ for (const mode of ['date', 'date-time'] as const) {
     else await page.keyboard.press('Escape');
     await trigger.click();
     await expect(dialog).toBeVisible();
+    await page.clock.runFor(2000);
     await expect(dialog).toHaveCount(0);
     // The lock closes the popup for good: enabling the field again does not bring it back.
     await expect(labOutput(page, `Host open ${name}`)).toHaveText('false');
@@ -48,7 +52,7 @@ for (const mode of ['date', 'date-time'] as const) {
     page,
     lab,
   }) => {
-    await lab.open('date-time-field');
+    await lab.open('date-time-field', { section: ['Open state', 'Buddhist calendar years'] });
     await page.getByRole('button', { name: `Mount an initially open ${mode} field` }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('grid', { name: /April 2026/ })).toBeVisible();
@@ -59,7 +63,7 @@ for (const mode of ['date', 'date-time'] as const) {
 }
 
 test('UIC-DATE-TIME-FIELD-4.1 keeps whole hours at hour granularity', async ({ page, lab }) => {
-  await lab.open('date-time-field');
+  await lab.open('date-time-field', { section: 'Hour granularity' });
   const delivery = page.locator('[data-lab-field="hour-date-time"]');
   await expect(delivery.getByRole('spinbutton', { name: /^hour/ })).toHaveText('14');
   await expect(delivery.getByRole('spinbutton', { name: /minute/i })).toHaveCount(0);

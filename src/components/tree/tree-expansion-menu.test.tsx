@@ -38,6 +38,20 @@ async function openMenuOn(user: ReturnType<typeof userEvent.setup>, name: string
   return screen.findByRole('menu');
 }
 
+it('UIC-TREE-3.10 UIC-CONTEXT-MENU-2.2 asks for the entries of a row only when its menu opens', async () => {
+  const user = userEvent.setup();
+  const itemMenu = vi.fn((place: Place) => [{ id: 'open', label: `Open ${place.name}` }]);
+  render(
+    <Tree aria-label="Places" items={places} getTextValue={getTextValue} itemMenu={itemMenu} />,
+  );
+  await user.click(row('Asia'));
+  await user.keyboard('{ArrowUp}{ArrowDown}');
+  expect(itemMenu).not.toHaveBeenCalled();
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Open Asia')).toBeInTheDocument();
+  expect(new Set(itemMenu.mock.calls.map(([place]) => place.id))).toEqual(new Set(['asia']));
+});
+
 it('UIC-TREE-3.10 expands every loaded branch from any row by default', async () => {
   const user = userEvent.setup();
   const onExpandedChange = vi.fn();
@@ -65,6 +79,33 @@ it('UIC-TREE-3.10 expands every loaded branch from any row by default', async ()
   );
   await waitFor(() => expect(row('Ocean')).toHaveFocus());
 });
+
+it.each([
+  ['drawn in flow', {}],
+  ['virtualized', { virtualized: true }],
+  ['filtered', { filterText: 'paris' }],
+])(
+  'UIC-TREE-3.10 moves focus to the top-level row when Collapse all hides the row (%s)',
+  async (_case, props) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Tree
+          aria-label="Places"
+          items={places}
+          getTextValue={getTextValue}
+          defaultExpandedKeys={['europe', 'france', 'asia']}
+          {...props}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await openMenuOn(user, 'Paris');
+    await user.click(menuItem('Collapse all'));
+    expect(screen.queryByRole('row', { name: 'Paris' })).not.toBeInTheDocument();
+    await waitFor(() => expect(row('Europe')).toHaveFocus());
+  },
+);
 
 it('UIC-TREE-3.10 collapses every branch and disables what would change nothing', async () => {
   const user = userEvent.setup();
@@ -156,6 +197,18 @@ it('UIC-TREE-3.10 keeps the browser menu on a tree without branches or with the 
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 });
 
+it('UIC-TREE-3.10 disables Expand all while every branch a filter shows is open', async () => {
+  const user = userEvent.setup();
+  render(filteredTree('Japan'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Expand all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Collapse all'));
+  await openMenuOn(user, 'Asia');
+  expect(menuItem('Collapse all')).toHaveAttribute('aria-disabled', 'true');
+  await user.click(menuItem('Expand all'));
+  expect(row('Japan')).toBeInTheDocument();
+});
+
 it('UIC-TREE-3.10 collapses under a filter and expands every branch once it clears', async () => {
   const user = userEvent.setup();
   const { rerender } = render(filteredTree('Japan'));
@@ -168,4 +221,54 @@ it('UIC-TREE-3.10 collapses under a filter and expands every branch once it clea
   await openMenuOn(user, 'Asia');
   await user.click(menuItem('Expand all'));
   expect(row('Paris')).toBeInTheDocument();
+});
+
+it('UIC-TREE-3.10 UIC-TREE-2.5 refreshes no branch on Expand all, and one the reader then expands', async () => {
+  const user = userEvent.setup();
+  const load = vi.fn<(place: Place) => Promise<void>>().mockResolvedValue();
+  render(
+    <Tree
+      aria-label="Places"
+      items={places}
+      getTextValue={getTextValue}
+      refreshOnExpand
+      onLoadChildren={load}
+    />,
+  );
+  await openMenuOn(user, 'Ocean');
+  await user.click(menuItem('Expand all'));
+  expect(row('Paris')).toBeInTheDocument();
+  expect(load).not.toHaveBeenCalled();
+  await user.click(row('Asia'));
+  await user.keyboard('{ArrowLeft}{ArrowRight}');
+  await waitFor(() => expect(load).toHaveBeenCalledOnce());
+  expect(load.mock.lastCall?.[0]).toMatchObject({ id: 'asia' });
+});
+
+it('UIC-TREE-2.5 refreshes a branch the reader expands after the owner turned Expand all down', async () => {
+  const user = userEvent.setup();
+  const load = vi.fn<(place: Place) => Promise<void>>().mockResolvedValue();
+  function OneAtATime() {
+    const [expanded, setExpanded] = useState<Set<Key>>(new Set());
+    return (
+      <Tree
+        aria-label="Places"
+        items={places}
+        getTextValue={getTextValue}
+        refreshOnExpand
+        onLoadChildren={load}
+        expandedKeys={expanded}
+        onExpandedChange={(keys) => {
+          if (keys.size < 2) setExpanded(keys);
+        }}
+      />
+    );
+  }
+  render(<OneAtATime />);
+  await openMenuOn(user, 'Asia');
+  await user.click(menuItem('Expand all'));
+  expect(row('Asia')).toHaveAttribute('aria-expanded', 'false');
+  await waitFor(() => expect(row('Asia')).toHaveFocus());
+  await user.keyboard('{ArrowRight}');
+  await waitFor(() => expect(load).toHaveBeenCalledOnce());
 });

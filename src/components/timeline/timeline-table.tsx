@@ -1,10 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, timelineStrings } from '../../core/strings/index.js';
-import { useDateFormatter, useNumberFormatter } from '../../primitives/index.js';
+import { useLocale, useNumberFormatter } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { AvatarGroup } from '../avatar-group/avatar-group.js';
@@ -15,8 +16,6 @@ import { timelineHooks as hooks } from './timeline-hooks.js';
 import { flattenTimelineRows, type TimelineRow } from './timeline-rows.js';
 
 export interface TimelineTableProps {
-  /** Told `true` once the table is drawn and `false` when it leaves, as the root waits for it. */
-  onDrawn: (isDrawn: boolean) => void;
   label: string | undefined;
   labelledBy: string | undefined;
   rows: readonly TimelineRow[];
@@ -87,7 +86,7 @@ function assigneesColumn(header: string, unassigned: string): TableColumns[numbe
 
 function useColumns(hasAssignees: boolean): TableColumns {
   const strings = useText(contentStrings, timelineStrings);
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+  const days = getDateFormatter(useLocale().locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const percent = useNumberFormatter(percentFormat);
   return useMemo(() => {
     const day = (date: string) => (date ? days.format(new Date(date)) : '');
@@ -133,7 +132,6 @@ function useColumns(hasAssignees: boolean): TableColumns {
  * selection as the chart, read as a sortable table.
  */
 export function TimelineTable({
-  onDrawn,
   label,
   labelledBy,
   rows,
@@ -142,10 +140,6 @@ export function TimelineTable({
   selectedKeys,
   onSelectionChange,
 }: TimelineTableProps) {
-  useLayoutEffect(() => {
-    onDrawn(true);
-    return () => onDrawn(false);
-  }, [onDrawn]);
   const columns = useColumns(items.some((item) => item.assignees?.length));
   const entries = useMemo(() => toEntries(rows, items), [rows, items]);
   return (

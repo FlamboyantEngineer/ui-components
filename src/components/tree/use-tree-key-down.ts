@@ -5,8 +5,9 @@ import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
+import { isMoveChord } from '../../utils/key-chords.js';
 import type { TreeMoveDirection } from '../../utils/tree-reorder.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import type { TreeRename } from './use-tree-rename.js';
 import type { TreeReorder } from './use-tree-reorder.js';
@@ -82,7 +83,7 @@ export function useTreeKeyDown<T extends TreeItemData>({
     return reordering.moveByKeyboard({ key: item.id, direction: moveDirection });
   };
   const renameByKey = (item: T, event: KeyboardEvent<HTMLElement>) =>
-    event.key === 'F2' && rename !== null && rename.start(item);
+    event.key === 'F2' && isFreeEditKey(event.nativeEvent) && rename !== null && rename.start(item);
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     if (rename?.isEditorEvent(event)) {
       rename.onEditorKeyDown(event);

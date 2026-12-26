@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import type { Key } from '../../core/props.js';
+import { Dialog } from '../dialog/dialog.js';
 import { FindBar, type FindBarProps } from './find-bar.js';
 
 const fruit = ['Apple', 'apricot', 'Pear', 'apple pie'];
@@ -183,6 +185,29 @@ describe('FindBar', () => {
     expect(screen.getByRole('button', { name: 'Find options' })).toBeInTheDocument();
   });
 
+  it('UIC-FIND-BAR-1.3 UIC-FIND-BAR-1.5 UIC-DIALOG-6.1 leaves Ctrl+Enter to the dialog around', async () => {
+    const user = userEvent.setup();
+    const [onNext, onReplace, onSave] = [vi.fn(), vi.fn(), vi.fn()];
+    render(
+      <Dialog title="Edit note" isOpen primaryAction={{ label: 'Save', onPress: onSave }}>
+        <FindBar
+          defaultQuery="pear"
+          matchCount={2}
+          currentIndex={0}
+          onNext={onNext}
+          onReplace={onReplace}
+        />
+      </Dialog>,
+    );
+    for (const box of [screen.getByRole('searchbox'), screen.getByRole('textbox')]) {
+      await user.click(box);
+      await user.keyboard('{Control>}{Enter}{/Control}');
+    }
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onReplace).not.toHaveBeenCalled();
+  });
+
   it('UIC-FIND-BAR-1.5 replaces with the replacement text from the buttons and Enter', async () => {
     const user = userEvent.setup();
     const onReplace = vi.fn();
@@ -227,21 +252,16 @@ describe('FindBar', () => {
   });
 
   it.each([
-    ['while composing', { isComposing: true }],
-    ['with key code 229', { keyCode: 229 }],
-  ])(
+    ['while composing', 'during'],
+    ['with key code 229', 'after'],
+  ] as const)(
     'UIC-FIND-BAR-1.3 UIC-FIND-BAR-1.5 ignores the Enter that confirms a text composition, %s',
-    (_, composition) => {
+    (_, how) => {
       const onReplace = vi.fn();
       const onNext = vi.fn();
       render(<FindBar matchCount={3} currentIndex={0} onReplace={onReplace} onNext={onNext} />);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Replace with' }), {
-        key: 'Enter',
-        ...composition,
-      });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
-      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Enter', ...composition });
+      pressComposing(screen.getByRole('textbox', { name: 'Replace with' }), 'Enter', how);
+      pressComposing(screen.getByRole('searchbox'), 'Enter', how);
       expect(onReplace).not.toHaveBeenCalled();
       expect(onNext).not.toHaveBeenCalled();
     },
@@ -371,8 +391,7 @@ describe('FindBar', () => {
     render(<FindBar defaultQuery="pear" onClose={onClose} />);
     const search = screen.getByRole('searchbox');
     await user.click(search);
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'Escape', isComposing: true, keyCode: 229 });
+    pressComposing(search, 'Escape');
     expect(onClose).not.toHaveBeenCalled();
     expect(search).toHaveValue('pear');
     await user.keyboard('{Escape}');
@@ -415,4 +434,11 @@ describe('FindBar', () => {
   it('UIC-FIND-BAR-2.2 forwards the caller class, id and data attributes to the root', () => {
     expectRootProps((props) => <FindBar {...props} />, 'ui-find-bar', 'FIND-BAR');
   });
+});
+
+it('UIC-FIND-BAR-1.1 carries the description the caller names', () => {
+  render(<FindBar aria-describedby="hint" aria-details="more" />);
+  const bar = screen.getByRole('search');
+  expect(bar).toHaveAttribute('aria-describedby', 'hint');
+  expect(bar).toHaveAttribute('aria-details', 'more');
 });

@@ -9,12 +9,12 @@ import type { Key } from '../core/props.js';
 import { isComposingKey } from './is-composing-key.js';
 import { isEditableTarget } from './is-editable-target.js';
 import { isFromWithin } from './is-element.js';
+import { readMoveStep } from './key-chords.js';
 import { dropBeside, type ItemMoveBeside } from './list-moves.js';
 import { armElementDrag } from './pointer-drag.js';
 import { useDragType } from './use-drag-type.js';
 import { useItemDrag } from './use-item-drag.js';
 import { useLatest } from './use-latest.js';
-import { isMoveChord } from './use-reorder-drag-and-drop.js';
 
 /** What the drag and drop of one list's rows shares. */
 export interface RowReorder<K extends Key> {
@@ -61,11 +61,6 @@ interface RowDrag {
   isDragging: boolean;
   dropPosition: ItemMoveBeside<Key>['position'] | null;
 }
-
-const stepKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
 
 /** The shared part of a list's row reordering, the same object until the list turns on or off. */
 export function useRowReorder<K extends Key>(options: RowReorderOptions<K>): RowReorder<K> {
@@ -126,7 +121,7 @@ export function useRowDrag<K extends Key>(options: RowDragOptions<K>): RowDrag {
  * the chord for its caret, and an input method for its candidates.
  */
 export function readRowStep(event: KeyboardEvent<HTMLElement>): -1 | 1 | undefined {
-  if (!isMoveChord(event) || !isFromWithin(event)) return undefined;
+  if (!isFromWithin(event)) return undefined;
   if (isComposingKey(event.nativeEvent) || isEditableTarget(event.target)) return undefined;
-  return stepKeys.get(event.key);
+  return readMoveStep(event);
 }

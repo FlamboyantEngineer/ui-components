@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../../test/canvas.js';
+import { recordResizes } from '../../../test/observers.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const styles: SelectFieldOption[] = [
@@ -31,6 +33,7 @@ function addSheet(css: string) {
 
 afterEach(() => {
   document.head.replaceChildren();
+  vi.unstubAllGlobals();
 });
 
 describe('SelectField label font', () => {
@@ -67,6 +70,26 @@ describe('SelectField label font', () => {
     await waitFor(() =>
       expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('63px'),
     );
+  });
+
+  it('UIC-SELECT-FIELD-2.2 measures again when its label takes another font, not another width', async () => {
+    const { report } = recordResizes();
+    const canvas = stubCanvas();
+    addSheet('.heavy .ui-select-field__value-label { font-weight: 700; }');
+    const { container } = render(<SelectField label="Style" options={styles} placeholder="Pick" />);
+    const select = () => container.querySelector<HTMLElement>('.ui-select-field__select');
+    const label = requireDefined(container.querySelector('.ui-select-field__value-label'));
+    await waitFor(() =>
+      expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('49px'),
+    );
+    const measured = canvas.measured.length;
+    const resize = () => act(() => report(label));
+    resize();
+    expect(canvas.measured).toHaveLength(measured);
+    // A host's own class, such as a density, changes the font without rendering the field.
+    container.classList.add('heavy');
+    resize();
+    expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('63px');
   });
 
   it('UIC-SELECT-FIELD-2.2 measures each label once across selects and re-renders', async () => {

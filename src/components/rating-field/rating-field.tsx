@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { useText } from '../../core/provider.js';
 import { fieldStrings, tableStrings } from '../../core/strings/index.js';
 import { Radio, RadioGroup as AriaRadioGroup } from '../../primitives/index.js';
@@ -129,12 +129,7 @@ function useRatingControl(
   );
 }
 
-/**
- * A field that rates with glyphs, in whole or half steps up to `maxValue`. Its value is the picked
- * rating, or `null` while there is none; each pick commits, and Clear in the field menu removes it.
- * It is a radio group, so the arrow keys step through the ratings and a form submits the picked one.
- */
-export function RatingField({
+function RatingFieldContent({
   maxValue,
   step = 1,
   icon,
@@ -165,6 +160,14 @@ export function RatingField({
     </Field>
   );
 }
+
+/**
+ * A field that rates with glyphs, in whole or half steps up to `maxValue`. Its value is the picked
+ * rating, or `null` while there is none; each pick commits, and Clear in the field menu removes it.
+ * It is a radio group, so the arrow keys step through the ratings and a form submits the picked one.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const RatingField = /* @__PURE__ */ memo(RatingFieldContent) as typeof RatingFieldContent;
 
 export type { RatingProps, RatingSize } from './rating.js';
 export { Rating } from './rating.js';

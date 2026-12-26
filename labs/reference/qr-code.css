@@ -1,11 +1,11 @@
-/* QR Code: dark modules on a light ground in both themes, since readers expect that contrast. */
+/*
+ * QR Code: dark modules on a light ground in both themes, since readers expect that contrast. Its
+ * corners are square, as a code without a quiet zone has a black pattern in three of them.
+ */
 
 .ui-qr-code {
   display: inline-block;
-  min-width: 84px;
-  min-height: 84px;
   vertical-align: middle;
-  border-radius: var(--ref-radius);
   outline: 1px solid var(--ref-border);
   background: #ffffff; /* token-exempt: scanners need a white quiet zone */
 }
@@ -19,6 +19,9 @@
 }
 
 .ui-qr-code[data-invalid] {
+  min-width: 84px; /* layout-exempt: no symbol gives this message a size */
+  min-height: 84px; /* layout-exempt: as above */
+  border-radius: var(--ref-radius);
   background: var(--ref-surface);
   outline-style: dashed;
 }

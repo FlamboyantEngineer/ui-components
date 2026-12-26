@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { deferred } from '../../../test/deferred.js';
+import { stubCoarsePointer } from '../../../test/match-media.js';
 import {
   InputGroup,
   InputGroupAddon,
@@ -65,11 +66,7 @@ it('UIC-INPUT-GROUP-2.1 inserts a Shift+Enter newline, leaves IME keys alone, an
 });
 
 it('UIC-INPUT-GROUP-2.1 leaves bare Enter as a newline with a coarse pointer', async () => {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query === '(pointer: coarse)',
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
+  stubCoarsePointer();
   const user = userEvent.setup();
   const onSubmit = vi.fn();
   render(<Prompt onSubmit={onSubmit} />);

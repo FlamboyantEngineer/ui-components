@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useText } from '../../core/provider.js';
 import { contentStrings, fieldStrings, viewStrings } from '../../core/strings/index.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { PropertyGroup, PropertyScope } from '../property-panel/property-panel.js';
@@ -29,38 +30,43 @@ export function SettingsResults<V extends object>({
   const strings = useText(viewStrings);
   const field = useText(fieldStrings);
   const content = useText(contentStrings);
-  if (groups.length === 0) {
-    return (
-      <div {...hooks.slot('empty')} role="status">
-        {emptyState ?? (
-          <EmptyState
-            size="sm"
-            description={strings.noSettingsMatch(query.trim())}
-            actions={
-              <Button variant="ghost" size="xs" onPress={onClear}>
-                {field.clearSearch}
-              </Button>
-            }
-          />
-        )}
-      </div>
-    );
-  }
   const separator = ` ${strings.settingsPathSeparator} `;
+  const hasNoMatch = groups.length === 0;
   return (
-    <div {...hooks.slot('results')} role="group" aria-label={content.searchResults}>
-      <PropertyScope query={query}>
-        {groups.map((group) => {
-          const title = group.heading.join(separator);
-          return (
-            <PropertyGroup key={`${String(group.section.id)}:${title}`} title={title}>
-              {group.settings.map((setting) => (
-                <SettingRow key={setting.id} setting={setting} context={context} />
-              ))}
-            </PropertyGroup>
-          );
-        })}
-      </PropertyScope>
-    </div>
+    <>
+      <StatusRegion>
+        {hasNoMatch ? (
+          <div {...hooks.slot('empty')}>
+            {emptyState ?? (
+              <EmptyState
+                size="sm"
+                description={strings.noSettingsMatch(query.trim())}
+                actions={
+                  <Button variant="ghost" size="xs" onPress={onClear}>
+                    {field.clearSearch}
+                  </Button>
+                }
+              />
+            )}
+          </div>
+        ) : null}
+      </StatusRegion>
+      {hasNoMatch ? null : (
+        <div {...hooks.slot('results')} role="group" aria-label={content.searchResults}>
+          <PropertyScope query={query}>
+            {groups.map((group) => {
+              const title = group.heading.join(separator);
+              return (
+                <PropertyGroup key={`${String(group.section.id)}:${title}`} title={title}>
+                  {group.settings.map((setting) => (
+                    <SettingRow key={setting.id} setting={setting} context={context} />
+                  ))}
+                </PropertyGroup>
+              );
+            })}
+          </PropertyScope>
+        </div>
+      )}
+    </>
   );
 }

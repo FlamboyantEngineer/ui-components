@@ -106,7 +106,9 @@ test.describe('Color Swatch lab', () => {
     expect((await items.nth(1).boundingBox())?.y).toBeGreaterThan(
       (await items.nth(0).boundingBox())?.y ?? 0,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Swatch picker"], [data-lab-section="Picker layouts and sizes"]',
+    );
   });
 
   test('UIC-COLOR-SWATCH-2.4 UIC-COLOR-SWATCH-2.5 keeps a controlled value and picks equal colors together', async ({
@@ -125,7 +127,7 @@ test.describe('Color Swatch lab', () => {
     await page.getByRole('button', { name: 'Clear' }).click();
     await expect(selected).toHaveCount(0);
   });
-  test('UIC-COLOR-SWATCH-3.1 draws the color as a bar under the glyph', async ({ page, lab }) => {
+  test('UIC-COLOR-SWATCH-3.1 draws the color as a bar under the glyph', async ({ page }) => {
     for (const size of ['sm', 'md', 'lg']) {
       const button = matrixCell(page, `command=text color=#cc3300 size=${size}`).getByRole(
         'button',
@@ -150,7 +152,6 @@ test.describe('Color Swatch lab', () => {
     await expect(empty.getByRole('button', { name: 'Fill color' })).toHaveAccessibleDescription(
       'No color',
     );
-    await lab.expectAccessible('table[data-lab-matrix="command color size"]');
   });
 
   test('UIC-COLOR-SWATCH-3.1 UIC-COLOR-SWATCH-3.2 follows the picked color and applies it', async ({

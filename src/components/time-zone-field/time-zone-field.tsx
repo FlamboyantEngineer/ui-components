@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type RefObject, startTransition, useEffect, useMemo, useState } from 'react';
 import { useNow } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
@@ -8,13 +8,14 @@ import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
   type SelectFieldOption,
   type SelectFieldProps,
   SelectListField,
+  TriggerTextsContext,
 } from '../select-field/select-field.js';
 import {
   describeZones,
@@ -24,6 +25,7 @@ import {
   sortZones,
   type TimeZoneEntry,
 } from './time-zones.js';
+import { toZoneKeywords, toZoneLabel } from './zone-keywords.js';
 
 const timeZoneFieldHooks = createHooks('time-zone-field', []);
 
@@ -62,20 +64,47 @@ export interface TimeZoneFieldProps extends PassedProps, FieldStateOptions<strin
 
 const quarterHour = 900_000;
 
+/** How many of the longest labels are measured: the longest text is not always the widest. */
+const measuredCount = 8;
+
+/** The labels the trigger's width holds for from the first render: the longest offered and the chosen one. */
+function useTriggerTexts(zones: readonly string[] | undefined, chosen: string | null): string[] {
+  const longest = useMemo(
+    () =>
+      [...(zones ?? listPlatformZones())]
+        .sort((a, b) => b.length - a.length)
+        .slice(0, measuredCount)
+        .map(toZoneLabel),
+    [zones],
+  );
+  return useMemo(
+    () => (chosen === null ? longest : [...longest, toZoneLabel(chosen)]),
+    [longest, chosen],
+  );
+}
+
 /** The listed zone as a select option: its identifier, then its offset and generic name. */
 function toOption(entry: TimeZoneEntry): SelectFieldOption {
   const details = [entry.offsetText, entry.name].filter(Boolean).join(' · ');
-  return { id: entry.id, label: entry.id.replaceAll('_', ' '), description: details || undefined };
+  return {
+    id: entry.id,
+    label: toZoneLabel(entry.id),
+    description: details || undefined,
+    keywords: toZoneKeywords(entry),
+  };
 }
 
 /**
- * The zones a closed field may show on its trigger: its value, default and committed value, each
+ * The zones a closed field may show on its trigger: the chosen one, its default and committed value, each
  * once and only when the platform reads it as a zone. Restore and undo reach no other value
  * before the list first opens.
  */
-function toClosedZones({ value, defaultValue, committedValue }: TimeZoneFieldProps): string[] {
+function toClosedZones(
+  chosen: string | null,
+  { defaultValue, committedValue }: Pick<TimeZoneFieldProps, 'defaultValue' | 'committedValue'>,
+): string[] {
   const ids = new Set<string>();
-  for (const id of [value, defaultValue, committedValue]) {
+  for (const id of [chosen, defaultValue, committedValue]) {
     if (typeof id === 'string' && isTimeZone(id)) ids.add(id);
   }
   return [...ids];
@@ -95,7 +124,7 @@ function useZoneOptions(
 ): SelectFieldOption[] {
   const { locale } = useLocale();
   const instant = useReferenceInstant(props);
-  const closed = toClosedZones(props).join('\u0000');
+  const closed = toClosedZones(chosen, props).join('\u0000');
   const { zones } = props;
   const offered = useMemo(() => {
     const ids = isOpened ? (zones ?? listPlatformZones()) : [];
@@ -161,13 +190,7 @@ function usePrepareOnIntent(
 
 const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name: '' };
 
-/**
- * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
- * identifier, with its offset at a reference instant and its generic name in the locale, in
- * offset order. The value, the form value and every callback use the identifier; a value the
- * platform does not read as a zone shows as itself and is invalid.
- */
-export function TimeZoneField(props: TimeZoneFieldProps) {
+function TimeZoneFieldContent(props: TimeZoneFieldProps) {
   const {
     zones: _zones,
     referenceDate: _reference,
@@ -177,8 +200,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     ...rest
   } = props;
   const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const mergedTriggerRef = useMergedRefs(triggerRef, props.triggerRef);
+  const [triggerRef, mergedTriggerRef] = useForwardedRef(props.triggerRef);
   // The list is described in slices and built in a transition when the trigger is pointed at or
   // focused, ahead of the open.
   const { locale } = useLocale();
@@ -199,33 +221,47 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
     isOpened: isOpened || props.isOpen === true,
     chosen,
   });
+  const triggerTexts = useTriggerTexts(props.zones, chosen);
   const strings = useText(commonStrings, contentStrings, fieldStrings);
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit
   const select = rest as SelectListProps;
   return (
-    <SelectListField
-      isFilterable
-      virtualized
-      {...select}
-      className={mergeClassNames(timeZoneFieldHooks.className, className)}
-      triggerRef={mergedTriggerRef}
-      options={options}
-      onChange={(value) => {
-        const zone = value === null ? null : String(value);
-        setChosen(zone);
-        onChange?.(zone);
-      }}
-      validate={(value) =>
-        value !== null && !isTimeZone(String(value))
-          ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
-          : validate?.(value === null ? null : String(value))
-      }
-      onOpenChange={(isOpen) => {
-        if (isOpen) setOpened(true);
-        onOpenChange?.(isOpen);
-      }}
-    />
+    <TriggerTextsContext value={triggerTexts}>
+      <SelectListField
+        isFilterable
+        virtualized
+        {...select}
+        className={mergeClassNames(timeZoneFieldHooks.className, className)}
+        triggerRef={mergedTriggerRef}
+        options={options}
+        onChange={(value) => {
+          const zone = value === null ? null : String(value);
+          setChosen(zone);
+          onChange?.(zone);
+        }}
+        validate={(value) =>
+          value !== null && !isTimeZone(String(value))
+            ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
+            : validate?.(value === null ? null : String(value))
+        }
+        onOpenChange={(isOpen) => {
+          if (isOpen) setOpened(true);
+          onOpenChange?.(isOpen);
+        }}
+      />
+    </TriggerTextsContext>
   );
 }
+
+/**
+ * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
+ * identifier, with its offset at a reference instant and its generic name in the locale, in
+ * offset order. The value, the form value and every callback use the identifier; a value the
+ * platform does not read as a zone shows as itself and is invalid.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the call signature; the wrapped component keeps it
+export const TimeZoneField = /* @__PURE__ */ memo(
+  TimeZoneFieldContent,
+) as typeof TimeZoneFieldContent;

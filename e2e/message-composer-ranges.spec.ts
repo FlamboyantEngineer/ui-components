@@ -14,9 +14,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await lab.open('message-composer', { section: 'Selection and ranges' });
     await expect(rangeBox(page)).toHaveAttribute('id', 'lab-range-input');
     await ranges(page).getByRole('button', { name: 'Select “plan”' }).click();
     await expect(output(page, 'selection')).toHaveText('Selection: 27–31');
@@ -50,9 +48,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     lab,
   }) => {
     await page.clock.install();
-    await lab.open('message-composer');
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
+    await lab.open('message-composer', { section: 'Selection and ranges' });
     await rangeBox(page).locator('p').last().click();
     await page.keyboard.press('End');
     await page.keyboard.type(' see ');
@@ -79,7 +75,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Host triggers' });
     const box = triggerArea(page).getByRole('textbox');
     await box.click();
     await page.keyboard.type('Use $ti');
@@ -126,7 +122,7 @@ test.describe('Message Composer selection, ranges and triggers', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Host triggers' });
     const box = triggerArea(page).getByRole('textbox');
     await box.click();
     await page.keyboard.type('Blocked by &oven');

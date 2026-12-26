@@ -2,22 +2,17 @@ import { act, createElement, type ReactElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { appendElement } from '../../test/elements.js';
+import { queueFrames } from '../../test/frames.js';
 import { recordResizes } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { type ScrollStripState, useScrollStripOverflow } from './use-scroll-strip-overflow.js';
 
-let frames: Map<number, FrameRequestCallback>;
+let frames: ReturnType<typeof queueFrames>;
 let resizes: ReturnType<typeof recordResizes>;
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  frames = new Map();
-  let frameId = 0;
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frames.set(++frameId, callback);
-    return frameId;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  frames = queueFrames();
   resizes = recordResizes();
 });
 
@@ -25,13 +20,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function flush(): Promise<void> {
-  await act(async () => {
-    const pending = [...frames.values()];
-    frames.clear();
-    pending.forEach((callback) => callback(0));
-  });
-}
+const flush = () => act(async () => frames.run());
 
 interface Geometry {
   position: number;

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { TestChat, type TestChatProps } from '../../../test/chat-fixtures.js';
+import { box, TestChat, type TestChatProps } from '../../../test/chat-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -11,7 +11,6 @@ import { MessageComposerMenuButton } from '../message-composer/index.js';
 
 installEditorDom();
 
-const box = () => screen.getByRole('textbox', { name: 'Message' });
 const plus = () => screen.queryAllByRole('button', { name: 'Add and more' });
 
 function renderOptions(props: TestChatProps, storage = createMemoryStorage()) {

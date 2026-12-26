@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -115,13 +116,25 @@ describe('RelationMatrix', () => {
     expect(first).toHaveFocus();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{Enter}');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing.
-    fireEvent.keyDown(first, { key: 'Enter', isComposing: true });
+    pressComposing(first, 'Enter');
     expect(onCellAction).not.toHaveBeenCalled();
     first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
     await user.keyboard('{ArrowRight}');
     expect(first).toHaveFocus();
     await user.keyboard('{Enter}');
+    expect(onCellAction).toHaveBeenCalledOnce();
+  });
+
+  it('UIC-RELATION-MATRIX-2.2 acts once while Enter or Space is held', async () => {
+    const user = userEvent.setup();
+    const onCellAction = vi.fn();
+    render(<Matrix onCellAction={onCellAction} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(cell(0, 0), { key: 'Enter', repeat: true })).toBe(false);
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event sets no repeat flag
+    expect(fireEvent.keyDown(cell(0, 0), { key: ' ', repeat: true })).toBe(false);
     expect(onCellAction).toHaveBeenCalledOnce();
   });
 
@@ -139,14 +152,10 @@ describe('RelationMatrix', () => {
     expect(within(grid).getByRole('columnheader')).toHaveFocus();
   });
 
-  it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-1.5 UIC-RELATION-MATRIX-4.1 renders a grid of headers and cells', () => {
-    const { container } = render(
-      <Matrix id="coverage" className="mine" data-test="matrix" rowsLabel="Requirements" />,
-    );
+  it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-4.1 renders a grid of headers and cells', () => {
+    const { container } = render(<Matrix rowsLabel="Requirements" />);
     const grid = screen.getByRole('grid', { name: 'Coverage' });
-    expect(grid).toHaveClass('ui-relation-matrix', 'mine');
-    expect(grid).toHaveAttribute('id', 'coverage');
-    expect(grid).toHaveAttribute('data-test', 'matrix');
+    expect(grid).toHaveClass('ui-relation-matrix');
     expect(grid).toHaveAttribute('aria-rowcount', '4');
     expect(grid).toHaveAttribute('aria-colcount', '3');
     expect(grid).toHaveAttribute('data-column-labels', 'rotated');
@@ -162,10 +171,7 @@ describe('RelationMatrix', () => {
     expect(
       within(htmlElement(screen.getAllByRole('row')[1])).getAllByRole('gridcell'),
     ).toHaveLength(2);
-    expectHooksMatchSpec(container, 'RELATION-MATRIX', {
-      slots: 'all',
-      callerAttributes: ['data-test'],
-    });
+    expectHooksMatchSpec(container, 'RELATION-MATRIX', { slots: 'all' });
   });
 
   it('UIC-RELATION-MATRIX-1.2 shows relation counts and marks uncovered rows and columns', () => {
@@ -277,6 +283,21 @@ describe('RelationMatrix', () => {
     expect(onCellAction).toHaveBeenCalledTimes(3);
     await userEvent.keyboard('{ArrowLeft}{Enter}');
     expect(onCellAction).toHaveBeenCalledTimes(3);
+  });
+
+  it('UIC-RELATION-MATRIX-2.2 UIC-DIALOG-6.1 leaves Ctrl+Enter to the surface around', async () => {
+    const user = userEvent.setup();
+    const onCellAction = vi.fn<(cell: RelationMatrixCell) => void>();
+    const onKeyDown = vi.fn<(event: KeyboardEvent) => void>();
+    render(
+      <div onKeyDown={onKeyDown}>
+        <ToggleMatrix onCellAction={onCellAction} />
+      </div>,
+    );
+    act(() => cell(1, 0).focus());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onCellAction).not.toHaveBeenCalled();
+    expect(onKeyDown.mock.lastCall?.[0].isDefaultPrevented()).toBe(false);
   });
 
   it('UIC-RELATION-MATRIX-2.2 reports nothing without onCellAction', async () => {

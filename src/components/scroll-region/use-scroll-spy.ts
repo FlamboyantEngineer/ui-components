@@ -73,7 +73,7 @@ export function useScrollSpy(
       );
     };
     // Scroll and layout changes can land together, so they share the observer's next read.
-    const layout = observeViewport(element, view, { measure: read, subtree: true, fonts: true });
+    const layout = observeViewport(element, view, { measure: read, subtree: true });
     element.addEventListener('scroll', layout.schedule, { passive: true });
     read();
     return () => {

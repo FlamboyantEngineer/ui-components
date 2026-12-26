@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
+import { pause } from '../../../test/timers.js';
 import { Button } from '../button/button.js';
 import { Table } from './table.js';
 import { useTableEditHistory } from './table-edit-history.js';
@@ -105,6 +106,25 @@ describe('Table edits the host refuses', { timeout: 15_000 }, () => {
     expect(cell()).toHaveTextContent('Apple');
     expect(onReport.mock.calls).toEqual([['Bad'], ['Good'], ['Apple']]);
     expect(button('Undo')).toBeDisabled();
+  });
+
+  it('UIC-TABLE-17.4 leaves a rejection the host handles to the host', async () => {
+    const user = userEvent.setup();
+    const onUnhandled = vi.fn();
+    process.on('unhandledRejection', onUnhandled);
+    const onFailed = vi.fn();
+    const saveInVain = () => {
+      const saved = Promise.reject(new Error('offline'));
+      saved.catch(onFailed);
+      return saved;
+    };
+    render(<Sheet answer={saveInVain} />);
+    await enter(user, 'Pear');
+    // Node reports an unhandled rejection after the microtasks of a turn.
+    await pause(0);
+    process.off('unhandledRejection', onUnhandled);
+    expect(onFailed).toHaveBeenCalledOnce();
+    expect(onUnhandled).not.toHaveBeenCalled();
   });
 
   it('UIC-TABLE-17.4 keeps the undone entries when it refuses a new edit', async () => {

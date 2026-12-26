@@ -5,9 +5,11 @@ import type { Key, Selection } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, pickerStrings } from '../../core/strings/index.js';
 import { Dialog } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import { usePickerVirtualized } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { triggerWidthProperty } from '../portal/portal.js';
@@ -77,24 +79,36 @@ function useTreeChoosing(options: TreeChoosingOptions) {
   return { branchPress, choose, act, onItemKeyDown };
 }
 
+/** Focuses the tree's first row, scrolling back to it: a virtualized tree draws only the rows in view. */
+function focusFirstRow(tree: HTMLElement | null) {
+  if (!tree) return;
+  if (tree.scrollTop > 0) {
+    tree.scrollTop = 0;
+    // The virtualizer draws from its scroll event, which a browser sends only after this task.
+    tree.dispatchEvent(new (getOwnerWindow(tree).Event)('scroll'));
+  }
+  tree.querySelector<HTMLElement>('[role="row"]')?.focus();
+}
+
 /**
  * Captured, since a search field with a key handler of its own would keep Escape from closing the
  * popover: Down from the search field moves to the tree's first row, and Escape closes the popover
  * at once, neither clearing the search's text first nor a multiple choice in the tree. A key an
  * input method composition owns (a Down through its candidates, an Escape that drops them) is left
- * to it.
+ * to it, and so is a key of an overlay opened from the tree, such as a row's menu.
  */
 function handleDialogKey(
   event: KeyboardEvent<HTMLElement>,
   tree: HTMLElement | null,
   onClose: () => void,
 ) {
-  if (isComposingKey(event.nativeEvent)) return;
-  const isInSearch =
-    isElement(event.target) && event.target.closest(`.${hooks.slotClass('search')}`) !== null;
+  const { target } = event;
+  if (isComposingKey(event.nativeEvent) || !isElement(target)) return;
+  if (!event.currentTarget.contains(target)) return;
+  const isInSearch = target.closest(`.${hooks.slotClass('search')}`) !== null;
   if (event.key === 'ArrowDown' && isInSearch) {
     event.preventDefault();
-    tree?.querySelector<HTMLElement>('[role="row"]')?.focus();
+    focusFirstRow(tree);
   } else if (event.key === 'Escape' && !event.defaultPrevented) {
     event.preventDefault();
     event.stopPropagation();
@@ -176,29 +190,33 @@ function TreeSelectDialog<T extends TreeItemData>({
         />
       )}
     >
-      <TreeSelectSearch label={label} value={filterText} onChange={setFilterText} />
-      <Tree
-        ref={treeRef}
-        className={hooks.slotClass('tree')}
-        aria-label={label}
-        variant="picker"
-        items={items}
-        getTextValue={getTextValue}
-        getChildren={getChildren}
-        hasChildItems={hasChildItems}
-        onLoadChildren={onLoadChildren}
-        selectionMode={isMultiple ? 'multiple' : 'single'}
-        selectedKeys={keys}
-        onSelectionChange={choose}
-        onAction={isMultiple ? undefined : act}
-        onItemKeyDown={onItemKeyDown}
-        checkboxSelection={isMultiple}
-        selectionPropagation={cascade}
-        defaultExpandedKeys={expanded}
-        filterText={filterText}
-        virtualized={isVirtualized}
-        emptyState={filterText.trim() ? strings.noResults : strings.noItems}
-      />
+      <FilterStatus>
+        <TreeSelectSearch label={label} value={filterText} onChange={setFilterText} />
+        <Tree
+          ref={treeRef}
+          className={hooks.slotClass('tree')}
+          aria-label={label}
+          variant="picker"
+          items={items}
+          getTextValue={getTextValue}
+          getChildren={getChildren}
+          hasChildItems={hasChildItems}
+          onLoadChildren={onLoadChildren}
+          selectionMode={isMultiple ? 'multiple' : 'single'}
+          selectedKeys={keys}
+          onSelectionChange={choose}
+          onAction={isMultiple ? undefined : act}
+          onItemKeyDown={onItemKeyDown}
+          checkboxSelection={isMultiple}
+          selectionPropagation={cascade}
+          defaultExpandedKeys={expanded}
+          filterText={filterText}
+          virtualized={isVirtualized}
+          emptyState={
+            filterText.trim() ? <FilterNotice>{strings.noResults}</FilterNotice> : strings.noItems
+          }
+        />
+      </FilterStatus>
     </Dialog>
   );
 }

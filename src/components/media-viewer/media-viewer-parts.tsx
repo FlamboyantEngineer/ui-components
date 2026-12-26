@@ -144,7 +144,7 @@ interface MediaThumbnailProps {
 }
 
 /** One item's thumbnail, memoized so that a step draws only the two whose current mark changes. */
-const MediaThumbnail = memo(function MediaThumbnail({
+const MediaThumbnail = /* @__PURE__ */ memo(function MediaThumbnail({
   item,
   isCurrent,
   onSelect,

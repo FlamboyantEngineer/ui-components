@@ -1,8 +1,8 @@
 'use client';
 
-import { type JSX, useRef } from 'react';
+import type { JSX } from 'react';
 import { useTooltipTrigger } from '../../primitives/index.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { ManualTooltip, useManualTooltipState } from '../tooltip/tooltip.js';
 
 type TimeWithTooltipProps = JSX.IntrinsicElements['time'] & {
@@ -23,8 +23,7 @@ export function TimeWithTooltip({
   tooltipClassName,
   ...rest
 }: TimeWithTooltipProps) {
-  const ref = useRef<HTMLTimeElement>(null);
-  const timeRef = useMergedRefs(ref, callerRef);
+  const [ref, timeRef] = useForwardedRef(callerRef);
   const state = useManualTooltipState();
   const { triggerProps, tooltipProps } = useTooltipTrigger({}, state, ref);
   return (

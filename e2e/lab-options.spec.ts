@@ -9,7 +9,7 @@ test.describe('Lab options', () => {
     page,
     lab,
   }) => {
-    await lab.open('chat-list');
+    await lab.open('chat-list', { section: 'A next page that fails' });
     const list = labDemo(page, 'history-load-error');
     const loadMore = list.getByRole('button', { name: 'Load more' });
     await loadMore.click();
@@ -39,7 +39,7 @@ test.describe('Lab options', () => {
     page,
     lab,
   }) => {
-    await lab.open('message-composer');
+    await lab.open('message-composer', { section: 'Own menu and a failed send' });
     const composer = labDemo(page, 'own-menu');
     const input = composer.getByRole('textbox', { name: 'Message with sending options' });
     await input.fill('Lunch at noon');

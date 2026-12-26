@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { TextField as LibraryTextField } from '../text-field/text-field.js';
 import { type FieldUndo, getFieldUndo, registerFieldUndo } from './field-undo.js';
@@ -134,14 +135,8 @@ describe('Field undo and redo', () => {
     expect(fruit).toHaveValue('Fig');
     // An input method composing in the control owns its keys.
     await user.keyboard('s');
-    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or a key code on a keydown
-      const isUnhandled = fireEvent.keyDown(fruit, {
-        key: 'z',
-        code: 'KeyZ',
-        ctrlKey: true,
-        ...composing,
-      });
+    for (const how of ['during', 'after'] as const) {
+      const isUnhandled = pressComposing(fruit, { key: 'z', code: 'KeyZ', ctrlKey: true }, how);
       expect(isUnhandled).toBe(true);
     }
     expect(fruit).toHaveValue('Figs');

@@ -118,10 +118,6 @@
   font-size: var(--ref-font-size-lg);
 }
 
-.ui-command-palette__search-input::placeholder {
-  color: var(--ref-muted);
-}
-
 .ui-command-palette__search-input::-webkit-search-cancel-button {
   appearance: none;
 }

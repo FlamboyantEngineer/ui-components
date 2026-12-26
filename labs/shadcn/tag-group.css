@@ -1,0 +1,14 @@
+/*
+ * shadcn/ui stylesheet: tags. Its dark accent is a near white and its surface a grey, so the
+ * reference sheet's tint draws a selected tag as an unselected one: in the dark the selected fill
+ * takes the strong tint. The muted fill of the tags leaves an avatar without a picture the
+ * background's own.
+ */
+
+:where(.dark, [data-theme='dark']) .ui-tag-group__tag[data-selected] {
+  background: color-mix(in srgb, var(--ref-accent) var(--ref-tint-strong), var(--ref-canvas));
+}
+
+.ui-tag-group__tag .ui-avatar:not([data-variant='outlined']) .ui-avatar__initials {
+  background: var(--background);
+}

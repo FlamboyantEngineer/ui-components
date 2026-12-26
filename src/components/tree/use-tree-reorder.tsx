@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { Key, ReorderOptions } from '../../core/props.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { type MoveWatch, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import {
   resolveTreeDrop,
   resolveTreeKeyboardMove,
@@ -94,9 +95,25 @@ function useMoveRows<T extends TreeItemData>(source: TreeReorderSource<T>) {
   );
 }
 
+/** Where a visible row sits among its siblings, under its parent. */
+function readRowPlace<T>(
+  rows: readonly TreeMoveRow<T>[],
+  key: Key,
+  getTextValue: (item: T) => string,
+) {
+  const row = rows.find((entry) => entry.key === key);
+  if (!row) return null;
+  const siblings = rows.filter((entry) => entry.parentKey === row.parentKey);
+  const parent = rows.find((entry) => entry.key === row.parentKey);
+  const container = parent ? { key: parent.key, name: getTextValue(parent.item) } : null;
+  return toMovePlace(siblings.indexOf(row), siblings.length, container);
+}
+
 /** The tree's reordering, `null` while it is not reorderable, and its drag and drop options. */
 interface TreeReorderState {
   reordering: TreeReorder | null;
+  /** What `MoveStatus` announces the Alt+Arrow moves from. */
+  moves: MoveWatch;
   /** Always present; the tree hands React Aria hooks for them once it has reordered. */
   dragAndDrop: CollectionDragAndDropOptions;
 }
@@ -132,14 +149,22 @@ export function useTreeReorder<T extends TreeItemData>(
     },
     renderDropIndicator,
   });
+  const moves = useMoveWatch((key) => readRowPlace(rows, key, source.getTextValue));
+  const { requestRef } = moves;
   const moveByKeyboard = useCallback(
     (request: TreeKeyboardMove) => {
       const { rows: current, source: owner } = latest.current;
       const move = owner.reorder && resolveTreeKeyboardMove(current, request, owner.reorder);
-      if (move) report(move);
+      const moved = current.find((row) => row.key === request.key);
+      if (move && moved) {
+        const { getTextValue } = owner;
+        const readPlace = (key: Key) => readRowPlace(current, key, getTextValue);
+        noteMove({ requestRef, readPlace }, moved.key, getTextValue(moved.item));
+        report(move);
+      }
       return move !== undefined;
     },
-    [report, latest],
+    [report, latest, requestRef],
   );
   const movable = useMemo(
     () => new Set(rows.filter((row) => row.isMovable).map((row) => row.key)),
@@ -153,5 +178,5 @@ export function useTreeReorder<T extends TreeItemData>(
     () => (hasReorder ? { isMovable, keyShortcuts, isHandleDrag, moveByKeyboard } : null),
     [hasReorder, isMovable, keyShortcuts, isHandleDrag, moveByKeyboard],
   );
-  return { reordering, dragAndDrop };
+  return { reordering, moves, dragAndDrop };
 }

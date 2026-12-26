@@ -171,7 +171,7 @@ function TreeRowContentElement<T extends TreeItemData>(props: TreeRowContentProp
  * one of its own row states does.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the props are the same
-export const TreeRowContent = memo(
+export const TreeRowContent = /* @__PURE__ */ memo(
   TreeRowContentElement,
   isSameRowContent,
 ) as typeof TreeRowContentElement;

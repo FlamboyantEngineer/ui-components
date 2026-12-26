@@ -96,7 +96,6 @@ export function overlayChannels(start: number, withProbe: boolean): LinkedChartC
 
 export const overlayXUnits = { s: 1, ms: 1e-3, µs: 1e-6, μs: 1e-6, us: 1e-6, ns: 1e-9 };
 export const microseconds = (x: number) => (x * 1e6).toFixed(3) + ' µs';
-export const overlayRange = [0, span] as const;
 
 export const initialCursors: readonly LinkedChartCursor[] = [
   { id: 'start', label: 'Start', value: onset, isPermanent: true },

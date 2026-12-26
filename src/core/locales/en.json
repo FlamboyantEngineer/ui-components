@@ -141,7 +141,6 @@
   "confirm": "Confirm",
   "ok": "OK",
   "actionFailed": "The action could not be completed.",
-  "more": "More",
   "moreOptions": "More options",
   "contextMenu": "Context menu",
   "commandPalette": "Command palette",
@@ -166,8 +165,6 @@
   "filterRows": "Filter rows",
   "scrollVertically": "Scroll vertically",
   "scrollHorizontally": "Scroll horizontally",
-  "add": "Add",
-  "refresh": "Refresh",
   "edit": "Edit",
   "delete": "Delete",
   "save": "Save",
@@ -772,7 +769,7 @@
   "timelineProgress": "{percent} complete",
   "timelineDependsOn": "Depends on {names}",
   "timelineConflict": "Starts before an item it depends on ends",
-  "timelineKeyboardHint": "{kind, select, bar {Arrow keys move it; Shift and arrow keys change its end} other {Arrow keys move it}}",
+  "timelineKeyboardHint": "{edits, select, move {Arrow keys move it} resize {Shift and arrow keys change its end} other {Arrow keys move it; Shift and arrow keys change its end}}",
   "timelineQuarter": "Q{quarter}",
   "timelineItemColumn": "Item",
   "timelineRowColumn": "Row",
@@ -798,5 +795,7 @@
   "chatComposerHint": "{shortcut} to {action, select, queue {queue} steer {steer} save {save} other {send}}",
   "chatReorderQueued": "Reorder queued message {position}",
   "chatQueueActions": "Actions for queued message {position}",
-  "chatSteer": "Steer"
+  "chatSteer": "Steer",
+  "itemMoved": "{name} moved to position {position} of {count}",
+  "itemMovedInto": "{hasContainer, select, true {{name} moved to {container}, position {position}} other {{name} moved to the top level, position {position}}}"
 }

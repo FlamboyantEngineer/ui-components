@@ -66,6 +66,12 @@ function SuggestionsBeside({ children }: { children: ReactNode }) {
   );
 }
 
+const providerPage = (container: HTMLElement | null | undefined) => (
+  <PortalContainerProvider container={container}>
+    <input aria-label="Name" />
+  </PortalContainerProvider>
+);
+
 describe('Portal', () => {
   it('UIC-PORTAL-1.1 renders its children in a wrapper appended to the document body', () => {
     const { container } = render(
@@ -221,10 +227,9 @@ describe('Portal', () => {
 
   it('UIC-PORTAL-1.4 renders nothing on the server and mounts after hydration', async () => {
     const errors = vi.spyOn(console, 'error');
-    const { serverHtml, onRecoverableError } = await hydrateServerHtml(<ToastApp />);
+    const { serverHtml } = await hydrateServerHtml(<ToastApp />);
     expect(serverHtml).not.toContain('ui-portal');
     expect(renderToString(<Portal>Alone</Portal>)).toBe('');
-    expect(onRecoverableError).not.toHaveBeenCalled();
     expect(errors).not.toHaveBeenCalled();
     expect(wrappers()[0]).toHaveTextContent('Oslo');
   });
@@ -439,5 +444,19 @@ describe('Portal', () => {
     expect(wrapper.style.position).toBe('absolute');
     expect(document.body.querySelector(':scope > .ui-portal')).toBeNull();
     expectHooksMatchSpec(container, 'PORTAL');
+  });
+
+  it('UIC-PORTAL-1.2 keeps what is below the provider when its container is given later', async () => {
+    const user = userEvent.setup();
+    const element = document.createElement('div');
+    document.body.append(element);
+    const { rerender } = render(providerPage(undefined));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(input, 'abc');
+    for (const container of [element, null, undefined]) {
+      rerender(providerPage(container));
+      expect(screen.getByRole('textbox', { name: 'Name' })).toBe(input);
+    }
+    expect(input).toHaveValue('abc');
   });
 });

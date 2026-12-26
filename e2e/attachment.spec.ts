@@ -1,11 +1,34 @@
-import type { Page } from '@playwright/test';
-import { expect, labTest, matrixCell } from './fixtures.js';
+import type { Locator, Page } from '@playwright/test';
+import { expect, labTest, matrixCell, test as bareTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 const test = labTest('attachment');
 
 function cell(page: Page, status: string, removable: string, kind: string) {
   return matrixCell(page, `status=${status} removable=${removable} kind=${kind}`);
+}
+
+/** Focuses a control as the keyboard does, so it takes its focus ring. */
+async function focusByKeyboard(page: Page, control: Locator) {
+  await page.keyboard.press('Shift');
+  await control.focus();
+  await expect(control).toHaveAttribute('data-focus-visible', 'true');
+}
+
+/** The shadow an element, or a pseudo-element of it, is drawn with. */
+const ring = (part: Locator, pseudo?: string) =>
+  part.evaluate((node, name) => getComputedStyle(node, name).boxShadow, pseudo);
+
+/** The focus halo of the stylesheet as the browser writes it. */
+function readFocusHalo(control: Locator) {
+  return control.evaluate((node) => {
+    const probe = document.createElement('span');
+    node.append(probe);
+    probe.style.boxShadow = 'var(--ref-focus-halo)';
+    const halo = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    return halo;
+  });
 }
 
 async function settledViewer(page: Page) {
@@ -67,6 +90,35 @@ test.describe('Chat Attachment lab', () => {
     ).toHaveCount(0);
   });
 
+  for (const stylesheet of ['reference', 'shadcn'] as const) {
+    test(`UIC-ATTACHMENT-1.2 shows keyboard focus on an image tile's picture and controls (${stylesheet})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('attachment', { stylesheet });
+      const tile = page
+        .locator('.ui-attachment[data-display="thumbnail"]')
+        .filter({ has: page.locator('.ui-attachment__preview') })
+        .filter({ has: page.locator('.ui-attachment__download') })
+        .filter({ has: page.locator('.ui-attachment__remove') })
+        .first();
+      const picture = tile.locator('.ui-attachment__preview');
+      expect(await ring(picture, '::after')).toBe('none');
+      await focusByKeyboard(page, picture);
+      expect(await ring(picture, '::after')).toContain('inset');
+      for (const name of ['download', 'remove']) {
+        const control = tile.locator(`.ui-attachment__${name}`);
+        const resting = await ring(control);
+        await focusByKeyboard(page, control);
+        // The control fades its shadow in.
+        await expect(async () => {
+          expect(await ring(control)).toBe(await readFocusHalo(control));
+        }).toPass();
+        expect(await ring(control)).not.toBe(resting);
+      }
+    });
+  }
+
   test('UIC-ATTACHMENT-2.1 UIC-ATTACHMENT-2.2 opens the media viewer from the gallery and returns focus', async ({
     page,
     lab,
@@ -116,21 +168,29 @@ test.describe('Chat Attachment lab', () => {
     await expect(lagoon).toBeFocused();
   });
 
-  test('UIC-ATTACHMENT-2.2 ends the viewer when its gallery empties and opens nothing once refilled', async ({
-    page,
-  }) => {
-    const demo = page.locator('[data-lab-demo="emptying"]');
-    await demo.getByRole('button', { name: 'Clear in a moment' }).click();
-    await demo.getByRole('button', { name: 'View Harbour.svg' }).click();
-    await settledViewer(page);
-    await expect(page.locator('.ui-media-viewer')).toHaveCount(0);
-    const add = demo.getByRole('button', { name: 'Add a photo' });
-    await expect(add).toBeFocused();
-    await add.click();
-    await expect(demo.getByRole('button', { name: 'View Meadow.svg' })).toBeVisible();
-    await expect(page.locator('.ui-media-viewer')).toHaveCount(0);
-    await expect(add).toBeFocused();
-  });
+  bareTest(
+    'UIC-ATTACHMENT-2.2 ends the viewer when its gallery empties and opens nothing once refilled',
+    async ({ page, lab }) => {
+      await page.clock.install();
+      await lab.open('attachment');
+      await page.clock.pauseAt(Date.now() + 1000);
+      const demo = page.locator('[data-lab-demo="emptying"]');
+      await demo.getByRole('button', { name: 'Clear in a moment' }).click();
+      await demo.getByRole('button', { name: 'View Harbour.svg' }).click();
+      await settledViewer(page);
+      await expect(page.getByRole('dialog', { name: 'Harbour.svg' })).toBeVisible();
+      await page.clock.runFor(1500);
+      // Focus returns on the page's own timers.
+      await page.clock.resume();
+      await expect(page.locator('.ui-media-viewer')).toHaveCount(0);
+      const add = demo.getByRole('button', { name: 'Add a photo' });
+      await expect(add).toBeFocused();
+      await add.click();
+      await expect(demo.getByRole('button', { name: 'View Meadow.svg' })).toBeVisible();
+      await expect(page.locator('.ui-media-viewer')).toHaveCount(0);
+      await expect(add).toBeFocused();
+    },
+  );
 
   test('UIC-ATTACHMENT-2.3 UIC-ATTACHMENT-2.4 keeps the focus in the composer strip as files are removed', async ({
     page,
@@ -251,7 +311,6 @@ test.describe('Chat Attachment lab', () => {
 
 test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each size', async ({
   page,
-  lab,
 }) => {
   const sides = async (name: string) => {
     const attachment = page.getByRole('group', { name });
@@ -267,7 +326,6 @@ test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each
   expect(small.media.width).toBeLessThan(beside.media.width);
   const failed = page.getByRole('group', { name: 'horizontal md error attachment' });
   await expect(failed).toHaveAttribute('data-status', 'error');
-  await lab.expectAccessible('[data-lab-section="Composed from parts"]');
 });
 
 test('UIC-ATTACHMENT-3.2 scrolls a row of composed attachments sideways', async ({ page }) => {

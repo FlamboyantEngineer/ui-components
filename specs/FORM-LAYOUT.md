@@ -30,7 +30,7 @@ Verification: `src/components/form-layout/form-layout-tree.test.ts`
 The tree shall be the only contract between the host's schema and the library. A host maps each schema element to a node with the schema's own id and keeps its domain metadata in `data`; it maps the tree back after `onChange`, finding each element by its id. The library imposes no serialization format, never creates an id (a palette entry's `create` does) and never reads `data`.
 
 Implementation: `src/components/form-layout/form-layout-tree.ts`, `src/components/form-layout/form-layout.tsx`
-Verification: `src/components/form-layout/form-layout.test.tsx`, `src/components/form-layout/form-layout-tree.test.ts`
+Verification: `src/components/form-layout/form-layout.test.tsx`
 
 ## UIC-FORM-LAYOUT-2 - Renderer
 
@@ -66,7 +66,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`
 
 ### UIC-FORM-LAYOUT-3.3 - Keyboard
 
-On a focused node, ArrowUp, ArrowDown, Home and End shall focus and select the previous, next, first and last node in document order; Alt+ArrowUp and Alt+ArrowDown move it to the previous or next place its type may go to (UIC-FORM-LAYOUT-1.3), into and out of containers; Delete and Backspace remove it and focus its next sibling, else the one before, else its container, else the canvas. Every node is described by the provider string `formLayoutKeys`. Keys pressed in a field of a node's body, and keys an input method composes, stay with them. Each move, insert and removal is announced in the visually hidden status (`ui-form-layout-designer__status`, `role="status"`) with `formLayoutMoved`, `formLayoutAdded` or `formLayoutRemoved`, naming the container (or `formLayoutTopLevel`) and the position counted from 1, every other one ending in an invisible mark so the same words twice in a row are read again, and focus follows the moved or added node.
+On a focused node, ArrowUp, ArrowDown, Home and End shall focus and select the previous, next, first and last node in document order; Alt+ArrowUp and Alt+ArrowDown move it to the previous or next place its type may go to (UIC-FORM-LAYOUT-1.3), into and out of containers; Delete and Backspace, without Alt, Control or Meta, remove it and focus its next sibling, else the one before, else its container, else the canvas; a held key removes one node. Every node is described by the provider string `formLayoutKeys`. Keys pressed in a field of a node's body, and keys an input method composes, stay with them. Each move, insert and removal is announced in the visually hidden status (`ui-form-layout-designer__status`, `role="status"`) with `formLayoutMoved`, `formLayoutAdded` or `formLayoutRemoved`, naming the container (or `formLayoutTopLevel`) and the position counted from 1, every other one ending in an invisible mark so the same words twice in a row are read again, and focus follows the moved or added node.
 
 Implementation: `src/components/form-layout/form-layout-designer-node.tsx`, `src/components/form-layout/use-form-layout-designer.ts`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/form-layout.spec.ts`
@@ -87,7 +87,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.6 - Locked, read-only, disabled and independent designers
 
-A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-read-only`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
+A locked node (`isLocked`) shall publish `data-locked` and draw no handle and no Remove button, and neither keys nor drops move or remove it. A read-only designer (`isReadOnly`, publishing `data-readonly`) and a disabled one (`isDisabled`, `data-disabled`) draw no palette, handles, Remove buttons or end slots and refuse every edit, while nodes stay selectable. A disabled or read-only container locks a designer the same way ([UIC-FIELD-10.2](FIELD.md#uic-field-102---shared-disabled-state)); `isReadOnly={false}` keeps one usable in a read-only container. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. Each designer holds its own layout, selection and drags, so several on a page are independent.
 
 Implementation: `src/components/form-layout/form-layout-designer.tsx`, `src/components/form-layout/form-layout-designer-node.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`
@@ -126,5 +126,5 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`
 | `data-position`                         | attribute | `before`, `after`      | On a designer node: where a drop over it lands.           |
 | `data-drop-target`                      | state     | `true`                 | On an end slot: a drop over it lands there.               |
 | `data-empty`                            | state     | `true`                 | On the canvas: the layout has no nodes.                   |
-| `data-read-only`                        | state     | `true`                 | On the designer: it refuses edits.                        |
+| `data-readonly`                         | state     | `true`                 | On the designer: it refuses edits.                        |
 | `data-disabled`                         | state     | `true`                 | On the designer: it is disabled.                          |

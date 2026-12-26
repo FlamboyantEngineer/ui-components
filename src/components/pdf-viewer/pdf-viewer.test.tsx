@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { pressComposingKeys } from '../../../test/composition.js';
+import { pressComposing, pressComposingKeys } from '../../../test/composition.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -19,6 +19,8 @@ import {
 import { requireDefined } from '../../utils/require-defined.js';
 import { ProjectionOutlet, ProjectionProvider } from '../projection/projection.js';
 import { PdfViewer } from './pdf-viewer.js';
+
+const notch = () => fireEvent.wheel(screen.getByRole('document'), { deltaY: -50, ctrlKey: true });
 
 describe('PdfViewer', () => {
   it('UIC-PDF-VIEWER-1.1 opens the source through the injected engine and draws its pages', async () => {
@@ -77,6 +79,7 @@ describe('PdfViewer', () => {
     expect(root).toHaveAttribute('data-error', 'true');
     expect(onError).toHaveBeenCalledWith(failure);
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByRole('document')).toHaveFocus();
     await waitFor(() => expect(engine.getDocument).toHaveBeenCalledTimes(2));
     expect(onError).toHaveBeenCalledTimes(2);
   });
@@ -202,8 +205,9 @@ describe('PdfViewer', () => {
     expect(onZoomChange).toHaveBeenLastCalledWith('page-fit', expect.any(Number));
     // The caller has not taken the request, so the viewer keeps its zoom.
     expect(value()).toHaveTextContent('100%');
-    expect(screen.getByRole('button', { name: 'Fit whole page' })).not.toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Fit whole page' })).toHaveAttribute(
       'aria-pressed',
+      'false',
     );
 
     view.update({ zoom: 'page-fit', onZoomChange });
@@ -236,9 +240,9 @@ describe('PdfViewer', () => {
     expect(fitWidth).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(fitPage);
     expect(fitPage).toHaveAttribute('aria-pressed', 'true');
-    expect(fitWidth).not.toHaveAttribute('aria-pressed');
+    expect(fitWidth).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(fitPage).not.toHaveAttribute('aria-pressed');
+    expect(fitPage).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('UIC-PDF-VIEWER-3.4 zooms with Ctrl and the wheel instead of the page', async () => {
@@ -256,6 +260,24 @@ describe('PdfViewer', () => {
     expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
     fireEvent.wheel(scroller, { deltaY: 100, metaKey: true });
     expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
+  });
+
+  it('UIC-PDF-VIEWER-3.4 moves a level for each of two notches in one frame, also after a declined one', async () => {
+    const onZoomChange = vi.fn();
+    const props = { defaultZoom: 100, zoomLevels: [50, 100, 200, 400], onZoomChange } as const;
+    const { unmount } = await renderReady(props);
+    act(() => {
+      notch();
+      notch();
+    });
+    expect(onZoomChange).toHaveBeenLastCalledWith(400, 400);
+    unmount();
+
+    onZoomChange.mockClear();
+    await renderReady({ ...props, zoom: 100 });
+    notch();
+    notch();
+    expect(onZoomChange.mock.lastCall).toEqual([200, 200]);
   });
 
   it('UIC-PDF-VIEWER-3.4 keeps the travel of a slow pinch while the host draws the viewer again', async () => {
@@ -417,8 +439,7 @@ describe('PdfViewer', () => {
 
       const field = screen.getByRole('searchbox');
       await userEvent.type(field, 'pear');
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(field, { key: 'ArrowRight', isComposing: true });
+      pressComposing(field, 'ArrowRight');
       expect(field).toHaveFocus();
       await userEvent.keyboard('{ArrowLeft}');
       expect(field).toHaveFocus();

@@ -1,21 +1,14 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
 import { parseManifest } from './manifest.js';
-
-const fixtures: string[] = [];
-
-afterEach(() => {
-  for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true });
-});
+import { copyFromRepository, scratchDir, writeFiles } from './scratch.js';
 
 function createReleaseFixture() {
-  const fixture = mkdtempSync(join(tmpdir(), 'ui-release-test-'));
-  fixtures.push(fixture);
+  const fixture = scratchDir('ui-release-test');
   const git = (args: string[]) =>
     execFileSync('git', args, { cwd: fixture, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
   const scripts = [
@@ -27,11 +20,7 @@ function createReleaseFixture() {
     'scripts/lib/fonts.mjs',
     'tooling/lib/tar.mjs',
   ];
-  for (const script of scripts) {
-    const target = join(fixture, script);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(process.cwd(), script), target);
-  }
+  copyFromRepository(fixture, scripts);
   // The package check records the directory each run checks, and fails a run on the release tree
   // when FAIL_RELEASE_CHECK is set.
   writeFileSync(
@@ -75,14 +64,13 @@ function createReleaseFixture() {
   git(['commit', '-m', 'Create release fixture']);
   git(['remote', 'add', 'origin', fixture]);
   git(['fetch', 'origin', 'main']);
-  mkdirSync(join(fixture, 'dist'));
-  mkdirSync(join(fixture, 'labs/build'), { recursive: true });
-  writeFileSync(join(fixture, 'dist/index.js'), 'export const answer = 42;\n');
-  writeFileSync(join(fixture, 'labs/build/reference.css'), '.ui-button {}\n');
-  writeFileSync(join(fixture, 'labs/build/shadcn.css'), '.ui-button {}\n');
-  writeFileSync(join(fixture, 'labs/build/fonts.css'), '@font-face {}\n');
-  mkdirSync(join(fixture, 'labs/build/vendor/fonts'), { recursive: true });
-  writeFileSync(join(fixture, 'labs/build/vendor/fonts/sample.woff2'), 'font fixture');
+  writeFiles(fixture, {
+    'dist/index.js': 'export const answer = 42;\n',
+    'labs/build/reference.css': '.ui-button {}\n',
+    'labs/build/shadcn.css': '.ui-button {}\n',
+    'labs/build/fonts.css': '@font-face {}\n',
+    'labs/build/vendor/fonts/sample.woff2': 'font fixture',
+  });
   return { fixture, git, manifestText };
 }
 
@@ -102,7 +90,12 @@ it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the
   expect(readFileSync(join(extracted, 'package/dist/index.js'), 'utf8')).toBe(
     git(['show', 'v0.1.0:dist/index.js']),
   );
-  for (const asset of ['labs/build/fonts.css', 'labs/build/vendor/fonts/sample.woff2']) {
+  for (const asset of [
+    'labs/build/reference.css',
+    'labs/build/shadcn.css',
+    'labs/build/fonts.css',
+    'labs/build/vendor/fonts/sample.woff2',
+  ]) {
     expect(readFileSync(join(extracted, 'package', asset), 'utf8')).toBe(
       git(['show', `v0.1.0:${asset}`]),
     );
@@ -118,8 +111,7 @@ it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the
 
 it('UIC-LABS-1.4 refuses to release with untracked files, which the build would compile', () => {
   const { fixture, git } = createReleaseFixture();
-  mkdirSync(join(fixture, 'src'));
-  writeFileSync(join(fixture, 'src/extra.ts'), 'export const unreviewed = true;\n');
+  writeFiles(fixture, { 'src/extra.ts': 'export const unreviewed = true;\n' });
   let message = '';
   try {
     execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
@@ -135,27 +127,49 @@ it('UIC-LABS-1.4 refuses to release with untracked files, which the build would 
   expect(git(['status', '--porcelain', '--untracked-files=all']).trim()).toBe('?? src/extra.ts');
 });
 
-// As above, each of these runs a whole release of npm and git processes.
-it('UIC-LABS-1.4 leaves the version untagged when the release tree fails the package check', () => {
+it('UIC-LABS-1.4 refuses to release a commit that origin/main does not have', () => {
   const { fixture, git } = createReleaseFixture();
+  const origin = join(fixture, 'dist/origin.git');
+  git(['clone', '--quiet', '--bare', fixture, origin]);
+  git(['remote', 'set-url', 'origin', origin]);
+  git(['commit', '--allow-empty', '-m', 'Not pushed']);
   expect(() =>
     execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
       cwd: fixture,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, FAIL_RELEASE_CHECK: '1' },
     }),
-  ).toThrow('npm run check:package');
+  ).toThrow('main must match origin/main');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-}, 30_000);
+});
 
-it('UIC-LABS-1.4 leaves the version untagged when packing fails', () => {
-  const { fixture, git } = createReleaseFixture();
-  mkdirSync(join(fixture, 'release-fixture-0.1.0.tgz'));
-  expect(() =>
-    execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
-      cwd: fixture,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }),
-  ).toThrow('EISDIR');
-  expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
-}, 30_000);
+// As above, each of these runs a whole release of npm and git processes.
+it.each([
+  {
+    failure: 'the release tree fails the package check',
+    prepare: () => ({ FAIL_RELEASE_CHECK: '1' }),
+    message: 'npm run check:package',
+  },
+  {
+    failure: 'packing fails',
+    prepare: (fixture: string) => {
+      mkdirSync(join(fixture, 'release-fixture-0.1.0.tgz'));
+      return {};
+    },
+    message: 'EISDIR',
+  },
+])(
+  'UIC-LABS-1.4 leaves the version untagged when $failure',
+  ({ prepare, message }) => {
+    const { fixture, git } = createReleaseFixture();
+    const env = { ...process.env, ...prepare(fixture) };
+    expect(() =>
+      execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
+        cwd: fixture,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env,
+      }),
+    ).toThrow(message);
+    expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');
+  },
+  30_000,
+);

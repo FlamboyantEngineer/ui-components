@@ -99,7 +99,3 @@
   display: block;
   min-width: 0;
 }
-
-.ui-shortcut-scope[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}

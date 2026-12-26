@@ -9,7 +9,9 @@ import {
   Group as AriaGroup,
   Link as AriaLink,
   ToggleButton as AriaToggleButton,
+  ToggleButtonGroup as AriaToggleButtonGroup,
 } from 'react-aria-components';
+import { hasCommandModifier } from '../utils/is-free-edit-key.js';
 import { usePrimaryKeysRender } from '../utils/primary-action-keys.js';
 
 export { useHover, useKeyboard, usePress } from 'react-aria';
@@ -20,7 +22,6 @@ export {
   Keyboard,
   KeyboardContext,
   Separator,
-  ToggleButtonGroup,
   Toolbar,
 } from 'react-aria-components';
 
@@ -61,6 +62,28 @@ export function Button(props: ComponentProps<typeof AriaButton>): ReactElement {
 export function ToggleButton(props: ComponentProps<typeof AriaToggleButton>): ReactElement {
   const keys = usePrimaryKeysRender(props, (button) => createElement('button', button));
   return createElement(AriaToggleButton, { ...props, ...keys });
+}
+
+/**
+ * React Aria's `ToggleButtonGroup`, which leaves an arrow with Alt, Control or Meta to the browser
+ * (UIC-PRIMITIVES-3.15): React Aria 3.53 moves focus on it whatever is held.
+ */
+export function ToggleButtonGroup({
+  render,
+  ...props
+}: ComponentProps<typeof AriaToggleButtonGroup>): ReactElement {
+  return createElement(AriaToggleButtonGroup, {
+    ...props,
+    render: ({ onKeyDownCapture: move, ...group }, state) => {
+      const guarded: typeof group & { onKeyDownCapture: typeof move } = {
+        ...group,
+        onKeyDownCapture: (event) => {
+          if (!event.key.startsWith('Arrow') || !hasCommandModifier(event)) move?.(event);
+        },
+      };
+      return render ? render(guarded, state) : createElement('div', guarded);
+    },
+  });
 }
 
 /** React Aria's `Group`: a date picker's group leaves a dialog's Control+Enter to the dialog. */

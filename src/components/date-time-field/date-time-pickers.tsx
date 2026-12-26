@@ -17,6 +17,7 @@ import {
   RangeCalendar,
   TimeField,
   toCalendarDate,
+  toCalendarDateTime,
   toZoned,
 } from '../../primitives/index.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
@@ -69,6 +70,21 @@ export interface DateControlSettings extends DateValueOptions {
   canClear: boolean;
 }
 
+/**
+ * The provider's today, midnight for a mode with a time and zoned for a field in a time zone: the
+ * month and day an empty field's calendar opens on, and what its empty segments step from. Nothing
+ * before the clock may be read.
+ */
+function useTodayPlaceholder(mode: DateTimeFieldMode, { timeZone, localZone }: DateValueOptions) {
+  const day = useToday(timeZone ?? localZone);
+  const hasTime = mode === 'date-time' || mode === 'date-time-range';
+  return useMemo(() => {
+    const date = parseIsoDate(day);
+    if (!date || !hasTime) return date ?? undefined;
+    return timeZone ? toZoned(date, timeZone) : toCalendarDateTime(date);
+  }, [day, hasTime, timeZone]);
+}
+
 /** What every picker of a date-time field receives. */
 export interface DatePickerControlProps extends DateEntryHandlers {
   control: FieldControlProps;
@@ -90,19 +106,6 @@ function toPickerValue(
   { timeZone, localZone }: DateValueOptions,
 ) {
   return mode === 'date' ? parseIsoDate(text) : parseIsoDateTime(text, timeZone, localZone);
-}
-
-/**
- * A zoned starting point, so an empty date-time field in a time zone types zoned values: midnight
- * of today by the provider's clock in that zone, once the clock may be read.
- */
-function usePlaceholderValue({ mode, settings }: DatePickerControlProps) {
-  const zone = toSingleMode(mode) === 'date-time' ? settings.timeZone : undefined;
-  const day = useToday(zone);
-  return useMemo(() => {
-    const date = zone ? parseIsoDate(day) : null;
-    return date && zone ? toZoned(date, zone) : undefined;
-  }, [zone, day]);
 }
 
 function useBoundValues({ mode, bounds, settings }: DatePickerControlProps) {
@@ -168,7 +171,7 @@ export function DateControl(props: DatePickerControlProps) {
       {...useDatePickerProps(props)}
       {...useBoundValues(props)}
       shouldCloseOnSelect={single === 'date'}
-      placeholderValue={usePlaceholderValue(props)}
+      placeholderValue={useTodayPlaceholder(mode, settings)}
       value={held.shown}
       onChange={(next) => {
         if (held.hold(next, !next || hasIsoYear(next))) return;
@@ -186,7 +189,11 @@ export function DateControl(props: DatePickerControlProps) {
       </DateGroup>
       <CalendarPopover mode={mode} settings={settings} onPick={onPick}>
         <Calendar className={hooks.slotClass('calendar')} {...toCalendarProps(settings.calendar)}>
-          <CalendarBody getDateState={settings.getDateState} options={settings.calendar} />
+          <CalendarBody
+            getDateState={settings.getDateState}
+            options={settings.calendar}
+            timeZone={settings.localZone}
+          />
         </Calendar>
         {single === 'date-time' ? <DatePickerTime {...props} /> : null}
       </CalendarPopover>
@@ -218,7 +225,7 @@ export function DateRangeControl(props: DatePickerControlProps) {
       {...useBoundValues(props)}
       shouldCloseOnSelect={single === 'date'}
       allowsNonContiguousRanges={settings.rangeAvailability === 'endpoints'}
-      placeholderValue={usePlaceholderValue(props)}
+      placeholderValue={useTodayPlaceholder(mode, settings)}
       value={held.shown}
       onChange={(next) => {
         if (held.hold(next, !next || (hasIsoYear(next.start) && hasIsoYear(next.end)))) return;
@@ -248,7 +255,11 @@ export function DateRangeControl(props: DatePickerControlProps) {
           className={hooks.slotClass('calendar')}
           {...toCalendarProps(settings.calendar)}
         >
-          <CalendarBody getDateState={settings.getDateState} options={settings.calendar} />
+          <CalendarBody
+            getDateState={settings.getDateState}
+            options={settings.calendar}
+            timeZone={settings.localZone}
+          />
         </RangeCalendar>
         {single === 'date-time' ? <DateRangePickerTime {...props} /> : null}
       </CalendarPopover>
@@ -284,15 +295,10 @@ export function TimeControl(props: DatePickerControlProps) {
       maxValue={maxValue}
       onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
     >
-      <div
-        {...hooks.slot('group')}
-        ref={groupRef}
-        onFocus={followFocus}
-        onKeyDownCapture={entry.onKeyDown}
-      >
+      <div {...hooks.slot('group')} ref={groupRef} onFocus={followFocus}>
         <PreviousValue previous={props.previous} />
         <DateDraftScope state={state} root={root}>
-          <DateStepContext value={entry.runStep}>
+          <DateStepContext value={entry}>
             <Segments />
             <FieldRestorePlace />
             <TimeStepButtons unit={unit} />

@@ -19,6 +19,9 @@
 }
 
 .ui-menu {
+  /* Where the text of a row with an icon starts: the icon and the gap after it. */
+  --ref-menu-inset: 24px;
+
   display: grid;
   gap: 1px;
   box-sizing: border-box;
@@ -38,10 +41,14 @@
 }
 
 .ui-menu[data-size='sm'] {
+  --ref-menu-inset: 18px;
+
   font-size: var(--ref-font-size-sm);
 }
 
 .ui-menu[data-size='lg'] {
+  --ref-menu-inset: 28px;
+
   font-size: var(--ref-font-size);
 }
 
@@ -73,24 +80,8 @@
   padding: 4px 10px;
 }
 
-.ui-menu-item:is([data-focused], [data-open]) {
-  background: var(--ref-hover);
-}
-
-.ui-menu-item[data-pressed] {
-  background: var(--ref-pressed);
-}
-
-.ui-menu-item[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
 .ui-menu-item[data-tone='danger'] {
   color: var(--ref-danger);
-}
-
-.ui-menu-item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-menu-item__check,
@@ -136,45 +127,16 @@
   color: inherit;
 }
 
-.ui-menu-item__icon ~ .ui-menu-item__description {
-  padding-inline-start: 24px;
-}
-
-/* In a menu where some rows have an icon, a row without one keeps its text in line with theirs. */
-
+/*
+ * A description starts under its label. In a menu where some rows have an icon, a row without one
+ * keeps its text in line with theirs, as inset rows do anywhere.
+ */
+.ui-menu-item__icon ~ .ui-menu-item__description,
 .ui-menu:has(.ui-menu-item__icon)
-  .ui-menu-item:not(:has(> .ui-menu-item__icon, > .ui-menu-item__spinner))
-  > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 24px;
-}
-
-.ui-menu[data-size='sm']:has(.ui-menu-item__icon)
-  .ui-menu-item:not(:has(> .ui-menu-item__icon, > .ui-menu-item__spinner))
-  > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 18px;
-}
-
-.ui-menu[data-size='lg']:has(.ui-menu-item__icon)
-  .ui-menu-item:not(:has(> .ui-menu-item__icon, > .ui-menu-item__spinner))
-  > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 28px;
-}
-
-/* Inset rows and titles start their text where an icon row's text starts. */
+  .ui-menu-item:not([data-inset], :has(> .ui-menu-item__icon, > .ui-menu-item__spinner))
+  > :is(.ui-menu-item__label, .ui-menu-item__description),
 .ui-menu-item[data-inset] > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 24px;
-}
-
-.ui-menu[data-size='sm']
-  .ui-menu-item[data-inset]
-  > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 18px;
-}
-
-.ui-menu[data-size='lg']
-  .ui-menu-item[data-inset]
-  > :is(.ui-menu-item__label, .ui-menu-item__description) {
-  padding-inline-start: 28px;
+  padding-inline-start: var(--ref-menu-inset);
 }
 
 .ui-menu-section__header[data-inset] {
@@ -263,10 +225,6 @@
   color: inherit;
   font: inherit;
   outline: none;
-}
-
-.ui-menu__search-input::placeholder {
-  color: var(--ref-muted);
 }
 
 .ui-menu__empty {

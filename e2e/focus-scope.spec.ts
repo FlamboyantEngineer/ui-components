@@ -25,7 +25,7 @@ test.describe('Focus Scope lab', () => {
     await expect(scope.getByRole('button', { name: 'Close' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator(cellOf('off', 'off', 'on')).getByRole('button')).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Options"]');
   });
 
   test('UIC-FOCUS-SCOPE-2.2 UIC-FOCUS-SCOPE-2.4 UIC-FOCUS-SCOPE-2.6 focuses the field, keeps Tab inside and returns focus to the opener', async ({
@@ -90,7 +90,7 @@ test.describe('Focus Scope lab', () => {
     await save.focus();
     await page.keyboard.press('Tab');
     await expect(name).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="editor"]');
   });
 
   test('UIC-FOCUS-SCOPE-2.5 UIC-FOCUS-SCOPE-2.7 focuses the chosen field on open and the chosen heading on close', async ({
@@ -147,7 +147,7 @@ test.describe('Focus Scope lab', () => {
     await expect(button('Cherries')).toBeFocused();
     await page.keyboard.press('Home');
     await expect(button('Apples')).toBeFocused();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Arrow keys through the focus manager"]');
   });
 
   test('UIC-FOCUS-SCOPE-3.1 applies the wrap, tabbable, accept and from options and reports each result', async ({
@@ -183,7 +183,7 @@ test.describe('Focus Scope lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(button('Cherries')).toBeFocused();
     await expect(result).toHaveText('ArrowRight: Cherries');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="manager-options"]');
   });
 
   test('UIC-FOCUS-SCOPE-2.7 returns focus to finalFocus inside a frame the page renders into', async ({

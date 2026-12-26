@@ -8,14 +8,12 @@ import {
   type RefObject,
   useContext,
   useId,
-  useRef,
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { dataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Key, NativeProps, RefProps, SelectableState } from '../../core/props.js';
 import { SelectionIndicator, Tab as AriaTab } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
-import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { mergeProps } from '../../utils/merge-props.js';
@@ -23,16 +21,10 @@ import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
-import {
-  isTabDisabled,
-  type TabActions,
-  TabActionsContext,
-  TabsSharedContext,
-} from './tab-actions.js';
+import { type TabActions, TabActionsContext, useIsTabDisabled } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
-import { useTabMenuTarget } from './tab-menu.js';
 import { TabCount, TabRemoveMark } from './tab-parts.js';
-import { type TabDropPosition, type TabReorder, useTabDrag } from './tab-reorder.js';
+import type { TabDropPosition } from './tab-reorder.js';
 
 export interface TabsTriggerProps
   extends Omit<BaseProps, 'id'>, AriaLabellingProps, RefProps<HTMLDivElement> {
@@ -77,19 +69,15 @@ interface TabDrag {
   dropPosition: TabDropPosition | null;
 }
 
-interface TabItemProps extends TabsTriggerProps {
+export interface TabItemProps extends TabsTriggerProps {
   actions: TabActions;
   drag?: TabDrag | undefined;
+  /** The props that open the list's menu from the tab. */
+  menuTarget?: object | undefined;
 }
 
 type TabRender = NonNullable<TabsTriggerProps['render']>;
 type TabElementProps = JSX.IntrinsicElements['div'] | JSX.IntrinsicElements['a'];
-
-/** Whether a tab refuses focus: on its own, through the list's `disabledKeys`, or with the list. */
-function useIsTabDisabled(key: Key | undefined, isDisabled: boolean | undefined): boolean {
-  const shared = useContext(TabsSharedContext);
-  return isDisabled === true || (key !== undefined && isTabDisabled(shared, key));
-}
 
 /** Merges the props a list adds into the tab's element, handing the result to the caller's `render`. */
 // oxlint-disable-next-line quality/no-object-parameters -- the props a React Aria list adds, merged without reading them
@@ -103,7 +91,10 @@ function renderWithProps(render: TabRender | undefined, extra: object): TabRende
 }
 
 /** A tab's plain-text name: its `textValue`, or a label that is plain text. */
-function readTabText(textValue: string | undefined, children: ReactNode): string | undefined {
+export function readTabText(
+  textValue: string | undefined,
+  children: ReactNode,
+): string | undefined {
   return textValue ?? (typeof children === 'string' ? children : undefined);
 }
 
@@ -116,69 +107,53 @@ function toTabRender(render: TabRender | undefined) {
     : undefined;
 }
 
-/** The props a list's actions add to the element of the tab `key`. */
-function useTabActionProps(
-  actions: TabActions,
-  {
-    key,
-    isDisabled,
-    isPinned,
-    isRemovable,
-    drag,
-    onContextMenu,
-  }: {
-    key: Key | undefined;
-    isDisabled: boolean;
-    isPinned: boolean | undefined;
-    isRemovable: boolean | undefined;
-    drag: TabDrag | undefined;
-    onContextMenu: TabsTriggerProps['onContextMenu'];
-  },
-) {
-  const menuTarget = useTabMenuTarget(actions.menu, { tabKey: key, isDisabled, onContextMenu });
-  const { rename, removal } = actions;
-  if (key === undefined) return { menuTarget, extra: null, onRemove: undefined };
-  const onRemove =
-    removal && !isPinned && isRemovable !== false ? () => removal.remove(key) : undefined;
-  const keyShortcuts = joinIds(onRemove && 'Delete', actions.keyShortcuts);
-  const extra = mergeProps(
-    drag ? { ...drag.dragProps, ref: drag.ref } : {},
-    menuTarget ?? {},
-    rename && !isDisabled ? { onDoubleClick: () => rename.start(key) } : {},
-    keyShortcuts ? { 'aria-keyshortcuts': keyShortcuts } : {},
-  );
-  return { menuTarget, onRemove, extra: Object.keys(extra).length > 0 ? extra : null };
-}
-
-function TabItem({
-  actions,
-  drag,
-  children,
-  textValue,
-  icon,
-  count,
+/** The props a list's actions add to the element of a tab. */
+function readTabActionProps({
+  id: key,
+  actions: { rename, removal, keyShortcuts },
+  isDisabled,
   isPinned,
   isRemovable,
-  countMax = 99,
-  countLabel,
-  countVariant,
-  render,
-  className,
-  onContextMenu,
-  ...rest
-}: TabItemProps): ReactElement {
+  drag,
+  menuTarget = {},
+}: TabItemProps) {
+  if (key === undefined) return { extra: null, onRemove: undefined };
+  const onRemove =
+    removal && !isPinned && isRemovable !== false ? () => removal.remove(key) : undefined;
+  const chords = joinIds(onRemove && 'Delete', keyShortcuts);
+  const extra = mergeProps(
+    drag ? { ...drag.dragProps, ref: drag.ref } : {},
+    menuTarget,
+    rename && !isDisabled ? { onDoubleClick: () => rename.start(key) } : {},
+    chords ? { 'aria-keyshortcuts': chords } : {},
+  );
+  return { onRemove, extra: Object.keys(extra).length > 0 ? extra : null };
+}
+
+/** A tab as its list draws it: its label, icon and count, and the marks and props of its actions. */
+export function TabItem(props: TabItemProps): ReactElement {
+  const {
+    actions,
+    drag,
+    menuTarget: _menuTarget,
+    children,
+    textValue,
+    icon,
+    count,
+    isPinned,
+    isRemovable: _isRemovable,
+    countMax = 99,
+    countLabel,
+    countVariant,
+    render,
+    className,
+    ...rest
+  } = props;
   const countId = useId();
   const key = rest.id;
   const isDisabled = useIsTabDisabled(key, rest.isDisabled);
   const { rename } = actions;
-  const { menuTarget, extra, onRemove } = useTabActionProps(actions, {
-    key,
-    isDisabled,
-    isPinned,
-    isRemovable,
-    drag,
-    onContextMenu,
-  });
+  const { extra, onRemove } = readTabActionProps({ ...props, isDisabled });
   const shown = normalizeCount(count) || null;
   const describedBy =
     shown === null ? rest['aria-describedby'] : joinIds(rest['aria-describedby'], countId);
@@ -195,7 +170,6 @@ function TabItem({
         dropPosition: drag?.dropPosition,
         renaming: rename !== null && key !== undefined && rename.editingKey === key,
       })}
-      onContextMenu={menuTarget ? undefined : onContextMenu}
       {...hooks.slot('tab', { pinned: isPinned, removable: Boolean(onRemove) }, className)}
       aria-describedby={describedBy}
       render={toTabRender(extra ? renderWithProps(render, extra) : render)}
@@ -219,17 +193,6 @@ function TabItem({
       {onRemove ? <TabRemoveMark onRemove={onRemove} /> : null}
     </AriaTab>
   );
-}
-
-/** A tab of a reorderable list: it drags, and takes drops of the list's other tabs. */
-function MovableTab({ reorder, ...props }: TabItemProps & { reorder: TabReorder; id: Key }) {
-  const ref = useRef<HTMLElement | null>(null);
-  const isRenaming = props.actions.rename?.editingKey === props.id;
-  const isDisabled = useIsTabDisabled(props.id, props.isDisabled) || isRenaming;
-  const textValue =
-    readTabText(props.textValue, props.children) ?? String(fromCollectionKey(props.id));
-  const drag = useTabDrag({ tabKey: props.id, textValue, isDisabled, ref, reorder });
-  return <TabItem {...props} drag={{ ...drag, ref }} />;
 }
 
 /** A label of text pieces, such as JSX's `Tab {name}`, which is a new array on every render. */
@@ -256,17 +219,13 @@ function areTabPropsEqual(before: TabsTriggerProps, now: TabsTriggerProps): bool
  * nothing, also for a label of text pieces made again: React Aria rebuilds its collection, and
  * commits once more, for every collection item that renders with a new props object.
  */
-export const TabsTrigger = memo(function TabsTrigger({
+export const TabsTrigger = /* @__PURE__ */ memo(function TabsTrigger({
   id,
   ...props
 }: TabsTriggerProps): ReactElement {
   const actions = useContext(TabActionsContext);
-  const { reorder } = actions;
   // The list's actions, its panels and its selection all work on the collection key.
   const key = toCollectionItemKey(id);
-  return reorder && key !== undefined ? (
-    <MovableTab {...props} id={key} actions={actions} reorder={reorder} />
-  ) : (
-    <TabItem {...props} id={key} actions={actions} />
-  );
+  if (key === undefined || !actions.Tab) return <TabItem {...props} id={key} actions={actions} />;
+  return <actions.Tab {...props} id={key} actions={actions} />;
 }, areTabPropsEqual);

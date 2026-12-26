@@ -25,7 +25,7 @@ While open, the tour shall render a decorative spotlight (`ui-tour__spotlight`, 
 Position and size transitions shall run only when both the previous and next highlight positions exist. The first highlight, a change to a step without a target, and a change from such a step to a highlight shall settle immediately, including Back navigation. Other host animations, such as opacity, are unaffected, and an engine without the Web Animations API settles without cancelling anything.
 
 Implementation: `src/components/tour/tour-spotlight.tsx`, `src/utils/overlay-auto-update.ts`, `labs/reference/tour.css`
-Verification: `src/components/tour/tour.test.tsx`, `src/components/tour/tour-spotlight.test.tsx`, `e2e/tour.spec.ts`
+Verification: `src/components/tour/tour-spotlight.test.tsx`, `e2e/tour.spec.ts`
 
 ### UIC-TOUR-1.4 - Getting a step ready
 
@@ -59,7 +59,7 @@ Verification: `src/components/tour/tour.test.tsx`, `e2e/tour.spec.ts`
 `isOpen` (controlled) or `defaultOpen` (uncontrolled, closed by default) shall open the tour, and `onOpenChange` receives `false` when it finishes or is skipped. `step` (controlled) or `defaultStep` (uncontrolled, `0` by default) chooses the shown step, kept within the steps.
 
 Implementation: `src/components/tour/tour.tsx`
-Verification: `src/components/tour/tour.test.tsx`, `e2e/tour.spec.ts`
+Verification: `src/components/tour/tour.test.tsx`
 
 ### UIC-TOUR-2.4 - A fresh start
 
@@ -82,7 +82,7 @@ Verification: `src/components/tour/tour.test.tsx`, `src/components/tour/tour-pre
 With `persistKey`, finishing or skipping the tour shall store `true` under that key through the provider's storage adapter ([PROVIDER.md](PROVIDER.md)), and an uncontrolled tour whose key holds `true` stays closed (a stored value that is not a boolean counts as not completed), `defaultOpen` notwithstanding. A controlled `isOpen` still opens it, so a host can offer to take the tour again; clearing the key resets it.
 
 Implementation: `src/components/tour/tour.tsx`, `src/core/provider.tsx`
-Verification: `src/components/tour/tour.test.tsx`, `e2e/tour.spec.ts`
+Verification: `src/components/tour/tour.test.tsx`
 
 ### UIC-TOUR-3.2 - Modal and non-modal
 

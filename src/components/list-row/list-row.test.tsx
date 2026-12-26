@@ -74,11 +74,7 @@ const HistoryRows = ({ ids }: { ids: string[] }) => (
 
 const ShadowHistoryRows = ({ ids }: { ids: string[] }) => (
   <ShadowHost name="page">
-    <List aria-label="History">
-      {ids.map((id) => (
-        <ListRow key={id} title={id} onPress={() => {}} />
-      ))}
-    </List>
+    <HistoryRows ids={ids} />
   </ShadowHost>
 );
 
@@ -98,11 +94,7 @@ const EditableHistoryRows = ({ editing }: { editing: boolean }) => (
 
 const HistoryRowsBesideButton = ({ ids }: { ids: string[] }) => (
   <>
-    <List aria-label="History">
-      {ids.map((id) => (
-        <ListRow key={id} title={id} onPress={() => {}} data-row={id} />
-      ))}
-    </List>
+    <HistoryRows ids={ids} />
     <button type="button">Elsewhere</button>
   </>
 );

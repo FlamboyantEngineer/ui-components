@@ -359,6 +359,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
         topLevelRows: tasks,
         reorder: { canMove: (row) => !row.isPinned, onMove },
         isRowDisabled: (row) => disabled.has(row.id),
+        columns: [],
       }),
     );
     const drop = (keys: string[]) =>
@@ -397,6 +398,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
         topLevelRows: [],
         reorder: { onMove() {} },
         isRowDisabled: () => false,
+        columns: [],
       }),
     );
     const keys = new Set([toCollectionKey('a b'), toCollectionKey(1)]);

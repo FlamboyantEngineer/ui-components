@@ -108,7 +108,7 @@ test.describe('Toolbar Row lab', () => {
     expect(Math.round((await boxOf(vertical.locator('.ui-toolbar-row__separator'))).height)).toBe(
       1,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Toolbar orientation and groups"]');
   });
 
   test('UIC-TOOLBAR-ROW-1.4 UIC-SCROLL-STRIP-2.1 draws no fades when opted out, and the chevrons on the canvas without them', async ({
@@ -350,3 +350,21 @@ test('UIC-TOOLBAR-ROW-1.4 keeps fitting center/end alignment and reveals both ov
     }).toPass();
   }
 });
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-TOOLBAR-ROW-1.4 draws the whole focus ring of a tool in a row that cuts (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row', { stylesheet });
+    const tools = page.locator(
+      '.ui-toolbar-row:is([data-overflow="scroll"], [data-overflow="menu"]) .ui-button:visible:enabled',
+    );
+    await tools.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.ui-button[data-focus-visible]')).toHaveCSS(
+      'box-shadow',
+      /^(?:[^,]*\([^)]*\)[^,]* inset(?:, )?)+$/,
+    );
+  });
+}

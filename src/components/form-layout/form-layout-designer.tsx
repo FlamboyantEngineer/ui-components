@@ -6,6 +6,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, editingStrings } from '../../core/strings/index.js';
 import { usePress } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { useScopedLock } from '../field/field.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { FormLayoutChildren, FormLayoutDesignerContext } from './form-layout-designer-node.js';
 import { formLayoutDesignerHooks as hooks } from './form-layout-hooks.js';
@@ -68,7 +69,9 @@ function PaletteEntry({
  * for the selected node. The layout and selection may be controlled; every edit reaches
  * `onChange` with what it did, and persistence, ids and history stay with the host.
  */
-export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D>) {
+export function FormLayoutDesigner<D = unknown>(given: FormLayoutDesignerProps<D>) {
+  const { isDisabled, isReadOnly, data } = useScopedLock(given);
+  const props = { ...given, isDisabled, isReadOnly };
   const { ref, className, id, renderInspector, palette = [], 'aria-label': ariaLabel } = props;
   const strings = useText(commonStrings, editingStrings);
   const hintId = useId();
@@ -92,7 +95,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
         {...hooks.root({
           className,
           props,
-          data: { readOnly: props.isReadOnly, disabled: props.isDisabled },
+          data,
         })}
       >
         {palette.length > 0 && model.isEditable ? (

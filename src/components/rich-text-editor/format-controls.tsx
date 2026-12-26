@@ -11,12 +11,12 @@ import {
   tableStrings,
 } from '../../core/strings/index.js';
 import { UnlinkGlyph } from '../../core/text-glyphs.js';
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { defaultUrlSchemes, isSafeUrl } from '../../utils/safe-url.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectListField } from '../select-field/select-field.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import { type FormatItem, getBlockItems } from './format-items.js';
 import type { RichTextCommand } from './rich-text-command.js';
 import type { RichTextController } from './rich-text-controller.js';
@@ -45,7 +45,7 @@ interface FormatButtonProps {
 }
 
 /** One command's button, drawn again only when its own state changes, not on every key. */
-const FormatButton = memo(function FormatButton({
+const FormatButton = /* @__PURE__ */ memo(function FormatButton({
   item,
   isSelected,
   isDisabled,
@@ -101,7 +101,7 @@ interface BlockTypeFieldProps extends Pick<BlockTypeSelectProps, 'className' | '
 }
 
 /** The select itself, drawn again only when the block type at the selection changes. */
-const BlockTypeField = memo(function BlockTypeField({
+const BlockTypeField = /* @__PURE__ */ memo(function BlockTypeField({
   items,
   renderPreview,
   ...field
@@ -159,6 +159,8 @@ export function BlockTypeSelect({
 }
 
 const schemePrefix = /^[a-z][a-z\d+.-]*:/i;
+/** Schemes that digits may follow at once (`tel:911`): never the name of a host with a port. */
+const knownSchemes = new Set([...defaultUrlSchemes, 'sms', 'data', 'javascript', 'vbscript']);
 /** A host and port (`localhost:3000`, `example.org:8080/x`), which reads like a scheme but is not one. */
 const hostAndPort = /^[a-z\d.-]+:\d+(?:[/?#]|$)/i;
 /** An e-mail address without a scheme: one `@`, with no `/` before it. */
@@ -174,7 +176,9 @@ const emailAddress = /^[^@/\s]+@[^@/\s]+$/;
 function toLinkAddress(typed: string): string {
   const address = typed.trim();
   if (address === '' || /^[/#?.]/.test(address)) return address;
-  if (schemePrefix.test(address) && !hostAndPort.test(address)) return address;
+  const scheme = schemePrefix.exec(address)?.[0].slice(0, -1).toLowerCase();
+  if (scheme !== undefined && (knownSchemes.has(scheme) || !hostAndPort.test(address)))
+    return address;
   if (emailAddress.test(address)) return `mailto:${address}`;
   return `https://${address}`;
 }
@@ -224,7 +228,7 @@ export function LinkButton({ controller, className, onCommand }: OverlayControlP
       />
       <Popover className={className} placement="bottom start" aria-label={strings.link}>
         <form onSubmit={apply}>
-          <TextField
+          <PlainTextField
             label={strings.linkAddress}
             inputMode="url"
             spellCheck={false}

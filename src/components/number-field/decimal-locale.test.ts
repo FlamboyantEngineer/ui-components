@@ -53,3 +53,22 @@ describe('decimal locale text', () => {
     }
   });
 });
+
+it.each([
+  ['\uff11\uff12', 'ja-JP', '12'],
+  ['\uff11\uff12\uff0e\uff15', 'ja-JP', '12.5'],
+  ['\uff11\uff0c\uff12\uff13\uff14', 'ja-JP', '1234'],
+  ['१२', 'hi-IN', '12'],
+  ['١٢', 'en-US', '12'],
+])('UIC-NUMBER-FIELD-9.3 reads the digits of any script: %s in %s', (text, locale, value) => {
+  expect(parseLocaleDecimal(text, locale)).toEqual({ value });
+});
+
+it.each(['ccp', 'ff-Adlm', 'en-u-nu-mathsanb', 'zh-u-nu-hanidec'])(
+  'UIC-NUMBER-FIELD-9.3 UIC-NUMBER-FIELD-1.2 reads back the thousands it writes in %s',
+  (locale) => {
+    expect(parseLocaleDecimal(formatLocaleDecimal('1000.5', locale), locale)).toEqual({
+      value: '1000.5',
+    });
+  },
+);

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { recordResizes } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -302,20 +303,13 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when fonts finish loading', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    try {
-      const { container } = render(<CodeBlock code="x" />);
-      const pre = htmlElement(container.querySelector('pre'));
-      vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
-      vi.spyOn(pre, 'clientWidth', 'get').mockReturnValue(200);
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(pre).toHaveAttribute('data-overflowing', 'true');
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const loadFonts = provideFonts();
+    const { container } = render(<CodeBlock code="x" />);
+    const pre = htmlElement(container.querySelector('pre'));
+    vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
+    vi.spyOn(pre, 'clientWidth', 'get').mockReturnValue(200);
+    loadFonts();
+    expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
   it('UIC-CODE-BLOCK-1.5 numbers each line outside the text and copies only the code', async () => {

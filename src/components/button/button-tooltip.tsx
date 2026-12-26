@@ -3,6 +3,7 @@
 import {
   type ComponentProps,
   type DOMAttributes,
+  memo,
   type ReactNode,
   type RefObject,
   useContext,
@@ -82,6 +83,43 @@ function useHintTrigger() {
   return { trigger, link: { liveRef, buttonRef, onDescribe } };
 }
 
+interface ButtonHintProps extends HintLinkProps {
+  hint: ReactNode;
+  shortcut: ShortcutChord | undefined;
+  /** Neither a hint nor a shortcut is left: the tooltip stays closed. */
+  isEmpty: boolean;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+}
+
+/** The hint's tooltip, drawn again only when the hint changes, not each time its button renders. */
+const ButtonHint = /* @__PURE__ */ memo(function ButtonHint({
+  hint,
+  shortcut,
+  isEmpty,
+  isOpen,
+  onOpenChange,
+  ...link
+}: ButtonHintProps) {
+  const content = (
+    <>
+      {hint}
+      {hint !== null && shortcut !== undefined ? ' ' : null}
+      {shortcut === undefined ? null : <Shortcut chord={shortcut} />}
+    </>
+  );
+  return (
+    <Tooltip
+      content={content}
+      isDisabled={isEmpty}
+      isOpen={isOpen && !isEmpty}
+      onOpenChange={onOpenChange}
+    >
+      <HintLink {...link} />
+    </Tooltip>
+  );
+});
+
 /**
  * A button and the `Tooltip` of its hint and shortcut, which follows the hint. The tooltip stands
  * beside the button, not around it: a button that never had either pays for none, and one that comes
@@ -91,9 +129,9 @@ function useHintTrigger() {
 export function ButtonTooltip({ children, tooltip, shortcut }: ButtonTooltipProps) {
   // Held here, so a hint that goes while open closes its tooltip.
   const [isOpen, setOpen] = useState(false);
-  const keys = shortcut && toKeyShortcuts(shortcut) ? <Shortcut chord={shortcut} /> : null;
+  const keys = shortcut && toKeyShortcuts(shortcut) ? shortcut : undefined;
   const hint = isEmptyNode(tooltip) ? null : tooltip;
-  const isEmpty = hint === null && keys === null;
+  const isEmpty = hint === null && keys === undefined;
   // Once there, the tooltip stays without its hint, disabled, so it can animate out.
   const [hasTooltip, setTooltip] = useState(!isEmpty);
   if (!isEmpty && !hasTooltip) setTooltip(true);
@@ -110,20 +148,14 @@ export function ButtonTooltip({ children, tooltip, shortcut }: ButtonTooltipProp
         </TooltipTriggerStateContext>
       </FocusableContext>
       {hasTooltip && !inCallerTrigger ? (
-        <Tooltip
-          content={
-            <>
-              {hint}
-              {hint !== null && keys !== null ? ' ' : null}
-              {keys}
-            </>
-          }
-          isDisabled={isEmpty}
-          isOpen={isOpen && !isEmpty}
+        <ButtonHint
+          {...link}
+          hint={hint}
+          shortcut={keys}
+          isEmpty={isEmpty}
+          isOpen={isOpen}
           onOpenChange={setOpen}
-        >
-          <HintLink {...link} />
-        </Tooltip>
+        />
       ) : null}
     </>
   );

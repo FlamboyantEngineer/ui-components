@@ -40,16 +40,17 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
+/* The error follows the size of the text around it, a step below its title. */
 .ui-math-preview__detail {
   display: block;
-  font-size: var(--ref-font-size-sm);
+  font-size: 0.857em;
   color: var(--ref-muted);
 }
 
 .ui-math-preview__source {
   display: block;
   font-family: var(--ref-mono);
-  font-size: var(--ref-font-size-sm);
+  font-size: 0.857em;
   color: var(--ref-muted);
   overflow-wrap: anywhere;
 }

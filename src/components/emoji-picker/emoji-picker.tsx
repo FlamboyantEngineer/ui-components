@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext, useEffect, useRef } from 'react';
+import { type ReactNode, useContext, useEffect } from 'react';
 import type {
   AriaLabellingProps,
   OpenStateProps,
@@ -17,8 +17,8 @@ import {
 } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { createListCodec } from '../../utils/json-codec.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { EmojiPickerBody } from './emoji-picker-body.js';
@@ -145,8 +145,7 @@ export function EmojiPicker({
   ...rest
 }: EmojiPickerProps) {
   const strings = useText(commonStrings, contentStrings);
-  const rootRef = useRef<HTMLElement>(null);
-  const rootRefs = useMergedRefs(rootRef, ref);
+  const [rootRef, rootRefs] = useForwardedRef(ref);
   const recent = useRecentEmoji({ recentEmoji, onRecentEmojiChange, persistKey });
   const state = useEmojiPickerState({
     onSelect,
@@ -190,13 +189,12 @@ function TriggeredEmojiPicker({ ref: callerRef, ...props }: EmojiPickerProps) {
   const overlay = useContext(OverlayTriggerStateContext);
   // The trigger's own dialog: the id its button controls.
   const trigger = useSlottedContext(DialogContext);
-  const rootRef = useRef<HTMLElement>(null);
-  const ref = useMergedRefs(rootRef, callerRef);
+  const [rootRef, ref] = useForwardedRef(callerRef);
   // The popover takes focus as it opens: into the search field, or the picker itself without it.
   useEffect(() => {
     const root = rootRef.current;
     if (root && !containsFocus(root)) root.focus();
-  }, []);
+  }, [rootRef]);
   return (
     <EmojiPickerDismissContext value={overlay ? () => overlay.close() : null}>
       <EmojiPicker autoFocus id={trigger?.id} {...props} ref={ref} />

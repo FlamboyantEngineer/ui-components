@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { advance } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -38,9 +39,7 @@ function setBox(element: HTMLElement, { cut }: { cut: boolean }) {
 
 async function rest(user: UserEvent, element: HTMLElement) {
   await user.hover(element);
-  await act(async () => {
-    vi.advanceTimersByTime(500);
-  });
+  await advance(500);
 }
 
 async function press(from: HTMLElement, key: string): Promise<string | null> {

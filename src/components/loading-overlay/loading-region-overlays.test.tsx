@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubMedia } from '../../../test/match-media.js';
 import { IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { Button } from '../button/button.js';
@@ -239,7 +240,7 @@ describe('Dialogs opened from loading content are their own loading boundary', (
   // React Aria's sheet watches its panel with an intersection observer, which jsdom lacks.
   beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    stubMedia();
   });
 
   it.each<DialogKind>(['modal', 'drawer'])(

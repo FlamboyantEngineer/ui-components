@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { cellSelector, expect, familySelector, labTest } from './fixtures.js';
+import { boxOf } from './rects.js';
 
 const test = labTest('choice-group');
 
@@ -18,6 +19,19 @@ function output(page: Page, name: string): Locator {
 }
 
 test.describe('Choice Group multiple lab', () => {
+  test('UIC-CHOICE-GROUP-4.4 keeps select-all on the line of a row of options', async ({
+    page,
+  }) => {
+    const row = page.locator(cellSelector('size=md orientation=horizontal'));
+    const all = row.locator('.ui-choice-group__select-all');
+    await expect(all).toHaveCSS('border-bottom-width', '0px');
+    await expect(all).toHaveCSS('border-inline-end-width', '1px');
+    const [first, second] = await Promise.all(
+      [0, 1].map((index) => boxOf(row.locator('.ui-checkbox__box').nth(index))),
+    );
+    expect(first?.y).toBe(second?.y);
+  });
+
   test('UIC-CHOICE-GROUP-4.1 UIC-CHOICE-GROUP-4.3 stacks the options of a named group in each state', async ({
     page,
     lab,
@@ -33,7 +47,7 @@ test.describe('Choice Group multiple lab', () => {
     await required.getByText('Plum').click();
     await expect(required).not.toHaveAttribute('data-invalid');
     await expect(cell(page, 'disabled').getByRole('checkbox', { name: 'Pear' })).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Multiple choices: Layouts and states"]');
   });
 
   test('UIC-CHOICE-GROUP-4.4 ticks and clears every enabled option from the parent box', async ({

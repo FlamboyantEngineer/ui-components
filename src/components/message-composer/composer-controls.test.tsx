@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { installComposerRow } from '../../../test/composer-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { CheckGlyph, HandRaisedGlyph, ListTaskGlyph } from '../../core/glyphs.js';
 import { useMessageComposerControls } from './composer-controls.js';
 import { MessageComposerMenuButton } from './composer-menu.js';
@@ -201,6 +202,21 @@ describe('MessageComposer controls', () => {
     );
     await screen.findByRole('button', { name: 'Work through it all' });
     expect(root).toHaveAttribute('data-compact', 'true');
+  });
+
+  it('UIC-MESSAGE-COMPOSER-6.4 shows the labels again once a narrower font has loaded', () => {
+    const loadFonts = provideFonts();
+    const row = installComposerRow();
+    const { container } = render(composer('ask'));
+    const root = container.querySelector('.ui-message-composer');
+    let letter = 20;
+    const footer = htmlElement(container.querySelector('.ui-message-composer__footer'));
+    const width = () => footer.textContent.length * letter;
+    row.resize(container, 150, width);
+    expect(root).toHaveAttribute('data-compact', 'true');
+    letter = 5;
+    loadFonts();
+    expect(root).not.toHaveAttribute('data-compact');
   });
 
   it('UIC-MESSAGE-COMPOSER-6.4 keeps a focused control in place as the composer turns compact and back', () => {

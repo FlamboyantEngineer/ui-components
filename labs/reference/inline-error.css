@@ -57,5 +57,10 @@
   font-size: inherit;
   line-height: inherit;
   white-space: nowrap;
-  vertical-align: top;
+  vertical-align: baseline;
+}
+.ui-inline-error :is(.ui-inline-error__retry, .ui-inline-error__action) .ui-button__label {
+  text-box: normal;
+  padding-block: 0;
+  margin-block: 0;
 }

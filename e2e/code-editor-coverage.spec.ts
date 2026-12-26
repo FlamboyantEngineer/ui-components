@@ -1,12 +1,11 @@
-import { expect, labDemo, labOutput, labTest } from './fixtures.js';
-
-const test = labTest('code-editor');
+import { expect, labDemo, labOutput, test } from './fixtures.js';
 
 test.describe('Code Editor lab coverage', () => {
   test('UIC-CODE-EDITOR-3.1 UIC-CODE-EDITOR-3.5 keeps marks, tips and F8 without the problem list', async ({
     page,
     lab,
   }) => {
+    await lab.open('code-editor', { section: 'Problems without a list' });
     const area = labDemo(page, 'list-diagnostics');
     const input = area.getByRole('textbox', { name: 'Source without a problem list' });
     await expect(labOutput(page, 'list-diagnostics')).toHaveText('listDiagnostics: false');
@@ -35,7 +34,9 @@ test.describe('Code Editor lab coverage', () => {
 
   test('UIC-CODE-EDITOR-3.2 marks a source invalid with an error described from outside', async ({
     page,
+    lab,
   }) => {
+    await lab.open('code-editor', { section: 'Invalid from outside' });
     const input = labDemo(page, 'invalid').getByRole('textbox', { name: 'Order settings' });
     await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(input).toHaveAccessibleDescription('Add a "count" to the order settings.');
@@ -51,7 +52,9 @@ test.describe('Code Editor lab coverage', () => {
 
   test('UIC-CODE-EDITOR-6.4 forgets inserted closers when the host replaces the source', async ({
     page,
+    lab,
   }) => {
+    await lab.open('code-editor', { section: 'Pairs after source replacement' });
     const input = page.getByRole('textbox', { name: 'Pairing after replacement' });
     await input.click();
     await page.keyboard.type('(');
@@ -70,6 +73,7 @@ test.describe('Code Editor lab coverage', () => {
     page,
     lab,
   }) => {
+    await lab.open('code-editor', { section: ['No resizing', 'Tokenizer helper'] });
     const fixed = page.locator('[data-lab-editor="resize-none"]');
     await expect(fixed).toHaveAttribute('data-resize', 'none');
     await expect(fixed.locator('.ui-code-editor__surface')).toHaveCSS('resize', 'none');

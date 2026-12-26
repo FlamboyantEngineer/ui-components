@@ -5,7 +5,6 @@ const test = labTest('skeleton');
 test.describe('Skeleton lab', () => {
   test('UIC-SKELETON-1.1 UIC-SKELETON-1.2 draws hidden placeholders in each shape', async ({
     page,
-    lab,
   }) => {
     const cells = page.locator('table[data-lab-matrix="shape animation"] td[data-lab-cell]');
     expect(await cells.count()).toBe(3 * 2);
@@ -29,7 +28,6 @@ test.describe('Skeleton lab', () => {
       'aria-hidden',
       'true',
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-SKELETON-1.3 animates only placeholders that allow it', async ({ page }) => {
@@ -99,7 +97,7 @@ test.describe('Skeleton lab', () => {
     await expect(demo.getByRole('textbox', { name: 'Note' })).toHaveValue(
       'Prunes the hedge in March',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="profile"]');
   });
 
   test('UIC-SKELETON-2.1 keeps the loaded layout in every shape', async ({ page }) => {

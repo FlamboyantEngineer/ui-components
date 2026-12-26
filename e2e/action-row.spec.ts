@@ -114,7 +114,7 @@ test.describe('Action Row lab', () => {
       await page.keyboard.press('Enter');
       await expect(row.locator('[data-lab-output="last"]')).toHaveText('sort date');
       await expect(sort).toBeFocused();
-      await lab.expectAccessible();
+      await lab.expectAccessible('[data-lab-case="more-menu"]');
     });
   }
 
@@ -153,7 +153,7 @@ test.describe('Action Row lab', () => {
     await expect(page.locator('[data-lab-row="narrow"] [data-lab-output="last"]')).toHaveText(
       'delete',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Toolbar and overflow menu"]');
   });
 
   test('UIC-ACTION-ROW-1.5 refuses a running action again from the overflow menu', async ({
@@ -181,7 +181,7 @@ test.describe('Action Row lab', () => {
     );
     await page.getByRole('menuitem', { name: /^Save/ }).click();
     await expect(demo.locator('[data-lab-output="saves"]')).toHaveText('2');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="slow-save"]');
   });
 
   test('UIC-ACTION-ROW-2.5 keeps a toggle action checked in the overflow menu', async ({
@@ -215,7 +215,7 @@ test.describe('Action Row lab', () => {
     await expect(share).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(demo.locator('[data-lab-output="last"]')).toHaveText('share');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="changing"]');
   });
 
   test('UIC-ACTION-ROW-1.6 keeps the more button and its focus as its entries load', async ({
@@ -237,7 +237,7 @@ test.describe('Action Row lab', () => {
     await demo.getByRole('button', { name: 'Clear entries' }).click();
     await expect(more).not.toHaveAttribute('aria-haspopup');
     expect(await element?.evaluate((node) => node.isConnected)).toBe(true);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="loaded"]');
   });
 
   test('UIC-ACTION-ROW-2.5 reports an overflow submenu choice to its own action', async ({
@@ -254,7 +254,7 @@ test.describe('Action Row lab', () => {
     await page.getByRole('menuitem', { name: 'Sheet' }).click();
     await page.getByRole('menuitem', { name: 'Open sheet' }).click();
     await expect(demo.locator('[data-lab-output="last"]')).toHaveText('sheet open');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="shared-ids"]');
   });
 
   test('UIC-ACTION-ROW-3.1 shows the selection count and clears it', async ({ page, lab }) => {
@@ -279,7 +279,7 @@ test.describe('Action Row lab', () => {
     await demo.getByRole('button', { name: 'Clear selection' }).click();
     await expect(demo.locator('.ui-action-row')).toHaveCount(0);
     await demo.getByLabel('Cherry').check();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-case="selection"]');
   });
 });
 
@@ -311,7 +311,7 @@ test('UIC-ACTION-ROW-2.1 keeps a lead-only row and drops a row with neither acti
   await demo.getByRole('switch', { name: 'Actions' }).press('Space');
   await expect(row.locator('.ui-action-row__lead')).toHaveCount(0);
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-case="empty-row"]');
 });
 
 test('UIC-ACTION-ROW-2.5 UIC-OVERFLOW-LIST-1.3 takes its actions back beside a scrolling lead when the row widens', async ({

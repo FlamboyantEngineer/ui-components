@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { stubReportedSize } from '../../../test/observers.js';
 import { expectRootProps } from '../../../test/root-props.js';
@@ -83,6 +84,27 @@ describe('DashboardGrid', () => {
     rerender(<Board isEditing onLayoutChange={onLayoutChange} />);
     expect(tile.style.gridRow).toBe('1 / span 2');
     expect(onLayoutChange).not.toHaveBeenCalled();
+  });
+  it('UIC-DASHBOARD-GRID-2.2 counts a box scrolled around the grid during a drag as travel', async () => {
+    const user = userEvent.setup();
+    const onLayoutChange = vi.fn<(layout: DashboardGridItem[]) => void>();
+    render(<Board isEditing onLayoutChange={onLayoutChange} />);
+    const grid = screen.getByRole('group', { name: 'Overview' });
+    let scrolled = 0;
+    vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 200 - scrolled, 1200, 400),
+    );
+    const handle = screen.getByRole('button', { name: 'Move Notes' });
+    await user.pointer({
+      keys: '[MouseLeft>]',
+      target: handle,
+      coords: { pageX: 0, pageY: 300 },
+    });
+    scrolled = 400;
+    await user.pointer({ coords: { pageX: 0, pageY: 301 } });
+    await user.pointer({ keys: '[/MouseLeft]', coords: { pageX: 0, pageY: 301 } });
+    const moved = onLayoutChange.mock.calls.at(-1)?.[0].find(({ id }) => id === 'notes');
+    expect(moved?.y).toBeGreaterThan(2);
   });
   it.each(['move', 'resize'] as const)(
     'UIC-DASHBOARD-GRID-2.1 UIC-DASHBOARD-GRID-2.2 UIC-DASHBOARD-GRID-2.3 discards an unfinished pointer %s when editing stops',
@@ -221,10 +243,8 @@ describe('DashboardGrid', () => {
         await user.keyboard(`{${chord}>}{ArrowRight}{ArrowDown}{/${chord}}`);
       }
       // A keydown that an input method composition owns, or that another handler took.
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing.
-      fireEvent.keyDown(handle, { key: 'ArrowDown', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send key code 229.
-      fireEvent.keyDown(handle, { key: 'ArrowDown', keyCode: 229 });
+      pressComposing(handle, 'ArrowDown');
+      pressComposing(handle, 'ArrowDown', 'after');
       const handled = new KeyboardEvent('keydown', {
         key: 'ArrowDown',
         bubbles: true,

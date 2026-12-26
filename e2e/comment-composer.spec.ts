@@ -1,3 +1,4 @@
+import { pasteText } from './clipboard.js';
 import { cellSelector, expect, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -156,7 +157,9 @@ test.describe('Comment Composer host cases', () => {
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('comment-composer');
+    await page.clock.pauseAt(Date.now() + 1000);
     const demo = page.locator('[data-lab-demo="host-draft"]');
     const box = demo.getByRole('textbox', { name: 'Reply' });
     const draft = demo.locator('[data-lab-output="draft"]');
@@ -170,6 +173,8 @@ test.describe('Comment Composer host cases', () => {
     await expect(submits).toHaveText(['sent: Looks good to me.']);
     await demo.getByRole('button', { name: 'Reset the draft' }).click();
     await box.fill('A newer thought');
+    await expect(submits).toHaveText(['sent: Looks good to me.']);
+    await page.clock.runFor(1000);
     await expect(submits).toHaveText(['sent: Looks good to me.', 'saved: Looks good to me.']);
     // The submitted draft is no longer the draft, so the success leaves the host's text.
     await expect(box).toHaveValue('A newer thought');
@@ -179,6 +184,8 @@ test.describe('Comment Composer host cases', () => {
       .getByRole('radio', { name: 'fails' })
       .click();
     await box.press('ControlOrMeta+Enter');
+    await expect(submits.last()).toHaveText('sent: A newer thought');
+    await page.clock.runFor(1000);
     await expect(submits.last()).toHaveText('failed: A newer thought');
     await expect(demo.getByRole('alert')).toHaveCount(0);
     await expect(box).toHaveValue('A newer thought');
@@ -189,9 +196,12 @@ test.describe('Comment Composer host cases', () => {
       .getByRole('radio', { name: 'succeeds' })
       .click();
     await box.press('ControlOrMeta+Enter');
+    await expect(submits.last()).toHaveText('sent: A newer thought');
+    await page.clock.runFor(1000);
     await expect(submits.last()).toHaveText('saved: A newer thought');
     await expect(box).toHaveValue('');
     await expect(draft).toHaveText('""');
+    await page.clock.resume();
     await lab.expectAccessible('[data-lab-demo="host-draft"]');
   });
 
@@ -265,13 +275,7 @@ test.describe('Comment Composer host cases', () => {
     const source = 'Ask @[Lena Ortiz](lena)\n\n````js\ncode\n````\nNext';
     await box.focus();
     await box.press('ControlOrMeta+a');
-    await box.evaluate((input, text) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', text);
-      input.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-      );
-    }, source);
+    await pasteText(box, source);
     await expect(box).toContainText('Next');
     await box.press('ControlOrMeta+a');
     for (const action of ['copy', 'cut']) {

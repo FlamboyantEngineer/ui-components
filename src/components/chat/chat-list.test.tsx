@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -42,6 +43,10 @@ const conversations: ChatConversation[] = [
 
 const grid = () => screen.getByRole('grid', { name: 'Conversations' });
 const row = (name: RegExp | string) => within(grid()).getByRole('row', { name });
+
+const newTrip = (lastMessage?: string) => (
+  <ChatList conversations={[{ id: 'new', title: 'New trip', lastMessage }]} />
+);
 
 describe('ChatList', () => {
   it('UIC-CHAT-16.1 UIC-CHAT-16.2 UIC-CHAT-16.10 draws a search field, New chat and a row per conversation', () => {
@@ -125,6 +130,18 @@ describe('ChatList', () => {
     const badge = ana.querySelector('.ui-chat-list__unread');
     expect(badge?.querySelector('.ui-badge__label')).toHaveAttribute('aria-hidden', 'true');
     expect(badge).toHaveTextContent('2 unread messages');
+  });
+
+  it('UIC-CHAT-16.3 follows a last message that comes, changes and goes in the row name', () => {
+    const { rerender } = render(newTrip());
+    const trip = row(/^New trip/);
+    expect(trip).toHaveAccessibleName('New trip');
+    rerender(newTrip('Two nights'));
+    expect(trip).toHaveAccessibleName('New trip Two nights');
+    rerender(newTrip('Three nights'));
+    expect(trip).toHaveAccessibleName('New trip Three nights');
+    rerender(newTrip());
+    expect(trip).toHaveAccessibleName('New trip');
   });
 
   it('UIC-CHAT-16.3 reads the time with the caller fallback and zone in the row and its name', () => {
@@ -240,9 +257,26 @@ describe('ChatList', () => {
     ).toEqual(['ana']);
     await user.type(search, 'zzz');
     expect(within(grid()).getByRole('row')).toHaveTextContent('No matching conversations');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain(
+      'No matching conversations',
+    );
     expect(container.querySelector('.ui-chat-list__empty')).not.toBeNull();
     await user.clear(search);
     expect(within(grid()).getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('UIC-CHAT-16.6 keeps Enter in the search from submitting the form around the list', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    render(
+      <form aria-label="Share" onSubmit={onSubmit}>
+        <ChatList conversations={conversations} showSearch />
+        <button type="submit">Send</button>
+      </form>,
+    );
+    await user.type(screen.getByRole('searchbox'), 'lima{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(within(grid()).getAllByRole('row')).toHaveLength(1);
   });
 
   it('UIC-CHAT-16.6 keeps the conversations that hold every word of the search, in any order', async () => {
@@ -419,6 +453,28 @@ describe('ChatList', () => {
     rerender(<ChatList conversations={conversations} />);
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Lisbon trip/ })).toHaveFocus();
+  });
+
+  it('UIC-CHAT-16.11 keeps focus where the new rows start when Load more leaves after they come', async () => {
+    const user = userEvent.setup();
+    const onLoadMore = vi.fn();
+    const { rerender } = render(
+      <ChatList conversations={conversations.slice(0, 2)} onLoadMore={onLoadMore} />,
+    );
+    screen.getByRole('button', { name: 'Load more' }).focus();
+    await user.keyboard('{Enter}');
+    rerender(<ChatList conversations={conversations} onLoadMore={onLoadMore} />);
+    rerender(<ChatList conversations={conversations} />);
+    expect(row(/^Lisbon trip/)).toHaveFocus();
+  });
+
+  it('UIC-CHAT-16.11 moves focus to the grid when Load more leaves an empty list', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatList conversations={[]} onLoadMore={vi.fn()} />);
+    screen.getByRole('button', { name: 'Load more' }).focus();
+    await user.keyboard('{Enter}');
+    rerender(<ChatList conversations={[]} />);
+    expect(screen.getByRole('grid', { name: 'Conversations' })).toHaveFocus();
   });
 
   it('UIC-CHAT-16.11 follows the rows with placeholder rows while isLoadingMore', () => {

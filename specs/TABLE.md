@@ -108,11 +108,11 @@ Verification: `src/components/table/use-table-sort.test.tsx`, `src/components/ta
 The search query and the column filter values shall form one filter object (`query` and `columns` by column id). With a `filter` prop the caller owns it: the table renders `rows` as given, filtered on a server or by the caller's own matcher, and its controls show the filter and report each change through `onFilterChange` with the whole object. Without one the table owns it, starting from `defaultFilter`, and filters the rows itself. The exported `filterTableRows(rows, { columns, filter, timeZone })` filters rows the way the table does, reading dates in `timeZone` (the table reads them in the provider's zone) or in local time without one.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/table-filters.ts`, `src/components/table/table.tsx`
-Verification: `src/components/table/table-column-filter.test.tsx`, `src/components/table/table-filters.test.ts`
+Verification: `src/components/table/table-column-filter.test.tsx`
 
 ### UIC-TABLE-2.8 - Column filters
 
-A column with `filter` shall draw a filter button in its header (`ui-table__column-filter`, a `Button` with the `filter` glyph named by the provider string `filterLabel` from the column's name) that opens an anchored dialog (`ui-table__column-filter-dialog`, a [Dialog](DIALOG.md) with `placement`) titled the same, holding the field of the filter's type: a `text` filter's [Text Field](TEXT-FIELD.md) named by the provider's `contains` string, a `number` filter's two [Number Fields](NUMBER-FIELD.md) for its bounds (`rangeFrom` and `rangeTo`), a `date` filter's date range [Date Time Field](DATE-TIME-FIELD.md), and a `set` filter's [Facet List](FACET-LIST.md) of its `options`, else the distinct values of the column in `rows` and every row nested under them by `getChildRows`, expanded or not, filtered out or not, and on any page. The list shows 10 values, and more than 10 fold behind its "show more" button, which reveals 100 more at a press, with the ticked values first and a search over all of them, so a column of many distinct values never draws them all at once. The fields' code loads apart from the table, once the pointer enters or focus reaches a filter button or its dialog opens: until it has loaded, the dialog shows the `loading` notice and holds focus, which the field takes unless the reader moved it on, and a failed load shows an error with Retry. Each change filters the rows at once and the `clearFilter` button empties the column's filter. The header publishes `data-filtered` while its column filters rows. The button is a focusable child of the header, reached with ArrowRight while the header keeps Enter for sorting. Closing the dialog returns focus to the button itself, not to the header around it, so Enter there opens the filter again rather than sorting.
+A column with `filter` shall draw a filter button in its header (`ui-table__column-filter`, a `Button` with the `filter` glyph named by the provider string `filterLabel` from the column's name) that opens an anchored dialog (`ui-table__column-filter-dialog`, a [Dialog](DIALOG.md) with `placement`) titled the same, holding the field of the filter's type: a `text` filter's [Text Field](TEXT-FIELD.md) named by the provider's `contains` string, a `number` filter's two [Number Fields](NUMBER-FIELD.md) for its bounds (`rangeFrom` and `rangeTo`), a `date` filter's date range [Date Time Field](DATE-TIME-FIELD.md), and a `set` filter's [Facet List](FACET-LIST.md) of its `options`, else the distinct values of the column (a date by its day in the provider's time zone, written for the locale) in `rows` and every row nested under them by `getChildRows`, expanded or not, filtered out or not, and on any page. The list shows 10 values, and more than 10 fold behind its "show more" button, which reveals 100 more at a press, with the ticked values first and a search over all of them, so a column of many distinct values never draws them all at once. The fields' code loads apart from the table, once the pointer enters or focus reaches a filter button or its dialog opens: until it has loaded, the dialog shows the `loading` notice and holds focus, which the field takes unless the reader moved it on, and a failed load shows an error with Retry. Each change filters the rows at once and the `clearFilter` button empties the column's filter. The header publishes `data-filtered` while its column filters rows. The button is a focusable child of the header, reached with ArrowRight while the header keeps Enter for sorting. Closing the dialog returns focus to the button itself, not to the header around it, so Enter there opens the filter again rather than sorting.
 
 Implementation: `src/components/table/table-column-filter.tsx`, `src/components/table/table-filter-field.tsx`, `src/components/table/table-column.tsx`, `src/components/table/table.tsx`, `src/core/glyphs.tsx`, `src/core/strings/content.ts`
 Verification: `src/components/table/table-column-filter.test.tsx`, `src/components/table/table-filter-loading.test.tsx`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`
@@ -122,14 +122,14 @@ Verification: `src/components/table/table-column-filter.test.tsx`, `src/componen
 The table shall match filters with small pure functions: a query term matches the text of a row's string and number values in any column; a `text` value keeps cells whose text contains it, ignoring case, composition and accents as [Text Match](TEXT-MATCH.md) normalizes text with `ignoreAccents` (UIC-TEXT-MATCH-1.1), as the query's terms do; a `number` range (`NumberBounds`, the shape [Filter Bar](FILTER-BAR.md) takes too) keeps number cells within its bounds, either of which may be open; a date range keeps cells holding a date (a `Date` of any same-origin window, read from the row by default or by the column's getter, which sorts and groups as one of the table's own), or text that starts with a real `YYYY-MM-DD` date, spaces around it aside, on or between its days, as the filter bar reads them: a text is on the day it writes, unless it is a date and time with an offset or a zone, which like a date is on its four-digit day in the provider's time zone (`useTimeZone`, the zone [Filter Bar](FILTER-BAR.md)'s matcher takes; `filterTableRows` takes it as `timeZone`) in years 1 to 9999 and as no day outside them or when invalid; a `set` value keeps cells whose value is one of its values. Empty text, an empty set and a range with no bound filter nothing and are dropped from the filter object.
 
 Implementation: `src/components/table/table-filters.ts`, `src/components/table/table-rows.ts`, `src/utils/is-date.ts`
-Verification: `src/components/table/table-filters.test.ts`, `src/components/table/table-rows.test.ts`, `src/components/table/table-groups.test.ts`
+Verification: `src/components/table/table-filters.test.ts`, `src/components/table/table-rows.test.ts`
 
 ### UIC-TABLE-2.10 - Locale collation
 
 The table shall collate text in the provider locale (React Aria's locale from [Provider](PROVIDER.md)) wherever it orders it: its own sort, its row groups and the values a `set` filter lists from the rows. Text orders by that language's alphabet, naturally for embedded numbers and ignoring case, so Swedish orders `Å`, `Ä` and `Ö` after `Z` while German orders them beside `A` and `O`. A change of locale reorders the rows, groups and filter values at once; numbers, booleans and dates still order by value, and ties keep their given order. The exported `sortTableRows(rows, { columns, sort, locale })` takes the locale, a BCP 47 tag, so a caller sorts as the table does.
 
 Implementation: `src/components/table/table-rows.ts`, `src/components/table/table-sort.ts`, `src/components/table/table-groups.ts`, `src/components/table/table-filters.ts`, `src/components/table/use-table-rows.ts`, `src/components/table/use-table-grouping.ts`, `src/components/table/table-column-filter.tsx`, `src/utils/intl-format.ts`
-Verification: `src/components/table/table-locale.test.tsx`, `src/components/table/table-rows.test.ts`, `e2e/table.spec.ts`
+Verification: `src/components/table/table-locale.test.tsx`, `src/components/table/table-rows.test.ts`
 
 ### UIC-TABLE-2.11 - Reused derivations
 
@@ -196,10 +196,10 @@ Verification: `src/components/table/column-sizing.test.ts`, `src/components/tabl
 
 ### UIC-TABLE-4.2 - Resizing
 
-A column with `allowsResizing` shall draw a column resizer (`ui-table__resizer`) holding a slider named `Resize <column>` (the provider's `resize` string, with the column's name read from its header through `aria-labelledby`), whose value is the column's width in pixels, a relative column's (`fr`, percentage or `content`) as it is drawn: the table's own in a static table, React Aria's in a virtualized one. The reader resizes by dragging it, by mouse, pen or touch (the table's own resizer takes `touch-action: none` inline, as React Aria's does, so the browser does not take a finger's sideways drag as a pan and cancel it), or from the keyboard by focusing the header, pressing ArrowRight to reach the resizer, Enter to start, the arrow keys to resize by 10 pixels (mirrored right to left) within the column's bounds, and Enter, Space, Tab or leaving the resizer to keep the width, or Escape to return to the width it began at. A keyboard resize that no arrow key changed keeps nothing, persists nothing and reports nothing however it ends, so a relative column (`fr`, percentage or `content`) keeps flexing. While a keyboard resize lasts, the arrow keys resize instead of moving through the grid. A value set on the slider without keys, as a touch screen reader does, resizes the column to it within its bounds and ends the resize, reported once. A drag is measured in layout pixels, so an ancestor scale or zoom moves the edge with the pointer, and a cancelled drag (a lost pointer or pointer capture) returns to the width it began at in every sizing mode, with nothing kept, persisted or reported. A press on the resizer neither sorts nor selects the column. The column redraws live during the gesture as a pixel track, and once it ends the widths the reader set go into the column layout's `widths` ([UIC-TABLE-8.2](#uic-table-82---column-layout)), reported once through `onColumnLayoutChange`: the resized column's pixels and the widths kept before. A resize belongs to the widths' owner, the provider's storage adapter and `persistKey`: when the owner changes, or the resizer goes (its column is removed or hidden, stops allowing resizing, or the table becomes virtualized), a resize under way is cancelled. Its preview is dropped, pointer capture is released, the grid gets its arrow keys back, and nothing is kept, persisted or reported, under the old owner or the new. The table's resizer publishes `data-hovered`, `data-resizing` and `data-focus-visible`.
+A column with `allowsResizing` shall draw a column resizer (`ui-table__resizer`) holding a slider named `Resize <column>` (the provider's `resize` string, with the column's name read from its header through `aria-labelledby`), whose value is the column's width in pixels, a relative column's (`fr`, percentage or `content`) as it is drawn: the table's own in a static table, React Aria's in a virtualized one. The reader resizes by dragging it, by mouse, pen or touch (the table's own resizer takes `touch-action: none` inline, as React Aria's does, so the browser does not take a finger's sideways drag as a pan and cancel it), or from the keyboard by focusing the header, pressing ArrowRight to reach the resizer, Enter to start, the arrow keys to resize by 10 pixels (mirrored right to left) within the column's bounds, and Enter, Space, Tab or leaving the resizer to keep the width, or Escape to return to the width it began at. A keyboard resize that no arrow key changed keeps nothing, persists nothing and reports nothing however it ends, so a relative column (`fr`, percentage or `content`) keeps flexing. While a keyboard resize lasts, the arrow keys resize instead of moving through the grid. A value set on the slider without keys, as a touch screen reader does, resizes the column to it within its bounds and ends the resize, reported once. A drag is measured in layout pixels, so an ancestor scale or zoom moves the edge with the pointer, and a cancelled drag (a lost pointer or pointer capture, or Escape in a static table, which then reaches nothing else) returns to the width it began at in every sizing mode, with nothing kept, persisted or reported. A press on the resizer neither sorts nor selects the column. The column redraws live during the gesture as a pixel track, and once it ends the widths the reader set go into the column layout's `widths` ([UIC-TABLE-8.2](#uic-table-82---column-layout)), reported once through `onColumnLayoutChange`: the resized column's pixels and the widths kept before. A resize belongs to the widths' owner, the provider's storage adapter and `persistKey`: when the owner changes, or the resizer goes (its column is removed or hidden, stops allowing resizing, or the table becomes virtualized), a resize under way is cancelled. Its preview is dropped, pointer capture is released, the grid gets its arrow keys back, and nothing is kept, persisted or reported, under the old owner or the new. The table's resizer publishes `data-hovered`, `data-resizing` and `data-focus-visible`.
 
 Implementation: `src/components/table/use-column-widths.ts`, `src/components/table/table-column.tsx`, `src/components/table/table-column-resizer.tsx`
-Verification: `src/components/table/use-column-widths.test.tsx`, `src/components/table/table-resize-sessions.test.tsx`, `e2e/table.spec.ts`, `e2e/table-covered-edges.spec.ts`
+Verification: `src/components/table/use-column-widths.test.tsx`, `src/components/table/table-resize-sessions.test.tsx`, `e2e/table.spec.ts`, `e2e/table-covered-edges.spec.ts`, `src/utils/pointer-drag-escape.test.tsx`
 
 ### UIC-TABLE-4.3 - Kept widths
 
@@ -221,8 +221,8 @@ Verification: `src/components/table/column-sizing.test.ts`
 
 Before layout is available, the column shall use its minimum, or 75 pixels without one. Measurements and explicit resizes obey numeric `minWidth` and `maxWidth`, with a maximum never below the minimum. An explicit resized or restored width takes precedence over measurements until the caller removes that stored width. Measurements alone shall neither call `onColumnLayoutChange` nor persist a width. Columns without `width` retain `1fr`; flexible columns share the remaining width and the existing scroll container handles tracks wider than the available space. Data column headers publish `data-sizing`: `content` while measured, `flex` for an `fr` track, and `fixed` for an explicit pixel or percentage track, including a restored resize.
 
-Implementation: `src/components/table/column-sizing.ts`, `src/components/table/measure-content-widths.ts`, `src/components/table/use-content-widths.ts`, `src/components/table/table-column.tsx`, `src/components/table/table-header.tsx`, `src/components/table/table.tsx`, `labs/src/table-content-contracts.tsx`
-Verification: `src/components/table/column-sizing.test.ts`, `src/components/table/use-content-widths.test.tsx`, `e2e/table-content-contracts.spec.ts`
+Implementation: `src/components/table/column-sizing.ts`, `src/components/table/measure-content-widths.ts`, `src/components/table/use-content-widths.ts`, `src/utils/use-watched-element.ts`, `src/components/table/table-column.tsx`, `src/components/table/table-header.tsx`, `src/components/table/table.tsx`, `labs/src/table-content-contracts.tsx`
+Verification: `src/components/table/column-sizing.test.ts`, `src/components/table/use-content-widths.test.tsx`, `src/utils/use-watched-element.test.tsx`, `e2e/table-content-contracts.spec.ts`
 
 ### UIC-TABLE-4.6 - CSS column layout
 
@@ -249,10 +249,10 @@ Verification: `src/components/table/use-table-reorder.test.tsx`
 
 ### UIC-TABLE-5.3 - Keyboard moves
 
-Alt+ArrowUp and Alt+ArrowDown with focus on a movable row, or inside it except in a text control (a field, editable content such as the cell editor), shall report a move of that row before the previous row or after the next one. At either end the keys are claimed and nothing moves.
+Alt+ArrowUp and Alt+ArrowDown with focus on a movable row, or inside it except in a text control (a field, editable content such as the cell editor), shall report a move of that row before the previous row or after the next one. At either end the keys are claimed and nothing moves. Once the row has its new place, a visually hidden `role="status"` region in the table announces the row's name with it (the provider's `itemMoved`): its position among the rows drawn, or among those of its group. The place is read from what the owner renders, so a move it turns down announces nothing.
 
-Implementation: `src/components/table/use-table-reorder.tsx`, `src/utils/use-reorder-drag-and-drop.ts`
-Verification: `src/components/table/use-table-reorder.test.tsx`, `e2e/table.spec.ts`
+Implementation: `src/components/table/use-table-reorder.tsx`, `src/utils/use-reorder-drag-and-drop.ts`, `src/utils/move-status.tsx`
+Verification: `src/components/table/use-table-reorder.test.tsx`, `e2e/table.spec.ts`, `src/utils/move-status.test.tsx`
 
 ### UIC-TABLE-5.4 - Move helper
 
@@ -282,7 +282,7 @@ Verification: `src/components/table/use-table-reorder.test.tsx`
 `canMove` and disabled-row checks shall still decide which data rows may move. Group-constrained moves shall draw handles only for eligible rows; group headers and fixed rows draw none. Other rows may land beside a fixed data row in the same group, preserving the ordinary fixed-row rule. Pointer dragging, keyboard dragging and Alt+Arrow moves shall share the same live validation; Alt+Arrow stops at a leaf-group boundary, and Escape cancels a keyboard drag without reporting a move. Row keys and caller attributes remain unchanged after a controlled move.
 
 Implementation: `src/components/table/table-reorder-groups.ts`, `src/components/table/use-table-reorder.tsx`, `src/components/table/use-table-grid.ts`, `src/components/table/use-table-model.ts`, `src/components/table/table-data-cell.tsx`, `labs/src/table-content-contracts.tsx`
-Verification: `src/components/table/table-reorder-groups.test.ts`, `src/components/table/table-group-reorder.test.tsx`, `src/components/table/use-table-reorder.test.tsx`, `e2e/table-content-contracts.spec.ts`
+Verification: `src/components/table/table-reorder-groups.test.ts`, `src/components/table/table-group-reorder.test.tsx`, `e2e/table-content-contracts.spec.ts`
 
 ## UIC-TABLE-6 - Notices
 
@@ -295,7 +295,7 @@ Verification: `src/components/table/table-body.test.tsx`, `e2e/table.spec.ts`
 
 ### UIC-TABLE-6.2 - Loading
 
-`loadingState="loading"` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default, and mark the table root `aria-busy`.
+`loadingState="loading"` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default. The table is not marked `aria-busy`, which would hold the status back.
 
 Implementation: `src/components/table/table-body.tsx`, `src/components/table/table.tsx`
 Verification: `src/components/table/table-body.test.tsx`
@@ -341,7 +341,7 @@ Without `virtualized`, a table shall virtualize by itself when its current [page
 On the server and while hydrating, a table that virtualizes knows no viewport, so a virtualizer would draw no row: it draws instead its first `serverRowCount` rows (20 by default, nested rows and group rows counted in reading order) as a plain table without `data-virtualized`, so the first paint shows data, and virtualizes from the first client render after hydration, mounting the grid afresh as crossing the threshold does. The limit applies at every depth, including within the last branch of a group. React Aria's collection is handed only those rows: it builds a table's server collection by committing it once per row, each commit reading every row so far, so every row would cost time growing with the square of the rows (seconds for a few thousand). A table that does not virtualize draws every row on the server.
 
 Implementation: `src/components/table/table.tsx`, `src/components/table/table-scroll.tsx`, `src/components/table/table-virtualization.ts`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-table-grid.ts`, `src/utils/use-held-virtualization.ts`, `src/utils/use-remounted-collection.ts`, `src/utils/use-carried-scroll.ts`, `src/utils/use-carried-focus.ts`, `src/utils/walk-tree.ts`
-Verification: `src/components/table/table.test.tsx`, `src/components/table/table-scroll.test.tsx`, `src/utils/use-held-virtualization.test.tsx`, `src/components/table/table-virtualization.test.ts`, `src/utils/use-carried-focus.test.tsx`, `e2e/collection-place-kept.spec.ts`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`, `src/components/table/table-server.test.tsx`, `src/components/table/table-hydration.test.tsx`, `e2e/contained-width.spec.ts`
+Verification: `src/components/table/table.test.tsx`, `src/components/table/table-scroll.test.tsx`, `src/utils/use-held-virtualization.test.tsx`, `src/components/table/table-virtualization.test.ts`, `src/utils/use-carried-focus.test.tsx`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`, `src/components/table/table-server.test.tsx`, `src/components/table/table-hydration.test.tsx`, `e2e/contained-width.spec.ts`
 
 ### UIC-TABLE-7.4 - A layout on React Aria's public API
 
@@ -353,7 +353,7 @@ A virtualized table shall compose React Aria's table layout through its public `
 Before this composition the table read the layout's `rootNodes` and `requestedRect` and replaced its `buildRowGroup` and `buildHeaderRow`, protected members that may change within the declared `react-aria-components` range. The browser tests cover scrolling to the end, the group row, a column resize, the summary and keyboard navigation, so a dependency update that changes what the layout returns fails them.
 
 Implementation: `src/components/table/table-virtualizer.tsx`, `src/primitives/collections.ts`
-Verification: `src/components/table/table-virtualizer.test.tsx`, `src/components/table/table-footer.test.tsx`, `src/components/table/table-header.test.tsx`, `e2e/table-virtualized.spec.ts`
+Verification: `src/components/table/table-virtualizer.test.tsx`
 
 ### UIC-TABLE-7.5 - Measured rows
 
@@ -407,10 +407,10 @@ Verification: `src/components/table/use-column-reorder.test.tsx`, `e2e/table.spe
 
 ### UIC-TABLE-8.5 - Moving columns by keyboard
 
-Alt+ArrowLeft and Alt+ArrowRight with focus on the header of a column with `allowsReordering`, outside a text control in the header, shall move it one column towards the start or the end of the line, mirrored in a right-to-left locale, and keep focus on its header. At the edge of its pinned group the keys are claimed and nothing moves. Reorderable headers publish `data-allows-reordering`.
+Alt+ArrowLeft and Alt+ArrowRight with focus on the header of a column with `allowsReordering`, outside a text control in the header, shall move it one column towards the start or the end of the line, mirrored in a right-to-left locale, and keep focus on its header. At the edge of its pinned group the keys are claimed and nothing moves. Reorderable headers publish `data-allows-reordering`. The moved column is announced as a row is (UIC-TABLE-5.3), with its position among the columns shown.
 
-Implementation: `src/components/table/use-column-reorder.ts`, `src/components/table/table-columns.ts`
-Verification: `src/components/table/use-column-reorder.test.tsx`, `e2e/table.spec.ts`
+Implementation: `src/components/table/use-column-reorder.ts`, `src/components/table/table-columns.ts`, `src/utils/move-status.tsx`
+Verification: `src/components/table/use-column-reorder.test.tsx`, `e2e/table.spec.ts`, `src/utils/move-status.test.tsx`
 
 ### UIC-TABLE-8.6 - Pinned columns
 
@@ -424,7 +424,7 @@ Verification: `src/components/table/use-pinned-offsets.test.tsx`, `e2e/table.spe
 `columnGroups` (an id, a header and the ids of its columns each) shall draw a row of group headers above the column headers: one `ui-table__column-group` header cell (`scope="colgroup"`) spanning each run of neighbouring drawn columns of one group, and a cell hidden from assistive technology over ungrouped columns and the selection and actions columns, which publishes `data-ungrouped`. A group whose columns are moved apart draws over each run. The grid then lists React Aria's column widths as column tracks first, so the fixed table layout takes them rather than the group row's. A virtualized table draws the same row with the same hooks, one row height tall: its layout lowers the column headers and the rows below them by that height, and each group cell, a `columnheader` with `aria-colindex` and `aria-colspan`, sits over its columns' widths.
 
 Implementation: `src/components/table/table-header.tsx`, `src/components/table/table-group-header.tsx`, `src/components/table/table-virtualizer.tsx`, `src/components/table/table.tsx`, `src/components/table/table-columns.ts`
-Verification: `src/components/table/table-header.test.tsx`, `e2e/table.spec.ts`, `e2e/pivot-table.spec.ts`, `e2e/table-virtualized.spec.ts`
+Verification: `src/components/table/table-header.test.tsx`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`
 
 ### UIC-TABLE-8.8 - Layout helpers
 
@@ -437,7 +437,7 @@ Verification: `src/components/table/table-columns.test.ts`
 
 ### UIC-TABLE-9.1 - Nested rows
 
-With `getChildRows`, each row's child rows shall be drawn under it while it is expanded, through React Aria's expandable rows: the grid becomes a `treegrid`, rows carry `aria-level` and, with children, `aria-expanded`, and ArrowRight and ArrowLeft on a focused row expand and collapse it. The tree column (the column whose id is `treeColumn` when it is drawn, else the first drawn data column) holds an expand button (`ui-table__expand`, React Aria's `chevron` slot, which names it `Expand <row>` or `Collapse <row>`, drawing the expand toggle's chevron) for rows with children and a spacer (`ui-table__expand-spacer`) for the others, and its cells publish the measured `--ui-table-level` from 1. `expandedKeys` (controlled) or `defaultExpandedKeys` choose the expanded rows, and `onExpandedChange` receives the expanded keys after each change.
+With `getChildRows`, each row's child rows shall be drawn under it while it is expanded, through React Aria's expandable rows: the grid becomes a `treegrid`, rows carry `aria-level` and, with children, `aria-expanded`, and ArrowRight and ArrowLeft on a focused row expand and collapse it. The tree column (the column whose id is `treeColumn` when it is drawn, else the first drawn data column) holds an expand button (`ui-table__expand`, React Aria's `chevron` slot, which names it `Expand <row>` or `Collapse <row>`, drawing the expand toggle's chevron) for rows with children and a spacer (`ui-table__expand-spacer`) for the others, and its cells publish the measured `--ui-table-level` from 1. A row header cell that holds an expand button or a drag handle beside its column's plain value takes that value as its `aria-label`, and a group's cell its heading and count, so the row, its checkbox and those controls are named after the text alone. `expandedKeys` (controlled) or `defaultExpandedKeys` choose the expanded rows, and `onExpandedChange` receives the expanded keys after each change.
 
 Implementation: `src/components/table/table-row.tsx`, `src/components/table/table-data-cell.tsx`, `src/components/table/use-table-grid.ts`, `src/components/table/table-tree.ts`
 Verification: `src/components/table/table-row.test.tsx`, `e2e/table.spec.ts`, `src/components/table/table-key-identity.test.tsx`, `src/components/table/table-aria-keys.test.ts`
@@ -463,7 +463,7 @@ Verification: `src/components/table/table-tree.test.ts`, `src/components/table/t
 `pagination` shall show the top-level rows one page of `pageSize` at a time, after filtering and sorting, under a [Pagination](PAGINATION.md) (`ui-table__pagination`) named by the provider string `paginationOf` from the table's `aria-label`. `page` controls the page, else the table owns it starting at `defaultPage`, and `onPageChange` receives each page the reader moves to. A page beyond the last shows the last.
 
 Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/table.tsx`, `src/core/strings/content.ts`
-Verification: `src/components/table/use-table-rows.test.tsx`, `e2e/table.spec.ts`
+Verification: `src/components/table/use-table-rows.test.tsx`
 
 ### UIC-TABLE-10.2 - Pages from the caller
 
@@ -490,10 +490,10 @@ Verification: `src/components/table/use-cell-editing.test.tsx`, `src/components/
 
 ### UIC-TABLE-11.2 - Default editor
 
-Without `renderEditor` the editor shall be a text input (`ui-table__editor`) named by the column's name, holding the cell's text and focused. Enter commits; focus leaving it commits; Escape cancels. A commit calls `onCellsChange([{ row, columnId, value }])`, the one callback for every change of cell values (UIC-TABLE-14), whose answer may refuse it (UIC-TABLE-17.4), with the text, or a number when the cell held a number and the text is plain decimal text (a sign, digits and a fraction) no larger than `Number.MAX_SAFE_INTEGER`; hexadecimal, binary, octal and exponent forms, and larger integers, stay text so no digit is lost. The input starts with `true` or `false` for a boolean, the ISO string for a date, and nothing for an empty cell; a commit whose text is still that starting text reads as the cell's own value, with its type. Until the reader edits the text, the input follows the latest value of the cell, including a host update with focus still in the input. An edited draft keeps its local text across updates. A commit or a focus loss whose value is the one the cell already holds (the same value, or a date of the same instant) closes the editor as a cancel does and reports nothing, so opening an editor and leaving it writes nothing. After Enter or Escape focus returns to the cell. An Enter or Escape that an input method composition owns (pressed while it composes, or the Enter reported with key code 229 as it ends) is left to the input method and neither commits nor cancels, in the default editor and in a custom one. The table never changes its rows itself.
+Without `renderEditor` the editor shall be a text input (`ui-table__editor`) named by the column's name, holding the cell's text and focused. Enter commits; focus leaving it commits; Escape cancels. A commit calls `onCellsChange([{ row, columnId, value }])`, the one callback for every change of cell values (UIC-TABLE-14), whose answer may refuse it (UIC-TABLE-17.4), with the text, or a number when the cell held a number and the text is a decimal number (a sign, digits and a fraction) no larger than `Number.MAX_SAFE_INTEGER`, as the provider's locale writes it: in a locale whose decimal sign is not the dot, `1,5` and `1.234,5` are numbers, and plain text such as `1.5` that the locale's grouping cannot mean still reads as one; digits of every script and every minus sign count. Hexadecimal, binary, octal and exponent forms, and larger integers, stay text so no digit is lost. The input starts with the number in the locale's decimal sign and digits, ungrouped (`2,5`), or in plain form for a column with `parseValue`, `true` or `false` for a boolean, the ISO string for a date, and nothing for an empty cell; a commit whose text is still that starting text reads as the cell's own value, with its type. Until the reader edits the text, the input follows the latest value of the cell, including a host update with focus still in the input. An edited draft keeps its local text across updates. A commit or a focus loss whose value is the one the cell already holds (the same value, or a date of the same instant) closes the editor as a cancel does and reports nothing, so opening an editor and leaving it writes nothing. After Enter or Escape focus returns to the cell. An Enter or Escape that an input method composition owns (pressed while it composes, or the Enter reported with key code 229 as it ends) is left to the input method and neither commits nor cancels, in the default editor and in a custom one. The table never changes its rows itself.
 
 Implementation: `src/components/table/table-cell-editor.tsx`, `src/components/table/use-cell-editing.ts`, `src/utils/is-composing-key.ts`
-Verification: `src/components/table/use-cell-editing.test.tsx`, `src/utils/is-composing-key.test.ts`, `e2e/table.spec.ts`
+Verification: `src/components/table/use-cell-editing.test.tsx`, `src/components/table/table-cell-writes.test.ts`, `src/utils/is-composing-key.test.ts`, `e2e/table.spec.ts`
 
 ### UIC-TABLE-11.3 - Custom editors
 
@@ -581,57 +581,36 @@ Verification: `src/components/table/table-groups.test.ts`
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.2 - Copying
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.3 - Pasting
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.4 - Clearing
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.5 - Filling
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-14.6 - Typing and moving
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ### UIC-TABLE-14.7 - Reading and checking values
 
 A column's `parseValue(text, row)` shall read typed text as the cell's value; without it the text stays text, or becomes a number when the cell holds a number and the text reads as one by the default editor's rule (UIC-TABLE-11.2). Its `validateValue(value, row)` returns a message that refuses the value. A refused value in the default editor keeps it open, marks the input `aria-invalid` and `data-invalid`, and shows the message in a `ui-table__editor-message` alert; leaving the editor then drops the text.
 
 Implementation: `src/components/table/table-cell-writes.ts`, `src/components/table/table-cell-editor.tsx`
-Verification: `src/components/table/table-cell-writes.test.ts`, `e2e/table.spec.ts`
+Verification: `src/components/table/table-cell-writes.test.ts`
 
 ### UIC-TABLE-14.8 - Cell helpers
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ## UIC-TABLE-15 - Host selection workflows
 
@@ -639,21 +618,15 @@ Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-15.2 - Bulk edit
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ## UIC-TABLE-16 - CSV utilities
 
 ### UIC-TABLE-16.1 - Comma-separated values
 
-`formatCsv(rows, options)` shall join cells with a delimiter (`,` by default, any one character other than a quote or a line break, else it throws) and rows with Windows line breaks, as RFC 4180 does, with no final line break and no byte order mark. A cell holding the delimiter, a quote or a line break is wrapped in quotes with its quotes doubled. Unless `escapeFormulas` is false, text a spreadsheet would read as a formula, starting with `=`, `+`, `-`, `@`, a tab or a carriage return, is prefixed with an apostrophe, except a plain decimal number such as `-12.5`. `CSV_BYTE_ORDER_MARK` is the UTF-8 byte order mark a file may start with.
+`formatCsv(rows, options)` shall join cells with a delimiter (`,` by default, any one character other than a quote or a line break, else it throws) and rows with Windows line breaks, as RFC 4180 does, with no final line break and no byte order mark. A cell holding the delimiter, a quote or a line break is wrapped in quotes with its quotes doubled. Unless `escapeFormulas` is false, text a spreadsheet would read as a formula, starting with `=`, `+`, `-`, `@` (or the full-width `＝`, `＋`, `－`, `＠`, which spreadsheets in some languages read alike), a tab, a line feed or a carriage return, is prefixed with an apostrophe, except a plain decimal number such as `-12.5`. The guard covers the start of a cell only: a spreadsheet that splits the file by another character than the delimiter, as those of many languages split by `;`, may make a cell of its own of what follows that character inside a cell, and read it as a formula. A host that writes for such readers passes `delimiter: ';'`. `CSV_BYTE_ORDER_MARK` is the UTF-8 byte order mark a file may start with.
 
 Implementation: `src/utils/csv.ts`
 Verification: `src/utils/csv.test.ts`
@@ -669,15 +642,9 @@ Verification: `src/components/table/table-export.test.ts`
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
 
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
-
 ### UIC-TABLE-16.4 - Partial rows and the file
 
 Withdrawn. See [host-owned workflows](#host-owned-workflows).
-
-Implementation: `src/components/table/table.tsx`
-Verification: `src/components/table/table-workflow-boundary.test.tsx`
 
 ## UIC-TABLE-17 - Edit history
 
@@ -704,7 +671,7 @@ Verification: `src/components/table/table-edit-history.test.tsx`
 
 ### UIC-TABLE-17.4 - Edits the host refuses
 
-`onCellsChange` may answer `false`, or a promise of it, to refuse the whole batch it was given (`TableEditAnswer`); any other answer accepts it, and a rejected promise is the host's to handle and refuses nothing. The cells keep showing what `rows` hold. A batch refused at once records nothing and leaves the undone entries. A batch whose answer is a promise is recorded at once and taken out of the history when the promise refuses it: the next change of the same cell then starts from the value the cell had before the refused one, so undo never reports a refused value. When the host refuses an undo or a redo, that entry is dropped and the step ends there; the next press takes the entry after it.
+`onCellsChange` may answer `false`, or a promise of it, to refuse the whole batch it was given (`TableEditAnswer`); any other answer accepts it, and a rejected promise is the host's to handle and refuses nothing: the table reports nothing for it, so a host that handles it raises no `unhandledrejection`. The cells keep showing what `rows` hold. A batch refused at once records nothing and leaves the undone entries. A batch whose answer is a promise is recorded at once and taken out of the history when the promise refuses it: the next change of the same cell then starts from the value the cell had before the refused one, so undo never reports a refused value. When the host refuses an undo or a redo, that entry is dropped and the step ends there; the next press takes the entry after it.
 
 Implementation: `src/components/table/table-edit-refusal.ts`, `src/components/table/table-edit-history.ts`, `src/components/table/use-recorded-edits.ts`, `src/components/table/reported-cells.ts`
 Verification: `src/components/table/table-edit-refusal.test.tsx`, `e2e/table-data.spec.ts`
@@ -752,7 +719,7 @@ Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.sp
 
 ### UIC-TABLE-19.2 - Rows the table does not show
 
-A row the table does not show shall resolve `{ found: false, reason }`: `missing` when no row or nested row has the id, `filtered` when the table's filter hides it, `paged` when it is on another page, and `collapsed` when a collapsed parent row or row group holds it. The handle never expands, filters, pages or asks for more rows; the caller does that and reveals again.
+A row the table does not show shall resolve `{ found: false, reason }`: `missing` when no row or nested row has the id, `filtered` when the table's filter hides it, `paged` when it is on another page, and `collapsed` when a collapsed parent row or row group holds it, or a pinned row, which is drawn without its nested rows. The handle never expands, filters, pages or asks for more rows; the caller does that and reveals again.
 
 Implementation: `src/components/table/table-reveal.ts`
 Verification: `src/components/table/table-reveal.test.tsx`

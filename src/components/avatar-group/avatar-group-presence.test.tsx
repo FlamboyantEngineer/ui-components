@@ -20,7 +20,7 @@ function personNames(container: HTMLElement): Array<string | null> {
 }
 
 describe('AvatarGroup', () => {
-  it('UIC-AVATAR-GROUP-11.1 draws a presence avatar per person, in order, with their status', () => {
+  it('UIC-AVATAR-GROUP-1.1 UIC-AVATAR-GROUP-11.1 draws a presence avatar per person, in order, with their status', () => {
     const { container } = render(
       <AvatarGroup
         layout="strip"
@@ -42,7 +42,7 @@ describe('AvatarGroup', () => {
     expectHooksMatchSpec(container, 'AVATAR-GROUP', { slots: ['avatar'] });
   });
 
-  it('UIC-AVATAR-GROUP-11.1 keeps each person element across renders and allows repeated ids', () => {
+  it('UIC-AVATAR-GROUP-1.1 UIC-AVATAR-GROUP-11.1 keeps each person element across renders and allows repeated ids', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { container, rerender } = render(
       <AvatarGroup layout="strip" people={people.slice(0, 3)} />,
@@ -70,7 +70,7 @@ describe('AvatarGroup', () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it('UIC-AVATAR-GROUP-11.2 windows the list and counts the rest with the caller overflow', () => {
+  it('UIC-AVATAR-GROUP-1.2 UIC-AVATAR-GROUP-11.2 windows the list and counts the rest with the caller overflow', () => {
     const { container, rerender } = render(
       <AvatarGroup
         layout="strip"
@@ -109,7 +109,7 @@ describe('AvatarGroup', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('UIC-AVATAR-GROUP-11.3 names the group and the overflow with the people it hides', () => {
+  it('UIC-AVATAR-GROUP-2.1 UIC-AVATAR-GROUP-11.3 names the group and the overflow with the people it hides', () => {
     const { rerender } = render(
       <AvatarGroup
         layout="strip"
@@ -292,7 +292,7 @@ describe('AvatarGroup', () => {
     }
   });
 
-  it('UIC-AVATAR-GROUP-12.1 draws decorative color dots inside another control', () => {
+  it('UIC-AVATAR-GROUP-3.1 UIC-AVATAR-GROUP-12.1 draws decorative color dots inside another control', () => {
     const { container } = render(
       <button type="button" aria-label="Photos, 6 people here">
         Photos{' '}
@@ -318,7 +318,7 @@ describe('AvatarGroup', () => {
     expectHooksMatchSpec(strip, 'AVATAR-GROUP', { slots: ['dot', 'overflow'] });
   });
 
-  it('UIC-AVATAR-GROUP-12.1 publishes the variant, avatars by default', () => {
+  it('UIC-AVATAR-GROUP-3.1 UIC-AVATAR-GROUP-12.1 publishes the variant, avatars by default', () => {
     const { container } = render(<AvatarGroup layout="strip" people={people.slice(0, 1)} />);
     expect(rootOf(container)).toHaveAttribute('data-layout', 'strip');
     expect(rootOf(container).querySelector('.ui-avatar-group__dot')).toBeNull();
@@ -350,7 +350,7 @@ describe('AvatarGroup', () => {
     );
   });
 
-  it('UIC-AVATAR-GROUP-12.3 appends the caller class and forwards id and data attributes', () => {
+  it('UIC-AVATAR-GROUP-2.3 UIC-AVATAR-GROUP-12.3 appends the caller class and forwards id and data attributes', () => {
     const root = expectRootProps(
       (props) => (
         <AvatarGroup {...props} layout="strip" people={people.slice(0, 1)} data-layout="spoofed" />

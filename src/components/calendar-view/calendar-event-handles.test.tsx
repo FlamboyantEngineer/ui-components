@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -203,10 +204,8 @@ describe('CalendarView event drags', () => {
       for (const chord of ['Control', 'Alt', 'Meta', 'Shift']) {
         await user.keyboard(`{${chord}>}{ArrowRight}{ArrowDown}{/${chord}}`);
       }
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing.
-      fireEvent.keyDown(target, { key: 'ArrowDown', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot send key code 229.
-      fireEvent.keyDown(target, { key: 'ArrowDown', keyCode: 229 });
+      pressComposing(target, 'ArrowDown');
+      pressComposing(target, 'ArrowDown', 'after');
       const handled = new KeyboardEvent('keydown', {
         key: 'ArrowDown',
         bubbles: true,

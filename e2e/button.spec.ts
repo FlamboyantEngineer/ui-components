@@ -1,3 +1,5 @@
+import { buttonVariants } from '../labs/src/button-axes.js';
+import { contrastWith } from './contrast.js';
 import { controlHeight, expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
 import { boxOf } from './rects.js';
 
@@ -6,7 +8,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Caller hook precedence' });
     await expect(page.getByRole('button', { name: 'Natural width' })).not.toHaveAttribute(
       'data-full-width',
     );
@@ -16,7 +18,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Variants and sizes' });
     const cells = matrix(page, 'button-main').locator(
       'table[data-lab-matrix="variant size"] td[data-lab-cell]',
     );
@@ -40,7 +42,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Variants and sizes' });
     const button = matrixCell(page, 'variant=primary size=md', { family: 'button-main' }).locator(
       '.ui-button',
     );
@@ -56,7 +58,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'States' });
     const disabled = matrixCell(page, 'variant=primary state=disabled', {
       family: 'button-main',
     }).locator('.ui-button');
@@ -79,7 +81,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Enabled later' });
     const demo = page.locator('[data-lab-demo="enabled-later"]');
     const send = demo.getByRole('button', { name: 'Send' });
     await send.scrollIntoViewIfNeeded();
@@ -100,7 +102,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Menu triggers' });
     const area = matrix(page, 'button-trigger-cases');
     const locked = area.getByRole('button', { name: 'Locked commands' });
     await locked.hover();
@@ -118,7 +120,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Menu triggers' });
     const area = matrix(page, 'button-trigger-cases');
     const locked = area.getByRole('button', { name: 'Locked commands' });
     const commands = area.getByRole('button', { name: 'Commands', exact: true });
@@ -142,7 +144,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Menu triggers' });
     const area = matrix(page, 'button-trigger-cases');
     const syncing = area.getByRole('button', { name: 'Sync then choose' });
     await syncing.click();
@@ -164,7 +166,7 @@ test.describe('Button lab', () => {
       page,
       lab,
     }) => {
-      await lab.open('button', { theme });
+      await lab.open('button', { section: 'Hint and shortcut', theme });
       const cell = (hint: string, state: string) =>
         matrixCell(page, `hint=${hint} state=${state}`, { family: 'button-main' }).locator(
           `.ui-button`,
@@ -200,7 +202,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Links' });
     const link = matrixCell(page, 'variant=primary link=enabled', {
       family: 'button-main',
     }).locator('a.ui-button');
@@ -224,7 +226,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Link variant: underline and icon sizes' });
     const link = (name: string) => page.locator(`[data-lab-link="${name}"]`);
     const decoration = (locator: ReturnType<typeof link>) =>
       locator.evaluate((node) => getComputedStyle(node).textDecorationLine);
@@ -259,7 +261,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: ['Toggles', 'Swapped element'] });
     const demo = matrix(page, 'button-main').locator('[data-lab-demo="toggles"]');
     const grid = demo.getByRole('button', { name: 'Show grid' });
     await expect(grid).toHaveAttribute('aria-pressed', 'true');
@@ -281,7 +283,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Toggles' });
     const demo = matrix(page, 'button-main').locator('[data-lab-demo="toggles"]');
     const pin = demo.getByRole('button', { name: 'Pin panel' });
     await pin.evaluate((node) => node.setAttribute('data-lab-probe', 'kept'));
@@ -304,7 +306,7 @@ test.describe('Button lab', () => {
     page,
     lab,
   }) => {
-    await lab.open('button');
+    await lab.open('button', { section: 'Hidden' });
     const demo = page.locator(`${familySelector('button-main')} [data-lab-demo="hidden"]`);
     const buttons = demo.locator('.ui-button');
     await expect(buttons).toHaveCount(3);
@@ -327,4 +329,65 @@ test.describe('Button lab', () => {
         .evaluate((node) => getComputedStyle(node).display),
     ).toBe('flex');
   });
+});
+
+/** The fill a button is drawn with: its color and what is laid over it. */
+function readFill(node: Element) {
+  const style = getComputedStyle(node);
+  return `${style.backgroundColor} ${style.backgroundImage}`;
+}
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`UIC-BUTTON-2.3 UIC-LABS-3.13 fills a button that is on in every variant (${stylesheet}, ${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await lab.open('button', { stylesheet, theme, section: 'States' });
+      for (const variant of buttonVariants) {
+        const button = (state: string) =>
+          matrixCell(page, `variant=${variant} state=${state}`, { family: 'button-main' }).locator(
+            '.ui-button',
+          );
+        const off = await button('default').evaluate(readFill);
+        await expect
+          .soft(button('selected'), `${variant} on`)
+          .toHaveJSProperty('ariaPressed', 'true');
+        expect.soft(await button('selected').evaluate(readFill), `${variant} on`).not.toBe(off);
+        expect
+          .soft(await contrastWith(button('selected'), 'color', 'fill'), `${variant} label`)
+          .toBeGreaterThan(4.5);
+      }
+    });
+
+    test(`UIC-BUTTON-2.2 shows the spinner of a working button at 3:1 or more (${stylesheet}, ${theme})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('button', { stylesheet, theme, section: 'States' });
+      for (const variant of buttonVariants) {
+        const button = matrixCell(page, `variant=${variant} state=pending`, {
+          family: 'button-main',
+        }).locator('.ui-button');
+        await expect.soft(button, variant).toHaveCSS('opacity', '1');
+        expect
+          .soft(await contrastWith(button, 'color', 'fill'), `${variant} spinner`)
+          .toBeGreaterThan(3);
+      }
+    });
+  }
+}
+
+test('UIC-BUTTON-1.2 UIC-LABS-3.11 keeps small chips round and small bare buttons unpadded in shadcn/ui', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('button', { stylesheet: 'shadcn', section: 'Variants and sizes' });
+  for (const size of ['xs', 'sm', 'md']) {
+    const chip = matrixCell(page, `variant=chip size=${size}`).getByRole('button');
+    await expect(chip, size).toHaveCSS('border-start-start-radius', '999px');
+    const bare = matrixCell(page, `variant=bare size=${size}`).getByRole('button');
+    await expect(bare, size).toHaveCSS('padding-inline-start', '0px');
+  }
 });

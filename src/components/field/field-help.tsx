@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import type { ControlSize } from '../../core/props.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { findOwnerDocument } from '../../utils/owner-window.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
 import { FieldMenuTargetContext } from './field-menu-context.js';
@@ -50,6 +51,8 @@ export function useFieldHelpTooltip(
     onKeyDownCapture(event) {
       if (!isRequested) return;
       if (event.key === 'Escape') {
+        // An input method's Escape drops its candidate and leaves the help open.
+        if (isComposingKey(event.nativeEvent)) return;
         event.preventDefault();
         event.stopPropagation();
       }

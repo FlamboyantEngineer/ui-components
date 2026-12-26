@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { step } from '../../../test/timers.js';
 import { Tree } from './tree.js';
 
 const fruit = { id: 1, name: 'Fruit', children: [{ id: 2, name: 'Apple' }] };
@@ -212,9 +213,7 @@ it('UIC-TREE-3.9 opens by long touch without activating the row', async () => {
   );
   const target = row('Fruit');
   await user.pointer({ keys: '[TouchA>]', target });
-  act(() => {
-    vi.advanceTimersByTime(500);
-  });
+  step(500);
   expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
   await user.pointer('[/TouchA]');
   expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
@@ -246,9 +245,7 @@ it('UIC-TREE-3.9 discards a long touch when a virtualized row changes to another
   const { rerender } = render(catalog(fruit));
   await user.pointer({ keys: '[TouchA>]', target: row('Fruit') });
   rerender(catalog(vegetables));
-  act(() => {
-    vi.advanceTimersByTime(500);
-  });
+  step(500);
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   expect(row('Vegetables')).toBeInTheDocument();
 });

@@ -70,6 +70,29 @@ function findTurn(from: OrthogonalEnd, to: OrthogonalEnd, shift: number): number
   return shift * (Math.sign(delta.x) || Math.sign(delta.y) || 1);
 }
 
+/**
+ * The first of the ways between two ends when it clears both boxes, else the shortest of those that
+ * cross them the least.
+ */
+function chooseCorners(
+  from: OrthogonalEnd,
+  to: OrthogonalEnd,
+  { boxes, options }: { boxes: Boxes; options: DiagramPoint[][] },
+): DiagramPoint[] {
+  const scored = options.map((corners) => ({
+    corners,
+    ...measurePolyline([from.point, ...corners, to.point], boxes),
+  }));
+  const first = requireDefined(scored[0]);
+  if (first.crossings === 0) return first.corners;
+  return scored.reduce((chosen, option) =>
+    option.crossings < chosen.crossings ||
+    (option.crossings === chosen.crossings && option.size < chosen.size)
+      ? option
+      : chosen,
+  ).corners;
+}
+
 /** The ways around for ends on horizontal sides: over lanes, and past both boxes on a shared side. */
 function listDetours(from: OrthogonalEnd, to: OrthogonalEnd, context: OrthogonalContext) {
   const { boxes } = context;
@@ -123,18 +146,7 @@ function findLevelCorners(
       { x: middleX, y: to.point.y },
     ];
   }
-  const scored = listDetours(from, to, context).map((corners) => ({
-    corners,
-    ...measurePolyline([from.point, ...corners, to.point], context.boxes),
-  }));
-  const first = requireDefined(scored[0]);
-  if (first.crossings === 0) return first.corners;
-  return scored.reduce((chosen, option) =>
-    option.crossings < chosen.crossings ||
-    (option.crossings === chosen.crossings && option.size < chosen.size)
-      ? option
-      : chosen,
-  ).corners;
+  return chooseCorners(from, to, { boxes: context.boxes, options: listDetours(from, to, context) });
 }
 
 /**
@@ -167,9 +179,54 @@ function findCrossingCorners(from: OrthogonalEnd, to: OrthogonalEnd, shift: numb
 }
 
 /**
+ * The free runs of a detour from a side: 20 pixels out, then past both boxes, each moved out by a
+ * parallel edge's turn. A turn back toward the box moves a run closer to it, never onto it.
+ */
+function listRuns(
+  end: { at: number; side: number },
+  spans: readonly [number, number][],
+  turn: number,
+) {
+  const { at, side } = end;
+  const closest = 8;
+  const reach = turn >= closest - gap ? gap + turn : (closest * (gap - closest)) / -turn;
+  const past = side > 0 ? Math.max(...spans.flat()) : Math.min(...spans.flat());
+  return [at + side * reach, past + side * reach];
+}
+
+/**
+ * The way between a horizontal and a vertical side whose single corner lies behind an end: out to a
+ * vertical run, along it to a horizontal one, and back to the other end.
+ */
+function findAroundCorners(
+  from: OrthogonalEnd,
+  to: OrthogonalEnd,
+  { boxes, turn }: { boxes: Boxes; turn: number },
+): DiagramPoint[] {
+  const columns = listRuns(
+    { at: from.point.x, side: from.normal.x },
+    boxes.map((box) => [box.x, box.x + box.width]),
+    turn,
+  );
+  const lanes = listRuns(
+    { at: to.point.y, side: to.normal.y },
+    boxes.map((box) => [box.y, box.y + box.height]),
+    turn,
+  );
+  const options = lanes.flatMap((y) =>
+    columns.map((x) => [
+      { x, y: from.point.y },
+      { x, y },
+      { x: to.point.x, y },
+    ]),
+  );
+  return chooseCorners(from, to, { boxes, options });
+}
+
+/**
  * The corners of an orthogonal route between two ends that leave the sides of their boxes. Ends
  * on parallel sides meet in a mid run or detour around both boxes; ends on crossing sides turn at
- * one corner, or at three when that corner lies behind either end.
+ * one corner, or detour around the boxes when that corner lies behind either end.
  */
 export function findOrthogonalCorners(
   from: OrthogonalEnd,
@@ -191,9 +248,9 @@ export function findOrthogonalCorners(
     (corner.x - from.point.x) * a.x + (corner.y - from.point.y) * a.y > 0 &&
     (corner.x - to.point.x) * b.x + (corner.y - to.point.y) * b.y > 0;
   if (fits) return findCrossingCorners(from, to, context.shift);
-  const start = step(from.point, a);
-  const end = step(to.point, b);
-  return isHorizontal(a)
-    ? [start, { x: start.x, y: end.y }, end]
-    : [start, { x: end.x, y: start.y }, end];
+  // The turn is taken before the axes swap, so an edge and its reverse still move apart.
+  const turn = findTurn(from, to, context.shift);
+  if (isHorizontal(a)) return findAroundCorners(from, to, { boxes: context.boxes, turn });
+  const boxes = [swapRect(context.boxes[0]), swapRect(context.boxes[1])] as const;
+  return findAroundCorners(swapEnd(from), swapEnd(to), { boxes, turn }).map(swapPoint);
 }

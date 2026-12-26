@@ -40,6 +40,26 @@ function GroupedEntries({ onMove }: { onMove: (move: CollectionMove) => void }) 
 }
 
 describe('grouped row reordering', { timeout: 15_000 }, () => {
+  it('UIC-TABLE-9.1 UIC-TABLE-3.1 names rows and their controls without repeating the control', () => {
+    render(
+      <Table
+        aria-label="Fruit"
+        rows={[{ id: 'pear', name: 'Pear', kind: 'Fruit' }]}
+        columns={[
+          { id: 'name', header: 'Name' },
+          { id: 'kind', header: 'Kind' },
+        ]}
+        groupBy={['kind']}
+        selectionMode="multiple"
+        reorder={{ grouped: 'within-group', onMove: vi.fn() }}
+      />,
+    );
+    expect(screen.getByRole('row', { name: 'Pear' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Select Pear' })).toBeVisible();
+    const group = screen.getByRole('button', { name: /^Collapse Kind: Fruit/ });
+    expect(group.closest('.ui-table__group-cell')).toHaveAccessibleName(/^Kind: Fruit/);
+  });
+
   it('UIC-TABLE-5.7 draws only eligible data-row handles and stops Alt+Arrow at a group boundary', async () => {
     const user = userEvent.setup();
     const onMove = vi.fn();
@@ -72,6 +92,7 @@ describe('grouped row reordering', { timeout: 15_000 }, () => {
           topLevelRows: entries,
           groupKeys,
           isRowDisabled: () => false,
+          columns: [],
           reorder: { grouped: 'within-group', canMove: (row) => !row.isFixed, onMove },
         }),
       { initialProps: { groupKeys: groups } },

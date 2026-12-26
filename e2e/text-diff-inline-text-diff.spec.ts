@@ -55,7 +55,7 @@ test.describe('Inline Text Diff lab', () => {
     await live.getByLabel('After').fill('The quick blue fox');
     await expect(live.getByRole('deletion')).toHaveText('rown');
     await expect(live.getByRole('insertion')).toHaveText('lue');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Changes"], [data-lab-section="Live"]');
   });
 });
 
@@ -78,7 +78,7 @@ test('UIC-TEXT-DIFF-5.4 switches between the changes and the final text', async 
   await expect(diff).toHaveText('Ship the figs first.');
   await live.getByRole('radio', { name: 'Changes' }).click();
   await expect(live.getByRole('insertion')).toHaveText('figs first');
-  await lab.expectAccessible();
+  await lab.expectAccessible('[data-lab-section="Live"]');
 });
 
 test.describe('Inline Text Diff cases', () => {

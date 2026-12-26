@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { isElement } from '../../utils/is-element.js';
 import { Tree, type TreeHandle, type TreeProps } from './tree.js';
 import { useTreeHandle } from './tree-reveal.js';
@@ -117,6 +118,7 @@ describe('Tree handle', () => {
         shown: source,
         expandedKeys: new Set(),
         isVirtualized: false,
+        collapsedFromRef: { current: null },
       }),
     );
     await expect(ref.current?.revealKey('leaf')).resolves.toEqual({
@@ -127,55 +129,41 @@ describe('Tree handle', () => {
 
   it('UIC-TREE-9.3 draws an offscreen row of a virtualized tree, and settles when it unmounts', async () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-    const sizes = { clientWidth: 300, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(300, 200);
     const many: Node[] = Array.from({ length: 400 }, (_, index) => ({
       id: `item-${index}`,
       name: `Item ${index + 1}`,
     }));
-    try {
-      const { handle } = renderTree({ items: many, virtualized: true, size: 'md' });
-      expect(screen.queryByRole('row', { name: 'Item 301' })).not.toBeInTheDocument();
-      expect(await act(() => handle().revealKey('item-300'))).toEqual({ found: true });
-      expect(scrolled()).toHaveTextContent('Item 301');
-      const handleRef = createRef<TreeHandle>();
-      const { unmount } = render(
-        <Tree
-          aria-label="More"
-          items={many}
-          getTextValue={(node) => node.name}
-          virtualized
-          handleRef={handleRef}
-        />,
-      );
-      const pending = handleRef.current?.revealKey('item-350');
-      unmount();
-      expect(await pending).toEqual({ found: false, reason: 'unmounted' });
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    const { handle } = renderTree({ items: many, virtualized: true, size: 'md' });
+    expect(screen.queryByRole('row', { name: 'Item 301' })).not.toBeInTheDocument();
+    expect(await act(() => handle().revealKey('item-300'))).toEqual({ found: true });
+    expect(scrolled()).toHaveTextContent('Item 301');
+    const handleRef = createRef<TreeHandle>();
+    const { unmount } = render(
+      <Tree
+        aria-label="More"
+        items={many}
+        getTextValue={(node) => node.name}
+        virtualized
+        handleRef={handleRef}
+      />,
+    );
+    const pending = handleRef.current?.revealKey('item-350');
+    unmount();
+    expect(await pending).toEqual({ found: false, reason: 'unmounted' });
   });
 
   it('UIC-TREE-9.2 UIC-TREE-9.3 says a row it shows but cannot draw is not drawn, never missing', async () => {
     // A hidden panel gives the tree no height, so its virtualizer draws nothing.
-    const sizes = { clientWidth: 300, clientHeight: 0 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(300, 0);
     const many: Node[] = Array.from({ length: 400 }, (_, index) => ({
       id: `item-${index}`,
       name: `Item ${index + 1}`,
     }));
-    try {
-      const { handle } = renderTree({ items: many, virtualized: true });
-      const shown = await act(() => handle().revealKey('item-300'));
-      expect(shown).toEqual({ found: false, reason: 'not-drawn' });
-      const unknown = await act(() => handle().revealKey('item-900'));
-      expect(unknown).toEqual({ found: false, reason: 'missing' });
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    const { handle } = renderTree({ items: many, virtualized: true });
+    const shown = await act(() => handle().revealKey('item-300'));
+    expect(shown).toEqual({ found: false, reason: 'not-drawn' });
+    const unknown = await act(() => handle().revealKey('item-900'));
+    expect(unknown).toEqual({ found: false, reason: 'missing' });
   });
 });

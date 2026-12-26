@@ -9,9 +9,9 @@ const clean = (markup: string) => serializeHtml(sanitizeHtml(markup));
 
 /** Server-renders the markup, lets the browser parser read that HTML, then hydrates it. */
 async function hydrate(markup: string) {
-  const { host, onRecoverableError } = await hydrateServerHtml(<HtmlMarkup markup={markup} />);
+  const { host } = await hydrateServerHtml(<HtmlMarkup markup={markup} />);
   const html = host.innerHTML;
-  return { onRecoverableError, html };
+  return { html };
 }
 
 const shorthands = {
@@ -60,8 +60,7 @@ describe('HtmlMarkup table structure', () => {
   for (const [name, markup] of Object.entries(shorthands)) {
     it(`UIC-HTML-MARKUP-1.2 hydrates the server HTML of ${name} without recovery`, async () => {
       const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const { onRecoverableError } = await hydrate(markup);
-      expect(onRecoverableError).not.toHaveBeenCalled();
+      await hydrate(markup);
       expect(consoleError).not.toHaveBeenCalled();
     });
   }
@@ -105,8 +104,7 @@ describe('HtmlMarkup structure through server HTML', () => {
       const host = document.createElement('div');
       host.innerHTML = view;
       expect(host.innerHTML).toBe(view);
-      const { onRecoverableError } = await hydrate(markup);
-      expect(onRecoverableError).not.toHaveBeenCalled();
+      await hydrate(markup);
       expect(consoleError).not.toHaveBeenCalled();
     });
   }

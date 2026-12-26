@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type KeyboardEvent, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { Button } from '../button/button.js';
 import { Dialog } from './dialog.js';
 
@@ -144,8 +145,7 @@ describe('Dialog primary keys from buttons', { timeout: 15_000 }, () => {
     cancel.focus();
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set repeat or isComposing.
     fireEvent.keyDown(cancel, { key: 'Enter', ctrlKey: true, repeat: true });
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set repeat or isComposing.
-    fireEvent.keyDown(cancel, { key: 'Enter', metaKey: true, isComposing: true });
+    pressComposing(cancel, { key: 'Enter', metaKey: true });
     expect(primary).not.toHaveBeenCalled();
     expect(pressed).not.toHaveBeenCalled();
     expect(closed).not.toHaveBeenCalled();

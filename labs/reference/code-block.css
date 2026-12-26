@@ -13,7 +13,8 @@
   align-items: center;
   gap: 8px;
   min-height: var(--ref-control-height-sm);
-  padding: 2px 4px 2px 12px;
+  padding-block: 2px;
+  padding-inline: 12px 4px;
   border-bottom: 1px solid var(--ref-border);
 }
 
@@ -50,11 +51,6 @@
 .ui-code-block__code[data-wrap='soft'] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.ui-code-block__code[data-overflowing]:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: calc(-1 * var(--ref-focus-inset));
 }
 
 .ui-code-block__token[data-token='keyword'] {

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { provideFonts } from '../../test/missing-features.js';
 import { recordResizes, resizeEntry } from '../../test/observers.js';
 import { stubTextLayout } from '../../test/overflow-fixtures.js';
 import { boxRect } from '../../test/rects.js';
@@ -357,28 +358,18 @@ describe('useOverflowItems after a change of styles or fonts', () => {
   });
 
   it('UIC-OVERFLOW-LIST-1.9 measures hidden items again once fonts load', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    onTestFinished(() => {
-      Reflect.deleteProperty(document, 'fonts');
-    });
+    const loadFonts = provideFonts();
     const { layout, draw } = setUpRow();
     layout.measureText = (text) => (['Aa', '+5'].includes(text) ? 20 : 70);
     render(draw());
     expect(rowText()).toEqual(['Aa', '+5']);
     layout.measureText = (text) => (['Aa', '+5'].includes(text) ? 20 : 15);
-    act(() => {
-      fonts.dispatchEvent(new Event('loadingdone'));
-    });
+    loadFonts();
     expect(rowText()).toEqual(letters);
   });
 
   it('UIC-OVERFLOW-LIST-1.9 measures hidden items again when the fewest items resize as fonts load', () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
-    onTestFinished(() => {
-      Reflect.deleteProperty(document, 'fonts');
-    });
+    const loadFonts = provideFonts();
     const { layout, draw } = setUpRow(1);
     // The one kept item and the "+5" fill the row before the fonts load and after.
     layout.measureText = (text) => ({ Aa: 81, '+5': 20 })[text] ?? 70;
@@ -387,7 +378,7 @@ describe('useOverflowItems after a change of styles or fonts', () => {
     layout.measureText = (text) => ({ Aa: 80, '+5': 20 })[text] ?? 3;
     // The fonts report first and the resized items after, before the row renders again.
     act(() => {
-      fonts.dispatchEvent(new Event('loadingdone'));
+      loadFonts();
       report([...readRow().children]);
     });
     expect(rowText()).toEqual(letters);

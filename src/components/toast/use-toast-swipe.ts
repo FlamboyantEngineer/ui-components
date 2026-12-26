@@ -8,6 +8,7 @@ import { measuredProperty } from '../../core/hooks.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import type { OverlaySide } from '../../utils/overlay-edge.js';
 import { capturePointer, swallowNextClick } from '../../utils/pointer-drag.js';
+import { clearTextSelection, hasTextSelectionIn } from '../../utils/text-selection.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 
 interface ToastSwipeOptions {
@@ -46,14 +47,7 @@ function readTravel(
  * axis left selected would start a native drag and drop, which takes the pointer from the swipe.
  */
 function clearSelectionIn(element: HTMLElement) {
-  const selection = element.ownerDocument.getSelection();
-  if (!selection || selection.isCollapsed) return;
-  for (let index = 0; index < selection.rangeCount; index += 1) {
-    if (selection.getRangeAt(index).intersectsNode(element)) {
-      selection.removeAllRanges();
-      return;
-    }
-  }
+  if (hasTextSelectionIn(element)) clearTextSelection(element);
 }
 
 /**
@@ -64,11 +58,17 @@ function clearSelectionIn(element: HTMLElement) {
 export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOptions) {
   const [travel, setTravel] = useState(0);
   const [isSwiping, setSwiping] = useState(false);
+  const settle = () => {
+    setSwiping(false);
+    setTravel(0);
+  };
   const swipeProps = usePointerDrag<
     HTMLElement,
     { x: number; y: number; scale: ElementScale; isSwiping: boolean }
   >({
     capture: false,
+    cancelsOnEscape: (current) => current.isSwiping,
+    onCancel: settle,
     onStart: (event) => {
       clearSelectionIn(event.currentTarget);
       return {
@@ -85,18 +85,17 @@ export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOpt
         current.isSwiping = true;
         capturePointer(event);
         // A text selection left by the drag would turn the next drag into a native drag and drop.
-        event.currentTarget.ownerDocument.getSelection()?.removeAllRanges();
+        clearTextSelection(event.currentTarget);
         setSwiping(true);
       }
       setTravel(Math.max(0, distance));
     },
     onEnd: (event, current, isCancelled) => {
       if (!current.isSwiping) return;
-      setSwiping(false);
       swallowNextClick(event.currentTarget);
-      const distance = readTravel(direction, event, current);
-      if (!isCancelled && distance >= threshold) onDismiss();
-      else setTravel(0);
+      if (isCancelled || readTravel(direction, event, current) < threshold) return settle();
+      setSwiping(false);
+      onDismiss();
     },
   });
 

@@ -148,9 +148,9 @@ function markRules(schema: Schema): InputRule[] {
     bold && italic && markRule(delimited('***'), [bold, italic]),
     bold && markRule(delimited('**'), [bold]),
     italic && markRule(delimited('*'), [italic]),
-    italic && markRule(/(^|[^_\w])_([^_\s](?:[^_]*[^_\s])?)_$/, [italic]),
+    italic && markRule(delimited('_'), [italic]),
     strike && markRule(delimited('~~'), [strike]),
-    code && markRule(/(^|[^`])`([^`]+)`$/, [code], true),
+    code && markRule(delimited('`'), [code], true),
   ].filter((rule): rule is InputRule => Boolean(rule));
 }
 

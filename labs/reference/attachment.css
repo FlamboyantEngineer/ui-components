@@ -8,18 +8,14 @@
   gap: 4px 8px;
   box-sizing: border-box;
   width: 220px;
-  padding: 6px 6px 6px 10px;
+  padding-block: 6px;
+  padding-inline: 10px 6px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
   background: var(--ref-surface);
   color: var(--ref-text);
   font-size: var(--ref-font-size-md);
   vertical-align: top;
-}
-
-.ui-attachment:focus-visible {
-  outline: var(--ref-focus-ring);
-  outline-offset: 1px;
 }
 
 .ui-attachment[data-status='error'] {
@@ -108,6 +104,7 @@
 }
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__preview {
+  position: relative;
   display: block;
   grid-column: 1;
   grid-row: 1;
@@ -158,6 +155,16 @@
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__remove {
   inset-inline-end: 4px;
+}
+
+/* The tile clips an outer ring, so the image wears its ring inside, with a canvas line to stay clear on any picture. */
+.ui-attachment[data-display='thumbnail'] .ui-attachment__preview[data-focus-visible]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    var(--ref-focus-inset),
+    inset 0 0 0 4px var(--ref-canvas);
 }
 
 .ui-attachment[data-display='thumbnail'] .ui-attachment__progress,

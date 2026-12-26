@@ -5,7 +5,3 @@
   color: inherit;
   font: inherit;
 }
-
-.ui-input::placeholder {
-  color: var(--ref-muted);
-}

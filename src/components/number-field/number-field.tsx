@@ -334,7 +334,7 @@ function NumberFieldContent(props: NumberFieldProps): ReactElement {
  * (a start and an end), drawn as inputs or as a slider with a thumb per value.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo hides the overloads; the wrapped component keeps them
-export const NumberField = memo(NumberFieldContent) as typeof NumberFieldContent;
+export const NumberField = /* @__PURE__ */ memo(NumberFieldContent) as typeof NumberFieldContent;
 
 export type { NumberDecimalFieldProps } from './decimal-value-field.js';
 export type {
@@ -344,3 +344,4 @@ export type {
   NumberSliderFieldProps,
 } from './number-slider.js';
 export type { NumberFieldMark, NumberFieldValueLabel } from './number-slider-parts.js';
+export { TypedTextSync, useTypedText } from './typed-text.js';

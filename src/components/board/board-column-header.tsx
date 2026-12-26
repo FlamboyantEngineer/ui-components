@@ -15,9 +15,9 @@ import { commonStrings, planningStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { CountText } from '../../utils/count-text.js';
 import { isElement } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
-import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import { hasIcon, Icon, type IconSource, toIconProps } from '../icon/icon.js';
@@ -47,11 +47,6 @@ interface BoardColumnHeaderProps {
   /** The caller's controls drawn at the end of the header, or nothing. */
   actions: ReactNode;
 }
-
-const steps = new Map<string, -1 | 1>([
-  ['ArrowLeft', -1],
-  ['ArrowRight', 1],
-]);
 
 const columnShortcuts = 'Alt+ArrowLeft Alt+ArrowRight';
 
@@ -137,11 +132,11 @@ export function BoardColumnHeader(props: BoardColumnHeaderProps) {
   const columnDrag = useColumnHeaderDrag({ columnKey, title, drag });
   const { ref, isDragging, dropPosition, describedBy, startDrag } = columnDrag;
   const onHandleKeyDown = (event: KeyboardEvent) => {
-    const step = steps.get(event.key);
-    if (!step || !isMoveChord(event)) return;
+    const step = readMoveStep(event, { orientation: 'horizontal', isRtl: direction === 'rtl' });
+    if (!step) return;
     event.preventDefault();
     event.stopPropagation();
-    onStep(columnKey, direction === 'rtl' ? (step === 1 ? -1 : 1) : step);
+    onStep(columnKey, step);
   };
   const data = {
     keyIdentity: toKeyIdentity(columnKey),

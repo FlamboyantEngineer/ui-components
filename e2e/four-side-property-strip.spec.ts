@@ -33,7 +33,7 @@ test.describe('Four Side Property Strip lab', () => {
     await expect(strip).toBeHidden();
     await filtered.getByLabel('Query').fill('bottom');
     await expect(strip).toBeVisible();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Filtering"]');
   });
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 links each opposite pair on its own or all four', async ({
@@ -87,7 +87,7 @@ test.describe('Four Side Property Strip lab', () => {
     for (const name of ['top', 'left', 'right']) {
       await expect(side(all, 'all both', name)).toHaveValue('6');
     }
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Linked sides"]');
   });
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 keeps one link state across modes', async ({ page }) => {
@@ -114,7 +114,6 @@ test.describe('Four Side Property Strip lab', () => {
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.4 orders flow-relative sides by the reading direction', async ({
     page,
-    lab,
   }) => {
     const xOf = (direction: string, name: string) =>
       page
@@ -125,7 +124,6 @@ test.describe('Four Side Property Strip lab', () => {
     expect(await xOf('rtl', 'inline-start')).toBeGreaterThan(await xOf('rtl', 'inline-end'));
     expect(await xOf('ltr', 'inline-start')).toBeLessThan(await xOf('ltr', 'inline-end'));
     await expect(rtl.locator('[data-side="inline-start"]')).toHaveCount(1);
-    await lab.expectAccessible();
   });
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 brackets the linked controls below them in either direction', async ({
     page,
@@ -207,7 +205,7 @@ test.describe('Four Side Property Strip lab', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(toggles.nth(1)).toHaveAttribute('data-focus-visible', 'true');
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Linked sides"]');
   });
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 keeps the unit level with the inputs, link brackets or not', async ({
@@ -293,7 +291,7 @@ test.describe('Four Side Property Strip lab', () => {
       cell.getByRole('textbox', { name: 'Offset center physical pairs right' }),
     ).toHaveValue('4.5');
     expect(await left.evaluate((node: HTMLInputElement) => node.selectionStart)).toBe(3);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Value alignment"]');
   });
 
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.8 shows a message across all four controls and clears it', async ({
@@ -343,7 +341,7 @@ test.describe('Four Side Property Strip lab', () => {
     await expect(linked.locator('.ui-four-side-property-strip__message')).toHaveCount(0);
     const after = await linked.locator('.ui-four-side-property-strip').boundingBox();
     expect(after?.height ?? 0).toBeLessThan(before?.height ?? 0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Errors"]');
   });
 });
 
@@ -413,3 +411,21 @@ test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.2 UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 shows th
   expect(await demo.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await lab.expectAccessible('[data-lab-described-strip]');
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-FOUR-SIDE-PROPERTY-STRIP-1.7 shows whole values under the row’s actions in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('four-side-property-strip', { stylesheet, section: 'Description and actions' });
+    const row = page.locator('.ui-four-side-property-strip');
+    const action = await viewportBox(row.getByRole('button', { name: 'Reset inset' }));
+    const label = await viewportBox(row.locator('.ui-property-row__label'));
+    expect(Math.abs(action.y + action.height / 2 - label.y - label.height / 2)).toBeLessThan(2);
+    for (const input of await row.getByRole('textbox').all()) {
+      const box = await viewportBox(input);
+      expect(box.y).toBeGreaterThanOrEqual(label.y + label.height);
+      expect(await input.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+    }
+  });
+}

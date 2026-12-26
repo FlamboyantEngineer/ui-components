@@ -6,7 +6,7 @@ Every unit test in `src/`, `labs/src/` and `test/` and every browser test in `e2
 
 **T1. TypeScript next to the source.** A unit test is `<module>.test.ts`, or `.test.tsx` when it renders, beside the module it tests (`table-row.tsx` → `table-row.test.tsx`). `test/` holds repository-wide tests (package manifest, lint rules, the spec checker) and shared fixtures (`test/*-fixtures.tsx`, `test/hooks.ts`). Browser tests are `e2e/<component>.spec.ts`. **(enforced: Vitest only collects `*.test.ts(x)`; `check:structure` requires `<name>.test.tsx` for each component)**
 
-**T2. Test names start with the requirement IDs they verify**, then say what the reader sees: `it('UIC-TABLE-2.1 sorts by a column header press', …)`. A test may name several IDs; an ID may be split over several tests. `check:specs` fails when no test listed under a requirement's `Verification:` names its ID. **(enforced)**
+**T2. Test names start with the requirement IDs they verify**, then say what the reader sees: `it('UIC-TABLE-2.1 sorts by a column header press', …)`. A test may name several IDs; an ID may be split over several tests. `check:specs` fails when a test listed under a requirement's `Verification:` does not name its ID. **(enforced)**
 
 **T3. Check hooks against the spec.** The test that first renders a component's parts calls `expectHooksMatchSpec(container, 'SPEC-NAME', { slots, callerAttributes })` from `test/hooks.ts`. It fails on any `ui-*` class, `data-*` attribute or `--ui-*` property the spec does not declare, and on a required slot that did not render. Pass `document.body` for parts that render in a portal (popovers, menus, dialogs), and list the `data-*` attributes the test passed itself in `callerAttributes`.
 
@@ -24,11 +24,11 @@ Every unit test in `src/`, `labs/src/` and `test/` and every browser test in `e2
 
 **T8. Act through `userEvent`.** Start each test that interacts with `const user = userEvent.setup()` and await every call (`await user.click(…)`, `await user.keyboard('{ArrowDown}')`). user-event sends the pointer, focus and keyboard sequence a browser would, which React Aria's press and focus handling relies on.
 
-**T9. `fireEvent` only for what user-event cannot produce:** scroll, wheel, load, error, drag and drop (`dragStart` to `dragEnd`), `pointerCancel`, `lostPointerCapture`, composition events, the key events an input method sends while it composes (`isComposing`, key code 229), and the pointer enter a layout change sends under a still pointer with the move that follows it. Lint rejects every `fireEvent` call; each allowed one carries an `eslint-disable-next-line testing-library/prefer-user-event` comment, or a disable and re-enable pair around a block, that says after `--` which of these it simulates. No file disables the rule as a whole. An input-method test presses its keys through `pressComposingKeys` (`test/composition.ts`) unless it checks a sequence that helper does not send. **(enforced: `testing-library/prefer-user-event` and `directives/require-reason`; whether the reason holds is checked in review)**
+**T9. `fireEvent` only for what user-event cannot produce:** scroll, wheel, load, error, drag and drop (`dragStart` to `dragEnd`), `pointerCancel`, `lostPointerCapture`, composition events, the key events an input method sends while it composes (`isComposing`, key code 229), and the pointer enter a layout change sends under a still pointer with the move that follows it. Lint rejects every `fireEvent` call; each allowed one carries an `eslint-disable-next-line testing-library/prefer-user-event` comment, or a disable and re-enable pair around a block, that says after `--` which of these it simulates. No file disables the rule as a whole. An input-method test presses its keys through `pressComposing`, or `pressComposingKeys` for the usual sequence (`test/composition.ts`). **(enforced: `testing-library/prefer-user-event` and `directives/require-reason`; whether the reason holds is checked in review)**
 
 **T10. Fake timers go through user-event.** `test/setup.ts` lets Testing Library advance Vitest's fake clock (it settles each call on a zero timeout through a global `jest`), so plain `vi.useFakeTimers()` works and a test can check delays to the millisecond; use `{ shouldAdvanceTime: true }` only when real time passing does no harm. Set up the user with `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, and advance time inside `act(() => vi.advanceTimersByTime(ms))`. `test/setup.ts` restores real timers after every test. Without `advanceTimers`, user-event's own delays wait on frozen timers and the test hangs.
 
-**T11. Wait for what React Aria defers.** Overlays open after the press, focus moves into them and back to the trigger in a later frame, and some focus moves follow a re-render. Use `await screen.findByRole('menu')`, `await waitFor(() => expect(trigger).toHaveFocus())` or `findBy` queries for those, and plain `getBy` queries for everything that is synchronous. Never sleep for a fixed time.
+**T11. Wait for what React Aria defers.** Overlays open after the press, focus moves into them and back to the trigger in a later frame, and some focus moves follow a re-render. Use `await screen.findByRole('menu')`, `await waitFor(() => expect(trigger).toHaveFocus())` or `findBy` queries for those, and plain `getBy` queries for everything that is synchronous. Never sleep for a fixed time; the one exception is `pause` (`test/timers.ts`), which proves that nothing follows. Step a fake clock with `step` and `advance` from the same file.
 
 ## Speed and isolation
 
@@ -58,11 +58,11 @@ The Testing Library and jest-dom plugins lint every test. These rules are off on
 
 **T17. Control time with `page.clock`.** Call `page.clock.install()` before `lab.open`, and pause the clock (`pauseAt`) only once overlays have opened, since popovers need running timers to appear.
 
-**T18. Run axe on settled overlays.** Wait until an overlay has no `data-entering` or `data-exiting` attribute before `lab.expectAccessible`: mid-transition opacity produces false contrast violations.
+**T18. Run axe on the part the test changed, settled.** Pass `lab.expectAccessible` the demo, section or overlay the test acted on: the sweep has scanned the rest of the lab, and axe takes time for every element. An overlay drawn outside its demo is named itself. Wait until an overlay has no `data-entering` or `data-exiting` attribute before `lab.expectAccessible`: mid-transition opacity produces false contrast violations.
 
 **T19. Mind the sticky lab toolbar.** The lab chrome is a sticky bar at the top of the page; a target scrolled to the top edge sits under it and the click lands on the toolbar. Bring targets into view with `scrollIntoViewIfNeeded()` and let scrolling settle (two animation frames) before pointer actions, or drive the control from the keyboard.
 
-**T20. Retry combobox typing from an empty input.** On a loaded runner the first keys can land before the list opens. Clear the input, focus it and type inside one `toPass` block, so a retry starts over rather than appending.
+**T20. Press a key once.** A picker opens on the first key a reader presses, so press or type once and wait for the list. Pressing again until it opens hides a lost first key, which is a fault to report against the component.
 
 ## Assertions
 

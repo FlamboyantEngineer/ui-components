@@ -4,6 +4,7 @@ import { Activity, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize, stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { pause } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { CascaderField, type CascaderOption, type CascaderValue } from './cascader-field.js';
 import type { CascaderLoader } from './use-cascader-loads.js';
@@ -184,8 +185,10 @@ describe('CascaderField', () => {
     ];
     render(<CascaderField label="Place" options={remote} loadChildren={loadChildren} />);
     await user.click(trigger());
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(status).toHaveTextContent('Loading');
     expect(calls).toHaveLength(1);
     expect(calls[0]?.option.id).toBe('east');
     // Focus waits on the branch until its options arrive.
@@ -430,12 +433,7 @@ describe('CascaderField', () => {
     expect(trigger()).toHaveAccessibleName('Place Select an option');
     act(() => form?.reset());
     // The field resets once the form's reset event has passed.
-    await act(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 5);
-        }),
-    );
+    await pause(5);
     expect(trigger()).toHaveAccessibleName('Place North / Hills / Oak Rise');
     rerender(
       <form>
@@ -535,5 +533,12 @@ describe('CascaderField', () => {
     await user.click(screen.getByRole('option', { name: 'Short' }));
     expect(within(panel('Short')).getAllByRole('option')).toHaveLength(3);
     expect(panel('Short')).not.toHaveAttribute('data-virtualized');
+  });
+
+  it('UIC-CASCADER-FIELD-1.1 ends the trigger with a chevron outside its name', () => {
+    render(<CascaderField label="Place" options={[{ id: 'north', label: 'North' }]} />);
+    const chevron = trigger().lastElementChild;
+    expect(chevron).toHaveClass('ui-cascader-field__chevron');
+    expect(chevron).toHaveAttribute('aria-hidden', 'true');
   });
 });

@@ -14,8 +14,19 @@ interface FileDrop {
   };
 }
 
-function carriesFiles(event: DragEvent): boolean {
+/** Whether a drag holds files, which a drag tells before its drop. */
+export function carriesFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+}
+
+/**
+ * Refuses dragged files over a control that takes none now: the pointer says so, and the browser
+ * does not open the file in place of the page. A drop area around the control may still take them.
+ */
+export function refuseFiles(event: DragEvent): void {
+  if (event.defaultPrevented || !carriesFiles(event)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'none';
 }
 
 /** The files chosen in the system file chooser, handed to `onAttach` when there are any. */
@@ -68,6 +79,7 @@ export function useFileDrop(onAttach: ((files: File[]) => void) | undefined): Fi
         setDepth((current) => current + 1);
       },
       onDragOver(event) {
+        if (!onAttach) refuseFiles(event);
         if (!accepts(event)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';

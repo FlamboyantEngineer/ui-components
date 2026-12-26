@@ -1,13 +1,13 @@
-import { expect, labTest, matrixCell } from './fixtures.js';
+import { expect, matrixCell, test } from './fixtures.js';
 import { expectControlsBeforeContent } from './row-controls.js';
 import { expectRowMenuReturnsFocus } from './row-menu.js';
-
-const test = labTest('list-row');
 
 test.describe('List Row lab', () => {
   test('UIC-LIST-ROW-1.1 UIC-LIST-ROW-2.1 UIC-LIST-ROW-2.2 keeps native roles and one link per link row', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: ['Kinds and states', 'Content'] });
     const link = matrixCell(page, 'kind=link state=default');
     await expect(link.getByRole('list')).toHaveCount(1);
     await expect(link.getByRole('listitem')).toHaveCount(1);
@@ -21,9 +21,30 @@ test.describe('List Row lab', () => {
     await expect(trailing.locator('.ui-list-row__trailing').getByRole('button')).toBeVisible();
   });
 
+  test('UIC-LIST-ROW-2.1 UIC-LIST-ROW-2.5 shows a press over the hover fill and keeps the current fill under the pointer', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('list-row', { section: 'Kinds and states' });
+    const button = matrixCell(page, 'kind=action state=default').getByRole('button');
+    const fill = () => button.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await button.hover();
+    const hovered = await fill();
+    await page.mouse.down();
+    await expect(button).toHaveAttribute('data-pressed', 'true');
+    expect(await fill()).not.toBe(hovered);
+    await page.mouse.up();
+    const current = matrixCell(page, 'kind=action state=current').getByRole('button');
+    const resting = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await current.hover();
+    await expect(current).toHaveCSS('background-color', resting);
+  });
+
   test('UIC-LIST-ROW-1.2 UIC-LIST-ROW-1.3 moves between rows by keyboard and keeps one tab stop', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'Keyboard navigation' });
     const search = page.getByRole('searchbox', { name: 'Filter cities' });
     const primary = (city: string) => page.locator(`[data-city="${city}"] .ui-list-row__primary`);
     await search.focus();
@@ -57,7 +78,9 @@ test.describe('List Row lab', () => {
 
   test("UIC-LIST-ROW-1.2 keeps the tab stop on an enabled row after a disabled row's trailing control", async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'Keyboard navigation' });
     const search = page.getByRole('searchbox', { name: 'Filter cities' });
     const primary = (city: string) => page.locator(`[data-city="${city}"] .ui-list-row__primary`);
     await primary('oslo').focus();
@@ -72,7 +95,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-1.5 moves focus to the next row when the focused row is removed', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'Focus recovery' });
     await page.getByRole('button', { name: 'Remove Banana' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-fruit="Cherry"] .ui-list-row__primary')).toBeFocused();
@@ -82,7 +107,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-1.5 cancels row-removal recovery when its window loses focus', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'Focus recovery' });
     const basket = page.getByRole('list', { name: 'Fruit basket' });
     const remove = basket.getByRole('button', { name: 'Remove Banana' });
     await remove.focus();
@@ -112,7 +139,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-1.6 UIC-LIST-ROW-2.9 draws dividers, ellipsizes text and wraps trailing content in narrow rows', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: ['Narrow rows', 'Content'] });
     const narrow = page.locator('[data-lab-narrow]');
     const rows = narrow.locator('.ui-list-row');
     expect(await rows.nth(1).evaluate((row) => getComputedStyle(row).borderTopStyle)).toBe('solid');
@@ -141,10 +170,12 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-2.13 draws leading controls before the text and tabs from them to their row', async ({
     page,
+    lab,
   }) => {
-    const lab = page.locator('[data-lab-leading]');
+    await lab.open('list-row', { section: ['Leading controls', 'Narrow rows'] });
+    const leading = page.locator('[data-lab-leading]');
     for (const crop of ['Beans', 'Carrots', 'Peas']) {
-      const row = lab.locator(`[data-crop="${crop}"]`);
+      const row = leading.locator(`[data-crop="${crop}"]`);
       const rowBox = await row.boundingBox();
       const lead = await row.getByRole('button', { name: `Show ${crop}` }).boundingBox();
       const primary = await row.locator('.ui-list-row__primary').boundingBox();
@@ -152,14 +183,14 @@ test.describe('List Row lab', () => {
       expect(Math.abs((lead?.x ?? 0) - (rowBox?.x ?? 0) - border - 8)).toBeLessThan(1);
       expect(Math.abs((primary?.x ?? 0) - (lead?.x ?? 0) - (lead?.width ?? 0) - 8)).toBeLessThan(1);
     }
-    const show = lab.getByRole('button', { name: 'Show Carrots' });
+    const show = leading.getByRole('button', { name: 'Show Carrots' });
     await expect(show).toHaveAttribute('aria-pressed', 'false');
     await show.press('Enter');
     await expect(show).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('Tab');
-    await expect(lab.getByRole('button', { name: /^Carrots/ })).toBeFocused();
+    await expect(leading.getByRole('button', { name: /^Carrots/ })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(lab.locator('[data-lab-output]')).toHaveText('Opened: Carrots');
+    await expect(leading.locator('[data-lab-output]')).toHaveText('Opened: Carrots');
 
     const narrow = page.locator('[data-lab-narrow] .ui-list-row').nth(1);
     const narrowLead = await narrow.locator('.ui-list-row__leading-controls').boundingBox();
@@ -172,7 +203,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-3.1 returns focus to a trailing menu button as its menu closes', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'List view selection' });
     const list = page.getByRole('grid', { name: 'Fruit single' });
     const row = list.getByRole('row', { name: /^Cherry/ });
     // The row's selection checkbox comes first, then its menu button.
@@ -192,6 +225,7 @@ test.describe('List Row lab', () => {
     page,
     lab,
   }) => {
+    await lab.open('list-row', { section: 'List view selection' });
     const list = page.getByRole('grid', { name: 'Fruit multiple' });
     const row = (name: string) => list.getByRole('row', { name: new RegExp(`^${name}`) });
     await expect(row('Apple')).not.toHaveAttribute(
@@ -222,7 +256,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-3.4 keeps a section header in view while its rows scroll', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'List view sections' });
     const list = page.getByRole('grid', { name: 'Produce' });
     await expect(list.getByRole('rowgroup')).toHaveCount(3);
     await list.evaluate((element) => {
@@ -237,7 +273,11 @@ test.describe('List Row lab', () => {
     await expect(list.getByRole('row', { name: /^Leek/ })).toBeFocused();
   });
 
-  test('UIC-LIST-ROW-3.5 reorders list view rows by keyboard drag and drop', async ({ page }) => {
+  test('UIC-LIST-ROW-3.5 reorders list view rows by keyboard drag and drop', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('list-row', { section: 'List view reordering' });
     const reorder = page.locator('[data-lab-reorder]');
     await reorder.getByRole('row', { name: /^Apple/ }).focus();
     await page.keyboard.press('ArrowRight');
@@ -254,7 +294,9 @@ test.describe('List Row lab', () => {
 
   test('UIC-LIST-ROW-3.6 renders only the rows in view and loads pages as the end scrolls in', async ({
     page,
+    lab,
   }) => {
+    await lab.open('list-row', { section: 'Long list view' });
     const long = page.locator('[data-lab-long]');
     await long.getByRole('button', { name: 'Show recipes' }).click();
     const list = long.getByRole('grid', { name: 'Recipes' });
@@ -273,11 +315,14 @@ test.describe('List Row lab', () => {
 
 test('UIC-LIST-ROW-4.1 keeps row handles and checkboxes left of vertically centered content', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'List view reordering' });
   await expectControlsBeforeContent(page.locator('[data-lab-reorder] .ui-list-view-item'));
 });
 
-test('UIC-LIST-ROW-2.2 draws row content inside a host-owned element', async ({ page }) => {
+test('UIC-LIST-ROW-2.2 draws row content inside a host-owned element', async ({ page, lab }) => {
+  await lab.open('list-row', { section: 'Row content in a host row' });
   const host = page.getByRole('group', { name: 'Host row' });
   await expect(host).toContainText('Quarterly notes');
   await expect(host).toContainText('Edited today');
@@ -286,7 +331,9 @@ test('UIC-LIST-ROW-2.2 draws row content inside a host-owned element', async ({ 
 
 test('UIC-LIST-ROW-3.3 UIC-LIST-ROW-3.5 keeps the rows and selection when reordering turns off and on', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'List view reordering' });
   const reorder = page.locator('[data-lab-reorder]');
   const banana = reorder.getByRole('row', { name: /^Banana/ });
   await banana.locator('.ui-list-view-item__checkbox').click();
@@ -310,6 +357,7 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 UIC-LIST-ROW-3.5 leaves the caret and ar
   page,
   lab,
 }) => {
+  await lab.open('list-row', { section: 'Fields in rows' });
   const list = page.getByRole('grid', { name: 'Fruit notes' });
   const note = list.getByRole('textbox', { name: 'Note for Apple' });
   // The rows drag by their handles only.
@@ -328,7 +376,8 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 UIC-LIST-ROW-3.5 leaves the caret and ar
   await lab.expectAccessible('[data-lab-section="Fields in rows"]');
 });
 
-test('UIC-LIST-ROW-3.6 moves the rows below one that grows by itself', async ({ page }) => {
+test('UIC-LIST-ROW-3.6 moves the rows below one that grows by itself', async ({ page, lab }) => {
+  await lab.open('list-row', { section: 'A long collection in a panel' });
   const panel = page.locator('[data-lab-demo="long-panel"]');
   await panel.getByRole('button', { name: 'Bring 300 more' }).click();
   const list = panel.locator('.ui-list-view[data-measured-rows]');
@@ -353,7 +402,9 @@ test('UIC-LIST-ROW-3.6 moves the rows below one that grows by itself', async ({ 
 
 test('UIC-LIST-ROW-3.6 shows the empty list, then loads pages without repeating a request', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'Empty, then loading pages' });
   const demo = page.locator('[data-lab-demo="paged-notes"]');
   const output = (name: string) => demo.locator(`[data-lab-output="${name}"]`);
   await expect(output('empty')).toHaveText('No notes yet. Fetch them.');
@@ -382,7 +433,9 @@ test('UIC-LIST-ROW-3.6 shows the empty list, then loads pages without repeating 
 
 test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.4 redraws stable rows and sections when their dependencies change', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'Redrawing stable rows' });
   const demo = page.locator('[data-lab-demo="dependent-list"]');
   const basil = demo.getByRole('row', { name: /Basil/ });
   await expect(basil).not.toContainText('Summer');
@@ -393,7 +446,9 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.4 redraws stable rows and sections when th
 
 test('UIC-LIST-ROW-3.6 counts section rows and virtualizes a long sectioned list by itself', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'Counting section rows' });
   const list = page
     .locator('[data-lab-demo="counted-sections"]')
     .getByRole('grid', { name: 'Shelves' });
@@ -403,7 +458,8 @@ test('UIC-LIST-ROW-3.6 counts section rows and virtualizes a long sectioned list
   expect(await list.getByRole('row').count()).toBeLessThan(60);
 });
 
-test('UIC-LIST-ROW-3.3 starts selected and keeps one row selected', async ({ page }) => {
+test('UIC-LIST-ROW-3.3 starts selected and keeps one row selected', async ({ page, lab }) => {
+  await lab.open('list-row', { section: 'Initial and required selection' });
   const demo = page.locator('[data-lab-demo="required-selection"]');
   const list = demo.getByRole('grid', { name: 'Herb of the week' });
   const chives = list.getByRole('row', { name: 'Chives' });
@@ -419,6 +475,7 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 types to rich rows by textValue and logs
   page,
   lab,
 }) => {
+  await lab.open('list-row', { section: 'Actions on rich rows' });
   const demo = page.locator('[data-lab-demo="action-log"]');
   const list = demo.getByRole('grid', { name: 'Herbs to cut' });
   await list.getByRole('row', { name: 'Basil' }).focus();
@@ -432,7 +489,9 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 types to rich rows by textValue and logs
 
 test('UIC-LIST-ROW-2.3 opens a link row in a new tab and reports middle clicks', async ({
   page,
+  lab,
 }) => {
+  await lab.open('list-row', { section: 'Link row in a new tab' });
   const demo = page.locator('[data-lab-demo="new-tab-row"]');
   const link = demo.getByRole('link', { name: 'Planting guide (opens in a new tab)' });
   await expect(link).toHaveAttribute('target', '_blank');

@@ -53,6 +53,9 @@ interface PageDrawing<V extends PdfViewport, C extends PdfTextContent> extends P
 
 const ignore = () => undefined;
 
+/** Asks the engine for something; what it throws at once rejects, so an effect never throws it. */
+const request = async <T>(ask: () => Promise<T>): Promise<T> => ask();
+
 /** Builds the page's text layer in `container` and reports it once rendered; returns a cancel. */
 function buildTextLayer<V extends PdfViewport, C extends PdfTextContent>(
   { loaded, pageIndex, viewport }: PageDrawing<V, C>,
@@ -61,8 +64,7 @@ function buildTextLayer<V extends PdfViewport, C extends PdfTextContent>(
 ): () => void {
   let layer: PdfTextLayer | null = null;
   let isCancelled = false;
-  loaded
-    .getTextContent(pageIndex)
+  request(() => loaded.getTextContent(pageIndex))
     .then((content) => {
       if (isCancelled) return undefined;
       const created = createTextLayer(loaded.engine, {
@@ -104,8 +106,7 @@ function buildAnnotationLayer<V extends PdfViewport, C extends PdfTextContent>(
 ): () => void {
   let layer: PdfAnnotationLayer<V, C> | null = null;
   let isCancelled = false;
-  page
-    .getAnnotations({ intent: 'display' })
+  request(() => page.getAnnotations({ intent: 'display' }))
     .then((annotations) => {
       const links = annotations.filter(isLink);
       if (isCancelled || links.length === 0) return undefined;
@@ -159,7 +160,7 @@ function usePageBitmap<V extends PdfViewport, C extends PdfTextContent>(
   useEffect(() => {
     const page = loaded.pages[pageIndex];
     const viewport = loaded.getViewport(pageIndex, scale);
-    if (!isNear || !canvas || !page || !viewport) return undefined;
+    if (loaded.isClosed() || !isNear || !canvas || !page || !viewport) return undefined;
     const cancel = drawPage({ loaded, page, viewport }, canvas, (error) => {
       setFailure(error);
       latestOnPageError.current?.(pageIndex, error);
@@ -197,11 +198,12 @@ export function usePageRender<V extends PdfViewport, C extends PdfTextContent>(
   const failure = usePageBitmap(options, attempt);
   useReleaseFarPage(loaded.pages[pageIndex], isNear);
   useEffect(() => {
+    if (!hasLayers || loaded.isClosed()) return undefined;
     const container = layerRef.current;
     const annotationLayer = annotationLayerRef.current;
     const page = loaded.pages[pageIndex];
     const viewport = loaded.getViewport(pageIndex, scale);
-    if (!hasLayers || !container || !annotationLayer || !page || !viewport) return undefined;
+    if (!container || !annotationLayer || !page || !viewport) return undefined;
     const drawing = { loaded, page, pageIndex, viewport };
     const cancels = [
       buildTextLayer(drawing, container, setTextLayer),

@@ -252,6 +252,10 @@ describe('TransferList', () => {
     expect(
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
     ).toHaveTextContent('No results');
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toEqual([
+      '',
+      'No results',
+    ]);
     expect(screen.getByRole('button', { name: 'Move all to Available' })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -273,7 +277,7 @@ describe('TransferList', () => {
         <TransferList aria-label="Cities" items={cities} />
       </Announcer>,
     );
-    const status = screen.getByRole('status');
+    const status = htmlElement(document.querySelector('.ui-announcer__polite'));
     await user.click(row('Lisbon'));
     await user.click(screen.getByRole('button', { name: 'Move selected to Chosen' }));
     expect(status).toHaveTextContent('1 item moved to Chosen');
@@ -454,44 +458,32 @@ describe('TransferList', () => {
     { timeout: 15_000 },
     async () => {
       const user = userEvent.setup();
-      const sizes = { clientWidth: 300, clientHeight: 200 };
-      for (const [name, value] of Object.entries(sizes)) {
-        Object.defineProperty(HTMLElement.prototype, name, {
-          configurable: true,
-          get: () => value,
-        });
-      }
+      stubElementSize(300, 200);
       const many = Array.from({ length: 2000 }, (_, index) => ({
         id: index,
         label: `Item ${index}`,
       }));
       const onChange = vi.fn<(value: Key[]) => void>();
-      try {
-        const { container } = render(
-          <TransferList
-            aria-label="Many"
-            items={many}
-            defaultValue={[1999]}
-            onChange={onChange}
-            virtualized
-            rowHeight={40}
-          />,
-        );
-        expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
-        const shown = within(side('Available')).getAllByRole('row');
-        expect(shown.length).toBeLessThan(40);
-        await waitFor(() =>
-          expect(side('Available')).toHaveAccessibleDescription(/^1,999 items\b/),
-        );
-        await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
-        const value = requireDefined(onChange.mock.lastCall)[0];
-        expect(value).toHaveLength(2000);
-        expect(value.slice(0, 2)).toEqual([1999, 0]);
-        expect(side('Chosen')).toHaveAccessibleDescription(/^2,000 items, 1,999 selected\b/);
-        expect(within(side('Chosen')).getAllByRole('row').length).toBeLessThan(40);
-      } finally {
-        for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-      }
+      const { container } = render(
+        <TransferList
+          aria-label="Many"
+          items={many}
+          defaultValue={[1999]}
+          onChange={onChange}
+          virtualized
+          rowHeight={40}
+        />,
+      );
+      expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
+      const shown = within(side('Available')).getAllByRole('row');
+      expect(shown.length).toBeLessThan(40);
+      await waitFor(() => expect(side('Available')).toHaveAccessibleDescription(/^1,999 items\b/));
+      await user.click(screen.getByRole('button', { name: 'Move all to Chosen' }));
+      const value = requireDefined(onChange.mock.lastCall)[0];
+      expect(value).toHaveLength(2000);
+      expect(value.slice(0, 2)).toEqual([1999, 0]);
+      expect(side('Chosen')).toHaveAccessibleDescription(/^2,000 items, 1,999 selected\b/);
+      expect(within(side('Chosen')).getAllByRole('row').length).toBeLessThan(40);
     },
   );
 

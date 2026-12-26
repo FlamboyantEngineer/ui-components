@@ -1,5 +1,5 @@
 import type { Key } from '../../core/props.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
 import type { SettingsItem, SettingsSection } from './settings-types.js';
 
 /** The matches of one section and group, under a heading of the section's path and the group. */
@@ -44,38 +44,38 @@ export function groupPageSettings<V extends object>(
 }
 
 interface SearchPass<V extends object> {
-  terms: readonly string[];
+  matches: (text: string) => boolean;
   found: SettingsResultGroup<V>[];
 }
 
 function searchSection<V extends object>(
   section: SettingsSection<V>,
   parents: readonly string[],
-  { terms, found }: SearchPass<V>,
+  pass: SearchPass<V>,
 ): void {
   const path = [...parents, section.label];
   for (const { name, settings } of groupPageSettings(section.settings ?? [])) {
     const heading = name === '' ? path : [...path, name];
-    const matches = settings.filter((setting) =>
-      textMatchesTerms([...heading, setting.label, ...getSettingWords(setting)].join(' '), terms),
+    const hits = settings.filter((setting) =>
+      pass.matches([...heading, setting.label, ...getSettingWords(setting)].join(' ')),
     );
-    if (matches.length > 0) found.push({ section, heading, settings: matches });
+    if (hits.length > 0) pass.found.push({ section, heading, settings: hits });
   }
-  for (const child of section.children ?? []) searchSection(child, path, { terms, found });
+  for (const child of section.children ?? []) searchSection(child, path, pass);
 }
 
 /**
  * Finds the settings whose section path, group, label, description and keywords hold every term
- * of the query. A blank query finds nothing.
+ * of the query, accents aside. A blank query finds nothing.
  */
 export function searchSettings<V extends object>(
   sections: readonly SettingsSection<V>[],
   query: string,
 ): SettingsSearch<V> {
-  const terms = splitMatchTerms(query);
+  const matches = createTextFilter(query);
   const groups: SettingsResultGroup<V>[] = [];
-  if (terms.length > 0) {
-    for (const section of sections) searchSection(section, [], { terms, found: groups });
+  if (matches) {
+    for (const section of sections) searchSection(section, [], { matches, found: groups });
   }
   return { groups, sectionKeys: new Set(groups.map((group) => group.section.id)) };
 }

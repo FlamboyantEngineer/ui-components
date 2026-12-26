@@ -10,6 +10,7 @@ import {
   queryStrings,
 } from '../../core/strings/index.js';
 import { isFromWithin } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Menu } from '../menu/menu.js';
@@ -27,16 +28,6 @@ interface ConditionActionsProps {
   index: number;
   /** How many siblings it has, itself included. */
   count: number;
-}
-
-const moveKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
-
-/** The move Alt+Arrow Up or Alt+Arrow Down asks for, if `event` is one. */
-function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
-  return event.altKey ? moveKeys.get(event.key) : undefined;
 }
 
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */
@@ -62,7 +53,7 @@ function useConditionMenu({ id, index, count }: ConditionActionsProps) {
     disabledKeys: [...(isFirst ? ['move-up'] : []), ...(isLast ? ['move-down'] : [])],
     /** Moves the node for Alt+Arrow keys, unless it is at that end; returns whether it was one. */
     moveByKey: (event: KeyboardEvent) => {
-      const delta = toMoveDelta(event);
+      const delta = readMoveStep(event);
       if (!delta || isLocked) return false;
       if (!(delta === -1 ? isFirst : isLast)) actions.move(id, delta);
       return true;

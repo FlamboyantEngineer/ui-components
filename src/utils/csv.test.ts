@@ -28,6 +28,18 @@ describe('comma-separated values', () => {
     expect(formatCsv([['=SUM(A1)']], { escapeFormulas: false })).toBe('=SUM(A1)');
   });
 
+  it.each(['\n=1+1', '＝1+1', '＋1+1', '－1+1', '＠cmd'])(
+    'UIC-TABLE-16.1 prefixes %j, which some spreadsheets read as a formula too',
+    (text) => {
+      expect(formatCsv([[text]])).toContain(`'${text}`);
+    },
+  );
+
+  it('UIC-TABLE-16.1 reads a long run of digits once, whatever follows it', () => {
+    const digits = '1'.repeat(200_000);
+    expect(formatCsv([[`-${digits}x`, `-${digits}`]])).toBe(`'-${digits}x,-${digits}`);
+  });
+
   it('UIC-TABLE-16.1 refuses a delimiter that cannot separate cells', () => {
     expect(() => formatCsv([['a']], { delimiter: '"' })).toThrow(Error);
     expect(() => formatCsv([['a']], { delimiter: ',,' })).toThrow(Error);

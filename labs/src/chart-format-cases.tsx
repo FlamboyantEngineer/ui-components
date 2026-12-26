@@ -22,7 +22,6 @@ const room: LineChartSeries[] = [
   {
     id: 'seats',
     label: 'Seats taken',
-    tone: 'info',
     points: [
       { x: '2026-03-02T08:00:00Z', y: 900 },
       { x: '2026-03-02T10:00:00Z', y: 3400 },

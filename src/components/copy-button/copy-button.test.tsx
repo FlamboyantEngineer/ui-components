@@ -3,7 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provide } from '../../../test/missing-features.js';
 import { expectRootProps } from '../../../test/root-props.js';
+import { step } from '../../../test/timers.js';
 import { UiProvider } from '../../core/provider.js';
 import { CopyButton } from './copy-button.js';
 
@@ -33,9 +35,7 @@ describe('CopyButton', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Copied');
     expectHooksMatchSpec(container, 'COPY-BUTTON', { slots: 'all' });
 
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(root).not.toHaveAttribute('data-copied');
     expect(button.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'copy');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -102,7 +102,7 @@ describe('CopyButton', () => {
   it('UIC-COPY-BUTTON-1.1 neither copies nor announces an earlier refused write of a changed value', async () => {
     const user = userEvent.setup();
     const execCommand = vi.fn(() => true);
-    Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+    provide(document, 'execCommand', execCommand);
     let refuseEarlier: ((error: Error) => void) | undefined;
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
@@ -127,7 +127,6 @@ describe('CopyButton', () => {
     expect(onCopy.mock.calls).toEqual([[true], [false]]);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
     expect(announcement()).not.toBe(announced);
-    Reflect.deleteProperty(document, 'execCommand');
   });
 
   it('UIC-COPY-BUTTON-1.3 takes its name and announcements from the label and provider strings', async () => {

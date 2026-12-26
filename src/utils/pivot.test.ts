@@ -23,6 +23,21 @@ const describeRows = (rows: readonly PivotRow[]): unknown[] =>
   );
 
 describe('pivot', () => {
+  it('UIC-PIVOT-TABLE-1.1 groups dates by their day in the time zone, in day order', () => {
+    const records = ['2026-03-01T09:00Z', '2026-03-01T10:00Z', '2025-04-04T02:00Z', 'soon'].map(
+      (at) => ({ day: new Date(at), value: 1 }),
+    );
+    const layout: PivotLayout = { rows: ['day'], columns: ['day'], values: [{ field: 'value' }] };
+    const result = pivot(records, layout, { locale: 'de', timeZone: 'America/New_York' });
+    expect(result.rows.map(({ value, total }) => [value, total[0]])).toEqual([
+      ['2025-04-03', 1],
+      ['2026-03-01', 2],
+      [null, 1],
+    ]);
+    expect(result.columns.map(({ path }) => path[0])).toEqual(['2025-04-03', '2026-03-01', null]);
+    expect(result.totals['["2026-03-01"]']).toEqual([2]);
+  });
+
   it('UIC-PIVOT-TABLE-1.1 groups rows by nested row fields and columns by column fields', () => {
     const result = pivot(sales, layout, 'en-US');
     expect(describeRows(result.rows)).toEqual([

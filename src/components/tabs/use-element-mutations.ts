@@ -1,8 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
 import { observeMutations } from '../../utils/observe-changes.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useWatchedElement } from '../../utils/use-watched-element.js';
 
 /**
  * Calls `onChange` for the mutations `options` names under the element `getElement` returns after
@@ -16,25 +16,9 @@ export function useElementMutations(
   options: MutationObserverInit,
 ) {
   const latest = useLatest({ onChange, options });
-  const watched = useRef<{ element: Element; stop: () => void } | null>(null);
-  useLayoutEffect(() => {
-    const element = getElement() ?? null;
-    if (watched.current?.element === element) return;
-    watched.current?.stop();
-    watched.current = null;
-    if (!element) return;
+  useWatchedElement(getElement, (element) => {
     const notify = () => latest.current.onChange();
     notify();
-    watched.current = {
-      element,
-      stop: observeMutations([element], latest.current.options, notify),
-    };
+    return observeMutations([element], latest.current.options, notify);
   });
-  useLayoutEffect(
-    () => () => {
-      watched.current?.stop();
-      watched.current = null;
-    },
-    [],
-  );
 }

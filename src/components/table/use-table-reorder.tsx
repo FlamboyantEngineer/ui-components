@@ -14,11 +14,12 @@ import { createKeyIndex } from '../../utils/create-key-index.js';
 import { readKeyText } from '../../utils/from-collection-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isElement } from '../../utils/is-element.js';
+import { readMoveStep } from '../../utils/key-chords.js';
+import { type MoveWatch, noteMove, toMovePlace, useMoveWatch } from '../../utils/move-status.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import {
   type CollectionDragAndDropOptions,
   type CollectionDropTarget,
-  isMoveChord,
   useReorderDragAndDrop,
 } from '../../utils/use-reorder-drag-and-drop.js';
 import {
@@ -28,7 +29,14 @@ import {
 } from '../drag-handle/drag-handle.js';
 import { tableHooks } from './table-hooks.js';
 import { isWithinReorderGroup } from './table-reorder-groups.js';
-import { indexRowPositions, isEffectiveTableMove, type TableRow } from './table-rows.js';
+import {
+  getRowText,
+  indexRowPositions,
+  isEffectiveTableMove,
+  type TableColumn,
+  type TableRow,
+} from './table-rows.js';
+import { getRowHeaderColumns } from './table-structure.js';
 
 const noRows: readonly never[] = [];
 
@@ -46,6 +54,8 @@ export interface TableReorder<T> {
   /** The options the grid hands to `useDragAndDrop`. */
   dragAndDrop: CollectionDragAndDropOptions;
   isMovable: (row: T) => boolean;
+  /** What `MoveStatus` announces the Alt+Arrow moves from. */
+  moves: MoveWatch;
   /** Handlers for the table root: Alt+ArrowUp/Down moves, and refused drags of fixed rows. */
   rootProps: {
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
@@ -64,6 +74,8 @@ interface ReorderSnapshot<T> {
   reorder: TableReorderOptions<T> | undefined;
   /** Whether a row is disabled, which keeps it from moving. */
   isRowDisabled: (row: T) => boolean;
+  /** The columns shown, whose row headers name a moved row. */
+  columns: readonly TableColumn<T>[];
   groupKeys?: ReadonlyMap<Key, Key>;
 }
 
@@ -88,11 +100,6 @@ function indexRows<T extends TableRow>(rows: readonly T[]): RowIndex<T> {
     positions: indexRowPositions(rows),
   };
 }
-
-const moveKeys = new Map<string, -1 | 1>([
-  ['ArrowUp', -1],
-  ['ArrowDown', 1],
-]);
 
 /**
  * The key of the body or footer row of this table that holds `target`, or null. A text control in
@@ -159,6 +166,14 @@ function resolveStep<T extends TableRow>(
   return isWithinReorderGroup(snapshot.groupKeys, move) ? move : null;
 }
 
+/** Where a row sits among the rows it moves between: those drawn, or those of its group. */
+function readRowPlace<T extends TableRow>({ rows, groupKeys }: ReorderSnapshot<T>, key: Key) {
+  const group = groupKeys?.get(key);
+  const peers = groupKeys ? rows.filter((row) => groupKeys.get(row.id) === group) : rows;
+  const index = peers.findIndex((row) => row.id === key);
+  return toMovePlace(index, peers.length);
+}
+
 function renderDropIndicator(target: CollectionDropTarget) {
   return <DropIndicator target={target} className={tableHooks.slotClass('drop-indicator')} />;
 }
@@ -211,13 +226,17 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
     [topLevel, reorder, isRowDisabled],
   );
 
+  const moves = useMoveWatch((key) => readRowPlace(snapshot, key));
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const step = moveKeys.get(event.key);
-    const key = step && isMoveChord(event) ? findRowKey(event.target, event.currentTarget) : null;
+    const step = readMoveStep(event);
+    const key = step ? findRowKey(event.target, event.currentTarget) : null;
     const row = key === null ? undefined : findMovableRow(indexed, key);
     if (!reorder || !row || !step) return;
     const move = resolveStep(indexed, row, step);
-    if (move) reorder.onMove(move);
+    if (move) {
+      noteMove(moves, row.id, getRowText(row, getRowHeaderColumns(snapshot.columns)));
+      reorder.onMove(move);
+    }
     event.preventDefault();
     event.stopPropagation();
   };
@@ -231,6 +250,7 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
   return {
     dragAndDrop,
     isMovable,
+    moves,
     rootProps: {
       onKeyDownCapture,
       onDragStartCapture,

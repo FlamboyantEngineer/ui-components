@@ -39,6 +39,15 @@
   --ref-chat-question-chosen-edge: none;
 }
 
+/* A tool call's card has the secondary button's fill, so its secondary buttons are outlined. */
+.ui-chat-tool-call .ui-button[data-variant='secondary'] {
+  border-color: var(--border);
+
+  &:not([data-hovered], [data-pressed]) {
+    background: var(--background);
+  }
+}
+
 /* The history menu's search field is the command palette's. */
 .ui-chat__history-search {
   gap: 6px;

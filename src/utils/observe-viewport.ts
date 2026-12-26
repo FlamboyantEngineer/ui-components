@@ -1,3 +1,4 @@
+import { isElement } from './is-element.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
 
 // Layout observation shared by a region's overlay scrollbars, edges and overview: one measurement
@@ -35,14 +36,17 @@ interface ViewportObserverOptions {
    * viewport comes or goes; deeper content changes still wait for a frame.
    */
   immediate?: boolean | undefined;
-  /** Also measure when the document's fonts finish loading, which re-wraps text in place. */
-  fonts?: boolean | undefined;
   /**
    * With `subtree`, whether attribute changes inside count as content changes. Defaults to true;
    * false for a measurement that follows only nodes and text, so focus and selection attributes
    * moving between rows measure nothing.
    */
   attributes?: boolean | undefined;
+  /**
+   * Told of every change before the measurement it leads to: the nodes that changed (with `subtree`,
+   * anywhere inside; an image that loaded too), or null where a resize or a font may change it all.
+   */
+  onChange?: ((changed: readonly Node[] | null) => void) | undefined;
 }
 
 export interface ViewportObserver {
@@ -53,8 +57,31 @@ export interface ViewportObserver {
   disconnect: () => void;
 }
 
+/** Keeps a resize observer on the elements `getTargets` returns now; without one, watches none. */
+function watchSizes(
+  resize: ResizeObserver | null,
+  getTargets: () => Iterable<Element | null>,
+): () => void {
+  const observed = new Set<Element>();
+  return () => {
+    if (!resize) return;
+    const wanted = new Set(getTargets());
+    for (const target of observed) {
+      if (wanted.has(target)) continue;
+      resize.unobserve(target);
+      observed.delete(target);
+    }
+    for (const target of wanted) {
+      if (!target || observed.has(target)) continue;
+      resize.observe(target);
+      observed.add(target);
+    }
+  };
+}
+
 /**
- * Observes `element` with the observers of its window `view`. Without `ResizeObserver`, content
+ * Observes `element` with the observers of its window `view`, and the fonts of its document, whose
+ * loading changes the width of text in place. Without `ResizeObserver`, content
  * changes and explicit `schedule` calls still remeasure.
  */
 export function observeViewport(
@@ -65,13 +92,12 @@ export function observeViewport(
     getExtraTargets,
     subtree = false,
     immediate = false,
-    fonts,
     attributes = true,
+    onChange,
   }: ViewportObserverOptions,
 ): ViewportObserver {
   let active = true;
   let frame: number | null = null;
-  const observed = new Set<Element>();
   const schedule = () => {
     if (!active || frame !== null) return;
     frame = view.requestAnimationFrame(() => {
@@ -85,30 +111,25 @@ export function observeViewport(
     frame = null;
     measure();
   };
-  const resize =
-    typeof view.ResizeObserver === 'function'
-      ? new view.ResizeObserver(immediate ? measureNow : schedule)
-      : null;
-  const watch = () => {
-    if (!active || !resize) return;
-    const wanted = new Set([element, ...element.children, ...(getExtraTargets?.() ?? [])]);
-    for (const target of observed) {
-      if (wanted.has(target)) continue;
-      resize.unobserve(target);
-      observed.delete(target);
-    }
-    for (const target of wanted) {
-      if (!target || observed.has(target)) continue;
-      resize.observe(target);
-      observed.add(target);
-    }
+  const remeasure = () => {
+    onChange?.(null);
+    if (immediate) measureNow();
+    else schedule();
   };
+  const resize =
+    typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(remeasure) : null;
+  const watch = watchSizes(resize, () => [
+    element,
+    ...element.children,
+    ...(getExtraTargets?.() ?? []),
+  ]);
   const observe = () => {
-    watch();
+    if (active) watch();
     schedule();
   };
   // Only added or removed nodes can change the watched children; other changes just remeasure.
   const mutations = new view.MutationObserver((records) => {
+    onChange?.(records.map((record) => record.target));
     if (!hasNodeChanges(records)) return schedule();
     watch();
     const isChildChange = records.some(
@@ -117,8 +138,16 @@ export function observeViewport(
     return immediate && isChildChange ? measureNow() : schedule();
   });
   mutations.observe(element, subtree ? { ...contentChanges, attributes } : { childList: true });
-  if (subtree) element.addEventListener('load', schedule, true);
-  const stopFonts = fonts ? listenFontsLoaded(element, schedule) : null;
+  const onLoad = (event: Event) => {
+    if (isElement(event.target)) onChange?.([event.target]);
+    schedule();
+  };
+  if (subtree) element.addEventListener('load', onLoad, true);
+  const onFonts = () => {
+    onChange?.(null);
+    schedule();
+  };
+  const stopFonts = listenFontsLoaded(element, onFonts);
   // An immediate observer's owner measures as it starts, so only a deferred one schedules here.
   if (immediate) watch();
   else observe();
@@ -128,10 +157,9 @@ export function observeViewport(
     disconnect() {
       active = false;
       resize?.disconnect();
-      observed.clear();
       mutations.disconnect();
-      element.removeEventListener('load', schedule, true);
-      stopFonts?.();
+      element.removeEventListener('load', onLoad, true);
+      stopFonts();
       if (frame !== null) view.cancelAnimationFrame(frame);
       frame = null;
     },

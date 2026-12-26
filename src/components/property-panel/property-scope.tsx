@@ -9,7 +9,9 @@ import { useFormBoundary } from '../../utils/form-boundary.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
-import { FilterMatchProvider, splitMatchTerms } from '../text-match/text-match.js';
+import { createTextFilter } from '../text-match/match-ranges.js';
+import { FilterMatchProvider } from '../text-match/text-match.js';
+import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
   hasNoPropertyMatch,
   PropertyScopeContext,
@@ -73,16 +75,16 @@ export function ScopeLevel({
 }: PropertyScopeProps & { isInherited: boolean }) {
   const strings = useText(commonStrings);
   const parent = usePropertyScope();
-  const terms = useMemo(() => splitMatchTerms(query), [query]);
+  const matches = useMemo(() => createTextFilter(query), [query]);
   // A query lifted to reveal a field stays lifted until the query changes.
   const [liftedQuery, setLiftedQuery] = useState<string | null>(null);
   const isLifted = liftedQuery === query;
-  const isFiltering = !isLifted && (filter ? query.trim() !== '' : terms.length > 0);
+  const isFiltering = !isLifted && (filter ? query.trim() !== '' : matches !== null);
   const { report, total } = usePropertyTallies();
   const latestClear = useLatest(onClear);
   const own = useMemo(
     () => ({
-      terms,
+      matches,
       isFiltering,
       query,
       filter,
@@ -93,17 +95,21 @@ export function ScopeLevel({
         latestClear.current?.();
       },
     }),
-    [terms, isFiltering, query, filter, report, latestClear],
+    [matches, isFiltering, query, filter, report, latestClear],
   );
   const hasNoMatch = !isInherited && hasNoPropertyMatch(isFiltering, total);
 
   return (
     <div {...rest} {...hooks.root({ className })}>
-      <FilterMatchProvider query={isLifted ? '' : query} isInherited={isInherited}>
+      <FilterMatchProvider query={isLifted ? '' : query} ignoreAccents isInherited={isInherited}>
         <PropertyScopeProvider value={isInherited ? parent : own}>{children}</PropertyScopeProvider>
       </FilterMatchProvider>
       {isInherited ? null : (
-        <div {...hooks.slot('status')} role="status">
+        // Said apart from the drawn notice, whose text changes with every key of the query.
+        <VisuallyHidden role="status">{hasNoMatch ? strings.noResults : ''}</VisuallyHidden>
+      )}
+      {isInherited ? null : (
+        <div {...hooks.slot('status')}>
           {hasNoMatch ? (
             <EmptyState
               size="sm"

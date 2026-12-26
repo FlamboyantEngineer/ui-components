@@ -2,7 +2,12 @@
 
 import { memo, type ReactNode } from 'react';
 import { useText } from '../../core/provider.js';
-import { chatMessageStrings, chatToolStrings, contentStrings } from '../../core/strings/index.js';
+import {
+  chatMessageStrings,
+  chatToolStrings,
+  commonStrings,
+  contentStrings,
+} from '../../core/strings/index.js';
 import {
   ChatMessage,
   type ChatMessageGroupPosition,
@@ -44,6 +49,7 @@ export type ChatPartOptions = Pick<
   | 'textFormat'
   | 'math'
   | 'renderMath'
+  | 'images'
   | 'expandsActivity'
   | 'toolGlyphs'
   | 'animatedToolGlyphs'
@@ -99,12 +105,14 @@ function useQuote(
   quoted: ChatMessageData | undefined,
   context: ChatMessageContext,
 ): ChatQuoteData | undefined {
-  const strings = useText(chatMessageStrings, contentStrings);
+  const strings = useText(chatMessageStrings, commonStrings, contentStrings);
   if (!quoted) return undefined;
   const author = context.participants.get(quoted.authorId ?? '');
   const excerpt = quoted.isDeleted
     ? strings.chatMessageDeleted
-    : readMessageExcerpt(quoted, context.parts.textFormat);
+    : readMessageExcerpt(quoted, context.parts.textFormat, (names) =>
+        strings.itemList(names, 'unit'),
+      );
   return { authorName: author?.name ?? '', excerpt, messageId: quoted.id };
 }
 
@@ -155,7 +163,7 @@ function useAnnouncement(message: ChatMessageData, { parts }: ChatMessageContext
  * One message of a chat: its author, time, status, delivery and quote, its parts, reactions and
  * readers, and the commands the chat offers for it in an action bar and a context menu.
  */
-export const ChatMessageView = memo(function ChatMessageView({
+export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
   message,
   canRetry,
   groupPosition,

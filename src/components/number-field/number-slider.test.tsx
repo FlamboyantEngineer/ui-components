@@ -37,32 +37,22 @@ describe('NumberField slider display', () => {
         onChangeEnd,
         validate,
       };
-      const { container, rerender } = render(
+      const form = (value: number) => (
         <form aria-label="Values">
           <NumberField
             {...props}
             display="slider"
             label="Amount"
             name="amount"
-            {...(controlled ? { value: 0.05 } : { defaultValue: 0.05 })}
+            {...(controlled ? { value } : { defaultValue: value })}
             committedValue={0.05}
           />
-        </form>,
+        </form>
       );
+      const { container, rerender } = render(form(0.05));
       expect(screen.getByRole('slider', { name: 'Amount' })).toHaveValue('0.05');
       expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
-      rerender(
-        <form aria-label="Values">
-          <NumberField
-            {...props}
-            display="slider"
-            label="Amount"
-            name="amount"
-            {...(controlled ? { value: 0.85 } : { defaultValue: 0.85 })}
-            committedValue={0.05}
-          />
-        </form>,
-      );
+      rerender(form(0.85));
       const expected = controlled ? 0.85 : 0.05;
       const thumb = screen.getByRole('slider', { name: 'Amount' });
       expect(thumb).toHaveValue(String(expected));
@@ -97,7 +87,7 @@ describe('NumberField slider display', () => {
         onChangeEnd,
         validate,
       };
-      const { container, rerender } = render(
+      const form = (value: NumberRange) => (
         <form aria-label="Values">
           <NumberField
             {...props}
@@ -106,27 +96,15 @@ describe('NumberField slider display', () => {
             label="Amount"
             startName="from"
             endName="to"
-            {...(controlled ? { value: initial } : { defaultValue: initial })}
+            {...(controlled ? { value } : { defaultValue: value })}
             committedValue={initial}
           />
-        </form>,
+        </form>
       );
+      const { container, rerender } = render(form(initial));
       expect(thumbs().map((thumb) => thumb.value)).toEqual(['0.05', '0.85']);
       expect(fieldOf(container)).not.toHaveAttribute('data-dirty');
-      rerender(
-        <form aria-label="Values">
-          <NumberField
-            {...props}
-            range
-            display="slider"
-            label="Amount"
-            startName="from"
-            endName="to"
-            {...(controlled ? { value: external } : { defaultValue: external })}
-            committedValue={initial}
-          />
-        </form>,
-      );
+      rerender(form(external));
       const expected = controlled ? external : initial;
       expect(thumbs().map((thumb) => thumb.value)).toEqual(expected.map(String));
       expect(thumbs().map((thumb) => thumb.getAttribute('aria-valuetext'))).toEqual(

@@ -64,7 +64,7 @@ test.describe('Portal lab', () => {
     await expect(wrapper).toHaveCount(1);
     await expect(wrapper).not.toHaveAttribute('role');
     await expect(wrapper).not.toHaveAttribute('tabindex');
-    await expect(page.getByRole('status')).toHaveText(/Report\.pdf saved/);
+    await expect(wrapper.getByRole('status')).toHaveText(/Report\.pdf saved/);
     await page.getByRole('button', { name: 'Dismiss' }).focus();
     await page.keyboard.press('Enter');
     await expect(wrapper).toHaveCount(0);

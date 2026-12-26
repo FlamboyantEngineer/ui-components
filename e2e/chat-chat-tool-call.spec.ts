@@ -31,6 +31,14 @@ test.describe('Chat Tool Call lab', () => {
       await expect(triggerOf(row)).toHaveAccessibleName(/^Read notes\/menu\.md/);
     }
   });
+  test('UIC-CHAT-39.1 wraps a long call name inside a narrow card', async ({ page, lab }) => {
+    await lab.open('chat-controller', { section: 'Reducer' });
+    const narrow = matrixCell(page, 'ending=finish events=5').locator('.ui-chat-tool-call');
+    const frame = await boxOf(narrow);
+    const label = await boxOf(narrow.locator('.ui-chat-tool-call__label'));
+    expect(label.x + label.width).toBeLessThanOrEqual(frame.x + frame.width);
+  });
+
   test('UIC-CHAT-39.1 UIC-CHAT-39.3 UIC-CHAT-39.5 UIC-CHAT-40.5 draws every status', async ({
     page,
     lab,
@@ -41,10 +49,8 @@ test.describe('Chat Tool Call lab', () => {
       await expect(call).toHaveAttribute('data-status', status);
       await expect(triggerOf(call)).toHaveAccessibleName(new RegExp(`^Search recipes ${text}`));
     }
-    await expect(card(page, 'status=running details=none expansion=collapsed')).toHaveAttribute(
-      'aria-busy',
-      'true',
-    );
+    const running = card(page, 'status=running details=none expansion=collapsed');
+    await expect(running.locator('.ui-chat-tool-call__body')).toHaveAttribute('aria-busy', 'true');
     const failed = card(page, 'status=failed details=none expansion=collapsed');
     await expect(failed.locator('.ui-chat-tool-call__error')).toBeHidden();
     await expect(
@@ -305,4 +311,59 @@ test.describe('Chat Tool Call lab', () => {
       expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(summary.y + summary.height + 1);
     }
   });
+  test('UIC-CHAT-39.10 rests an animated glyph while it is scrolled out of view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-tool-call');
+    const glyph = page.locator(animated('book-open')).first();
+    const isPaused = () =>
+      glyph.evaluate((svg) => svg instanceof SVGSVGElement && svg.animationsPaused());
+    await glyph.scrollIntoViewIfNeeded();
+    await expect.poll(isPaused).toBe(false);
+    await glyph.evaluate(() => {
+      const last = document.querySelector('#lab-root')?.lastElementChild;
+      last?.scrollIntoView({ block: 'end' });
+    });
+    await expect(glyph).not.toBeInViewport();
+    await expect.poll(isPaused).toBe(true);
+    await glyph.scrollIntoViewIfNeeded();
+    await expect.poll(isPaused).toBe(false);
+  });
+});
+
+test('UIC-CHAT-39.3 draws the hand of a call that waits for approval at full strength', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chat-tool-call', { section: 'Statuses' });
+  const icon = page
+    .locator(
+      '.ui-chat-tool-call[data-status="approval-requested"] .ui-trace__line > .ui-trace__icon',
+    )
+    .first();
+  await expect(icon).toHaveCSS('opacity', '1');
+});
+
+const middleOf = ({ y, height }: { y: number; height: number }) => y + height / 2;
+
+test('UIC-CHAT-39.8 centers the chevron of a row on its line', async ({ page, lab }) => {
+  await lab.open('chat-tool-call', { section: 'Variants' });
+  const row = card(page, 'variant=row status=succeeded');
+  const chevron = await boxOf(row.locator('.ui-disclosure__indicator'));
+  const title = await boxOf(row.locator('.ui-chat-tool-call__label'));
+  expect(Math.abs(middleOf(chevron) - middleOf(title))).toBeLessThanOrEqual(1);
+});
+
+const readFill = (node: Element) => getComputedStyle(node).backgroundColor;
+
+test('UIC-CHAT-11.4 UIC-LABS-3.11 outlines the ways to refuse on the shadcn/ui card', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chat-tool-call', { stylesheet: 'shadcn', section: 'Approval options' });
+  const call = card(page, 'options=deny scope=none');
+  const deny = call.getByRole('button', { name: 'Deny' });
+  expect(await deny.evaluate(readFill)).not.toBe(await call.evaluate(readFill));
+  await expect(deny).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
 });

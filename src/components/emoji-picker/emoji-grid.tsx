@@ -9,6 +9,7 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
+  useState,
 } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import {
@@ -20,6 +21,7 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
+import { keepDrawnWhileHidden } from '../../utils/hidden-layout.js';
 import {
   applySkinTone,
   type EmojiEntry,
@@ -160,6 +162,7 @@ export function EmojiGrid({
   ...rest
 }: EmojiGridProps) {
   const labelId = useId();
+  const [gridLayout] = useState(() => keepDrawnWhileHidden(new GridLayout<object>()));
   // Focus lands on the grid element, which React Aria moves to its first key on entry.
   useLayoutEffect(() => {
     if (!focusOnEntry) return;
@@ -203,7 +206,7 @@ export function EmojiGrid({
       </div>
       <EmojiCellContext value={cellContext}>
         {virtualized ? (
-          <Virtualizer layout={GridLayout} layoutOptions={virtualLayout}>
+          <Virtualizer layout={gridLayout} layoutOptions={virtualLayout}>
             {grid}
           </Virtualizer>
         ) : (

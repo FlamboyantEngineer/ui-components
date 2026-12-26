@@ -10,8 +10,8 @@ import { containsComposed } from '../../utils/composed-focus.js';
 import { fileNameText } from '../../utils/file-name-text.js';
 import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import { isElement, isNode, nodeOf } from '../../utils/is-element.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
 import { resolveMediaKey } from './media-layout.js';
@@ -138,8 +138,7 @@ function MediaViewerDialog({
   showZoomReset = false,
   ...modal
 }: MediaViewerDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const setDialog = useMergedRefs(dialogRef, modal.ref);
+  const [dialogRef, setDialog] = useForwardedRef(modal.ref);
   const viewportRef = useRef<HTMLDivElement>(null);
   const request = useImageRequest(item, Boolean(modal.isOpen), onImageError);
   const view = useMediaView({ itemKey: item.id, zoom, defaultZoom, onZoomChange });

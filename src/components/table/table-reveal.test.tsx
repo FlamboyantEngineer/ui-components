@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { isElement } from '../../utils/is-element.js';
 import { Table, type TableProps } from './table.js';
 import type { TableHandle } from './table-reveal.js';
@@ -136,6 +137,11 @@ describe('Table handle', { timeout: 15_000 }, () => {
     expect(await paged().revealKey('no')).toEqual({ found: false, reason: 'paged' });
   });
 
+  it('UIC-TABLE-19.2 reports a row nested in a pinned row as collapsed', async () => {
+    const { handle } = renderPlaces({ pinnedRows: { top: ['pt'] }, defaultExpandedKeys: ['pt'] });
+    expect(await handle().revealKey('lisbon')).toEqual({ found: false, reason: 'collapsed' });
+  });
+
   it('UIC-TABLE-19.2 reveals a nested row under an expanded parent', async () => {
     const { handle } = renderPlaces({ defaultExpandedKeys: ['pt'] });
     expect(await handle().revealKey('lisbon')).toEqual({ found: true });
@@ -189,10 +195,7 @@ describe('Table handle', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-19.3 draws an offscreen row of a virtualized table, and settles when rows are replaced or it unmounts', async () => {
     // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
-    const sizes = { clientWidth: 600, clientHeight: 200 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(600, 200);
     const many: Place[] = Array.from({ length: 500 }, (_, index) => ({
       id: `row-${index}`,
       name: `Place ${index + 1}`,
@@ -209,75 +212,62 @@ describe('Table handle', { timeout: 15_000 }, () => {
         handleRef={handleRef}
       />
     );
+    const handleRef = createRef<TableHandle>();
+    const view = render(renderMany(many, handleRef));
+    expect(screen.queryByRole('row', { name: /Place 401/ })).not.toBeInTheDocument();
+    const revealed = await act(() => handleRef.current?.revealKey('row-400'));
+    expect(revealed).toEqual({ found: true });
+    expect(scrolled()).toHaveTextContent('Place 401');
+    expect(view.container.querySelector('.ui-table__scroll')?.scrollTop).toBeGreaterThan(0);
+    expect(screen.queryByRole('row', { name: /Place 500/ })).not.toBeInTheDocument();
+    expect(await act(() => handleRef.current?.revealKey('row-499'))).toEqual({ found: true });
+    expect(scrolled()).toHaveTextContent('Place 500');
+
+    // A hidden page draws no frames; each wait ends after a short timeout instead.
+    const noFrames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+    const hiddenRef = createRef<TableHandle>();
+    const { unmount: unmountHidden } = render(renderMany(many, hiddenRef));
     try {
-      const handleRef = createRef<TableHandle>();
-      const view = render(renderMany(many, handleRef));
-      expect(screen.queryByRole('row', { name: /Place 401/ })).not.toBeInTheDocument();
-      const revealed = await act(() => handleRef.current?.revealKey('row-400'));
-      expect(revealed).toEqual({ found: true });
-      expect(scrolled()).toHaveTextContent('Place 401');
-      expect(view.container.querySelector('.ui-table__scroll')?.scrollTop).toBeGreaterThan(0);
-      expect(screen.queryByRole('row', { name: /Place 500/ })).not.toBeInTheDocument();
-      expect(await act(() => handleRef.current?.revealKey('row-499'))).toEqual({ found: true });
-      expect(scrolled()).toHaveTextContent('Place 500');
-
-      // A hidden page draws no frames; each wait ends after a short timeout instead.
-      const noFrames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
-      const hiddenRef = createRef<TableHandle>();
-      const { unmount: unmountHidden } = render(renderMany(many, hiddenRef));
-      try {
-        const settled = await act(() => hiddenRef.current?.revealKey('row-300'));
-        expect(settled).toEqual({ found: true });
-        expect(noFrames).toHaveBeenCalled();
-      } finally {
-        noFrames.mockRestore();
-        unmountHidden();
-      }
-
-      const replacedRef = createRef<TableHandle>();
-      const { rerender } = render(renderMany(many, replacedRef));
-      const replaced = replacedRef.current?.revealKey('row-450');
-      rerender(renderMany(many.slice(0, 100), replacedRef));
-      expect(await act(() => replaced)).toEqual({ found: false, reason: 'missing' });
-
-      const unmountedRef = createRef<TableHandle>();
-      const { unmount } = render(renderMany(many, unmountedRef));
-      const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1001);
-      const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
-      try {
-        const pending = unmountedRef.current?.revealKey('row-450');
-        unmount();
-        expect(cancelFrame).toHaveBeenCalledWith(1001);
-        expect(await pending).toEqual({ found: false, reason: 'unmounted' });
-      } finally {
-        frame.mockRestore();
-        cancelFrame.mockRestore();
-      }
+      const settled = await act(() => hiddenRef.current?.revealKey('row-300'));
+      expect(settled).toEqual({ found: true });
+      expect(noFrames).toHaveBeenCalled();
     } finally {
-      for (const name of Object.keys(sizes)) {
-        Reflect.deleteProperty(HTMLElement.prototype, name);
-      }
+      noFrames.mockRestore();
+      unmountHidden();
+    }
+
+    const replacedRef = createRef<TableHandle>();
+    const { rerender } = render(renderMany(many, replacedRef));
+    const replaced = replacedRef.current?.revealKey('row-450');
+    rerender(renderMany(many.slice(0, 100), replacedRef));
+    expect(await act(() => replaced)).toEqual({ found: false, reason: 'missing' });
+
+    const unmountedRef = createRef<TableHandle>();
+    const { unmount } = render(renderMany(many, unmountedRef));
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1001);
+    const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
+    try {
+      const pending = unmountedRef.current?.revealKey('row-450');
+      unmount();
+      expect(cancelFrame).toHaveBeenCalledWith(1001);
+      expect(await pending).toEqual({ found: false, reason: 'unmounted' });
+    } finally {
+      frame.mockRestore();
+      cancelFrame.mockRestore();
     }
   });
 
   it('UIC-TABLE-19.3 says a row it shows but cannot draw is not drawn, never missing', async () => {
     // A hidden panel gives the table no height, so its virtualizer draws nothing.
-    const sizes = { clientWidth: 600, clientHeight: 0 };
-    for (const [name, value] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => value });
-    }
+    stubElementSize(600, 0);
     const many: Place[] = Array.from({ length: 400 }, (_, index) => ({
       id: `row-${index}`,
       name: `Place ${index + 1}`,
       people: index,
     }));
     const handleRef = createRef<TableHandle>();
-    try {
-      render(<Table aria-label="Many" rows={many} columns={columns} handleRef={handleRef} />);
-      const shown = await act(() => handleRef.current?.revealKey('row-300'));
-      expect(shown).toEqual({ found: false, reason: 'not-drawn' });
-    } finally {
-      for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
-    }
+    render(<Table aria-label="Many" rows={many} columns={columns} handleRef={handleRef} />);
+    const shown = await act(() => handleRef.current?.revealKey('row-300'));
+    expect(shown).toEqual({ found: false, reason: 'not-drawn' });
   });
 });

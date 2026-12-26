@@ -29,6 +29,23 @@ test.describe('Description List lab', () => {
     await expect(page.locator('dl').first()).toHaveCSS('font-size', '12px');
   });
 
+  test('UIC-DESCRIPTION-LIST-1.3 keeps a stacked value by its label beside a taller neighbour', async ({
+    page,
+  }) => {
+    const gaps = await matrixCell(page, 'layout=stacked columns=2')
+      .locator('.ui-description-list__row')
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const label = row.querySelector('.ui-description-list__label');
+          const value = row.querySelector('.ui-description-list__value');
+          if (!label || !value) throw new Error('A row lacks its label or value');
+          return value.getBoundingClientRect().top - label.getBoundingClientRect().bottom;
+        }),
+      );
+    expect(gaps.length).toBeGreaterThan(2);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(4.5);
+  });
+
   test('UIC-DESCRIPTION-LIST-1.6 cuts a truncated value to one line and shows it whole on hover', async ({
     page,
     lab,
@@ -78,7 +95,9 @@ test.describe('Description List lab', () => {
     await expect(page.locator('[data-lab-section="Layouts and columns"] [tabindex]')).toHaveCount(
       0,
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="Focusable rows"], [data-lab-section="Layouts and columns"]',
+    );
   });
 
   test('UIC-DESCRIPTION-LIST-1.3 UIC-DESCRIPTION-LIST-1.4 lays out wider columns and spanning rows', async ({
@@ -148,7 +167,7 @@ test.describe('Description List lab', () => {
     expect(requireDefined(boxes[1]).top).toBeGreaterThan(requireDefined(boxes[0]).top);
   });
 
-  test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page, lab }) => {
+  test('UIC-DESCRIPTION-LIST-1.5 formats values for the provider locale', async ({ page }) => {
     const values = (locale: string) =>
       page.locator(`[data-lab-locale="${locale}"] .ui-description-list__value`);
     const expected = await page.evaluate(() => {
@@ -174,6 +193,5 @@ test.describe('Description List lab', () => {
     expect(texts.join('')).not.toMatch(/[\u00a0\u2009\u202f]/);
     await expect(values('de-DE').first()).toHaveText('1.234,5');
     await expect(values('de-DE').nth(3)).toHaveText('Apples, pears und plums');
-    await lab.expectAccessible();
   });
 });

@@ -4,7 +4,8 @@ import { type KeyboardEvent, memo, useId } from 'react';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings, timelineStrings } from '../../core/strings/index.js';
-import { useDateFormatter, useLocale, useNumberFormatter } from '../../primitives/index.js';
+import { useLocale, useNumberFormatter } from '../../primitives/index.js';
+import { getDateFormatter } from '../../utils/intl-format.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { AvatarGroup } from '../avatar-group/avatar-group.js';
@@ -18,6 +19,7 @@ import {
   toInlineStart,
 } from './timeline-geometry.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
+import { TimelineItemLabel } from './timeline-item-label.js';
 import { type TimelineItemMenuOptions, useItemMenu } from './timeline-item-menu.js';
 import type { ItemPredecessors, PlacedItem } from './timeline-layout.js';
 import { type RegisterTimelineItem, useItemRegistration } from './use-item-focus.js';
@@ -47,14 +49,18 @@ interface TimelineItemButtonProps {
 function useItemDescription(
   placed: PlacedItem,
   predecessors: ItemPredecessors | undefined,
-  isEditable: boolean,
+  { canMove, canResize }: { canMove: boolean; canResize: boolean },
 ): string {
   const strings = useText(commonStrings, contentStrings, timelineStrings);
-  const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
+  const days = getDateFormatter(useLocale().locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const percent = useNumberFormatter({ style: 'percent' });
   const formatDay = (date: string) => days.format(new Date(date));
   const { read } = placed;
   const progress = readTimelineProgress(placed.item);
+  // The keys an item answers: a milestone has no end to change.
+  const resizes = canResize && read.kind === 'bar';
+  const single = canMove ? 'move' : resizes ? 'resize' : null;
+  const edits = canMove && resizes ? 'both' : single;
   const parts = [
     read.kind === 'milestone'
       ? strings.timelineMilestone(formatDay(read.start))
@@ -65,7 +71,7 @@ function useItemDescription(
     placed.item.assignees?.length
       ? strings.timelineAssignedTo(placed.item.assignees.map((person) => person.name))
       : '',
-    isEditable ? strings.timelineKeyboardHint(read.kind) : '',
+    edits ? strings.timelineKeyboardHint(edits) : '',
   ];
   return parts.filter(Boolean).join('. ');
 }
@@ -115,7 +121,7 @@ function useItemKeys(options: {
  * pointer drag and arrow keys and, for a bar, resizes from its handles and with Shift and arrows.
  * Memoized: a drag step, a selection or a hover elsewhere leaves it alone.
  */
-export const TimelineItemButton = memo(function TimelineItemButton({
+export const TimelineItemButton = /* @__PURE__ */ memo(function TimelineItemButton({
   placed,
   predecessors,
   scale,
@@ -134,7 +140,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
   const descriptionId = useId();
   const { item, read, source, left, right } = placed;
   const isEditable = canMove || canResize;
-  const description = useItemDescription(placed, predecessors, isEditable);
+  const description = useItemDescription(placed, predecessors, { canMove, canResize });
   const isRtl = useLocale().direction === 'rtl';
   const edit = { read, isRtl, canMove, canResize, bounds };
   const drag = useTimelineDrag({
@@ -165,7 +171,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
           position: 'absolute',
           ...toInlineStart(left, isRtl),
           width: isBar ? right - left : undefined,
-          touchAction: isEditable ? 'none' : undefined,
+          touchAction: isEditable ? 'pan-y' : undefined,
         }}
         aria-describedby={descriptionId}
         aria-pressed={isSelectable ? isSelected : undefined}
@@ -179,7 +185,7 @@ export const TimelineItemButton = memo(function TimelineItemButton({
         {progress === undefined ? null : (
           <span {...hooks.slot('progress')} style={{ width: `${progress * 100}%` }} />
         )}
-        <span {...hooks.slot('item-label')}>{item.label}</span>
+        <TimelineItemLabel placed={placed} />
         <ItemAssignees people={item.assignees} />
         {isBar && canResize ? (
           <>

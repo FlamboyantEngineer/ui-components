@@ -123,7 +123,7 @@ Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markd
 Links shall render through [Link](LINK.md), so they navigate through the provider's link renderer and `navigate` ([UIC-PROVIDER-5](PROVIDER.md#uic-provider-5---links)). A link to another site (an absolute `http` or `https` URL, or `//host`, read as a browser reads it) opens in a new tab, with Link's safe `rel` and new-tab text; other links stay in the page. A link's title, inline or from its reference definition, becomes the anchor's `title` (an empty title is left out); the link's text stays its name. Inside a task label or an existing link in a supplied document, a link renders its formatted children without another anchor.
 
 Implementation: `src/components/markdown/markdown.tsx`, `src/components/markdown/markdown-render.tsx`
-Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-link-titles.test.tsx`, `e2e/markdown.spec.ts`
+Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-link-titles.test.tsx`
 
 ### UIC-MARKDOWN-2.4 - Code
 
@@ -137,14 +137,14 @@ Verification: `src/components/markdown/markdown-tables.test.tsx`, `src/component
 A table shall render through [Prose Table](PROSE-TABLE.md), its columns aligned as the divider row says, inside a `ui-markdown__table` frame. While the table is wider than its frame, so the frame scrolls sideways (measured as [UIC-CODE-BLOCK-1.3](CODE-BLOCK.md#uic-code-block-13---keyboard-scrolling) measures a code block), the frame shall publish `data-overflowing` and join the tab order, so a keyboard reader can reach it and scroll it with the arrow keys, and drop both as soon as the table fits again. The reference stylesheet scrolls the frame sideways and breaks its cells' text between words rather than inside them, so a wide table never widens the document.
 
 Implementation: `src/components/markdown/markdown.tsx`, `src/components/markdown/markdown-render.tsx`, `src/components/markdown/markdown-table-frame.tsx`, `src/utils/use-scroll-overflow.ts`, `labs/reference/markdown.css`
-Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-tables.test.tsx`, `e2e/markdown.spec.ts`, `e2e/chat-display.spec.ts`
+Verification: `src/components/markdown/markdown.test.tsx`, `src/components/markdown/markdown-tables.test.tsx`, `e2e/markdown.spec.ts`
 
 ### UIC-MARKDOWN-2.6 - Task items
 
 A task item shall render as an `<li>` in the `ui-markdown__task` slot holding a read-only [Checkbox](CHECKBOX.md), ticked when the item is checked and labelled by the item's first paragraph, followed by the item's other blocks. Links and autolinks in that label keep their text and formatting. Links in later paragraphs remain interactive.
 
 Implementation: `src/components/markdown/markdown-render.tsx`, `labs/reference/markdown.css`
-Verification: `src/components/markdown/markdown.test.tsx`, `e2e/markdown.spec.ts`
+Verification: `src/components/markdown/markdown.test.tsx`
 
 ### UIC-MARKDOWN-2.7 - Find highlighting
 
@@ -158,7 +158,7 @@ Verification: `src/components/markdown/markdown.test.tsx`, `e2e/markdown.spec.ts
 `renderNode(node, children, place)` shall be called once for every node it renders with the node, its rendered children (`null` for a node without children) and its place (`MarkdownNodePlace`), whose `isInteractive` is `true` for a node inside a link or a task item's label, where an override must not draw another link or button; a return value other than `undefined` replaces the node's rendering, `null` hiding it. A task item's first paragraph labels its checkbox rather than rendering as a paragraph, so it is not passed itself: the item's children are its label's rendered inline nodes followed by its other blocks. Callers use it to highlight code, draw diagrams from fenced code, resolve image sources or add heading anchors. Two overrides are ready-made: `createCodeBlockOverride` draws code blocks as [Code Blocks](CODE-BLOCK.md#uic-code-block-41---code-block-override) and `createCitationOverride` turns `[n]` markers in text into [citations](CHAT.md#uic-chat-381---citation-override); a caller combines overrides by trying one, then the next while it returns `undefined`.
 
 Implementation: `src/components/markdown/markdown.tsx`, `src/components/markdown/markdown-render.tsx`, `src/components/markdown/markdown-place.ts`
-Verification: `src/components/markdown/markdown.test.tsx`, `src/components/code-block/markdown-code-block.test.tsx`, `src/components/chat/markdown-citations.test.tsx`, `src/components/chat/markdown-citation-places.test.tsx`, `e2e/markdown.spec.ts`
+Verification: `src/components/markdown/markdown.test.tsx`, `src/components/chat/markdown-citation-places.test.tsx`, `e2e/markdown.spec.ts`
 
 ### UIC-MARKDOWN-2.9 - Outline
 

@@ -6,6 +6,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { mediaStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { EmbeddedFrame } from '../layout/layout.js';
 import {
   createMiniAppDocument,
@@ -39,6 +40,12 @@ export interface MiniAppProps extends BaseProps, RefProps<HTMLDivElement> {
   onReady?: (() => void) | undefined;
   /** Receives each error the mini-app reports or meets. */
   onError?: ((error: MiniAppError) => void) | undefined;
+  /**
+   * The nonce of the page's own Content Security Policy, which the frame inherits: a page that
+   * refuses inline scripts or styles without it runs the mini-app's only when they carry it. Read
+   * each time the mini-app starts.
+   */
+  nonce?: string | undefined;
   /** How long the mini-app may take to load before it fails, in milliseconds. Defaults to 10000. */
   readyTimeout?: number | undefined;
 }
@@ -66,22 +73,26 @@ function MiniAppSession({
   onReady,
   onError,
   readyTimeout,
+  nonce,
   className,
+  ref,
   ...rest
 }: MiniAppSessionProps) {
   const strings = useText(mediaStrings);
   const locale = useLocale();
   // The document is made once per session: a later `initialState` waits for the next start.
   const [document] = useState(() =>
-    createMiniAppDocument({ source, title, locale, allowedOrigins, initialState }),
+    createMiniAppDocument({ source, title, locale, allowedOrigins, initialState, nonce }),
   );
-  const { status, error, height, focusVisible, frameRef, onLoad } = useMiniAppSession({
-    readyTimeout,
-    capabilities,
-    onReady,
-    onError,
-    onStateChange,
-  });
+  const { status, error, height, focusVisible, rootRef, frameRef, frameKey, onLoad } =
+    useMiniAppSession({
+      readyTimeout,
+      capabilities,
+      onReady,
+      onError,
+      onStateChange,
+    });
+  const mergedRef = useMergedRefs(ref, rootRef);
   const message =
     status === 'loading'
       ? strings.miniAppLoading(title)
@@ -89,10 +100,15 @@ function MiniAppSession({
         ? strings.miniAppFailed(title)
         : '';
   return (
-    <div {...rest} {...hooks.root({ className, data: { status, error: error?.kind } })}>
+    <div
+      ref={mergedRef}
+      {...rest}
+      {...hooks.root({ className, data: { status, error: error?.kind } })}
+    >
       {/* A frame that navigated runs a document the host never vetted: it goes, not just hides. */}
-      {error?.kind === 'navigation' ? null : (
+      {frameKey === 0 || error?.kind === 'navigation' ? null : (
         <EmbeddedFrame
+          key={frameKey}
           title={title}
           srcDoc={document}
           sandbox="allow-scripts allow-forms"

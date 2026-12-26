@@ -9,6 +9,8 @@
   display: inline-grid;
   /* One track the root's width bounds, so the field never takes its input's intrinsic width. */
   grid-template-columns: minmax(0, 1fr);
+  /* Stretched beside a taller field, the frame keeps its height at the top. */
+  align-content: start;
   gap: 4px;
   width: 240px;
   max-width: 100%;
@@ -62,7 +64,8 @@
 }
 
 .ui-combobox__input {
-  flex: 1 1 auto;
+  /* Starts narrow, so it shares the line of the search glyph and of the last chip. */
+  flex: 1 1 60px;
   align-self: stretch;
   min-width: 0;
   padding: 0;
@@ -94,14 +97,6 @@
 .ui-combobox__button .ui-glyph {
   width: var(--ref-icon-size-lg);
   height: var(--ref-icon-size-lg);
-}
-
-.ui-combobox__button:is([data-hovered], [data-pressed]) {
-  background: var(--ref-hover);
-}
-
-.ui-combobox__button[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
 }
 
 /* Filters above the options stay put while the listbox scrolls. */
@@ -177,16 +172,8 @@
   display: none;
 }
 
-.ui-combobox__option[data-focused] {
-  background: var(--ref-hover);
-}
-
 .ui-combobox__option[data-selected] {
   color: var(--ref-accent-ink);
-}
-
-.ui-combobox__option[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
 }
 
 .ui-combobox__option-icon {
@@ -274,10 +261,6 @@
   outline: none;
 }
 
-.ui-combobox__create[data-focused] {
-  background: var(--ref-hover);
-}
-
 .ui-combobox__load-more {
   display: flex;
   align-items: center;
@@ -329,4 +312,15 @@
 
 .ui-combobox-field:has(.ui-combobox__clear) .ui-field__control > .ui-field-restore-button {
   inset-inline-end: calc(2 * var(--ref-control-height) - 4px);
+}
+
+/* On touch the buttons are 24 pixels wide or more (UIC-LABS-3.15). */
+@media (pointer: coarse) {
+  .ui-combobox-field .ui-field__control > .ui-field-restore-button {
+    inset-inline-end: calc(max(30px, var(--ref-control-height)) + 2px);
+  }
+
+  .ui-combobox-field:has(.ui-combobox__clear) .ui-field__control > .ui-field-restore-button {
+    inset-inline-end: calc(2 * max(30px, var(--ref-control-height)) - 4px);
+  }
 }

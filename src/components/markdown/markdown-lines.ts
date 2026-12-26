@@ -30,19 +30,20 @@ const fenceOpen = /^([ \t\0]{0,3})(`{3,}|~{3,})([^\n]*)$/;
 const fenceClose = /^[ \t\0]{0,3}(`{3,}|~{3,})[ \t\0]*$/;
 const atxHeading = /^[ \t\0]{0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
 const thematicBreak = /^[ \t\0]{0,3}([-*_])(?:[ \t\0]*\1){2,}[ \t\0]*$/;
-// A NUL right after the run marks a line that only continues a paragraph (see toContinuationLine).
-const setextUnderline = /^[ \t\0]{0,3}(=+|-+)(?!\0)[ \t\0]*$/;
+const setextUnderline = /^[ \t\0]{0,3}(=+|-+)[ \t\0]*$/;
 const blockquoteMarker = /^[ \t\0]{0,3}>/;
 const listMarker = /^([ \t\0]{0,3})(?:([-+*])|(\d{1,9})([.)]))(?=[ \t]|$)/;
+/** Starts a line that only continues a paragraph: a noncharacter, which no block reader matches. */
+const continuationMark = '\ufdd1';
 const dividerCell = /^:?-+:?$/;
 
 /**
- * A source line as the block parser reads it: NUL becomes U+FFFD, and each tab is followed by a
+ * A source line as the block parser reads it: NUL and the continuation mark become U+FFFD, and each tab is followed by a
  * NUL for every further column it covers up to the next multiple of four, counted from the line
  * start. Columns stay true inside containers, and decodeBlockText gives the tabs back.
  */
 export function toBlockLine(line: string): string {
-  const safe = line.replaceAll('\u0000', '\ufffd');
+  const safe = line.replaceAll(/[\0\ufdd1]/g, '\ufffd');
   if (!safe.includes('\t')) return safe;
   let encoded = '';
   for (const char of safe) {
@@ -52,24 +53,22 @@ export function toBlockLine(line: string): string {
 }
 
 /**
- * Block text as written: an encoded tab becomes one tab again, and the columns left of a tab that
- * stripping took only in part become spaces.
+ * A line's text as written: an encoded tab becomes one tab again, the columns left of a tab that
+ * stripping took only in part become spaces, and the mark of a continuation line goes.
  */
 export function decodeBlockText(text: string): string {
-  if (!text.includes('\u0000')) return text;
-  return text
-    .replaceAll(/([=-])\0/g, '$1')
-    .replaceAll(/\t\0+/g, '\t')
-    .replaceAll('\u0000', ' ');
+  const unmarked = text.startsWith(continuationMark) ? text.slice(1) : text;
+  if (!unmarked.includes('\u0000')) return unmarked;
+  return unmarked.replaceAll(/\t\0+/g, '\t').replaceAll('\u0000', ' ');
 }
 
 /**
- * A line of `=` or `-` that only continues the paragraph above it, marked so that no reader takes
- * it for a setext underline at any depth: a NUL after its run, where an encoded tab never leaves
- * one. `decodeBlockText` takes the mark out again.
+ * A line that only continues the paragraph above it, without its indentation and marked so that no
+ * reader takes it for the start of a block or a setext underline at any depth. `decodeBlockText`
+ * takes the mark out again.
  */
 export function toContinuationLine(line: string): string {
-  return readSetextLevel(line) === null ? line : line.replace(/[=-]+/, '$&\0');
+  return line.startsWith(continuationMark) ? line : continuationMark + stripIndent(line);
 }
 
 export function isBlank(line: string): boolean {

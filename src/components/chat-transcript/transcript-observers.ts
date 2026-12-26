@@ -5,11 +5,11 @@ import { noteMessageChange } from './transcript-commit.js';
 import type { TranscriptRuntime, TranscriptSettings } from './transcript-runtime.js';
 import { syncWithScroll } from './transcript-sync.js';
 
-/** Measures the mounted children of a virtualized transcript. */
+/** Measures the mounted children of a virtualized transcript, while a host does not hide it. */
 export function measureWindow(runtime: TranscriptRuntime, settings: TranscriptSettings) {
   const viewport = runtime.viewport.current;
   const feed = runtime.feed.current;
-  if (settings.virtualized && viewport && feed) {
+  if (settings.virtualized && viewport && feed && !runtime.keeper.isConcealed()) {
     runtime.windowModel.measure(viewport, feed, runtime.mountedItems);
   }
 }

@@ -12,6 +12,7 @@ import { createOutgoingMessage, isAwaitingReader, takesAnswers } from './chat-re
 import { hasCurrentResponse } from './chat-requests.js';
 import { startRun } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
+import { handOverPreviews } from './chat-uploads.js';
 
 /** A new, empty reply by the assistant, streaming. */
 function createReply(engine: ChatEngineContext): ChatMessageData {
@@ -31,6 +32,7 @@ export function startTurn(engine: ChatEngineContext, outgoing: ChatQueuedMessage
     createdAt: engine.getConfig().getNow().toISOString(),
   };
   const sent = createOutgoingMessage(outgoing, author);
+  handOverPreviews(engine, outgoing.attachments);
   const messages = [...engine.store.get().messages, sent];
   const reply = createReply(engine);
   engine.lastRun = { replyId: reply.id };

@@ -63,7 +63,7 @@ test.describe('Inline Error lab', () => {
     await expect(demo.locator('[data-lab-output="loaded"]')).toBeVisible();
     await expect(demo.locator('[data-lab-output="attempts"]')).toHaveText('1');
     await expect(demo.getByRole('alert')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="recovery"]');
   });
 
   test('UIC-INLINE-ERROR-1.3 hands rejected and thrown retries to onRetryError and recovers', async ({
@@ -98,7 +98,6 @@ test.describe('Inline Error lab', () => {
 
   test('UIC-INLINE-ERROR-2.1 UIC-INLINE-ERROR-2.2 draws tones and pending checks with their urgency', async ({
     page,
-    lab,
   }) => {
     const cell = (tone: string, state: string) =>
       matrixCell(page, `tone=${tone} state=${state}`).locator(`.ui-inline-error`);
@@ -127,6 +126,33 @@ test.describe('Inline Error lab', () => {
     const spinner = pending.locator('.ui-inline-error__spinner');
     await expect(spinner).toBeVisible();
     expect(await spinner.evaluate((node) => getComputedStyle(node).width)).toBe('16px');
-    await lab.expectAccessible();
   });
 });
+
+for (const stylesheet of ['reference', 'shadcn'] as const) {
+  test(`UIC-INLINE-ERROR-1.3 sets the links on the message's baseline, flush when wrapped (${stylesheet})`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('inline-error', { stylesheet });
+    const read = (width: string) =>
+      page
+        .locator(`${cellSelector(`recovery=two actions width=${width}`)} .ui-inline-error`)
+        .evaluate((error) => {
+          const textBox = (selector: string) => {
+            const range = document.createRange();
+            range.selectNodeContents(error.querySelector(selector) ?? error);
+            return range.getClientRects()[0] ?? new DOMRect();
+          };
+          const message = textBox('.ui-inline-error__message');
+          const retry = textBox('.ui-inline-error__retry .ui-button__label');
+          const reload = textBox('.ui-inline-error__action .ui-button__label');
+          return {
+            drop: Math.abs(retry.bottom - message.bottom),
+            indent: Math.abs(reload.left - message.left),
+          };
+        });
+    expect((await read('480')).drop).toBeLessThanOrEqual(1);
+    expect((await read('280')).indent).toBeLessThanOrEqual(1);
+  });
+}

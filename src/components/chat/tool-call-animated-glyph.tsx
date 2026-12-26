@@ -1,8 +1,17 @@
 'use client';
 
-import { createContext, type ReactNode, type SVGProps, useContext, useId } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type SVGProps,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import type { GlyphName } from '../../core/glyph-types.js';
 import { mergeClassNames } from '../../core/hooks.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 
 export interface AnimatedGlyphProps {
   className?: string | undefined;
@@ -14,8 +23,29 @@ export interface AnimatedGlyphProps {
 const StillContext = createContext(false);
 
 /**
+ * Pauses a moving glyph while it is out of view: the browser works on SVG animation elements in
+ * every frame, seen or not. One that comes into view goes on from where it paused.
+ */
+function useRestOutOfView(isMoving: boolean) {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg || !isMoving || typeof svg.pauseAnimations !== 'function') return undefined;
+    const { IntersectionObserver: Observer } = getOwnerWindow(svg);
+    if (typeof Observer !== 'function') return undefined;
+    const observer = new Observer((entries) => {
+      if (entries.at(-1)?.isIntersecting) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [isMoving]);
+  return ref;
+}
+
+/**
  * An animated glyph, or its first frame when `isStill`: the drawn glyphs' 24 by 24 view box, 1.5 stroke and current color, moved by
- * SVG animation elements alone, so it needs no stylesheet or script.
+ * SVG animation elements alone, so it needs no stylesheet, and at rest while it is out of view.
  */
 export function AnimatedGlyph({
   name,
@@ -23,9 +53,11 @@ export function AnimatedGlyph({
   isStill = false,
   children,
 }: AnimatedGlyphProps & { name: GlyphName; children: ReactNode }) {
+  const ref = useRestOutOfView(!isStill);
   return (
     <StillContext value={isStill}>
       <svg
+        ref={ref}
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="none"

@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provide } from '../../../test/missing-features.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -271,6 +272,25 @@ describe('DiagramCanvas nodes', () => {
     await drag(user, node('Valve'), { clientX: 2, clientY: 1 });
     await release(user, node('Valve'));
     expect(onNodesChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-DIAGRAM-CANVAS-4.3 keeps the pressed point under the pointer as the canvas pans mid-drag', async () => {
+    const user = userEvent.setup();
+    const onNodesChange = vi.fn<(nodes: readonly DiagramNode[]) => void>();
+    const { container } = render(
+      <EditableDiagram
+        defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+        gridSize={0}
+        onNodesChange={onNodesChange}
+      />,
+    );
+    const viewport = requireDefined(container.querySelector('.ui-diagram-canvas__viewport'));
+    await drag(user, node('Pump'), { clientX: 20, clientY: 10 });
+    fireEvent.wheel(viewport, { deltaX: 100, deltaY: 50 });
+    await user.pointer({ target: node('Pump'), coords: { clientX: 21, clientY: 10 } });
+    await release(user, node('Pump'), { clientX: 21, clientY: 10 });
+    const moved = requireDefined(onNodesChange.mock.calls[0])[0][0];
+    expect([moved?.x, moved?.y]).toEqual([121, 60]);
   });
 
   it('UIC-DIAGRAM-CANVAS-4.3 leaves presses on controls inside a node to them', async () => {
@@ -701,7 +721,8 @@ describe('DiagramCanvas nodes', () => {
     const preview = container.querySelector('.ui-diagram-canvas__connection-preview');
     expect(preview?.getAttribute('d')).toMatch(/^M 160 24 C .* 200 120$/);
     expectHooksMatchSpec(container, 'DIAGRAM-CANVAS', { slots: ['connection-preview'] });
-    document.elementFromPoint = vi.fn(() => node('Tank'));
+    let under: Element | null = node('Tank');
+    provide(document, 'elementFromPoint', () => under);
     await release(user, outlet, { clientX: 320, clientY: 220 });
     expect(onConnect).toHaveBeenCalledWith({
       source: 'pump',
@@ -712,7 +733,7 @@ describe('DiagramCanvas nodes', () => {
     expect(container.querySelector('.ui-diagram-canvas__connection-preview')).toBeNull();
     await drag(user, outlet, { clientX: 200, clientY: 120 });
     const inlet = screen.getByRole('button', { name: 'Valve, inlet' });
-    document.elementFromPoint = () => inlet;
+    under = inlet;
     await release(user, outlet, { clientX: 300, clientY: 24 });
     expect(onConnect).toHaveBeenLastCalledWith({
       source: 'pump',
@@ -721,7 +742,7 @@ describe('DiagramCanvas nodes', () => {
       targetPort: 'in',
     });
     await drag(user, outlet, { clientX: 200, clientY: 120 });
-    document.elementFromPoint = vi.fn(() => null);
+    under = null;
     await release(user, outlet, { clientX: 900, clientY: 900 });
     expect(onConnect).toHaveBeenCalledTimes(2);
     expect(status()).toHaveTextContent('Connection cancelled');
@@ -819,4 +840,17 @@ it('UIC-DIAGRAM-CANVAS-4.3 moves and selects no node for a drag in a popover its
   await release(user, words, { clientX: 180, clientY: 0 });
   expect(onNodesChange).not.toHaveBeenCalled();
   expect(onSelectionChange).not.toHaveBeenCalled();
+});
+
+it('UIC-DIAGRAM-CANVAS-4.5 removes one node for a held key, and none for a chord', async () => {
+  const user = userEvent.setup();
+  render(<EditableDiagram />);
+  act(() => node('Pump').focus());
+  await user.keyboard('{Control>}{Backspace}{/Control}{Alt>}{Backspace}{/Alt}');
+  expect(node('Pump')).toHaveFocus();
+  await user.keyboard('{Delete}');
+  await waitFor(() => expect(node('Valve')).toHaveFocus());
+  // eslint-disable-next-line testing-library/prefer-user-event -- user-event marks no held key as a repeat
+  expect(fireEvent.keyDown(node('Valve'), { key: 'Delete', repeat: true })).toBe(false);
+  expect(node('Valve')).toBeInTheDocument();
 });

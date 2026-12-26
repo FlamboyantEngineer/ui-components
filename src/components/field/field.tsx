@@ -323,10 +323,12 @@ export type { FieldRegistration, FieldScope } from './field-scope.js';
 export {
   FieldScopeContext,
   useFieldScope,
+  usePausedScope,
   useReadOnlyScope,
   useRevealScope,
   useScopedDisabled,
   useScopedLock,
+  useScopedPause,
   useScopedReadOnly,
 } from './field-scope.js';
 export type {

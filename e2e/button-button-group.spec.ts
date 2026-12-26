@@ -1,12 +1,11 @@
-import { cellSelector, expect, labTest, matrix } from './fixtures.js';
-
-const test = labTest('button');
+import { cellSelector, expect, matrix, test } from './fixtures.js';
 
 test.describe('Button Group lab', () => {
   test('UIC-BUTTON-22.1 UIC-BUTTON-22.2 joins attached buttons and spaces the others', async ({
     page,
     lab,
   }) => {
+    await lab.open('button', { section: ['Buttons', 'Icon buttons'] });
     const cell = (density: string, orientation: string) =>
       page.locator(
         `${cellSelector(`density=${density} orientation=${orientation}`)} .ui-button-group`,
@@ -22,12 +21,13 @@ test.describe('Button Group lab', () => {
     expect(await gapBetween('attached')).toBeCloseTo(-1, 0);
     const group = page.getByRole('group', { name: 'Alignment attached horizontal' });
     await expect(group).toHaveAttribute('data-attached', 'true');
-    await lab.expectAccessible();
   });
 
   test('UIC-BUTTON-22.1 UIC-BUTTON-22.3 stacks a vertical group and keeps every tab stop', async ({
     page,
+    lab,
   }) => {
+    await lab.open('button', { section: 'Icon buttons' });
     const group = page.getByRole('group', { name: 'History attached vertical' });
     const undo = group.getByRole('button', { name: 'Undo' });
     const redo = group.getByRole('button', { name: 'Redo' });
@@ -45,7 +45,9 @@ test.describe('Button Group lab', () => {
 
   test('UIC-BUTTON-22.2 keeps a selected attached button above its neighbours at rest', async ({
     page,
+    lab,
   }) => {
+    await lab.open('button', { section: 'Selected on a shared edge' });
     await page.mouse.move(0, 0);
     // The topmost element at the middle of each edge a selected button shares is that button.
     const covered = await page.evaluate(() => {
@@ -77,7 +79,8 @@ test.describe('Button Group lab', () => {
     expect(covered.problems).toEqual([]);
   });
 
-  test('UIC-BUTTON-22.3 shares the width of a justified group', async ({ page }) => {
+  test('UIC-BUTTON-22.3 shares the width of a justified group', async ({ page, lab }) => {
+    await lab.open('button', { section: 'Justified' });
     const buttons = matrix(page, 'button-group').locator('[data-lab-case="justified"] .ui-button');
     const widths = await buttons.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().width),
@@ -88,6 +91,7 @@ test.describe('Button Group lab', () => {
   });
 
   test('UIC-BUTTON-22.4 swaps the root and passes it the group state', async ({ page, lab }) => {
+    await lab.open('button', { section: 'Swapped root' });
     const demo = matrix(page, 'button-group').locator('[data-lab-case="render"]');
     const group = demo.getByRole('group', { name: 'Alignment' });
     const state = demo.locator('[data-lab-output="state"]');

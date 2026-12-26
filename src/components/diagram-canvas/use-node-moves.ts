@@ -18,8 +18,6 @@ interface NodeMovesOptions {
   selected: ReadonlySet<Key>;
   /** Positions snap to multiples of it; `0` turns snapping off. */
   gridSize: number;
-  /** The zoom in percent, to turn screen pixels into diagram pixels. */
-  zoom: number;
   onNodesChange: ((nodes: DiagramNode[]) => void) | undefined;
   onEdgesChange: ((edges: DiagramEdge[]) => void) | undefined;
   /** Replaces the selection, after a removal. */
@@ -32,7 +30,7 @@ export interface NodeMoves {
   preview: ReadonlyMap<Key, DiagramPoint> | null;
   /** Starts a pointer drag of `id`, carrying the selection when it holds `id`. */
   begin: (id: Key) => void;
-  /** Previews the drag moved by `delta` screen pixels from where it started. */
+  /** Previews the drag moved by `delta` diagram pixels from where it started. */
   drag: (delta: DiagramPoint) => void;
   /** Applies the previewed drag; false when the nodes did not move. */
   end: () => boolean;
@@ -106,8 +104,7 @@ export function useNodeMoves(options: NodeMovesOptions): NodeMoves {
       const active = start.current;
       const origin = active?.origins.get(active.anchor);
       if (!active || !origin) return;
-      const factor = options.zoom / 100;
-      const target = { x: origin.x + delta.x / factor, y: origin.y + delta.y / factor };
+      const target = { x: origin.x + delta.x, y: origin.y + delta.y };
       active.moved = shiftOrigins(active, target, gridSize);
       setPreview(active.moved);
     },

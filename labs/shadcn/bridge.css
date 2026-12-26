@@ -51,6 +51,8 @@
   /* shadcn/ui's shadow-md under popovers and menus; -sm lifts a selected tab, -lg a sheet. */
   --ref-shadow: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1);
   --ref-shadcn-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  /* The ring that edges a floating panel in place of a border. */
+  --ref-shadcn-hairline: color-mix(in oklab, var(--foreground) 10%, transparent);
   --ref-shadcn-shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
   /* shadcn/ui dims behind a dialog only lightly, and blurs what it covers (dialog.css, drawer.css). */
   --ref-scrim: oklch(0 0 0 / 0.1);
@@ -69,6 +71,8 @@
   --ref-warning-fill: var(--warning-fill);
   --ref-on-warning-fill: var(--warning-foreground);
   --ref-info: var(--info);
+  /* A changed field's violet, as in the reference look: the chart palette has an amber in the dark. */
+  --ref-dirty: oklch(0.5 0.2 295);
 
   /* Categories: the chart palette first, then the reference hues. */
   --ref-category-0: var(--chart-1);
@@ -87,6 +91,7 @@
 
   /* Field frames */
   --ref-field-border: var(--input);
+  --ref-field-border-hover: var(--ref-field-border);
   --ref-field-fill: var(--background);
   --ref-field-fill-inactive: var(--muted);
 
@@ -99,6 +104,16 @@
   --ref-focus-inset: inset 0 0 0 2px var(--ref-focus);
 
   --ref-disabled-opacity: 0.5;
+
+  /* What a field and a mark (checkbox, radio, switch) fill with, and their error frame. */
+  --ref-shadcn-field-fill: transparent;
+  --ref-shadcn-disabled-fill: color-mix(in oklab, var(--input) 50%, transparent);
+  --ref-shadcn-invalid-edge: var(--destructive);
+  --ref-shadcn-invalid-halo: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+
+  /* Derived by the reference sheet on its root alone, so they are derived again for each theme. */
+  --ref-category-7: var(--ref-muted);
+  --ref-dirty-outline: 1px solid var(--ref-dirty);
 }
 
 /*
@@ -158,10 +173,15 @@
 [data-theme='dark'] {
   --ref-field-fill: color-mix(in oklab, var(--input) 30%, transparent);
   --ref-field-fill-inactive: color-mix(in oklab, var(--input) 80%, transparent);
+  --ref-dirty: oklch(0.75 0.14 295);
+  --ref-shadcn-field-fill: var(--ref-field-fill);
+  --ref-shadcn-disabled-fill: var(--ref-field-fill-inactive);
+  --ref-shadcn-invalid-edge: color-mix(in oklab, var(--destructive) 50%, transparent);
+  --ref-shadcn-invalid-halo: 0 0 0 3px color-mix(in oklab, var(--destructive) 40%, transparent);
 }
 
-/* The dark values the reference sheet gives only under data-theme on the root: categories five to
-   seven on the canvas, and the deepest tint under text. */
+/* The dark values the reference sheet gives only under data-theme on the root: categories five and
+   six on the canvas, and the deepest tint under text. */
 .dark,
 [data-theme='dark'] {
   --ref-tint-text: 55%;
@@ -175,7 +195,88 @@
   [data-theme] {
     --ref-border: var(--ref-border-strong);
     --ref-field-border: var(--ref-border-strong);
+    --ref-shadcn-hairline: var(--ref-border-strong);
   }
+}
+
+/* Forced colors drop every shadow, so the panels edged by the ring alone take a border there. */
+@media (forced-colors: active) {
+  .ui-popover,
+  .ui-select-field__popover,
+  .ui-combobox__popover,
+  .ui-menu-popover,
+  .ui-dialog__panel,
+  .ui-command-palette__panel,
+  .ui-hover-card {
+    border: 1px solid !important;
+  }
+}
+
+/*
+ * Popover panels: no border but a hairline ring, on the popover colors. Those that float beside
+ * their control cast the medium shadow; a dialog and the command palette, over a scrim, cast none.
+ * A menu's fill is its own (menu.css).
+ */
+.ui-popover,
+.ui-select-field__popover,
+.ui-combobox__popover,
+.ui-hover-card,
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  background: var(--popover);
+  line-height: calc(1.25 / 0.875);
+}
+
+.ui-popover,
+.ui-select-field__popover,
+.ui-combobox__popover,
+.ui-hover-card,
+.ui-menu-popover,
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  border: 0;
+  color: var(--popover-foreground);
+  box-shadow:
+    0 0 0 1px var(--ref-shadcn-hairline),
+    var(--ref-shadow);
+}
+
+.ui-dialog__panel,
+.ui-command-palette__panel {
+  box-shadow: 0 0 0 1px var(--ref-shadcn-hairline);
+}
+
+/* The highlighted row of a list or menu; a destructive row and a command palette tint it their way. */
+.ui-select-field__option[data-focused],
+.ui-combobox__option[data-focused],
+.ui-combobox__create[data-focused],
+.ui-menu-item:is([data-focused], [data-open]) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* A chosen row keeps the room for its check at its end, where the check sits 8 pixels in. */
+.ui-select-field__option:has(> .ui-select-field__option-indicator),
+.ui-combobox__option:has(> .ui-combobox__option-indicator) {
+  position: relative;
+  padding-inline-end: 32px;
+}
+
+.ui-select-field__option-indicator,
+.ui-combobox__option-indicator,
+.ui-menu-item__check {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 8px;
+  color: inherit;
+  transform: translateY(-50%);
+}
+
+.ui-select-field__option-indicator,
+.ui-combobox__option-indicator {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 /*
@@ -196,4 +297,78 @@
 .dark:root[data-reference-document],
 .dark :root[data-reference-document] {
   color-scheme: dark;
+}
+
+/*
+ * Field frames: every box a value is typed or picked in shows an error and focus alike, focus last,
+ * so an invalid field still shows where the keyboard is. The lists mirror those of the reference
+ * base. They carry no weight (:where), so a partial decides whether an inner part, such as the
+ * input inside a framed group, draws a frame at all. Fields inside a dense surface (a table filter,
+ * a property strip, a find bar, a menu's search) keep the thin line.
+ */
+:where(
+  .ui-cascader-field[data-validation='invalid'] .ui-cascader-field__trigger,
+  .ui-code-editor[data-variant='surface'][data-invalid],
+  .ui-color-field[data-validation='invalid'] .ui-color-field__trigger:not(.ui-color-field__group *),
+  .ui-color-field[data-validation='invalid'] .ui-color-field__group,
+  .ui-color-field__input[data-invalid]:not(.ui-color-field__entry *),
+  .ui-combobox__field[data-invalid],
+  .ui-date-time-field__picker[data-invalid] .ui-date-time-field__group,
+  .ui-input-group:is([data-invalid], :has(> .ui-input-group__control[data-invalid])),
+  .ui-input[data-invalid],
+  .ui-number-field[data-validation='invalid'] .ui-number-field__group,
+  .ui-number-field[data-validation='invalid'] .ui-number-field__endpoint,
+  .ui-period-field[data-validation='invalid'] .ui-period-field__trigger,
+  .ui-pin-input__cell[data-invalid],
+  .ui-relative-date-field__select[data-invalid] .ui-relative-date-field__trigger,
+  .ui-rich-text-editor[data-validation='invalid'] .ui-rich-text-editor__frame,
+  .ui-search-field__group[data-invalid],
+  .ui-select-field__chip-frame:has(.ui-select-field__select[data-invalid]),
+  .ui-select-field[data-mode='tree'][data-validation='invalid'] .ui-select-field__trigger,
+  .ui-select-field__select[data-invalid]
+    .ui-select-field__trigger:not(.ui-select-field__chip-frame *),
+  .ui-select-field__native[aria-invalid='true'],
+  .ui-tags-input__group[data-invalid],
+  .ui-text-field[data-validation='invalid']
+    :is(.ui-text-field__input, .ui-text-field__group[data-framed]),
+  .ui-textarea[data-invalid]
+) {
+  border-color: var(--ref-shadcn-invalid-edge);
+  box-shadow: var(--ref-shadcn-invalid-halo);
+}
+
+:where(
+  .ui-cascader-field__trigger[data-focus-visible],
+  .ui-code-editor[data-variant='surface']:focus-within,
+  .ui-color-field__trigger[data-focus-visible]:not(.ui-color-field__group *),
+  .ui-color-field__input[data-focused]:not(.ui-color-field__entry *),
+  .ui-color-field__group:focus-within,
+  .ui-combobox__field[data-focus-within],
+  .ui-date-time-field__group:is([data-focus-within], :focus-within),
+  .ui-input-group:has(> .ui-input-group__control:focus),
+  .ui-input[data-focus-visible],
+  .ui-number-field__group[data-focus-within],
+  .ui-number-field__endpoint:focus-within,
+  .ui-period-field__trigger:is([data-focus-visible], [aria-expanded='true']),
+  .ui-pin-input__cell[data-focused],
+  .ui-relative-date-field__trigger[data-focus-visible],
+  .ui-relative-date-field__select[data-open] .ui-relative-date-field__trigger,
+  .ui-rich-text-editor__frame:focus-within,
+  .ui-search-field__group[data-focus-within],
+  .ui-select-field__chip-frame:has(
+    .ui-select-field__trigger[data-focus-visible],
+    .ui-select-field__select[data-open]
+  ),
+  .ui-select-field__trigger[data-focus-visible]:not(.ui-select-field__chip-frame *),
+  .ui-select-field[data-mode='tree'] .ui-select-field__trigger[aria-expanded='true'],
+  .ui-select-field__select[data-open] .ui-select-field__trigger:not(.ui-select-field__chip-frame *),
+  .ui-select-field__native:focus-visible,
+  .ui-tags-input__group[data-focus-within],
+  .ui-text-field__input:is([data-focus-visible], [data-focused]):not(.ui-comment-composer *),
+  .ui-text-field__group[data-framed][data-focus-within]:not(.ui-comment-composer *),
+  .ui-textarea[data-focus-visible]
+) {
+  border-color: var(--ref-focus);
+  outline: none;
+  box-shadow: var(--ref-focus-halo);
 }

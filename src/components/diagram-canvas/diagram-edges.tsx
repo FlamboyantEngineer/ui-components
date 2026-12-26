@@ -121,7 +121,7 @@ interface EdgeProps {
 }
 
 /** One edge's hit area, path and arrowhead; it renders again only when its own props change. */
-const DiagramEdgeShape = memo(function DiagramEdgeShape({
+const DiagramEdgeShape = /* @__PURE__ */ memo(function DiagramEdgeShape({
   edge,
   route,
   isSelected,
@@ -143,7 +143,7 @@ const DiagramEdgeShape = memo(function DiagramEdgeShape({
 });
 
 /** One edge's label, positioned at its route's label point. */
-const DiagramEdgeLabel = memo(function DiagramEdgeLabel({
+const DiagramEdgeLabel = /* @__PURE__ */ memo(function DiagramEdgeLabel({
   edge,
   route,
   isSelected,
@@ -250,4 +250,4 @@ function DiagramEdgesLayer(props: DiagramEdgesProps) {
 }
 
 /** The edge layer renders again only when the edges, their nodes or their state change, never for a pan. */
-export const DiagramEdges = memo(DiagramEdgesLayer);
+export const DiagramEdges = /* @__PURE__ */ memo(DiagramEdgesLayer);

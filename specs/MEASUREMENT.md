@@ -36,7 +36,7 @@ Verification: `src/utils/use-resize-observer.test.ts`
 
 ### UIC-MEASUREMENT-2.1 - Reading a size
 
-`useElementSize(target)` shall return `null` until the first report, apply the first report at once, coalesce later reports to one update per animation frame (the last report wins), and keep the same object when the size is unchanged, so the result is a stable effect dependency. A report for an element no longer in the document is ignored, since the observer reports a removed element as 0 by 0: the size it had while drawn stays.
+`useElementSize(target)` shall return `null` until the first report, apply the first report at once, coalesce later reports to one update per animation frame (the last report wins), and keep the same object when the size is unchanged, so the result is a stable effect dependency. A report for an element that draws no box, one no longer in the document or hidden with `display: none`, is ignored, since the observer reports it as 0 by 0: the size it had while drawn stays, and an element mounted hidden has none until it shows. An element laid out at 0 by 0 reports that size.
 
 Implementation: `src/utils/use-element-size.ts`
 Verification: `src/utils/use-element-size.test.tsx`
@@ -76,7 +76,7 @@ Verification: `src/utils/use-element-size.test.tsx`
 `useWidestTextWidth(ref, texts, fontKey)` shall return the width, in whole pixels rounded up, of the widest of `texts` drawn in the computed font of the ref's element, measured on an offscreen canvas from the element's own window after the element mounts. Cached widths belong to the element's document. The canvas takes the element's computed letter and word spacing, font stretch, kerning and small caps where it supports them, and each text is measured as the element's `text-transform` draws it (upper case, lower case or capitalized words). It measures each complete string, including embedded newlines, and returns zero for an empty list. It measures again when the set of texts changes, when its optional `fontKey` changes (a value that changes when the element's font may have, such as a choice a stylesheet draws in its own font), once the document's fonts are ready, and again each time fonts finish loading in the element's document later on (a stylesheet or `FontFace` added after mount, through `listenFontsLoaded`), never for a fresh array holding the same texts; it ignores font readiness and stops listening after unmount, and returns `null` where no offscreen canvas is available. Components publish the result as a measured property so a control keeps its width as the shown text changes.
 
 Implementation: `src/utils/use-widest-text-width.ts`, `src/utils/listen-fonts-loaded.ts`
-Verification: `src/utils/use-widest-text-width.test.tsx`, `src/components/select-field/select-field.test.tsx`, `src/components/select-field/select-field-font.test.tsx`
+Verification: `src/utils/use-widest-text-width.test.tsx`, `src/components/select-field/select-field.test.tsx`
 
 ## UIC-MEASUREMENT-4 - Visibility
 

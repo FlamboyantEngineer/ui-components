@@ -16,6 +16,11 @@ export type EmptyStateSize = Extract<Size, 'sm' | 'md'>;
 
 export interface EmptyStateProps
   extends BaseProps, RefProps<HTMLElement>, Pick<NativeProps<'section'>, 'hidden'> {
+  /**
+   * The notice's role. While loading it is a `status` region; `presentation` keeps it silent where a
+   * region of the page's own says so already.
+   */
+  role?: 'status' | 'presentation' | undefined;
   /** One line on what is missing, what is loading or what the reader can do next. */
   description: ReactNode;
   /** An optional heading over the description. */
@@ -83,6 +88,7 @@ export function EmptyState({
   icon,
   actions,
   className,
+  role,
   ...rest
 }: EmptyStateProps) {
   const isLoading = variant === 'loading';
@@ -91,7 +97,7 @@ export function EmptyState({
     <section
       {...rest}
       {...hooks.root({ className, data: { variant, size } })}
-      {...(isLoading ? loadingRegion : {})}
+      {...(isLoading && role !== 'presentation' ? loadingRegion : { role })}
     >
       <EmptyStateLead icon={icon} isLoading={isLoading} />
       {isEmptyNode(title) ? null : <EmptyTitle headingLevel={headingLevel}>{title}</EmptyTitle>}

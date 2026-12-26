@@ -5,8 +5,17 @@ import { closeHistory, redo, redoDepth, undo, undoDepth } from 'prosemirror-hist
 import type { Node, Schema } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { DecorationSet, type EditorView } from 'prosemirror-view';
-import { type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
+import {
+  type DragEvent,
+  type ReactNode,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { carriesFiles } from '../../utils/use-file-drop.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { FieldControlProps, FieldState } from '../field/field.js';
 import { decorateMarkers, placeMarkers, type RichTextBlockMarker } from './block-markers.js';
@@ -242,6 +251,14 @@ function DocumentContent({
   );
 }
 
+/**
+ * The engine takes every drag over the document but handles only text and markup, and the browser
+ * would open a file it leaves. An extension that takes files has prevented the event by now.
+ */
+function keepFilesFromBrowser(event: DragEvent) {
+  if (carriesFiles(event)) event.preventDefault();
+}
+
 /** The editable document inside the field: its toolbar, the content and the floating chrome. */
 export function EditorSurface(props: EditorSurfaceProps) {
   const { control, placeholder } = props;
@@ -299,6 +316,7 @@ export function EditorSurface(props: EditorSurfaceProps) {
               ref={surfaceRef}
               id={surfaceId}
               style={{ position: 'relative' }}
+              onDrop={keepFilesFromBrowser}
             >
               <DocumentContent {...{ control, placeholder }} attributes={contentAttributes} />
               {props.children}

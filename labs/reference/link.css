@@ -27,10 +27,6 @@
   font-weight: var(--ref-font-weight-medium);
 }
 
-.ui-link[data-focus-visible] {
-  box-shadow: var(--ref-focus-halo);
-}
-
 .ui-link[data-pressed] {
   opacity: 0.8;
 }

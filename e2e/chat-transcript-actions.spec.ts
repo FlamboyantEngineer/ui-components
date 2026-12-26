@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect, labTest } from './fixtures.js';
 import { boxOf } from './rects.js';
 
-const test = labTest('chat-transcript');
+const test = labTest('chat-transcript', { section: 'Actions on a long message' });
 
 /** Where the actions bar sits against the bubble's upper corners, in pixels. */
 const offsets = (message: Locator) =>

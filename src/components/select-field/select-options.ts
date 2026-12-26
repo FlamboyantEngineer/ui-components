@@ -5,6 +5,11 @@ import type { PickerOption, PickerSection } from '../field/field.js';
 
 /** One choice of a select field. */
 export interface SelectFieldOption extends PickerOption {
+  /**
+   * Other texts the list's filter finds the option by, such as a code or an older name; not shown,
+   * and not read by `loadItems`, whose search is the host's.
+   */
+  keywords?: readonly string[] | undefined;
   /** In a multiple list, marks an unchosen option as selected for some records. */
   isIndeterminate?: boolean | undefined;
 }

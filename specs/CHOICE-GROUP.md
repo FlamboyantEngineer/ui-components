@@ -57,7 +57,7 @@ Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-g
 
 ### UIC-CHOICE-GROUP-2.2 - Keyboard
 
-Tab shall enter the group as one stop, on the selected radio, or on the first enabled radio while none is selected, and leave it with the next Tab. The arrow keys move focus to the next or previous enabled radio, wrapping at the ends (Right and Left mirrored in right-to-left locales), and select it; Space selects the focused radio. Disabled radios are skipped.
+Tab shall enter the group as one stop, on the selected radio, or on the first enabled radio while none is selected or while the selected one is disabled or not on screen, and leave it with the next Tab. The arrow keys move focus to the next or previous enabled radio, wrapping at the ends (Right and Left mirrored in right-to-left locales), and select it; Space selects the focused radio. Disabled radios are skipped.
 
 Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`, `src/components/choice-group/choice.tsx`
 Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-group.spec.ts`
@@ -87,7 +87,7 @@ Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-g
 
 ### UIC-CHOICE-GROUP-3.3 - Choices on screen
 
-In both modes only the choices on screen shall count. A stored key whose `Choice` is removed, or that no `Choice` ever listed, stays in the value, so it returns with its choice and select-all keeps it (UIC-CHOICE-GROUP-4.4), but it is shown as nothing, submitted as nothing and does not fill a required group, which is invalid while no listed choice is selected. A selected disabled choice still counts: it fills a required group and, with `name`, is submitted through a hidden input, as a disabled input leaves its form. A disabled group submits nothing. `""` is a real choice value, which fills a required group. Before the choices are read (on the server) every stored key counts. Before the choices on screen are read (on the server and in the first render), select-all is enabled, unticked, and partly ticked when the value holds any key, so server markup never shows it disabled.
+In both modes only the choices on screen shall count. A stored key whose `Choice` is removed, or that no `Choice` ever listed, stays in the value, so it returns with its choice and select-all keeps it (UIC-CHOICE-GROUP-4.4), but it is shown as nothing, submitted as nothing and does not fill a required group, which is invalid while no listed choice is selected. A selected disabled choice still counts: it fills a required group and, with `name`, is submitted through a hidden input, as a disabled input leaves its form. A disabled group submits nothing. `""` is a real choice value, which fills a required group. Before the choices on screen are read (on the server and in the first render), every stored key counts, and select-all is enabled, unticked, and partly ticked when the value holds any key, so server markup never shows it disabled.
 
 Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`
 Verification: `src/components/choice-group/choice-group.test.tsx`, `src/components/choice-group/choice-group-multiple.test.tsx`

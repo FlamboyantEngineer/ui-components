@@ -259,7 +259,7 @@ describe('RelativeTime', () => {
       vi.useFakeTimers({ now: new Date(server) });
       const element = <RelativeTime {...props} showTooltip={false} />;
       const errors = vi.spyOn(console, 'error');
-      const { host, onRecoverableError } = await hydrateServerHtml(element, {
+      const { host } = await hydrateServerHtml(element, {
         onServer: (host) => {
           const time = host.querySelector('time');
           expect(time).toHaveTextContent(stable);
@@ -268,7 +268,6 @@ describe('RelativeTime', () => {
           vi.setSystemTime(new Date(client));
         },
       });
-      expect(onRecoverableError).not.toHaveBeenCalled();
       expect(errors).not.toHaveBeenCalled();
       const { words, relation, format } = live;
       expect(host.querySelector('time')).toHaveTextContent(words);
@@ -280,12 +279,11 @@ describe('RelativeTime', () => {
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
-    const { host, onRecoverableError } = await hydrateServerHtml(element, {
+    const { host } = await hydrateServerHtml(element, {
       onServer: (host) => {
         expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
       },
     });
-    expect(onRecoverableError).not.toHaveBeenCalled();
     const time = host.querySelector('time');
     expect(time).toHaveTextContent('5 minutes ago');
     expect(time).toHaveAttribute('tabindex', '0');

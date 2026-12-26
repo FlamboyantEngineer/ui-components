@@ -5,7 +5,6 @@ const test = labTest('merge-view');
 test.describe('Merge View lab', () => {
   test('UIC-MERGE-VIEW-1.1 UIC-MERGE-VIEW-1.2 UIC-MERGE-VIEW-2.1 UIC-MERGE-VIEW-3.1 UIC-MERGE-VIEW-4.1 draws every state', async ({
     page,
-    lab,
   }) => {
     const cell = (content: string, base: string) =>
       matrixCell(page, `content=${content} base=${base}`);
@@ -32,7 +31,6 @@ test.describe('Merge View lab', () => {
     await expect(inserted.locator('.ui-merge-view__block .ui-merge-view__text')).toHaveText(
       Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n'),
     );
-    await lab.expectAccessible();
   });
 
   test('UIC-MERGE-VIEW-2.2 UIC-MERGE-VIEW-2.3 UIC-MERGE-VIEW-2.5 takes sides and reports the result', async ({
@@ -188,4 +186,19 @@ test('UIC-MERGE-VIEW-1.4 draws a long merge a chunk at a time as the panes scrol
     ),
   );
   expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThan(1);
+});
+
+test('UIC-MERGE-VIEW-1.1 keeps the panes side by side when one label wraps', async ({ page }) => {
+  const sides = matrixCell(page, 'content=conflicts base=shown').locator('.ui-merge-view__sides');
+  await sides
+    .locator('.ui-merge-view__title')
+    .first()
+    .evaluate((title) => {
+      title.textContent = 'A branch with a name that takes more than one line in its own pane';
+    });
+  const tops = await sides
+    .locator('.ui-merge-view__pane')
+    .evaluateAll((panes) => panes.map((pane) => Math.round(pane.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
 });

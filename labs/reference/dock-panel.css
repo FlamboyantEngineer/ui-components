@@ -81,10 +81,6 @@
   opacity: 1;
 }
 
-.ui-dock-panel__handle[data-disabled] .ui-resize-handle__grip {
-  opacity: var(--ref-disabled-opacity);
-}
-
 /* The header: the tab strip and the toggle in a row, or the toggle above the launchers. */
 .ui-dock-panel__header {
   display: flex;
@@ -134,10 +130,6 @@
   min-height: 0;
 }
 
-.ui-dock-panel__strip[hidden] {
-  display: none;
-}
-
 .ui-dock-panel__tab.ui-tabs__tab {
   flex: none;
 }
@@ -166,10 +158,6 @@
   position: absolute;
   z-index: 1;
   pointer-events: none;
-}
-
-.ui-dock-panel__fade[hidden] {
-  display: none;
 }
 
 .ui-dock-panel__fade[data-orientation='horizontal'] {
@@ -217,7 +205,7 @@
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 32px;
+  height: 2rem;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ref-radius-sm);
@@ -233,15 +221,6 @@
 .ui-dock-panel__launcher[data-hovered] {
   background: var(--ref-hover);
   color: var(--ref-text);
-}
-
-.ui-dock-panel__launcher[data-focus-visible] {
-  box-shadow: var(--ref-focus-inset);
-}
-
-.ui-dock-panel__launcher[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-  cursor: not-allowed;
 }
 
 .ui-dock-panel__launchers[data-orientation='vertical'] > .ui-dock-panel__launcher {
@@ -300,11 +279,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.ui-dock-panel__body[hidden],
-.ui-dock-panel__pane[hidden] {
-  display: none;
 }
 
 .ui-dock-panel__pane:focus {

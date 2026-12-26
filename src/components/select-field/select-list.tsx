@@ -11,14 +11,16 @@ import {
   OverlayTriggerStateContext,
   Popover,
   SearchField,
-  useFilter,
   useIsHidden,
 } from '../../primitives/index.js';
+import { FilterNotice, FilterStatus } from '../../utils/filter-status.js';
 import { isComposingKey, leaveComposingSearchKeys } from '../../utils/is-composing-key.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
+import { StatusRegion } from '../../utils/status-region.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useTextFilter } from '../../utils/use-text-filter.js';
 import {
-  flattenPickerItems,
+  isPickerSection,
   PickerListBox,
   PickerLoadFailed,
   usePickerPopoverStyle,
@@ -76,7 +78,7 @@ function OptionList(props: SelectListProps & { isVirtualized: boolean }) {
       isVirtualized={props.isVirtualized}
       // Bulk edits require a fresh press on the option, not the trigger's opening release.
       shouldSelectOnPressUp={!isMultiple}
-      renderEmpty={() => emptyMessage}
+      renderEmpty={() => <FilterNotice>{emptyMessage}</FilterNotice>}
       loadMore={more}
     >
       <SelectListItems items={items} display={{ isMultiple, blockedKeys, renderOption }} />
@@ -99,26 +101,31 @@ export function SelectList(props: SelectListProps) {
 }
 
 /**
- * Tests an option's label and plain-text description against the filter text. React Aria filters
+ * Tests an option's label, plain-text description and keywords against the filter text. React Aria filters
  * the whole list again for a new function, so it stays the same one while the options do.
  */
 function useOptionFilter(items: readonly SelectFieldItem[]): OptionFilter {
-  const { contains } = useFilter({ sensitivity: 'base' });
-  const descriptions = useMemo(
+  const { contains } = useTextFilter();
+  const searchedTexts = useMemo(
     () =>
       new Map(
-        flattenPickerItems(items).map((option) => [toCollectionKey(option.id), option.description]),
+        items
+          .flatMap((item) => (isPickerSection(item) ? [...item.options] : [item]))
+          .map((option) => [
+            toCollectionKey(option.id),
+            [
+              ...(typeof option.description === 'string' ? [option.description] : []),
+              ...(option.keywords ?? []),
+            ],
+          ]),
       ),
     [items],
   );
   return useCallback<OptionFilter>(
-    (text, query, node) => {
-      const description = descriptions.get(String(node.key));
-      return (
-        contains(text, query) || (typeof description === 'string' && contains(description, query))
-      );
-    },
-    [descriptions, contains],
+    (text, query, node) =>
+      contains(text, query) ||
+      (searchedTexts.get(String(node.key)) ?? []).some((other) => contains(other, query)),
+    [searchedTexts, contains],
   );
 }
 
@@ -142,46 +149,50 @@ function SelectPopover(props: SelectListProps) {
         containerPadding={DEFAULT_OVERLAY_GUTTER}
         style={style}
       >
-        {props.isLoading && props.items.length > 0 ? (
-          <div {...hooks.slot('loading')} role="status">
-            {strings.loading}
-          </div>
-        ) : null}
+        <StatusRegion>
+          {props.isLoading && props.items.length > 0 ? (
+            <div {...hooks.slot('loading')}>{strings.loading}</div>
+          ) : null}
+        </StatusRegion>
         {props.isFilterable ? (
           <Autocomplete
             inputValue={props.filterText}
             onInputChange={props.onFilterTextChange}
             filter={props.filtersLocally ? filter : undefined}
           >
-            <SearchField {...hooks.slot('search')} aria-label={strings.search} autoFocus>
-              <Input
-                {...hooks.slot('search-input')}
-                onFocus={moveCaretToEnd}
-                onKeyDownCapture={(event) => {
-                  leaveComposingSearchKeys(event);
-                  if (
-                    event.key !== 'Escape' ||
-                    event.defaultPrevented ||
-                    isComposingKey(event.nativeEvent) ||
-                    !state
-                  )
-                    return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  state.close();
-                }}
-              />
-            </SearchField>
-            <OptionList {...props} isVirtualized={isVirtualized} />
+            <FilterStatus>
+              <SearchField {...hooks.slot('search')} aria-label={strings.search} autoFocus>
+                <Input
+                  {...hooks.slot('search-input')}
+                  onFocus={moveCaretToEnd}
+                  onKeyDownCapture={(event) => {
+                    leaveComposingSearchKeys(event);
+                    if (
+                      event.key !== 'Escape' ||
+                      event.defaultPrevented ||
+                      isComposingKey(event.nativeEvent) ||
+                      !state
+                    )
+                      return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    state.close();
+                  }}
+                />
+              </SearchField>
+              <OptionList {...props} isVirtualized={isVirtualized} />
+            </FilterStatus>
           </Autocomplete>
         ) : (
           <OptionList {...props} isVirtualized={isVirtualized} />
         )}
-        {props.onRetry ? (
-          <div {...hooks.slot('load-failed')}>
-            <PickerLoadFailed onRetry={props.onRetry} />
-          </div>
-        ) : null}
+        <StatusRegion>
+          {props.onRetry ? (
+            <div {...hooks.slot('load-failed')}>
+              <PickerLoadFailed onRetry={props.onRetry} />
+            </div>
+          ) : null}
+        </StatusRegion>
       </Popover>
     </>
   );

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { step } from '../../../test/timers.js';
 import {
   getViewport,
   installTranscriptLayout,
@@ -156,23 +157,15 @@ describe('ChatTranscript overlay', () => {
       </LoadingRegion>
     );
     const { rerender } = render(view(false));
-    act(() => {
-      vi.advanceTimersByTime(190);
-    });
+    step(190);
     rerender(view(true));
-    act(() => {
-      vi.advanceTimersByTime(680);
-    });
+    step(680);
     expect(onRead).not.toHaveBeenCalled();
     scrollViewport(getViewport(), 0);
     rerender(view(false));
-    act(() => {
-      vi.advanceTimersByTime(499);
-    });
+    step(499);
     expect(onRead).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(onRead).toHaveBeenCalledExactlyOnceWith('m4');
   });
 
@@ -180,9 +173,7 @@ describe('ChatTranscript overlay', () => {
     vi.useFakeTimers();
     const onRead = vi.fn();
     render(<Thread transcriptOverlay={<p>Checking…</p>} onRead={onRead} />);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(onRead).toHaveBeenCalledExactlyOnceWith('m60');
   });
 
@@ -210,19 +201,13 @@ describe('ChatTranscript overlay', () => {
         <ChatMessage id="old-message">First thread</ChatMessage>
       </Thread>,
     );
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(onRead).not.toHaveBeenCalled();
     rerender(<Thread conversationId="new" isTranscriptInert onRead={onRead} />);
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
+    step(1000);
     expect(onRead).not.toHaveBeenCalled();
     rerender(<Thread conversationId="new" onRead={onRead} />);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    step(500);
     expect(onRead).toHaveBeenCalledExactlyOnceWith('m60');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     rerender(<Thread conversationId="new" isTranscriptInert onRead={onRead} />);

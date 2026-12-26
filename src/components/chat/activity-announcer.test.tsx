@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { step } from '../../../test/timers.js';
 import { ActivityAnnouncer } from './activity-announcer.js';
 
 describe('ActivityAnnouncer', () => {
@@ -9,13 +10,9 @@ describe('ActivityAnnouncer', () => {
     expect(screen.getByRole('status')).toHaveTextContent('One');
     vi.setSystemTime(new Date('2026-03-10T11:00:00Z'));
     rerender(<ActivityAnnouncer message="Two" />);
-    act(() => {
-      vi.advanceTimersByTime(1999);
-    });
+    step(1999);
     expect(screen.getByRole('status')).toHaveTextContent('One');
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
+    step(1);
     expect(screen.getByRole('status')).toHaveTextContent('Two');
   });
 });

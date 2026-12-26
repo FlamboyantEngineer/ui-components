@@ -18,7 +18,7 @@ import {
   useHeldChartPoints,
   useHeldKeys,
 } from './chart-points.js';
-import type { SeriesChartProps } from './chart-props.js';
+import { defaultChartHeight, type SeriesChartProps } from './chart-props.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { readLineValues, splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
@@ -28,6 +28,7 @@ import type { LineChartX } from './line-x-axis.js';
 /** One drawn series' line, area and points. */
 type LinePath = LineGeometry['lines'][number];
 import { contentStrings, dashboardStrings } from '../../core/strings/index.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
@@ -142,7 +143,7 @@ function useLineShapes(
  * The axes, areas, lines and points, each point a focusable value with a tooltip. It skips a
  * render while its inputs are unchanged, as when the chart around it renders for its summary.
  */
-const LinePlot = memo(function LinePlot(props: LinePlotProps) {
+const LinePlot = /* @__PURE__ */ memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
   const { plot, xAxis, yTicks } = geometry;
   const held = useHeldKeys();
@@ -187,25 +188,26 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
         range={[plot.left, plot.right]}
         ticks={xAxis.ticks}
       />
-      <ChartReferences placed={references} />
-      {variant === 'area'
-        ? paint.map((line) => (
-            <path
-              key={`area:${line.key}`}
-              {...lineChartHooks.slot('area', toSeriesData(series, line.series))}
-              d={line.area}
-            />
-          ))
-        : null}
-      {paint.map((line) => (
-        <path
-          key={`line:${line.key}`}
-          {...lineChartHooks.slot('line', toSeriesData(series, line.series))}
-          d={line.line}
-          fill="none"
-        />
-      ))}
-      <ChartMarks shapes={shapes} points={points} />
+      <ChartReferences placed={references}>
+        {variant === 'area'
+          ? paint.map((line) => (
+              <path
+                key={`area:${line.key}`}
+                {...lineChartHooks.slot('area', toSeriesData(series, line.series))}
+                d={line.area}
+              />
+            ))
+          : null}
+        {paint.map((line) => (
+          <path
+            key={`line:${line.key}`}
+            {...lineChartHooks.slot('line', toSeriesData(series, line.series))}
+            d={line.line}
+            fill="none"
+          />
+        ))}
+        <ChartMarks shapes={shapes} points={points} />
+      </ChartReferences>
     </ChartPlot>
   );
 });
@@ -221,7 +223,7 @@ export function LineChart(props: LineChartProps) {
     label,
     series,
     variant = 'line',
-    height = 240,
+    height: heightProp,
     timeZone: timeZoneProp,
     categoryLabel,
     summary,
@@ -236,6 +238,7 @@ export function LineChart(props: LineChartProps) {
   } = chartProps;
   const strings = useText(contentStrings, dashboardStrings);
   const timeZone = useTimeZone(timeZoneProp);
+  const height = readSizeProp(heightProp, defaultChartHeight, 'LineChart height');
   const { width, element, frameRef } = useChartFrame(ref);
   const format = useValueFormat(options.formatOptions, series, readLineValues);
   const [front, setFront] = useState<Key>();

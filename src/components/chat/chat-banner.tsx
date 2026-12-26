@@ -2,7 +2,12 @@
 
 import { CloseGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
-import { chatWidgetStrings, contentStrings, richTextStrings } from '../../core/strings/index.js';
+import {
+  chatWidgetStrings,
+  commonStrings,
+  contentStrings,
+  richTextStrings,
+} from '../../core/strings/index.js';
 import { Button } from '../button/button.js';
 import { ChatQuote, type ChatQuoteData } from '../chat-transcript/chat-transcript.js';
 import type { ChatComposerProps } from './chat-composer.js';
@@ -22,7 +27,7 @@ export function useBanner(
   props: Pick<ChatComposerProps, 'state' | 'participants' | 'textFormat'>,
   replied: ChatMessageData | undefined,
 ): BannerContent | undefined {
-  const strings = useText(chatWidgetStrings, contentStrings, richTextStrings);
+  const strings = useText(chatWidgetStrings, commonStrings, contentStrings, richTextStrings);
   const { state, participants, textFormat } = props;
   if (state.editing) {
     const isQueued = state.editing.kind === 'queued';
@@ -30,9 +35,12 @@ export function useBanner(
   }
   if (!replied) return undefined;
   const author = participants.get(replied.authorId ?? '');
+  const excerpt = readMessageExcerpt(replied, textFormat, (names) =>
+    strings.itemList(names, 'unit'),
+  );
   return {
     label: strings.chatReplyingTo,
-    quote: { authorName: author?.name ?? '', excerpt: readMessageExcerpt(replied, textFormat) },
+    quote: { authorName: author?.name ?? '', excerpt },
     onCancel: state.cancelReply,
   };
 }

@@ -8,7 +8,7 @@
   grid-template-rows: auto auto minmax(0, 1fr);
   max-height: 100%;
   gap: 8px;
-  min-width: 440px;
+  min-width: 0;
   font-size: var(--ref-font-size-md);
   --ref-tree-compare-marker: 24px;
   --ref-tree-compare-actions: 28px;
@@ -16,6 +16,7 @@
 
 /* Two trees side by side indent less than one tree. */
 .ui-tree-compare .ui-tree {
+  font-size: inherit;
   --ref-indent: 16px;
 }
 
@@ -95,6 +96,15 @@ p.ui-tree-compare__summary {
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
   background: var(--ref-raised);
+}
+
+/* A virtualizer lays rows out over the whole box, so the rows keep the side padding themselves. */
+.ui-tree-compare__tree[data-virtualized] {
+  padding-inline: 0;
+}
+
+.ui-tree-compare__tree[data-virtualized] .ui-tree__item {
+  margin-inline: 4px;
 }
 
 /* Each side indents on its own, so the row's expand button moves into the left cell. */

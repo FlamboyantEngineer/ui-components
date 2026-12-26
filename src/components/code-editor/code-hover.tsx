@@ -92,7 +92,7 @@ export function useCodeHover({
   highlight: drawn,
 }: CodeHoverOptions): CodeHoverModel {
   const [tip, setTip] = useState<CodeHoverTip | null>(null);
-  const timer = useRestartingTimer();
+  const timer = useRestartingTimer(() => setTip(null));
   // Cancels the frame a keyboard move asked for, in the window that runs it.
   const frame = useRef<(() => void) | null>(null);
   const copy = useRef<ReadCopy | null>(null);

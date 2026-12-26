@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { readIdListJson } from '../test/lab-json.js';
 import { expect, labTest } from './fixtures.js';
-import { boxOf } from './rects.js';
+import { boxOf, viewportBoxes } from './rects.js';
 
 const test = labTest('step-list-editor');
 
@@ -67,7 +67,7 @@ test.describe('Step List Editor lab', () => {
 
     await demo.getByRole('button', { name: 'Save steps' }).click();
     await expect(demo.locator('.ui-step-list-editor__step[data-dirty]')).toHaveCount(0);
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Editing"]');
   });
 
   test('UIC-STEP-LIST-EDITOR-1.4 reads a column named constructor as its own values only', async ({
@@ -136,4 +136,39 @@ test.describe('Step List Editor lab', () => {
     await expect.poll(() => stepOrder(demo)).not.toEqual(['open', 'name', 'password', 'submit']);
     expect((await stepOrder(demo)).indexOf('submit')).toBeLessThan(3);
   });
+
+  test('UIC-STEP-LIST-EDITOR-1.1 stacks the boxes of a step on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const demo = page.locator('[data-lab-demo="live"]');
+    const step = demo.locator('.ui-step-list-editor__step').first();
+    const boxes = await viewportBoxes(
+      step.locator('.ui-step-list-editor__fields :is(textarea, input)'),
+    );
+    expect(boxes.length).toBeGreaterThan(1);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThan(120);
+      expect(box.right).toBeLessThanOrEqual(320);
+      const above = boxes[index - 1];
+      if (above) expect(box.top).toBeGreaterThanOrEqual(above.bottom);
+    }
+  });
 });
+
+for (const stylesheet of ['reference', 'shadcn']) {
+  test(`UIC-STEP-LIST-EDITOR-1.1 UIC-LABS-3.11 starts each title at its column, beside one-line rows, in ${stylesheet}`, async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('step-list-editor', { stylesheet });
+    for (const list of await page.locator('.ui-step-list-editor').all()) {
+      const step = list.locator('.ui-step-list-editor__fields').first();
+      if ((await step.count()) === 0) continue;
+      const titles = await viewportBoxes(list.locator('.ui-step-list-editor__heading'));
+      const columns = await viewportBoxes(step.locator('.ui-step-list-editor__field'));
+      if (titles[0]?.width === 0) continue;
+      expect(titles.map(({ x }) => Math.round(x))).toEqual(columns.map(({ x }) => Math.round(x)));
+    }
+    const input = page.getByRole('textbox').first();
+    expect((await boxOf(input)).height).toBeLessThan(40);
+  });
+}

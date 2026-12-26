@@ -93,7 +93,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 4px 4px 12px;
+  padding-block: 4px;
+  padding-inline: 12px 4px;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius-full);
   background: var(--ref-raised);
@@ -256,7 +257,6 @@
 
 .ui-chat-message__actions {
   display: flex;
-  gap: 4px;
 }
 
 .ui-chat-message[data-origin='sent'] .ui-chat-message__actions {
@@ -531,18 +531,6 @@
 .ui-chat-quote:is(button) {
   cursor: pointer;
   outline: none;
-}
-
-.ui-chat-quote[data-hovered] {
-  background: var(--ref-hover);
-}
-
-.ui-chat-quote[data-pressed] {
-  background: var(--ref-pressed);
-}
-
-.ui-chat-quote[data-focus-visible] {
-  outline: var(--ref-focus-ring);
 }
 
 .ui-chat-quote[data-focused] {

@@ -1,5 +1,5 @@
 import type { Key } from '../core/props.js';
-import { Size } from '../primitives/index.js';
+import { ListLayout, Rect, Size } from '../primitives/index.js';
 
 interface Box {
   width: number;
@@ -29,6 +29,53 @@ interface MeasuringLayout {
   getLayoutInfo(key: Key): { estimatedSize: boolean; rect: Box } | null;
   updateItemSize(key: Key, size: Box): boolean;
   update(context: LayoutContext): void;
+}
+
+type LayoutNodes = ListLayout<unknown>['rootNodes'];
+
+/** Whether the item is among the nodes laid out, at any depth. */
+function isLaidOut(nodes: LayoutNodes, key: Key): boolean {
+  return nodes.some(
+    (node) => node.layoutInfo.key === key || (node.children && isLaidOut(node.children, key)),
+  );
+}
+
+/**
+ * Makes a React Aria list or table layout find the place of an item wherever it is, and returns it
+ * (UIC-PRIMITIVES-3.13). A virtualized collection draws its focused item always, also out of view,
+ * and asks the layout for it and for the item a key moves to. React Stately 3.51 has two faults in
+ * that: an item that rows added above it pushed out of the area laid out keeps its old place, and
+ * is not drawn, so its focused element goes to another row; and an item beyond that area is not
+ * looked for once the area, which is wider than the content, is as large as the content, though it
+ * is not as high. Here the old place is forgotten, and the areas are compared by their edges. It
+ * has no public seam for either; drop this when a pinned version mends both.
+ */
+export function keepItemsFindable<L extends object>(kept: L): L {
+  if (kept instanceof ListLayout) mendItemLookup(kept);
+  return kept;
+}
+
+function mendItemLookup(layout: ListLayout<unknown>): void {
+  const update = layout.update.bind(layout);
+  layout.update = (context) => {
+    update(context);
+    const nodes = layout['rootNodes'];
+    for (const key of layout.virtualizer?.persistedKeys ?? []) {
+      if (layout['layoutNodes'].has(key) && !isLaidOut(nodes, key))
+        layout['layoutNodes'].delete(key);
+    }
+  };
+  layout['ensureLayoutInfo'] = (key: Key): boolean => {
+    if (layout['layoutNodes'].has(key) || !layout['lastCollection']) return false;
+    if (!layout.virtualizer?.collection.getItem(key)) return false;
+    const { width, height } = layout['contentSize'];
+    if (layout['requestedRect'].containsRect(new Rect(0, 0, width, height))) return false;
+    layout['requestedRect'] = new Rect(0, 0, Infinity, Infinity);
+    layout['rootNodes'] = layout['buildCollection']();
+    const content = layout['contentSize'];
+    layout['requestedRect'] = new Rect(0, 0, content.width, content.height);
+    return true;
+  };
 }
 
 /** The key of what stands at the top of the content: a table's header, else the first item. */

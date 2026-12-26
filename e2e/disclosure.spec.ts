@@ -84,6 +84,32 @@ test.describe('Disclosure lab', () => {
     await expect(panel).toHaveAttribute('hidden', 'until-found');
   });
 
+  test('UIC-DISCLOSURE-1.2 shows a panel closed and opened again at once without motion', async ({
+    page,
+    lab,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lab.open('disclosure');
+    const cell = matrixCell(page, 'indicator=start state=expanded');
+    const trigger = cell.getByRole('button', { name: 'Opening hours' });
+    await trigger.evaluate(async (button: HTMLElement) => {
+      button.click();
+      // The first press renders in the microtask it queued; the browser gets no frame in between.
+      await Promise.resolve();
+      button.click();
+    });
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    // The end of the closing comes a microtask later; the panel is settled a frame after it.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    await expect(cell.locator('.ui-disclosure__panel')).not.toHaveAttribute('hidden');
+    await expect(cell.getByText(/./).last()).toBeVisible();
+  });
+
   test('UIC-DISCLOSURE-1.2 follows a second press during the slide', async ({ page }) => {
     const cell = matrixCell(page, 'indicator=start state=collapsed');
     const trigger = cell.getByRole('button', { name: 'Opening hours' });
@@ -127,7 +153,7 @@ test.describe('Disclosure lab', () => {
     await page.keyboard.press('Tab');
     await expect(button('Is there parking?')).toBeFocused();
     await expect(button('Can I rent a stall?')).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="accordion"]');
   });
 
   test('UIC-DISCLOSURE-1.6 UIC-DISCLOSURE-3.3 refuses disabled triggers and groups', async ({
@@ -182,7 +208,7 @@ test.describe('Disclosure lab', () => {
     await expect(demo.getByRole('region', { name: 'Delivery address' })).toHaveText(
       '12 Harbour Road, Porto',
     );
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-demo="header"]');
   });
 
   test('UIC-DISCLOSURE-1.5 steps heading levels down through nested panels', async ({ page }) => {

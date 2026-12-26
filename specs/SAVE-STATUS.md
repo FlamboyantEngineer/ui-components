@@ -20,7 +20,7 @@ Verification: `src/components/save-status/save-status.test.tsx`, `e2e/save-statu
 
 ### UIC-SAVE-STATUS-1.3 - Retry
 
-In the `error` phase with `onRetry`, a link-styled extra-small [Button](BUTTON.md) labelled by the provider's `retry` string shall follow the message in the `ui-save-status__retry` slot, outside the live region, and call `onRetry` when pressed. No other phase draws it.
+In the `error` phase with `onRetry`, a link-styled extra-small [Button](BUTTON.md) labelled by the provider's `retry` string shall follow the message in the `ui-save-status__retry` slot, outside the live region, and call `onRetry` when pressed. No other phase draws it. When it leaves with keyboard focus, as the next save starts, focus moves to the message, which takes `tabindex="-1"` for it.
 
 Implementation: `src/components/save-status/save-status.tsx`
 Verification: `src/components/save-status/save-status.test.tsx`, `e2e/save-status.spec.ts`

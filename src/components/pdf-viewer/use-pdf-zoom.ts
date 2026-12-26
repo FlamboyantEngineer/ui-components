@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -90,16 +91,25 @@ function useWheelZoom(
   { setZoom, levels }: Pick<PdfZoomState, 'setZoom' | 'levels'>,
 ) {
   // Read at the step, so drawing the viewer again keeps the travel a pinch has added up so far.
-  const latest = useLatest({ percent, setZoom, levels });
+  const latest = useLatest({ setZoom, levels });
+  // Each step builds on the last request until the next commit, which a declined one needs as well.
+  const requested = useRef(percent);
+  const [, reconcile] = useReducer((revision: number) => revision + 1, 0);
+  useLayoutEffect(() => {
+    requested.current = percent;
+  });
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return undefined;
     return listenWheelSteps(scroller, {
       readTravel: (event, pixels) => (isZoomWheel(event) ? pixels.y : null),
       onStep: (direction) => {
-        const { percent: current, setZoom: set, levels: ladder } = latest.current;
-        const level = findNextZoomLevel(ladder, current, direction);
-        if (level !== undefined) set(level);
+        const { setZoom: set, levels: ladder } = latest.current;
+        const level = findNextZoomLevel(ladder, requested.current, direction);
+        if (level === undefined) return;
+        requested.current = level;
+        reconcile();
+        set(level);
       },
     });
   }, [scrollerRef, latest]);

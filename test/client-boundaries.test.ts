@@ -1,29 +1,40 @@
 // @vitest-environment node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { walk } from '../tooling/lib/script.mjs';
 import { readManifest } from './manifest.js';
+import { copyFromRepository, scratchDir } from './scratch.js';
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const isMarked = (path: string) => read(path).startsWith("'use client';\n");
 
 /** Put the fixture beside the installed TypeScript so the checker resolves its parser. */
-function checkerFixture() {
-  const dir = mkdtempSync(join(root, 'node_modules', '.client-boundaries-'));
-  for (const file of [
+function checkerFixture(files: Record<string, string>) {
+  const manifest = {
+    exports: { '.': './dist/index.js', './cards/list': './dist/cards/list.js' },
+  };
+  const dir = scratchDir(
+    '.client-boundaries',
+    { 'package.json': JSON.stringify(manifest), ...files },
+    { parent: join(root, 'node_modules') },
+  );
+  copyFromRepository(dir, [
     'scripts/check-client-boundaries.mjs',
     'scripts/lib/root.mjs',
     'tooling/lib/script.mjs',
-  ]) {
-    mkdirSync(dirname(join(dir, file)), { recursive: true });
-    copyFileSync(join(root, file), join(dir, file));
-  }
-  mkdirSync(join(dir, 'src'));
+    'tooling/package-entries.mjs',
+  ]);
   return dir;
 }
+
+/** Source files by name, each given as its lines. */
+const sources = (files: Record<string, string[]>) =>
+  Object.fromEntries(
+    Object.entries(files).map(([name, lines]) => [`src/${name}`, `${lines.join('\n')}\n`]),
+  );
 
 // Three tests run the checker over the whole source tree, which takes seconds on its own and longer
 // on a loaded runner, past Vitest's five-second default.
@@ -56,10 +67,25 @@ describe('client boundaries', { timeout: 60_000 }, () => {
     // runner busy with the other test workers.
   }, 30_000);
 
+  it('UIC-SERVER-COMPONENTS-1.1 checks an entry point that is no index module', () => {
+    const dir = checkerFixture({
+      'src/cards/cards.ts':
+        "'use client';\n\nimport { useState } from 'react';\nexport const useCards = () => useState(0);\nexport const countCards = () => 3;\n",
+      'src/cards/list.ts': "export { countCards } from './cards.js';\n",
+    });
+    const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'src/cards/list.ts: countCards is defined in client src/cards/cards.ts; move it to a server-safe module',
+    );
+  });
+
   it('UIC-SERVER-COMPONENTS-1.1 reports a server module that calls or reads a client export', () => {
-    const dir = checkerFixture();
-    try {
-      const files = {
+    const dir = checkerFixture(
+      sources({
         'client.ts': [
           "'use client';",
           "import { useState } from 'react';",
@@ -73,31 +99,25 @@ describe('client boundaries', { timeout: 60_000 }, () => {
           'export const icons = { badge: Badge };',
         ],
         'index.ts': ["export * from './client.js';"],
-      };
-      for (const [name, lines] of Object.entries(files)) {
-        writeFileSync(join(dir, 'src', name), `${lines.join('\n')}\n`);
-      }
-      const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
-        cwd: dir,
-        encoding: 'utf8',
-      });
-      expect(result.status).toBe(1);
-      expect(result.stderr.replaceAll('\\', '/')).toContain(
-        "src/server.ts: uses makeLabel from client src/client.ts as a value, so it starts with 'use client';",
-      );
-      expect(result.stderr.replaceAll('\\', '/')).toContain(
-        'src/index.ts: re-exports client src/client.ts with `export *`',
-      );
-      expect(result.stderr).not.toContain('Badge');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+      }),
+    );
+    const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.replaceAll('\\', '/')).toContain(
+      "src/server.ts: uses makeLabel from client src/client.ts as a value, so it starts with 'use client';",
+    );
+    expect(result.stderr.replaceAll('\\', '/')).toContain(
+      'src/index.ts: re-exports client src/client.ts with `export *`',
+    );
+    expect(result.stderr).not.toContain('Badge');
   });
 
   it('UIC-SERVER-COMPONENTS-1.1 reports a server module that calls a pure helper through a client re-export', () => {
-    const dir = checkerFixture();
-    try {
-      const files = {
+    const dir = checkerFixture(
+      sources({
         'pure.ts': ['export const isReady = (text: string) => text !== "";'],
         'widget.tsx': [
           "'use client';",
@@ -109,57 +129,47 @@ describe('client boundaries', { timeout: 60_000 }, () => {
           "import { isReady } from './widget.js';",
           "export const ready = isReady('yes');",
         ],
-      };
-      for (const [name, lines] of Object.entries(files)) {
-        writeFileSync(join(dir, 'src', name), `${lines.join('\n')}\n`);
-      }
-      const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
-        cwd: dir,
-        encoding: 'utf8',
-      });
-      expect(result.status).toBe(1);
-      expect(result.stderr.replaceAll('\\', '/')).toContain(
-        'src/server.ts: uses isReady through client src/widget.tsx; import it from src/pure.ts',
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+      }),
+    );
+    const result = spawnSync('node', ['scripts/check-client-boundaries.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.replaceAll('\\', '/')).toContain(
+      'src/server.ts: uses isReady through client src/widget.tsx; import it from src/pure.ts',
+    );
   });
 
   it('UIC-SERVER-COMPONENTS-1.1 fixes parsed directives and leaves type-only re-exports on the server', () => {
-    const dir = checkerFixture();
-    try {
-      const pure = join(dir, 'src/pure.ts');
-      const header = '/* Copyright 2026 */\r\n"use strict";\r\n';
-      const value = 'export const value = 1;\r\n';
-      writeFileSync(pure, header + '"use client"\r\n\r\n"use client";\r\n' + value);
-      const client = join(dir, 'src/client.ts');
-      const hashbang = '#!/usr/bin/env node\r\n';
-      const clientBody = [
-        "import { useState } from 'react';",
-        'export type Data = number;',
-        'export const useCount = () => useState(1);',
-        '',
-      ].join('\r\n');
-      const laterDirective = '"use strict";\r\n';
-      writeFileSync(client, hashbang + laterDirective + '"use client";\r\n' + clientBody);
-      writeFileSync(join(dir, 'src/index.ts'), "export type * from './client.js';\n");
-      const run = (...args: string[]) =>
-        spawnSync(process.execPath, ['scripts/check-client-boundaries.mjs', ...args], {
-          cwd: dir,
-          encoding: 'utf8',
-        });
-      const fixed = run('--fix');
-      expect(fixed.stderr).toBe('');
-      expect(fixed.status).toBe(0);
-      expect(readFileSync(pure, 'utf8')).toBe(header + value);
-      expect(readFileSync(client, 'utf8')).toBe(
-        hashbang + "'use client';\r\n\r\n" + laterDirective + clientBody,
-      );
-      expect(run().status).toBe(0);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    const header = '/* Copyright 2026 */\r\n"use strict";\r\n';
+    const value = 'export const value = 1;\r\n';
+    const hashbang = '#!/usr/bin/env node\r\n';
+    const clientBody = [
+      "import { useState } from 'react';",
+      'export type Data = number;',
+      'export const useCount = () => useState(1);',
+      '',
+    ].join('\r\n');
+    const laterDirective = '"use strict";\r\n';
+    const dir = checkerFixture({
+      'src/pure.ts': header + '"use client"\r\n\r\n"use client";\r\n' + value,
+      'src/client.ts': hashbang + laterDirective + '"use client";\r\n' + clientBody,
+      'src/index.ts': "export type * from './client.js';\n",
+    });
+    const run = (...args: string[]) =>
+      spawnSync(process.execPath, ['scripts/check-client-boundaries.mjs', ...args], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+    const fixed = run('--fix');
+    expect(fixed.stderr).toBe('');
+    expect(fixed.status).toBe(0);
+    expect(readFileSync(join(dir, 'src/pure.ts'), 'utf8')).toBe(header + value);
+    expect(readFileSync(join(dir, 'src/client.ts'), 'utf8')).toBe(
+      hashbang + "'use client';\r\n\r\n" + laterDirective + clientBody,
+    );
+    expect(run().status).toBe(0);
   });
 
   it('UIC-SERVER-COMPONENTS-1.4 exports server-safe helpers from server modules', () => {

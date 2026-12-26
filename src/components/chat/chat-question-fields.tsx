@@ -5,10 +5,11 @@ import { CheckGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { chatQuestionStrings } from '../../core/strings/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { hasModifier } from '../../utils/key-chords.js';
 import { Badge } from '../badge/badge.js';
 import { Icon } from '../icon/icon.js';
 import { QuestionnaireChoice, useQuestionnaireItem } from '../questionnaire/questionnaire.js';
-import { TextField } from '../text-field/text-field.js';
+import { PlainTextField } from '../text-field/text-field.js';
 import {
   chatQuestionHooks as hooks,
   type ChatQuestionOption,
@@ -40,8 +41,7 @@ interface ChoiceOptionProps {
 /** Enter outside an input method's composition: `plain` without a modifier, else `modified`. */
 function readEnter(event: KeyboardEvent): 'plain' | 'modified' | null {
   if (event.key !== 'Enter' || isComposingKey(event.nativeEvent)) return null;
-  const hasModifier = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
-  return hasModifier ? 'modified' : 'plain';
+  return hasModifier(event) ? 'modified' : 'plain';
 }
 
 /**
@@ -62,7 +62,7 @@ export function QuestionTextField({
   const { questionnaire } = useQuestionnaireItem('QuestionTextField');
   const { isReadOnly } = questionnaire;
   return (
-    <TextField
+    <PlainTextField
       className={hooks.slotClass(slot)}
       label={label}
       labelLayout="control-only"

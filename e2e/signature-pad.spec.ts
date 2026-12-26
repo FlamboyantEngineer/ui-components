@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
-import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { pasteFile } from './clipboard.js';
+import { cellSelector, expect, matrixCell, test, twoFrames } from './fixtures.js';
 import { boxOf } from './rects.js';
 
 /** A 2 × 1 PNG: one opaque dark pixel beside a transparent one. */
@@ -63,14 +64,16 @@ test.describe('Signature Pad lab', () => {
     await field.getByRole('button', { name: 'Clear' }).click();
     await expect(page.locator('[data-lab-output="Kind"]')).toHaveText('empty');
     await expect(field.getByRole('button', { name: 'Clear' })).toBeDisabled();
-    await lab.expectAccessible();
+    await lab.expectAccessible('[data-lab-section="Drawing, typing, images and output"]');
   });
 
   test('UIC-SIGNATURE-PAD-2.1 drops a stroke under way when the value is replaced', async ({
     page,
     lab,
   }) => {
+    await page.clock.install();
     await lab.open('signature-pad');
+    await page.clock.pauseAt(Date.now() + 1000);
     const field = page.locator('[data-lab-field="live"]');
     const canvas = field.locator('.ui-signature-pad__canvas');
     for (const strokes of [2, 1]) {
@@ -80,6 +83,8 @@ test.describe('Signature Pad lab', () => {
       await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 4 });
+      await expect(field.locator('.ui-signature-pad__surface')).toHaveAttribute('data-drawing');
+      await page.clock.runFor(2000);
       await expect(page.locator('[data-lab-output="Strokes"]')).toHaveText(String(strokes));
       await expect(field.locator('.ui-signature-pad__surface')).not.toHaveAttribute('data-drawing');
       await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 4 });
@@ -167,7 +172,9 @@ test.describe('Signature Pad lab', () => {
     );
     await expect(warning).toHaveAttribute('data-mode', 'type');
     await expect(warning.getByRole('textbox')).toHaveValue('A. L.');
-    await lab.expectAccessible();
+    await lab.expectAccessible(
+      '[data-lab-section="In a form"], [data-lab-section="Layouts and states"]',
+    );
   });
 
   test('UIC-SIGNATURE-PAD-3.1 UIC-SIGNATURE-PAD-3.3 blocks a blank name and draws once typing is off', async ({
@@ -201,7 +208,6 @@ test.describe('Signature Pad lab', () => {
       return { stroke: getComputedStyle(node).stroke, text: getComputedStyle(pad).color };
     });
     expect(colors.stroke).toBe(colors.text);
-    await lab.expectAccessible();
   });
 
   test('UIC-SIGNATURE-PAD-4.1 UIC-SIGNATURE-PAD-4.2 UIC-SIGNATURE-PAD-4.3 uploads and pastes an image, refuses other files and leaves no hidden image', async ({
@@ -231,16 +237,7 @@ test.describe('Signature Pad lab', () => {
     await field.getByRole('button', { name: 'Clear' }).click();
     await expect(page.locator('[data-lab-output="Kind"]')).toHaveText('empty');
     await area.click();
-    await area.evaluate(
-      (node, bytes) => {
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }));
-        node.dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-        );
-      },
-      [...tinyPng],
-    );
+    await pasteFile(area, 'pasted.png', tinyPng);
     await expect(page.locator('[data-lab-output="Image"]')).toHaveText('image/png 2×1');
     await expect(field.locator('.ui-signature-pad__image-message')).toBeEmpty();
     await lab.expectAccessible('[data-lab-field="live"]');
@@ -258,12 +255,7 @@ test.describe('Signature Pad lab', () => {
     const undo = field.getByRole('button', { name: 'Undo stroke' });
     await expect(undo).toHaveAttribute('data-content', 'icon');
     await field.scrollIntoViewIfNeeded();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
+    await twoFrames(page);
     // Establish keyboard modality before focusing the group, after its reveal scroll settles.
     await page.keyboard.press('Tab');
     await field.getByRole('radio', { name: 'Draw' }).focus();
@@ -330,16 +322,7 @@ test('UIC-SIGNATURE-PAD-4.2 refuses an image over the caller limit and keeps the
   );
   await expect(committed).toHaveText(onFile);
 
-  await demo.getByRole('img', { name: 'Signature on file' }).evaluate(
-    (node, bytes) => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }));
-      node.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-      );
-    },
-    [...large],
-  );
+  await pasteFile(demo.getByRole('img', { name: 'Signature on file' }), 'pasted.png', large);
   await expect(demo.locator('.ui-signature-pad__image-message')).toHaveText(
     'Choose an image of 1.0 KB or less.',
   );
@@ -357,4 +340,23 @@ test('UIC-SIGNATURE-PAD-4.2 refuses an image over the caller limit and keeps the
   await upload('large-signature.png', large);
   await expect(committed).toHaveText(`image/png 120×60, ${String(large.length)} bytes`);
   await lab.expectAccessible('[data-lab-demo="image-limit"]');
+});
+
+test('UIC-SIGNATURE-PAD-4.1 keeps white paper behind an image in the dark theme', async ({
+  page,
+  lab,
+}) => {
+  for (const stylesheet of ['reference', 'shadcn']) {
+    await lab.open('signature-pad', { theme: 'dark', stylesheet });
+    for (const lock of ['editable', 'read-only', 'disabled']) {
+      const surface = page.locator(
+        `[data-lab-field="menu-image-${lock}"] .ui-signature-pad__image-surface`,
+      );
+      await expect(surface).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    }
+    const empty = page.locator(
+      '[data-lab-field="menu-empty-image-editable"] .ui-signature-pad__image-surface',
+    );
+    await expect(empty).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  }
 });

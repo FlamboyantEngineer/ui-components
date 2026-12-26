@@ -9,14 +9,14 @@ import { attachmentStrings, contentStrings } from '../../core/strings/index.js';
 import { type FocusTarget, isFocusLost, resolveFocusTarget } from '../../utils/focus-target.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { focusWithRetry } from '../../utils/use-focus-request.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { MediaViewer, type MediaViewerItem } from '../media-viewer/media-viewer.js';
 import { AttachmentFile } from './attachment.js';
 import { AttachmentRemovalContext } from './attachment-context.js';
 import {
   type AttachmentData,
-  getAttachmentImage,
+  listAttachmentImages,
   resolveAttachmentStatus,
   toAttachmentUrl,
 } from './attachment-model.js';
@@ -99,20 +99,24 @@ function useSessionEndFocus(
 
 const hooks = createHooks('attachment-list', ['item']);
 
-/** Forget a failed preview once the host removes the file or replaces its thumbnail. */
+const noFailures: readonly string[] = [];
+
+/**
+ * The listed images, each at its first address that has not failed to load. A failed address is
+ * forgotten once the host removes the file or replaces that address.
+ */
 function useGallery(attachments: readonly AttachmentData[]) {
-  const [failed, setFailed] = useState(() => new Map<string, string>());
-  const broken = new Map<string, string>();
+  const [failed, setFailed] = useState(() => new Map<string, readonly string[]>());
+  const broken = new Map<string, readonly string[]>();
   const gallery: MediaViewerItem[] = [];
   const indexOf = new Map<Key, number>();
   for (const attachment of attachments) {
-    const image = getAttachmentImage(attachment);
-    if (!image) continue;
     const { id, name } = attachment;
-    if (failed.get(id) === image) {
-      broken.set(id, image);
-      continue;
-    }
+    const images = listAttachmentImages(attachment);
+    const failures = failed.get(id)?.filter((src) => images.includes(src)) ?? noFailures;
+    if (failures.length > 0) broken.set(id, failures);
+    const image = images.find((src) => !failures.includes(src));
+    if (!image) continue;
     const url = toAttachmentUrl(attachment.url);
     indexOf.set(id, gallery.length);
     gallery.push({
@@ -123,12 +127,14 @@ function useGallery(attachments: readonly AttachmentData[]) {
       downloadUrl: resolveAttachmentStatus(attachment) === 'complete' ? url : undefined,
     });
   }
-  if (broken.size !== failed.size) setFailed(broken);
+  const isStale = [...failed].some(([id, sources]) => broken.get(id)?.length !== sources.length);
+  if (isStale) setFailed(broken);
   const thumbnailFor = (id: string) => {
     const index = indexOf.get(id);
     return {
       src: index === undefined ? undefined : gallery[index]?.thumbnailUrl,
-      onError: (src: string) => setFailed((current) => new Map(current).set(id, src)),
+      onError: (src: string) =>
+        setFailed((current) => new Map(current).set(id, [...(current.get(id) ?? noFailures), src])),
     };
   };
   return { gallery, indexOf, thumbnailFor };
@@ -154,8 +160,7 @@ export function AttachmentList({
   const strings = useText(attachmentStrings, contentStrings);
   const removal = useRemovalFocus(attachments, finalFocus);
   const [stored, setViewer] = useState<ViewerState | null>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const rootRefs = useMergedRefs(listRef, ref);
+  const [listRef, rootRefs] = useForwardedRef(ref);
   const { gallery, indexOf, thumbnailFor } = useGallery(attachments);
   const viewer = followGallery(stored, gallery);
   if (viewer !== stored) setViewer(viewer);

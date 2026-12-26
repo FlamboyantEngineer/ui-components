@@ -1,5 +1,6 @@
-// The signs a locale writes plain numbers with, which every reader of typed numbers starts from.
+// The signs a locale writes numbers with, which every reader of typed numbers starts from.
 
+import { toAsciiDigits } from '../../utils/ascii-digits.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 
 /**
@@ -41,13 +42,36 @@ export interface LocaleSigns {
 
 const signCache = new Map<string, LocaleSigns>();
 
-/** The signs of a locale in its own numbering system, or in the one given (`latn`), read once. */
-export function readLocaleSigns(locale: string, numberingSystem?: string): LocaleSigns {
-  const key = `${locale}|${numberingSystem ?? ''}`;
+/** The parts of a number format that choose its signs; its digit limits may hide them. */
+function toSignOptions(options: Intl.NumberFormatOptions): Intl.NumberFormatOptions {
+  const { style, currency, currencyDisplay, currencySign, unit, unitDisplay } = options;
+  return { style, currency, currencyDisplay, currencySign, unit, unitDisplay };
+}
+
+/**
+ * The signs of a locale in its own numbering system, or in the one given (`latn`), read once. Some
+ * locales write other signs in some formats, so a reader of a format's text gives its `options`:
+ * Swiss French writes `12,5` but `12.50 €`, Austrian German `12 345` but `€ 12.345`.
+ */
+export function readLocaleSigns(
+  locale: string,
+  numberingSystem?: string,
+  options: Intl.NumberFormatOptions = {},
+): LocaleSigns {
+  const format = {
+    ...toSignOptions(options),
+    numberingSystem: numberingSystem ?? options.numberingSystem,
+  };
+  const key = `${locale}|${JSON.stringify(format)}`;
   const cached = signCache.get(key);
   if (cached) return cached;
-  const parts = getNumberFormat(locale, { numberingSystem }).formatToParts(11_111.5);
-  const digitFormat = getNumberFormat(locale, { numberingSystem, useGrouping: false });
+  const parts = getNumberFormat(locale, { ...format, minimumFractionDigits: 1 }).formatToParts(
+    11_111.5,
+  );
+  const digitFormat = getNumberFormat(locale, {
+    numberingSystem: format.numberingSystem,
+    useGrouping: false,
+  });
   const signs = {
     decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
     group: parts.find((part) => part.type === 'group')?.value ?? ',',
@@ -55,4 +79,17 @@ export function readLocaleSigns(locale: string, numberingSystem?: string): Local
   };
   signCache.set(key, signs);
   return signs;
+}
+
+/**
+ * Typed text with the digits of every script, those of the locale's own system included, written as
+ * ASCII digits, and the full-width full stop and comma an input method types beside its full-width
+ * digits as `.` and `,`.
+ */
+export function toAsciiNumberText(text: string, { digits }: Pick<LocaleSigns, 'digits'>): string {
+  const own = Array.from(text, (character) => {
+    const digit = digits.indexOf(character);
+    return digit < 0 ? character : String(digit);
+  });
+  return toAsciiDigits(own.join('')).replaceAll('\uff0e', '.').replaceAll('\uff0c', ',');
 }

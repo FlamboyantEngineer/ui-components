@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pressComposing } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits, expectNotDrawn } from '../../../test/render-counts.js';
@@ -193,6 +194,20 @@ describe('CharacterGrid', () => {
     });
   });
 
+  it('UIC-CHARACTER-GRID-1.4 previews no character the host took away', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <CharacterGrid categories={categories} onSelect={() => {}} />,
+    );
+    const name = () => container.querySelector('.ui-character-grid__preview-name');
+    await user.hover(cell('Euro sign'));
+    expect(name()).toHaveTextContent('Euro sign');
+    rerender(<CharacterGrid categories={categories.slice(0, 1)} onSelect={() => {}} />);
+    expect(name()).toHaveTextContent('Leftwards arrow');
+    rerender(<CharacterGrid categories={[]} onSelect={() => {}} />);
+    expect(name()).toBeNull();
+  });
+
   it('UIC-CHARACTER-GRID-1.4 previews the first match while searching and folds away with none', async () => {
     const user = userEvent.setup();
     const { container } = render(<CharacterGrid categories={categories} onSelect={() => {}} />);
@@ -255,8 +270,7 @@ describe('CharacterGrid', () => {
     renderGrid();
     const search = screen.getByRole('searchbox', { name: 'Search characters' });
     await user.type(search, 'arrow');
-    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true, keyCode: 229 });
+    pressComposing(search, 'ArrowDown');
     expect(search).toHaveFocus();
     expect(search).toHaveValue('arrow');
     await user.keyboard('{ArrowDown}');
@@ -270,10 +284,8 @@ describe('CharacterGrid', () => {
     for (const query of ['', 'arrow']) {
       await user.clear(search);
       if (query) await user.type(search, query);
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
-      // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
-      fireEvent.keyDown(search, { key: 'Enter', keyCode: 229 });
+      pressComposing(search, 'Enter');
+      pressComposing(search, 'Enter', 'after');
     }
     expect(onSelect).not.toHaveBeenCalled();
     await user.keyboard('{Enter}');
@@ -298,10 +310,13 @@ describe('CharacterGrid', () => {
   it('UIC-CHARACTER-GRID-2.1 shows a status message when nothing matches', async () => {
     const user = userEvent.setup();
     const { container } = renderGrid();
+    // The live region is there before its text, or a screen reader would skip it.
+    const status = screen.getByRole('status');
+    expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByRole('searchbox'), 'snowman');
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('No results');
-    expect(screen.getByRole('status')).toHaveClass('ui-character-grid__message');
+    expect(status).toHaveTextContent('No results');
+    expect(status.firstElementChild).toHaveClass('ui-character-grid__message');
     expectHooksMatchSpec(container, 'CHARACTER-GRID', { slots: ['message'] });
   });
 

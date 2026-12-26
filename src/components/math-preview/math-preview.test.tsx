@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubSizes } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { provideFonts } from '../../../test/missing-features.js';
 import { UiProvider } from '../../core/provider.js';
 import { MathPreview } from './math-preview.js';
 import type { MathRender, MathRenderer } from './math-render.js';
@@ -61,27 +62,20 @@ describe('MathPreview', () => {
   });
 
   it('UIC-MATH-PREVIEW-1.1 measures its width again once the fonts load, and never its height', async () => {
-    const fonts = new EventTarget();
-    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    const loadFonts = provideFonts();
     let mathWidth = 100;
     stubSizes({
       '*': { scrollWidth: () => mathWidth, clientWidth: 100, scrollHeight: 80, clientHeight: 20 },
     });
-    try {
-      const { renderer, calls } = createRenderer();
-      const { container } = render(<MathPreview source="a" renderer={renderer} />);
-      await waitFor(() => expect(calls).toHaveLength(1));
-      await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('a') }));
-      const math = container.querySelector('.ui-math-preview__math');
-      expect(math).not.toHaveAttribute('tabindex');
-      mathWidth = 400;
-      act(() => {
-        fonts.dispatchEvent(new Event('loadingdone'));
-      });
-      expect(math).toHaveAttribute('tabindex', '0');
-    } finally {
-      Reflect.deleteProperty(document, 'fonts');
-    }
+    const { renderer, calls } = createRenderer();
+    const { container } = render(<MathPreview source="a" renderer={renderer} />);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('a') }));
+    const math = container.querySelector('.ui-math-preview__math');
+    expect(math).not.toHaveAttribute('tabindex');
+    mathWidth = 400;
+    loadFonts();
+    expect(math).toHaveAttribute('tabindex', '0');
   });
 
   it('UIC-MATH-PREVIEW-1.1 shows the pending note before anything has typeset', async () => {

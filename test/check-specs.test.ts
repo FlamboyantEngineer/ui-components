@@ -1,12 +1,10 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { requireDefined } from '../src/utils/require-defined.js';
+import { describe, expect, it } from 'vitest';
+import { scratchDir, writeFiles } from './scratch.js';
 
-const dirs: string[] = [];
 const bin = join(process.cwd(), 'tooling', 'bin.mjs');
 const CONFIG = "export default { specs: { prefix: 'UIC', hookPrefix: 'ui' } };\n";
 
@@ -27,33 +25,28 @@ function requirement(id: string) {
   ];
 }
 
-/** Runs the checker on one spec, in a scratch repository whose test names every ID. */
-function check(headings: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-  dirs.push(dir);
-  for (const sub of ['specs', 'src']) mkdirSync(join(dir, sub), { recursive: true });
-  writeFileSync(join(dir, 'tooling.config.mjs'), CONFIG);
+/** A scratch repository with an empty `src/sample.ts` and these files. */
+const sample = (files: Record<string, string>) =>
+  scratchDir('ui-specs', { 'tooling.config.mjs': CONFIG, 'src/sample.ts': '', ...files });
+
+/** One spec of these groups and requirements, and a test that names every ID. */
+function specFiles(headings: string[]) {
   const lines = ['# Sample', ''];
   for (const heading of headings) {
     lines.push(...(heading.startsWith('## ') ? [heading, ''] : requirement(heading)));
   }
-  writeFileSync(join(dir, 'specs/SAMPLE.md'), lines.join('\n'));
-  writeFileSync(join(dir, 'src/sample.ts'), '');
-  writeFileSync(join(dir, 'src/sample.test.ts'), `// ${headings.join(' ')}\n`);
-  return run(dir);
+  return {
+    'specs/SAMPLE.md': lines.join('\n'),
+    'src/sample.test.ts': `// ${headings.join(' ')}\n`,
+  };
 }
 
-afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
+/** One spec whose one requirement its test names. */
+const oneRequirement = () => specFiles(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
+
+const check = (headings: string[]) => run(sample(specFiles(headings)));
 
 const styled = (css: string) => {
-  const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-  dirs.push(dir);
-  for (const sub of ['specs', 'src', 'labs/reference']) {
-    mkdirSync(join(dir, sub), { recursive: true });
-  }
-  writeFileSync(join(dir, 'tooling.config.mjs'), CONFIG);
   const spec = [
     '# Sample',
     '',
@@ -68,20 +61,23 @@ const styled = (css: string) => {
     '| `--ui-sample-width` | property | | Its width. |',
     '',
   ];
-  writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join('\n'));
-  writeFileSync(join(dir, 'src/sample.ts'), '');
-  writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1\n');
-  writeFileSync(join(dir, 'labs/reference/sample.css'), css);
-  return run(dir);
+  return run(
+    sample({
+      'specs/SAMPLE.md': spec.join('\n'),
+      'src/sample.test.ts': '// UIC-SAMPLE-1.1\n',
+      'labs/reference/sample.css': css,
+    }),
+  );
 };
 
 const exported = (index: string) => {
-  const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
-  const dir = requireDefined(dirs.at(-1));
-  mkdirSync(join(dir, 'src/utils'));
-  for (const name of ['shared', 'internal']) writeFileSync(join(dir, `src/utils/${name}.ts`), '');
-  writeFileSync(join(dir, 'src/utils/index.ts'), index);
-  expect(result.status).toBe(0);
+  const dir = sample(oneRequirement());
+  expect(run(dir).status).toBe(0);
+  writeFiles(dir, {
+    'src/utils/shared.ts': '',
+    'src/utils/internal.ts': '',
+    'src/utils/index.ts': index,
+  });
   return run(dir);
 };
 
@@ -135,9 +131,8 @@ describe('check-specs', () => {
   });
 
   it('rejects links to missing specs and headings in specs and docs, and nothing in code', () => {
-    const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
-    expect(result.status).toBe(0);
-    const dir = requireDefined(dirs.at(-1));
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
     mkdirSync(join(dir, 'docs'));
     writeFileSync(
       join(dir, 'docs/GUIDE.md'),
@@ -164,8 +159,7 @@ describe('check-specs', () => {
   });
 
   it('UIC-TOOLING-2.2 checks code headings, encoded anchors and colliding suffixes outside fences', () => {
-    check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
-    const dir = requireDefined(dirs.at(-1));
+    const dir = sample(oneRequirement());
     mkdirSync(join(dir, 'docs'));
     writeFileSync(
       join(dir, 'docs/GUIDE.md'),
@@ -192,13 +186,6 @@ describe('check-specs', () => {
   });
 
   it('UIC-TOOLING-2.2 reads the ID and hook prefixes from the repository configuration', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-    dirs.push(dir);
-    for (const sub of ['specs', 'src']) mkdirSync(join(dir, sub), { recursive: true });
-    writeFileSync(
-      join(dir, 'tooling.config.mjs'),
-      "export default { specs: { prefix: 'DOCE', hookPrefix: 'de' } };\n",
-    );
     const spec = [
       '# Sample',
       '',
@@ -214,44 +201,41 @@ describe('check-specs', () => {
       '| `ui-sample` | root | | The root. |',
       '',
     ];
-    writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join('\n'));
-    writeFileSync(join(dir, 'src/sample.ts'), '');
-    writeFileSync(join(dir, 'src/sample.test.ts'), '// DOCE-SAMPLE-1.1\n');
-    const result = run(dir);
+    const result = run(
+      sample({
+        'tooling.config.mjs': "export default { specs: { prefix: 'DOCE', hookPrefix: 'de' } };\n",
+        'specs/SAMPLE.md': spec.join('\n'),
+        'src/sample.test.ts': '// DOCE-SAMPLE-1.1\n',
+      }),
+    );
     expect(result.status).toBe(1);
     expect(result.stderr).not.toContain('DOCE-SAMPLE-1.1');
     expect(result.stderr).toContain('root hook ui-sample must match de-<component>');
   });
 
   it('UIC-TOOLING-2.2 does not count a longer ID as naming the requirement', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-    dirs.push(dir);
-    for (const sub of ['specs', 'src']) mkdirSync(join(dir, sub), { recursive: true });
-    writeFileSync(join(dir, 'tooling.config.mjs'), CONFIG);
-    writeFileSync(
-      join(dir, 'specs/SAMPLE.md'),
-      ['# Sample', '', '## UIC-SAMPLE-1 - First', '', ...requirement('UIC-SAMPLE-1.1')].join('\n'),
-    );
-    writeFileSync(join(dir, 'src/sample.ts'), '');
-    writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.18 UIC-SAMPLE-1.1a\n');
+    const dir = sample({
+      ...oneRequirement(),
+      'src/sample.test.ts': '// UIC-SAMPLE-1.18 UIC-SAMPLE-1.1a\n',
+    });
     expect(run(dir).stderr).toContain(
-      'UIC-SAMPLE-1.1 is not named by any test it lists in Verification:',
+      'UIC-SAMPLE-1.1 is not named by src/sample.test.ts, which its Verification: lists',
     );
     writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1, UIC-SAMPLE-1.18\n');
     const named = run(dir);
-    expect(named.stderr).not.toContain('is not named by any test');
+    expect(named.stderr).not.toContain('is not named by');
     expect(named.stderr).toContain('names UIC-SAMPLE-1.18, which no spec defines');
   });
 
   it('UIC-TOOLING-2.2 rejects a requirement ID that no spec defines in specs, source and labs', () => {
-    const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
-    expect(result.status).toBe(0);
-    const dir = requireDefined(dirs.at(-1));
-    mkdirSync(join(dir, 'labs/src'), { recursive: true });
-    // A group name is defined by its group heading.
-    writeFileSync(join(dir, 'src/sample.ts'), '// UIC-SAMPLE-1 and UIC-SAMPLE-1.1\n');
-    writeFileSync(join(dir, 'labs/src/sample.lab.tsx'), '// UIC-SAMPLE-2.4\n');
-    writeFileSync(join(dir, 'specs/OTHER.md'), '# Other\n\nSee UIC-SAMPLE-1.9.\n');
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
+    writeFiles(dir, {
+      // A group name is defined by its group heading.
+      'src/sample.ts': '// UIC-SAMPLE-1 and UIC-SAMPLE-1.1\n',
+      'labs/src/sample.lab.tsx': '// UIC-SAMPLE-2.4\n',
+      'specs/OTHER.md': '# Other\n\nSee UIC-SAMPLE-1.9.\n',
+    });
     const { stderr } = run(dir);
     expect(stderr).toContain(
       'labs/src/sample.lab.tsx: names UIC-SAMPLE-2.4, which no spec defines',
@@ -261,22 +245,15 @@ describe('check-specs', () => {
   });
 
   it('UIC-TOOLING-2.2 requires a requirement for every library module when configured', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-    dirs.push(dir);
-    for (const sub of ['specs', 'src/client']) mkdirSync(join(dir, sub), { recursive: true });
-    writeFileSync(
-      join(dir, 'tooling.config.mjs'),
-      "export default { specs: { prefix: 'UIC', everyModuleImplemented: true } };\n",
+    const result = run(
+      sample({
+        ...oneRequirement(),
+        'tooling.config.mjs':
+          "export default { specs: { prefix: 'UIC', everyModuleImplemented: true } };\n",
+        'src/client/index.ts': '',
+        'src/client/room.ts': '',
+      }),
     );
-    writeFileSync(
-      join(dir, 'specs/SAMPLE.md'),
-      ['# Sample', '', '## UIC-SAMPLE-1 - First', '', ...requirement('UIC-SAMPLE-1.1')].join('\n'),
-    );
-    for (const name of ['sample.ts', 'client/index.ts', 'client/room.ts']) {
-      writeFileSync(join(dir, 'src', name), '');
-    }
-    writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1\n');
-    const result = run(dir);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
       'src/client/room.ts is not the Implementation: of any spec requirement',
@@ -285,9 +262,42 @@ describe('check-specs', () => {
     expect(result.stderr).not.toContain('src/sample.ts');
   });
 
+  it('UIC-TOOLING-2.2 asks a withdrawn requirement for no implementation and no verification', () => {
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
+    const headingLines = '# Sample\n\n## UIC-SAMPLE-1 - First\n\n### UIC-SAMPLE-1.1 - Gone\n\n';
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn. The host does it.\n`);
+    const withdrawn = run(dir);
+    expect(withdrawn.stderr).toBe('');
+    expect(withdrawn.status).toBe(0);
+    writeFileSync(join(dir, 'specs/SAMPLE.md'), `${headingLines}Withdrawn as a control.\n`);
+    const { stderr } = run(dir);
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Implementation: line');
+    expect(stderr).toContain('UIC-SAMPLE-1.1 has no Verification: line');
+  });
+
+  it('UIC-TOOLING-2.2 requires every listed test to name the requirement', () => {
+    const dir = sample(oneRequirement());
+    expect(run(dir).status).toBe(0);
+    const file = join(dir, 'specs/SAMPLE.md');
+    const listed = 'Verification: `src/sample.test.ts`';
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replace(listed, `${listed}, \`src/other.test.ts\``),
+    );
+    writeFileSync(join(dir, 'src/other.test.ts'), '// UIC-SAMPLE-1\n');
+    const partly = run(dir);
+    expect(partly.status).toBe(1);
+    expect(partly.stderr).toContain(
+      'UIC-SAMPLE-1.1 is not named by src/other.test.ts, which its Verification: lists',
+    );
+    expect(partly.stderr).not.toContain('src/sample.test.ts');
+    writeFileSync(join(dir, 'src/other.test.ts'), '// UIC-SAMPLE-1.1\n');
+    expect(run(dir).status).toBe(0);
+  });
+
   it('UIC-TOOLING-1.2 fails and names the missing configuration file', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-    dirs.push(dir);
+    const dir = scratchDir('ui-specs');
     const result = run(dir);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('tooling.config.mjs is missing at the repository root');

@@ -1,4 +1,5 @@
 import { isNode } from '../../utils/is-element.js';
+import { readTextSelection } from '../../utils/text-selection.js';
 import type { PdfPage, PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { LoadedPdf } from './use-pdf-document.js';
 
@@ -105,10 +106,9 @@ export function locateRange(
 
 /** The selected text and its range, when the selection holds text and lies inside `scroller`. */
 export function readSelectedRange(scroller: HTMLElement): { text: string; range: Range } | null {
-  const selection = scroller.ownerDocument.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
-  const text = selection.toString();
-  const range = selection.getRangeAt(0);
+  const selection = readTextSelection(scroller);
+  if (!selection) return null;
+  const { text, range } = selection;
   if (!text.trim() || !scroller.contains(range.commonAncestorContainer)) return null;
   return { text, range };
 }

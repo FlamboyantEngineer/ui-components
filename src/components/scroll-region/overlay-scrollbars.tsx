@@ -166,7 +166,7 @@ function OverlayTrack({ trackRef, isVisible, onFocusChange, marks, ...thumb }: T
  * and React draws only the thumbs, positioned with inline offsets inside tracks the stylesheet places.
  * Tracks show and hide with the visibility mode, staying mounted through their exit.
  */
-export const OverlayScrollbars = memo(function OverlayScrollbars({
+export const OverlayScrollbars = /* @__PURE__ */ memo(function OverlayScrollbars({
   viewport,
   viewportId,
   measurement,

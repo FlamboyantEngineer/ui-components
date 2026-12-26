@@ -1,7 +1,8 @@
 'use client';
 
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { autoUpdateOverlay } from '../../utils/overlay-auto-update.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { isBoxInView } from './box-in-view.js';
 
 interface TargetInViewOptions {
@@ -24,10 +25,7 @@ export function useTargetInView({
   targetKey,
 }: TargetInViewOptions): boolean {
   const [inView, setInView] = useState(true);
-  const readTarget = useRef(getTargetRect);
-  useEffect(() => {
-    readTarget.current = getTargetRect;
-  }, [getTargetRect]);
+  const readTarget = useLatest(getTargetRect);
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!isOpen || !trigger) return undefined;
@@ -38,6 +36,6 @@ export function useTargetInView({
         if (box) setInView(isBoxInView(trigger, box));
       },
     });
-  }, [isOpen, triggerRef, targetKey]);
+  }, [isOpen, triggerRef, targetKey, readTarget]);
   return inView;
 }

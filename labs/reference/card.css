@@ -1,6 +1,7 @@
 /* Card */
 
 .ui-card {
+  font-size: var(--ref-font-size);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -321,6 +322,11 @@
   padding: 4px;
   overflow: auto;
 }
+/* The layout that places a virtualized grid's cards brings its own space around them. */
+.ui-card-grid[data-virtualized] {
+  display: block;
+  padding: 0;
+}
 .ui-card-grid[data-empty] {
   display: block;
   color: var(--ref-muted);
@@ -342,13 +348,6 @@
 .ui-card-grid-item .ui-card {
   height: 100%;
 }
-.ui-card-grid-item[data-focus-visible] {
-  outline: var(--ref-focus-ring);
-  outline-offset: 2px;
-}
-.ui-card-grid-item[data-disabled] {
-  opacity: var(--ref-disabled-opacity);
-}
 .ui-card-grid-item__checkbox {
   position: absolute;
   inset-block-start: 10px;
@@ -362,15 +361,6 @@
   flex: none;
   align-items: center;
   min-height: 28px;
-}
-
-/* Hidden feedback parts keep the native hidden behaviour over their display rules. */
-
-:is(.ui-badge, .ui-banner, .ui-empty-state, .ui-inline-error, .ui-card)[hidden],
-.ui-card > :is(.ui-card__media, .ui-card__body, .ui-card__footer)[hidden],
-.ui-card__header > .ui-card__heading[hidden],
-.ui-card [data-moved][hidden] {
-  display: none;
 }
 
 .ui-card__heading:has(> .ui-card__actions) {
