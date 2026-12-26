@@ -622,6 +622,11 @@ test.describe('Dock Panel lab', () => {
     const panel = page.getByRole('region', { name: 'Helper', exact: true });
     const pane = page.locator('.ui-dock-panel__content', { hasText: 'Change 60' });
     const scrollTop = () => pane.evaluate((node) => node.scrollTop);
+    // Set, not wheeled: Firefox moves a pane by a page at most for one turn of the wheel.
+    const scrollTo = (top: number) =>
+      pane.evaluate((node, value) => {
+        node.scrollTop = value;
+      }, top);
     const showInDrawer = async (name: string) => {
       await panel.getByRole('button', { name }).click();
       await expect(page.getByRole('dialog', { name })).toBeFocused();
@@ -632,9 +637,7 @@ test.describe('Dock Panel lab', () => {
     };
     // Read in the drawer, then another pane, then the first again.
     await showInDrawer('History');
-    await pane.hover();
-    // Less than the pane can scroll in the drawer of every browser's fonts.
-    await page.mouse.wheel(0, 400);
+    await scrollTo(400);
     await expect.poll(scrollTop).toBe(400);
     await closeDrawer();
     await showInDrawer('Links');
@@ -646,8 +649,8 @@ test.describe('Dock Panel lab', () => {
     // Read docked, then in the drawer once the frame is narrow, then docked again.
     await page.getByRole('button', { name: 'Widen the frame' }).click();
     await panel.getByRole('tab', { name: 'History' }).click();
-    await pane.hover();
-    await page.mouse.wheel(0, -250);
+    await expect.poll(scrollTop).toBe(400);
+    await scrollTo(150);
     await expect.poll(scrollTop).toBe(150);
     await page.getByRole('button', { name: 'Narrow the frame' }).click();
     await showInDrawer('History');
