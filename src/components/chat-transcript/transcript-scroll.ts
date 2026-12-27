@@ -286,7 +286,11 @@ export function createScrollKeeper(
       if (!viewport || known === null) return classify();
       const isOwn =
         position.isStale || isOwnScroll(position, viewport, { known, canFollowLiveEnd });
-      position.isWheelingDown = false;
+      // An event that finds the view where the keeper left it, its own scroll heard late, says
+      // nothing of a wheel since: the wheel's own move to the fractional end is still to come.
+      if (Math.abs(viewport.scrollTop - known) >= ownScrollTolerance) {
+        position.isWheelingDown = false;
+      }
       if (isOwn) settle();
       else classify();
     },

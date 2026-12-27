@@ -368,6 +368,18 @@ describe('ChatTranscript wheel at the end', () => {
     resizeContent();
     expect(distanceToBottom(viewport)).toBe(51);
   });
+
+  it('UIC-CHAT-TRANSCRIPT-1.2 keeps following when its own late scroll event comes between the wheel and its pixel', () => {
+    const { rerender } = render(<Chat mode="follow" extra={1} />);
+    const viewport = getViewport();
+    const end = viewport.scrollTop;
+    fireEvent.wheel(viewport, { deltaY: 100 });
+    // The keeper's last scroll to the end is heard only now, the view still where it left it.
+    fireEvent.scroll(viewport);
+    scrollViewport(viewport, end - 1);
+    rerender(<Chat mode="follow" extra={2} />);
+    expect(distanceToBottom(viewport)).toBe(0);
+  });
 });
 
 const onlyRows = (ids: readonly string[], conversationId?: string) => (
