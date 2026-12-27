@@ -38,10 +38,10 @@ Verification: `src/components/message-composer/message-composer.test.tsx`, `src/
 
 ### UIC-MESSAGE-COMPOSER-1.5 - Attachments and controls
 
-`attachments` shall render above the text area in `ui-message-composer__attachments`, and the row of controls (`ui-message-composer__footer`) below the text area: `startControls` in `ui-message-composer__start`, then `endControls` in `ui-message-composer__end`, each in its order, followed by the send button unless the host placed it ([UIC-MESSAGE-COMPOSER-6](#uic-message-composer-6---controls)).
+`attachments` shall render above the text area in `ui-message-composer__attachments`, and the row of controls (`ui-message-composer__footer`) below the text area: `startControls` in `ui-message-composer__start`, then `endControls` in `ui-message-composer__end`, each in its order, followed by the send button unless the host placed it ([UIC-MESSAGE-COMPOSER-6](#uic-message-composer-6---controls)). The reference stylesheet keeps the attachments on one row with no space above them but the composer's padding: file chips narrow from 220px to 180px, cutting their names and sizes short, and past that the row scrolls sideways rather than wrapping.
 
 Implementation: `src/components/message-composer/composer-frame.tsx`
-Verification: `src/components/message-composer/message-composer.test.tsx`, `e2e/message-composer.spec.ts`
+Verification: `src/components/message-composer/message-composer.test.tsx`, `e2e/message-composer.spec.ts`, `e2e/chat.spec.ts`
 
 ### UIC-MESSAGE-COMPOSER-1.6 - Completions
 
