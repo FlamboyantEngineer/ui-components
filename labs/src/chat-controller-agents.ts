@@ -16,6 +16,7 @@ export const scenarios = {
   'approval-awaited': 'Approval, awaited',
   'approval-turn': 'Approval, next turn',
   question: 'Question, awaited',
+  'question-steer': 'Question, answer steers',
   failure: 'Fails once',
   everything: 'Every part',
   'ag-ui': 'AG-UI-style stream',
@@ -164,6 +165,40 @@ const question: ChatSendFunction = async function* (_messages, { signal, waitFor
   yield { type: 'finish' };
 };
 
+/**
+ * Asks without waiting and goes on checking the pantry: with the lab's steer handler, the reader's
+ * answer steers the reply while the check runs, and only the answered card shows it.
+ */
+const questionSteer: ChatSendFunction = async function* (_messages, { signal }) {
+  const id = nextLabId('call');
+  yield* streamWords('I will check the pantry while you choose. ', signal);
+  yield {
+    type: 'question',
+    id: nextLabId('question'),
+    questions: [
+      {
+        id: 'beans',
+        question: 'Which beans should the chili use?',
+        header: 'Beans',
+        selectionMode: 'single',
+        options: beans,
+      },
+    ],
+  };
+  yield { type: 'tool-call', id, name: 'check_pantry', kind: 'search', target: 'pantry' };
+  for (let step = 0; step < 14; step += 1) {
+    yield { type: 'status', text: 'Checking the pantry…' };
+    await sleep(300, signal);
+  }
+  yield { type: 'tool-result', id, result: 'Onions, cumin and tomatoes in stock' };
+  yield { type: 'status', text: '' };
+  yield* streamWords(
+    'You have the onions, cumin and tomatoes; only the beans are left to buy.',
+    signal,
+  );
+  yield { type: 'finish' };
+};
+
 const failure = createFailingAgent(
   {
     before: 'Checking the pantry list',
@@ -260,6 +295,7 @@ export const agents: Record<LabScenario, ChatSendFunction> = {
   'approval-awaited': approvalAwaited,
   'approval-turn': approvalTurn,
   question,
+  'question-steer': questionSteer,
   failure,
   everything,
   'ag-ui': agUiSend,

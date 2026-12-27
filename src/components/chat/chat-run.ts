@@ -21,7 +21,7 @@ import {
   recordResponse,
 } from './chat-reply.js';
 import { hasSameInputs, registerRequest, scheduleContinuation } from './chat-requests.js';
-import { closeEarlier, findEarlierReply, takeSteers } from './chat-steer.js';
+import { closeEarlier, findEarlierReply, steerAnswer, takeSteers } from './chat-steer.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 import { type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -345,7 +345,8 @@ export function startRun(
 /**
  * Records the reader's response on the part `id` while it waits for them and the response fits it
  * (a decision on a call, answers to a card); any other response changes nothing and resumes no
- * one. An awaited part hands the response to `waitFor`; any other continues its reply
+ * one. An awaited part hands the response to `waitFor`; an answer to a card in the running reply
+ * whose host takes steers goes to the steer handler at once; any other continues its reply
  * (`continues`) once nothing else waits, or once the running reply ends.
  */
 export function respond(
@@ -363,6 +364,8 @@ export function respond(
   if (run && holdsReply(run, message.id) && run.awaited.get(id) === response.type) {
     run.awaited.delete(id);
     waiterFor(run, id).resolve(response);
+  } else if (continues && response.type === 'question' && steerAnswer(engine, target)) {
+    // The running reply took the answer as a steer: nothing continues it for the answer.
   } else if (continues) {
     scheduleContinuation(engine, message.id, id);
     if (!run) engine.onSettle({ replyId: message.id, isComplete: true });

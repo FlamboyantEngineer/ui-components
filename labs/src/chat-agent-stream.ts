@@ -36,10 +36,30 @@ export async function* streamText(text: string, signal: AbortSignal) {
   }
 }
 
-/** The text parts of a message, joined. */
+/**
+ * The reader's note as the agent reads it: its text, the names of its files and the options an
+ * answered card chose, so a steer with a file or an answer alone still says something.
+ */
 function messageText(message: ChatMessageData): string {
   return message.parts
-    .map((part) => (part.type === 'text' ? part.text.trim() : ''))
+    .flatMap((part) => {
+      switch (part.type) {
+        case 'text':
+          return [part.text.trim()];
+        case 'files':
+          return part.attachments.map((file) => file.name);
+        case 'question':
+          return (part.answers ?? []).flatMap((answer) => {
+            const item = part.questions.find((entry) => entry.id === answer.questionId);
+            const labels = (item?.options ?? [])
+              .filter((option) => answer.optionIds.includes(option.id))
+              .map((option) => option.label);
+            return answer.otherText ? [...labels, answer.otherText] : labels;
+          });
+        default:
+          return [];
+      }
+    })
     .filter(Boolean)
     .join(' ');
 }
@@ -52,7 +72,8 @@ function messageText(message: ChatMessageData): string {
 export function withSteers(send: ChatSendFunction, takes: () => boolean = () => true) {
   const steering: ChatSendFunction = async function* (messages, context) {
     const steers: string[] = [];
-    if (takes()) context.onSteer((message) => steers.push(messageText(message)));
+    // A dismissed card says nothing to note.
+    if (takes()) context.onSteer((message) => steers.push(messageText(message) || 'No answer'));
     const note = (text: string) =>
       streamText(
         `Steered: **${text.replace(/\.+$/, '')}**. I'll take that into account as I go on.\n\n`,
