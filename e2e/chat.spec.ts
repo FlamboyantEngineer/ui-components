@@ -658,6 +658,40 @@ test.describe('Chat lab', () => {
     await expect(files.locator('.ui-attachment[data-status="complete"]')).toHaveCount(3);
   });
 
+  test('UIC-MESSAGE-COMPOSER-1.5 UIC-CHAT-3.5 keeps the files waiting to be sent on one row', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat', { section: 'Assistant, live' });
+    const assistant = labSection(page, 'Assistant, live');
+    const chooser = page.waitForEvent('filechooser');
+    await attachFromMenu(page, assistant);
+    const names = ['Connector drawing, side view.txt', 'Pinout notes.txt', 'Cable list.txt'];
+    await (
+      await chooser
+    ).setFiles(
+      [...names, ...names.map((name) => `Copy of ${name}`)].map((name) => ({
+        name,
+        mimeType: 'text/plain',
+        buffer: Buffer.from('txt'),
+      })),
+    );
+    const row = assistant.locator('.ui-chat__composer .ui-message-composer__attachments');
+    const chips = row.locator('.ui-attachment[data-status="complete"]');
+    await expect(chips).toHaveCount(6);
+    const boxes = await Promise.all((await chips.all()).map((chip) => boxOf(chip)));
+    for (const box of boxes) {
+      expect(box.y).toBe(boxes[0]?.y);
+      expect(box.width).toBeGreaterThanOrEqual(180);
+      expect(box.width).toBeLessThanOrEqual(220);
+    }
+    // Six chips at 180px or more are wider than the composer: the row scrolls instead of wrapping.
+    const overflow = await row.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeGreaterThan(0);
+    await chips.last().locator('.ui-attachment__remove').focus();
+    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  });
+
   test('UIC-CHAT-2.4 UIC-CHAT-2.5 replies with a quote and edits it between two people', async ({
     page,
     lab,

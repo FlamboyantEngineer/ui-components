@@ -37,10 +37,39 @@
   font-size: var(--ref-font-size-sm);
 }
 
+/*
+ * Files waiting to be sent share one row: chips narrow from 220px down to 180px, cutting their
+ * names short, and past that the row scrolls sideways instead of wrapping.
+ */
 .ui-message-composer__attachments {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.ui-message-composer__attachments .ui-attachment-list {
+  flex-wrap: nowrap;
+}
+
+.ui-message-composer__attachments .ui-attachment-list__item {
+  flex: 0 1 220px;
+  min-width: 180px;
+}
+
+.ui-message-composer__attachments .ui-attachment-list__item:has(> [data-display='thumbnail']) {
+  flex: none;
+  min-width: 0;
+}
+
+.ui-message-composer__attachments .ui-attachment-list__item > .ui-attachment[data-display='chip'] {
+  width: 100%;
+}
+
+.ui-message-composer__attachments .ui-attachment__size {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Images waiting to be sent stay small, each in its own shape. */
