@@ -112,6 +112,26 @@ test.describe('Chat Controller lab', () => {
     );
     await expect(page.getByRole('region', { name: 'Event log' })).toContainText('waitFor(call-');
   });
+  test('UIC-CHAT-13.6 steers the running reply with an answer that shows only on its card', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-controller');
+    await choose(page, 'Question, answer steers');
+    await sendMessage(page, 'Plan a chili');
+    const reply = lastMessage(page);
+    await expect(reply.locator('.ui-chat-tool-call')).toHaveAttribute('data-status', 'running');
+    await expect(transcript(page).getByRole('article')).toHaveCount(4);
+    // Pressing the option's words picks it.
+    await reply.getByText('Kidney beans', { exact: true }).click();
+    await expect(reply.getByRole('radio', { name: 'Kidney beans' })).toBeChecked();
+    await reply.getByRole('button', { name: 'Submit' }).click();
+    await expect(reply).toContainText(/Steered: \W*Kidney beans/);
+    await expect(reply.locator('.ui-chat-tool-call')).toHaveAttribute('data-status', 'running');
+    await expect(reply).toContainText('only the beans are left to buy');
+    await expect(reply).toHaveAttribute('data-status', 'complete');
+    await expect(transcript(page).getByRole('article')).toHaveCount(4);
+  });
   test('UIC-CHAT-13.3 always allows a tool and approves it later without asking', async ({
     page,
     lab,

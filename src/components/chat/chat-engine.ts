@@ -8,6 +8,7 @@ import {
   type ChatQueuedMessage,
   type ChatQueueOperation,
   type ChatSendOptions,
+  type ChatSteerOptions,
   createIdFactory,
   findMessage,
   holdsReply,
@@ -145,26 +146,36 @@ function steerWith(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
 
 /**
  * Sends the reader's message at once, ahead of the queue, as a steer: the running reply goes on
- * (UIC-CHAT-12.9).
+ * (UIC-CHAT-12.9), once `prepare` accepted it when the reply takes it now (UIC-CHAT-12.10).
  */
 function sendNow(
   engine: ChatEngineContext,
   message: ChatOutgoingMessage,
-  options: ChatSendOptions,
+  { prepare, ...options }: ChatSendOptions & ChatSteerOptions,
 ) {
   const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
+  if (prepare && engine.run?.steer) {
+    try {
+      prepare(outgoing);
+    } catch (error) {
+      // The files left the composer with it: keep it where a steer the reply cannot take waits.
+      patchState(engine, { queue: [outgoing, ...engine.store.get().queue] });
+      throw error;
+    }
+  }
   steerWith(engine, outgoing);
 }
 
 /**
  * Takes the queued message `id` out of the queue and steers with it as `sendNow` does; the
- * message the reader edits does not steer.
+ * message the reader edits does not steer, and one `prepare` refuses stays where it is.
  */
-function steer(engine: ChatEngineContext, id: string) {
+function steer(engine: ChatEngineContext, id: string, { prepare }: ChatSteerOptions) {
   const { queue } = engine.store.get();
   const outgoing = queue.find((entry) => entry.id === id);
   if (!outgoing || id === engine.editingQueuedId) return;
+  if (engine.run?.steer) prepare?.(outgoing);
   patchState(engine, { queue: queue.filter((entry) => entry !== outgoing) });
   steerWith(engine, outgoing);
 }
@@ -302,10 +313,11 @@ export function createChatEngine(
     send: command((message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
       send(engine, message, options),
     ),
-    sendNow: command((message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
-      sendNow(engine, message, options),
+    sendNow: command(
+      (message: ChatOutgoingMessage, options: ChatSendOptions & ChatSteerOptions = {}) =>
+        sendNow(engine, message, options),
     ),
-    steer: command((id: string) => steer(engine, id)),
+    steer: command((id: string, options: ChatSteerOptions = {}) => steer(engine, id, options)),
     stop: command(() => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
     }),

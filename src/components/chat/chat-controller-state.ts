@@ -21,6 +21,18 @@ export interface ChatSendOptions {
   allowsEmpty?: boolean | undefined;
 }
 
+/** How a steer goes out: `steer` takes these, and `sendNow` takes them with its send options. */
+export interface ChatSteerOptions {
+  /**
+   * Prepares the exact message, with its complete files, just before it goes into a running reply
+   * whose host takes steers, such as to register the files with the agent; it throws to refuse.
+   * A refused message is kept, a new one first in the queue and a queued one in its place, and the
+   * error reaches the caller. An idle send or a steer that waits in the queue is not prepared. It
+   * must not command the controller.
+   */
+  prepare?: ((message: ChatQueuedMessage) => void) | undefined;
+}
+
 /** The reader's change to a queue. Edits carry the complete saved content and reorders the final order. */
 export type ChatQueueOperation =
   | {

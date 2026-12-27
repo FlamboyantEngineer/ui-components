@@ -19,6 +19,7 @@ import type {
   ChatQueueOperation,
   ChatSendFunction,
   ChatSendOptions,
+  ChatSteerOptions,
   ChatUploadFunction,
 } from './chat-controller-state.js';
 import {
@@ -37,6 +38,7 @@ export type {
   ChatSendContext,
   ChatSendFunction,
   ChatSendOptions,
+  ChatSteerOptions,
   ChatUploadContext,
   ChatUploadFunction,
   ChatUploadResult,
@@ -142,10 +144,14 @@ export interface ChatController {
   /**
    * Steers with the reader's message at once, ahead of the queue, without stopping the running
    * reply: into it when its host takes steers (`context.onSteer`), else first in the queue.
+   * `options.prepare` readies the message before it goes into the reply and can refuse it.
    */
-  sendNow: (message: ChatOutgoingMessage, options?: ChatSendOptions) => void;
-  /** Steers with the queued message `id` as `sendNow` does, ahead of the rest of the queue. */
-  steer: (id: string) => void;
+  sendNow: (message: ChatOutgoingMessage, options?: ChatSendOptions & ChatSteerOptions) => void;
+  /**
+   * Steers with the queued message `id` as `sendNow` does, ahead of the rest of the queue, once
+   * `options.prepare` accepted it.
+   */
+  steer: (id: string, options?: ChatSteerOptions) => void;
   /** Stops the running reply, keeping what it streamed. */
   stop: () => void;
   /** Runs the turn of the controller's reply again after it failed. */
@@ -212,7 +218,7 @@ function bindActions(engine: ChatEngine, conversation: string) {
     composer: {
       onSend: bind((message: ChatOutgoingMessage) => engine.send(message, composerSend)),
       onSendNow: bind((message: ChatOutgoingMessage) => engine.sendNow(message, composerSend)),
-      onSteer: bind(engine.steer),
+      onSteer: bind((id: string) => engine.steer(id)),
       onStop: bind(engine.stop),
       onQueueChange: bind(engine.setQueue),
       onQueuedEditChange: bind(engine.setEditingQueued),

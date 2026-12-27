@@ -688,6 +688,13 @@ A steer (`steer`, `sendNow`, and the composer's `onSteer` and `onSendNow`) shall
 Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-turns.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-steer.ts`
 Verification: `src/components/chat/chat-controller.test.tsx`, `src/components/chat/chat-run.test.ts`
 
+### UIC-CHAT-12.10 - Preparing a steer
+
+`sendNow(message, { prepare })` and `steer(id, { prepare })` shall hand `prepare` the exact message, with its complete attachments, once, just before it goes into a running reply whose host takes steers ([UIC-CHAT-12.9](#uic-chat-129---steering-without-stopping)), a message of files without text too. When `prepare` returns, the steer goes on as 12.9 says. When it throws, nothing reaches the handler or the transcript, the error reaches the caller, a message sent now waits first in the queue, as a steer the reply cannot take does, with the files it took from the composer, and a queued message keeps its place. An idle send, a steer without a handler (it waits in the queue and goes out as the next turn), a blank message `sendNow` drops, an id that is not queued and the message being edited call no `prepare`.
+
+Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-controller-state.ts`
+Verification: `src/components/chat/chat-steer-prepare.test.tsx`
+
 ## UIC-CHAT-13 - Reader responses
 
 ### UIC-CHAT-13.1 - Awaited responses
@@ -732,6 +739,13 @@ Verification: `src/components/chat/chat-responses.test.ts`, `src/components/chat
 
 Implementation: `src/components/chat/chat-reply.ts`
 Verification: `src/components/chat/chat-reply.test.ts`, `e2e/chat-chat-controller.spec.ts`
+
+### UIC-CHAT-13.6 - Answers steer
+
+Answering or dismissing a question card that is not awaited, in the running reply whose host takes steers ([UIC-CHAT-12.9](#uic-chat-129---steering-without-stopping)), shall record the response on the card and hand the steer handler a message at once: by the reader, `isSteer: true`, `replyTo` the reply that holds the card, with the card, answered or dismissed, as its one part. That message joins no transcript, where the card shows the answer, the reply does not split and streams on where it is, and nothing continues the reply for the answer once it ends. Without a handler, for an approval, or for a card in another reply, [UIC-CHAT-13.2](#uic-chat-132---responses-that-continue-the-reply) applies.
+
+Implementation: `src/components/chat/chat-run.ts`, `src/components/chat/chat-steer.ts`
+Verification: `src/components/chat/chat-steer-prepare.test.tsx`
 
 ## UIC-CHAT-14 - Attachments
 

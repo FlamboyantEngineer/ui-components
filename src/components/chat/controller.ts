@@ -14,6 +14,7 @@ export type {
   ChatSendContext,
   ChatSendFunction,
   ChatSendOptions,
+  ChatSteerOptions,
   ChatStreamContext,
   ChatStreamEvent,
   ChatStreamEventType,

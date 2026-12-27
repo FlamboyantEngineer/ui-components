@@ -1,8 +1,14 @@
 // A steer the running reply takes: which reply an event goes to once the reader steered, how the
-// replies from before a steer settle, and the host's steer handler (UIC-CHAT-12.9).
+// replies from before a steer settle, the host's steer handler (UIC-CHAT-12.9) and the answers to
+// cards that steer (UIC-CHAT-13.6).
 
-import { type ChatEngineContext, type ChatRun, findMessage } from './chat-controller-state.js';
-import type { ChatMessageData } from './chat-parts.js';
+import {
+  type ChatEngineContext,
+  type ChatRun,
+  findMessage,
+  holdsReply,
+} from './chat-controller-state.js';
+import type { ChatMessageData, ChatRequestTarget } from './chat-parts.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 import { cancelUnfinishedCalls, type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -43,6 +49,31 @@ export function closeEarlier(message: ChatMessageData, outcome: ChatReplyOutcome
   const settled = cancelUnfinishedCalls(endChatReply(message, outcome, {}));
   const { error: _error, ...rest } = settled;
   return { ...rest, status: 'complete' };
+}
+
+/**
+ * Hands the reader's response to the question card `target` names to the host's steer handler at
+ * once, when the card is in the running reply and its host takes steers (UIC-CHAT-13.6): a steer by
+ * the reader that quotes the reply and carries the card, answered or dismissed. It joins no
+ * transcript, where the card shows the answer, and the reply streams on where it is. Returns
+ * whether it steered.
+ */
+export function steerAnswer(engine: ChatEngineContext, target: ChatRequestTarget): boolean {
+  const { run } = engine;
+  const { messageId, partId } = target;
+  if (!run?.steer || !holdsReply(run, messageId)) return false;
+  const card = findMessage(engine, messageId)?.parts.find((part) => part.id === partId);
+  if (!card) return false;
+  const config = engine.getConfig();
+  run.steer({
+    id: engine.createId(),
+    authorId: config.currentUserId,
+    createdAt: config.getNow().toISOString(),
+    isSteer: true,
+    replyTo: messageId,
+    parts: [card],
+  });
+  return true;
 }
 
 /** Gives the run the host's steer handler while it runs; the returned function takes it back. */
