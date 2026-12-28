@@ -378,16 +378,33 @@
   margin: auto;
 }
 
+/* The sidebar is narrow: the list keeps only a thin edge so the files' names get the width. */
+.ui-pdf-viewer__sidebar .ui-tabs__panel:has(> .ui-pdf-viewer__attachments) {
+  padding: 0;
+}
+
 .ui-pdf-viewer__attachments {
   padding: 4px;
 }
 
-/* The sidebar is narrow: Save stays beside the file's name instead of wrapping under it. */
+.ui-pdf-viewer__attachment {
+  gap: 4px;
+}
+
+.ui-pdf-viewer__attachment.ui-list-row > .ui-list-row__primary {
+  padding-inline: 6px 0;
+}
+
+/* Save stays beside the file's name instead of wrapping under it. */
 @container ui-list-row (width <= 15.625rem) {
   .ui-pdf-viewer__attachment > .ui-list-row__trailing {
     flex-basis: auto;
     padding-block-end: 0;
   }
+}
+
+.ui-pdf-viewer__attachment > .ui-list-row__trailing {
+  padding-inline: 0 4px;
 }
 
 /* Above the text and links, so a pin's button takes the pointer over its spot. */
