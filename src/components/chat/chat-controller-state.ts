@@ -50,6 +50,11 @@ export interface ChatQueuedMessage extends ChatOutgoingMessage {
   id: string;
   /** The files it carries. */
   attachments?: readonly AttachmentData[] | undefined;
+  /**
+   * The reader steered with it while the running reply could not take it, so it waits first in
+   * the queue for the reply to end; its Steer button shows a spinner meanwhile (UIC-CHAT-3.4).
+   */
+  isSteer?: boolean | undefined;
 }
 
 /** What `send` receives besides the conversation. */

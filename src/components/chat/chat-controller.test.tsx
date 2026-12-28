@@ -290,6 +290,7 @@ describe('useChatController runs', () => {
       'streaming',
     ]);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Now', 'Second']);
+    expect(result.current.queue.map((entry) => entry.isSteer)).toEqual([true, undefined]);
     await push(at(), { type: 'text-delta', text: 'Done' }, { type: 'finish' });
     expect(result.current.messages[1]?.status).toBe('complete');
     expect(send).toHaveBeenCalledTimes(2);
@@ -315,11 +316,13 @@ describe('useChatController runs', () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(at().context.signal.aborted).toBe(false);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['@Ana third', 'Second']);
+    expect(result.current.queue.map((entry) => entry.isSteer)).toEqual([true, undefined]);
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([
       { type: 'text', text: '@Ana third', tokens: [ana] },
     ]);
+    expect(at().messages.at(-1)?.isSteer).toBeUndefined();
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second']);
   });
 

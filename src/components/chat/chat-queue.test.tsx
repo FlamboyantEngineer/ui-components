@@ -35,6 +35,26 @@ describe('Chat queue operations', () => {
     expect(onSteer).not.toHaveBeenCalled();
   });
 
+  it('UIC-CHAT-3.4 shows a message waiting to steer with a busy Steer button at once', async () => {
+    const onQueueChange = vi.fn();
+    const onSteer = vi.fn();
+    const waiting = [
+      { id: 'a', text: 'First', isSteer: true },
+      { id: 'b', text: 'Second' },
+    ];
+    const { user } = renderChat({ queue: waiting, onQueueChange, onSteer });
+    // The pending button reads its label and the spinner's.
+    const first = button('Steer with queued message 1 Waiting to steer');
+    expect(first).toHaveAttribute('data-pending', 'true');
+    expect(first).toHaveTextContent('Steer');
+    expect(first.closest('li')).toHaveAttribute('data-steering', 'true');
+    expect(button('Steer with queued message 2')).not.toHaveAttribute('data-pending');
+    await user.click(first);
+    expect(onSteer).not.toHaveBeenCalled();
+    await user.click(remove(1));
+    expect(onQueueChange).toHaveBeenCalledWith([waiting[1]], { type: 'remove', id: 'a' });
+  });
+
   it('UIC-CHAT-3.4 scopes pending removals and their buttons to the conversation even with reused IDs', async () => {
     const removing = deferred();
     const onQueueChange = vi

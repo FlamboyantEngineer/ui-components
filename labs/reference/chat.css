@@ -256,6 +256,21 @@
   flex: none;
 }
 
+/* A queued message that waits to steer, or whose steer the host takes time to accept, swaps only
+   its Steer glyph for the spinner, so the button keeps reading Steer at the same size: the spinner
+   sits where the glyph was, after the small button's 8px start padding. */
+.ui-chat__queue-steer.ui-button[data-pending] > :not(.ui-button__spinner) {
+  opacity: 1;
+}
+
+.ui-chat__queue-steer.ui-button[data-pending] > .ui-button__start-icon {
+  opacity: 0;
+}
+
+.ui-chat__queue-steer .ui-button__spinner {
+  inset-inline: 8px auto;
+}
+
 .ui-chat__banner {
   display: grid;
   flex: 1 1 auto;

@@ -34,6 +34,8 @@ export interface ChatWidgetStrings {
   chatSteerQueued: (position: number) => string;
   /** Visible action label on a queued instruction's immediate send button. */
   chatSteer: string;
+  /** Names the busy indicator of a queued message's Steer button while the message waits to steer. */
+  chatSteerWaiting: string;
   /** Names the button that edits the queued message at `position` (1-based). */
   chatEditQueued: (position: number) => string;
   /** Names a queued instruction's reorder handle. */
