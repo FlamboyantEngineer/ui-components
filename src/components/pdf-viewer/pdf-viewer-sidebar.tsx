@@ -115,7 +115,11 @@ export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent
   const thumbnailsRef = useRef<HTMLDivElement | null>(null);
   return (
     <div {...hooks.slot('sidebar')} id={id} style={{ width }}>
-      <Tabs size="sm" defaultSelectedKey={hasOutline ? 'outline' : 'pages'} disabledKeys={disabledKeys}>
+      <Tabs
+        size="sm"
+        defaultSelectedKey={hasOutline ? 'outline' : 'pages'}
+        disabledKeys={disabledKeys}
+      >
         <PlainTabsList aria-label={strings.sidebar}>
           <TabsTrigger id="pages">{strings.pages}</TabsTrigger>
           <TabsTrigger id="outline">{strings.outline}</TabsTrigger>
