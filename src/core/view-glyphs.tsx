@@ -1,7 +1,7 @@
 'use client';
 
-// The glyphs of comment actions, page and column layouts, arranging and view navigation, all drawn
-// for this library in the Heroicons outline style.
+// The glyphs of comment actions, page and column layouts, arranging, view navigation and
+// simulation setups, all drawn for this library in the Heroicons outline style.
 
 import { createGlyph } from './glyph-component.js';
 import {
@@ -105,3 +105,25 @@ export const SphereWireframeGlyph = /* @__PURE__ */ createGlyph(
   sphereWireframeStrokes,
 );
 export const OrbitGlyph = /* @__PURE__ */ createGlyph('orbit', orbitStrokes);
+export const acSourcePath =
+  'M20.25 12a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0ZM7.5 12c1.125-3 3.375-3 4.5 0s3.375 3 4.5 0';
+export const SourceGlyph = /* @__PURE__ */ createGlyph('source', acSourcePath);
+export const boundaryWallPath =
+  'M4.5 16.5V4.5h15v12M3 16.5h18M6 16.5l-2.25 2.25M9.75 16.5 7.5 18.75M13.5 16.5l-2.25 2.25M17.25 16.5 15 18.75M21 16.5l-2.25 2.25';
+export const BoundaryGlyph = /* @__PURE__ */ createGlyph('boundary', boundaryWallPath);
+export const testProbePath =
+  'M3.25 20.75L6.43 17.57M5.72 16.86L7.49 15.09L8.91 16.51L7.14 18.28ZM6.36 13.96L7.25 13.08L10.92 16.75L10.04 17.64ZM7.81 13.64L14 7.46L15.41 7.46L16.54 8.59L16.54 10L10.36 16.19ZM15.98 8.02C17.39 6.61 19.16 6.96 20.93 7.31';
+export const ProbeGlyph = /* @__PURE__ */ createGlyph('probe', testProbePath);
+export const plotPath = 'M3.75 3.75v16.5h16.5M7.5 15.75l3.75-4.5 3 2.25 5.25-6.75';
+export const ResultsGlyph = /* @__PURE__ */ createGlyph('results', plotPath);
+export const thermometerPath =
+  'M10.5 14.25V5.25a1.5 1.5 0 0 1 3 0v9a3.75 3.75 0 1 1-3 0ZM12 15.75V9M15.75 6.75h1.5M15.75 9.75h1.5';
+export const ThermalGlyph = /* @__PURE__ */ createGlyph('thermal', thermometerPath);
+export const resistorPath = 'M2.25 12H6l1.5-3.75 3 7.5 3-7.5 3 7.5L18 12h3.75';
+export const ElectricalGlyph = /* @__PURE__ */ createGlyph('electrical', resistorPath);
+export const horseshoeMagnetPath =
+  'M13.61 20.67L14.42 20.08L15.06 19.21L15.5 18.07L15.69 16.71L16.04 8.67M13.61 20.67L17.48 17.97L18.3 17.37L18.97 16.51L19.44 15.41L19.68 14.12L20.31 6.59M13.61 20.67L12.68 20.98L11.67 21L10.61 20.76L9.56 20.28L8.53 19.58L7.56 18.7L6.68 17.67L5.9 16.52L5.25 15.29L4.74 13.99L4.38 12.68L4.2 11.38L3.69 4.42M16.04 8.67L20.31 6.59M16.04 8.67L12.13 7.33M20.31 6.59L16.51 5.47L12.13 7.33M12.13 7.33L12.09 15.04L12.03 15.64L11.87 16.16L11.62 16.57L11.29 16.87L10.89 17.05L10.45 17.1L9.97 17.02L9.48 16.83L9 16.52L8.54 16.13L8.11 15.65L7.74 15.1L7.43 14.51L7.19 13.89L7.03 13.27L6.95 12.66L6.62 5.43M12.09 13.37L11.79 12.96L11.5 12.41L11.29 11.83L11.15 11.25L11.1 10.67L11.07 3.86M6.62 5.43L3.69 4.42M6.62 5.43L11.07 3.86M11.07 3.86L8.15 3L3.69 4.42M3.91 7.46L6.76 8.59L11.09 6.83M12.11 10.71L15.88 12.21L20.04 9.89';
+export const ElectromagneticGlyph = /* @__PURE__ */ createGlyph(
+  'electromagnetic',
+  horseshoeMagnetPath,
+);
