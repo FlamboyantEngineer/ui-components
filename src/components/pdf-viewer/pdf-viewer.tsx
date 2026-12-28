@@ -6,6 +6,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { ProjectionContent } from '../projection/projection.js';
 import type { PdfPageGeometry, PdfPagePoint, PdfPageRect, PdfSelection } from './page-geometry.js';
+import type { PdfAttachment } from './pdf-attachments.js';
 import type {
   PdfDocumentOptions,
   PdfEngine,
@@ -14,6 +15,7 @@ import type {
   PdfViewport,
 } from './pdf-engine.js';
 import type { PdfSearchOptions } from './pdf-search.js';
+import { type PdfAttachmentFile, PdfViewerAttachmentView } from './pdf-viewer-attachment-view.js';
 import { PdfViewerStage } from './pdf-viewer-stage.js';
 import { PdfViewerToolbar } from './pdf-viewer-toolbar.js';
 import type { PdfZoom } from './pdf-zoom.js';
@@ -34,7 +36,9 @@ export type {
   PdfSelection,
 } from './page-geometry.js';
 export { findBoxAtPoint } from './page-geometry.js';
+export type { PdfAttachment, PdfAttachmentKind } from './pdf-attachments.js';
 export type { PdfSearchOptions } from './pdf-search.js';
+export type { PdfAttachmentFile } from './pdf-viewer-attachment-view.js';
 export type { PdfDocumentAccess, PdfPageContent } from './use-pdf-access.js';
 export type { PdfCommandName } from './use-pdf-commands.js';
 export type { PdfMenuAction, PdfMenuIcons } from './use-pdf-context-menu.js';
@@ -150,6 +154,44 @@ export interface PdfViewerProps<
   onSelectionChange?: ((selection: PdfSelection<V> | null) => void) | undefined;
   /** Called with where the top edge of the view falls whenever it moves, at most once a frame. */
   onVisiblePositionChange?: ((position: PdfVisiblePosition) => void) | undefined;
+  /**
+   * Draws a file the document carries in the file view, in place of the viewer's own drawing; a
+   * result of `null` or `undefined` keeps the viewer's. Pictures always draw built in.
+   */
+  renderAttachment?: ((file: PdfAttachmentFile) => ReactNode) | undefined;
+  /** Called when a file the document carries cannot be read, as it opens or saves. */
+  onAttachmentError?: ((attachment: PdfAttachment, error: Error) => void) | undefined;
+}
+
+/** A file the document carries, in place of its pages: a PDF opens in a viewer of its own. */
+function PdfViewerNestedFile<V extends PdfViewport, C extends PdfTextContent>({
+  attachment,
+  viewer,
+  props,
+}: {
+  attachment: PdfAttachment;
+  viewer: ReturnType<typeof usePdfViewer<V, C>>;
+  props: PdfViewerProps<V, C>;
+}) {
+  return (
+    <PdfViewerAttachmentView
+      attachment={attachment}
+      session={viewer.files.session}
+      documentLabel={viewer.label}
+      renderAttachment={props.renderAttachment}
+      renderDocument={(file) => (
+        <PdfViewer
+          source={file.bytes}
+          loadEngine={props.loadEngine}
+          workerSrc={props.workerSrc}
+          documentOptions={props.documentOptions}
+          aria-label={file.name}
+          renderAttachment={props.renderAttachment}
+          onAttachmentError={props.onAttachmentError}
+        />
+      )}
+    />
+  );
 }
 
 /**
@@ -165,8 +207,13 @@ export function PdfViewer<
   const { className, id, toolbarSlot } = props;
   const viewer = usePdfViewer(props);
   const { pdf, pages, zoom, search, keyboard, refs } = viewer;
+  const { shownId } = viewer.files.session;
+  const shownAttachment = viewer.files.attachments.find((file) => file.id === shownId);
+  // A nested file shows in place of the pages and their toolbar, which stay mounted underneath
+  // with the reader's place in them.
   const toolbar = (
     <PdfViewerToolbar
+      isHidden={shownAttachment !== undefined}
       label={viewer.label}
       isReady={viewer.isReady}
       zoom={zoom}
@@ -212,11 +259,20 @@ export function PdfViewer<
         onPageClick={viewer.gestures.onClick}
         links={viewer.links}
         isSidebarOpen={viewer.sidebar.isOpen}
+        isHidden={shownAttachment !== undefined}
+        attachments={{
+          attachments: viewer.files.attachments,
+          onOpen: viewer.files.session.open,
+          onSave: viewer.files.session.save,
+        }}
         onKeyDown={keyboard.onViewerKeyDown}
         onScrollerKeyDown={keyboard.onScrollerKeyDown}
         renderOverlay={props.renderPageOverlay}
         onPageError={props.onPageError}
       />
+      {shownAttachment ? (
+        <PdfViewerNestedFile attachment={shownAttachment} viewer={viewer} props={props} />
+      ) : null}
     </div>
   );
 }

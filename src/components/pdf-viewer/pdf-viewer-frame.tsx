@@ -12,6 +12,7 @@ import { pdfViewerHooks as hooks } from './styling-hooks.js';
 
 interface PdfViewerFrameProps<V extends PdfViewport, C extends PdfTextContent> {
   children: ReactNode;
+  isHidden: boolean;
   sidebar?: Omit<PdfViewerSidebarProps<V, C>, 'id' | 'width'> | undefined;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
@@ -22,6 +23,7 @@ const maxSidebarWidth = 480;
 /** Keeps the sidebar's committed width while it is closed and the document's scroller mounted. */
 export function PdfViewerFrame<V extends PdfViewport, C extends PdfTextContent>({
   children,
+  isHidden,
   sidebar,
   onKeyDown,
 }: PdfViewerFrameProps<V, C>) {
@@ -38,6 +40,7 @@ export function PdfViewerFrame<V extends PdfViewport, C extends PdfTextContent>(
     <div
       {...hooks.slot('stage')}
       ref={setElement}
+      hidden={isHidden}
       style={{ position: 'relative' }}
       onKeyDown={onKeyDown}
     >

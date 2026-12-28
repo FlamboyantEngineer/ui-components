@@ -22,7 +22,11 @@ export type {
   PdfTouchManagerOptions,
   PdfViewport,
 } from './pdf-engine.js';
+export type { PdfAttachmentRecord, PdfAttachmentType } from './pdf-attachments.js';
 export type {
+  PdfAttachment,
+  PdfAttachmentFile,
+  PdfAttachmentKind,
   PdfCommandName,
   PdfDocumentAccess,
   PdfMenuAction,

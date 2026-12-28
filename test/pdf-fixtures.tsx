@@ -1,6 +1,7 @@
 // Shared fixtures for the PDF viewer's unit tests: a stand-in engine with three pages of text.
 import { act, render, waitFor } from '@testing-library/react';
 import { expect, vi } from 'vitest';
+import { fileAttachmentAnnotationType } from '../src/components/pdf-viewer/pdf-attachments.js';
 import {
   isTextItem,
   type PdfAnnotationLayerParams,
@@ -74,6 +75,24 @@ export interface TestEngineOptions {
   outline?: PdfOutlineNode[] | null;
   /** Named destinations; explicit ones point at pages as `{ num: pageIndex, gen: 0 }`. */
   destinations?: Record<string, unknown[]>;
+  /** The files the catalog lists, by id, with their bytes. */
+  attachments?: Record<string, TestAttachment>;
+  /** Files pinned to pages as file attachment annotations. */
+  pins?: TestPin[];
+}
+
+/** A file the document carries, with its bytes. */
+export interface TestAttachment {
+  filename: string;
+  description?: string;
+  content: Uint8Array;
+}
+
+/** A file pinned to a page: the engine's id for it and where the pin sits. */
+export interface TestPin extends TestAttachment {
+  fileId: string;
+  pageIndex: number;
+  rect: [number, number, number, number];
 }
 
 const passwordResponses = { NEED_PASSWORD: 1, INCORRECT_PASSWORD: 2 };
@@ -174,6 +193,8 @@ export function createEngine({
   links = {},
   outline = null,
   destinations = {},
+  attachments,
+  pins = [],
 }: TestEngineOptions = {}) {
   let isDestroyed = false;
   // Drawing from a destroyed document throws at once, as the real engine does.
@@ -193,6 +214,31 @@ export function createEngine({
     getDestination: vi.fn(async (name: string) => destinations[name] ?? null),
     getPageIndex: vi.fn(async (ref: { num: number }) => ref.num),
     getData,
+    getAttachments: vi.fn(async () =>
+      attachments
+        ? new Map(
+            Object.entries(attachments).map(([id, { filename, description = '' }]) => [
+              id,
+              { filename, description },
+            ]),
+          )
+        : null,
+    ),
+    getAttachmentContent: vi.fn(
+      async (id: string) =>
+        attachments?.[id]?.content ?? pins.find((pin) => pin.fileId === id)?.content ?? null,
+    ),
+    getAnnotationsByType: vi.fn(async (types: Set<number>) =>
+      pins
+        .filter(() => types.has(fileAttachmentAnnotationType))
+        .map(({ fileId, filename, description = '', pageIndex, rect }) => ({
+          annotationType: fileAttachmentAnnotationType,
+          fileId,
+          file: { filename, description },
+          pageIndex,
+          rect,
+        })),
+    ),
   };
   const destroy = vi.fn(async () => {
     isDestroyed = true;

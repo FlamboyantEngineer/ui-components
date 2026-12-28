@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   type ReactNode,
   type RefObject,
+  useMemo,
   useState,
 } from 'react';
 import { useText } from '../../core/provider.js';
@@ -15,8 +16,10 @@ import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu
 import { InlineError } from '../inline-error/inline-error.js';
 import { LoadingOverlay } from '../loading-overlay/loading-overlay.js';
 import type { PdfPageGeometry } from './page-geometry.js';
+import type { PdfAttachment } from './pdf-attachments.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { PdfMatchRange } from './pdf-search.js';
+import type { PdfViewerAttachmentListProps } from './pdf-viewer-attachments.js';
 import { PdfViewerFrame } from './pdf-viewer-frame.js';
 import { PdfViewerPage } from './pdf-viewer-page.js';
 import { PdfViewerPassword } from './pdf-viewer-password.js';
@@ -48,6 +51,10 @@ interface PdfViewerStageProps<
   onPageClick: (event: MouseEvent<HTMLElement>) => void;
   links: Pick<PdfLinks, 'linkService' | 'followDestination' | 'goToPage'>;
   isSidebarOpen: boolean;
+  /** A nested file shows in place of the stage: it stays mounted, hidden, with the reader's place. */
+  isHidden: boolean;
+  /** The files the document carries, for the sidebar. */
+  attachments: PdfViewerAttachmentListProps;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   onScrollerKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   renderOverlay?: ((page: PdfPageGeometry<V>) => ReactNode) | undefined;
@@ -55,6 +62,23 @@ interface PdfViewerStageProps<
 }
 
 const noRanges: readonly PdfMatchRange[] = [];
+const noPins: readonly PdfAttachment[] = [];
+
+/** The files pinned to each page, the same lists while the files stay the same. */
+function usePinsByPage(
+  attachments: readonly PdfAttachment[],
+): ReadonlyMap<number, PdfAttachment[]> {
+  return useMemo(() => {
+    const byPage = new Map<number, PdfAttachment[]>();
+    for (const attachment of attachments) {
+      if (attachment.pageIndex === null || !attachment.rect) continue;
+      const list = byPage.get(attachment.pageIndex) ?? [];
+      list.push(attachment);
+      byPage.set(attachment.pageIndex, list);
+    }
+    return byPage;
+  }, [attachments]);
+}
 
 /** What covers the stage until the document opens: the loading overlay, the error or the password. */
 function PdfViewerStageCover({
@@ -85,11 +109,13 @@ function PdfViewerPages<V extends PdfViewport, C extends PdfTextContent>({
   links,
   renderOverlay,
   onPageError,
+  attachments,
 }: Pick<
   PdfViewerStageProps<V, C>,
-  'scale' | 'pages' | 'search' | 'links' | 'renderOverlay' | 'onPageError'
+  'scale' | 'pages' | 'search' | 'links' | 'renderOverlay' | 'onPageError' | 'attachments'
 > & { view: LoadedPdf<V, C>; pixelRatio: number }) {
   const { nearPages, keptPages, registerPage, revealElement } = pages;
+  const pinsByPage = usePinsByPage(attachments.attachments);
   return view.pages.map((_, pageIndex) => {
     const isNear = nearPages?.has(pageIndex) ?? true;
     const isKept = keptPages.has(pageIndex);
@@ -111,6 +137,8 @@ function PdfViewerPages<V extends PdfViewport, C extends PdfTextContent>({
         linkService={links.linkService}
         renderOverlay={renderOverlay}
         onPageError={onPageError}
+        pins={pinsByPage.get(pageIndex) ?? noPins}
+        onOpenAttachment={attachments.onOpen}
       />
     );
   });
@@ -133,6 +161,8 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
   onPageClick,
   links,
   isSidebarOpen,
+  isHidden,
+  attachments,
   onKeyDown,
   onScrollerKeyDown,
   renderOverlay,
@@ -144,6 +174,7 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
   const pixelRatio = useDevicePixelRatio(column);
   return (
     <PdfViewerFrame
+      isHidden={isHidden}
       onKeyDown={onKeyDown}
       sidebar={
         isSidebarOpen && view
@@ -152,6 +183,7 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
               currentPage: pages.currentPage,
               onPageChange: links.goToPage,
               followDestination: links.followDestination,
+              attachments,
             }
           : undefined
       }
@@ -183,6 +215,7 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
               links={links}
               renderOverlay={renderOverlay}
               onPageError={onPageError}
+              attachments={attachments}
             />
           ) : null}
         </div>
