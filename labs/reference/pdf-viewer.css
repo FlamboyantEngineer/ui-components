@@ -321,3 +321,93 @@
 .ui-pdf-viewer__annotation-layer .linkAnnotation > a:hover {
   background: color-mix(in srgb, var(--ref-accent) var(--ref-tint), transparent);
 }
+
+/* A file the document carries, shown in place of the pages. */
+.ui-pdf-viewer__attachment-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ui-pdf-viewer__attachment-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-block-end: 1px solid var(--ref-border);
+}
+
+.ui-pdf-viewer__attachment-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--ref-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-pdf-viewer__attachment-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--ref-surface);
+}
+
+/* A nested document fills the view without a frame of its own. */
+.ui-pdf-viewer__attachment-content > .ui-pdf-viewer {
+  border: 0;
+  border-radius: 0;
+}
+
+.ui-pdf-viewer__attachment-content > .ui-image-hotspots {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ui-pdf-viewer__attachment-content > .ui-image-hotspots .ui-image-hotspots__viewport {
+  height: auto;
+  flex: 1 1 auto;
+}
+
+.ui-pdf-viewer__attachment-content > .ui-empty-state,
+.ui-pdf-viewer__attachment-content > .ui-inline-error {
+  margin: auto;
+}
+
+.ui-pdf-viewer__attachments {
+  padding: 4px;
+}
+
+/* The sidebar is narrow: Save stays beside the file's name instead of wrapping under it. */
+@container ui-list-row (width <= 15.625rem) {
+  .ui-pdf-viewer__attachment > .ui-list-row__trailing {
+    flex-basis: auto;
+    padding-block-end: 0;
+  }
+}
+
+/* Above the text and links, so a pin's button takes the pointer over its spot. */
+.ui-pdf-viewer__attachment-pins {
+  z-index: 1;
+}
+
+/* A file pinned to a page: a button over the pin the page draws, outlined on hover and focus. */
+.ui-pdf-viewer__attachment-pin > .ui-button {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--ref-radius-xs);
+  background: transparent;
+}
+
+.ui-pdf-viewer__attachment-pin > .ui-button:hover,
+.ui-pdf-viewer__attachment-pin > .ui-button[data-focus-visible] {
+  outline: 2px solid var(--ref-accent);
+  background: color-mix(in srgb, var(--ref-accent) 18%, transparent);
+}

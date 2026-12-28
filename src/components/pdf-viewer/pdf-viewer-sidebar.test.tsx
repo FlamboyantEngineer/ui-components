@@ -53,9 +53,10 @@ describe('PdfViewer sidebar', () => {
     expect(sidebar?.nextElementSibling).toHaveClass('ui-pdf-viewer__sidebar-resizer');
     expect(sidebar?.nextElementSibling?.nextElementSibling).toHaveClass('ui-pdf-viewer__scroller');
     const tabs = within(screen.getByRole('tablist', { name: 'Sidebar' })).getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Pages', 'Outline']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Pages', 'Outline', 'Attachments']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(tabs[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(tabs[2]).toHaveAttribute('aria-disabled', 'true');
 
     await userEvent.click(toggle);
     expect(view.container.querySelector('.ui-pdf-viewer__sidebar')).toBeNull();

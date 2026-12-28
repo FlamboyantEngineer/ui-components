@@ -6,6 +6,7 @@ import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import type { PdfViewerProps } from './pdf-viewer.js';
 import type { PdfSize } from './pdf-zoom.js';
+import { usePdfFiles } from './use-attachment-session.js';
 import { usePdfAccess } from './use-pdf-access.js';
 import { usePdfCommands } from './use-pdf-commands.js';
 import { usePdfContextMenu } from './use-pdf-context-menu.js';
@@ -99,7 +100,6 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
     findFieldRef,
   });
   const commands = usePdfCommands({ ...props, view, rotate: rotation.rotate, label, scrollerRef });
-  const refs = { scrollerRef, pagesRef, findFieldRef };
   return {
     label,
     pdf,
@@ -114,7 +114,8 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
     gestures,
     keyboard,
     commands,
+    files: usePdfFiles({ loaded, rootRef: scrollerRef, onError: props.onAttachmentError }),
     sidebar: { isOpen: isSidebarOpen, setOpen: setSidebarOpen },
-    refs,
+    refs: { scrollerRef, pagesRef, findFieldRef },
   };
 }

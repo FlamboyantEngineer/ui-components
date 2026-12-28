@@ -34,6 +34,8 @@ export interface PdfCommands {
 
 interface PdfViewerToolbarProps {
   label: string;
+  /** A nested file shows in place of the document: the toolbar stays mounted, hidden. */
+  isHidden: boolean;
   isReady: boolean;
   zoom: PdfZoomState;
   pageCount: number;
@@ -170,6 +172,7 @@ function PdfViewerPageNav({
  */
 export function PdfViewerToolbar({
   label,
+  isHidden,
   isReady,
   zoom,
   search,
@@ -184,7 +187,7 @@ export function PdfViewerToolbar({
 }: PdfViewerToolbarProps) {
   const strings = useText(commonStrings, contentStrings);
   return (
-    <div {...hooks.slot('toolbar')} onKeyDown={onKeyDown}>
+    <div {...hooks.slot('toolbar')} hidden={isHidden} onKeyDown={onKeyDown}>
       <ToolbarRow overflow="scroll" justify="start" aria-label={strings.controlsFor(label)}>
         {isEmptyNode(leadingActions) ? null : (
           <div {...hooks.slot('leading-actions')}>{leadingActions}</div>

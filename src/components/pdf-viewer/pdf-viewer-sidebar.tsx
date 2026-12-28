@@ -8,6 +8,10 @@ import { isSafeUrl } from '../../utils/safe-url.js';
 import { PlainTabsList, Tabs, TabsContent, TabsTrigger } from '../tabs/tabs.js';
 import { Tree } from '../tree/tree.js';
 import type { PdfOutlineNode, PdfTextContent, PdfViewport } from './pdf-engine.js';
+import {
+  PdfViewerAttachmentList,
+  type PdfViewerAttachmentListProps,
+} from './pdf-viewer-attachments.js';
 import { PdfViewerThumbnails } from './pdf-viewer-thumbnails.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import type { LoadedPdf } from './use-pdf-document.js';
@@ -25,6 +29,8 @@ export interface PdfViewerSidebarProps<
   /** Sends the reader to a destination of the document. */
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination: (destination: unknown) => void;
+  /** The files the document carries, with what opens and saves them. */
+  attachments: PdfViewerAttachmentListProps;
 }
 
 /** An outline entry as a tree row: its id is its path of positions, unique in the tree. */
@@ -87,8 +93,8 @@ function PdfViewerOutline({
 }
 
 /**
- * The panel beside the pages: the pages as thumbnails, and the document's outline when it has one,
- * which it then opens on.
+ * The panel beside the pages: the pages as thumbnails, the document's outline when it has one,
+ * which it then opens on, and the files it carries when it carries any.
  */
 export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent>({
   id,
@@ -97,20 +103,27 @@ export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent
   currentPage,
   onPageChange,
   followDestination,
+  attachments,
 }: PdfViewerSidebarProps<V, C>) {
   const strings = useText(contentStrings);
   const hasOutline = view.outline.length > 0;
+  const hasAttachments = attachments.attachments.length > 0;
+  const disabledKeys = [
+    ...(hasOutline ? [] : ['outline']),
+    ...(hasAttachments ? [] : ['attachments']),
+  ];
   const thumbnailsRef = useRef<HTMLDivElement | null>(null);
   return (
     <div {...hooks.slot('sidebar')} id={id} style={{ width }}>
       <Tabs
         size="sm"
         defaultSelectedKey={hasOutline ? 'outline' : 'pages'}
-        disabledKeys={hasOutline ? [] : ['outline']}
+        disabledKeys={disabledKeys}
       >
         <PlainTabsList aria-label={strings.sidebar}>
           <TabsTrigger id="pages">{strings.pages}</TabsTrigger>
           <TabsTrigger id="outline">{strings.outline}</TabsTrigger>
+          <TabsTrigger id="attachments">{strings.attachments}</TabsTrigger>
         </PlainTabsList>
         <TabsContent id="pages" ref={thumbnailsRef}>
           <PdfViewerThumbnails
@@ -122,6 +135,9 @@ export function PdfViewerSidebar<V extends PdfViewport, C extends PdfTextContent
         </TabsContent>
         <TabsContent id="outline">
           <PdfViewerOutline outline={view.outline} followDestination={followDestination} />
+        </TabsContent>
+        <TabsContent id="attachments">
+          <PdfViewerAttachmentList {...attachments} />
         </TabsContent>
       </Tabs>
     </div>

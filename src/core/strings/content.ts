@@ -103,6 +103,14 @@ export interface ContentStrings {
   pages: string;
   /** Names a document's outline (its bookmarks or headings). */
   outline: string;
+  /** Names the files a document carries (a PDF's attachments). */
+  attachments: string;
+  /** Opens a file a document carries, from its name, such as a pin on a page. */
+  openAttachment: (name: string) => string;
+  /** Says a file a document carries has no preview, from its name. */
+  noPreview: (name: string) => string;
+  /** Leaves a nested file for the document that carries it, from that document's name. */
+  backTo: (name: string) => string;
   /** Names the toggle that shows or hides the entries under an outline entry, from its label. */
   sectionsIn: (label: string) => string;
   /** Names one page of a document or a page navigation (`Page 3`). */
@@ -212,6 +220,9 @@ export interface ContentStrings {
 /** The module's text, with the message values each text function reads its arguments as. */
 export const contentStrings = defineStrings<ContentStrings>(english, {
   renameItem: (name) => ({ name }),
+  openAttachment: (name) => ({ name }),
+  noPreview: (name) => ({ name }),
+  backTo: (name) => ({ name }),
   invalidJsonAt: (line, column) => ({ line: String(line), column: String(column) }),
   jsonTypeMismatch: (types) => ({ types: { items: types, type: 'or' } }),
   jsonValueMismatch: (values) => ({ values: { items: values, type: 'or' }, count: values.length }),

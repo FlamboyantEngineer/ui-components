@@ -9,6 +9,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabOutput, LabReadout } from './lab-output.js';
 import { createLongPdf, longSampleMarkedPage } from './pdf-long-sample.js';
+import { AttachedFiles } from './pdf-viewer-attachment-cases.js';
 import {
   AccentFind,
   AnnotatedReader,
@@ -227,6 +228,12 @@ mountLab(
           )
         }
       />
+    </LabSection>
+    <LabSection
+      title="Attached files"
+      description="The sidebar's Attachments tab lists the files the document carries, with their descriptions and a Save button each; the pin on the page opens the file it holds. An attached PDF or picture opens in place of the pages with a Back button; every other file goes to the host's viewer (here, lab stand-ins for STL and STEP models and text) or shows that it has no preview."
+    >
+      <AttachedFiles />
     </LabSection>
     <LabSection
       title="Tall and short viewports"

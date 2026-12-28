@@ -5,10 +5,13 @@ import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
+import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { highlightTextRuns } from './highlights.js';
 import { capCanvasPixels } from './page-bitmap.js';
 import type { PdfPageGeometry } from './page-geometry.js';
+import type { PdfAttachment } from './pdf-attachments.js';
+import { toDisplayedPoint } from './pdf-destination.js';
 import type { PdfLinkService, PdfTextContent, PdfTextLayer, PdfViewport } from './pdf-engine.js';
 import type { PdfMatchRange } from './pdf-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
@@ -42,6 +45,10 @@ interface PdfViewerPageProps<
   renderOverlay?: ((page: PdfPageGeometry<V>) => ReactNode) | undefined;
   /** Called when the page's bitmap fails to draw. */
   onPageError?: ((pageIndex: number, error: Error) => void) | undefined;
+  /** The files pinned to the page. */
+  pins: readonly PdfAttachment[];
+  /** Opens a file pinned to the page. */
+  onOpenAttachment: (attachment: PdfAttachment) => void;
 }
 
 interface UseMatchHighlightsOptions {
@@ -123,6 +130,71 @@ function PageError({
   );
 }
 
+/** The caller's content over a page, in the page's own direction. */
+function PageOverlay({ children }: { children: ReactNode }) {
+  // The scroller is left to right; the caller's overlay keeps the page's direction.
+  const { direction } = useLocale();
+  return (
+    // Transparent to the pointer, so text under the caller's content can still be selected.
+    <div
+      {...hooks.slot('overlay')}
+      dir={direction}
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Buttons over the files pinned to the page, at their spots as displayed, which open them. The
+ * page's bitmap draws each pin; the button names and opens it.
+ */
+function AttachmentPins<V extends PdfViewport, C extends PdfTextContent>({
+  loaded,
+  pageIndex,
+  scale,
+  pins,
+  onOpenAttachment,
+}: Pick<PdfViewerPageProps<V, C>, 'loaded' | 'pageIndex' | 'scale' | 'pins' | 'onOpenAttachment'>) {
+  const strings = useText(contentStrings);
+  const page = loaded.pages[pageIndex];
+  if (!page || pins.length === 0) return null;
+  return (
+    <div
+      {...hooks.slot('attachment-pins')}
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+    >
+      {pins.map((pin) => {
+        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = pin.rect ?? [];
+        const a = toDisplayedPoint(page, loaded.rotation, { x: x1, y: y1 });
+        const b = toDisplayedPoint(page, loaded.rotation, { x: x2, y: y2 });
+        return (
+          // The spot is functional geometry; the button inside fills it.
+          <span
+            key={pin.id}
+            {...hooks.slot('attachment-pin')}
+            style={{
+              position: 'absolute',
+              left: Math.min(a.left, b.left) * scale,
+              top: Math.min(a.top, b.top) * scale,
+              width: Math.abs(a.left - b.left) * scale,
+              height: Math.abs(a.top - b.top) * scale,
+              pointerEvents: 'auto',
+            }}
+          >
+            <Button
+              variant="ghost"
+              aria-label={strings.openAttachment(pin.name)}
+              onPress={() => onOpenAttachment(pin)}
+            />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
   loaded,
   pageIndex,
@@ -137,9 +209,9 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
   linkService,
   renderOverlay,
   onPageError,
+  pins,
+  onOpenAttachment,
 }: PdfViewerPageProps<V, C>) {
-  // The scroller is left to right; the caller's overlay keeps the page's direction.
-  const { direction } = useLocale();
   // The render draws into the canvas once it is mounted, so the canvas is held in state.
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -191,14 +263,10 @@ function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       />
       {renderOverlay && viewport ? (
-        // Transparent to the pointer, so text under the caller's content can still be selected.
-        <div
-          {...hooks.slot('overlay')}
-          dir={direction}
-          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
-        >
-          {renderOverlay({ pageIndex, viewport })}
-        </div>
+        <PageOverlay>{renderOverlay({ pageIndex, viewport })}</PageOverlay>
+      ) : null}
+      {viewport ? (
+        <AttachmentPins {...{ loaded, pageIndex, scale, pins, onOpenAttachment }} />
       ) : null}
       <PageError pageIndex={pageIndex} isShown={failure !== null} onRetry={retry} />
     </div>
