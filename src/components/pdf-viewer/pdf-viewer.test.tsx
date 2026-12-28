@@ -452,6 +452,17 @@ describe('PdfViewer', () => {
       // The password form, the outline and a failed page show in viewers of their own.
       const outline = [{ title: 'Markets', dest: 'markets', url: null, items: [] }];
       const failing = createEngine({ lines: [['Markets']] });
+      const carrying = createEngine({
+        pins: [
+          {
+            fileId: 'notes',
+            filename: 'notes.txt',
+            content: new Uint8Array([1]),
+            pageIndex: 0,
+            rect: [0, 0, 20, 20],
+          },
+        ],
+      });
       failing.render.mockImplementation(() => ({
         promise: Promise.reject(new Error('The page cannot be drawn.')),
         cancel: vi.fn(),
@@ -474,6 +485,12 @@ describe('PdfViewer', () => {
             source="/files/Report.pdf"
             loadEngine={failing.loadEngine}
           />
+          <PdfViewer
+            aria-label="Carrying"
+            source="/files/Report.pdf"
+            loadEngine={carrying.loadEngine}
+            defaultSidebarOpen
+          />
         </>,
       );
       // Each new viewer loads its engine and opens its document before these parts render.
@@ -481,6 +498,15 @@ describe('PdfViewer', () => {
       await screen.findByLabelText('Password', {}, opened);
       await screen.findByRole('treegrid', { name: 'Outline' }, opened);
       await screen.findByText('Page 1 could not be drawn.', {}, opened);
+      // The files list stays mounted under the file view, and so do the pins.
+      // The carrying viewer is the last of them.
+      const filesTab = requireDefined(
+        (await screen.findAllByRole('tab', { name: 'Attachments' }, opened)).at(-1),
+      );
+      await waitFor(() => expect(filesTab).not.toHaveAttribute('aria-disabled'));
+      await userEvent.click(filesTab);
+      await userEvent.click(screen.getByRole('button', { name: 'Open attachment notes.txt' }));
+      await screen.findByRole('region', { name: 'notes.txt' });
       expectHooksMatchSpec(document.body, 'PDF-VIEWER', { slots: 'all' });
     },
   );

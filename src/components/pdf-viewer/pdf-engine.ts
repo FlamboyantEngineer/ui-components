@@ -2,6 +2,7 @@
 // imports the engine: the host injects it, and the `pdfjs-dist` module satisfies these types.
 
 import { isUrl } from './is-url.js';
+import type { PdfAttachmentRecord } from './pdf-attachments.js';
 
 /** A document to open: its URL, or its bytes when the caller already holds the file. */
 export type PdfSource = string | URL | ArrayBuffer | Uint8Array;
@@ -108,6 +109,15 @@ export interface PdfDocument<
   getPageIndex(ref: PdfRef): Promise<number>;
   /** The document's bytes. */
   getData(): Promise<Uint8Array>;
+  /** The files the catalog lists (its embedded files), by id, or `null` when it lists none. */
+  getAttachments(): Promise<ReadonlyMap<string, PdfAttachmentRecord> | null>;
+  /** The bytes of an attached file, by the id the catalog or a file attachment annotation gives. */
+  getAttachmentContent(id: string): Promise<Uint8Array | null>;
+  /**
+   * The annotations of these types on every page but the skipped ones, each carrying its
+   * `pageIndex`.
+   */
+  getAnnotationsByType(types: Set<number>, pageIndexesToSkip: Set<number>): Promise<object[]>;
 }
 
 export interface PdfLoadingTask<

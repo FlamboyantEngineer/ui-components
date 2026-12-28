@@ -385,7 +385,7 @@ Verification: `src/components/pdf-viewer/pdf-commands.test.tsx`, `e2e/pdf-viewer
 
 ### UIC-PDF-VIEWER-10.1 - Sidebar
 
-A toggle button (`sidebar` glyph, the provider's `sidebar` string) shall show and hide a `ui-pdf-viewer__sidebar` panel in the stage before the page scroller, pressed while it shows; it is disabled until the document has opened. `defaultSidebarOpen` opens it with the viewer. The panel holds [Tabs](TABS.md) named with the `sidebar` string: the page thumbnails (the `pages` string) and the outline (the `outline` string), which is disabled when the document has none and selected when it has one. In the reference sheet the tab row keeps its full height at any sidebar height and scroll position: only the tab's panel scrolls, below the row.
+A toggle button (`sidebar` glyph, the provider's `sidebar` string) shall show and hide a `ui-pdf-viewer__sidebar` panel in the stage before the page scroller, pressed while it shows; it is disabled until the document has opened. `defaultSidebarOpen` opens it with the viewer. The panel holds [Tabs](TABS.md) named with the `sidebar` string: the page thumbnails (the `pages` string), the outline (the `outline` string), which is disabled when the document has none and selected when it has one, and the files the document carries (the `attachments` string, UIC-PDF-VIEWER-12.2), disabled when it carries none. In the reference sheet the tab row keeps its full height at any sidebar height and scroll position: only the tab's panel scrolls, below the row.
 
 Implementation: `src/components/pdf-viewer/pdf-viewer-sidebar.tsx`, `src/components/pdf-viewer/pdf-viewer-toolbar.tsx`, `src/components/pdf-viewer/pdf-viewer-stage.tsx`
 Verification: `src/components/pdf-viewer/pdf-viewer-sidebar.test.tsx`, `e2e/pdf-viewer.spec.ts`
@@ -443,52 +443,97 @@ With `onVisiblePositionChange`, the viewer shall report where the top edge of th
 Implementation: `src/components/pdf-viewer/use-pdf-visible-position.ts`, `src/components/pdf-viewer/use-pdf-pages.ts`, `src/components/pdf-viewer/page-scroll-position.ts`
 Verification: `src/components/pdf-viewer/use-pdf-visible-position.test.tsx`, `src/components/pdf-viewer/use-pdf-pages.test.tsx`, `src/components/pdf-viewer/page-scroll-position.test.ts`, `e2e/pdf-viewer.spec.ts`
 
+## UIC-PDF-VIEWER-12 - Attached files
+
+### UIC-PDF-VIEWER-12.1 - Reading the files
+
+Once a document opens, the viewer shall read the files it carries through the engine, after its pages so a long document opens no later: those its catalog lists (`getAttachments`, the embedded files name tree), in their order, then those pinned to its pages by file attachment annotations (`getAnnotationsByType`), in page order, a file pinned twice showing once at its first pin. Each file (`PdfAttachment`) has the engine's `id`, its `name` without folders, its `description` (empty when none), the page and rectangle of its pin (`null` for a catalog file), and a `kind` and `mediaType` from its name's extension: `pdf`, `image` (PNG, JPEG, GIF, WebP, AVIF), `model` (STEP, IGES, STL, glTF and GLB) or `file`. A list the engine fails to read counts as empty. A file's bytes are read (`getAttachmentContent`) only when it first opens or saves, once while that read lasts and kept once it succeeds; a failed read is forgotten so it can be read again. A new document drops the files and revokes their object URLs, as unmounting does. 3D content drawn inside a page (U3D and PRC annotations) is not a file: the page shows its poster as the engine draws it.
+
+Implementation: `src/components/pdf-viewer/pdf-attachments.ts`, `src/components/pdf-viewer/use-pdf-attachments.ts`, `src/components/pdf-viewer/use-attachment-session.ts`
+Verification: `src/components/pdf-viewer/pdf-attachments.test.ts`, `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`, `e2e/pdf-viewer-attachments.spec.ts`
+
+### UIC-PDF-VIEWER-12.2 - Attachments tab
+
+The sidebar's Attachments tab shall hold a [List](LIST-ROW.md) (`ui-pdf-viewer__attachments`) named with the `attachments` string, one row per file (`ui-pdf-viewer__attachment`) whose primary button shows the glyph of its kind, its name and its description and opens it (UIC-PDF-VIEWER-12.4), followed by a Save button (`download` glyph, the `downloadFile` string with the file's name) that saves it (UIC-PDF-VIEWER-12.5).
+
+Implementation: `src/components/pdf-viewer/pdf-viewer-attachments.tsx`, `src/components/pdf-viewer/pdf-viewer-sidebar.tsx`
+Verification: `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`, `e2e/pdf-viewer-attachments.spec.ts`
+
+### UIC-PDF-VIEWER-12.3 - Pins on the pages
+
+Over each page near the view, a `ui-pdf-viewer__attachment-pins` layer transparent to the pointer shall hold, for each file pinned to the page, a `ui-pdf-viewer__attachment-pin` element over the pin's rectangle as displayed (at the zoom and the reader's rotation, as functional inline geometry) holding a button named with the `openAttachment` string and the file's name, which opens the file. The page's bitmap draws the pin itself.
+
+Implementation: `src/components/pdf-viewer/pdf-viewer-page.tsx`, `src/components/pdf-viewer/pdf-viewer-stage.tsx`
+Verification: `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`, `e2e/pdf-viewer-attachments.spec.ts`
+
+### UIC-PDF-VIEWER-12.4 - The file view
+
+Opening a file shall show it in place of the pages: the toolbar and the stage stay mounted but `hidden`, keeping the reader's place, and a `ui-pdf-viewer__attachment-view` section named with the file's name shows a `ui-pdf-viewer__attachment-bar` holding a Back button (`arrow-left` glyph, the `backTo` string with the viewer's name), which takes focus, the file's name (`ui-pdf-viewer__attachment-name`) and a Save button, over a `ui-pdf-viewer__attachment-content` holding the file. While its bytes are read the content shows a Loading Overlay, and a failed read an Inline Error with the `noPreview` string and a Retry. A PDF opens in a nested `PdfViewer` with the same engine, worker, document options, `renderAttachment` and `onAttachmentError`, so its own files open in turn; a picture opens zoomable in an [Image Hotspots](IMAGE-HOTSPOTS.md) without hotspots once it decodes. Every other file, 3D models included, is drawn by the caller's `renderAttachment(file)`, which receives the file with its `bytes` and an object `url`; a result of `null` or `undefined`, or no `renderAttachment`, shows an Empty State with the kind's glyph and the `noPreview` string. Back closes the view and returns focus to what opened the file, its row or its pin.
+
+Implementation: `src/components/pdf-viewer/pdf-viewer-attachment-view.tsx`, `src/components/pdf-viewer/pdf-viewer.tsx`, `src/components/pdf-viewer/use-attachment-session.ts`
+Verification: `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`, `e2e/pdf-viewer-attachments.spec.ts`
+
+### UIC-PDF-VIEWER-12.5 - Saving and failures
+
+Save, in the Attachments tab or the file view, shall read the file's bytes and save them under its name with its media type. A read that fails, as a file opens or saves, calls `onAttachmentError(attachment, error)`; a read of a document that has since closed or changed reports nothing.
+
+Implementation: `src/components/pdf-viewer/use-attachment-session.ts`, `src/components/pdf-viewer/use-pdf-attachments.ts`
+Verification: `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`
+
 ## Hooks
 
-| Hook                              | Kind     | Values                  | Description                                                                                        |
-| --------------------------------- | -------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `ui-pdf-viewer`                   | root     |                         | The viewer `<div>`.                                                                                |
-| `ui-pdf-viewer__toolbar`          | slot     |                         | The toolbar's wrapper, around a scrolling Toolbar Row.                                             |
-| `ui-pdf-viewer__leading-actions`  | slot     |                         | The caller's leading actions at the start of the toolbar.                                          |
-| `ui-pdf-viewer__group`            | slot     |                         | The page navigation group, and the find row (a Find Bar beside its own `ui-find-bar` hooks).       |
-| `ui-pdf-viewer__page-field`       | slot     |                         | The page number field (React Aria `NumberField`).                                                  |
-| `ui-pdf-viewer__page-label`       | slot     |                         | The page field's visible label.                                                                    |
-| `ui-pdf-viewer__page-input`       | slot     |                         | The page field's `<input>`.                                                                        |
-| `ui-pdf-viewer__page-total`       | slot     |                         | The page total after the field.                                                                    |
-| `ui-pdf-viewer__actions`          | slot     |                         | The caller's actions at the end of the toolbar.                                                    |
-| `ui-pdf-viewer__stage`            | slot     |                         | The positioned area under the toolbar.                                                             |
-| `ui-pdf-viewer__sidebar`          | slot     |                         | The panel of thumbnails and outline before the page scroller.                                      |
-| `ui-pdf-viewer__sidebar-resizer`  | slot     |                         | The Resize Handle that sizes the sidebar; also `ui-resize-handle`.                                 |
-| `ui-pdf-viewer__thumbnails`       | slot     |                         | The thumbnails' React Aria `ListBox`.                                                              |
-| `ui-pdf-viewer__thumbnail`        | slot     |                         | One page's option in the thumbnails; its content width sizes the canvas.                           |
-| `ui-pdf-viewer__thumbnail-canvas` | slot     |                         | A thumbnail's bitmap, sized inline.                                                                |
-| `ui-pdf-viewer__thumbnail-label`  | slot     |                         | A thumbnail's page number.                                                                         |
-| `ui-pdf-viewer__outline`          | slot     |                         | The outline's Tree, beside its own `ui-tree` hooks.                                                |
-| `ui-pdf-viewer__scroller`         | slot     |                         | The focusable `role="document"` element the pages scroll in.                                       |
-| `ui-pdf-viewer__pages`            | slot     |                         | The positioned page column; its padding is left free by the fits.                                  |
-| `ui-pdf-viewer__page`             | slot     |                         | One page, sized inline to the zoom.                                                                |
-| `ui-pdf-viewer__page-error`       | slot     |                         | The positioned layer over a page whose bitmap failed, holding its Inline Error.                    |
-| `ui-pdf-viewer__canvas`           | slot     |                         | The page bitmap.                                                                                   |
-| `ui-pdf-viewer__text-layer`       | slot     |                         | The engine's selectable text layer over the bitmap.                                                |
-| `ui-pdf-viewer__annotation-layer` | slot     |                         | The engine's pointer-transparent layer of the page's links over the text.                          |
-| `ui-pdf-viewer__overlay`          | slot     |                         | The pointer-transparent layer over a page holding the caller's overlay content.                    |
-| `ui-pdf-viewer__match`            | slot     |                         | A find match inside a text run.                                                                    |
-| `ui-pdf-viewer__password`         | slot     |                         | The form that asks for a protected document's password, over the stage.                            |
-| `data-loading`                    | state    | `true`                  | The document has not opened yet.                                                                   |
-| `data-locked`                     | state    | `true`                  | The document waits for its password.                                                               |
-| `data-error`                      | state    | `true`                  | On the root: the engine or the document could not be opened. On a page: its bitmap failed to draw. |
-| `data-current`                    | state    | `true`                  | On the current match.                                                                              |
-| `data-main-rotation`              | state    | `0`, `90`, `180`, `270` | Set on the text and annotation layers by the engine: the page's rotation.                          |
-| `data-selected`                   | state    | `true`                  | The thumbnail of the page the reader is on (React Aria).                                           |
-| `data-selection-mode`             | state    | `single`                | On a thumbnail: the thumbnails' selection mode (React Aria).                                       |
-| `data-virtualized`                | state    | `true`                  | On the thumbnails of a document of more than 100 pages: only those near the view are in the page.  |
-| `data-layout`                     | state    | `stack`                 | On the thumbnails: their layout (React Aria).                                                      |
-| `data-orientation`                | state    | `vertical`              | On the thumbnails: their orientation (React Aria).                                                 |
-| `data-collection`                 | state    |                         | React Aria's collection marker, on the thumbnails and each thumbnail.                              |
-| `data-key`                        | state    |                         | On a thumbnail: its page index (React Aria).                                                       |
-| `data-disabled`                   | state    | `true`                  | The page field or input, or a thumbnail, is disabled (React Aria).                                 |
-| `data-hovered`                    | state    | `true`                  | The page input or a thumbnail is hovered (React Aria).                                             |
-| `data-focused`                    | state    | `true`                  | The page input, the thumbnails or one of them has focus (React Aria).                              |
-| `data-focus-visible`              | state    | `true`                  | The page input, the thumbnails or one of them has keyboard focus (React Aria).                     |
-| `data-pressed`                    | state    | `true`                  | A thumbnail is pressed (React Aria).                                                               |
-| `--ui-pdf-viewer-scale`           | property |                         | CSS pixels per point at the applied zoom, on the root.                                             |
+| Hook                                | Kind     | Values                  | Description                                                                                        |
+| ----------------------------------- | -------- | ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `ui-pdf-viewer`                     | root     |                         | The viewer `<div>`.                                                                                |
+| `ui-pdf-viewer__toolbar`            | slot     |                         | The toolbar's wrapper, around a scrolling Toolbar Row.                                             |
+| `ui-pdf-viewer__leading-actions`    | slot     |                         | The caller's leading actions at the start of the toolbar.                                          |
+| `ui-pdf-viewer__group`              | slot     |                         | The page navigation group, and the find row (a Find Bar beside its own `ui-find-bar` hooks).       |
+| `ui-pdf-viewer__page-field`         | slot     |                         | The page number field (React Aria `NumberField`).                                                  |
+| `ui-pdf-viewer__page-label`         | slot     |                         | The page field's visible label.                                                                    |
+| `ui-pdf-viewer__page-input`         | slot     |                         | The page field's `<input>`.                                                                        |
+| `ui-pdf-viewer__page-total`         | slot     |                         | The page total after the field.                                                                    |
+| `ui-pdf-viewer__actions`            | slot     |                         | The caller's actions at the end of the toolbar.                                                    |
+| `ui-pdf-viewer__stage`              | slot     |                         | The positioned area under the toolbar.                                                             |
+| `ui-pdf-viewer__sidebar`            | slot     |                         | The panel of thumbnails and outline before the page scroller.                                      |
+| `ui-pdf-viewer__sidebar-resizer`    | slot     |                         | The Resize Handle that sizes the sidebar; also `ui-resize-handle`.                                 |
+| `ui-pdf-viewer__thumbnails`         | slot     |                         | The thumbnails' React Aria `ListBox`.                                                              |
+| `ui-pdf-viewer__thumbnail`          | slot     |                         | One page's option in the thumbnails; its content width sizes the canvas.                           |
+| `ui-pdf-viewer__thumbnail-canvas`   | slot     |                         | A thumbnail's bitmap, sized inline.                                                                |
+| `ui-pdf-viewer__thumbnail-label`    | slot     |                         | A thumbnail's page number.                                                                         |
+| `ui-pdf-viewer__outline`            | slot     |                         | The outline's Tree, beside its own `ui-tree` hooks.                                                |
+| `ui-pdf-viewer__attachments`        | slot     |                         | The Attachments tab's List of the files the document carries.                                      |
+| `ui-pdf-viewer__attachment`         | slot     |                         | One file's List Row in the Attachments tab.                                                        |
+| `ui-pdf-viewer__attachment-pins`    | slot     |                         | The pointer-transparent layer over a page holding its pinned files' buttons.                       |
+| `ui-pdf-viewer__attachment-pin`     | slot     |                         | A pinned file's spot over the page, sized inline, holding the button that opens it.                |
+| `ui-pdf-viewer__attachment-view`    | slot     |                         | The section showing an opened file in place of the pages.                                          |
+| `ui-pdf-viewer__attachment-bar`     | slot     |                         | The file view's bar: Back, the file's name and Save.                                               |
+| `ui-pdf-viewer__attachment-name`    | slot     |                         | The opened file's name in the bar.                                                                 |
+| `ui-pdf-viewer__attachment-content` | slot     |                         | The opened file: a nested viewer, a picture, the caller's rendering or a notice.                   |
+| `ui-pdf-viewer__scroller`           | slot     |                         | The focusable `role="document"` element the pages scroll in.                                       |
+| `ui-pdf-viewer__pages`              | slot     |                         | The positioned page column; its padding is left free by the fits.                                  |
+| `ui-pdf-viewer__page`               | slot     |                         | One page, sized inline to the zoom.                                                                |
+| `ui-pdf-viewer__page-error`         | slot     |                         | The positioned layer over a page whose bitmap failed, holding its Inline Error.                    |
+| `ui-pdf-viewer__canvas`             | slot     |                         | The page bitmap.                                                                                   |
+| `ui-pdf-viewer__text-layer`         | slot     |                         | The engine's selectable text layer over the bitmap.                                                |
+| `ui-pdf-viewer__annotation-layer`   | slot     |                         | The engine's pointer-transparent layer of the page's links over the text.                          |
+| `ui-pdf-viewer__overlay`            | slot     |                         | The pointer-transparent layer over a page holding the caller's overlay content.                    |
+| `ui-pdf-viewer__match`              | slot     |                         | A find match inside a text run.                                                                    |
+| `ui-pdf-viewer__password`           | slot     |                         | The form that asks for a protected document's password, over the stage.                            |
+| `data-loading`                      | state    | `true`                  | The document has not opened yet.                                                                   |
+| `data-locked`                       | state    | `true`                  | The document waits for its password.                                                               |
+| `data-error`                        | state    | `true`                  | On the root: the engine or the document could not be opened. On a page: its bitmap failed to draw. |
+| `data-current`                      | state    | `true`                  | On the current match.                                                                              |
+| `data-main-rotation`                | state    | `0`, `90`, `180`, `270` | Set on the text and annotation layers by the engine: the page's rotation.                          |
+| `data-selected`                     | state    | `true`                  | The thumbnail of the page the reader is on (React Aria).                                           |
+| `data-selection-mode`               | state    | `single`                | On a thumbnail: the thumbnails' selection mode (React Aria).                                       |
+| `data-virtualized`                  | state    | `true`                  | On the thumbnails of a document of more than 100 pages: only those near the view are in the page.  |
+| `data-layout`                       | state    | `stack`                 | On the thumbnails: their layout (React Aria).                                                      |
+| `data-orientation`                  | state    | `vertical`              | On the thumbnails: their orientation (React Aria).                                                 |
+| `data-collection`                   | state    |                         | React Aria's collection marker, on the thumbnails and each thumbnail.                              |
+| `data-key`                          | state    |                         | On a thumbnail: its page index (React Aria).                                                       |
+| `data-disabled`                     | state    | `true`                  | The page field or input, or a thumbnail, is disabled (React Aria).                                 |
+| `data-hovered`                      | state    | `true`                  | The page input or a thumbnail is hovered (React Aria).                                             |
+| `data-focused`                      | state    | `true`                  | The page input, the thumbnails or one of them has focus (React Aria).                              |
+| `data-focus-visible`                | state    | `true`                  | The page input, the thumbnails or one of them has keyboard focus (React Aria).                     |
+| `data-pressed`                      | state    | `true`                  | A thumbnail is pressed (React Aria).                                                               |
+| `--ui-pdf-viewer-scale`             | property |                         | CSS pixels per point at the applied zoom, on the root.                                             |
