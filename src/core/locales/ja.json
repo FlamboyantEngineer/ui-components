@@ -800,6 +800,7 @@
   "chatReorderQueued": "待機中のメッセージ {position} を並べ替え",
   "chatQueueActions": "待機中のメッセージ {position} の操作",
   "chatSteer": "方向を変更",
+  "chatSteerWaiting": "方向変更を待機中",
   "itemMoved": "{name} を {count} 件中 {position} 番目に移動しました",
   "itemMovedInto": "{hasContainer, select, true {{name} を {container} の {position} 番目に移動しました} other {{name} を最上位の {position} 番目に移動しました}}"
 }

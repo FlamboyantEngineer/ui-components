@@ -124,6 +124,11 @@ function send(engine: ChatEngineContext, message: ChatOutgoingMessage, options: 
   if (!engine.run) sendNextQueued(engine);
 }
 
+/** Puts a steer the running reply cannot take first in the queue, marked as waiting to steer. */
+function waitToSteer(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
+  patchState(engine, { queue: [{ ...outgoing, isSteer: true }, ...engine.store.get().queue] });
+}
+
 /**
  * Sends the reader's message at once without stopping anything (UIC-CHAT-12.9): into the running
  * reply when its host takes steers, else first in the queue, which goes out as soon as the reply
@@ -136,7 +141,7 @@ function steerWith(engine: ChatEngineContext, outgoing: ChatQueuedMessage) {
     return;
   }
   if (run) {
-    patchState(engine, { queue: [outgoing, ...engine.store.get().queue] });
+    waitToSteer(engine, outgoing);
     return;
   }
   const { conversation } = engine.store.get();
@@ -160,7 +165,7 @@ function sendNow(
       prepare(outgoing);
     } catch (error) {
       // The files left the composer with it: keep it where a steer the reply cannot take waits.
-      patchState(engine, { queue: [outgoing, ...engine.store.get().queue] });
+      waitToSteer(engine, outgoing);
       throw error;
     }
   }

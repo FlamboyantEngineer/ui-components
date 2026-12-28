@@ -800,6 +800,7 @@
   "chatReorderQueued": "Réordonner le message en attente {position}",
   "chatQueueActions": "Actions du message en attente {position}",
   "chatSteer": "Réorienter",
+  "chatSteerWaiting": "En attente pour réorienter",
   "itemMoved": "{name} déplacé en position {position} sur {count}",
   "itemMovedInto": "{hasContainer, select, true {{name} déplacé dans {container}, position {position}} other {{name} déplacé au niveau supérieur, position {position}}}"
 }

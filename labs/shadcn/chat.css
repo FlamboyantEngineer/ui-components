@@ -16,6 +16,11 @@
   background: color-mix(in oklab, var(--muted) 50%, var(--background));
 }
 
+/* A waiting Steer's spinner sits where its glyph was, after the small button's 6px start padding. */
+.ui-chat__queue-steer .ui-button__spinner {
+  inset-inline: 6px auto;
+}
+
 @supports selector(::-webkit-scrollbar) {
   /* The thin native scrollbar of the stylesheet's scroll regions gives way to the chat's own. */
   .ui-chat .ui-scroll-region__viewport {

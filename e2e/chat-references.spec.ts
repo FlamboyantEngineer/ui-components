@@ -50,6 +50,10 @@ test.describe('Chat references', () => {
     await expect(demo(page).locator('[data-lab-output="references"]')).toHaveText(
       'lisbon: 19af6c3d-2e8b-4a7f-b1d0-5c9e3f2a6b81',
     );
+    // The pointer still rests where the menu was, where a new message can slide under it and
+    // start fading its time in after a pause; move it off the transcript before the check.
+    await page.mouse.move(0, 0);
+    await expect(demo(page).locator('.ui-chat-message[data-hovered]')).toHaveCount(0);
     await lab.expectAccessible('[data-lab-section="Record references"]');
   });
 

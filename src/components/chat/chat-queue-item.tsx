@@ -42,6 +42,8 @@ function QueueActions(props: ChatQueueItemProps) {
   const { position, onSteer, onEdit, onRemove, onError, isSteerDisabled, registerRemove } = props;
   const { isDisabled, pending } = props;
   const locked = isDisabled || pending !== undefined;
+  // A steer the running reply cannot take yet waits first in the queue: its spinner shows at once.
+  const waits = Boolean(props.entry.isSteer);
   return (
     <>
       {onSteer ? (
@@ -50,9 +52,10 @@ function QueueActions(props: ChatQueueItemProps) {
           aria-label={strings.chatSteerQueued(position)}
           size="sm"
           className={hooks.slotClass('queue-steer')}
-          isPending={pending === 'steer'}
+          isPending={pending === 'steer' || waits}
+          pendingLabel={waits ? strings.chatSteerWaiting : undefined}
           isDisabled={isSteerDisabled || isDisabled || pending === 'remove' || pending === 'edit'}
-          pendingDelay={chatProgressDelay}
+          pendingDelay={waits ? 0 : chatProgressDelay}
           onError={onError}
           onPress={onSteer}
           variant="ghost"
@@ -122,7 +125,7 @@ export function ChatQueueItem(props: ChatQueueItemProps) {
       draggable={false}
       {...hooks.slot('queue-item', {
         editing: props.isEditing,
-        steering: props.pending === 'steer',
+        steering: props.pending === 'steer' || Boolean(entry.isSteer),
         dragging: isDragging,
         dropPosition,
       })}
