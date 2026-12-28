@@ -1311,13 +1311,14 @@
 }
 
 /*
- * Chat Question: a card of questions. The question reads as a large title over its options, drawn
- * as rows split by thin lines: each a medium label, an optional "Recommended" pill, and a muted
- * description under it. The whole row picks the option; a chosen row takes a fill and a check at its
- * end instead of a radio, and a ticked row's box sits at the same end. The preview of the focused
- * or chosen option sits beside the rows, or below them on a narrow card. The question tabs and the
- * counter lead a pending card; the actions close it, after the error of a refused request. An
- * answered card collapses to its questions in muted text, each over its chosen rows.
+ * Chat Question: a card of questions. The question reads as a title one step above the chat's text
+ * over its options, drawn as rows split by thin lines: each a medium label, an optional
+ * "Recommended" pill, and a muted description under it. The whole row picks the option; a chosen
+ * row takes a fill and a check at its end instead of a radio, and a ticked row's box sits at the
+ * same end. The preview of the focused or chosen option sits beside the rows, or below them on a
+ * narrow card. The question tabs and the counter lead a pending card; the actions close it, after
+ * the error of a refused request. An answered card collapses to its questions in muted text, each
+ * over its chosen rows.
  */
 
 .ui-chat-question {
@@ -1400,7 +1401,7 @@
    question keeps its own space. */
 .ui-chat-question__item > .ui-chat-question__question {
   margin-block-end: 8px;
-  font-size: var(--ref-font-size-xl);
+  font-size: var(--ref-font-size-lg);
   font-weight: var(--ref-font-weight-strong);
   line-height: 1.3;
   text-wrap: pretty;

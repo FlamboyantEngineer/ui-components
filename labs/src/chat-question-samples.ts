@@ -174,4 +174,75 @@ export const syncNameQuestion: ChatQuestionItem = {
   options: [],
 };
 
+/** A question whose title runs over several lines, as an assistant often asks. */
+export const longQuestion: ChatQuestionItem = {
+  id: 'long',
+  question: [
+    'Before I change the import, should the notes that were edited on two devices while both were offline keep both versions side by side, take the one saved last, or wait for you to choose between them the next time you open the note?',
+    '',
+    'Most of the conflicts in the sample folder are small: a word or a line changed on each device.',
+  ].join('\n'),
+  header: 'Conflicts',
+  selectionMode: 'single',
+  options: [
+    {
+      id: 'both',
+      label: 'Keep both versions',
+      description: 'Saves the second version as a copy beside the first.',
+      isRecommended: true,
+    },
+    { id: 'latest', label: 'Take the latest', description: 'Keeps the version saved last.' },
+    { id: 'ask', label: 'Ask me each time', description: 'Shows both when the note opens.' },
+  ],
+};
+
+/** A question that opens with a heading and goes on with a table, a quote and code. */
+export const markdownQuestion: ChatQuestionItem = {
+  id: 'markdown',
+  question: [
+    '## Which of these **storage layouts** should the notes folder use, given the sizes below and the way readers open their notes?',
+    '',
+    '| Layout | Files | Largest |',
+    '| --- | ---: | ---: |',
+    '| One file per note | 1,240 | `5 MB` |',
+    '| One file per folder | 38 | `61 MB` |',
+    '',
+    '> Readers open one note at a time, and most notes are under `20 kB`.',
+    '',
+    '```json',
+    '{ "layout": "per-note", "index": true }',
+    '```',
+    '',
+    '- _Per note_ keeps each change small',
+    '- _Per folder_ keeps the file count low',
+  ].join('\n'),
+  header: 'Layout',
+  selectionMode: 'single',
+  options: [
+    { id: 'per-note', label: 'One file per note', isRecommended: true },
+    { id: 'per-folder', label: 'One file per folder' },
+  ],
+};
+
+/** A long question that opens with a list, so the whole list is its title. */
+export const listQuestion: ChatQuestionItem = {
+  id: 'list',
+  question: [
+    '1. Move the shared notes into the new folder and keep their history, links and comments as they are today',
+    '2. Then remove the old folder from every device once each one has synced the move',
+  ].join('\n'),
+  header: 'Steps',
+  selectionMode: 'multiple',
+  options: [
+    { id: 'first', label: 'Do step 1' },
+    { id: 'second', label: 'Do step 2' },
+  ],
+};
+
+export const longAnswers: ChatQuestionAnswer[] = [
+  { questionId: 'long', optionIds: ['both'] },
+  { questionId: 'markdown', optionIds: ['per-note'] },
+  { questionId: 'list', optionIds: ['first', 'second'] },
+];
+
 export const syncAnswers: ChatQuestionAnswer[] = [{ questionId: 'sync', optionIds: ['merge'] }];

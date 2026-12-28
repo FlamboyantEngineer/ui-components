@@ -11,6 +11,10 @@ import {
   databaseQuestion,
   featuresQuestion,
   layoutQuestion,
+  listQuestion,
+  longAnswers,
+  longQuestion,
+  markdownQuestion,
   nameQuestion,
   servingsQuestion,
   setupAnswers,
@@ -290,6 +294,30 @@ export function ChatQuestionCases() {
           )}
         />
         <Recorded name="rich-text" questions={[syncNameQuestion]} />
+      </LabSection>
+      <LabSection
+        title="Long questions"
+        description="A title that runs over several lines, one that opens with a heading and goes on with a table, a quote and code, and one that opens with a list, so the whole list is its title. Titles stay one step above the chat's text, in full and narrow cards."
+      >
+        <StateMatrix
+          axes={{ status: statuses }}
+          render={({ status }) => (
+            <ChatQuestion
+              id={`ask-long-${status}`}
+              questions={[longQuestion, markdownQuestion, listQuestion]}
+              status={status}
+              answers={longAnswers}
+              onSubmit={() => {}}
+              onDismiss={() => {}}
+              data-lab-demo={`long-${status}`}
+            />
+          )}
+        />
+        <Recorded name="long-markdown" questions={[markdownQuestion]} />
+        <Recorded name="long-list" questions={[listQuestion]} />
+        <div style={{ maxWidth: 360 }}>
+          <Recorded name="long-narrow" questions={[longQuestion]} />
+        </div>
       </LabSection>
       <LabSection
         title="Previews"
