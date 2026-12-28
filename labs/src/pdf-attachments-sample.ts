@@ -179,6 +179,9 @@ export function createAttachmentsPdf(): Uint8Array {
     'BT /F1 18 Tf 48 540 Td (Bracket assembly) Tj ET',
     'BT /F1 12 Tf 48 510 Td (The model, mesh, drawing and datasheet are attached.) Tj ET',
     'BT /F1 12 Tf 48 482 Td (The pin on the right holds the fixture model.) Tj ET',
+    // The pin's paperclip, drawn by the page itself inside the annotation's rectangle.
+    'q 0.1 0.4 0.8 RG 1.6 w 1 J 1 j',
+    '350 478 m 350 487 l 350 490 346 490 346 487 l 346 476 l 346 471 354 471 354 476 l 354 489 l 354 494 343 494 343 489 l 343 480 l S Q',
   ].join('\n');
   // 1 catalog, 2 pages, 3 page, 4 content, 5 font, 6 pin, 7-8 pinned file, then two per file.
   const firstFile = 9;
