@@ -1,4 +1,5 @@
 export { findBoxAtPoint } from './page-geometry.js';
+export type { PdfAttachmentRecord, PdfAttachmentType } from './pdf-attachments.js';
 export type {
   PdfAnnotationLayer,
   PdfAnnotationLayerOptions,
@@ -22,7 +23,6 @@ export type {
   PdfTouchManagerOptions,
   PdfViewport,
 } from './pdf-engine.js';
-export type { PdfAttachmentRecord, PdfAttachmentType } from './pdf-attachments.js';
 export type {
   PdfAttachment,
   PdfAttachmentFile,
