@@ -32,6 +32,7 @@ const standardComposer = {
   showSendOptions: false,
   showCommandMenu: false,
   modelPicker: undefined,
+  approvalPicker: undefined,
 } as const;
 
 const standardRemovals = {

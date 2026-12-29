@@ -74,6 +74,11 @@ export interface ChatSendContext {
    * this one; once the reply ends, none runs. Returns a function that takes the handler back.
    */
   onSteer: (handler: (message: ChatMessageData) => void) => () => void;
+  /**
+   * The approval level in force as the reply started, by id (UIC-CHAT-12.12); `undefined` without
+   * the controller's `approvalLevels`. It stays the same for this reply.
+   */
+  approvalLevel: string | undefined;
 }
 
 /** Streams the assistant's reply to the conversation as library events. */
@@ -127,6 +132,10 @@ export interface ChatEngineConfig {
   upload?: ChatUploadFunction | undefined;
   alwaysAllowed?: readonly string[] | undefined;
   onAlwaysAllowedChange?: ((tools: readonly string[]) => void) | undefined;
+  /** The approval level in force, by id, which a reply reads as it starts. */
+  approvalLevel?: string | undefined;
+  /** Whether the approval level in force approves every request without asking. */
+  autoApproves?: boolean | undefined;
   /** The error a failed reply shows when the failure has no message. */
   failureText: string;
   /** The provider clock (`useClock`), which dates messages and times reasoning and tool calls. */

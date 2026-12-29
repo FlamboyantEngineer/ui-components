@@ -32,9 +32,11 @@ export function ConversationComposer({
   const commands = useChatCommands(composer?.commands, props.onOpenSettings);
   // A preset builds the picker's props on each render.
   const modelPicker = useShallowStable(composer?.modelPicker);
+  const approvalPicker = useShallowStable(composer?.approvalPicker);
   const options = useShallowStable({
     ...composer,
     modelPicker,
+    approvalPicker,
     commands,
     conversationId,
     getReference,

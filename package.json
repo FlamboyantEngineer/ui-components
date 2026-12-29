@@ -72,6 +72,11 @@
       "import": "./dist/components/chat/activity.js",
       "default": "./dist/components/chat/activity.js"
     },
+    "./chat/approval-picker": {
+      "types": "./dist/components/chat/approval-picker.d.ts",
+      "import": "./dist/components/chat/approval-picker.js",
+      "default": "./dist/components/chat/approval-picker.js"
+    },
     "./chat/controller": {
       "types": "./dist/components/chat/controller.d.ts",
       "import": "./dist/components/chat/controller.js",

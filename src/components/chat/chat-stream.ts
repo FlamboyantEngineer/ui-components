@@ -236,7 +236,7 @@ const handlers = {
     withParts(
       message,
       updatePart(message.parts, { type: 'tool-call', id }, (part) =>
-        context.alwaysAllowed?.includes(part.name)
+        context.autoApproves || context.alwaysAllowed?.includes(part.name)
           ? { ...part, status: 'running', approval: { scopeLabel, isAutoApproved: true } }
           : { ...part, status: 'approval-requested', approval: { scopeLabel } },
       ),

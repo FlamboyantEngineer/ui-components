@@ -973,6 +973,29 @@
   animation: ref-fade var(--ref-duration-fast) ease-in reverse;
 }
 
+/* Chat Approval Picker */
+
+.ui-chat-approval-picker {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-chat-approval-picker__level {
+  overflow: hidden;
+  font-weight: var(--ref-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-chat-approval-picker__menu {
+  width: min(300px, calc(100vw - 18px));
+}
+
+/* Descriptions line up with the labels, after the selection check. */
+.ui-chat-approval-picker__menu .ui-menu-item__description {
+  padding-inline-start: 24px;
+}
+
 /* Chat Model Picker */
 
 .ui-chat-model-picker {

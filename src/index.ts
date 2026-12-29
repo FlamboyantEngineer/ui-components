@@ -26,6 +26,7 @@ export * from './components/cascader-field/index.js';
 export * from './components/character-grid/index.js';
 export * from './components/chart/index.js';
 export * from './components/chat/activity.js';
+export * from './components/chat/approval-picker.js';
 export * from './components/chat/controller.js';
 export * from './components/chat/list.js';
 export * from './components/chat/message-actions.js';

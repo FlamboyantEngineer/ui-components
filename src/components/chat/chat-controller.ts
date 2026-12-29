@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import { useClock, useText } from '../../core/provider.js';
 import {
   chatControllerStrings,
@@ -13,6 +14,11 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import type { AttachmentData } from '../attachment/attachment.js';
+import {
+  type ChatApprovalLevel,
+  type ChatApprovalPickerProps,
+  findApprovalLevel,
+} from './chat-approval-picker.js';
 import type {
   ChatEngineConfig,
   ChatQueuedMessage,
@@ -73,6 +79,16 @@ export interface ChatControllerOptions {
    * conversation keeps them either way, so they come back in their place.
    */
   showUpdates?: boolean | undefined;
+  /**
+   * The host's approval levels, offered in the composer's approval picker (UIC-CHAT-12.12): how
+   * much the assistant may do without asking. The first available one is in force until the reader
+   * chooses. Without them no picker shows and every request asks.
+   */
+  approvalLevels?: readonly ChatApprovalLevel[] | undefined;
+  /** The approval level in force, by id (controlled). Uncontrolled, the choice lasts across resets. */
+  approvalLevel?: string | undefined;
+  /** Receives the id of the approval level the reader chooses. */
+  onApprovalLevelChange?: ((level: string) => void) | undefined;
 }
 
 /** Spread into Chat. Saved callbacks expire on reset, including actions from the composer. */
@@ -134,6 +150,8 @@ export interface ChatControllerComposer {
   onRemoveAttachment: ((id: string) => void) | undefined;
   /** Uploads a failed file again; set only with `upload`. */
   onRetryAttachment: ((id: string) => void) | undefined;
+  /** The approval picker over the host's levels; set only with `approvalLevels`. */
+  approvalPicker?: ChatApprovalPickerProps | undefined;
 }
 
 export interface ChatController {
@@ -142,6 +160,10 @@ export interface ChatController {
   isPending: boolean;
   /** The messages waiting for the running reply to end. */
   queue: readonly ChatQueuedMessage[];
+  /** The approval level in force, by id; `undefined` without `approvalLevels`. */
+  approvalLevel: string | undefined;
+  /** Puts the listed approval level `id` in force, such as one stored with the conversation. */
+  setApprovalLevel: (id: string) => void;
   /** What the assistant is doing while its reply runs, such as `Searching recipes…`. */
   statusText: string | undefined;
   /**
@@ -240,11 +262,13 @@ function bindActions(engine: ChatEngine, conversation: string) {
 function useChatProps(
   engine: ChatEngine,
   state: ReturnType<ChatEngine['store']['get']>,
-  options: Pick<ChatControllerOptions, 'currentUserId' | 'upload' | 'showUpdates'>,
+  options: Pick<ChatControllerOptions, 'currentUserId' | 'upload' | 'showUpdates'> & {
+    approvalPicker: ChatApprovalPickerProps | undefined;
+  },
 ): ChatControllerProps {
   const { messages, isPending, queue, attachments, conversation } = state;
   const actions = useMemo(() => bindActions(engine, conversation), [engine, conversation]);
-  const { currentUserId, upload, showUpdates = true } = options;
+  const { currentUserId, upload, showUpdates = true, approvalPicker } = options;
   const canUpload = upload !== undefined;
   const input = useEqualValue({ messages, currentUserId }, keepsPrompts);
   const prompts = useMemo(() => listPrompts(input.messages, input.currentUserId), [input]);
@@ -264,6 +288,7 @@ function useChatProps(
         onAttach: canUpload ? actions.composer.onAttach : undefined,
         onRemoveAttachment: canUpload ? actions.composer.onRemoveAttachment : undefined,
         onRetryAttachment: canUpload ? actions.composer.onRetryAttachment : undefined,
+        ...(approvalPicker && { approvalPicker }),
       },
     }),
     [
@@ -276,8 +301,36 @@ function useChatProps(
       history,
       attachments,
       canUpload,
+      approvalPicker,
     ],
   );
+}
+
+/**
+ * The approval level in force, controlled or the reader's choice, and the picker that changes it:
+ * a listed level only, so an unlisted id changes nothing.
+ */
+function useApprovalLevel(options: ChatControllerOptions) {
+  const { approvalLevels: levels } = options;
+  const [chosen, setChosen] = useControllableState(
+    options.approvalLevel,
+    undefined,
+    (next) => next !== undefined && options.onApprovalLevelChange?.(next),
+  );
+  const level = levels ? findApprovalLevel(levels, chosen) : undefined;
+  const latest = useLatest({ levels, setChosen });
+  const choose = useCallback(
+    (id: string) => {
+      const current = latest.current;
+      if (current.levels?.some((entry) => entry.id === id)) current.setChosen(id);
+    },
+    [latest],
+  );
+  const picker = useMemo(
+    () => (levels && level ? { levels, level: level.id, onLevelChange: choose } : undefined),
+    [levels, level, choose],
+  );
+  return { level, choose, picker };
 }
 
 /** The composer is the gate for blank messages: what it sends is meant to be sent. */
@@ -291,8 +344,11 @@ const composerSend: ChatSendOptions = { allowsEmpty: true };
 export function useChatController(options: ChatControllerOptions): ChatController {
   const strings = useText(chatControllerStrings, commonStrings, contentStrings, reviewStrings);
   const { getNow } = useClock();
+  const approval = useApprovalLevel(options);
   const config = useLatest<ChatEngineConfig>({
     ...options,
+    approvalLevel: approval.level?.id,
+    autoApproves: approval.level?.autoApproves === true && approval.level.isDisabled !== true,
     failureText: strings.chatReplyFailed,
     getNow,
   });
@@ -304,11 +360,18 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     return () => engine.dispose();
   }, [engine]);
   const state = useStoreValue(engine.store);
-  const props = useChatProps(engine, state, options);
+  const props = useChatProps(engine, state, {
+    currentUserId: options.currentUserId,
+    upload: options.upload,
+    showUpdates: options.showUpdates,
+    approvalPicker: approval.picker,
+  });
   return {
     messages: state.messages,
     isPending: state.isPending,
     queue: state.queue,
+    approvalLevel: approval.level?.id,
+    setApprovalLevel: approval.choose,
     statusText: state.isPending ? findReply(state)?.statusText : undefined,
     send: engine.send,
     sendNow: engine.sendNow,

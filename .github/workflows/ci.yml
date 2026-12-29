@@ -149,6 +149,7 @@ jobs:
               - src/components/button/group.ts
               - src/components/chart/sparkline.tsx
               - src/components/chat/activity.ts
+              - src/components/chat/approval-picker.ts
               - src/components/chat/controller.ts
               - src/components/chat/list.ts
               - src/components/chat/message-actions.ts

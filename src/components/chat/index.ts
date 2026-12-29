@@ -1,4 +1,5 @@
 export * from './activity.js';
+export * from './approval-picker.js';
 export type {
   ChatComposerConfig,
   ChatComposerContent,

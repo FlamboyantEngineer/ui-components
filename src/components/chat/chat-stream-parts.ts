@@ -8,6 +8,11 @@ import type { ChatSource } from './chat-sources.js';
 export interface ChatStreamContext {
   /** The tools the reader always allows: their approval requests are approved without asking. */
   alwaysAllowed?: readonly string[] | undefined;
+  /**
+   * Approves every approval request without asking, as at an approval level that approves on its
+   * own (UIC-CHAT-12.12).
+   */
+  autoApproves?: boolean | undefined;
   /** How long the reasoning part or tool call `id` has run, in milliseconds, for those the stream does not time. */
   getElapsed?: ((id: string) => number | undefined) | undefined;
 }
