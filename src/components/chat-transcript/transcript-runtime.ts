@@ -39,6 +39,7 @@ export interface TranscriptSettings {
   highlightedMessageId?: string | undefined;
   firstUnreadId?: string | undefined;
   onRead?: ((lastSeenId: string) => void) | undefined;
+  onViewChange?: ((newestInViewId: string | undefined) => void) | undefined;
   onEscape?: (() => void) | undefined;
   strings: TextOfModules<[typeof chatStrings, typeof commonStrings, typeof contentStrings]>;
   announcer: TranscriptAnnouncer;
@@ -101,6 +102,8 @@ export interface TranscriptRuntime {
   handledHighlight: string | null;
   readKey: string | null;
   reportedKey: string | null;
+  /** The newest message last reported in view to `onViewChange`; `null` for none. */
+  viewedKey: string | null;
   timers: Map<'read' | 'page', ReturnType<typeof setTimeout>>;
   pageRequest: { source: HTMLElement; top: number } | null;
 }
@@ -154,6 +157,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     handledHighlight: null,
     readKey: null,
     reportedKey: null,
+    viewedKey: null,
     timers: new Map(),
     pageRequest: null,
   };

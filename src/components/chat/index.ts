@@ -25,5 +25,6 @@ export * from './message-actions.js';
 export * from './model-picker.js';
 export * from './parts.js';
 export * from './question.js';
+export * from './seen.js';
 export * from './sources.js';
 export * from './tool-call.js';

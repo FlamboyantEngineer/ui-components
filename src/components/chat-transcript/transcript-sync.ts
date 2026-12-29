@@ -117,22 +117,46 @@ export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSetting
   );
 }
 
-/** Notes the newest message mostly in view as seen. */
-function noteNewestInView(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+/** The newest message mostly in view, or `null` when the reader sees none. */
+function findNewestInView(runtime: TranscriptRuntime): string | null {
   const viewport = runtime.viewport.current;
   const { keys, elements } = runtime.mounted;
-  if (!viewport) return;
+  if (!viewport || viewport.clientHeight === 0) return null;
   for (let index = findLastVisible(elements, viewport); index >= 0; index -= 1) {
     const element = elements[index];
     const key = keys[index];
     if (!element || key === undefined) continue;
     const box = readOffsetBox(element, viewport);
     if (box.top + box.height <= 0) break;
-    if (isMostlyVisible(box, viewport)) {
-      noteSeen(runtime, settings, key);
-      return;
-    }
+    if (isMostlyVisible(box, viewport)) return key;
   }
+  return null;
+}
+
+/** Notes the newest message mostly in view as seen. */
+function noteNewestInView(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  const key = findNewestInView(runtime);
+  if (key !== null) noteSeen(runtime, settings, key);
+}
+
+/**
+ * Tells `onViewChange` of the newest message the reader can see now, at once, whenever it changes:
+ * none while the log is inert, the page hidden or a host hides the transcript.
+ */
+function reportView(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  const onViewChange = settings.onViewChange;
+  if (!onViewChange) return;
+  const key = settings.isInert || isPageHidden(runtime) ? null : findNewestInView(runtime);
+  if (key === runtime.viewedKey) return;
+  runtime.viewedKey = key;
+  onViewChange(key === null ? undefined : runtime.registry.idFor(key));
+}
+
+/** Tells `onViewChange` that the reader sees nothing, as the transcript hides or unmounts. */
+export function reportViewGone(runtime: TranscriptRuntime, settings: TranscriptSettings) {
+  if (runtime.viewedKey === null) return;
+  runtime.viewedKey = null;
+  settings.onViewChange?.(undefined);
 }
 
 /** Brings everything that depends on the scroll position up to date. */
@@ -153,6 +177,7 @@ export function syncWithScroll(runtime: TranscriptRuntime, settings: TranscriptS
     runtime.timers.delete('read');
     runtime.readKey = runtime.reportedKey;
   }
+  reportView(runtime, settings);
 }
 
 /** Tells the scroll keeper of a wheel over the messages, not over what a host lays on them. */

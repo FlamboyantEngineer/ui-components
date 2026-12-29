@@ -1974,6 +1974,43 @@ The level in force shall be `level` (or the held choice, from `defaultLevel`) wh
 Implementation: `src/components/chat/chat-approval-picker.tsx`
 Verification: `src/components/chat/chat-approval-picker.test.tsx`
 
+## UIC-CHAT-46 - Seen messages and tool calls
+
+### UIC-CHAT-46.1 - Seen position
+
+`ChatSeen` shall say how far the reader has seen a conversation, as plain data a host can store: every message up to `messageId`, and of that message whether its content had arrived (`hasContent`) and how many of its tool calls (`toolCalls`), with its `createdAt` to place the position once the message is gone. `markChatSeen(messages, throughId, seen?)` gives the position once the reader has seen the message `throughId` with everything it holds now and every message before it; it never moves back, so a `seen` on a later message, or on the same message with more seen, stays, and an id that is not among the messages leaves `seen` as it was. `markAllChatSeen(messages, seen?)` marks through the last message. `isSameChatSeen` compares two positions.
+
+Implementation: `src/components/chat/chat-seen.ts`
+Verification: `src/components/chat/chat-seen.test.ts`
+
+### UIC-CHAT-46.2 - Unseen messages and tool calls
+
+`listUnseenChatItems(messages, seen, { currentUserId })` shall list, oldest first, what the reader has not seen past `seen` (everything without one), each as a `ChatUnseenItem` of a `kind`, `messageId`, `authorId` and, for a tool call, `toolCallId`: a `message` for a message whose content (any part but a tool call, reasoning or blank text) is unseen, and a `tool-call` for each unseen tool call part, so a host can tell new messages from new tool calls and badge either or both. A reply seen while it held only tool calls, or nothing yet, turns unseen once its text arrives; a tool call added to a seen message is unseen. The reader's own messages, system notices (no author) and deleted messages hold nothing unseen. When the seen message is gone, the messages written after its `createdAt` are unseen. `countUnseenChatItems` counts them as `{ messages, toolCalls }`, and `countChatItems` counts a list already filtered.
+
+Implementation: `src/components/chat/chat-seen.ts`
+Verification: `src/components/chat/chat-seen.test.ts`
+
+### UIC-CHAT-46.3 - The chat moves the position on
+
+With `onSeenChange`, `Chat` shall call it with a new position whenever the reader sees more: the newest message the transcript reports in view ([UIC-CHAT-TRANSCRIPT-4.7](CHAT-TRANSCRIPT.md#uic-chat-transcript-47---view-reports)) is marked seen with everything it holds, and again as that message fills in with text or tool calls while it stays in view, so a reply streaming at the bottom of a shown chat stays seen. `seen` is the position it moves on from, never back. While the chat is hidden (a tab or dock pane not selected, a collapsed panel, a hidden `Activity`, a background page, an inert log) or unmounted, nothing is marked, so what arrives counts as unseen until the reader shows it again. Without `onSeenChange` the chat reports nothing.
+
+Implementation: `src/components/chat/chat.tsx`, `src/components/chat/use-chat-seen.ts`
+Verification: `src/components/chat/use-chat-seen.test.tsx`
+
+### UIC-CHAT-46.4 - Seen state for a host
+
+`useChatSeen({ messages, currentUserId, defaultSeen, onSeenChange, onUnseen })` shall keep the position for a host, wherever the chat is shown, and return `seen` and `onSeenChange` to pass to the `Chat`, `unseen` (the items of UIC-CHAT-46.2, to filter by `kind`), `count` (`{ messages, toolCalls }`, for a tab's count such as a [Dock Panel](DOCK-PANEL.md) pane's `count`) and `markAllSeen`. `defaultSeen` starts from a stored position, or `null` from nothing seen; without it, the first messages the hook gets (the history, once there is any) count as seen. `onSeenChange` hears each new position, to store it. `onUnseen` is called with what has just arrived unseen, oldest first, each item once, as a hook for a notification; what was already unseen when the hook started is not reported.
+
+Implementation: `src/components/chat/use-chat-seen.ts`
+Verification: `src/components/chat/use-chat-seen.test.tsx`
+
+### UIC-CHAT-46.5 - Lab
+
+The [seen messages lab](../labs/chat-seen.html) shall show a dock panel of assistant chats that keep working in the background, each pane's tab counting what the reader has not seen, with a filter for which kinds the counts include (messages, tool calls or both), a log of the notifications `onUnseen` would raise, and a Mark all as read command.
+
+Implementation: `labs/src/chat-seen.lab.tsx`
+Verification: `e2e/chat-seen.spec.ts`
+
 ## Hooks
 
 | Hook                                        | Kind      | Values                                                                                   | Meaning                                                                                                    |
