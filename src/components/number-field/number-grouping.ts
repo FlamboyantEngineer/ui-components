@@ -68,7 +68,7 @@ function startsWithGroupSign(text: string, group: string): boolean {
   if (space.test(group)) return false;
   const firstDigit = text.search(asciiDigit);
   if (firstDigit < 0) return false;
-  const before = text.slice(0, firstDigit).replace(/\s/gu, '');
+  const before = text.slice(0, firstDigit).replaceAll(/\s/gu, '');
   return before.length > 0 && isGroupSign(before.at(-1) ?? '', group);
 }
 
