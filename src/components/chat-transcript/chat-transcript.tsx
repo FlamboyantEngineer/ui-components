@@ -71,6 +71,12 @@ export interface ChatTranscriptProps
   firstUnreadId?: string | undefined;
   /** Called with the newest message that has been in view or focused, once it settles. */
   onRead?: ((lastSeenId: string) => void) | undefined;
+  /**
+   * Called at once with the newest message the reader can see now, whenever it changes, and with
+   * `undefined` while they see none: the log inert, the page hidden, or the transcript hidden by
+   * its host (a tab, pane or `Activity`) or unmounted.
+   */
+  onViewChange?: ((newestInViewId: string | undefined) => void) | undefined;
   /** Mount only the messages near the view, for very long histories. */
   virtualized?: boolean | undefined;
   /**
@@ -160,6 +166,14 @@ function useReadHandler(onRead: ChatTranscriptProps['onRead']): ChatTranscriptPr
   return onRead && !isSuspended ? (id) => latest.current?.(id) : undefined;
 }
 
+/** The latest view handler, so replacing it reports nothing again. */
+function useViewHandler(
+  onViewChange: ChatTranscriptProps['onViewChange'],
+): ChatTranscriptProps['onViewChange'] {
+  const latest = useLatest(onViewChange);
+  return onViewChange ? (id) => latest.current?.(id) : undefined;
+}
+
 /** The transcript of one conversation; `ChatTranscript` starts it over for another. */
 function TranscriptView({
   items,
@@ -184,6 +198,7 @@ function TranscriptView({
     highlightedMessageId: props.highlightedMessageId,
     firstUnreadId: props.firstUnreadId,
     onRead: useReadHandler(props.onRead),
+    onViewChange: useViewHandler(props.onViewChange),
     virtualized,
     isInert,
   });

@@ -282,6 +282,13 @@ Removing `onRead`, hiding the transcript in an `Activity`, making the log inert,
 Implementation: `src/components/chat-transcript/transcript-observers.ts`, `src/components/chat-transcript/transcript-sync.ts`, `src/components/chat-transcript/use-transcript.ts`, `src/components/chat-transcript/chat-transcript.tsx`, `src/components/chat-transcript/transcript-runtime.ts`
 Verification: `src/components/chat-transcript/transcript-unread.test.tsx`, `src/components/chat-transcript/transcript-overlay.test.tsx`, `e2e/chat-transcript.spec.ts`
 
+### UIC-CHAT-TRANSCRIPT-4.7 - View reports
+
+`onViewChange` shall be called at once, without the read delay, with the id of the newest message the reader can see now (at least half of it in view, or half the view for a taller one) whenever that changes, and with `undefined` once they can see none: while the log is inert, the page is hidden, or a host hides the transcript (a tab or pane not selected, a hidden `Activity`), and when it unmounts. Showing it again reports the message in view. A [Chat](CHAT.md) moves its seen position on from these reports ([UIC-CHAT-46.3](CHAT.md#uic-chat-463---the-chat-moves-the-position-on)).
+
+Implementation: `src/components/chat-transcript/transcript-sync.ts`, `src/components/chat-transcript/use-transcript.ts`, `src/components/chat-transcript/chat-transcript.tsx`
+Verification: `src/components/chat-transcript/transcript-view.test.tsx`
+
 ## UIC-CHAT-TRANSCRIPT-5 - Conversation parts
 
 ### UIC-CHAT-TRANSCRIPT-5.1 - Quote

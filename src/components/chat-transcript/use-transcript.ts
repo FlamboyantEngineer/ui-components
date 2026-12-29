@@ -56,6 +56,7 @@ import {
   cancelPaging,
   focusAfterPaging,
   noteSeen,
+  reportViewGone,
   syncWithScroll,
 } from './transcript-sync.js';
 import { resolveTailRange, selectMounted, type WindowRange } from './transcript-window.js';
@@ -109,6 +110,7 @@ function readPassSettings(settings: TranscriptSettings) {
     hasOlder,
     hasLoader: settings.onLoadOlder !== undefined,
     hasReadHandler: settings.onRead !== undefined,
+    hasViewHandler: settings.onViewChange !== undefined,
     isLoadingOlder,
     firstUnreadId,
     virtualized,
@@ -156,8 +158,9 @@ function useCommit(
     () => () => {
       lastPass.current = null;
       cancelPendingReports(runtime);
+      reportViewGone(runtime, latest.current);
     },
-    [runtime],
+    [runtime, latest],
   );
   useLayoutEffect(() => {
     const settings = latest.current;

@@ -32,7 +32,9 @@ import {
   type SearchToggle,
   useChatSearch,
 } from './chat-search.js';
+import type { ChatSeen } from './chat-seen.js';
 import { ConversationComposer } from './conversation-composer.js';
+import { useSeenTracking } from './use-chat-seen.js';
 import { useSequence } from './use-chat-sequence.js';
 import { useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
@@ -110,6 +112,14 @@ export interface ChatProps
   scrollMode?: ChatTranscriptScrollMode | undefined;
   /** The message each participant has read up to, by participant id; their avatars show under it. */
   readPositions?: Readonly<Record<string, string>> | undefined;
+  /**
+   * How far the reader has seen the conversation, from `useChatSeen` or the host's own store; with
+   * `onSeenChange`, the chat moves it on as messages and tool calls come into view while the chat
+   * shows (UIC-CHAT-46).
+   */
+  seen?: ChatSeen | undefined;
+  /** Called with the new position as the reader sees more, for a tab's badge or a notification. */
+  onSeenChange?: ((seen: ChatSeen) => void) | undefined;
   /** The participants typing now. */
   typingIds?: readonly string[] | undefined;
   /** The conversation's name; shows the header. */
@@ -263,6 +273,7 @@ function ChatSession(input: ChatProps) {
   const display = useMessageDisplay(props);
   const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
   const showHeader = hasHeader(props);
+  const onViewChange = useSeenTracking(props);
   const {
     'aria-label': ariaLabel,
     'aria-labelledby': labelledBy,
@@ -300,6 +311,7 @@ function ChatSession(input: ChatProps) {
             highlightedMessageId={search.highlightedId ?? state.jumpedId}
             firstUnreadId={props.firstUnreadId}
             onRead={props.onRead}
+            onViewChange={onViewChange}
             virtualized={props.virtualized ?? true}
           />
         </TextMatchProvider>
