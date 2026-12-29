@@ -10,6 +10,7 @@ import {
   DialogTrigger,
   Provider,
 } from '../../primitives/index.js';
+import { isFocused } from '../../utils/composed-focus.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { listTabbables } from '../../utils/tabbable.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
@@ -75,8 +76,9 @@ function LoadedFilterField<T extends TableRow>({
 /**
  * Keeps focus on a header's filter button once its dialog has returned focus there: the grid
  * takes that focus for the header cell around the button, which is one step before it (so Enter
- * would sort). The grid's move is answered once, within two frames of the dialog closing; any
- * other focus move ends the watch.
+ * would sort). The dialog returns focus only once its exit ends, so the watch starts when the
+ * button takes focus, and the grid's move is answered once within two frames of that; any other
+ * focus move ends the watch, as does a second with no focus returned at all.
  */
 function keepFocusOnButton(button: HTMLElement | null) {
   const cell = button?.closest('[role="columnheader"]');
@@ -85,17 +87,26 @@ function keepFocusOnButton(button: HTMLElement | null) {
   let frame = 0;
   const stop = () => {
     view.cancelAnimationFrame(frame);
+    view.clearTimeout(expiry);
     view.document.removeEventListener('focusin', onFocusIn, true);
   };
+  const settle = () => {
+    view.cancelAnimationFrame(frame);
+    frame = view.requestAnimationFrame(() => {
+      frame = view.requestAnimationFrame(stop);
+    });
+  };
   function onFocusIn(event: FocusEvent) {
-    if (event.target === button) return;
+    if (event.target === button) {
+      settle();
+      return;
+    }
     stop();
     if (event.target === cell) button?.focus();
   }
   view.document.addEventListener('focusin', onFocusIn, true);
-  frame = view.requestAnimationFrame(() => {
-    frame = view.requestAnimationFrame(stop);
-  });
+  const expiry = view.setTimeout(stop, 1000);
+  if (isFocused(button)) settle();
 }
 
 /**
