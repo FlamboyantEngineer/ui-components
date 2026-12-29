@@ -29,6 +29,11 @@ export interface ChatTextPart {
   status?: 'streaming' | 'complete' | undefined;
   /** Mentions, commands and record references in the text. */
   tokens?: readonly ChatTextToken[] | undefined;
+  /**
+   * The assistant's word on its work between its steps, rather than its answer: a chat can leave
+   * it out (`showUpdates`).
+   */
+  isUpdate?: boolean | undefined;
 }
 
 /** The agent's reasoning, shown as a disclosure. */

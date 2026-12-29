@@ -44,6 +44,23 @@ describe('reduceChatStream', () => {
     ]);
   });
 
+  it('UIC-CHAT-11.9 streams updates by id apart from the answer', () => {
+    const message = fold([
+      { type: 'update-delta', id: 'a', text: 'Reading ' },
+      { type: 'update-delta', id: 'a', text: 'the notes.' },
+      { type: 'update-delta', id: 'b', text: 'Checking the climb.' },
+      { type: 'text-delta', text: 'Take the ' },
+      { type: 'text-delta', text: 'coast.' },
+      { type: 'update-delta', id: 'c', text: 'One more look.' },
+    ]);
+    expect(message.parts).toEqual([
+      { type: 'text', id: 'a', text: 'Reading the notes.', status: 'complete', isUpdate: true },
+      { type: 'text', id: 'b', text: 'Checking the climb.', status: 'complete', isUpdate: true },
+      { type: 'text', text: 'Take the coast.', status: 'complete' },
+      { type: 'text', id: 'c', text: 'One more look.', status: 'streaming', isUpdate: true },
+    ]);
+  });
+
   it('UIC-CHAT-11.2 streams reasoning by id and ends it with its duration', () => {
     const message = fold([
       { type: 'reasoning-delta', id: 'r1', text: 'Which beans' },

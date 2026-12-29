@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ChatProps } from './chat.js';
 import { hasAssistant } from './chat-model.js';
-import type { ChatPartType } from './chat-part.js';
+import type { ChatPart, ChatPartType } from './chat-part.js';
 import type { ChatMessageData } from './chat-parts.js';
 
 /**
@@ -65,6 +65,22 @@ function withoutAssistantParts(message: ChatMessageData): ChatMessageData {
   return stripped;
 }
 
+/** Each message without its updates, kept while the message object lives. */
+const messagesWithoutUpdates = new WeakMap<ChatMessageData, ChatMessageData>();
+
+const isUpdate = (part: ChatPart) => part.type === 'text' && part.isUpdate === true;
+
+/** `message` without the assistant's updates; the same object when it has none. */
+function withoutUpdates(message: ChatMessageData): ChatMessageData {
+  if (!message.parts.some(isUpdate)) return message;
+  let stripped = messagesWithoutUpdates.get(message);
+  if (!stripped) {
+    stripped = { ...message, parts: message.parts.filter((part) => !isUpdate(part)) };
+    messagesWithoutUpdates.set(message, stripped);
+  }
+  return stripped;
+}
+
 /** Whether a message without its assistant parts still has something to show. */
 function hasContent(message: ChatMessageData): boolean {
   const { parts, status, error, reactions, statusText, isDeleted } = message;
@@ -116,7 +132,13 @@ interface ChatPresetResult {
  * assistant among its participants. Messages keep their identity while they stay the same.
  */
 export function useChatPreset(props: ChatProps): ChatPresetResult {
-  const { preset, messages, participants, composer } = props;
+  const { preset, participants, composer, showUpdates = true } = props;
+  // A chat that leaves the updates out reads its messages without them: it neither draws, copies,
+  // quotes nor searches them (UIC-CHAT-1.13).
+  const messages = useMemo(
+    () => (showUpdates ? props.messages : props.messages.map(withoutUpdates)),
+    [showUpdates, props.messages],
+  );
   const standardMessages = useMemo(
     () => (preset === 'standard' ? toStandardMessages(messages) : messages),
     [preset, messages],
@@ -135,6 +157,7 @@ export function useChatPreset(props: ChatProps): ChatPresetResult {
       isAssistantChat: false,
     };
   }
-  if (preset === 'assistant') return { props: toAssistantProps(props), isAssistantChat: true };
-  return { props, isAssistantChat: hasAssistantParticipant };
+  const shown = messages === props.messages ? props : { ...props, messages };
+  if (preset === 'assistant') return { props: toAssistantProps(shown), isAssistantChat: true };
+  return { props: shown, isAssistantChat: hasAssistantParticipant };
 }

@@ -102,6 +102,13 @@ Verification: `src/components/chat/chat-preset.test.tsx`, `e2e/chat.spec.ts`
 Implementation: `src/components/chat/chat.tsx`, `src/components/chat/chat-search.tsx`
 Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-search.test.tsx`, `e2e/chat.spec.ts`
 
+### UIC-CHAT-1.13 - Updates
+
+`showUpdates={false}` shall leave out the assistant's updates between its steps, the text parts with `isUpdate` that `update-delta` streams ([UIC-CHAT-11.9](#uic-chat-119---updates)), which show by default as any text. The chat then reads each message without them: it draws none, Copy, quotes and the search skip them, the thinking line and the streaming caret go by the latest part that shows, and the reasoning and tool calls around an update fold into one group of steps ([UIC-CHAT-29](#uic-chat-29---steps)). Under the `standard` preset a message that holds only an assistant's work besides its updates is left out (UIC-CHAT-1.11). The host's `messages` keep the updates, so `showUpdates` back on shows them again in their place.
+
+Implementation: `src/components/chat/chat-preset.ts`, `src/components/chat/chat.tsx`
+Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spec.ts`
+
 ## UIC-CHAT-2 - Message commands
 
 ### UIC-CHAT-2.1 - Commands offered
@@ -537,6 +544,7 @@ Messages are [`ChatMessageData`](CHAT.md) values whose content is an ordered lis
 | Event              | Fields                                              | Effect on the reply                                                                                                 |
 | ------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `text-delta`       | `text`                                              | Appends to the open text part, or starts a streaming text part.                                                     |
+| `update-delta`     | `id`, `text`                                        | Appends to the assistant's update `id` between its steps, or starts it, streaming; a chat can leave it out.         |
 | `reasoning-delta`  | `id`, `text`                                        | Appends to the reasoning part `id`, or starts it, streaming.                                                        |
 | `reasoning-end`    | `id`, `durationMs?`                                 | Completes the reasoning part `id`.                                                                                  |
 | `tool-call`        | `id`, `name`, `label?`, `target?`, `kind?`, `args?` | Adds the tool call `id`, running, or updates it. Approval locks its name, target and arguments.                     |
@@ -613,6 +621,13 @@ Verification: `src/components/chat/chat-stream.test.ts`, `src/components/chat/ch
 The reducer shall return a new reply and leave the given one unchanged, keep the identity of the parts an event does not touch, and change nothing for an event about a part the reply does not hold (a result for an unknown call, a step of an unknown plan) or an event of a type it does not know.
 
 Implementation: `src/components/chat/chat-stream.ts`, `src/components/chat/chat-stream-parts.ts`
+Verification: `src/components/chat/chat-stream.test.ts`
+
+### UIC-CHAT-11.9 - Updates
+
+An `update-delta` shall append to the update with its `id`, or add it as a streaming text part with that `id` and `isUpdate: true`, and complete any other streaming text or reasoning part. Any part added after it completes it, a `text-delta` too: the answer never joins an update, and an update never joins the answer.
+
+Implementation: `src/components/chat/chat-stream.ts`
 Verification: `src/components/chat/chat-stream.test.ts`
 
 ## UIC-CHAT-12 - Runs
@@ -694,6 +709,13 @@ Verification: `src/components/chat/chat-controller.test.tsx`, `src/components/ch
 
 Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-controller-state.ts`
 Verification: `src/components/chat/chat-steer-prepare.test.tsx`
+
+### UIC-CHAT-12.11 - Updates
+
+`useChatController({ showUpdates })` shall pass `showUpdates` (default `true`) in its `props`, so the chat shows the assistant's updates or leaves them out ([UIC-CHAT-1.13](#uic-chat-113---updates)) as the host changes it, also while a reply runs. An `update-delta` that names an update an earlier reply of the run holds goes on there after a steer, as reasoning does (UIC-CHAT-12.9). `messages`, `updateMessages` and `send` always have the updates, marked `isUpdate`.
+
+Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-steer.ts`
+Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spec.ts`
 
 ## UIC-CHAT-13 - Reader responses
 
@@ -778,7 +800,7 @@ Verification: `src/components/chat/chat-uploads.test.tsx`, `e2e/chat-chat-contro
 
 ### UIC-CHAT-15.1 - Chat props
 
-Spread `controller.props` into `Chat`. The controller supplies `messages`, `sessionKey`, `canRetry`, `onRetry`, `onApprove`, `onDeny`, `onAlwaysAllow`, `onAnswerQuestion`, `onDismissQuestion` and `composer`. The target of a response identifies the message and part.
+Spread `controller.props` into `Chat`. The controller supplies `messages`, `sessionKey`, `showUpdates`, `canRetry`, `onRetry`, `onApprove`, `onDeny`, `onAlwaysAllow`, `onAnswerQuestion`, `onDismissQuestion` and `composer`. The target of a response identifies the message and part.
 
 The nested `composer` supplies `isPending`, `onSend`, `onSendNow`, `onSteer`, `onStop`, `queue`, `onQueueChange`, `onQueuedEditChange`, `history`, `attachments`, `onAttach`, `onRemoveAttachment` and `onRetryAttachment`. The callbacks keep their identity across renders within the conversation. On reset the session key changes and all callbacks saved from the previous props expire, including composer and upload actions. An old `canRetry` returns false. Direct controller methods such as `controller.send` continue to operate on the current conversation. The controller retains the props object while the state is unchanged.
 

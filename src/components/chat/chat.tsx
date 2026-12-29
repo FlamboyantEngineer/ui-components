@@ -81,6 +81,12 @@ export interface ChatProps
    * option is the host's.
    */
   preset?: ChatPreset | undefined;
+  /**
+   * Shows the assistant's updates between its steps (text parts with `isUpdate`). Defaults to
+   * `true`; with `false` the chat draws none, and Copy, quotes, the search, the thinking line and
+   * the caret skip them, while `messages` keep them in their place.
+   */
+  showUpdates?: boolean | undefined;
   /** Replaces transient state even when a new history reuses the conversation and message IDs. */
   sessionKey?: string | undefined;
   /** Restrict Retry to failed messages the host can retry now. */

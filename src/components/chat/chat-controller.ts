@@ -67,6 +67,12 @@ export interface ChatControllerOptions {
   alwaysAllowed?: readonly string[] | undefined;
   /** Receives the tools the reader always allows when Always allow adds one. */
   onAlwaysAllowedChange?: ((tools: readonly string[]) => void) | undefined;
+  /**
+   * Shows the assistant's updates between its steps (`update-delta`) in the chat, as by default,
+   * or leaves them out with `false`, at any time, also while a reply runs (UIC-CHAT-12.11). The
+   * conversation keeps them either way, so they come back in their place.
+   */
+  showUpdates?: boolean | undefined;
 }
 
 /** Spread into Chat. Saved callbacks expire on reset, including actions from the composer. */
@@ -74,6 +80,8 @@ export interface ChatControllerProps {
   messages: readonly ChatMessageData[];
   /** Changes on every reset, even when the replacement uses the same message IDs. */
   sessionKey: string;
+  /** Whether the chat shows the assistant's updates between its steps. */
+  showUpdates: boolean;
   /** The draft, queue and upload actions for Chat’s composer. */
   composer: ChatControllerComposer;
   /** Whether the controller can currently retry this message. */
@@ -232,11 +240,11 @@ function bindActions(engine: ChatEngine, conversation: string) {
 function useChatProps(
   engine: ChatEngine,
   state: ReturnType<ChatEngine['store']['get']>,
-  options: Pick<ChatControllerOptions, 'currentUserId' | 'upload'>,
+  options: Pick<ChatControllerOptions, 'currentUserId' | 'upload' | 'showUpdates'>,
 ): ChatControllerProps {
   const { messages, isPending, queue, attachments, conversation } = state;
   const actions = useMemo(() => bindActions(engine, conversation), [engine, conversation]);
-  const { currentUserId, upload } = options;
+  const { currentUserId, upload, showUpdates = true } = options;
   const canUpload = upload !== undefined;
   const input = useEqualValue({ messages, currentUserId }, keepsPrompts);
   const prompts = useMemo(() => listPrompts(input.messages, input.currentUserId), [input]);
@@ -246,6 +254,7 @@ function useChatProps(
       ...actions,
       messages,
       sessionKey: conversation,
+      showUpdates,
       composer: {
         ...actions.composer,
         isPending,
@@ -257,7 +266,17 @@ function useChatProps(
         onRetryAttachment: canUpload ? actions.composer.onRetryAttachment : undefined,
       },
     }),
-    [actions, messages, conversation, isPending, queue, history, attachments, canUpload],
+    [
+      actions,
+      messages,
+      conversation,
+      showUpdates,
+      isPending,
+      queue,
+      history,
+      attachments,
+      canUpload,
+    ],
   );
 }
 

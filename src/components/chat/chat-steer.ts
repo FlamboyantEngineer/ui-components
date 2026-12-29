@@ -15,6 +15,7 @@ import { cancelUnfinishedCalls, type ChatReplyOutcome, endChatReply } from './ch
 /** The part an event changes by its id, when it can name one a reply already holds. */
 function eventPartId(event: ChatStreamEvent): string | undefined {
   switch (event.type) {
+    case 'update-delta':
     case 'reasoning-delta':
     case 'reasoning-end':
     case 'tool-call':
