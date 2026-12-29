@@ -24,6 +24,11 @@ export type { ChatStreamContext } from './chat-stream-parts.js';
 export type ChatStreamEvent =
   /** Appends text to the reply's open text part, or starts a text part. */
   | { type: 'text-delta'; text: string }
+  /**
+   * Appends text to the assistant's update `id`, or starts it: what it says about its work between
+   * its steps, which a chat can leave out (`showUpdates`).
+   */
+  | { type: 'update-delta'; id: string; text: string }
   /** Appends text to the reasoning part `id`, or starts it. */
   | { type: 'reasoning-delta'; id: string; text: string }
   /** Completes the reasoning part `id`, timed by the controller when `durationMs` is missing. */
@@ -115,10 +120,10 @@ function appendText(
   { text }: EventOf<'text-delta'>,
   context: ChatStreamContext,
 ) {
-  const parts = closeOpenParts(message.parts, context, (part) => part.type === 'text');
+  const parts = closeOpenParts(message.parts, context, (part) => isAnswerText(part));
   const index = parts.findLastIndex((part) => part.type !== 'sources');
   const open = parts[index];
-  if (open?.type === 'text' && open.status === 'streaming') {
+  if (open?.type === 'text' && !open.isUpdate && open.status === 'streaming') {
     return withParts(
       message,
       parts.map((part, position) =>
@@ -127,6 +132,32 @@ function appendText(
     );
   }
   return withParts(message, [...parts, { type: 'text', text, status: 'streaming' }]);
+}
+
+/** Whether a part is text of the answer, not an update. */
+const isAnswerText = (part: ChatPart) => part.type === 'text' && !part.isUpdate;
+
+/** Appends to the update `id`, or starts it, completing the other open parts. */
+function appendUpdate(
+  message: ChatMessageData,
+  { id, text }: EventOf<'update-delta'>,
+  context: ChatStreamContext,
+) {
+  const isSame = (part: ChatPart) =>
+    part.type === 'text' && part.isUpdate === true && part.id === id;
+  const parts = closeOpenParts(message.parts, context, isSame);
+  if (!parts.some(isSame)) {
+    return withParts(message, [
+      ...parts,
+      { type: 'text', id, text, status: 'streaming', isUpdate: true },
+    ]);
+  }
+  return withParts(
+    message,
+    parts.map((part) =>
+      part.type === 'text' && isSame(part) ? { ...part, text: part.text + text } : part,
+    ),
+  );
 }
 
 function appendReasoning(
@@ -178,6 +209,7 @@ function upsertToolCall(
 
 const handlers = {
   'text-delta': appendText,
+  'update-delta': appendUpdate,
   'reasoning-delta': appendReasoning,
   'reasoning-end': (message, { id, durationMs }, context) =>
     withParts(

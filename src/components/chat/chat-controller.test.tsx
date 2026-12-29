@@ -690,6 +690,7 @@ describe('useChatController props', () => {
       'onDismissQuestion',
       'onRetry',
       'sessionKey',
+      'showUpdates',
     ]);
     expect(Object.keys(first.composer).sort()).toEqual([
       'attachments',
