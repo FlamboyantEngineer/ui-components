@@ -217,6 +217,23 @@ describe('useChatController approval levels', () => {
     void waiting.catch(() => {});
   });
 
+  it('UIC-CHAT-12.12 asks again at an automatic level the host made unavailable', async () => {
+    const turnedOff = levels.map((level) =>
+      level.id === 'auto' ? { ...level, isDisabled: true } : level,
+    );
+    const { result, at } = renderController({ approvalLevels: turnedOff, approvalLevel: 'auto' });
+    expect(result.current.approvalLevel).toBe('auto');
+    act(() => result.current.send({ text: 'Tidy the notes' }));
+    const waiting = at().context.waitFor('c1');
+    await push(
+      at(),
+      { type: 'tool-call', id: 'c1', name: 'delete_note' },
+      { type: 'approval-request', id: 'c1', await: true },
+    );
+    expect(result.current.messages[1]?.parts[0]).toMatchObject({ status: 'approval-requested' });
+    void waiting.catch(() => {});
+  });
+
   it('UIC-CHAT-12.12 shows no picker without levels', () => {
     const { result } = renderController();
     expect(result.current.props.composer.approvalPicker).toBeUndefined();

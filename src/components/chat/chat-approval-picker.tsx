@@ -25,7 +25,7 @@ export interface ChatApprovalLevel {
   icon?: IconSource;
   /**
    * Whether a chat controller approves the assistant's tool calls at this level without asking the
-   * reader (UIC-CHAT-12.12).
+   * reader, while the level is available (UIC-CHAT-12.12).
    */
   autoApproves?: boolean | undefined;
   /** Keeps the level listed but out of reach. */

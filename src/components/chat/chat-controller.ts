@@ -348,7 +348,7 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
   const config = useLatest<ChatEngineConfig>({
     ...options,
     approvalLevel: approval.level?.id,
-    autoApproves: approval.level?.autoApproves === true,
+    autoApproves: approval.level?.autoApproves === true && approval.level.isDisabled !== true,
     failureText: strings.chatReplyFailed,
     getNow,
   });
