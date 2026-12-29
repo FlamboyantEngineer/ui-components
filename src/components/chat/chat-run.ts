@@ -40,10 +40,14 @@ function waitFor(run: ChatRun, id: string): Promise<ChatReaderResponse> {
   return signal.aborted ? Promise.reject(signal.reason) : waiterFor(run, id).promise;
 }
 
-/** The reducer's context at `now`: the tools always allowed, and the run's clock. */
+/**
+ * The reducer's context at `now`: the tools always allowed, whether the approval level in force
+ * approves the rest, and the run's clock.
+ */
 function readContext(engine: ChatEngineContext, run: ChatRun, now: number): ChatStreamContext {
   return {
     alwaysAllowed: readAlwaysAllowed(engine),
+    autoApproves: engine.getConfig().autoApproves === true,
     getElapsed: (id) => {
       const start = run.starts.get(id);
       return start === undefined ? undefined : now - start;
@@ -280,12 +284,13 @@ async function streamRun(
   run: ChatRun,
   messages: readonly ChatMessageData[],
 ) {
-  const { send, failureText } = engine.getConfig();
+  const { send, failureText, approvalLevel } = engine.getConfig();
   try {
     const events = send(messages, {
       signal: run.controller.signal,
       waitFor: (id) => waitFor(run, id),
       onSteer: (handler) => takeSteers(engine, run, handler),
+      approvalLevel,
     });
     for await (const event of events) {
       if (engine.run !== run) break;

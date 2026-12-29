@@ -71,6 +71,8 @@
   "chatEffort": "Esfuerzo",
   "chatModelTrigger": "{hasEffort, select, true {Modelo: {model}, esfuerzo {effort}} other {Modelo: {model}}}",
   "chatMoreModels": "Más modelos",
+  "chatApproval": "Aprobación",
+  "chatApprovalTrigger": "{label}: {level}",
   "questionSubmit": "Enviar",
   "questionOther": "Otra",
   "questionOtherAnswer": "Otra respuesta",

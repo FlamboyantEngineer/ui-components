@@ -4,7 +4,7 @@
 
 The conversation's model is [Chat Parts](CHAT.md)' `ChatMessageData` and `ChatParticipant`. A conversation is an assistant chat when a participant's `kind` is `assistant`, and a chat between people otherwise.
 
-The [full Chat lab](../labs/chat.html) links to focused family examples: [activity](../labs/chat-activity.html), [controller](../labs/chat-controller.html), [conversation list](../labs/chat-list.html), [message actions](../labs/chat-message-actions.html), [model picker](../labs/chat-model-picker.html), [message parts](../labs/chat-parts.html), [questions](../labs/chat-question.html), [sources](../labs/chat-sources.html) and [tool calls](../labs/chat-tool-call.html). They share this contract and the Chat reference partial, while keeping their example pages independently usable.
+The [full Chat lab](../labs/chat.html) links to focused family examples: [activity](../labs/chat-activity.html), [controller](../labs/chat-controller.html), [conversation list](../labs/chat-list.html), [message actions](../labs/chat-message-actions.html), [model picker](../labs/chat-model-picker.html), [approval picker](../labs/chat-approval-picker.html), [message parts](../labs/chat-parts.html), [questions](../labs/chat-question.html), [sources](../labs/chat-sources.html) and [tool calls](../labs/chat-tool-call.html). They share this contract and the Chat reference partial, while keeping their example pages independently usable.
 
 ## UIC-CHAT-1 - Conversation
 
@@ -304,6 +304,13 @@ Verification: `src/components/chat/chat-send-options.test.tsx`, `e2e/chat-progre
 Implementation: `src/components/chat/chat-composer-hint.ts`, `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-submit.ts`
 Verification: `src/components/chat/chat-native-options.test.tsx`, `src/components/chat/chat-progress.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-mac-shortcuts.test.tsx`
 
+### UIC-CHAT-3.16 - Approval picker
+
+With the composer's `approvalPicker`, the chat shall draw a [Chat Approval Picker](#chat-approval-picker) with those props after the composer's start controls, the host's `composerStartControls` or its own, disabled while the composer is. The chat holds no choice of its own: the host, or the controller (UIC-CHAT-12.12), reads the level from `onLevelChange` and passes it back. The `standard` preset leaves it out, as it does the model picker.
+
+Implementation: `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-preset.ts`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
 ## UIC-CHAT-4 - Activity and receipts
 
 ### UIC-CHAT-4.1 - Typing
@@ -590,7 +597,7 @@ Verification: `src/components/chat/chat-stream.test.ts`, `src/components/chat/ch
 
 ### UIC-CHAT-11.4 - Approval requests
 
-An `approval-request` shall put the tool call `id` in `approval-requested` with `approval.scopeLabel`. When `context.alwaysAllowed` holds the call's tool name, the call shall run instead, with `approval.isAutoApproved` and no pending decision.
+An `approval-request` shall put the tool call `id` in `approval-requested` with `approval.scopeLabel`. When `context.alwaysAllowed` holds the call's tool name, or `context.autoApproves` holds, the call shall run instead, with `approval.isAutoApproved` and no pending decision.
 
 Implementation: `src/components/chat/chat-stream.ts`
 Verification: `src/components/chat/chat-stream.test.ts`
@@ -716,6 +723,13 @@ Verification: `src/components/chat/chat-steer-prepare.test.tsx`
 
 Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-steer.ts`
 Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spec.ts`
+
+### UIC-CHAT-12.12 - Approval levels
+
+`useChatController({ approvalLevels })` shall offer the reader the host's approval levels in its chat: `props.composer.approvalPicker` holds the levels and the level in force, the first available one until the reader chooses ([UIC-CHAT-45.4](#uic-chat-454---level-in-force)). A choice puts the level in force, `approvalLevel` reads it, such as to store it with the conversation, and `setApprovalLevel(id)` puts a stored one back; an unlisted id changes nothing. `approvalLevel` and `onApprovalLevelChange` control it instead. Without levels no picker shows and every request asks as before. The send function reads the level in force as its reply starts from `context.approvalLevel`, the same for that reply. At a level with `autoApproves` the controller approves each approval request as it arrives without asking, as for a tool always allowed (UIC-CHAT-11.4): an awaited one hands its waiter an automatic approval, another continues the reply once it finishes. This follows the level in force now, also during a running reply; a request already waiting still waits for the reader, and questions always ask. The level stays when `resetConversation` replaces the conversation.
+
+Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-stream.ts`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`, `e2e/chat-approval-picker.spec.ts`
 
 ## UIC-CHAT-13 - Reader responses
 
@@ -1889,6 +1903,77 @@ The [reply scrolling lab](../labs/chat-reply-scroll.html) shall show assistant c
 Implementation: `labs/src/chat-reply-scroll.lab.tsx`
 Verification: `e2e/chat-reply-scroll.spec.ts`
 
+## Chat Approval Picker
+
+`ChatApprovalPicker` is a compact composer control showing how much an assistant may do without asking, and a menu to change it. The levels are the host's own (`ChatApprovalLevel`): any number, each with its `id`, `label`, `description` and `icon`, and whether a chat controller approves tool calls at that level on its own (`autoApproves`). It builds on [Button](BUTTON.md) and the [Menu](MENU.md) family (`MenuTrigger`, `MenuPopover`, `Menu`, `MenuSection`, `MenuItem`), and looks like the [model picker](#chat-model-picker). The level is controlled (`level`, `onLevelChange`) or held (`defaultLevel`); a host places it among a [Message Composer](MESSAGE-COMPOSER.md)'s controls, [Chat](CHAT.md) places it from the composer's `approvalPicker` ([UIC-CHAT-3.16](#uic-chat-316---approval-picker)), and a [chat controller](#uic-chat-1212---approval-levels) keeps the level and applies it.
+
+## UIC-CHAT-44 - Approval trigger
+
+### UIC-CHAT-44.1 - Entry point
+
+`ChatApprovalPicker` and its types (`ChatApprovalPickerProps`, `ChatApprovalLevel`) shall be exported from the package root and from `@flamboyantengineer/ui-components/chat/approval-picker`.
+
+Implementation: `src/components/chat/approval-picker.ts`, `src/index.ts`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+### UIC-CHAT-44.2 - Trigger
+
+`ChatApprovalPicker` shall render one small `ghost` [Button](BUTTON.md) carrying the `ui-chat-approval-picker` root, starting with the level in force's `icon` when it has one, then its `label` (`ui-chat-approval-picker__level`), and ending with a `chevron-down` glyph. The button is named by the provider string `chatApprovalTrigger` from what the choice is called (`label`, else the provider string `chatApproval`, "Approval") and the level's label ("Approval: Ask first"), hinted in a tooltip by the level's description (its name without one), and reports the menu in `aria-haspopup` and `aria-expanded`. Without levels it renders nothing.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`, `src/core/strings/chat-approval-picker.ts`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`, `e2e/chat-approval-picker.spec.ts`
+
+### UIC-CHAT-44.3 - Disabled
+
+With `isDisabled`, or inside a disabled composer, the trigger shall be disabled (`data-disabled`) and the menu shall not open; becoming disabled closes an open menu, and its levels choose nothing meanwhile. Disabled on its own the trigger stays focusable (`aria-disabled`), while a disabled composer disables it natively with its other controls.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+### UIC-CHAT-44.4 - In a composer
+
+Among a composer's controls ([UIC-MESSAGE-COMPOSER-6](MESSAGE-COMPOSER.md#uic-message-composer-6---controls)), the trigger shall be disabled while the composer is. While the composer is compact the root publishes `data-compact` and the trigger drops its chevron but keeps the level's label, unlike the other controls, so that the reader always sees what the assistant may do.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+### UIC-CHAT-44.5 - Hooks, strings and caller attributes
+
+`ChatApprovalPicker` shall carry the hooks below, append the caller's `className` and forward `id` and caller `data-*` attributes to its root. Its strings come from the provider (`src/core/strings/chat-approval-picker.ts`).
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`, `src/core/strings/chat-approval-picker.ts`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+## UIC-CHAT-45 - Approval menu
+
+### UIC-CHAT-45.1 - Levels
+
+Pressing the trigger shall open a menu (`ui-chat-approval-picker__menu`, also `ui-menu`) in a [Menu Popover](MENU.md#uic-menu-43---popover) above the trigger's start, labelled by the trigger, holding a single-selection section titled by what the choice is called, with an item per level in the host's order: its icon, label and description, the level in force checked.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`, `e2e/chat-approval-picker.spec.ts`
+
+### UIC-CHAT-45.2 - Choosing
+
+Choosing another level shall call `onLevelChange` with its id, put it in force while uncontrolled, and close the menu; choosing the level in force closes the menu and reports nothing; Escape or a press outside closes it.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+### UIC-CHAT-45.3 - Unavailable levels
+
+A level with `isDisabled` shall show its `disabledReason` in place of its description (its description without one), stay reachable by the arrow keys and choose nothing.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
+### UIC-CHAT-45.4 - Level in force
+
+The level in force shall be `level` (or the held choice, from `defaultLevel`) while it is listed, also when it is unavailable; else the first available level; else the first.
+
+Implementation: `src/components/chat/chat-approval-picker.tsx`
+Verification: `src/components/chat/chat-approval-picker.test.tsx`
+
 ## Hooks
 
 | Hook                                        | Kind      | Values                                                                                   | Meaning                                                                                                    |
@@ -2042,6 +2127,9 @@ Verification: `e2e/chat-reply-scroll.spec.ts`
 | `data-placement`                            | state     | `top`, `bottom`, `left`, `right`                                                         | On the emoji popover: its resolved side (React Aria).                                                      |
 | `data-entering`                             | state     | `true`                                                                                   | On the emoji popover: it is opening (React Aria).                                                          |
 | `data-exiting`                              | state     | `true`                                                                                   | On the emoji popover: it is closing (React Aria).                                                          |
+| `ui-chat-approval-picker`                   | root      |                                                                                          | The trigger (also `ui-button`); `data-compact` while the composer is compact.                              |
+| `ui-chat-approval-picker__level`            | slot      |                                                                                          | The level in force's name on the trigger.                                                                  |
+| `ui-chat-approval-picker__menu`             | slot      |                                                                                          | The menu of levels (also `ui-menu`).                                                                       |
 | `ui-chat-model-picker`                      | root      |                                                                                          | The trigger (also `ui-button`).                                                                            |
 | `ui-chat-model-picker__model`               | slot      |                                                                                          | The current model's name on the trigger.                                                                   |
 | `ui-chat-model-picker__effort`              | slot      |                                                                                          | The current effort's name on the trigger, while the model takes one.                                       |

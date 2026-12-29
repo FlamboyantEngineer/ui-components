@@ -6,6 +6,7 @@ export { attachmentStrings } from './attachment.js';
 export { chatStrings } from './chat.js';
 export { chatActionsStrings } from './chat-actions.js';
 export { chatActivityStrings } from './chat-activity.js';
+export { chatApprovalPickerStrings } from './chat-approval-picker.js';
 export { chatControllerStrings } from './chat-controller.js';
 export { chatListStrings } from './chat-list.js';
 export { chatMessageStrings } from './chat-message.js';

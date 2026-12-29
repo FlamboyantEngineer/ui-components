@@ -12,6 +12,7 @@ import {
   RichComposer,
   type RichMessageComposerProps,
 } from '../message-composer/rich/rich-message-composer.js';
+import { ChatApprovalPicker, type ChatApprovalPickerProps } from './chat-approval-picker.js';
 import { ComposerBanner, useBanner } from './chat-banner.js';
 import { useComposerAttachments } from './chat-composer-attachments.js';
 import {
@@ -87,6 +88,12 @@ export interface ChatComposerConfig
    * with these props: the models, efforts and the choice.
    */
   modelPicker?: ChatModelPickerProps | undefined;
+  /**
+   * Draws an approval picker after the composer's start controls, the host's or the chat's own,
+   * with these props: the host's levels of how much the assistant may do without asking, and the
+   * choice (UIC-CHAT-3.16).
+   */
+  approvalPicker?: ChatApprovalPickerProps | undefined;
   /** Messages waiting for the running reply to end, shown above the composer. */
   queue?: readonly ChatQueuedMessage[] | undefined;
   /**
@@ -198,13 +205,25 @@ function renderEndControls(options: ChatComposerOptions): ReactNode {
   );
 }
 
-/** The host's start controls, else the attach button and, between people, the emoji button. */
+/**
+ * The host's start controls, else the attach button and, between people, the emoji button, then the
+ * approval picker, when given.
+ */
 function renderStartControls({ options, isAssistantChat }: ChatComposerProps) {
-  if (options.composerStartControls !== undefined) return options.composerStartControls;
+  const start =
+    options.composerStartControls === undefined ? (
+      <>
+        <MessageComposerAttachButton />
+        {isAssistantChat ? null : <MessageComposerEmojiButton />}
+      </>
+    ) : (
+      options.composerStartControls
+    );
+  if (!options.approvalPicker) return start;
   return (
     <>
-      <MessageComposerAttachButton />
-      {isAssistantChat ? null : <MessageComposerEmojiButton />}
+      {start}
+      <ChatApprovalPicker {...options.approvalPicker} />
     </>
   );
 }
