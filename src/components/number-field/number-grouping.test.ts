@@ -14,6 +14,11 @@ describe('hasMalformedGrouping', () => {
       ['1,5', 'en-US'],
       ['1,23,4567', 'en-IN'],
       ['1 5', 'fr-FR'],
+      [',5', 'en-US'],
+      ['-,5', 'en-US'],
+      [', 5', 'en-US'],
+      ['.5', 'de-DE'],
+      ["'5", 'de-CH'],
     ] as const) {
       expect(hasMalformedGrouping(text, locale), `${text} in ${locale}`).toBe(true);
     }
@@ -36,6 +41,11 @@ describe('hasMalformedGrouping', () => {
       ['١٬٢٣٤', 'ar-EG'],
       ['€1.234,50', 'de-DE'],
       ['', 'de-DE'],
+      [',5', 'de-DE'],
+      ['.5', 'en-US'],
+      ['21000,', 'en-US'],
+      [' 5', 'fr-FR'],
+      ['CHF 5', 'de-CH'],
     ] as const) {
       expect(hasMalformedGrouping(text, locale), `${text} in ${locale}`).toBe(false);
     }

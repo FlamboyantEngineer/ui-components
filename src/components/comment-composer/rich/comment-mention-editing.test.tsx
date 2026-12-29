@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { pastedText } from '../../../../test/data-transfer.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import { pause } from '../../../../test/timers.js';
 import { requireDefined } from '../../../utils/require-defined.js';
 import { CommentComposer } from '../comment-composer.js';
 import type { CommentMentionOptions } from '../comment-mentions.js';
@@ -82,8 +83,15 @@ describe('Comment mention editing', () => {
   it('UIC-COMMENT-COMPOSER-2.3 keeps a collapsed caret when typing makes a token', async () => {
     const { user, onChange } = renderDraft('Ask [Ana](7)');
     await user.tab();
+    // Renders the focus started land first, and the editor reads the moved caret from its
+    // selectionchange (a task in jsdom) before the next key: a render between them would put the
+    // editor's own caret back.
+    await act(() => pause(0));
     const text = requireDefined(box().querySelector('p')?.firstChild);
-    act(() => document.getSelection()?.collapse(text, 4));
+    await act(async () => {
+      document.getSelection()?.collapse(text, 4);
+      await pause(0);
+    });
     await user.keyboard('@');
     expect(pills()).toHaveLength(1);
     await user.keyboard('X');

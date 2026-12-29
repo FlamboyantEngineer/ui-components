@@ -21,7 +21,13 @@ import {
   recordResponse,
 } from './chat-reply.js';
 import { hasSameInputs, registerRequest, scheduleContinuation } from './chat-requests.js';
-import { closeEarlier, findEarlierReply, steerAnswer, takeSteers } from './chat-steer.js';
+import {
+  closeEarlier,
+  findEarlierReply,
+  retainCallStarts,
+  steerAnswer,
+  takeSteers,
+} from './chat-steer.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 import { type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -240,30 +246,23 @@ export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatRep
     return settled;
   });
   for (const id of run.earlier) {
-    messages = replaceMessage(messages, id, (message) => closeEarlier(message, outcome));
+    messages = replaceMessage(messages, id, closeEarlier(engine, run, outcome));
   }
   const { conversation } = engine.store.get();
   patchState(engine, { messages, isPending: false });
   if (engine.store.get().conversation === conversation) {
     engine.onSettle({ replyId: run.replyId, isComplete });
   }
+  // Nothing is left to steer: a message that waited to is an ordinary queued one (UIC-CHAT-12.9).
+  if (!engine.run) clearSteerMarks(engine);
   // Abort listeners run synchronously and may reset the conversation or start another reply.
   if (!isComplete) run.controller.abort(reason);
 }
 
-/** Only unfinished calls can receive a result in a later run of this same reply. */
-function retainCallStarts(engine: ChatEngineContext, run: ChatRun, reply: ChatMessageData) {
-  const starts = new Map<string, number>();
-  for (const part of reply.parts) {
-    if (
-      part.type !== 'tool-call' ||
-      (part.status !== 'running' && part.status !== 'approval-requested')
-    )
-      continue;
-    const start = run.starts.get(part.id);
-    if (start !== undefined) starts.set(part.id, start);
-  }
-  if (starts.size) engine.callStarts.set(reply.id, starts);
+function clearSteerMarks(engine: ChatEngineContext) {
+  const { queue } = engine.store.get();
+  if (!queue.some((entry) => entry.isSteer)) return;
+  patchState(engine, { queue: queue.map(({ isSteer: _isSteer, ...entry }) => entry) });
 }
 
 /**
