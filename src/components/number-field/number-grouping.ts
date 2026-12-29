@@ -60,11 +60,24 @@ function digitSpan(text: string): string {
 }
 
 /**
+ * Whether the grouping sign stands right before the first digit (`,5` in English, `.5` in German):
+ * half to a reader of the other convention, five to no one. A space never counts, as it also
+ * parts a symbol from the number.
+ */
+function startsWithGroupSign(text: string, group: string): boolean {
+  if (space.test(group)) return false;
+  const firstDigit = text.search(asciiDigit);
+  if (firstDigit < 0) return false;
+  const before = text.slice(0, firstDigit).replace(/\s/gu, '');
+  return before.length > 0 && isGroupSign(before.at(-1) ?? '', group);
+}
+
+/**
  * Whether a typed number groups its digits in a way no locale writes, such as `1.5` or `12.50` in
  * German, where the dot groups thousands: the last group before the decimal sign must hold three
  * digits, the groups before it two or three (`12,34,567` in Indian English), and the first one to
- * three; and no grouping or second decimal sign may follow the decimal sign (`1,234.5` in
- * German). Text without the locale's grouping sign, or that is no number, is left to the reader.
+ * three; no grouping or second decimal sign may follow the decimal sign (`1,234.5` in
+ * German); and no grouping sign may stand before the first digit (`,5` in English). Text without the locale's grouping sign, or that is no number, is left to the reader.
  * `options` is the format the text is in, whose signs may be its own (`readLocaleSigns`).
  */
 export function hasMalformedGrouping(
@@ -74,7 +87,9 @@ export function hasMalformedGrouping(
 ): boolean {
   const signs = readLocaleSigns(locale, undefined, options);
   const { decimal } = signs;
-  const number = digitSpan(toAsciiNumberText(text, signs));
+  const ascii = toAsciiNumberText(text, signs);
+  if (startsWithGroupSign(ascii, signs.group)) return true;
+  const number = digitSpan(ascii);
   const decimalAt = number.indexOf(decimal);
   if (decimalAt >= 0 && hasSignInFraction(number.slice(decimalAt + decimal.length), signs)) {
     return true;

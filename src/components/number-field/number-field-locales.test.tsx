@@ -216,6 +216,8 @@ describe('NumberField pasted grouping', () => {
     ['de-DE', '1,234.5'],
     ['en-US', '1,5'],
     ['en-US', '1.234,5'],
+    ['en-US', ',5'],
+    ['de-DE', '.5'],
   ])('UIC-NUMBER-FIELD-1.2 refuses in %s a pasted %s', async (locale, text) => {
     for (const variant of ['plain', 'decimal', 'units'] as const) {
       const { input, onCommit, unmount } = await paste(locale, variant, text);

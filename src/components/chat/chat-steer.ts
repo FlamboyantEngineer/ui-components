@@ -9,6 +9,7 @@ import {
   holdsReply,
 } from './chat-controller-state.js';
 import type { ChatMessageData, ChatRequestTarget } from './chat-parts.js';
+import { isAwaitingReader } from './chat-reply.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 import { cancelUnfinishedCalls, type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
 
@@ -41,15 +42,42 @@ export function findEarlierReply(engine: ChatEngineContext, run: ChatRun, event:
   return undefined;
 }
 
+/** Keeps when each unfinished call of `reply` began, as only those can take a result in a later run. */
+export function retainCallStarts(engine: ChatEngineContext, run: ChatRun, reply: ChatMessageData) {
+  const starts = new Map<string, number>();
+  for (const part of reply.parts) {
+    if (
+      part.type !== 'tool-call' ||
+      (part.status !== 'running' && part.status !== 'approval-requested')
+    )
+      continue;
+    const start = run.starts.get(part.id);
+    if (start !== undefined) starts.set(part.id, start);
+  }
+  if (starts.size) engine.callStarts.set(reply.id, starts);
+}
+
 /**
- * Settles a reply the run streamed into before a steer as the run ends: its parts settle by
- * `outcome` and nothing continues it, so its unfinished calls are cancelled, while the reply
- * itself stays complete; a stop or a failure shows on the run's current reply.
+ * Settles, by `outcome`, a reply the run streamed into before a steer as the run ends. The reply stays complete:
+ * a stop or a failure shows on the run's current reply and cancels what this one left unfinished.
+ * After a complete run it goes on as any reply does (UIC-CHAT-12.9): it waits for the reader,
+ * continues with their response, or has nothing left to finish and cancels its unfinished calls.
  */
-export function closeEarlier(message: ChatMessageData, outcome: ChatReplyOutcome): ChatMessageData {
-  const settled = cancelUnfinishedCalls(endChatReply(message, outcome, {}));
-  const { error: _error, ...rest } = settled;
-  return { ...rest, status: 'complete' };
+export function closeEarlier(
+  engine: ChatEngineContext,
+  run: ChatRun,
+  outcome: ChatReplyOutcome,
+): (message: ChatMessageData) => ChatMessageData {
+  return (message) => {
+    if (outcome.status !== 'complete') engine.continuations.delete(message.id);
+    const { error: _error, ...rest } = endChatReply(message, outcome, {});
+    const closed: ChatMessageData = { ...rest, status: 'complete' };
+    const responded = engine.continuations.has(message.id);
+    if (!responded && !closed.parts.some(isAwaitingReader)) return cancelUnfinishedCalls(closed);
+    retainCallStarts(engine, run, closed);
+    if (!responded) engine.continuations.set(message.id, new Set());
+    return closed;
+  };
 }
 
 /**

@@ -86,6 +86,8 @@ function dismissReply(engine: ChatEngineContext, reply: ChatMessageData | undefi
 
 /** A ready continuation can have run while an earlier question still holds the queue. */
 function dismissWaiting(engine: ChatEngineContext) {
+  // What the running reply asked before a steer holds it as much as what it asks now.
+  for (const id of engine.run?.earlier ?? []) dismissReply(engine, findMessage(engine, id));
   dismissReply(engine, currentReply(engine));
   for (const id of engine.continuations.keys()) {
     const reply = findMessage(engine, id);
