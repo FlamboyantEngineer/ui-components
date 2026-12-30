@@ -20,6 +20,7 @@ const assistantPartTypes: ReadonlySet<ChatPartType> = new Set<ChatPartType>([
   'tool-call',
   'question',
   'plan',
+  'compaction',
 ]);
 
 const standardComposer = {

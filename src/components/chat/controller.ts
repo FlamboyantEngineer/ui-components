@@ -1,5 +1,6 @@
 export type {
   ChatApprovalResponse,
+  ChatContextUsage,
   ChatController,
   ChatControllerComposer,
   ChatControllerOptions,

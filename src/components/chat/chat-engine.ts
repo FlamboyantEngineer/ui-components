@@ -1,6 +1,7 @@
 // The controller without React: the conversation's store and what the reader and the host do to it.
 
 import { createValueStore } from '../../utils/value-store.js';
+import { roomCommands } from './chat-context-room.js';
 import {
   type ChatControllerState,
   type ChatEngineConfig,
@@ -253,6 +254,7 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
     replyId: undefined,
     queue: [],
     attachments: [],
+    contextUsage: undefined,
   });
 }
 
@@ -293,6 +295,7 @@ export function createChatEngine(
       queue: [],
       attachments: [],
       alwaysAllowed: [],
+      contextUsage: undefined,
     }),
     getConfig,
     createId,
@@ -345,6 +348,7 @@ export function createChatEngine(
       setQueue(engine, queue, operation),
     ),
     setEditingQueued: command((id: string | undefined) => setEditingQueued(engine, id)),
+    ...roomCommands(engine),
     responses: (conversation: string) => createResponses(engine, conversation),
     attach: command((files: File[]) => attachFiles(engine, files)),
     removeAttachment: command((id: string) => removeAttachment(engine, id)),

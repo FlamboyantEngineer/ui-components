@@ -386,6 +386,51 @@
   height: 16px;
 }
 
+/* Compaction: a line across the chat around an icon and muted words, as a date separator is drawn. */
+.ui-chat-compaction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-chat-compaction::before,
+.ui-chat-compaction::after {
+  flex: 1;
+  min-width: 8px;
+  border-block-start: 1px solid var(--ref-border);
+  content: '';
+}
+
+.ui-chat-compaction::before {
+  margin-inline-end: 2px;
+}
+
+.ui-chat-compaction::after {
+  margin-inline-start: 2px;
+}
+
+.ui-chat-compaction__glyph {
+  flex: none;
+  width: var(--ref-icon-size-sm);
+  height: var(--ref-icon-size-sm);
+}
+
+.ui-chat-compaction__spinner {
+  --ref-spinner-size: var(--ref-icon-size-sm);
+  flex: none;
+}
+
+.ui-chat-compaction__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Plan: a checklist whose glyphs carry the status color. */
 .ui-chat-plan {
   display: grid;
@@ -500,6 +545,7 @@
 }
 
 .ui-chat-status-line__text > span,
+.ui-chat-compaction[data-status='running'] .ui-chat-compaction__text > span,
 .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger .ui-chat-reasoning__label,
 .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
   background: linear-gradient(
@@ -540,6 +586,7 @@
 
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .ui-chat-status-line__text > span,
+  .ui-chat-compaction[data-status='running'] .ui-chat-compaction__text > span,
   .ui-chat-reasoning[data-status='streaming'] .ui-chat-reasoning__trigger .ui-chat-reasoning__label,
   .ui-chat-steps[data-running] > .ui-chat-steps__trigger .ui-chat-steps__label {
     background: none;
@@ -547,7 +594,8 @@
     animation: none;
   }
 
-  .ui-chat-status-line__text > span {
+  .ui-chat-status-line__text > span,
+  .ui-chat-compaction[data-status='running'] .ui-chat-compaction__text > span {
     color: inherit;
   }
 

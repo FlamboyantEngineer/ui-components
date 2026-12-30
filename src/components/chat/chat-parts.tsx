@@ -44,6 +44,9 @@ export type {
 } from './chat-conversation.js';
 export type {
   ChatCodePart,
+  ChatCompactionData,
+  ChatCompactionPart,
+  ChatCompactionStatus,
   ChatCustomPart,
   ChatDiffPart,
   ChatFilesPart,

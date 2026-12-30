@@ -90,7 +90,7 @@ Verification: `e2e/chat-native.spec.ts`, `e2e/chat-dock-panel.spec.ts`
 
 ### UIC-CHAT-1.11 - Presets
 
-`preset` shall pick one of two ready-made kinds of chat; without it every option is the host's, as above. `standard` is a chat where two or more people talk, with or without assistants among them: it is not an assistant chat (scrolling `follow`, emoji in the composer, reactions and edits as between people, UIC-CHAT-1.7, UIC-CHAT-3) even with an assistant participant, and it leaves out everything that drives an assistant whatever the host passes: Stop and the pending state (`isPending`, `onStop`), the queue and steering (`queue`, `onQueueChange`, `onSendNow`, `onSteer`, `showSendOptions`), feedback (`onFeedback`), approvals and questions (`onApprove`, `onDeny`, `onAlwaysAllow`, `onAnswerQuestion`, `onDismissQuestion`), `onApplyCode`, `toolRenderers`, `toolGlyphs`, `toolGroupLabels` and the streaming caret, keeps every message inset (`sentWidth` and `receivedWidth` default to `inset`), and draws no `reasoning`, `tool-call`, `question` or `plan` part, a message keeping its other parts; a message with no other part is left out, unless it streams, failed, was deleted, has reactions or shows a status text. A host's own controls (`composerStartControls`, `composerEndControls`, `headerActions`), such as a model picker, stay the host's to leave out. `assistant` is a reader talking with an assistant: an assistant chat (UIC-CHAT-1.7) even without an assistant participant, its messages and header without avatars or author names (`showAvatars`, `showAuthorNames` and `showHeaderIdentity` default to `false`, so a header shows only a title the host gives and its buttons), the reader's messages inset in bubbles and everyone else's plain and full width (`sentWidth` defaults to `inset`, `receivedVariant` to `plain`, `receivedWidth` to `full`; `sentVariant` keeps its `bubble` default), and its thinking summed up: a Thinking… line until the reply shows content, then its reasoning and groups of steps closed, labelled by what they do (`thinkingUntil` defaults to `content`, `expandsActivity` to `false`), a running group showing its running call's animated glyph (UIC-CHAT-29.2) and the labels the host gives with `toolGroupLabels` ([UIC-CHAT-29.5](#uic-chat-295---host-labels)); each message keeps its author in its accessible name. Its composer's "+" menu lists the commands and the sending options (`showCommandMenu` and `showSendOptions` default to `true`), and it draws the model picker the host describes with `modelPicker`, in the `submenus` menu style ([UIC-CHAT-23.5](#uic-chat-235---submenus-style)) unless the host sets `menuStyle`. A standard chat leaves out the command menu, the sending options and the model picker. Both keep the default styling otherwise, and an option the host sets wins over a preset's default.
+`preset` shall pick one of two ready-made kinds of chat; without it every option is the host's, as above. `standard` is a chat where two or more people talk, with or without assistants among them: it is not an assistant chat (scrolling `follow`, emoji in the composer, reactions and edits as between people, UIC-CHAT-1.7, UIC-CHAT-3) even with an assistant participant, and it leaves out everything that drives an assistant whatever the host passes: Stop and the pending state (`isPending`, `onStop`), the queue and steering (`queue`, `onQueueChange`, `onSendNow`, `onSteer`, `showSendOptions`), feedback (`onFeedback`), approvals and questions (`onApprove`, `onDeny`, `onAlwaysAllow`, `onAnswerQuestion`, `onDismissQuestion`), `onApplyCode`, `toolRenderers`, `toolGlyphs`, `toolGroupLabels` and the streaming caret, keeps every message inset (`sentWidth` and `receivedWidth` default to `inset`), and draws no `reasoning`, `tool-call`, `question`, `plan` or `compaction` part, a message keeping its other parts; a message with no other part is left out, unless it streams, failed, was deleted, has reactions or shows a status text. A host's own controls (`composerStartControls`, `composerEndControls`, `headerActions`), such as a model picker, stay the host's to leave out. `assistant` is a reader talking with an assistant: an assistant chat (UIC-CHAT-1.7) even without an assistant participant, its messages and header without avatars or author names (`showAvatars`, `showAuthorNames` and `showHeaderIdentity` default to `false`, so a header shows only a title the host gives and its buttons), the reader's messages inset in bubbles and everyone else's plain and full width (`sentWidth` defaults to `inset`, `receivedVariant` to `plain`, `receivedWidth` to `full`; `sentVariant` keeps its `bubble` default), and its thinking summed up: a Thinking… line until the reply shows content, then its reasoning and groups of steps closed, labelled by what they do (`thinkingUntil` defaults to `content`, `expandsActivity` to `false`), a running group showing its running call's animated glyph (UIC-CHAT-29.2) and the labels the host gives with `toolGroupLabels` ([UIC-CHAT-29.5](#uic-chat-295---host-labels)); each message keeps its author in its accessible name. Its composer's "+" menu lists the commands and the sending options (`showCommandMenu` and `showSendOptions` default to `true`), and it draws the model picker the host describes with `modelPicker`, in the `submenus` menu style ([UIC-CHAT-23.5](#uic-chat-235---submenus-style)) unless the host sets `menuStyle`. A standard chat leaves out the command menu, the sending options and the model picker. Both keep the default styling otherwise, and an option the host sets wins over a preset's default.
 
 Implementation: `src/components/chat/chat-preset.ts`, `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat-preset.test.tsx`, `e2e/chat.spec.ts`
@@ -324,7 +324,7 @@ Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-mod
 
 `thinkingIcon` shall follow ChatStatusLine: undefined draws no indicator while thinking and the spinner while writing, `true` shows the spinner, null suppresses decoration, and a supplied nonempty node replaces it. Text, busy state and announcements remain.
 
-An assistant's reply that streams shall end with a status line (`ChatStatusLine`, `ui-chat__status`) while the assistant thinks or acts, as long as `thinkingUntil` asks: while the reply has no parts yet and whenever it has a `statusText`, always; while its latest part is not text (reasoning or a tool call, for example), unless `thinkingUntil` is `content`. With `thinkingUntil` `content`, a reply whose latest part is in a group of steps shows no line, even with a `statusText`: the running group's own label says what the assistant does, so the reply never shows two status lines. With `thinkingUntil` `end` the line also shows while the reply's text streams in, as the `writing` activity: the busy indicator or `thinkingIcon` alone, without text. `thinkingUntil` defaults to `text`. While thinking, the line reads the reply's `statusText`, else the chat's `thinkingText`, else the provider string `chatThinking` ("Thinking…"), and shows `thinkingIcon` when given; by default its text alone shows, which the reference stylesheet shimmers. It is gone once the reply's text streams in without a `statusText` (unless `thinkingUntil` is `end`), once the reply ends, and while it waits for the reader (it then shows as `complete`, [UIC-CHAT-1.4](#uic-chat-14---message-states)).
+An assistant's reply that streams shall end with a status line (`ChatStatusLine`, `ui-chat__status`) while the assistant thinks or acts, as long as `thinkingUntil` asks: while the reply has no parts yet and whenever it has a `statusText`, always; while its latest part is not text (reasoning or a tool call, for example), unless `thinkingUntil` is `content`. With `thinkingUntil` `content`, a reply whose latest part is in a group of steps shows no line, even with a `statusText`: the running group's own label says what the assistant does, so the reply never shows two status lines. A running compaction at the reply's end shows no line either, since its mark says it runs; one that ended shows the line again until more comes. With `thinkingUntil` `end` the line also shows while the reply's text streams in, as the `writing` activity: the busy indicator or `thinkingIcon` alone, without text. `thinkingUntil` defaults to `text`. While thinking, the line reads the reply's `statusText`, else the chat's `thinkingText`, else the provider string `chatThinking` ("Thinking…"), and shows `thinkingIcon` when given; by default its text alone shows, which the reference stylesheet shimmers. It is gone once the reply's text streams in without a `statusText` (unless `thinkingUntil` is `end`), once the reply ends, and while it waits for the reader (it then shows as `complete`, [UIC-CHAT-1.4](#uic-chat-14---message-states)).
 
 Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/chat-model.ts`
 Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-model.test.ts`, `e2e/chat.spec.ts`, `src/components/chat/chat-native-options.test.tsx`, `src/components/chat/chat-preset.test.tsx`
@@ -558,6 +558,8 @@ Messages are [`ChatMessageData`](CHAT.md) values whose content is an ordered lis
 | `tool-result`      | `id`, `result?`, `error?`, `durationMs?`            | Ends the tool call `id`: `failed` with an `error`, else `succeeded`; a denied call stays denied.                    |
 | `approval-request` | `id`, `scopeLabel?`, `await?`                       | Puts the tool call `id` in `approval-requested`, or runs it auto-approved when the reader always allows its tool.   |
 | `question`         | `id`, `questions`, `await?`                         | Adds a pending question card.                                                                                       |
+| `compaction`       | `id`, `status`, `tokensBefore?`, `tokensAfter?`     | Adds the mark of a compaction, or moves the one with its `id` on, keeping the tokens it leaves out.                 |
+| `usage`            | `tokens`, `window?`                                 | None: the controller keeps how much of the model's window the conversation takes.                                   |
 | `plan`             | `id`, `title?`, `steps`                             | Adds the plan `id`, or replaces its title and steps.                                                                |
 | `plan-step`        | `planId`, `stepId`, `status`                        | Moves one step of a plan.                                                                                           |
 | `source`           | `source`                                            | Adds a source to the reply's one sources part, or replaces the source with its `id`.                                |
@@ -635,6 +637,13 @@ Verification: `src/components/chat/chat-stream.test.ts`
 An `update-delta` shall append to the update with its `id`, or add it as a streaming text part with that `id` and `isUpdate: true`, and complete any other streaming text or reasoning part. Any part added after it completes it, a `text-delta` too: the answer never joins an update, and an update never joins the answer.
 
 Implementation: `src/components/chat/chat-stream.ts`
+Verification: `src/components/chat/chat-stream.test.ts`
+
+### UIC-CHAT-11.10 - Compaction
+
+A `compaction` shall add the mark of a compaction (UIC-CHAT-47.3), completing streaming text and reasoning, or move the one with its `id` on to the event's `status`, keeping the `tokensBefore` and `tokensAfter` the event leaves out. One still running when the reply ends shall become `complete`, or `stopped` when the reply was stopped or failed. A `usage` shall leave the reply unchanged ([UIC-CHAT-12.13](#uic-chat-1213---room-in-the-models-window)).
+
+Implementation: `src/components/chat/chat-stream.ts`, `src/components/chat/chat-stream-parts.ts`
 Verification: `src/components/chat/chat-stream.test.ts`
 
 ## UIC-CHAT-12 - Runs
@@ -730,6 +739,13 @@ Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spe
 
 Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-stream.ts`
 Verification: `src/components/chat/chat-approval-picker.test.tsx`, `e2e/chat-approval-picker.spec.ts`
+
+### UIC-CHAT-12.13 - Room in the model's window
+
+The host condenses the conversation, since only it knows what the model is sent; the controller shall tell it when, and mark where in the chat. A `usage` event tells how many tokens the conversation takes and, when known, how many the model reads: the controller's `contextUsage` holds the last one, `setContextUsage` puts a stored one back or forgets it, and `resetConversation` forgets it. A completed compaction sets the tokens to its `tokensAfter`, or forgets the usage when it has none, until the next `usage`. `needsCompaction()` is true once the tokens reach a share of the window, 0.8 unless the `compactsAt` option sets another (clamped to 0 to 1); it is false while either figure is unknown and while a compaction runs, and reads the latest state, so the host can ask it before each request to the model, also between the steps of one reply. The host marks its compaction with `compaction` events ([UIC-CHAT-11.10](#uic-chat-1110---compaction)), and `isCompacting` is true while the running reply holds one that runs. The messages keep every message: a compaction changes only what the host sends.
+
+Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-context-room.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-engine.ts`
+Verification: `src/components/chat/chat-controller-compaction.test.tsx`, `e2e/chat-chat-controller.spec.ts`
 
 ## UIC-CHAT-13 - Reader responses
 
@@ -2011,6 +2027,36 @@ The [seen messages lab](../labs/chat-seen.html) shall show a dock panel of assis
 Implementation: `labs/src/chat-seen.lab.tsx`
 Verification: `e2e/chat-seen.spec.ts`
 
+## UIC-CHAT-47 - Compaction
+
+### UIC-CHAT-47.1 - Mark
+
+`ChatCompaction` shall mark the place where the conversation so far was condensed, because it had outgrown what the model reads at once: a `ui-chat-compaction` root that a stylesheet draws as a line across the chat, as a date separator is drawn ([UIC-CHAT-TRANSCRIPT-5.2](CHAT-TRANSCRIPT.md)), around a decorative glyph (`ui-chat-compaction__glyph`) or busy indicator (`ui-chat-compaction__spinner`) and its words (`ui-chat-compaction__text`), extra-small, muted and medium in the reference stylesheet, cut with an ellipsis where they do not fit. The root publishes `status` as `data-status`. `running` shows the busy indicator and the provider string `chatCompacting` ("Compacting the conversation…"), which the reference stylesheet shimmers as it does the status line; `complete` the `compaction` glyph and `chatCompacted` ("Conversation compacted"), or, when `tokensBefore` and `tokensAfter` are both given, `chatCompactedTokens` with them in the locale's short form ("Conversation compacted · 182K to 24K tokens"); `stopped` the `stop` glyph and `chatCompactionStopped`; `failed` the `warning` glyph and `chatCompactionFailed`. A status the library does not know, as stored or streamed data can hold, shows as `complete`.
+
+Implementation: `src/components/chat/chat-compaction.tsx`, `src/components/chat/chat-known-values.ts`, `src/core/strings/chat-activity.ts`, `src/core/view-glyphs.tsx`
+Verification: `src/components/chat/chat-compaction.test.tsx`, `e2e/chat-chat-activity.spec.ts`
+
+### UIC-CHAT-47.2 - Status
+
+The mark shall be a polite status (`role="status"`) named by its words, busy (`aria-busy`) while it runs, so its outcome is heard when it changes. Reduced motion and forced colors still the shimmer.
+
+Implementation: `src/components/chat/chat-compaction.tsx`
+Verification: `src/components/chat/chat-compaction.test.tsx`
+
+### UIC-CHAT-47.3 - In a reply
+
+A compaction part (`ChatCompactionPart`: `type: 'compaction'`, `id`, `status`, `tokensBefore?`, `tokensAfter?`) shall render as `ChatCompaction` in its place among the reply's parts. It ends a group of steps, as any part but reasoning and tool calls does, and a `standard` chat leaves it out with the assistant's other work ([UIC-CHAT-1.11](#uic-chat-111---presets)). While a running compaction is the reply's latest part the reply shows no thinking line, since the mark says itself that it runs; once it ended, the line shows again until more comes ([UIC-CHAT-4.2](#uic-chat-42---thinking)).
+
+Implementation: `src/components/chat/chat-part-view.tsx`, `src/components/chat/chat-model.ts`, `src/components/chat/chat-preset.ts`
+Verification: `src/components/chat/chat-compaction.test.tsx`, `src/components/chat/chat-model.test.ts`, `src/components/chat/chat-preset.test.tsx`
+
+### UIC-CHAT-47.4 - Hooks and caller attributes
+
+`ChatCompaction` shall carry the hooks below, append the caller's `className` and forward caller `data-*` attributes and `id` to its root.
+
+Implementation: `src/components/chat/chat-compaction.tsx`
+Verification: `src/components/chat/chat-compaction.test.tsx`
+
 ## Hooks
 
 | Hook                                        | Kind      | Values                                                                                   | Meaning                                                                                                    |
@@ -2086,11 +2132,16 @@ Verification: `e2e/chat-seen.spec.ts`
 | `ui-chat-plan__glyph`                       | slot      |                                                                                          | A step's status glyph (also `ui-glyph`).                                                                   |
 | `ui-chat-plan__spinner`                     | slot      |                                                                                          | The decorative busy indicator of the step in progress.                                                     |
 | `ui-chat-plan__label`                       | slot      |                                                                                          | A step's label.                                                                                            |
+| `ui-chat-compaction`                        | root      |                                                                                          | A compaction mark's `<div>` (`role="status"`).                                                             |
+| `ui-chat-compaction__glyph`                 | slot      |                                                                                          | The settled status glyph (also `ui-glyph`).                                                                |
+| `ui-chat-compaction__spinner`               | slot      |                                                                                          | The decorative busy indicator while it runs.                                                               |
+| `ui-chat-compaction__text`                  | slot      |                                                                                          | What runs, or what came of it.                                                                             |
 | `ui-chat-status-line`                       | root      |                                                                                          | The status line's `<div>`.                                                                                 |
 | `ui-chat-status-line__spinner`              | slot      |                                                                                          | The decorative busy indicator, while writing or when `icon` is `true`.                                     |
 | `ui-chat-status-line__icon`                 | slot      |                                                                                          | The caller's decorative icon, in place of the busy indicator.                                              |
 | `ui-chat-status-line__text`                 | slot      |                                                                                          | What the assistant is thinking or doing.                                                                   |
 | `data-status`                               | attribute | `streaming`, `complete`, `pending`, `in-progress`, `done`, `failed`, `skipped`           | On reasoning: whether it streams. On a plan step: where it stands.                                         |
+| `data-status`                               | attribute | `running`, `complete`, `stopped`, `failed`                                               | On a compaction: where it stands.                                                                          |
 | `data-format`                               | attribute | `markdown`, `plain`                                                                      | On reasoning: how its text renders.                                                                        |
 | `data-running`                              | state     | `true`                                                                                   | On a group of steps: the run goes on.                                                                      |
 | `data-activity`                             | attribute | `thinking`, `writing`                                                                    | On a status line: whether the assistant thinks or writes.                                                  |

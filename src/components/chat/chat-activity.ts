@@ -1,6 +1,8 @@
 // The data an assistant's activity parts take, and the values they derive from it.
 
 // Other components import the family through this main module (docs/CODING-GUIDELINES.md, S4).
+export type { ChatCompactionProps } from './chat-compaction.js';
+export { ChatCompaction } from './chat-compaction.js';
 export type { ChatPlanProps } from './chat-plan.js';
 export { ChatPlan } from './chat-plan.js';
 export type { ChatReasoningProps } from './chat-reasoning.js';

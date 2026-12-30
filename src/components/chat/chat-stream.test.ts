@@ -326,6 +326,41 @@ describe('reduceChatStream', () => {
     ]);
   });
 
+  it('UIC-CHAT-11.10 marks a compaction, closing the open text, and moves it on by id', () => {
+    const message = fold([
+      { type: 'text-delta', text: 'Let me look.' },
+      { type: 'compaction', id: 'c1', status: 'running', tokensBefore: 182_000 },
+      { type: 'usage', tokens: 150_000, window: 200_000 },
+      { type: 'compaction', id: 'c1', status: 'complete', tokensAfter: 24_000 },
+    ]);
+    expect(message.parts).toEqual([
+      { type: 'text', text: 'Let me look.', status: 'complete' },
+      {
+        type: 'compaction',
+        id: 'c1',
+        status: 'complete',
+        tokensBefore: 182_000,
+        tokensAfter: 24_000,
+      },
+    ]);
+  });
+
+  it('UIC-CHAT-11.10 leaves the reply unchanged on usage', () => {
+    const start = reply([{ type: 'text', text: 'Hi', status: 'streaming' }]);
+    expect(reduceChatStream(start, { type: 'usage', tokens: 10 })).toBe(start);
+  });
+
+  it.each([
+    ['finish', 'complete'],
+    ['error', 'stopped'],
+  ] as const)('UIC-CHAT-11.10 settles a running compaction on %s as %s', (type, status) => {
+    const message = fold([
+      { type: 'compaction', id: 'c1', status: 'running' },
+      type === 'finish' ? { type } : { type, message: 'The model is busy.' },
+    ]);
+    expect(message.parts).toEqual([{ type: 'compaction', id: 'c1', status }]);
+  });
+
   it('UIC-CHAT-11.7 sets and clears the status line', () => {
     const working = reduceChatStream(reply(), { type: 'status', text: 'Searching recipes…' });
     expect(working.statusText).toBe('Searching recipes…');

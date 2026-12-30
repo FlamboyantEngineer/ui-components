@@ -3,7 +3,7 @@ import { defineStrings, toSelectKey } from '../message-format.js';
 
 type ChatPlanStepStatus = 'pending' | 'in-progress' | 'done' | 'failed' | 'skipped';
 
-/** Strings of an assistant's activity in a chat: reasoning, groups of steps and plans. */
+/** Strings of an assistant's activity in a chat: reasoning, groups of steps, plans and compactions. */
 export interface ChatActivityStrings {
   /** Labels reasoning while it streams in. */
   chatReasoningStreaming: string;
@@ -33,6 +33,16 @@ export interface ChatActivityStrings {
   chatPlanChange: (label: string, status: ChatPlanStepStatus) => string;
   /** Announces the plan steps whose status changed, from their `chatPlanChange` texts. */
   chatPlanChanged: (changes: readonly string[]) => string;
+  /** Marks a compaction while the conversation is condensed. */
+  chatCompacting: string;
+  /** Marks a completed compaction whose tokens are not known. */
+  chatCompacted: string;
+  /** Marks a completed compaction by the tokens before and after (`182K to 24K tokens`). */
+  chatCompactedTokens: (before: number, after: number) => string;
+  /** Marks a compaction the reader stopped, or that the reply's failure cut short. */
+  chatCompactionStopped: string;
+  /** Marks a compaction that could not condense the conversation. */
+  chatCompactionFailed: string;
 }
 
 /** A duration in whole seconds as minutes and the seconds after them; under a minute, seconds only. */
@@ -56,4 +66,5 @@ export const chatActivityStrings = defineStrings<ChatActivityStrings>(english, {
   chatPlanStepStatus: (status) => ({ status: toSelectKey(status) }),
   chatPlanChange: (label, status) => ({ label, status: toSelectKey(status) }),
   chatPlanChanged: (changes) => ({ changes: { items: changes, type: 'unit' } }),
+  chatCompactedTokens: (before, after) => ({ before, after }),
 });

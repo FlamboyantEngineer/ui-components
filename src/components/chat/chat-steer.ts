@@ -23,6 +23,7 @@ function eventPartId(event: ChatStreamEvent): string | undefined {
     case 'tool-result':
     case 'approval-request':
     case 'plan':
+    case 'compaction':
       return event.id;
     case 'plan-step':
       return event.planId;

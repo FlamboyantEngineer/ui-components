@@ -254,6 +254,16 @@ function Controller() {
             text={chat.statusText}
             isRunning={isThinking || chat.statusText !== undefined}
           />
+          {chat.contextUsage ? (
+            <span data-lab-output="context">
+              Context: {chat.contextUsage.tokens} of {chat.contextUsage.window ?? '?'} tokens ·{' '}
+              {chat.isCompacting
+                ? 'compacting'
+                : chat.needsCompaction()
+                  ? 'needs compaction'
+                  : 'has room'}
+            </span>
+          ) : null}
           <QueueList queue={chat.queue} onQueueChange={props.composer.onQueueChange} />
           <MessageComposer
             aria-label="Message the helper"

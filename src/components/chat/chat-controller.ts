@@ -19,7 +19,9 @@ import {
   type ChatApprovalPickerProps,
   findApprovalLevel,
 } from './chat-approval-picker.js';
+import { defaultCompactionShare, isCompacting, needsCompaction } from './chat-context-room.js';
 import type {
+  ChatContextUsage,
   ChatEngineConfig,
   ChatQueuedMessage,
   ChatQueueOperation,
@@ -39,6 +41,7 @@ import type { ChatMessageData, ChatOutgoingMessage, ChatRequestTarget } from './
 import type { ChatQuestionAnswer } from './chat-question.js';
 
 export type {
+  ChatContextUsage,
   ChatQueuedMessage,
   ChatQueueOperation,
   ChatSendContext,
@@ -89,6 +92,11 @@ export interface ChatControllerOptions {
   approvalLevel?: string | undefined;
   /** Receives the id of the approval level the reader chooses. */
   onApprovalLevelChange?: ((level: string) => void) | undefined;
+  /**
+   * The share of the model's window, from 0 to 1, at which `needsCompaction` asks the host to
+   * condense the conversation (UIC-CHAT-12.13). Defaults to 0.8.
+   */
+  compactsAt?: number | undefined;
 }
 
 /** Spread into Chat. Saved callbacks expire on reset, including actions from the composer. */
@@ -202,6 +210,24 @@ export interface ChatController {
    * and their uploads.
    */
   resetConversation: (messages?: readonly ChatMessageData[]) => void;
+  /**
+   * How much of what the model reads at once the conversation takes, as the last `usage` event or
+   * completed compaction said; none before (UIC-CHAT-12.13).
+   */
+  contextUsage: ChatContextUsage | undefined;
+  /**
+   * Puts back the usage of a stored conversation, or forgets it with `undefined`, as when another
+   * model with another window takes over.
+   */
+  setContextUsage: (usage: ChatContextUsage | undefined) => void;
+  /**
+   * Whether the host should condense the conversation before its next request to the model: the
+   * conversation takes `compactsAt` of the window or more and no compaction runs. It reads the
+   * latest state, so `send` can ask it between the steps of one reply.
+   */
+  needsCompaction: () => boolean;
+  /** The running reply condenses the conversation now. */
+  isCompacting: boolean;
   /** Everything a chat needs, to spread into it. */
   props: ChatControllerProps;
 }
@@ -360,6 +386,7 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     return () => engine.dispose();
   }, [engine]);
   const state = useStoreValue(engine.store);
+  const compactsAt = useLatest(options.compactsAt ?? defaultCompactionShare);
   const props = useChatProps(engine, state, {
     currentUserId: options.currentUserId,
     upload: options.upload,
@@ -381,6 +408,10 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     updateMessages: engine.updateMessages,
     setReaction: engine.setReaction,
     resetConversation: engine.resetConversation,
+    contextUsage: state.contextUsage,
+    setContextUsage: engine.setContextUsage,
+    needsCompaction: () => needsCompaction(engine.store.get(), compactsAt.current),
+    isCompacting: isCompacting(state),
     props,
   };
 }

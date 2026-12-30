@@ -108,6 +108,14 @@ export type ChatUploadFunction = (
   context: ChatUploadContext,
 ) => Promise<ChatUploadResult>;
 
+/** How much of what the model reads at once a conversation takes. */
+export interface ChatContextUsage {
+  /** The tokens of the conversation, with the instructions and tools sent along. */
+  tokens: number;
+  /** The most tokens the model reads, when known. */
+  window?: number | undefined;
+}
+
 /** The controller's state, which the hook renders. */
 export interface ChatControllerState {
   /** Changes on reset even when the host reuses every message and request id. */
@@ -122,6 +130,8 @@ export interface ChatControllerState {
   attachments: readonly AttachmentData[];
   /** The tools the reader always allows, while the host does not control them. */
   alwaysAllowed: readonly string[];
+  /** What the last `usage` event or completed compaction said of the room the conversation takes. */
+  contextUsage: ChatContextUsage | undefined;
 }
 
 /** The host's options as the controller reads them, latest first. */

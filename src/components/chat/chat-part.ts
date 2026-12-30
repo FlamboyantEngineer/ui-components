@@ -62,6 +62,31 @@ export interface ChatPlanPart extends ChatPlanData {
   id: string;
 }
 
+/**
+ * Where a compaction stands: `running` while the conversation is condensed, `complete` once the
+ * assistant goes on from the condensed conversation, `stopped` when the reader stopped it or the
+ * reply failed meanwhile, `failed` when it could not be condensed.
+ */
+export type ChatCompactionStatus = 'running' | 'complete' | 'stopped' | 'failed';
+
+/** The data of a compaction mark. */
+export interface ChatCompactionData {
+  status: ChatCompactionStatus;
+  /** The tokens the conversation took before, when known. */
+  tokensBefore?: number | undefined;
+  /** The tokens it takes now, when known. */
+  tokensAfter?: number | undefined;
+}
+
+/**
+ * The place where the assistant's host condensed the conversation so far, because it had outgrown
+ * what the model reads at once.
+ */
+export interface ChatCompactionPart extends ChatCompactionData {
+  type: 'compaction';
+  id: string;
+}
+
 /** The sources an answer cites; `[n]` markers in the message's text parts link to them. */
 export interface ChatSourcesPart extends ChatSourcesData {
   type: 'sources';
@@ -107,6 +132,7 @@ export type ChatPart =
   | ChatToolCallPart
   | ChatQuestionPart
   | ChatPlanPart
+  | ChatCompactionPart
   | ChatSourcesPart
   | ChatFilesPart
   | ChatCodePart

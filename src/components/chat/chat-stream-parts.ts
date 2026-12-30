@@ -127,16 +127,27 @@ function settlePart(part: ChatPart, outcome: ChatReplyOutcome): ChatPart {
     const isUnfinished = part.status === 'pending' || part.status === 'running';
     return isUnfinished || (isCut && isWaiting) ? { ...part, status: 'cancelled' } : part;
   }
-  if (part.type === 'question' && isCut && part.status === 'pending') {
-    return { ...part, status: 'dismissed' };
-  }
+  if (part.type === 'question') return settleQuestion(part, isCut);
+  if (part.type === 'compaction') return settleCompaction(part, isCut);
   return part;
+}
+
+/** A pending question is dismissed when the stream was cut. */
+function settleQuestion(part: PartOf<'question'>, isCut: boolean): ChatPart {
+  return isCut && part.status === 'pending' ? { ...part, status: 'dismissed' } : part;
+}
+
+/** A compaction still running completes, or stops when the stream was cut. */
+function settleCompaction(part: PartOf<'compaction'>, isCut: boolean): ChatPart {
+  if (part.status !== 'running') return part;
+  return { ...part, status: isCut ? 'stopped' : 'complete' };
 }
 
 /**
  * The reply once its stream ends: streaming parts complete and its status line clears. Success
  * keeps approved running calls and requests that wait for the reader, cancelling other unfinished
  * calls. A stopped or failed stream cancels all unfinished calls and dismisses pending questions.
+ * A compaction still running completes, or stops when the stream was stopped or failed.
  */
 export function endChatReply(
   message: ChatMessageData,

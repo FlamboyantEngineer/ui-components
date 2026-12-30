@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ChatCompaction,
   ChatPlan,
   ChatReasoning,
   type ChatReasoningFormat,
@@ -275,6 +276,26 @@ export function ChatActivityCases() {
               }
               isRunning={running === 'running'}
             />
+          )}
+        />
+      </LabSection>
+      <LabSection
+        title="Compaction"
+        description="Where the conversation was condensed to make room in the model's window: a line across the chat around an icon and muted words. Running shows the busy indicator and shimmering words; complete shows the compaction icon, with the tokens before and after when both are known; stopped and failed say so with their own icon. In a narrow column the words end in an ellipsis."
+      >
+        <StateMatrix
+          axes={{
+            status: ['running', 'complete', 'complete-tokens', 'stopped', 'failed'],
+            width: ['wide', 'narrow'],
+          }}
+          render={({ status, width }) => (
+            <div style={{ width: width === 'wide' ? 420 : 200 }}>
+              <ChatCompaction
+                status={status === 'complete-tokens' ? 'complete' : status}
+                tokensBefore={status === 'complete-tokens' ? 182_000 : undefined}
+                tokensAfter={status === 'complete-tokens' ? 24_000 : undefined}
+              />
+            </div>
           )}
         />
       </LabSection>

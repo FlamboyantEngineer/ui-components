@@ -1,6 +1,7 @@
 // A running reply: streaming `send`'s events into the reply, waiting for the reader, and ending.
 
 import { toErrorMessage } from '../../utils/to-error-message.js';
+import { followRoom } from './chat-context-room.js';
 import {
   type ChatEngineContext,
   type ChatRun,
@@ -182,6 +183,13 @@ function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, i
     throw new Error(engine.getConfig().failureText);
 }
 
+/** Applies an event that leaves the reply alone, a reaction or the room it takes; whether it was one. */
+function applyAside(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEvent): boolean {
+  if (event.type !== 'reaction') return followRoom(engine, event);
+  applyReaction(engine, run, event);
+  return true;
+}
+
 /**
  * Reduces an event into the run's pending reply, or, when it names a part a reply from before a
  * steer holds, into that reply at once. Text, reasoning and tool events wait for the next frame
@@ -189,10 +197,7 @@ function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, i
  * request or a question is written at once, since the reply then waits for the reader.
  */
 function applyEvent(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEvent) {
-  if (event.type === 'reaction') {
-    applyReaction(engine, run, event);
-    return;
-  }
+  if (applyAside(engine, run, event)) return;
   const now = engine.getConfig().getNow().getTime();
   noteStart(run, event, now);
   const earlier = findEarlierReply(engine, run, event);

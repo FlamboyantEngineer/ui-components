@@ -2,6 +2,7 @@
 // the values a part is drawn by, so one the library does not know cannot stop the chat.
 
 import type { ChatPlanStep, ChatPlanStepStatus } from './chat-activity.js';
+import type { ChatCompactionStatus } from './chat-part.js';
 import type { ChatToolCallKind, ChatToolCallStatus } from './tool-call-parts.js';
 
 const toolCallKinds: Readonly<Record<ChatToolCallKind, true>> = {
@@ -30,6 +31,18 @@ const planStepStatuses: Readonly<Record<ChatPlanStepStatus, true>> = {
   failed: true,
   skipped: true,
 };
+
+const compactionStatuses: Readonly<Record<ChatCompactionStatus, true>> = {
+  running: true,
+  complete: true,
+  stopped: true,
+  failed: true,
+};
+
+/** A compaction's status; `complete` for one the library does not know. */
+export function readCompactionStatus(status: ChatCompactionStatus): ChatCompactionStatus {
+  return Object.hasOwn(compactionStatuses, status) ? status : 'complete';
+}
 
 /** A tool call's kind; `other` for none or one the library does not know. */
 export function readToolCallKind(kind: ChatToolCallKind | undefined): ChatToolCallKind {

@@ -3,6 +3,7 @@
 import type { AttachmentData } from '../attachment/attachment.js';
 import type { CodeBlockData } from '../code-block/code-block.js';
 import type { ChatPlanStep, ChatPlanStepStatus } from './chat-activity.js';
+import type { ChatCompactionStatus } from './chat-part.js';
 import type { ChatMessageData, ChatPart } from './chat-parts.js';
 import type { ChatQuestionItem } from './chat-question.js';
 import { hasSameInputs } from './chat-requests.js';
@@ -62,6 +63,23 @@ export type ChatStreamEvent =
   | { type: 'plan'; id: string; title?: string | undefined; steps: readonly ChatPlanStep[] }
   /** Moves the step `stepId` of the plan `planId` to `status`. */
   | { type: 'plan-step'; planId: string; stepId: string; status: ChatPlanStepStatus }
+  /**
+   * Marks where the host condenses the conversation so far, or moves the mark with its `id` on, such
+   * as from `running` to `complete`, keeping the tokens the event leaves out.
+   */
+  | {
+      type: 'compaction';
+      id: string;
+      status: ChatCompactionStatus;
+      tokensBefore?: number | undefined;
+      tokensAfter?: number | undefined;
+    }
+  /**
+   * How much of what the model reads at once the conversation takes: its `tokens`, with the
+   * instructions and tools sent along, and the model's `window` when known. The reply is unchanged:
+   * the controller keeps it.
+   */
+  | { type: 'usage'; tokens: number; window?: number | undefined }
   /** Adds a source to the reply's sources, or replaces the one with its `id`. */
   | { type: 'source'; source: ChatSource }
   /** Adds a file the reply produced. */
@@ -207,6 +225,26 @@ function upsertToolCall(
   return withParts(message, message.parts.with(index, next));
 }
 
+/** Adds the mark of a compaction, or moves the one with its id on, keeping the tokens it leaves out. */
+function upsertCompaction(
+  message: ChatMessageData,
+  { type: _type, ...mark }: EventOf<'compaction'>,
+  context: ChatStreamContext,
+) {
+  const isSame = (part: ChatPart) => part.type === 'compaction' && part.id === mark.id;
+  if (!message.parts.some(isSame))
+    return withParts(message, addPart(message.parts, { type: 'compaction', ...mark }, context));
+  return withParts(
+    message,
+    updatePart(message.parts, { type: 'compaction', id: mark.id }, (part) => ({
+      ...part,
+      status: mark.status,
+      tokensBefore: mark.tokensBefore ?? part.tokensBefore,
+      tokensAfter: mark.tokensAfter ?? part.tokensAfter,
+    })),
+  );
+}
+
 const handlers = {
   'text-delta': appendText,
   'update-delta': appendUpdate,
@@ -256,6 +294,8 @@ const handlers = {
         steps: part.steps.map((step) => (step.id === stepId ? { ...step, status } : step)),
       })),
     ),
+  compaction: upsertCompaction,
+  usage: (message) => message,
   source: (message, { source }) => withParts(message, appendSource(message.parts, source)),
   file: (message, { attachment }, context) =>
     withParts(message, appendFile(closeOpenParts(message.parts, context), attachment)),
