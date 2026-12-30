@@ -174,7 +174,7 @@ describe('view navigation glyphs', () => {
     expect(axis.every((stroke) => stroke.dashArray !== undefined)).toBe(true);
   });
 
-  it('UIC-PROVIDER-2.1 exports the vertical centers alignment, the cube, the cutaway, the spheres and the simulation glyphs under their provider keys', () => {
+  it('UIC-PROVIDER-2.1 exports the vertical centers alignment, the cube, the cutaway, the spheres, the simulation glyphs and compaction under their provider keys', () => {
     const exports = {
       AlignVerticalCentersGlyph: 'align-vertical-centers',
       CubePerspectiveGlyph: 'cube-perspective',
@@ -188,6 +188,7 @@ describe('view navigation glyphs', () => {
       ThermalGlyph: 'thermal',
       ElectricalGlyph: 'electrical',
       ElectromagneticGlyph: 'electromagnetic',
+      CompactionGlyph: 'compaction',
     };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
