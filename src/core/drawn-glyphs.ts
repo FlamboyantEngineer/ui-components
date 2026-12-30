@@ -87,6 +87,7 @@ export {
   ChatBubbleGlyph,
   ChatBubblePlusGlyph,
   ChatBubbleXMarkGlyph,
+  CompactionGlyph,
   CubePerspectiveGlyph,
   CutawayGlyph,
   ElectricalGlyph,

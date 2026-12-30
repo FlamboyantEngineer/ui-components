@@ -239,6 +239,7 @@ export type GlyphName =
   | 'thermal'
   | 'electrical'
   | 'electromagnetic'
+  | 'compaction'
   | 'pan'
   | 'zoom'
   | 'zoom-fit'

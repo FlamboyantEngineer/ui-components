@@ -1,7 +1,7 @@
 'use client';
 
 // The glyphs of comment actions, page and column layouts, arranging, view navigation and
-// simulation setups, all drawn for this library in the Heroicons outline style.
+// simulation setups and conversation compaction, all drawn for this library in the Heroicons outline style.
 
 import { createGlyph } from './glyph-component.js';
 import {
@@ -127,3 +127,6 @@ export const ElectromagneticGlyph = /* @__PURE__ */ createGlyph(
   'electromagnetic',
   horseshoeMagnetPath,
 );
+export const compactionPath =
+  'M12.75 3.75h4.5a2.25 2.25 0 0 1 2.25 2.25v14.25m-2.5-2.5 2.5 2.5 2.5-2.5M11.25 20.25h-4.5a2.25 2.25 0 0 1-2.25-2.25V3.75m-2.5 2.5 2.5-2.5 2.5 2.5M8.25 8.625h7.5M8.25 12h7.5M8.25 15.375h4.5';
+export const CompactionGlyph = /* @__PURE__ */ createGlyph('compaction', compactionPath);
