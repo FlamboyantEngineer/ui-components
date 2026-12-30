@@ -128,6 +128,22 @@ test.describe('Chat Activity lab', () => {
       }),
     ).toBeVisible();
   });
+  test('UIC-CHAT-47.1 UIC-CHAT-47.2 draws a compaction in every status', async ({ page, lab }) => {
+    await lab.open('chat-activity');
+    const cell = (status: string) => matrixCell(matrix(page, 'chat-activity'), `status=${status}`);
+    await expect(cell('running').getByRole('status')).toHaveText('Compacting the conversation…');
+    await expect(cell('running').getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    await expect(cell('complete').getByRole('status')).toHaveText('Conversation compacted');
+    await expect(cell('complete-tokens').getByRole('status')).toHaveText(
+      'Conversation compacted · 182K to 24K tokens',
+    );
+    await expect(cell('complete').locator('[data-glyph="compaction"]')).toBeVisible();
+    await expect(cell('stopped').locator('[data-glyph="stop"]')).toBeVisible();
+    await expect(cell('failed').getByRole('status')).toHaveText(
+      'The conversation could not be compacted',
+    );
+    await expect(cell('failed').locator('[data-glyph="warning"]')).toBeVisible();
+  });
   test('UIC-CHAT-7.1 UIC-CHAT-10.1 rests the shimmer of a line scrolled out of view, at its size', async ({
     page,
     lab,

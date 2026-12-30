@@ -202,7 +202,8 @@ export type ChatThinkingUntil = 'content' | 'text' | 'end';
  * What the assistant does in a reply that streams, if its thinking line shows: `thinking` while
  * the reply shows nothing yet or says what it does, and, depending on `until`, while its latest
  * part is not text; `writing` while text streams in, until the `end`. Until its `content`, a
- * running group of steps at the reply's end says what it does itself, so no line repeats it.
+ * running group of steps at the reply's end says what it does itself, so no line repeats it, and
+ * so does a running compaction; one that ended shows the line again until more comes.
  */
 export function toThinkingActivity(
   message: ChatMessageData,
@@ -210,6 +211,9 @@ export function toThinkingActivity(
 ): ChatStatusLineActivity | undefined {
   if (toDisplayStatus(message) !== 'streaming') return undefined;
   if (message.parts.length === 0) return 'thinking';
+  const latest = message.parts.at(-1);
+  // A running compaction says itself that it runs; once it ended, the assistant thinks on.
+  if (latest?.type === 'compaction') return latest.status === 'running' ? undefined : 'thinking';
   if (until === 'content' && groupChatParts(message.parts).at(-1)?.kind === 'steps')
     return undefined;
   if (message.statusText) return 'thinking';

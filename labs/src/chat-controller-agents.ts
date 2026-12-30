@@ -18,6 +18,7 @@ export const scenarios = {
   question: 'Question, awaited',
   'question-steer': 'Question, answer steers',
   failure: 'Fails once',
+  compaction: 'Fills the window, compacts',
   everything: 'Every part',
   'ag-ui': 'AG-UI-style stream',
   'ai-sdk': 'AI SDK-style stream',
@@ -72,6 +73,23 @@ const command: ChatSendFunction = async function* (_messages, { signal }) {
   yield { type: 'tool-result', id, result: '12 recipes checked, all passing' };
   yield { type: 'status', text: '' };
   yield* streamWords('All twelve recipes pass their checks.', signal);
+  yield { type: 'finish' };
+};
+
+/**
+ * A conversation that fills the model's window: the service reports the room it takes, condenses
+ * the conversation, marked where it happens, and goes on.
+ */
+const compaction: ChatSendFunction = async function* (_messages, { signal }) {
+  const id = nextLabId('compaction');
+  yield { type: 'usage', tokens: 182_000, window: 200_000 };
+  yield { type: 'compaction', id, status: 'running', tokensBefore: 182_000 };
+  await sleep(2500, signal);
+  yield { type: 'compaction', id, status: 'complete', tokensAfter: 24_000 };
+  yield { type: 'status', text: 'Thinking…' };
+  await sleep(800, signal);
+  yield { type: 'status', text: '' };
+  yield* streamWords('So far: the black beans soak overnight and simmer for an hour.', signal);
   yield { type: 'finish' };
 };
 
@@ -297,6 +315,7 @@ export const agents: Record<LabScenario, ChatSendFunction> = {
   question,
   'question-steer': questionSteer,
   failure,
+  compaction,
   everything,
   'ag-ui': agUiSend,
   'ai-sdk': aiSdkSend,

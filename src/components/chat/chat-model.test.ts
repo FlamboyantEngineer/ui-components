@@ -136,7 +136,7 @@ describe('chat model', () => {
     expect(listTypingNames(undefined, index, 'sam')).toEqual([]);
   });
 
-  it('UIC-CHAT-4.2 thinks while a streaming reply shows nothing or says what it does, as long as asked', () => {
+  it('UIC-CHAT-4.2 UIC-CHAT-47.3 thinks while a streaming reply shows nothing or says what it does, as long as asked', () => {
     const writing = message('r', 'helper', { status: 'streaming' });
     const empty = { ...writing, parts: [] };
     const saying = { ...writing, statusText: 'Searching…' };
@@ -160,6 +160,15 @@ describe('chat model', () => {
       [
         { ...writing, parts: [{ type: 'question', id: 'q', status: 'pending', questions: [] }] },
         [undefined, undefined, undefined],
+      ],
+      // A running compaction says itself that it runs; once it ended, the assistant thinks on.
+      [
+        { ...saying, parts: [{ type: 'compaction', id: 'c', status: 'running' }] },
+        [undefined, undefined, undefined],
+      ],
+      [
+        { ...writing, parts: [{ type: 'compaction', id: 'c', status: 'complete' }] },
+        ['thinking', 'thinking', 'thinking'],
       ],
     ] as const satisfies readonly (readonly [ChatMessageData, readonly unknown[]])[];
     for (const [reply, expected] of cases) {

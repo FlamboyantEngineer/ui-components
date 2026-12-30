@@ -1,5 +1,8 @@
 export type {
   ChatCodePart,
+  ChatCompactionData,
+  ChatCompactionPart,
+  ChatCompactionStatus,
   ChatCustomPart,
   ChatDiffPart,
   ChatFilesPart,

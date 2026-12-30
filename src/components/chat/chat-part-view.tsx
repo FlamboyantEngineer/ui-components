@@ -8,7 +8,7 @@ import { AttachmentList } from '../attachment/attachment.js';
 import { CodeBlock } from '../code-block/code-block.js';
 import type { MarkdownRenderNode } from '../markdown/markdown-place.js';
 import { TextDiff } from '../text-diff/text-diff.js';
-import { ChatPlan, ReasoningDisclosure } from './chat-activity.js';
+import { ChatCompaction, ChatPlan, ReasoningDisclosure } from './chat-activity.js';
 import type {
   ChatCodePart,
   ChatDiffPart,
@@ -222,6 +222,14 @@ export function ChatPartView({ part, context, sourceStart }: PartViewProps<ChatP
       );
     case 'plan':
       return <ChatPlan title={part.title} steps={part.steps} />;
+    case 'compaction':
+      return (
+        <ChatCompaction
+          status={part.status}
+          tokensBefore={part.tokensBefore}
+          tokensAfter={part.tokensAfter}
+        />
+      );
     case 'sources':
       return <SourcesView part={part} context={context} sourceStart={sourceStart} />;
     case 'files':

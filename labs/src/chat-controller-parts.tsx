@@ -3,6 +3,7 @@ import { AttachmentList } from '../../src/components/attachment/attachment.js';
 // A minimal rendering of controller messages: text as plain text, tool calls and questions as their
 // cards so the reader can answer them, and a one-line summary of every other part.
 import {
+  ChatCompaction,
   type ChatControllerProps,
   type ChatMessageData,
   type ChatPart,
@@ -60,6 +61,10 @@ function LabPart({
   const scope = useId();
   if (part.type === 'text') return <p data-lab-part="text">{part.text}</p>;
   if (part.type === 'files') return <AttachmentList attachments={part.attachments} />;
+  if (part.type === 'compaction') {
+    const { type: _type, id: _id, ...mark } = part;
+    return <ChatCompaction {...mark} />;
+  }
   if (part.type === 'tool-call') {
     const { type: _type, ...call } = part;
     const target = { messageId, partId: part.id };

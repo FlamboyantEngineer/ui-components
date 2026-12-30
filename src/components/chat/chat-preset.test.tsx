@@ -56,6 +56,22 @@ describe('Chat presets', () => {
     expect(screen.getByRole('button', { name: /emoji/i })).toBeInTheDocument();
   });
 
+  it('UIC-CHAT-1.11 UIC-CHAT-47.3 leaves the mark of a compaction out of a standard chat', () => {
+    const compacted = message('r2', 'helper', {
+      createdAt: '2026-04-20T10:02:00',
+      parts: [
+        { type: 'compaction', id: 'c1', status: 'complete' },
+        { type: 'text', text: 'Where were we?' },
+      ],
+    });
+    const messages = [...chat.messages, compacted];
+    const { rerenderWith } = renderChat({ ...chat, messages });
+    expect(article('r2').querySelector('.ui-chat-compaction')).not.toBeNull();
+    rerenderWith({ ...chat, messages, preset: 'standard' });
+    expect(article('r2').querySelector('.ui-chat-compaction')).toBeNull();
+    expect(article('r2')).toHaveTextContent('Where were we?');
+  });
+
   it('UIC-CHAT-1.11 draws an assistant chat without avatars or names, in its messages or header, unless the host shows them', () => {
     const { rerenderWith } = renderChat({ ...chat, preset: 'assistant', title: 'Lunch' });
     for (const id of ['q1', 'r1']) {

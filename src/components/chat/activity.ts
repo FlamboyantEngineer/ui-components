@@ -6,6 +6,8 @@ export type {
   ChatReasoningFormat,
   ChatReasoningStatus,
 } from './chat-activity.js';
+export type { ChatCompactionProps } from './chat-compaction.js';
+export { ChatCompaction } from './chat-compaction.js';
 export type { ChatPlanProps } from './chat-plan.js';
 export { ChatPlan } from './chat-plan.js';
 export type { ChatReasoningProps } from './chat-reasoning.js';

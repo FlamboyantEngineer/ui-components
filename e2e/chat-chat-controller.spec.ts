@@ -79,6 +79,24 @@ test.describe('Chat Controller lab', () => {
     await expect(lastMessage(page)).toHaveAttribute('data-status', 'complete');
     await expect(transcript(page).getByRole('article')).toHaveCount(4);
   });
+  test('UIC-CHAT-12.13 UIC-CHAT-47.1 marks where the service compacts a full conversation', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat-controller');
+    await choose(page, 'Fills the window, compacts');
+    await sendMessage(page, 'Where were we?');
+    const mark = lastMessage(page).locator('.ui-chat-compaction');
+    await expect(mark).toHaveText('Compacting the conversation…');
+    await expect(demo(page).locator('[data-lab-output="context"]')).toContainText('compacting');
+    await expect(mark).toHaveText('Conversation compacted · 182K to 24K tokens');
+    await expect(mark.locator('[data-glyph="compaction"]')).toBeVisible();
+    await expect(demo(page).locator('[data-lab-output="context"]')).toHaveText(
+      'Context: 24000 of 200000 tokens · has room',
+    );
+    await expect(lastMessage(page)).toContainText('So far: the black beans soak overnight');
+    await lab.expectAccessible('[data-lab-demo="controller"]');
+  });
   test('UIC-CHAT-13.1 UIC-CHAT-13.5 hands an awaited approval to the running reply', async ({
     page,
     lab,
