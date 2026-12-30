@@ -130,7 +130,8 @@ test.describe('Chat Activity lab', () => {
   });
   test('UIC-CHAT-47.1 UIC-CHAT-47.2 draws a compaction in every status', async ({ page, lab }) => {
     await lab.open('chat-activity');
-    const cell = (status: string) => matrixCell(matrix(page, 'chat-activity'), `status=${status}`);
+    const cell = (status: string) =>
+      matrixCell(matrix(page, 'chat-activity'), `status=${status} width=wide`);
     await expect(cell('running').getByRole('status')).toHaveText('Compacting the conversation…');
     await expect(cell('running').getByRole('status')).toHaveAttribute('aria-busy', 'true');
     await expect(cell('complete').getByRole('status')).toHaveText('Conversation compacted');
