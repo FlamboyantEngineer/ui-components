@@ -189,6 +189,9 @@ describe('view navigation glyphs', () => {
       ElectricalGlyph: 'electrical',
       ElectromagneticGlyph: 'electromagnetic',
       CompactionGlyph: 'compaction',
+      GitBranchGlyph: 'git-branch',
+      TagGlyph: 'tag',
+      CloudGlyph: 'cloud',
     };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);

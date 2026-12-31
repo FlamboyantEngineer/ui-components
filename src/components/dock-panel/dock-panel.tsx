@@ -51,6 +51,11 @@ export interface DockPanelProps extends RefProps<HTMLElement>, BaseProps {
    * of the collapsed rail, drawn compact there.
    */
   userMenu?: ReactNode;
+  /**
+   * A `DockPanelSegment` under the panes, above the user menu, while the panel is expanded and
+   * docked, such as a `GitGraph`'s. It stays mounted while hidden.
+   */
+  segment?: ReactNode;
   /** The selected pane's `id` (controlled). It stays selected while the panel is collapsed. */
   selectedKey?: Key | undefined;
   /** The pane selected at first when uncontrolled. Defaults to the first enabled pane. */
@@ -128,6 +133,7 @@ interface DockPanelLayoutProps {
   isCollapseForced: boolean;
   railFooter?: ReactNode;
   userMenu?: ReactNode;
+  segment?: ReactNode;
   panel: HTMLElement | null;
   resizableWhileCollapsed: boolean;
   bodyId: string;
@@ -206,6 +212,11 @@ function DockPanelLayout(props: DockPanelLayoutProps) {
         )}
       </div>
       <DockPanelPanes {...{ bodyId, position, panes, isShown, isOverlay, open }} />
+      {isEmptyNode(props.segment) ? null : (
+        <div {...hooks.slot('segment')} hidden={!isShown}>
+          {props.segment}
+        </div>
+      )}
       <DockPanelUser
         menu={props.userMenu}
         isCompact={!isShown}
@@ -243,6 +254,7 @@ export function DockPanel(props: DockPanelProps) {
     children,
     railFooter,
     userMenu,
+    segment,
     handleRef,
     defaultExpanded = true,
     resizableWhileCollapsed = true,
@@ -309,7 +321,7 @@ export function DockPanel(props: DockPanelProps) {
         <DockPanelLayout
           {...{ label, position, panes, state, focus, open, isShown, isOverlay, bodyId, resetKey }}
           {...{ minSize, maxSize: largest, showEdgeFades, onResizingChange: setResizing }}
-          {...{ isCollapseForced, resizableWhileCollapsed, railFooter, userMenu, panel }}
+          {...{ isCollapseForced, resizableWhileCollapsed, railFooter, userMenu, segment, panel }}
         />
       </Tabs>
     </section>
@@ -318,3 +330,5 @@ export function DockPanel(props: DockPanelProps) {
 
 export type { DockPanelPaneProps } from './dock-panel-pane.js';
 export { DockPanelPane } from './dock-panel-pane.js';
+export type { DockPanelSegmentProps } from './dock-panel-segment.js';
+export { DockPanelSegment } from './dock-panel-segment.js';

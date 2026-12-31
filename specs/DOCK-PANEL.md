@@ -64,6 +64,15 @@ Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/do
 Implementation: `src/components/dock-panel/dock-panel-user-appearance.tsx`, `labs/reference/dock-panel.css`
 Verification: `src/components/dock-panel/dock-panel-user-menu.test.tsx`, `e2e/dock-panel.spec.ts`
 
+### UIC-DOCK-PANEL-1.9 - Segment
+
+`segment` shall hold a `DockPanelSegment`, which the panel renders in a `ui-dock-panel__segment` slot after the body and before the user menu, `hidden` while the panel is collapsed or an overlay, so its content stays mounted. Without content the slot is absent.
+
+`DockPanelSegment` shall render a `<section>` (`ui-dock-panel-segment`) labelled by its title, holding a horizontal `ResizeHandle` on its top edge (`__handle`, named by the provider's `resizeSegment` text from `label`), a header (`__header`) with the title (`__title`, the `label`) and an actions element (`__actions`), and its children in `__content`. The handle sizes the segment, the pane after it: dragging up or pressing Up grows it, between `minSize` (120 by default) and `maxSize` (480 by default). `size`, `defaultSize` (240 by default), `onSizeChange` (each previewed height), `onSizeChangeEnd` (the height once a drag or key step ends) and `persistKey` (the uncontrolled height through the provider storage) control the height, which the root sets as its `height`. It has no collapse control. The actions element is offered to the children as a header slot, where a `GitGraph` draws its toolbar beside the title (UIC-GIT-GRAPH-1.4). Outside a dock panel the segment draws the same way in any column. In the reference sheet the title reads in small muted capitals on a 26 pixel header, the segment has a top border, and the handle is an invisible sash straddling it that turns the accent color on hover, focus and drag.
+
+Implementation: `src/components/dock-panel/dock-panel.tsx`, `src/components/dock-panel/dock-panel-segment.tsx`, `src/utils/header-slot.ts`, `labs/reference/dock-panel.css`
+Verification: `src/components/dock-panel/dock-panel-segment.test.tsx`, `e2e/git-graph.spec.ts`
+
 ## UIC-DOCK-PANEL-2 - Panes
 
 ### UIC-DOCK-PANEL-2.1 - Selection
@@ -196,6 +205,13 @@ Verification: `e2e/dock-panel.spec.ts`
 | `ui-dock-panel__actions`               | slot      |                           | A pane's actions row (also `ui-action-row`).                                     |
 | `ui-dock-panel__content`               | slot      |                           | A pane's content.                                                                |
 | `ui-dock-panel__footer`                | slot      |                           | A pane's footer.                                                                 |
+| `ui-dock-panel__segment`               | slot      |                           | The segment's place under the body, hidden while the body is.                    |
+| `ui-dock-panel-segment`                | root      |                           | A segment's `<section>`.                                                         |
+| `ui-dock-panel-segment__handle`        | slot      |                           | The segment's top separator (also `ui-resize-handle`).                           |
+| `ui-dock-panel-segment__header`        | slot      |                           | The segment's title row.                                                         |
+| `ui-dock-panel-segment__title`         | slot      |                           | The segment's title.                                                             |
+| `ui-dock-panel-segment__actions`       | slot      |                           | The header element a child draws its controls in.                                |
+| `ui-dock-panel-segment__content`       | slot      |                           | The segment's content.                                                           |
 | `ui-dock-panel__user`                  | slot      |                           | The user menu's place: the foot, or the end of the collapsed rail.               |
 | `ui-dock-panel-user-menu`              | root      |                           | The user menu and its menu's anchor.                                             |
 | `ui-dock-panel-user-menu__button`      | slot      |                           | The identity button (also `ui-button`).                                          |
