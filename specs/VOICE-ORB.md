@@ -1,6 +1,6 @@
 # Voice Orb
 
-A round, animated picture of a voice: colored shapes that move by a pattern, at a pace set by what the voice is doing, and swell with how loud it is now. `useAudioLevel` reads that loudness from an analyser the host connects to a microphone or to speech. The [Voice Orb lab](../labs/voice-orb.html) shows every pattern, state, size and color set, and can listen to the reader's microphone.
+A round, animated, flat picture of a voice: clouds that drift over a disc by a pattern, at a pace set by what the voice is doing, the disc drawing in while the reader speaks and swelling while the assistant speaks. `useAudioLevel` reads that loudness from an analyser the host connects to a microphone or to speech. The [Voice Orb lab](../labs/voice-orb.html) shows every pattern, state, size and color set, and can listen to the reader's microphone.
 
 ## UIC-VOICE-ORB-1 - Picture
 
@@ -22,14 +22,14 @@ Verification: `src/components/voice-orb/voice-orb.test.tsx`
 
 ### UIC-VOICE-ORB-2.1 - Parts
 
-The orb shall hold two rings (`ui-voice-orb__ring`) and a disc (`ui-voice-orb__body`) with three shapes (`ui-voice-orb__blob`) and a highlight (`ui-voice-orb__glint`), for the stylesheet to draw and move. It sets no color and no motion itself.
+The orb shall hold two rings (`ui-voice-orb__ring`) and a disc (`ui-voice-orb__body`) with three layers (`ui-voice-orb__blob`) and a streak of light (`ui-voice-orb__glint`), for the stylesheet to draw and move. It sets no color and no motion itself.
 
 Implementation: `src/components/voice-orb/voice-orb.tsx`, `labs/reference/voice-orb.css`
 Verification: `src/components/voice-orb/voice-orb.test.tsx`, `e2e/voice-orb.spec.ts`
 
 ### UIC-VOICE-ORB-2.2 - Reference look
 
-The reference stylesheet shall draw the disc from three colors, `--ref-voice-orb-color-1` to `--ref-voice-orb-color-3` (the blue, teal and violet category fills by default, which keep their hue in every theme), which a host sets on the orb or any ancestor, and size it by `--ref-voice-orb-size`. The disc and its shapes swell with the level. `swirl` turns the shapes around the middle, `breathe` swells and brightens the disc, `ripple` sends the rings out further the louder the voice, and `wave` stretches the disc one way and then the other. `idle` is slow and paler, `listening` faster, `speaking` faster still and `thinking` fastest. Every part stays inside the orb's box as it moves, so nothing it draws lies under text beside it, apart from a glow. Under reduced motion nothing moves by itself.
+The reference stylesheet shall draw the disc from three colors, `--ref-voice-orb-color-1` to `--ref-voice-orb-color-3` (the blue, teal and violet category fills by default, which keep their hue in every theme), which a host sets on the orb or any ancestor, and size it by `--ref-voice-orb-size`. It is flat: a gradient from the second color at the top to the first at the bottom, two layers of white cloud thickest at the top, a pool of the third color at the bottom and a faint streak of light, with no shading. The disc rests at 88% of the orb. While `listening` (the reader speaks) it draws in by up to a tenth of the orb with the level, and while `speaking` (the assistant speaks) it swells by up to a tenth; idle and thinking it keeps its size. The clouds drift across a cloud image larger than the disc and back, so its edge never shows. `swirl` drifts the two cloud layers faster and against each other, `breathe` swells the disc a little, `ripple` sends the rings out further the louder the voice, and `wave` stretches the disc one way and then the other. `idle` is slow and paler, `listening` faster, `speaking` faster still and `thinking` fastest. Every part stays inside the orb's box as it moves, so nothing it draws lies under text beside it. The clouds screen the disc and only ever lighten it. Under reduced motion nothing moves by itself.
 
 Implementation: `labs/reference/voice-orb.css`
 Verification: `e2e/voice-orb.spec.ts`
@@ -38,16 +38,16 @@ Verification: `e2e/voice-orb.spec.ts`
 
 ### UIC-VOICE-ORB-3.1 - Reading a level
 
-`useAudioLevel(source, { floor, gain })` shall read `source`, the part of a Web Audio `AnalyserNode` it needs (`fftSize` and `getByteTimeDomainData`), once an animation frame and return its loudness: the root mean square of the waveform times `gain` (3 by default), clamped to 1, and 0 below `floor` (0.02 by default). Without a source it returns 0 and reads nothing; a new source replaces the old one, and unmounting stops reading. The host makes the analyser and connects it; the hook opens no microphone.
+`useAudioLevel(source, { floor, gain, window })` shall read `source`, the part of a Web Audio `AnalyserNode` it needs (`fftSize` and `getByteTimeDomainData`), once an animation frame and return its loudness: the root mean square of the waveform times `gain` (3 by default), clamped to 1, and 0 below `floor` (0.02 by default). Without a source it returns 0 and reads nothing; a new source replaces the old one, and unmounting stops reading. The host makes the analyser and connects it; the hook opens no microphone.
 
-Implementation: `src/components/voice-orb/use-audio-level.ts`, `src/components/voice-orb/index.ts`
+Implementation: `src/components/voice-orb/audio-level.ts`, `src/components/voice-orb/use-audio-level.ts`, `src/components/voice-orb/index.ts`
 Verification: `src/components/voice-orb/use-audio-level.test.tsx`
 
-### UIC-VOICE-ORB-3.2 - Smoothing
+### UIC-VOICE-ORB-3.2 - Envelope
 
-The level returned shall rise at once and fall by a fifth of the gap each frame, so speech does not flicker, settling on the level heard once within 0.01 of it. A change under 0.01 from the level last returned renders nothing new.
+The level returned shall be the envelope of the loudness: its mean over the last `window` milliseconds (500 by default), counting the time before the first frame as silence, so a sound takes the window to reach its full level and the window to fall silent. `createEnvelope(window)` gives the same envelope to a host that measures its own loudness. A change under 0.01 from the level last returned renders only once the level holds still.
 
-Implementation: `src/components/voice-orb/use-audio-level.ts`
+Implementation: `src/components/voice-orb/audio-level.ts`, `src/components/voice-orb/use-audio-level.ts`, `src/components/voice-orb/index.ts`
 Verification: `src/components/voice-orb/use-audio-level.test.tsx`
 
 ## Hooks

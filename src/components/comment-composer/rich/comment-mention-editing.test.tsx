@@ -85,8 +85,9 @@ describe('Comment mention editing', () => {
     await user.tab();
     // Renders the focus started land first, and the editor reads the moved caret from its
     // selectionchange (a task in jsdom) before the next key: a render between them would put the
-    // editor's own caret back.
-    await act(() => pause(0));
+    // editor's own caret back. ProseMirror also writes its caret back 20 ms after the focus when
+    // the page's caret differs from the one it last read, so the caret moves only after that.
+    await act(() => pause(20));
     const text = requireDefined(box().querySelector('p')?.firstChild);
     await act(async () => {
       document.getSelection()?.collapse(text, 4);
