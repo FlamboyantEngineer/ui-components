@@ -11,9 +11,13 @@ import {
   RefreshGlyph,
   SuccessGlyph,
 } from '../../core/glyphs.js';
-import { createHooks } from '../../core/hooks.js';
 import { Glyph, useText } from '../../core/provider.js';
-import { chatMessageStrings, commonStrings, contentStrings } from '../../core/strings/index.js';
+import {
+  chatMessageStrings,
+  chatVoiceStrings,
+  commonStrings,
+  contentStrings,
+} from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusableElement } from '../../utils/focus-target.js';
 import { formatAbsoluteTime } from '../../utils/relative-time.js';
@@ -31,6 +35,7 @@ import type {
   ChatMessageProps,
   ChatMessageVariant,
 } from './chat-message.js';
+import { chatMessageHooks as hooks } from './chat-message-hooks.js';
 import { ChatQuote } from './chat-quote.js';
 import { useIsInTranscript, useTranscriptContentRef } from './transcript-context.js';
 
@@ -40,6 +45,7 @@ type ChatMessageBodyProps = Pick<
   | 'onQuotePress'
   | 'error'
   | 'isEdited'
+  | 'isSpoken'
   | 'reactions'
   | 'actions'
   | 'children'
@@ -54,29 +60,6 @@ type ChatMessageBodyProps = Pick<
   delivery: ChatMessageDelivery | undefined;
   onRetry: (() => void) | undefined;
 };
-
-export const chatMessageHooks = createHooks('chat-message', [
-  'avatar',
-  'body',
-  'header',
-  'author',
-  'time',
-  'quote',
-  'content',
-  'footer',
-  'edited',
-  'stopped',
-  'delivery',
-  'delivery-icon',
-  'delivery-label',
-  'error',
-  'retry',
-  'reactions',
-  'readers',
-  'actions',
-]);
-
-const hooks = chatMessageHooks;
 
 const deliveryGlyphs: Record<ChatMessageDelivery, GlyphComponent> = {
   sending: ClockGlyph,
@@ -174,6 +157,7 @@ function ChatMessageFooter({
   time,
   getNow,
   isEdited,
+  isSpoken,
   isCancelled,
   delivery,
   deliveryPresentation,
@@ -182,29 +166,52 @@ function ChatMessageFooter({
 }: Partial<
   Pick<
     ChatMessageBodyProps,
-    'time' | 'getNow' | 'isEdited' | 'isCancelled' | 'delivery' | 'deliveryPresentation' | 'onRetry'
+    | 'time'
+    | 'getNow'
+    | 'isEdited'
+    | 'isSpoken'
+    | 'isCancelled'
+    | 'delivery'
+    | 'deliveryPresentation'
+    | 'onRetry'
   > & { retryRef: RefCallback<HTMLButtonElement> }
 >) {
-  const strings = useText(chatMessageStrings, commonStrings, contentStrings);
-  if (!time && !isEdited && !isCancelled && !delivery) return null;
-  const timeOnly = !isEdited && !isCancelled && !delivery;
+  const strings = useText(chatMessageStrings, contentStrings, chatVoiceStrings);
+  const timeOnly = !isEdited && !isSpoken && !isCancelled && !delivery;
+  if (!time && timeOnly) return null;
   return (
     <MessageFooter {...hooks.slot('footer', { timeOnly })}>
       <MessageTime time={time} getNow={getNow} />
+      {isSpoken ? <span {...hooks.slot('spoken')}>{strings.chatSpoken}</span> : null}
       {isEdited ? <span {...hooks.slot('edited')}>{strings.edited}</span> : null}
       {isCancelled ? <span {...hooks.slot('stopped')}>{strings.chatStopped}</span> : null}
-      {delivery === 'sending' && deliveryPresentation === 'fade' ? (
-        <VisuallyHidden as="span" className={hooks.slotClass('delivery')}>
-          {strings.chatDelivery(delivery)}
-        </VisuallyHidden>
-      ) : delivery ? (
-        <span {...hooks.slot('delivery')}>
-          <Glyph icon={deliveryGlyphs[delivery]} className={hooks.slotClass('delivery-icon')} />
-          <span {...hooks.slot('delivery-label')}>{strings.chatDelivery(delivery)}</span>
-        </span>
-      ) : null}
+      {delivery ? <DeliveryStatus delivery={delivery} presentation={deliveryPresentation} /> : null}
       {delivery === 'failed' && onRetry ? <RetryButton onRetry={onRetry} ref={retryRef} /> : null}
     </MessageFooter>
+  );
+}
+
+/** A sent message's delivery status: hidden while a fading message sends, else glyph and label. */
+function DeliveryStatus({
+  delivery,
+  presentation,
+}: {
+  delivery: NonNullable<ChatMessageBodyProps['delivery']>;
+  presentation: ChatMessageBodyProps['deliveryPresentation'];
+}) {
+  const strings = useText(chatMessageStrings);
+  if (delivery === 'sending' && presentation === 'fade') {
+    return (
+      <VisuallyHidden as="span" className={hooks.slotClass('delivery')}>
+        {strings.chatDelivery(delivery)}
+      </VisuallyHidden>
+    );
+  }
+  return (
+    <span {...hooks.slot('delivery')}>
+      <Glyph icon={deliveryGlyphs[delivery]} className={hooks.slotClass('delivery-icon')} />
+      <span {...hooks.slot('delivery-label')}>{strings.chatDelivery(delivery)}</span>
+    </span>
   );
 }
 
@@ -262,6 +269,7 @@ export function ChatMessageBody({
   error,
   onRetry,
   isEdited,
+  isSpoken,
   isCancelled,
   delivery,
   deliveryPresentation,
@@ -307,6 +315,7 @@ export function ChatMessageBody({
         time={time}
         getNow={getNow}
         isEdited={isEdited}
+        isSpoken={isSpoken}
         isCancelled={isCancelled}
         delivery={delivery}
         deliveryPresentation={deliveryPresentation}

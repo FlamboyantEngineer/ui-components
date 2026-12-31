@@ -11,18 +11,18 @@ import {
   type ChatSendOptions,
   type ChatSteerOptions,
   createIdFactory,
-  findMessage,
+  findCurrentReply,
   holdsReply,
   patchState,
   updateMessage,
 } from './chat-controller-state.js';
+import { dismissWaiting } from './chat-dismiss.js';
 import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
 import { type ChatReactionChange, setChatReaction } from './chat-reactions.js';
-import { isAwaitingReader, toDismissal } from './chat-reply.js';
 import { findChangedApproval, forgetRemovedRequests, rememberRequests } from './chat-requests.js';
 import { createResponses } from './chat-responses.js';
-import { abandonRun, checkAwaitedTargets, endRun, flushRun, respond } from './chat-run.js';
-import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
+import { abandonRun, checkAwaitedTargets, endRun, flushRun } from './chat-run.js';
+import { endChatReply } from './chat-stream-parts.js';
 import {
   continueReply,
   insertSteer,
@@ -43,6 +43,9 @@ import {
   suspendPreviews,
   takeUploadedFiles,
 } from './chat-uploads.js';
+import { createVoiceActions, sendThroughVoice } from './chat-voice-actions.js';
+import { abandonVoice, flushVoice, resetVoice } from './chat-voice-engine.js';
+import { createVoiceInternals, createVoiceStore } from './chat-voice-store.js';
 
 /** An edit of the conversation as it stands, such as a reaction or an older page. */
 export type ChatMessagesUpdate = (
@@ -53,48 +56,6 @@ export type ChatMessagesUpdate = (
 export type ChatControllerReaction = Omit<ChatReactionChange, 'participantId'> & {
   participantId?: string | undefined;
 };
-
-/**
- * The reply the controller answers for: the one it streams or last streamed into, wherever the
- * host's updates put it, or, before it streamed any, the conversation's last message.
- */
-function currentReply(engine: ChatEngineContext): ChatMessageData | undefined {
-  const { replyId, messages } = engine.store.get();
-  return replyId === undefined ? messages.at(-1) : findMessage(engine, replyId);
-}
-
-/**
- * Dismisses what the current reply waits for: denies its approvals and dismisses its questions,
- * without continuing it. A reply that is not running then never continues, so the calls it left
- * running are cancelled; a running one cancels them when it ends.
- */
-function dismissReply(engine: ChatEngineContext, reply: ChatMessageData | undefined) {
-  if (!reply) return;
-  engine.continuations.delete(reply.id);
-  for (const part of reply.parts.filter(isAwaitingReader)) {
-    if (part.id !== undefined)
-      respond(engine, {
-        target: { messageId: reply.id, partId: part.id },
-        response: toDismissal(part),
-        continues: false,
-      });
-  }
-  if (!holdsReply(engine.run, reply.id)) {
-    engine.callStarts.delete(reply.id);
-    updateMessage(engine, reply.id, cancelUnfinishedCalls);
-  }
-}
-
-/** A ready continuation can have run while an earlier question still holds the queue. */
-function dismissWaiting(engine: ChatEngineContext) {
-  // What the running reply asked before a steer holds it as much as what it asks now.
-  for (const id of engine.run?.earlier ?? []) dismissReply(engine, findMessage(engine, id));
-  dismissReply(engine, currentReply(engine));
-  for (const id of engine.continuations.keys()) {
-    const reply = findMessage(engine, id);
-    if (reply?.parts.some(isAwaitingReader)) dismissReply(engine, reply);
-  }
-}
 
 /**
  * The reader's message with the uploaded files, which leave the composer; nothing when it is blank,
@@ -115,11 +76,14 @@ function takeOutgoing(
 }
 
 function send(engine: ChatEngineContext, message: ChatOutgoingMessage, options: ChatSendOptions) {
+  // What was said before stands before it, and a session that is over takes no text.
+  flushVoice(engine);
   const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
+  if (sendThroughVoice(engine, outgoing)) return;
   dismissWaiting(engine);
   const { queue } = engine.store.get();
-  if (!engine.run && queue.length === 0) {
+  if (!engine.run && queue.length === 0 && engine.voice.waiting.length === 0) {
     startTurn(engine, outgoing);
     return;
   }
@@ -161,6 +125,7 @@ function sendNow(
   message: ChatOutgoingMessage,
   { prepare, ...options }: ChatSendOptions & ChatSteerOptions,
 ) {
+  flushVoice(engine);
   const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
   if (prepare && engine.run?.steer) {
@@ -218,7 +183,7 @@ function canRetry(engine: ChatEngineContext, message: ChatMessageData) {
 }
 
 function retry(engine: ChatEngineContext, messageId?: string) {
-  const reply = currentReply(engine);
+  const reply = findCurrentReply(engine);
   if (!reply || !canRetry(engine, reply)) return;
   if (messageId !== undefined && messageId !== reply.id) return;
   const baseParts = engine.lastRun?.replyId === reply.id ? engine.lastRun.baseParts : undefined;
@@ -236,6 +201,7 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
   try {
     if (engine.run) abandonRun(engine, engine.run);
     abortUploads(engine);
+    resetVoice(engine);
   } finally {
     engine.isResetting = false;
   }
@@ -280,11 +246,11 @@ function updateConversation(engine: ChatEngineContext, update: ChatMessagesUpdat
   checkAwaitedTargets(engine);
 }
 
-/** Creates the controller over `initialMessages`, reading the host's options through `getConfig`. */
-export function createChatEngine(
+/** The engine's state over `initialMessages`, before any command. */
+function createEngineContext(
   getConfig: () => ChatEngineConfig,
   initialMessages: readonly ChatMessageData[],
-) {
+): ChatEngineContext {
   const createId = createIdFactory();
   const engine: ChatEngineContext = {
     store: createValueStore<ChatControllerState>({
@@ -296,6 +262,7 @@ export function createChatEngine(
       attachments: [],
       alwaysAllowed: [],
       contextUsage: undefined,
+      voice: createVoiceStore(getConfig().voiceSetup),
     }),
     getConfig,
     createId,
@@ -310,7 +277,17 @@ export function createChatEngine(
     isHeldForEdit: false,
     lastRun: undefined,
     onSettle: (settled) => settle(engine, settled),
+    voice: createVoiceInternals(),
   };
+  return engine;
+}
+
+/** Creates the controller over `initialMessages`, reading the host's options through `getConfig`. */
+export function createChatEngine(
+  getConfig: () => ChatEngineConfig,
+  initialMessages: readonly ChatMessageData[],
+) {
+  const engine = createEngineContext(getConfig, initialMessages);
   rememberRequests(engine.requests, initialMessages);
   // A reset owns its abort listeners. They cannot enqueue work in either conversation.
   function command<Args extends unknown[]>(run: (...args: Args) => void) {
@@ -319,6 +296,7 @@ export function createChatEngine(
     };
   }
   return {
+    ...createVoiceActions(engine),
     store: engine.store,
     send: command((message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
       send(engine, message, options),
@@ -360,6 +338,7 @@ export function createChatEngine(
      * when the hook's component unmounts or is hidden.
      */
     dispose: command(() => {
+      abandonVoice(engine);
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
       interruptUploads(engine);
       suspendPreviews(engine);

@@ -28,3 +28,4 @@ export * from './question.js';
 export * from './seen.js';
 export * from './sources.js';
 export * from './tool-call.js';
+export * from './voice.js';

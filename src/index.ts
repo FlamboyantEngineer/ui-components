@@ -35,6 +35,7 @@ export * from './components/chat/parts.js';
 export * from './components/chat/question.js';
 export * from './components/chat/sources.js';
 export * from './components/chat/tool-call.js';
+export * from './components/chat/voice.js';
 export * from './components/chat-transcript/index.js';
 export * from './components/checkbox/index.js';
 export * from './components/choice-group/index.js';

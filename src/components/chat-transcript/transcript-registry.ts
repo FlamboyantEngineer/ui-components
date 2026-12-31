@@ -15,6 +15,10 @@ export interface TranscriptMessageEntry {
   error: string | undefined;
   /** Sent into a reply that runs on after it (a steer): the view stays where it is. */
   isSteer?: boolean | undefined;
+  /**
+   * Said or heard already in a voice session: its arrival neither moves the view nor is announced.
+   */
+  isQuiet?: boolean | undefined;
 }
 
 /** What each message reads back from the transcript. */

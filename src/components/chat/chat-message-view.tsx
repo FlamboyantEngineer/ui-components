@@ -11,6 +11,7 @@ import {
 import {
   ChatMessage,
   type ChatMessageGroupPosition,
+  type ChatMessageOrigin,
   type ChatQuoteData,
   type ChatReader,
   ChatReadReceipts,
@@ -82,6 +83,8 @@ export interface ChatMessageContext extends ChatCommandContext {
   thinkingUntil: ChatThinkingUntil;
   onQuotePress: (messageId: string) => void;
   onExpandedPartsChange: (messageId: string, expanded: ChatPartsExpansion) => void;
+  /** A voice session is on with its speaker unmuted: the reader hears the assistant's spoken turns. */
+  isVoiceHeard: boolean;
 }
 
 interface ChatMessageViewProps {
@@ -120,9 +123,18 @@ function useQuote(
  * The reactions, from the reader, other people and assistants, named by participant; the reader
  * toggles them in chats between people.
  */
-/** Whether the message was edited, deleted or sent into a running reply (a steer). */
-function toMessageMarks({ isEdited, isDeleted, isSteer }: ChatMessageData) {
-  return { isEdited, isDeleted, isSteer };
+/**
+ * Whether the message was edited, deleted, sent into a running reply (a steer) or said in a voice
+ * session. A spoken message arrives quietly when the reader said it, or heard it while the session
+ * is on with its speaker unmuted (UIC-CHAT-VOICE-4.3).
+ */
+function toMessageMarks(
+  { isEdited, isDeleted, isSteer, isSpoken }: ChatMessageData,
+  origin: ChatMessageOrigin,
+  isVoiceHeard: boolean,
+) {
+  const isQuiet = Boolean(isSpoken) && (origin === 'sent' || isVoiceHeard);
+  return { isEdited, isDeleted, isSteer, isSpoken, isQuiet };
 }
 
 function MessageReactions({ message, context }: Pick<ChatMessageViewProps, 'message' | 'context'>) {
@@ -218,7 +230,7 @@ export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
           deliveryPresentation={display.deliveryPresentation}
           error={message.error}
           onRetry={onRetry && canRetry ? () => onRetry(id) : undefined}
-          {...toMessageMarks(message)}
+          {...toMessageMarks(message, origin, context.isVoiceHeard)}
           quote={quote}
           onQuotePress={context.onQuotePress}
           reactions={

@@ -2364,3 +2364,207 @@
 .ui-chat__history-list > [role='option']:not(.ui-chat__history-item) {
   outline: none;
 }
+
+/* Chat Voice */
+
+/* The turns being spoken: faded, under the messages, until each settles into one. */
+.ui-chat__voice-turns {
+  flex: none;
+}
+
+/* Turns still being spoken read quieter than the messages they become. */
+.ui-chat-voice-turns {
+  display: grid;
+  gap: 4px;
+  padding-inline: 4px;
+  color: var(--ref-muted);
+}
+
+.ui-chat-voice-turns__turn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--ref-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.ui-chat-voice-turns__turn[data-role='user'] {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.ui-chat-voice-turns__status {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-style: italic;
+}
+
+/* A turn's words keep the line breaks a provider sends. */
+.ui-chat-voice-turns__text {
+  white-space: pre-wrap;
+}
+
+.ui-chat__voice-bar {
+  flex: none;
+}
+
+/* The bar over the composer: its words take the room, its controls their own width. */
+.ui-chat-voice-bar {
+  container: ui-chat-voice-bar / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-surface);
+}
+
+.ui-chat-voice-bar__words {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ui-chat-voice-bar__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.ui-chat-voice-bar__headline {
+  min-width: 0;
+  font-size: var(--ref-font-size-sm);
+  font-weight: var(--ref-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.ui-chat-voice-bar__headline[data-tone='danger'],
+.ui-chat-voice-bar__error {
+  color: var(--ref-danger);
+}
+
+.ui-chat-voice-bar__error,
+.ui-chat-voice-bar__quiet,
+.ui-chat-voice-bar__progress {
+  font-size: var(--ref-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.ui-chat-voice-bar__quiet {
+  color: var(--ref-muted);
+}
+
+.ui-chat-voice-bar__progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ref-muted);
+}
+
+.ui-chat-voice-bar__meters {
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+}
+
+.ui-chat-voice-bar__side {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ref-muted);
+}
+
+.ui-chat-voice-bar__glyph {
+  width: var(--ref-icon-size-sm);
+  height: var(--ref-icon-size-sm);
+}
+
+/* `gap: 2px` between small ghost buttons, as in a toolbar. */
+.ui-chat-voice-bar__controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.ui-chat-voice-bar__end {
+  color: var(--ref-danger);
+}
+
+/* Less than 27.5rem (440 px): the controls take a row of their own under the words. */
+@container ui-chat-voice-bar (width < 27.5rem) {
+  .ui-chat-voice-bar__controls {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+/* Five bars that rise with the level, `--ui-chat-voice-level` from 0 to 1. */
+.ui-chat-voice-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--ref-icon-size-sm);
+  color: var(--ref-muted);
+}
+
+.ui-chat-voice-meter[data-speaking] {
+  color: var(--ref-accent-ink);
+}
+
+.ui-chat-voice-meter__bar {
+  --ref-chat-voice-share: 0.45;
+
+  width: 2px;
+  height: calc(
+    3px + (var(--ref-icon-size-sm) - 3px) * var(--ref-chat-voice-share) *
+      var(--ui-chat-voice-level, 0)
+  );
+  border-radius: var(--ref-radius-full);
+  background: currentcolor;
+  transition: height var(--ref-duration-fast) ease-out;
+}
+
+.ui-chat-voice-meter__bar:nth-child(2) {
+  --ref-chat-voice-share: 0.8;
+}
+
+.ui-chat-voice-meter__bar:nth-child(3) {
+  --ref-chat-voice-share: 1;
+}
+
+.ui-chat-voice-meter__bar:nth-child(4) {
+  --ref-chat-voice-share: 0.7;
+}
+
+.ui-chat-voice-meter__bar:nth-child(5) {
+  --ref-chat-voice-share: 0.4;
+}
+
+/* The start button and its options sit at the composer's end and never shrink. */
+.ui-chat__voice-start,
+.ui-chat-voice-start,
+.ui-chat-voice-menu {
+  flex: none;
+}
+
+/* While a session is on, the start button shows the accent, as a pressed toggle does. */
+.ui-chat-voice-start[data-on] {
+  color: var(--ref-accent);
+}
+
+.ui-chat-voice-bar__spinner {
+  flex: none;
+}
+
+.ui-chat-voice-menu__menu,
+.ui-chat-voice-menu__submenu {
+  width: min(280px, calc(100vw - 18px));
+}

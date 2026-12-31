@@ -11,13 +11,9 @@ import type { AvatarIdentity, AvatarProps } from '../avatar/avatar.js';
 import { MessageAvatar, MessageContent } from '../message/message.js';
 import { RelativeTime, type RelativeTimeProps } from '../relative-time/relative-time.js';
 import { AnchoredTooltip } from '../tooltip/tooltip.js';
+import { chatMessageHooks as hooks } from './chat-message-hooks.js';
 import { useMessageIdentity } from './chat-message-identity.js';
-import {
-  ChatMessageAvatar,
-  ChatMessageBody,
-  ChatMessageHeader,
-  chatMessageHooks as hooks,
-} from './chat-message-parts.js';
+import { ChatMessageAvatar, ChatMessageBody, ChatMessageHeader } from './chat-message-parts.js';
 import { ChatMessageRoot } from './chat-message-root.js';
 import type { ChatQuoteData } from './chat-quote.js';
 
@@ -110,6 +106,13 @@ export interface ChatMessageProps
    * transcript keeps the view where it is instead of gliding it to the top.
    */
   isSteer?: boolean | undefined;
+  /** Marks the message as said in a voice session: "Spoken" in its footer. */
+  isSpoken?: boolean | undefined;
+  /**
+   * The reader said or heard it already, in a voice session: in a transcript its arrival neither
+   * moves the view nor is announced.
+   */
+  isQuiet?: boolean | undefined;
   /** Replaces the content, quote, reactions and actions with a deleted placeholder. */
   isDeleted?: boolean | undefined;
   /** The message this one replies to. */
@@ -133,9 +136,11 @@ function splitBodyProps({
   error,
   onRetry,
   isEdited,
+  isSpoken,
   reactions,
   actions,
   children,
+  isQuiet: _isQuiet,
   streamingCaret: _streamingCaret,
   variant: _variant,
   width: _width,
@@ -145,7 +150,7 @@ function splitBodyProps({
   ...own
 }: Omit<ChatMessageProps, 'className'>) {
   return [
-    { quote, onQuotePress, error, onRetry, isEdited, reactions, actions, children },
+    { quote, onQuotePress, error, onRetry, isEdited, isSpoken, reactions, actions, children },
     own,
   ] as const;
 }

@@ -177,7 +177,8 @@ export function useMessageContext(
   {
     participants,
     isAssistantChat,
-  }: { participants: ChatParticipantIndex; isAssistantChat: boolean },
+    isVoiceHeard = false,
+  }: { participants: ChatParticipantIndex; isAssistantChat: boolean; isVoiceHeard?: boolean },
 ): ChatMessageContext {
   const { conversationId, currentUserId, thinkingText, thinkingUntil = 'text' } = options;
   const visit = useMemo<ChatVisit>(() => ({ conversationId }), [conversationId]);
@@ -198,5 +199,6 @@ export function useMessageContext(
     thinkingUntil,
     onQuotePress: state.jumpTo,
     onExpandedPartsChange: state.setExpandedParts,
+    isVoiceHeard,
   });
 }

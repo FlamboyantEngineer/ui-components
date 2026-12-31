@@ -128,12 +128,16 @@
 }
 
 /*
- * A description starts under its label. In a menu where some rows have an icon, a row without one
- * keeps its text in line with theirs, as inset rows do anywhere.
+ * A description starts under its label, after an icon or a check mark. In a menu where some rows
+ * have an icon, a row without either keeps its text in line with theirs, as inset rows do anywhere.
  */
 .ui-menu-item__icon ~ .ui-menu-item__description,
+.ui-menu-item__check ~ .ui-menu-item__description,
 .ui-menu:has(.ui-menu-item__icon)
-  .ui-menu-item:not([data-inset], :has(> .ui-menu-item__icon, > .ui-menu-item__spinner))
+  .ui-menu-item:not(
+    [data-inset],
+    :has(> .ui-menu-item__icon, > .ui-menu-item__spinner, > .ui-menu-item__check)
+  )
   > :is(.ui-menu-item__label, .ui-menu-item__description),
 .ui-menu-item[data-inset] > :is(.ui-menu-item__label, .ui-menu-item__description) {
   padding-inline-start: var(--ref-menu-inset);

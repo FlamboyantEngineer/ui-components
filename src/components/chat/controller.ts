@@ -6,6 +6,8 @@ export type {
   ChatControllerOptions,
   ChatControllerProps,
   ChatControllerReaction,
+  ChatControllerVoice,
+  ChatControllerVoiceOptions,
   ChatMessagesUpdate,
   ChatQuestionResponse,
   ChatQueuedMessage,
@@ -15,6 +17,7 @@ export type {
   ChatSendContext,
   ChatSendFunction,
   ChatSendOptions,
+  ChatSpokenSendOptions,
   ChatSteerOptions,
   ChatStreamContext,
   ChatStreamEvent,
@@ -22,6 +25,8 @@ export type {
   ChatUploadContext,
   ChatUploadFunction,
   ChatUploadResult,
+  ChatVoiceContext,
+  ChatVoiceHandler,
 } from './chat-controller.js';
 export { useChatController } from './chat-controller.js';
 export type { ChatOutgoingMessage } from './chat-parts.js';

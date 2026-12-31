@@ -158,6 +158,7 @@ jobs:
               - src/components/chat/question.ts
               - src/components/chat/sources.ts
               - src/components/chat/tool-call.ts
+              - src/components/chat/voice.ts
               - src/components/scroll-region/overview.ts
               - src/components/select-field/composed.ts
               - src/components/text-diff/inline.ts

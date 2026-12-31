@@ -92,7 +92,9 @@ test.describe('Chat progress', () => {
     page,
     lab,
   }) => {
-    await openSlowHost(page, lab, 120);
+    // The steer has to arrive while the first reply streams: at 120 ms a chunk that reply lasts
+    // about 3 s, which typing the steer key by key on a busy runner could outlast.
+    await openSlowHost(page, lab, 400);
     await choose(page, 'At once');
     await demo(page).getByRole('button', { name: 'Add and more' }).click();
     const steer = page.getByRole('menuitemcheckbox', { name: /^Steer automatically/ });
@@ -107,7 +109,7 @@ test.describe('Chat progress', () => {
     await page.keyboard.press('Enter');
     await expect(
       demo(page).locator('article', { hasText: 'Steered: Make it a beach' }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
     await expect(demo(page).locator('article[data-status="cancelled"]')).toHaveCount(0);
     await expect(demo(page).locator('.ui-chat__queue')).toHaveCount(0);
     await page.reload();

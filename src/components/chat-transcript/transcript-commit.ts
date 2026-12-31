@@ -18,7 +18,7 @@ import { syncWithScroll } from './transcript-sync.js';
 /** Announces a message that arrived, or that finished streaming. */
 function announceMessage(runtime: TranscriptRuntime, settings: TranscriptSettings, key: string) {
   const entry = runtime.registry.entry(key);
-  if (!entry || entry.error !== undefined) return;
+  if (!entry || entry.error !== undefined || entry.isQuiet) return;
   settings.announcer.message({
     author: entry.authorName ?? null,
     text: entry.summary ?? readMessageText(runtime, key),
@@ -104,6 +104,8 @@ export function applyArrivals(
     const entry = runtime.registry.entry(key);
     if (!entry) continue;
     if (entry.error !== undefined) settings.announcer.notice(entry.error);
+    // A message said or heard in a voice session is no news to the reader, and no reason to move.
+    if (entry.isQuiet) continue;
     if (entry.origin === 'sent') sent = key;
     else if (entry.status === 'streaming') {
       runtime.streaming.add(key);

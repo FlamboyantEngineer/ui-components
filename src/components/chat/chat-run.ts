@@ -117,7 +117,7 @@ const frameTimeout = 250;
  * background tab; where there are no frames at all (the server), after the current task. `flush`
  * calls the returned cancel, which withdraws whichever of the two has not come.
  */
-function scheduleFlush(flush: () => void): () => void {
+export function scheduleFlush(flush: () => void): () => void {
   // The controller owns no element, so it paces its writes with the script's own window.
   /* eslint-disable no-restricted-globals -- the controller owns no element, so it paces writes with the script's window */
   if (typeof requestAnimationFrame === 'function') {
