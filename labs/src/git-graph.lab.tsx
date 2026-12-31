@@ -26,6 +26,12 @@ const frame = (width: number, height: number): CSSProperties => ({
   overflow: 'hidden',
 });
 
+/** Each card links to the commit's page on the sample remote. */
+const linkCommit = ({ hash }: GitGraphCommit) => ({
+  href: `https://example.com/app/commit/${hash}`,
+  label: 'Open on example.com',
+});
+
 const linear = readGitLog(readSampleLog('handbook'));
 const busy = readGitLog(readSampleLog('app'));
 
@@ -40,7 +46,12 @@ function OnPage() {
   return (
     <div data-lab-demo="page" style={{ display: 'grid', gap: 8 }}>
       <div style={frame(760, 460)}>
-        <GitGraph label="History of the app" {...graph} onCommitAction={setOpened} />
+        <GitGraph
+          label="History of the app"
+          {...graph}
+          onCommitAction={setOpened}
+          getCommitLink={linkCommit}
+        />
       </div>
       <LabReadout name="opened" label="Opened commit" value={opened ? opened.subject : 'none'} />
     </div>
@@ -60,7 +71,7 @@ function InDock() {
         maxSize={720}
         segment={
           <DockPanelSegment label="Graph" defaultSize={300}>
-            <GitGraph label="Commit graph" {...graph} />
+            <GitGraph label="Commit graph" {...graph} getCommitLink={linkCommit} />
           </DockPanelSegment>
         }
       >

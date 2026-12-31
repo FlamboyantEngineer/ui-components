@@ -41,7 +41,12 @@ test.describe('Git Graph lab', () => {
     await first.hover();
     const card = page.locator('.ui-git-graph-card');
     await expect(card).toBeVisible();
-    await expect(card.getByRole('group', { name: 'Contributors' })).toBeVisible();
+    await expect(card.getByRole('list', { name: 'Contributors' })).toBeVisible();
+    await expect(card.locator('.ui-git-graph-card__stats')).toHaveText(/^\d+ files? changed/u);
+    await expect(card.getByRole('link', { name: /^Open on example\.com/u })).toHaveAttribute(
+      'href',
+      /^https:\/\/example\.com\/app\/commit\/[0-9a-f]{40}$/u,
+    );
     const short = await card.locator('.ui-git-graph-card__hash-value').innerText();
     expect(short).toMatch(/^[0-9a-f]{7}$/u);
     await card.getByRole('button', { name: 'Copy commit hash' }).click();

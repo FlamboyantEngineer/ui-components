@@ -25,6 +25,7 @@ const log = [
     'HEAD -> refs/heads/main, refs/remotes/origin/main, refs/remotes/origin/HEAD, tag: refs/tags/v1.0',
     'Add the search box',
     'Draws a field above the list.\n\nCo-authored-by: Amara Okafor <amara@example.com>\n',
+    '\n\n 3 files changed, 12 insertions(+), 1 deletion(-)\n',
   ]),
   '\n',
   record([
@@ -38,6 +39,7 @@ const log = [
     '',
     'Start',
     '',
+    '\n\n 1 file changed, 4 insertions(+)\n',
   ]),
   record(['not a hash', '', '', '', '', '', '', '', '', '']),
 ].join('');
@@ -60,6 +62,7 @@ describe('git log reading', () => {
         { name: 'origin/main', kind: 'remote' },
         { name: 'v1.0', kind: 'tag' },
       ],
+      stats: { files: 3, insertions: 12, deletions: 1 },
     });
     expect(a).toEqual({
       hash: hashA,
@@ -68,6 +71,7 @@ describe('git log reading', () => {
       author: { name: 'Maria Santos', email: 'maria@example.com' },
       date: '2026-12-01T09:00:00+01:00',
       refs: [],
+      stats: { files: 1, insertions: 4, deletions: 0 },
     });
   });
 
@@ -106,6 +110,7 @@ describe('git log reading', () => {
       'log',
       '--date-order',
       '--decorate=full',
+      '--shortstat',
       `--format=${GIT_GRAPH_LOG_FORMAT}`,
       '--max-count=50',
       '--all',

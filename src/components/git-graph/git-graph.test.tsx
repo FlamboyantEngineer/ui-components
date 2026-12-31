@@ -14,7 +14,9 @@ const repositories = [
 ];
 
 function rowOf(subject: string) {
-  const row = screen.getByText(subject).closest('.ui-git-graph__row');
+  const row = screen
+    .getByText(subject, { selector: '.ui-git-graph__message' })
+    .closest('.ui-git-graph__row');
   if (!(row instanceof HTMLElement)) throw new Error(`No row for ${subject}`);
   return row;
 }
@@ -54,9 +56,16 @@ describe('GitGraph', () => {
     ).toEqual(['0', '1']);
     const chips = [...merge.querySelectorAll('.ui-git-graph__ref')];
     expect(chips.map((chip) => chip.getAttribute('data-kind'))).toEqual(['head', 'remote']);
+    // origin/main repeats main at the commit: its badge is the remote's glyph alone.
+    expect(chips[1]).toHaveAttribute('data-compact', 'true');
+    expect(chips[1]).toHaveAttribute('title', 'origin/main');
+    expect(chips[1]?.querySelector('.ui-git-graph__ref-name')).toBeNull();
+    expect(chips[0]?.querySelector('.ui-git-graph__ref-name')).toHaveTextContent('main');
+    expect(merge.querySelector('.ui-git-graph__node')).toHaveAttribute('r', '6.5');
+    expect(rowOf('Commit b').querySelector('.ui-git-graph__node')).toHaveAttribute('r', '4');
     expect(
       screen.getByRole('button', {
-        name: 'Merge branch feature, Maria Santos, Merge, Current branch main, Remote branch origin/main',
+        name: 'Merge branch feature, Merge, Current branch main, Remote branch origin/main',
       }),
     ).toBeInTheDocument();
     expect(rowOf('Commit c')).toHaveAttribute('data-color', '1');
@@ -71,7 +80,6 @@ describe('GitGraph', () => {
         'ui-git-graph__line',
         'ui-git-graph__node',
         'ui-git-graph__message',
-        'ui-git-graph__author',
         'ui-git-graph__refs',
         'ui-git-graph__ref',
         'ui-git-graph__ref-icon',
@@ -92,7 +100,7 @@ describe('GitGraph', () => {
       />,
     );
     expect(rowOf('Commit c')).toHaveAttribute('data-color', '0');
-    await user.click(screen.getByRole('button', { name: /^Commit b,/ }));
+    await user.click(screen.getByRole('button', { name: 'Commit b' }));
     expect(onCommitAction).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Commit b' }));
   });
 
@@ -114,33 +122,63 @@ describe('GitGraph', () => {
   it('UIC-GIT-GRAPH-1.3 opens a card with contributors, the message and a hash to copy', async () => {
     useFakeClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<GitGraph label="History" commits={forkAndMerge} />);
+    render(
+      <GitGraph
+        label="History"
+        commits={forkAndMerge}
+        getCommitLink={({ hash }) => ({
+          href: `https://example.com/commit/${hash}`,
+          label: 'Open on example.com',
+        })}
+      />,
+    );
     await user.hover(screen.getByRole('button', { name: /^Merge branch feature,/ }));
     await advance(600);
     const card = screen.getByRole('dialog', { name: 'Merge branch feature' });
-    expect(within(card).getByText('Maria Santos and 1 other')).toBeInTheDocument();
     expect(within(card).getByText(/Brings the feature in/)).toBeInTheDocument();
-    const people = within(card).getByRole('group', { name: 'Contributors' });
-    const rows = within(people).getAllByRole('listitem');
+    const people = within(card).getByRole('list', { name: 'Contributors' });
+    const rows = within(people).getAllByRole('listitem', { name: '' });
     expect(rows.map((row) => row.getAttribute('data-role'))).toEqual(['author', 'co-author']);
-    expect(within(htmlElement(rows[1])).getByText('Co-author')).toBeInTheDocument();
+    const author = htmlElement(rows[0]);
+    expect(within(author).getByRole('link', { name: 'Maria Santos' })).toHaveAttribute(
+      'href',
+      'mailto:maria@example.com',
+    );
+    expect(author.querySelector('.ui-git-graph-card__absolute-date')).toHaveTextContent(
+      /^\(December 1, 2026 at \d{1,2}:00\s?[AP]M\)$/,
+    );
+    expect(within(htmlElement(rows[1])).getByText('(Co-author)')).toBeInTheDocument();
+    expect(card.querySelector('.ui-git-graph-card__stats')).toHaveTextContent(
+      '1 file changed, 2 insertions(+), 1 deletion(-)',
+    );
     expect(within(card).getByText('d'.repeat(7))).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Open on example.com/ })).toHaveAttribute(
+      'href',
+      `https://example.com/commit/${'d'.repeat(40)}`,
+    );
     expectHooksMatchSpec(document.body, 'GIT-GRAPH', {
       slots: [
-        'ui-git-graph-card__summary',
-        'ui-git-graph-card__avatar',
-        'ui-git-graph-card__headline',
-        'ui-git-graph-card__date',
-        'ui-git-graph-card__subject',
-        'ui-git-graph-card__body',
         'ui-git-graph-card__contributors',
         'ui-git-graph-card__contributor',
+        'ui-git-graph-card__contributor-avatar',
         'ui-git-graph-card__contributor-name',
         'ui-git-graph-card__contributor-role',
+        'ui-git-graph-card__date',
+        'ui-git-graph-card__date-icon',
+        'ui-git-graph-card__relative-date',
+        'ui-git-graph-card__absolute-date',
+        'ui-git-graph-card__message',
+        'ui-git-graph-card__subject',
+        'ui-git-graph-card__body',
+        'ui-git-graph-card__stats',
+        'ui-git-graph-card__files',
+        'ui-git-graph-card__insertions',
+        'ui-git-graph-card__deletions',
         'ui-git-graph-card__refs',
         'ui-git-graph-card__hash',
         'ui-git-graph-card__hash-value',
         'ui-git-graph-card__copy',
+        'ui-git-graph-card__link',
       ],
     });
     await user.click(within(card).getByRole('button', { name: 'Copy commit hash' }));

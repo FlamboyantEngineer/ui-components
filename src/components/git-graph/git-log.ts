@@ -1,5 +1,10 @@
 import type { Key } from '../../core/props.js';
-import type { GitGraphCommit, GitGraphPerson, GitGraphRef } from './git-graph-model.js';
+import type {
+  GitGraphChangeStats,
+  GitGraphCommit,
+  GitGraphPerson,
+  GitGraphRef,
+} from './git-graph-model.js';
 
 /** A branch the graph can show alone. */
 export interface GitGraphBranch {
@@ -44,13 +49,29 @@ const FIELD = '\u001f';
 
 /**
  * The `git log --format` that `readGitLog` reads: hash, parents, author name, address and date,
- * committer name and address, full ref names (with `--decorate=full`), subject and body.
+ * committer name and address, full ref names (with `--decorate=full`), subject and body, then a
+ * last field that `--shortstat` writes its summary into.
  */
 export const GIT_GRAPH_LOG_FORMAT =
-  '%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%D%x1f%s%x1f%b';
+  '%x1e%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%D%x1f%s%x1f%b%x1f';
 
 /** The `git for-each-ref --format` that `readGitBranches` reads: full name, then `*` if checked out. */
 export const GIT_GRAPH_BRANCH_FORMAT = '%(refname)%1f%(HEAD)';
+
+const shortStat = /(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?/;
+
+const countOf = (value: string | undefined) => Number(value ?? '0');
+
+/** The summary `--shortstat` writes, or undefined without one (a merge, an empty commit). */
+function readStats(text: string | undefined): GitGraphChangeStats | undefined {
+  const match = shortStat.exec(text ?? '');
+  if (!match) return undefined;
+  return {
+    files: countOf(match[1]),
+    insertions: countOf(match[2]),
+    deletions: countOf(match[3]),
+  };
+}
 
 const coAuthorLine = /^co-authored-by:\s*(.+?)\s*(?:<([^>]*)>)?\s*$/i;
 
@@ -107,12 +128,10 @@ function readRecord(record: string): GitGraphCommit | null {
     refs,
     subject,
     rest,
+    stat,
   ] = record.split(FIELD);
   if (!hash || !/^[0-9a-f]{4,64}$/i.test(hash.trim())) return null;
   const author = readPerson(authorName, authorEmail);
-  const committer = readPerson(committerName, committerEmail);
-  const { body, coAuthors } = readBody(rest ?? '');
-  const isOtherCommitter = committer.name !== author.name || committer.email !== author.email;
   const commit: GitGraphCommit = {
     hash: hash.trim(),
     parents: (parents ?? '').split(' ').filter((parent) => parent !== ''),
@@ -121,15 +140,36 @@ function readRecord(record: string): GitGraphCommit | null {
     date: date?.trim() ?? '',
     refs: readRefs(refs ?? ''),
   };
+  const committer = committerName ? readPerson(committerName, committerEmail) : undefined;
+  return addDetails(commit, { ...readBody(rest ?? ''), committer, stats: readStats(stat) });
+}
+
+/** The commit with the details it has: the body, co-authors, another committer and the counts. */
+function addDetails(
+  commit: GitGraphCommit,
+  {
+    body,
+    coAuthors,
+    committer,
+    stats,
+  }: ReturnType<typeof readBody> & {
+    committer: GitGraphPerson | undefined;
+    stats: GitGraphChangeStats | undefined;
+  },
+): GitGraphCommit {
+  const { author } = commit;
   if (body) commit.body = body;
   if (coAuthors.length > 0) commit.coAuthors = coAuthors;
-  if (isOtherCommitter && committerName) commit.committer = committer;
+  if (committer && (committer.name !== author.name || committer.email !== author.email))
+    commit.committer = committer;
+  if (stats) commit.stats = stats;
   return commit;
 }
 
 /**
- * Reads the output of `git log --decorate=full --format=<GIT_GRAPH_LOG_FORMAT>` into commits, in
- * the order Git wrote them. A record without a hash is skipped.
+ * Reads the output of `git log --decorate=full --shortstat --format=<GIT_GRAPH_LOG_FORMAT>` into
+ * commits, in the order Git wrote them, with their change counts when Git wrote them. A record
+ * without a hash is skipped.
  */
 export function readGitLog(output: string): GitGraphCommit[] {
   return output
@@ -177,6 +217,7 @@ export function createGitLogSource(run: GitCommandRunner): GitGraphSource {
         'log',
         '--date-order',
         '--decorate=full',
+        '--shortstat',
         `--format=${GIT_GRAPH_LOG_FORMAT}`,
         `--max-count=${Math.max(1, Math.floor(limit))}`,
         // A branch name never starts an option, even one a reader typed.

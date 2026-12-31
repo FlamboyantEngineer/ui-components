@@ -30,6 +30,7 @@ export const forkAndMerge: GitGraphCommit[] = [
     subject: 'Merge branch feature',
     body: 'Brings the feature in.\n\nCo-authored-by: Kenji Watanabe <kenji@example.com>',
     coAuthors: [kenji],
+    stats: { files: 1, insertions: 2, deletions: 1 },
     refs: [
       { name: 'origin/main', kind: 'remote' },
       { name: 'main', kind: 'head' },

@@ -18,6 +18,20 @@ export interface GitGraphRef {
   kind: GitGraphRefKind;
 }
 
+/** How much a commit changed, as `git log --shortstat` counts it. */
+export interface GitGraphChangeStats {
+  files: number;
+  insertions: number;
+  deletions: number;
+}
+
+/** A page about a commit that its card links to, such as the commit on the remote's site. */
+export interface GitGraphCommitLink {
+  href: string;
+  /** The link's text, such as `Open on example.com`. */
+  label: string;
+}
+
 /** One commit, with the hashes of its parents. */
 export interface GitGraphCommit {
   /** The full commit hash. */
@@ -37,6 +51,8 @@ export interface GitGraphCommit {
   date: string;
   /** The branches and tags at this commit. */
   refs?: readonly GitGraphRef[] | undefined;
+  /** How much it changed against its first parent, when known. */
+  stats?: GitGraphChangeStats | undefined;
 }
 
 /** A line in a row's graph cell, between lane columns. */

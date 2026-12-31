@@ -22,12 +22,18 @@ export interface GitGraphStrings {
   gitGraphRef: (kind: 'head' | 'branch' | 'remote' | 'tag', name: string) => string;
   /** Heads the people in a commit's card. */
   gitGraphContributors: string;
-  /** What one person did for a commit. */
-  gitGraphRole: (role: 'author' | 'coAuthor' | 'committer') => string;
-  /** The author and how many more people contributed, as the card's summary. */
-  gitGraphContributorSummary: (name: string, others: number) => string;
+  /** Says after a name in a commit's card what else than authoring the person did. */
+  gitGraphRoleNote: (role: 'coAuthor' | 'committer') => string;
+  /** The absolute date after the relative one in a commit's card. */
+  gitGraphDate: (date: string) => string;
   /** Names the button that copies a commit's full hash. */
   gitGraphCopyHash: string;
+  /** How many files a commit changed. */
+  gitGraphFilesChanged: (count: number) => string;
+  /** How many lines a commit added. */
+  gitGraphInsertions: (count: number) => string;
+  /** How many lines a commit removed. */
+  gitGraphDeletions: (count: number) => string;
   /** Names a merge commit's node for a reader who cannot see the graph. */
   gitGraphMerge: string;
   /** Names the separator above a dock panel segment. */
@@ -37,7 +43,10 @@ export interface GitGraphStrings {
 /** The module's text, with the message values each text function reads its arguments as. */
 export const gitGraphStrings = defineStrings<GitGraphStrings>(english, {
   gitGraphRef: (kind, name) => ({ kind, name }),
-  gitGraphRole: (role) => ({ role }),
-  gitGraphContributorSummary: (name, others) => ({ name, others }),
+  gitGraphRoleNote: (role) => ({ role }),
+  gitGraphDate: (date) => ({ date }),
+  gitGraphFilesChanged: (count) => ({ count }),
+  gitGraphInsertions: (count) => ({ count }),
+  gitGraphDeletions: (count) => ({ count }),
   resizeSegment: (segment) => ({ segment }),
 });

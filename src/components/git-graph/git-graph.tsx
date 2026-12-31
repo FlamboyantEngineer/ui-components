@@ -15,6 +15,7 @@ import { GitGraphCell } from './git-graph-cell.js';
 import { gitGraphHooks as hooks } from './git-graph-hooks.js';
 import {
   type GitGraphCommit,
+  type GitGraphCommitLink,
   type GitGraphRowLayout,
   layoutGitGraph,
   orderGitCommits,
@@ -48,6 +49,8 @@ export interface GitGraphProps extends BaseProps, RefProps<HTMLDivElement> {
   isFailed?: boolean | undefined;
   /** Receives the commit a row's press, Enter or Space activates. */
   onCommitAction?: ((commit: GitGraphCommit) => void) | undefined;
+  /** The page a commit's card links to, such as the commit on the remote's site. */
+  getCommitLink?: ((commit: GitGraphCommit) => GitGraphCommitLink | undefined) | undefined;
   /** How many lane colors the sheet defines; lanes take them in turn. Defaults to 10. */
   colorCount?: number | undefined;
 }
@@ -57,6 +60,7 @@ interface GitGraphRowProps {
   layout: GitGraphRowLayout;
   colorCount: number;
   onCommitAction: ((commit: GitGraphCommit) => void) | undefined;
+  getCommitLink: ((commit: GitGraphCommit) => GitGraphCommitLink | undefined) | undefined;
 }
 
 /** The row a key moves focus to from `index` of `count`, or null for another key. */
@@ -90,16 +94,21 @@ function moveRowFocus(event: KeyboardEvent<HTMLUListElement>) {
   button.focus();
 }
 
-function GitGraphRow({ commit, layout, colorCount, onCommitAction }: GitGraphRowProps) {
+function GitGraphRow({
+  commit,
+  layout,
+  colorCount,
+  onCommitAction,
+  getCommitLink,
+}: GitGraphRowProps) {
   const strings = useText(gitGraphStrings);
   const refs = commit.refs ?? [];
   const colorSlot = layout.color % colorCount;
   const isMerge = new Set(commit.parents).size > 1;
   const isHead = refs.some((ref) => ref.kind === 'head');
-  // The visible parts sit apart on the row; the name joins them with the merge and the refs in words.
+  // The name joins the subject with the merge and the refs in words.
   const name = [
     commit.subject,
-    commit.author.name,
     ...(isMerge ? [strings.gitGraphMerge] : []),
     ...orderGitRefs(refs).map((ref) => strings.gitGraphRef(ref.kind, ref.name)),
   ].join(', ');
@@ -108,7 +117,9 @@ function GitGraphRow({ commit, layout, colorCount, onCommitAction }: GitGraphRow
       <PreviewTrigger
         className={hooks.slotClass('commit')}
         trigger="hover"
-        preview={<GitGraphCard commit={commit} colorSlot={colorSlot} />}
+        preview={
+          <GitGraphCard commit={commit} colorSlot={colorSlot} link={getCommitLink?.(commit)} />
+        }
         previewLabel={commit.subject}
         onPress={onCommitAction ? () => onCommitAction(commit) : undefined}
       >
@@ -116,9 +127,6 @@ function GitGraphRow({ commit, layout, colorCount, onCommitAction }: GitGraphRow
         <GitGraphCell layout={layout} colorCount={colorCount} isMerge={isMerge} isHead={isHead} />
         <span {...hooks.slot('message')} aria-hidden="true">
           {commit.subject}
-        </span>
-        <span {...hooks.slot('author')} aria-hidden="true">
-          {commit.author.name}
         </span>
         {refs.length > 0 ? <GitGraphRefs refs={refs} colorSlot={colorSlot} isDecorative /> : null}
       </PreviewTrigger>
@@ -151,9 +159,10 @@ function GitGraphStatus({
 }
 
 /**
- * A commit history drawn as a graph, one row per commit: colored lanes with a node per commit,
- * its subject, its author and the refs at it. Hovering or focusing a row opens a card with the
- * contributors, the date, the whole message and the hash with a copy button. A toolbar picks the
+ * A commit history drawn as a graph after VS Code's, one row per commit: colored lanes with a node
+ * per commit, its subject and badges for the refs at it. Hovering or focusing a row opens a card
+ * with the contributors, the date, the whole message, the change counts and the hash with a copy
+ * button. A toolbar picks the
  * repository and the branch, and refreshes. It fills any container: a page, a pane or a
  * `DockPanelSegment`.
  */
@@ -170,6 +179,7 @@ export function GitGraph({
   isLoading = false,
   isFailed = false,
   onCommitAction,
+  getCommitLink,
   colorCount = 10,
   className,
   id,
@@ -209,7 +219,7 @@ export function GitGraph({
           return layout ? (
             <GitGraphRow
               key={commit.hash}
-              {...{ commit, layout, onCommitAction }}
+              {...{ commit, layout, onCommitAction, getCommitLink }}
               colorCount={slots}
             />
           ) : null;

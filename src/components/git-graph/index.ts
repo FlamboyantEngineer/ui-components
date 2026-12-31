@@ -1,7 +1,9 @@
 export type { GitGraphProps, GitGraphRepository } from './git-graph.js';
 export { GitGraph } from './git-graph.js';
 export type {
+  GitGraphChangeStats,
   GitGraphCommit,
+  GitGraphCommitLink,
   GitGraphLine,
   GitGraphPerson,
   GitGraphRef,

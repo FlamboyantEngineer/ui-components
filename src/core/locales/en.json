@@ -820,9 +820,12 @@
   "gitGraphLoadFailed": "The history could not be read.",
   "gitGraphRef": "{kind, select, head {Current branch} branch {Branch} remote {Remote branch} other {Tag}} {name}",
   "gitGraphContributors": "Contributors",
-  "gitGraphRole": "{role, select, author {Author} coAuthor {Co-author} other {Committer}}",
-  "gitGraphContributorSummary": "{others, plural, =0 {{name}} one {{name} and # other} other {{name} and # others}}",
   "gitGraphCopyHash": "Copy commit hash",
+  "gitGraphRoleNote": "{role, select, coAuthor {(Co-author)} other {(Committer)}}",
+  "gitGraphDate": "({date})",
+  "gitGraphFilesChanged": "{count, plural, one {# file changed} other {# files changed}}",
+  "gitGraphInsertions": "{count, plural, one {# insertion(+)} other {# insertions(+)}}",
+  "gitGraphDeletions": "{count, plural, one {# deletion(-)} other {# deletions(-)}}",
   "gitGraphMerge": "Merge",
   "resizeSegment": "Resize {segment}"
 }

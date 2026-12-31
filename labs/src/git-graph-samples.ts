@@ -15,6 +15,8 @@ interface SampleCommit {
   author: SamplePerson;
   committer: SamplePerson;
   date: string;
+  /** What `--shortstat` prints: nothing for a merge, as Git prints by default. */
+  stat: string;
 }
 
 const people = {
@@ -37,6 +39,20 @@ function sampleHash(seed: number): string {
     hex += value.toString(16).padStart(4, '0');
   }
   return hex.slice(0, 40);
+}
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** A `--shortstat` summary that varies with the commit's number, the same on every run. */
+function sampleStat(seed: number): string {
+  const files = 1 + (seed % 4);
+  const insertions = 1 + ((seed * 13) % 40);
+  const deletions = (seed * 7) % 15;
+  return [
+    ` ${plural(files, 'file')} changed`,
+    `${plural(insertions, 'insertion')}(+)`,
+    ...(deletions > 0 ? [`${plural(deletions, 'deletion')}(-)`] : []),
+  ].join(', ');
 }
 
 /** A tiny repository: branches as tips, commits made in time order. */
@@ -75,6 +91,7 @@ class SampleRepository {
       author: people[by],
       committer: people[by],
       date: new Date(this.time).toISOString(),
+      stat: merged === undefined ? sampleStat(this.count) : '',
     });
     this.branches.set(branch, hash);
     return hash;
@@ -138,6 +155,7 @@ class SampleRepository {
           this.decorate(commit.hash),
           commit.subject,
           commit.body,
+          commit.stat ? `\n\n${commit.stat}\n` : '',
         ].join('\u001f'),
       )
       .join('\n');

@@ -33,7 +33,25 @@ export function orderGitRefs(refs: readonly GitGraphRef[]): GitGraphRef[] {
   ];
 }
 
-/** A commit's branches and tags as chips in its lane's color, the checked-out branch first. */
+/** The local branch a remote branch tracks by name: `main` for `origin/main`. */
+const trackedName = (name: string) => name.slice(name.indexOf('/') + 1);
+
+/**
+ * Whether a remote branch only repeats a local branch at the same commit, as `origin/main` beside
+ * `main`: its badge then shows the remote's glyph alone.
+ */
+function isRepeatedRemote(ref: GitGraphRef, refs: readonly GitGraphRef[]): boolean {
+  if (ref.kind !== 'remote') return false;
+  const local = trackedName(ref.name);
+  return refs.some(
+    (other) => (other.kind === 'head' || other.kind === 'branch') && other.name === local,
+  );
+}
+
+/**
+ * A commit's branches and tags as badges filled with its lane's color, the checked-out branch
+ * first; a remote branch that repeats a local one at the commit shows as its glyph alone.
+ */
 export function GitGraphRefs({
   refs,
   colorSlot,
@@ -47,20 +65,26 @@ export function GitGraphRefs({
       className={mergeClassNames(hooks.slotClass('refs'), className)}
       aria-hidden={isDecorative || undefined}
     >
-      {ordered.map((ref) => (
-        <span
-          key={`${ref.kind}:${ref.name}`}
-          {...hooks.slot('ref', { kind: ref.kind, color: colorSlot })}
-        >
-          <Glyph icon={refGlyphs[ref.kind]} className={hooks.slotClass('ref-icon')} />
-          <span {...hooks.slot('ref-name')} aria-hidden="true">
-            {ref.name}
+      {ordered.map((ref) => {
+        const isCompact = isRepeatedRemote(ref, refs);
+        return (
+          <span
+            key={`${ref.kind}:${ref.name}`}
+            {...hooks.slot('ref', { kind: ref.kind, color: colorSlot, compact: isCompact })}
+            title={isCompact ? ref.name : undefined}
+          >
+            <Glyph icon={refGlyphs[ref.kind]} className={hooks.slotClass('ref-icon')} />
+            {isCompact ? null : (
+              <span {...hooks.slot('ref-name')} aria-hidden="true">
+                {ref.name}
+              </span>
+            )}
+            {isDecorative ? null : (
+              <VisuallyHidden as="span">{strings.gitGraphRef(ref.kind, ref.name)}</VisuallyHidden>
+            )}
           </span>
-          {isDecorative ? null : (
-            <VisuallyHidden as="span">{strings.gitGraphRef(ref.kind, ref.name)}</VisuallyHidden>
-          )}
-        </span>
-      ))}
+        );
+      })}
     </span>
   );
 }

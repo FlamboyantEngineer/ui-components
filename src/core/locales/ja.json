@@ -820,9 +820,12 @@
   "gitGraphLoadFailed": "履歴を読み込めませんでした。",
   "gitGraphRef": "{kind, select, head {現在のブランチ} branch {ブランチ} remote {リモートブランチ} other {タグ}} {name}",
   "gitGraphContributors": "コントリビューター",
-  "gitGraphRole": "{role, select, author {作成者} coAuthor {共同作成者} other {コミッター}}",
-  "gitGraphContributorSummary": "{others, plural, =0 {{name}} other {{name} ほか # 人}}",
   "gitGraphCopyHash": "コミットハッシュをコピー",
+  "gitGraphRoleNote": "{role, select, coAuthor {(共同作成者)} other {(コミッター)}}",
+  "gitGraphDate": "({date})",
+  "gitGraphFilesChanged": "{count, plural, other {# 個のファイルを変更}}",
+  "gitGraphInsertions": "{count, plural, other {# 行の追加(+)}}",
+  "gitGraphDeletions": "{count, plural, other {# 行の削除(-)}}",
   "gitGraphMerge": "マージ",
   "resizeSegment": "{segment} のサイズを変更"
 }
