@@ -6,9 +6,9 @@
 
 /* The defaults sit on the root, where the theme's tokens are, so a host's colors on any ancestor win. */
 :root {
-  --ref-voice-orb-color-1: var(--ref-accent);
-  --ref-voice-orb-color-2: var(--ref-category-5);
-  --ref-voice-orb-color-3: var(--ref-category-2);
+  --ref-voice-orb-color-1: var(--ref-category-0-fill);
+  --ref-voice-orb-color-2: var(--ref-category-5-fill);
+  --ref-voice-orb-color-3: var(--ref-category-2-fill);
 }
 .ui-voice-orb {
   --ref-voice-orb-size: 5rem;
@@ -95,7 +95,10 @@
   translate: -2% 12%;
 }
 
-/* A highlight, so the disc reads as round. */
+/*
+ * A highlight, so the disc reads as round. It screens the disc, so it only ever lightens: where
+ * the fills are pale and the color on them dark, it leaves the disc as it is.
+ */
 .ui-voice-orb__glint {
   position: absolute;
   inset: 8% 30% 58% 14%;
@@ -105,6 +108,7 @@
     color-mix(in srgb, var(--ref-on-fill) 55%, transparent),
     transparent
   );
+  mix-blend-mode: screen;
 }
 
 /* The ripple pattern draws a smaller disc, so its rings spread out within the orb's box. */
