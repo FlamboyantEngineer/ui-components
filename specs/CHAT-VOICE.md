@@ -124,7 +124,7 @@ Verification: `src/components/chat/chat-voice.test.tsx`
 
 ### UIC-CHAT-VOICE-4.3 - Spoken messages
 
-A message with `isSpoken` shall say "Spoken" in its footer ([UIC-CHAT-TRANSCRIPT-2.16](CHAT-TRANSCRIPT.md#uic-chat-transcript-216---spoken-and-quiet-messages)). The reader's spoken message does not take the view to it as a sent one does, and an assistant's spoken message is not announced while the session is on with its speaker unmuted, since the reader heard it.
+A message with `isSpoken` shall show in italics, with no visible label, and say "Spoken" to assistive technology in its footer ([UIC-CHAT-TRANSCRIPT-2.16](CHAT-TRANSCRIPT.md#uic-chat-transcript-216---spoken-and-quiet-messages)). The reader's spoken message does not take the view to it as a sent one does, and an assistant's spoken message is not announced while the session is on with its speaker unmuted, since the reader heard it.
 
 Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/use-message-context.ts`, `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat-voice.test.tsx`

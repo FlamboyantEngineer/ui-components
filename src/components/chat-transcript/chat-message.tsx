@@ -106,7 +106,10 @@ export interface ChatMessageProps
    * transcript keeps the view where it is instead of gliding it to the top.
    */
   isSteer?: boolean | undefined;
-  /** Marks the message as said in a voice session: "Spoken" in its footer. */
+  /**
+   * Marks the message as said in a voice session: `data-spoken`, which the reference stylesheet
+   * sets in italics, and "Spoken" for assistive technology in its footer.
+   */
   isSpoken?: boolean | undefined;
   /**
    * The reader said or heard it already, in a voice session: in a transcript its arrival neither
@@ -366,6 +369,7 @@ export const ChatMessage = /* @__PURE__ */ memo(function ChatMessage({
     delivery,
     deliveryPresentation,
     deleted: isDeleted,
+    spoken: rest.isSpoken === true,
     hovered: isHovered,
     focusWithin: isFocusWithin,
     avatarHidden: display.avatarHidden,

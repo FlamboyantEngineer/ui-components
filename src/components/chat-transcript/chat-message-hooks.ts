@@ -12,7 +12,6 @@ export const chatMessageHooks = createHooks('chat-message', [
   'content',
   'footer',
   'edited',
-  'spoken',
   'stopped',
   'delivery',
   'delivery-icon',
