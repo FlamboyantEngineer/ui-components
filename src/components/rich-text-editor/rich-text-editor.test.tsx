@@ -19,6 +19,7 @@ import {
   selectRange,
   ViewProbe,
 } from '../../../test/rich-text-fixtures.js';
+import { pause } from '../../../test/timers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Dialog } from '../dialog/dialog.js';
 import { getFieldUndo } from '../field/field.js';
@@ -206,6 +207,9 @@ function submittedEntry(name: string) {
   const entry = new FormData(form).get(name);
   return typeof entry === 'string' ? readRichTextJson(entry) : entry;
 }
+
+/** Keeps a selection change from the page's listeners, as a browser that reports it late. */
+const holdReport = (event: Event) => event.stopImmediatePropagation();
 
 describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-11.2 is a field whose control is a labelled multi-line document', () => {
@@ -734,6 +738,23 @@ describe('RichTextEditor', () => {
       expect(blocks?.join('|')).toBe(expected);
     },
   );
+
+  it('UIC-RICH-TEXT-EDITOR-3.5 keeps a caret key pressed just after focus', async () => {
+    const { user, value } = renderEditor({ defaultValue: pearNote });
+    await user.tab();
+    const content = getContent();
+    const text = requireDefined(content.querySelector('p')?.firstChild);
+    // End goes down at once, and the browser moves the caret but reports the move only after the
+    // editor's check of the selection twenty milliseconds after focus.
+    window.addEventListener('selectionchange', holdReport, { capture: true, once: true });
+    act(() => {
+      content.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      document.getSelection()?.collapse(text, 10);
+    });
+    await act(() => pause(30));
+    await user.keyboard('X');
+    expect(value()?.content?.[0]?.content?.[0]?.text).toBe('Pick pearsX');
+  });
 
   it('UIC-RICH-TEXT-EDITOR-3.4 undoes and redoes edits', async () => {
     const { user, value } = renderEditor({ defaultValue: pearNote, children: <ViewProbe /> });

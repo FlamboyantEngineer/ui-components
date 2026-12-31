@@ -187,7 +187,7 @@ Verification: `src/components/chat-transcript/chat-message-renders.test.tsx`
 
 ### UIC-CHAT-TRANSCRIPT-2.16 - Spoken and quiet messages
 
-`isSpoken` shall show the provider string `chatSpoken` ("Spoken") in `ui-chat-message__spoken` in the footer, before the edited marker, for a message said in a voice session. `isQuiet` says that the reader said or heard the message already: in a transcript its arrival neither brings the view to it (in `anchor` or `follow` mode, nor clears the count of what arrived) nor is announced, also once it completes; its error is still announced.
+`isSpoken` marks a message said in a voice session: the root publishes `data-spoken`, which the reference stylesheet draws as italic content with no visible label, and the footer holds the provider string `chatSpoken` ("Spoken") for assistive technology only, visually hidden, before the edited marker. The footer counts as time-only when nothing else shows in it. `isQuiet` says that the reader said or heard the message already: in a transcript its arrival neither brings the view to it (in `anchor` or `follow` mode, nor clears the count of what arrived) nor is announced, also once it completes; its error is still announced.
 
 Implementation: `src/components/chat-transcript/chat-message.tsx`, `src/components/chat-transcript/chat-message-parts.tsx`, `src/components/chat-transcript/transcript-commit.ts`, `src/components/chat-transcript/transcript-registry.ts`
 Verification: `src/components/chat-transcript/chat-message-spoken.test.tsx`
@@ -401,7 +401,6 @@ Verification: `src/components/chat-transcript/chat-grouping.test.ts`
 | `ui-chat-message__footer`         | slot      |                                                  | A time placed in the footer, the markers and the delivery status, after the content.            |
 | `data-time-only`                  | state     | `true`                                           | On the footer: it holds only the time, no marker or delivery status.                            |
 | `ui-chat-message__edited`         | slot      |                                                  | The edited marker.                                                                              |
-| `ui-chat-message__spoken`         | slot      |                                                  | The spoken marker.                                                                              |
 | `ui-chat-message__stopped`        | slot      |                                                  | The stopped marker of a cancelled message.                                                      |
 | `ui-chat-message__delivery`       | slot      |                                                  | The delivery status of a message the reader sent.                                               |
 | `ui-chat-message__delivery-icon`  | slot      |                                                  | The delivery status glyph (also `ui-glyph`).                                                    |
@@ -413,6 +412,7 @@ Verification: `src/components/chat-transcript/chat-grouping.test.ts`
 | `data-group-position`             | attribute | `single`, `first`, `middle`, `last`              | On a message: its place in a run of messages by one author.                                     |
 | `data-delivery`                   | attribute | `sending`, `sent`, `delivered`, `read`, `failed` | On a message: where a message the reader sent has got to.                                       |
 | `data-deleted`                    | state     | `true`                                           | On a message: it was deleted.                                                                   |
+| `data-spoken`                     | state     | `true`                                           | On a message: it was said in a voice session (`isSpoken`).                                      |
 | `data-hovered`                    | state     | `true`                                           | On a message: a pointer rests on it. On a pressable quote: the pointer is over it (React Aria). |
 | `data-focus-within`               | state     | `true`                                           | On a message: it or an element inside it has focus.                                             |
 | `data-pressed`                    | state     | `true`                                           | On a pressable quote: it is pressed (React Aria).                                               |
