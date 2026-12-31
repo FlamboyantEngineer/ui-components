@@ -443,8 +443,8 @@
 }
 
 .ui-chat-message__edited,
-.ui-chat-message__spoken,
-.ui-chat-message__stopped {
+.ui-chat-message__stopped,
+.ui-chat-message[data-spoken] .ui-chat-message__content {
   font-style: italic;
 }
 
