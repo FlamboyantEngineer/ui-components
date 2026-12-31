@@ -26,7 +26,7 @@ test.describe('Chat voice', () => {
     await expect(bar.getByRole('button', { name: 'End voice' })).toBeVisible();
   });
 
-  test('UIC-CHAT-VOICE-4.1 turns what was said into messages marked Spoken and stores them', async ({
+  test('UIC-CHAT-VOICE-4.1 UIC-CHAT-VOICE-4.3 turns what was said into italic spoken messages and stores them', async ({
     page,
     lab,
   }) => {
@@ -35,10 +35,13 @@ test.describe('Chat voice', () => {
     await expect(chat.locator('.ui-chat__voice-bar')).toHaveAttribute('data-state', 'live');
     await chat.getByRole('button', { name: 'Say “What is on my list today?”' }).click();
     const reply = chat.locator('article').filter({ hasText: 'You have three things' });
-    await expect(reply).toContainText('Spoken');
-    await expect(
-      chat.locator('article').filter({ hasText: 'What is on my list today?' }),
-    ).toContainText('Spoken');
+    const asked = chat.locator('article').filter({ hasText: 'What is on my list today?' });
+    // Spoken messages read in italics with no visible label (UIC-CHAT-VOICE-4.3).
+    for (const message of [reply, asked]) {
+      await expect(message).toHaveAttribute('data-spoken');
+      await expect(message.locator('.ui-chat-message__content')).toHaveCSS('font-style', 'italic');
+      await expect(message.getByText('Spoken', { exact: true })).toHaveClass(/ui-visually-hidden/);
+    }
     await expect(chat.locator('[data-lab-output="stored"]')).toContainText(
       'assistant: You have three things',
     );

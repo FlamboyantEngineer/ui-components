@@ -37,13 +37,21 @@ describe('ChatMessage spoken', () => {
     uninstallTranscriptLayout();
   });
 
-  it('UIC-CHAT-TRANSCRIPT-2.16 says Spoken in the footer of a spoken message', () => {
+  it('UIC-CHAT-TRANSCRIPT-2.16 marks a spoken message for italics and says Spoken only to assistive technology', () => {
     render(
-      <ChatMessage origin="received" author={{ name: 'Helper' }} isSpoken>
-        Said aloud
-      </ChatMessage>,
+      <>
+        <ChatMessage origin="received" author={{ name: 'Helper' }} isSpoken>
+          Said aloud
+        </ChatMessage>
+        <ChatMessage origin="received" author={{ name: 'Helper' }}>
+          Typed
+        </ChatMessage>
+      </>,
     );
-    expect(screen.getByText('Spoken')).toHaveClass('ui-chat-message__spoken');
+    const [spoken, typed] = screen.getAllByRole('article');
+    expect(spoken).toHaveAttribute('data-spoken');
+    expect(typed).not.toHaveAttribute('data-spoken');
+    expect(screen.getByText('Spoken')).toHaveClass('ui-visually-hidden');
   });
 
   it('UIC-CHAT-TRANSCRIPT-2.16 announces nothing of a quiet arrival, and others as before', () => {

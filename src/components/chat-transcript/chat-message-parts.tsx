@@ -177,12 +177,12 @@ function ChatMessageFooter({
   > & { retryRef: RefCallback<HTMLButtonElement> }
 >) {
   const strings = useText(chatMessageStrings, contentStrings, chatVoiceStrings);
-  const timeOnly = !isEdited && !isSpoken && !isCancelled && !delivery;
-  if (!time && timeOnly) return null;
+  const timeOnly = !isEdited && !isCancelled && !delivery;
+  if (!time && timeOnly && !isSpoken) return null;
   return (
     <MessageFooter {...hooks.slot('footer', { timeOnly })}>
       <MessageTime time={time} getNow={getNow} />
-      {isSpoken ? <span {...hooks.slot('spoken')}>{strings.chatSpoken}</span> : null}
+      {isSpoken ? <VisuallyHidden as="span">{strings.chatSpoken}</VisuallyHidden> : null}
       {isEdited ? <span {...hooks.slot('edited')}>{strings.edited}</span> : null}
       {isCancelled ? <span {...hooks.slot('stopped')}>{strings.chatStopped}</span> : null}
       {delivery ? <DeliveryStatus delivery={delivery} presentation={deliveryPresentation} /> : null}
