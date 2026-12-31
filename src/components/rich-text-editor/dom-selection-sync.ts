@@ -5,17 +5,21 @@ import type { EditorView } from 'prosemirror-view';
 
 // The parts of the view ProseMirror keeps internal that taking focus as it does needs: whether it
 // counts itself focused, and its reader of the browser's changes and selection.
-declare module 'prosemirror-view' {
-  interface EditorView {
-    focused: boolean;
-    readonly domObserver?: {
-      flush(): void;
-      stop(): void;
-      start(): void;
-      readonly currentSelection: { eq(selection: Selection): boolean };
-    };
-    domSelectionRange(): Selection;
-  }
+interface ViewInternals {
+  focused: boolean;
+  readonly domObserver?: {
+    flush(): void;
+    stop(): void;
+    start(): void;
+    readonly currentSelection: { eq(selection: Selection): boolean };
+  };
+  domSelectionRange(): Selection;
+}
+
+/** The view with the internals ProseMirror keeps on every view it builds. */
+function internalsOf(view: EditorView): EditorView & ViewInternals {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every prosemirror-view EditorView carries focused, domObserver and domSelectionRange
+  return view as EditorView & ViewInternals;
 }
 
 /** The text positions of the browser's selection in the view, or `null` when it is elsewhere. */
@@ -83,7 +87,7 @@ function noteInput(view: EditorView): void {
     since.input = true;
     return;
   }
-  if (view.focused) return;
+  if (internalsOf(view).focused) return;
   // A press outside focus brings focus in the same task.
   const pressed = { input: true };
   sinceFocus.set(view, pressed);
@@ -99,7 +103,8 @@ function noteInput(view: EditorView): void {
  * reported, such as an arrow pressed just after focus, would be undone. Where the reader pressed
  * or typed since, the view reads the browser's selection instead.
  */
-function takeFocus(view: EditorView): false {
+function takeFocus(editor: EditorView): false {
+  const view = internalsOf(editor);
   const observer = view.domObserver;
   if (view.focused || !observer) return false;
   const focusing = { input: sinceFocus.get(view)?.input === true };
