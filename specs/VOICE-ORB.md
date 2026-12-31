@@ -29,7 +29,7 @@ Verification: `src/components/voice-orb/voice-orb.test.tsx`, `e2e/voice-orb.spec
 
 ### UIC-VOICE-ORB-2.2 - Reference look
 
-The reference stylesheet shall draw the disc from three colors, `--ref-voice-orb-color-1` to `--ref-voice-orb-color-3` (the accent, teal and violet by default), which a host sets on the orb or any ancestor, and size it by `--ref-voice-orb-size`. The disc and its shapes swell with the level. `swirl` turns the shapes around the middle, `breathe` swells and brightens the disc, `ripple` sends the rings out further the louder the voice, and `wave` stretches the disc one way and then the other. `idle` is slow and paler, `listening` faster, `speaking` faster still and `thinking` fastest. Every part stays inside the orb's box as it moves, so nothing it draws lies under text beside it, apart from a glow. Under reduced motion nothing moves by itself.
+The reference stylesheet shall draw the disc from three colors, `--ref-voice-orb-color-1` to `--ref-voice-orb-color-3` (the blue, teal and violet category fills by default, which keep their hue in every theme), which a host sets on the orb or any ancestor, and size it by `--ref-voice-orb-size`. The disc and its shapes swell with the level. `swirl` turns the shapes around the middle, `breathe` swells and brightens the disc, `ripple` sends the rings out further the louder the voice, and `wave` stretches the disc one way and then the other. `idle` is slow and paler, `listening` faster, `speaking` faster still and `thinking` fastest. Every part stays inside the orb's box as it moves, so nothing it draws lies under text beside it, apart from a glow. Under reduced motion nothing moves by itself.
 
 Implementation: `labs/reference/voice-orb.css`
 Verification: `e2e/voice-orb.spec.ts`
