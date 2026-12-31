@@ -11,6 +11,8 @@ import type {
 import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatRequests } from './chat-requests.js';
 import type { ChatStreamEvent } from './chat-stream.js';
+import type { ChatSpokenTurn, ChatVoiceSetup } from './chat-voice-model.js';
+import type { ChatVoiceHandler, ChatVoiceStore, VoiceInternals } from './chat-voice-store.js';
 
 /** How the controller's `send` and `sendNow` take a message. */
 export interface ChatSendOptions {
@@ -132,6 +134,8 @@ export interface ChatControllerState {
   alwaysAllowed: readonly string[];
   /** What the last `usage` event or completed compaction said of the room the conversation takes. */
   contextUsage: ChatContextUsage | undefined;
+  /** What the voice controls show: the setup, the session's status and the turns being spoken. */
+  voice: ChatVoiceStore;
 }
 
 /** The host's options as the controller reads them, latest first. */
@@ -150,6 +154,16 @@ export interface ChatEngineConfig {
   failureText: string;
   /** The provider clock (`useClock`), which dates messages and times reasoning and tool calls. */
   getNow: () => Date;
+  /** Does what the reader asks of a voice session; without it nothing of voice shows. */
+  voice?: ChatVoiceHandler | undefined;
+  /** What the host offers for voice, which replaces the controller's whenever it changes. */
+  voiceSetup?: ChatVoiceSetup | undefined;
+  /** Receives the setup with the reader's choices and the host's device lists, to store them. */
+  onVoiceSetupChange?: ((setup: ChatVoiceSetup) => void) | undefined;
+  /** Receives each spoken turn as it becomes a message, to store with the conversation. */
+  onSpokenTurn?: ((turn: ChatSpokenTurn) => void) | undefined;
+  /** The error a failed voice session shows when the host gives no reason. */
+  voiceFailureText?: string | undefined;
 }
 
 /** One running reply. */
@@ -215,6 +229,8 @@ export interface ChatEngineContext {
    * the reply or send the next queued message.
    */
   onSettle: (settled: ChatSettled) => void;
+  /** The voice session's mailbox, turn order and spoken requests. */
+  readonly voice: VoiceInternals;
 }
 
 /** A promise with its settle functions. */
@@ -298,4 +314,16 @@ export function updateMessage(
 /** The tools the reader always allows: the host's, else the controller's own. */
 export function readAlwaysAllowed(engine: ChatEngineContext): readonly string[] {
   return engine.getConfig().alwaysAllowed ?? engine.store.get().alwaysAllowed;
+}
+
+/**
+ * The reply the controller answers for: the one it streams or last streamed into, wherever the
+ * host's updates put it, or, before it streamed any, the conversation's last message that was not
+ * spoken: speech answers nothing.
+ */
+export function findCurrentReply(engine: ChatEngineContext): ChatMessageData | undefined {
+  const { replyId, messages } = engine.store.get();
+  return replyId === undefined
+    ? messages.findLast((message) => !message.isSpoken)
+    : findMessage(engine, replyId);
 }

@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
+import { useEffect, useMemo, useState } from 'react';
 import { useClock, useText } from '../../core/provider.js';
 import {
   chatControllerStrings,
+  chatVoiceStrings,
   commonStrings,
   contentStrings,
   reviewStrings,
@@ -14,12 +14,9 @@ import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import type { AttachmentData } from '../attachment/attachment.js';
-import {
-  type ChatApprovalLevel,
-  type ChatApprovalPickerProps,
-  findApprovalLevel,
-} from './chat-approval-picker.js';
+import type { ChatApprovalLevel, ChatApprovalPickerProps } from './chat-approval-picker.js';
 import { defaultCompactionShare, isCompacting, needsCompaction } from './chat-context-room.js';
+import { useApprovalLevel } from './chat-controller-approval.js';
 import type {
   ChatContextUsage,
   ChatEngineConfig,
@@ -31,6 +28,13 @@ import type {
   ChatUploadFunction,
 } from './chat-controller-state.js';
 import {
+  type ChatControllerVoice,
+  type ChatControllerVoiceOptions,
+  toVoice,
+  useVoiceSetup,
+  useVoiceView,
+} from './chat-controller-voice.js';
+import {
   type ChatControllerReaction,
   type ChatEngine,
   type ChatMessagesUpdate,
@@ -39,6 +43,7 @@ import {
 import { type ChatMessageText, listPrompts } from './chat-model.js';
 import type { ChatMessageData, ChatOutgoingMessage, ChatRequestTarget } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
+import type { ChatVoiceView } from './chat-voice-model.js';
 
 export type {
   ChatContextUsage,
@@ -52,6 +57,7 @@ export type {
   ChatUploadFunction,
   ChatUploadResult,
 } from './chat-controller-state.js';
+export type { ChatControllerVoice, ChatControllerVoiceOptions } from './chat-controller-voice.js';
 export type { ChatControllerReaction, ChatMessagesUpdate } from './chat-engine.js';
 export type { ChatRequestTarget } from './chat-parts.js';
 export type {
@@ -60,8 +66,10 @@ export type {
   ChatReaderResponse,
 } from './chat-reply.js';
 export type { ChatStreamContext, ChatStreamEvent, ChatStreamEventType } from './chat-stream.js';
+export type { ChatSpokenSendOptions } from './chat-voice-spoken.js';
+export type { ChatVoiceContext, ChatVoiceHandler } from './chat-voice-store.js';
 
-export interface ChatControllerOptions {
+export interface ChatControllerOptions extends ChatControllerVoiceOptions {
   /** Streams the assistant's reply to the conversation, which ends with the reader's message. */
   send: ChatSendFunction;
   /** The reader's participant id, the author of the messages they send. */
@@ -112,6 +120,8 @@ export interface ChatControllerProps {
   canRetry: (message: ChatMessageData) => boolean;
   /** Runs the controller's reply again when `messageId` is that reply and it failed. */
   onRetry: (messageId: string) => void;
+  /** The voice controls' view of the session; set only with the controller's `voice`. */
+  voice?: ChatVoiceView | undefined;
   /** Lets the tool call in the given message run once. */
   onApprove: (target: ChatRequestTarget) => void;
   /** Refuses the tool call in the given message, with the reader's reason. */
@@ -228,12 +238,16 @@ export interface ChatController {
   needsCompaction: () => boolean;
   /** The running reply condenses the conversation now. */
   isCompacting: boolean;
+  /** The voice session; `undefined` without the controller's `voice` handler. */
+  voice: ChatControllerVoice | undefined;
   /** Everything a chat needs, to spread into it. */
   props: ChatControllerProps;
 }
 
+type ChatEngineState = ReturnType<ChatEngine['store']['get']>;
+
 /** The reply the controller streams into, wherever it stands in the conversation. */
-function findReply({ messages, replyId }: ReturnType<ChatEngine['store']['get']>) {
+function findReply({ messages, replyId }: ChatEngineState) {
   return messages.findLast((message) => message.id === replyId);
 }
 
@@ -290,18 +304,21 @@ function useChatProps(
   state: ReturnType<ChatEngine['store']['get']>,
   options: Pick<ChatControllerOptions, 'currentUserId' | 'upload' | 'showUpdates'> & {
     approvalPicker: ChatApprovalPickerProps | undefined;
+    hasVoice: boolean;
   },
 ): ChatControllerProps {
   const { messages, isPending, queue, attachments, conversation } = state;
   const actions = useMemo(() => bindActions(engine, conversation), [engine, conversation]);
-  const { currentUserId, upload, showUpdates = true, approvalPicker } = options;
+  const { currentUserId, upload, showUpdates = true, approvalPicker, hasVoice } = options;
   const canUpload = upload !== undefined;
   const input = useEqualValue({ messages, currentUserId }, keepsPrompts);
   const prompts = useMemo(() => listPrompts(input.messages, input.currentUserId), [input]);
   const history = useStableArray(prompts);
+  const voice = useVoiceView(engine, state.voice, { conversation, hasVoice });
   return useMemo(
     () => ({
       ...actions,
+      ...(voice && { voice }),
       messages,
       sessionKey: conversation,
       showUpdates,
@@ -319,6 +336,7 @@ function useChatProps(
     }),
     [
       actions,
+      voice,
       messages,
       conversation,
       showUpdates,
@@ -332,33 +350,6 @@ function useChatProps(
   );
 }
 
-/**
- * The approval level in force, controlled or the reader's choice, and the picker that changes it:
- * a listed level only, so an unlisted id changes nothing.
- */
-function useApprovalLevel(options: ChatControllerOptions) {
-  const { approvalLevels: levels } = options;
-  const [chosen, setChosen] = useControllableState(
-    options.approvalLevel,
-    undefined,
-    (next) => next !== undefined && options.onApprovalLevelChange?.(next),
-  );
-  const level = levels ? findApprovalLevel(levels, chosen) : undefined;
-  const latest = useLatest({ levels, setChosen });
-  const choose = useCallback(
-    (id: string) => {
-      const current = latest.current;
-      if (current.levels?.some((entry) => entry.id === id)) current.setChosen(id);
-    },
-    [latest],
-  );
-  const picker = useMemo(
-    () => (levels && level ? { levels, level: level.id, onLevelChange: choose } : undefined),
-    [levels, level, choose],
-  );
-  return { level, choose, picker };
-}
-
 /** The composer is the gate for blank messages: what it sends is meant to be sent. */
 const composerSend: ChatSendOptions = { allowsEmpty: true };
 
@@ -368,7 +359,13 @@ const composerSend: ChatSendOptions = { allowsEmpty: true };
  * questions, prompt history and uploads. It keeps no backend of its own.
  */
 export function useChatController(options: ChatControllerOptions): ChatController {
-  const strings = useText(chatControllerStrings, commonStrings, contentStrings, reviewStrings);
+  const strings = useText(
+    chatControllerStrings,
+    chatVoiceStrings,
+    commonStrings,
+    contentStrings,
+    reviewStrings,
+  );
   const { getNow } = useClock();
   const approval = useApprovalLevel(options);
   const config = useLatest<ChatEngineConfig>({
@@ -376,6 +373,7 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     approvalLevel: approval.level?.id,
     autoApproves: approval.level?.autoApproves === true && approval.level.isDisabled !== true,
     failureText: strings.chatReplyFailed,
+    voiceFailureText: strings.chatVoiceFailed,
     getNow,
   });
   const [engine] = useState(() =>
@@ -386,12 +384,15 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     return () => engine.dispose();
   }, [engine]);
   const state = useStoreValue(engine.store);
+  useVoiceSetup(engine, options.voiceSetup);
+  const hasVoice = options.voice !== undefined;
   const compactsAt = useLatest(options.compactsAt ?? defaultCompactionShare);
   const props = useChatProps(engine, state, {
     currentUserId: options.currentUserId,
     upload: options.upload,
     showUpdates: options.showUpdates,
     approvalPicker: approval.picker,
+    hasVoice,
   });
   return {
     messages: state.messages,
@@ -412,6 +413,7 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     setContextUsage: engine.setContextUsage,
     needsCompaction: () => needsCompaction(engine.store.get(), compactsAt.current),
     isCompacting: isCompacting(state),
+    voice: toVoice(engine, state.voice, hasVoice),
     props,
   };
 }

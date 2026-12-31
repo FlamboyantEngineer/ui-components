@@ -15,6 +15,7 @@ import { hasCurrentResponse } from './chat-requests.js';
 import { flushRun, startRun } from './chat-run.js';
 import { cancelUnfinishedCalls, endChatReply } from './chat-stream-parts.js';
 import { handOverPreviews } from './chat-uploads.js';
+import { startSpoken } from './chat-voice-spoken.js';
 
 /** A new, empty reply by the assistant, streaming. */
 function createReply(engine: ChatEngineContext): ChatMessageData {
@@ -102,8 +103,12 @@ export function restartReply(engine: ChatEngineContext, failed: ChatMessageData)
   });
 }
 
-/** Sends the first queued message, or waits while the reader edits it. */
+/**
+ * Runs a spoken request that waits, else sends the first queued message, or waits while the reader
+ * edits it.
+ */
 export function sendNextQueued(engine: ChatEngineContext) {
+  if (startSpoken(engine)) return;
   const { queue } = engine.store.get();
   const next = queue[0];
   engine.isHeldForEdit = next !== undefined && next.id === engine.editingQueuedId;

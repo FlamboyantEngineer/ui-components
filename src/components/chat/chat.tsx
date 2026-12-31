@@ -33,10 +33,13 @@ import {
   useChatSearch,
 } from './chat-search.js';
 import type { ChatSeen } from './chat-seen.js';
+import { ChatVoiceBar } from './chat-voice-bar.js';
+import { ChatVoiceTurns } from './chat-voice-meter.js';
+import { type ChatVoiceView, isVoiceActive } from './chat-voice-model.js';
 import { ConversationComposer } from './conversation-composer.js';
 import { useSeenTracking } from './use-chat-seen.js';
 import { useSequence } from './use-chat-sequence.js';
-import { useChatState } from './use-chat-state.js';
+import { type ChatState, useChatState } from './use-chat-state.js';
 import { type ChatMessageOptions, useMessageContext } from './use-message-context.js';
 import { RetainedStateContext, useRetainedStateScope } from './use-retained-state.js';
 
@@ -155,6 +158,12 @@ export interface ChatProps
    * assistant's answers. The caller writes and translates it; without it nothing is drawn.
    */
   disclaimer?: ReactNode;
+  /**
+   * Live voice beside the text chat (UIC-CHAT-VOICE-4.1): the start button before the send button,
+   * the bar of the session over the composer and the turns being spoken under the messages. Without
+   * it the chat is as it was. A chat controller with a `voice` handler gives it in its props.
+   */
+  voice?: ChatVoiceView | undefined;
 }
 
 interface ChatModel {
@@ -261,6 +270,28 @@ export function Chat(props: ChatProps) {
   return <ChatSession key={props.sessionKey} {...props} />;
 }
 
+/** A voice session is on with its speaker unmuted: the reader hears the assistant's turns. */
+function isVoiceHeard(voice: ChatVoiceView | undefined): boolean {
+  return voice !== undefined && isVoiceActive(voice.status.state) && !voice.status.isSpeakerMuted;
+}
+
+/** The turns being spoken and the voice bar, between the messages and the composer. */
+function ChatVoiceParts({ props, state }: { props: ChatProps; state: ChatState }) {
+  const { voice } = props;
+  if (!voice) return null;
+  return (
+    <>
+      <ChatVoiceTurns turns={voice.turns} className={hooks.slotClass('voice-turns')} />
+      <ChatVoiceBar
+        voice={voice}
+        isDisabled={props.composer?.isDisabled}
+        onFocusGone={() => state.composerRef.current?.focus()}
+        className={hooks.slotClass('voice-bar')}
+      />
+    </>
+  );
+}
+
 function ChatSession(input: ChatProps) {
   const { props, isAssistantChat } = useChatPreset(input);
   const { ref } = props;
@@ -269,7 +300,11 @@ function ChatSession(input: ChatProps) {
   const state = useChatState(props.conversationId);
   const retained = useRetainedStateScope(props.conversationId);
   const search = useChatSearch(props);
-  const context = useMessageContext(props, state, { participants, isAssistantChat });
+  const context = useMessageContext(props, state, {
+    participants,
+    isAssistantChat,
+    isVoiceHeard: isVoiceHeard(props.voice),
+  });
   const display = useMessageDisplay(props);
   const { sequence, renderItem, byId } = useSequence({ props, context, display }, state.expanded);
   const showHeader = hasHeader(props);
@@ -317,6 +352,7 @@ function ChatSession(input: ChatProps) {
         </TextMatchProvider>
       </RetainedStateContext>
       <ChatTyping props={props} participants={participants} />
+      <ChatVoiceParts props={props} state={state} />
       <ConversationComposer
         props={props}
         state={state}

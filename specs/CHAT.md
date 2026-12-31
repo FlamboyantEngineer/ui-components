@@ -19,7 +19,7 @@ Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-ses
 
 ### UIC-CHAT-1.2 - Layout
 
-`Chat` shall render a `ui-chat` root holding, in order: the header ([UIC-CHAT-5.1](#uic-chat-51---header)), the search bar while open ([UIC-CHAT-5.3](#uic-chat-53---search)), the transcript (`ui-chat__transcript`), the typing indicator (`ui-chat__typing`, [UIC-CHAT-4.1](#uic-chat-41---typing)), the queue ([UIC-CHAT-3.4](#uic-chat-34---queue-of-follow-ups)), the progress line (`ui-chat__progress`, [UIC-CHAT-3.13](#uic-chat-313---waiting-for-the-host)), the composer ([UIC-CHAT-3.1](#uic-chat-31---composer)) and the disclaimer ([UIC-CHAT-1.9](#uic-chat-19---disclaimer)). The transcript's feed is named by the caller's `aria-label` or `aria-labelledby`, else by `title`, else by the provider string `conversation`; `aria-describedby` and `aria-details` go to it too. The typing indicator sits outside the feed, which holds only messages and their separators; what the assistant is thinking or doing shows inside its reply ([UIC-CHAT-4.2](#uic-chat-42---thinking)).
+`Chat` shall render a `ui-chat` root holding, in order: the header ([UIC-CHAT-5.1](#uic-chat-51---header)), the search bar while open ([UIC-CHAT-5.3](#uic-chat-53---search)), the transcript (`ui-chat__transcript`), the typing indicator (`ui-chat__typing`, [UIC-CHAT-4.1](#uic-chat-41---typing)), the turns being spoken and the voice bar while the chat has `voice` ([UIC-CHAT-VOICE-4.1](CHAT-VOICE.md#uic-chat-voice-41---in-a-chat)), the queue ([UIC-CHAT-3.4](#uic-chat-34---queue-of-follow-ups)), the progress line (`ui-chat__progress`, [UIC-CHAT-3.13](#uic-chat-313---waiting-for-the-host)), the composer ([UIC-CHAT-3.1](#uic-chat-31---composer)) and the disclaimer ([UIC-CHAT-1.9](#uic-chat-19---disclaimer)). The transcript's feed is named by the caller's `aria-label` or `aria-labelledby`, else by `title`, else by the provider string `conversation`; `aria-describedby` and `aria-details` go to it too. The typing indicator sits outside the feed, which holds only messages and their separators; what the assistant is thinking or doing shows inside its reply ([UIC-CHAT-4.2](#uic-chat-42---thinking)).
 
 Implementation: `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`
@@ -737,7 +737,7 @@ Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spe
 
 `useChatController({ approvalLevels })` shall offer the reader the host's approval levels in its chat: `props.composer.approvalPicker` holds the levels and the level in force, the first available one until the reader chooses ([UIC-CHAT-45.4](#uic-chat-454---level-in-force)). A choice puts the level in force, `approvalLevel` reads it, such as to store it with the conversation, and `setApprovalLevel(id)` puts a stored one back; an unlisted id changes nothing. `approvalLevel` and `onApprovalLevelChange` control it instead. Without levels no picker shows and every request asks as before. The send function reads the level in force as its reply starts from `context.approvalLevel`, the same for that reply. At a level with `autoApproves` the controller approves each approval request as it arrives without asking, as for a tool always allowed (UIC-CHAT-11.4): an awaited one hands its waiter an automatic approval, another continues the reply once it finishes. This follows the level in force now, also during a running reply; a request already waiting still waits for the reader, and questions always ask. A level the host made unavailable (`isDisabled`) approves nothing on its own, even while it stays in force, so turning off an automatic level makes the assistant ask again. The level stays when `resetConversation` replaces the conversation.
 
-Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-stream.ts`
+Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-controller-approval.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-stream.ts`
 Verification: `src/components/chat/chat-approval-picker.test.tsx`, `e2e/chat-approval-picker.spec.ts`
 
 ### UIC-CHAT-12.13 - Room in the model's window
@@ -746,6 +746,27 @@ The host condenses the conversation, since only it knows what the model is sent;
 
 Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-context-room.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-engine.ts`
 Verification: `src/components/chat/chat-controller-compaction.test.tsx`, `e2e/chat-chat-controller.spec.ts`
+
+### UIC-CHAT-12.14 - Voice session
+
+`useChatController({ voice })` shall offer live voice beside the text chat ([Chat Voice](CHAT-VOICE.md)): the handler gets each `ChatVoiceCommand` the reader gives, with the `ChatVoiceContext` of its session, and only passes it on to the owner of the audio, which reports back through `context.emit`. Without a handler `voice` and `props.voice` are `undefined`, whatever the setup. `voiceSetup` is what the host offers; a new one replaces the controller's at any time and sends no command, and `onVoiceSetupChange` reports a choice the reader made in it. `voice.start()` opens a session with what is chosen (`false` while `unavailable` or already on); `voice.end()` asks the host to end it, which still takes its last turns until the host reports `off`. `context.isCurrent()` is `false` once its session ended or another took over, and what it reports then changes nothing. `voice.apply(request)` does what a control reported when the setup offers it: mute requests wait for the host's `microphone` or `speaker-muted` event; another provider, model or voice ends a running session and starts a new one, the current one reports nothing; Retry starts again after a disconnection or a failure, or reconnects at once while reconnecting. A `renewed` event keeps the session, its turns and its number. An `error` shows until the state changes or it is dismissed (the same state told again leaves it); a fatal one ends the session as `failed`. A `progress` event sets the words of a task that goes on, or removes the task without words. Replacing the conversation or unmounting ends voice, telling the host once. A running reply, its calls and its approvals go on when voice ends, and voice goes on when a reply ends.
+
+Implementation: `src/components/chat/chat-controller.ts`, `src/components/chat/chat-controller-voice.ts`, `src/components/chat/chat-voice-actions.ts`, `src/components/chat/chat-voice-engine.ts`, `src/components/chat/chat-voice-store.ts`, `src/components/chat/chat-voice-follow.ts`, `src/components/chat/chat-voice-mailbox.ts`, `src/components/chat/chat-engine.ts`
+Verification: `src/components/chat/chat-voice-controller.test.ts`
+
+### UIC-CHAT-12.15 - Spoken turns
+
+A turn being spoken shall show in `voice.turns` until it ends: by pieces (`turn-delta`) or as a whole that may still change (`turn-text`). A `turn-final` makes it one plain text message with the turn's id, `isSpoken` and its author (the reader or the assistant), told once to `onSpokenTurn` for the host to store; a final turn whose id a message already has changes nothing, and `turn-dropped` leaves no message. Turns stand in the order they began, also when they overlap or a transcript comes after its answer. A turn a session left unsaid holds no place once the session ended, so a later session may use its id. Events are written once per frame, and the turns waiting and their text are capped (1,024 turns and tasks, 64 KiB of text per turn), keeping whole characters.
+
+Implementation: `src/components/chat/chat-voice-follow.ts`, `src/components/chat/chat-voice-store.ts`, `src/components/chat/chat-voice-mailbox.ts`
+Verification: `src/components/chat/chat-voice-controller.test.ts`, `src/components/chat/chat-voice-mailbox.test.ts`
+
+### UIC-CHAT-12.16 - Spoken requests and typed text
+
+`voice.sendSpoken(id, options)` shall run the send function for a spoken message, without adding it again, once: the reply starts as a typed message's would, with its tool calls, approvals and questions, and the host tells the session its result over its own connection. While a reply runs it steers that reply when the host takes steers, else it waits ahead of the queue, and also while a finished reply waits for the reader; `voice.waitingSpoken()` lists what waits and `voice.cancelSpoken(id)` lets one not run. A typed message goes to the session (`send-text`, with its id, which `sendSpoken` takes) instead of the send function only while the session is live or on standby with `textSteering` available, nothing runs, waits or is queued, and the message is plain text without files, tokens or a quote; it joins the conversation like any sent message. In every other case the send function gets it as before, so one message never starts two answers. What the session reported before the message counts first.
+
+Implementation: `src/components/chat/chat-voice-spoken.ts`, `src/components/chat/chat-engine.ts`, `src/components/chat/chat-turns.ts`
+Verification: `src/components/chat/chat-voice-controller.test.ts`
 
 ## UIC-CHAT-13 - Reader responses
 
@@ -782,7 +803,7 @@ Verification: `src/components/chat/chat-responses.test.ts`, `src/components/chat
 
 Sending a message shall dismiss the question cards and deny the approval requests that wait in the controller's reply, resolving their `waitFor` when awaited, without continuing that reply: the reader's message supersedes them, and goes out or waits in the queue. Since nothing then continues that reply, the calls the reader approved in it that are still `pending` or `running` become `cancelled`: at once when the reply has ended, or when it ends otherwise. The same holds whenever a finished reply neither continues nor waits for the reader: its unfinished calls are cancelled before the next queued message goes out.
 
-Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-reply.ts`
+Implementation: `src/components/chat/chat-engine.ts`, `src/components/chat/chat-dismiss.ts`, `src/components/chat/chat-reply.ts`
 Verification: `src/components/chat/chat-responses.test.ts`, `src/components/chat/chat-reply.test.ts`
 
 ### UIC-CHAT-13.5 - Parts awaiting the reader
@@ -2093,6 +2114,9 @@ Verification: `src/components/chat/chat-compaction.test.tsx`
 | `ui-chat__progress-label`                   | slot      |                                                                                          | The progress line's text, such as "Sending…".                                                              |
 | `ui-chat__composer`                         | slot      |                                                                                          | The composer (also `ui-message-composer`).                                                                 |
 | `ui-chat__disclaimer`                       | slot      |                                                                                          | The caller's disclaimer under the composer.                                                                |
+| `ui-chat__voice-turns`                      | slot      |                                                                                          | The turns being spoken under the messages (also `ui-chat-voice-turns`).                                    |
+| `ui-chat__voice-bar`                        | slot      |                                                                                          | The voice bar over the composer (also `ui-chat-voice-bar`).                                                |
+| `ui-chat__voice-start`                      | slot      |                                                                                          | The composer's Start voice button (also `ui-chat-voice-start`).                                            |
 | `ui-chat__banner`                           | slot      |                                                                                          | The reply or edit banner's text, inside the composer's banner.                                             |
 | `ui-chat__banner-label`                     | slot      |                                                                                          | What the banner is about: replying, or editing.                                                            |
 | `ui-chat__banner-cancel`                    | slot      |                                                                                          | Cancel reply (also `ui-button`).                                                                           |

@@ -14,6 +14,7 @@ export { chatModelPickerStrings } from './chat-model-picker.js';
 export { chatQuestionStrings } from './chat-question.js';
 export { chatSourcesStrings } from './chat-sources.js';
 export { chatToolStrings } from './chat-tool.js';
+export { chatVoiceStrings } from './chat-voice.js';
 export { chatWidgetStrings } from './chat-widget.js';
 export { codeStrings } from './code.js';
 export { commonStrings } from './common.js';

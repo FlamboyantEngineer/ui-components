@@ -52,6 +52,8 @@ export interface ChatMessageData {
    * when the host takes steers: the transcript keeps the view where it is.
    */
   isSteer?: boolean | undefined;
+  /** It was said in a voice session rather than written: its footer says so. */
+  isSpoken?: boolean | undefined;
   isDeleted?: boolean | undefined;
   /** The id of the message this one replies to. */
   replyTo?: string | undefined;

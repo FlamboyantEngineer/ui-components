@@ -75,3 +75,7 @@
 .ui-chat__history-item {
   border-radius: calc(var(--ref-radius) - 2px);
 }
+
+.ui-chat-voice-bar {
+  box-shadow: var(--ref-shadcn-shadow-sm);
+}

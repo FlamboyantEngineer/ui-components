@@ -117,6 +117,11 @@
       "import": "./dist/components/chat/tool-call.js",
       "default": "./dist/components/chat/tool-call.js"
     },
+    "./chat/voice": {
+      "types": "./dist/components/chat/voice.d.ts",
+      "import": "./dist/components/chat/voice.js",
+      "default": "./dist/components/chat/voice.js"
+    },
     "./button/group": {
       "types": "./dist/components/button/group.d.ts",
       "import": "./dist/components/button/group.js",
@@ -325,5 +330,6 @@
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.0.5",
     "webpack": "^5.112.2"
-  }
+  },
+  "gitHead": "708a6534ecb58587606b962c7a99324833076ff5"
 }

@@ -35,6 +35,8 @@ import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
 import { resolveChatSubmission } from './chat-submit.js';
+import type { ChatVoiceView } from './chat-voice-model.js';
+import { ChatVoiceStart } from './chat-voice-start.js';
 import type { ChatState } from './use-chat-state.js';
 
 /** Settings for an enabled composer. Omit the entire composer for a read-only conversation. */
@@ -140,6 +142,8 @@ export interface ChatComposerOptions
   onSend?: ChatComposerConfig['onSend'] | undefined;
   /** Names the conversation, so the composer keeps its draft in the provider's storage. */
   conversationId?: string | undefined;
+  /** The chat's voice, whose start button goes last among the end controls, before send. */
+  voice?: ChatVoiceView | undefined;
 }
 
 export interface ChatComposerProps {
@@ -194,13 +198,20 @@ function toEditLast(
   return id === undefined ? undefined : () => state.startEdit({ kind: 'message', id });
 }
 
-/** The end controls: the model picker, when given, then the host's own. */
+/** The end controls: the model picker, when given, the host's own, then the voice start. */
 function renderEndControls(options: ChatComposerOptions): ReactNode {
-  if (!options.modelPicker) return options.composerEndControls;
+  if (!options.modelPicker && !options.voice) return options.composerEndControls;
   return (
     <>
-      <ChatModelPicker {...options.modelPicker} />
+      {options.modelPicker ? <ChatModelPicker {...options.modelPicker} /> : null}
       {options.composerEndControls}
+      {options.voice ? (
+        <ChatVoiceStart
+          voice={options.voice}
+          isDisabled={options.isDisabled}
+          className={hooks.slotClass('voice-start')}
+        />
+      ) : null}
     </>
   );
 }
