@@ -809,5 +809,20 @@
   "chatSteer": "Steer",
   "chatSteerWaiting": "Waiting to steer",
   "itemMoved": "{name} moved to position {position} of {count}",
-  "itemMovedInto": "{hasContainer, select, true {{name} moved to {container}, position {position}} other {{name} moved to the top level, position {position}}}"
+  "itemMovedInto": "{hasContainer, select, true {{name} moved to {container}, position {position}} other {{name} moved to the top level, position {position}}}",
+  "gitGraphRepository": "Repository",
+  "gitGraphBranch": "Branch",
+  "gitGraphAllBranches": "All branches",
+  "gitGraphLocalBranches": "Local",
+  "gitGraphRemoteBranches": "Remote",
+  "gitGraphRefresh": "Refresh",
+  "gitGraphEmpty": "No commits",
+  "gitGraphLoadFailed": "The history could not be read.",
+  "gitGraphRef": "{kind, select, head {Current branch} branch {Branch} remote {Remote branch} other {Tag}} {name}",
+  "gitGraphContributors": "Contributors",
+  "gitGraphRole": "{role, select, author {Author} coAuthor {Co-author} other {Committer}}",
+  "gitGraphContributorSummary": "{others, plural, =0 {{name}} one {{name} and # other} other {{name} and # others}}",
+  "gitGraphCopyHash": "Copy commit hash",
+  "gitGraphMerge": "Merge",
+  "resizeSegment": "Resize {segment}"
 }

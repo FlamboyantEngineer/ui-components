@@ -24,6 +24,7 @@ export { diagramStrings } from './diagram.js';
 export { diffStrings } from './diff.js';
 export { editingStrings } from './editing.js';
 export { fieldStrings } from './field.js';
+export { gitGraphStrings } from './git-graph.js';
 export { historyStrings } from './history.js';
 export { mediaStrings } from './media.js';
 export { moveStrings } from './move.js';

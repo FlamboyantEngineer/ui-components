@@ -75,6 +75,7 @@ export * from './components/focus-scope/index.js';
 export * from './components/form/index.js';
 export * from './components/form-layout/index.js';
 export * from './components/four-side-property-strip/index.js';
+export * from './components/git-graph/index.js';
 export * from './components/grid-size-picker/index.js';
 export * from './components/hover-card/index.js';
 export * from './components/html-markup/index.js';

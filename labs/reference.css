@@ -74,6 +74,7 @@
 @import url('reference/form.css') layer(ui-reference);
 @import url('reference/form-layout.css') layer(ui-reference);
 @import url('reference/four-side-property-strip.css') layer(ui-reference);
+@import url('reference/git-graph.css') layer(ui-reference);
 @import url('reference/grid-size-picker.css') layer(ui-reference);
 @import url('reference/hover-card.css') layer(ui-reference);
 @import url('reference/html-markup.css') layer(ui-reference);

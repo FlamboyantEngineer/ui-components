@@ -809,5 +809,20 @@
   "chatSteer": "Redirigir",
   "chatSteerWaiting": "Esperando para redirigir",
   "itemMoved": "{name} movido a la posición {position} de {count}",
-  "itemMovedInto": "{hasContainer, select, true {{name} movido a {container}, posición {position}} other {{name} movido al nivel superior, posición {position}}}"
+  "itemMovedInto": "{hasContainer, select, true {{name} movido a {container}, posición {position}} other {{name} movido al nivel superior, posición {position}}}",
+  "gitGraphRepository": "Repositorio",
+  "gitGraphBranch": "Rama",
+  "gitGraphAllBranches": "Todas las ramas",
+  "gitGraphLocalBranches": "Locales",
+  "gitGraphRemoteBranches": "Remotas",
+  "gitGraphRefresh": "Actualizar",
+  "gitGraphEmpty": "No hay commits",
+  "gitGraphLoadFailed": "No se pudo leer el historial.",
+  "gitGraphRef": "{kind, select, head {Rama actual} branch {Rama} remote {Rama remota} other {Etiqueta}} {name}",
+  "gitGraphContributors": "Colaboradores",
+  "gitGraphRole": "{role, select, author {Autor} coAuthor {Coautor} other {Confirmador}}",
+  "gitGraphContributorSummary": "{others, plural, =0 {{name}} one {{name} y # más} other {{name} y # más}}",
+  "gitGraphCopyHash": "Copiar el hash del commit",
+  "gitGraphMerge": "Fusión",
+  "resizeSegment": "Cambiar el tamaño de {segment}"
 }

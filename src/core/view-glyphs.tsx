@@ -130,3 +130,15 @@ export const ElectromagneticGlyph = /* @__PURE__ */ createGlyph(
 export const compactionPath =
   'M12.75 3.75h4.5a2.25 2.25 0 0 1 2.25 2.25v14.25m-2.5-2.5 2.5 2.5 2.5-2.5M11.25 20.25h-4.5a2.25 2.25 0 0 1-2.25-2.25V3.75m-2.5 2.5 2.5-2.5 2.5 2.5M8.25 8.625h7.5M8.25 12h7.5M8.25 15.375h4.5';
 export const CompactionGlyph = /* @__PURE__ */ createGlyph('compaction', compactionPath);
+/** A branch leaving a line of commits. */
+export const gitBranchPath =
+  'M8.25 5.25a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM8.25 18.75a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM20.25 6.75a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0ZM6 7.5v9M18 9v.75a3.75 3.75 0 0 1-3.75 3.75h-4.5A3.75 3.75 0 0 0 6 17.25';
+export const GitBranchGlyph = /* @__PURE__ */ createGlyph('git-branch', gitBranchPath);
+/** Heroicons 2.2.0's outline tag (MIT, notice in glyphs.tsx). */
+export const tagPath =
+  'M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3ZM6.375 6a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z';
+export const TagGlyph = /* @__PURE__ */ createGlyph('tag', tagPath);
+/** Heroicons 2.2.0's outline cloud (MIT, notice in glyphs.tsx). */
+export const cloudPath =
+  'M2.25 15a4.5 4.5 0 0 0 4.5 4.5H18a3.75 3.75 0 0 0 1.332-7.257 3 3 0 0 0-3.758-3.848 5.25 5.25 0 0 0-10.233 2.33A4.502 4.502 0 0 0 2.25 15Z';
+export const CloudGlyph = /* @__PURE__ */ createGlyph('cloud', cloudPath);

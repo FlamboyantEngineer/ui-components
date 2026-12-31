@@ -1,0 +1,357 @@
+/* Git Graph. A compact history after VS Code's source control graph: 22 pixel rows, the lanes'
+   SVG cell sized by its height, the subject, the author muted and the refs as chips in the lane's
+   color. The ten lane colors come from the category palette. */
+
+.ui-git-graph {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  font: var(--ref-font-size-md) / 1.4 var(--ref-font);
+  color: var(--ref-text);
+}
+
+.ui-git-graph__toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 4px;
+}
+
+.ui-git-graph__toolbar[data-placement='header'] {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.ui-git-graph__toolbar > .ui-git-graph__refresh {
+  margin-inline-start: auto;
+}
+
+.ui-git-graph__spinner {
+  margin-inline: 4px;
+}
+
+.ui-git-graph__spinner + .ui-git-graph__refresh {
+  margin-inline-start: 0;
+}
+
+.ui-git-graph__toolbar:has(> .ui-git-graph__spinner) > .ui-git-graph__spinner {
+  margin-inline-start: auto;
+}
+
+.ui-git-graph__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--ref-muted);
+}
+
+.ui-git-graph__status[data-failed] {
+  color: var(--ref-danger);
+}
+
+.ui-git-graph__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.ui-git-graph__list[aria-busy] {
+  opacity: 0.7;
+}
+
+.ui-git-graph__row {
+  display: block;
+}
+
+.ui-git-graph__row > .ui-git-graph__commit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.375rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: default;
+  outline: none;
+}
+
+.ui-git-graph__row > .ui-git-graph__commit[data-hovered]:not(.ui-avatar) {
+  background: var(--ref-hover);
+  text-decoration: none;
+}
+
+.ui-git-graph__row > .ui-git-graph__commit[data-focus-visible] {
+  box-shadow: var(--ref-focus-inset);
+}
+
+.ui-git-graph__graph {
+  flex: none;
+  width: auto;
+  height: 22px;
+  overflow: visible;
+}
+
+.ui-git-graph__line {
+  stroke: var(--ref-git-graph-lane);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ui-git-graph__node {
+  fill: var(--ref-git-graph-lane);
+  stroke: var(--ref-canvas);
+  stroke-width: 1.5;
+}
+
+/* A merge is a ring; the checked-out commit a ring around a dot. */
+.ui-git-graph__node[data-merge] {
+  fill: var(--ref-canvas);
+  stroke: var(--ref-git-graph-lane);
+  stroke-width: 2;
+}
+
+.ui-git-graph__node[data-head] {
+  fill: var(--ref-canvas);
+  stroke: var(--ref-git-graph-lane);
+  stroke-width: 3;
+}
+
+.ui-git-graph__message {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-git-graph__row[data-head] .ui-git-graph__message {
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-git-graph__author {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+  text-overflow: ellipsis;
+}
+
+.ui-git-graph__refs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.ui-git-graph__ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  max-width: 160px;
+  height: 1rem;
+  padding-block: 0;
+  padding-inline: 4px 6px;
+  border: 1px solid var(--ref-git-graph-lane);
+  border-radius: var(--ref-radius-full);
+  color: var(--ref-text);
+  font-size: var(--ref-font-size-xs);
+  line-height: 1;
+}
+
+.ui-git-graph__ref[data-kind='head'] {
+  /* A tint of the lane keeps the name readable on every lane color, in both themes. */
+  border-color: var(--ref-git-graph-lane);
+  background: color-mix(in srgb, var(--ref-git-graph-lane) 22%, var(--ref-canvas));
+  color: var(--ref-text);
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-git-graph__ref-icon {
+  flex: none;
+  width: var(--ref-icon-size-sm);
+  height: var(--ref-icon-size-sm);
+}
+
+.ui-git-graph__ref-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The lane colors, by slot. */
+[data-color='0']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-0);
+}
+[data-color='1']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-1);
+}
+[data-color='2']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-2);
+}
+[data-color='3']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-3);
+}
+[data-color='4']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-4);
+}
+[data-color='5']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-5);
+}
+[data-color='6']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-6);
+}
+[data-color='7']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-9-fill);
+}
+[data-color='8']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-8-fill);
+}
+[data-color='9']:is(.ui-git-graph__line, .ui-git-graph__node, .ui-git-graph__ref) {
+  --ref-git-graph-lane: var(--ref-category-10-fill);
+}
+
+/* The hover card. */
+.ui-git-graph-card {
+  display: grid;
+  gap: 8px;
+  width: 300px;
+  font-size: var(--ref-font-size-md);
+}
+
+.ui-git-graph-card__summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+}
+
+.ui-git-graph-card__avatar {
+  grid-row: span 2;
+}
+
+.ui-git-graph-card__headline {
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-git-graph-card__date {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+}
+
+.ui-git-graph-card__subject {
+  margin: 0;
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-git-graph-card__body {
+  margin: 0;
+  color: var(--ref-muted);
+  white-space: pre-line;
+}
+
+.ui-git-graph-card__contributors {
+  display: grid;
+  gap: 4px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--ref-border);
+}
+
+.ui-git-graph-card__contributors-title {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ui-git-graph-card__contributors > ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-git-graph-card__contributor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 6px;
+  align-items: center;
+}
+
+.ui-git-graph-card__contributor-avatar {
+  grid-row: span 2;
+}
+
+.ui-git-graph-card__contributor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-git-graph-card__contributor-role {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+}
+
+.ui-git-graph-card__contributor-email {
+  grid-column: 2 / 4;
+  overflow: hidden;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-git-graph-card__refs {
+  flex-wrap: wrap;
+  margin-inline-start: 0;
+}
+
+.ui-git-graph-card__hash {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--ref-border);
+}
+
+.ui-git-graph-card__hash-value {
+  font: var(--ref-font-size-sm) var(--ref-mono);
+  color: var(--ref-muted);
+}
+
+/* The pickers and the copy button keep the toolbar's compact height. */
+.ui-git-graph__repository,
+.ui-git-graph__branch {
+  max-width: 14rem;
+}
+
+.ui-git-graph__retry {
+  margin-inline-start: 8px;
+}
+
+.ui-git-graph-card__copy {
+  flex: none;
+}

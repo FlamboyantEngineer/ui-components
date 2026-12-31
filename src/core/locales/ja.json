@@ -809,5 +809,20 @@
   "chatSteer": "方向を変更",
   "chatSteerWaiting": "方向変更を待機中",
   "itemMoved": "{name} を {count} 件中 {position} 番目に移動しました",
-  "itemMovedInto": "{hasContainer, select, true {{name} を {container} の {position} 番目に移動しました} other {{name} を最上位の {position} 番目に移動しました}}"
+  "itemMovedInto": "{hasContainer, select, true {{name} を {container} の {position} 番目に移動しました} other {{name} を最上位の {position} 番目に移動しました}}",
+  "gitGraphRepository": "リポジトリ",
+  "gitGraphBranch": "ブランチ",
+  "gitGraphAllBranches": "すべてのブランチ",
+  "gitGraphLocalBranches": "ローカル",
+  "gitGraphRemoteBranches": "リモート",
+  "gitGraphRefresh": "更新",
+  "gitGraphEmpty": "コミットはありません",
+  "gitGraphLoadFailed": "履歴を読み込めませんでした。",
+  "gitGraphRef": "{kind, select, head {現在のブランチ} branch {ブランチ} remote {リモートブランチ} other {タグ}} {name}",
+  "gitGraphContributors": "コントリビューター",
+  "gitGraphRole": "{role, select, author {作成者} coAuthor {共同作成者} other {コミッター}}",
+  "gitGraphContributorSummary": "{others, plural, =0 {{name}} other {{name} ほか # 人}}",
+  "gitGraphCopyHash": "コミットハッシュをコピー",
+  "gitGraphMerge": "マージ",
+  "resizeSegment": "{segment} のサイズを変更"
 }
