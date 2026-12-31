@@ -3,6 +3,21 @@
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 
+// The parts of the view ProseMirror keeps internal that taking focus as it does needs: whether it
+// counts itself focused, and its reader of the browser's changes and selection.
+declare module 'prosemirror-view' {
+  interface EditorView {
+    focused: boolean;
+    readonly domObserver?: {
+      flush(): void;
+      stop(): void;
+      start(): void;
+      readonly currentSelection: { eq(selection: Selection): boolean };
+    };
+    domSelectionRange(): Selection;
+  }
+}
+
 /** The text positions of the browser's selection in the view, or `null` when it is elsewhere. */
 function readDomSelection(view: EditorView): { anchor: number; head: number } | null {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the view's root is a document or a shadow root, and both read the selection
@@ -58,8 +73,60 @@ const caretKeys = new Set([
 /** The views whose caret a key is moving, until the engine hears where to. */
 const movingCarets = new WeakSet<EditorView>();
 
+/** Per view, whether the reader pressed or typed since the view took focus, until it checks. */
+const sinceFocus = new WeakMap<EditorView, { input: boolean }>();
+
+/** Notes a press or a key on the view: input, whether focus is still to come or just came. */
+function noteInput(view: EditorView): void {
+  const since = sinceFocus.get(view);
+  if (since) {
+    since.input = true;
+    return;
+  }
+  if (view.focused) return;
+  // A press outside focus brings focus in the same task.
+  const pressed = { input: true };
+  sinceFocus.set(view, pressed);
+  view.dom.ownerDocument.defaultView?.setTimeout(() => {
+    if (sinceFocus.get(view) === pressed) sinceFocus.delete(view);
+  }, 0);
+}
+
+/**
+ * Takes focus as ProseMirror does, with its check twenty milliseconds on changed. ProseMirror then
+ * draws its own selection over a different one the browser shows, so that focus from outside keeps
+ * the reader's place; but on a busy page a key the browser has already acted on and not yet
+ * reported, such as an arrow pressed just after focus, would be undone. Where the reader pressed
+ * or typed since, the view reads the browser's selection instead.
+ */
+function takeFocus(view: EditorView): false {
+  const observer = view.domObserver;
+  if (view.focused || !observer) return false;
+  const focusing = { input: sinceFocus.get(view)?.input === true };
+  sinceFocus.set(view, focusing);
+  observer.stop();
+  view.dom.classList.add('ProseMirror-focused');
+  observer.start();
+  view.focused = true;
+  view.dom.ownerDocument.defaultView?.setTimeout(() => {
+    if (sinceFocus.get(view) === focusing) sinceFocus.delete(view);
+    if (view.isDestroyed || !view.hasFocus()) return;
+    if (focusing.input) {
+      if (!view.composing) observer.flush();
+    } else if (!observer.currentSelection.eq(view.domSelectionRange())) view.focus();
+  }, 20);
+  return false;
+}
+
+/** Notes a press on the view, which may bring focus. */
+function notePress(view: EditorView): false {
+  noteInput(view);
+  return false;
+}
+
 /** Reads the selection before a key acts, and notes a key that is about to move the caret. */
 function noteKey(view: EditorView, event: KeyboardEvent): false {
+  noteInput(view);
   syncDomSelection(view);
   if (caretKeys.has(event.key)) movingCarets.add(view);
   else movingCarets.delete(view);
@@ -69,6 +136,7 @@ function noteKey(view: EditorView, event: KeyboardEvent): false {
 /** Reads the selection as focus leaves, where a caret key's move no longer waits to be heard. */
 function leave(view: EditorView): false {
   movingCarets.delete(view);
+  sinceFocus.delete(view);
   return takeDomSelection(view);
 }
 
@@ -100,9 +168,11 @@ export function keepCaretMove(view: EditorView, hasNewSelection: boolean): void 
  * The DOM events before which an editor reads the browser's selection into its state. On `blur`
  * focus has already left, and the view ignores selection changes that arrive after it, so the
  * caret a last arrow key moved is read there too: an insertion from outside lands where the reader
- * left the caret.
+ * left the caret. On `focus` the editor takes focus itself, keeping a key that follows it closely.
  */
 export const domSelectionEvents = {
+  focus: takeFocus,
+  mousedown: notePress,
   blur: leave,
   keydown: noteKey,
   beforeinput: syncDomSelection,
