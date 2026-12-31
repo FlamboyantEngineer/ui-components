@@ -73,4 +73,22 @@ test.describe('Voice orb', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(blob).toHaveCSS('animation-name', 'none');
   });
+
+  test('UIC-VOICE-ORB-2.2 draws in while the reader speaks and swells while the assistant speaks', async ({
+    page,
+  }) => {
+    // Reduced motion holds every heard level at 0.5, so the sizes settle and can be compared.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const width = async (state: string) => {
+      const body = matrixCell(page, `pattern=swirl state=${state}`).locator('.ui-voice-orb__body');
+      await expect(body).toHaveCSS('scale', /^0\.\d+$/u);
+      const box = await body.boundingBox();
+      return box?.width ?? 0;
+    };
+    const orb = 80;
+    await expect.poll(() => width('idle')).toBeCloseTo(orb * 0.88, 0);
+    await expect.poll(() => width('thinking')).toBeCloseTo(orb * 0.88, 0);
+    await expect.poll(() => width('listening')).toBeCloseTo(orb * 0.83, 0);
+    await expect.poll(() => width('speaking')).toBeCloseTo(orb * 0.93, 0);
+  });
 });

@@ -1,12 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAudioLevel as RootUseAudioLevel } from '../../index.js';
-import {
-  type AudioLevelSource,
-  followLevel,
-  measureLevel,
-  useAudioLevel,
-} from './use-audio-level.js';
+import { createEnvelope, measureLevel } from './audio-level.js';
+import { type AudioLevelSource, useAudioLevel } from './use-audio-level.js';
 
 /** An analyser stand-in whose waveform swings by `amplitude` around the middle (128). */
 function waveSource(fftSize = 32) {
@@ -62,7 +58,7 @@ describe('useAudioLevel', () => {
     expect(source.reads).toBe(0);
     source.amplitude = 32;
     rerender({ from: source });
-    frames(1);
+    frames(40);
     expect(result.current).toBeCloseTo(0.75);
     const read = source.reads;
     frames(4);
@@ -79,20 +75,27 @@ describe('useAudioLevel', () => {
     expect(source.reads).toBe(unmounted);
   });
 
-  it('UIC-VOICE-ORB-3.2 rises at once and falls gradually to silence', () => {
-    expect(followLevel(0.2, 0.8)).toBe(0.8);
-    expect(followLevel(0.8, 0.3)).toBeCloseTo(0.7);
+  it('UIC-VOICE-ORB-3.2 averages the loudness over the last half second', () => {
+    const envelope = createEnvelope(500);
+    expect(envelope(0, 1)).toBe(0);
+    expect(envelope(250, 1)).toBeCloseTo(0.5);
+    expect(envelope(500, 1)).toBeCloseTo(1);
+    expect(envelope(750, 0)).toBeCloseTo(0.5);
+    expect(envelope(1000, 0)).toBe(0);
+    expect(createEnvelope(100)(0, 1)).toBe(0);
     const source = waveSource();
     source.amplitude = 64;
     const { result } = renderHook(() => useAudioLevel(source));
-    frames(1);
+    frames(16);
+    expect(result.current).toBeGreaterThan(0.4);
+    expect(result.current).toBeLessThan(0.6);
+    frames(20);
     expect(result.current).toBe(1);
     source.amplitude = 0;
-    frames(1);
-    expect(result.current).toBeCloseTo(0.8);
-    frames(1);
-    expect(result.current).toBeCloseTo(0.64);
-    frames(40);
+    frames(16);
+    expect(result.current).toBeGreaterThan(0.4);
+    expect(result.current).toBeLessThan(0.6);
+    frames(20);
     expect(result.current).toBe(0);
   });
 });

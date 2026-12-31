@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { ColorField } from '../../src/components/color-field/color-field.js';
 import { Cluster, Stack } from '../../src/components/layout/layout.js';
 import {
+  createEnvelope,
   VoiceOrb,
   type VoiceOrbPattern,
   type VoiceOrbState,
@@ -42,7 +43,8 @@ function colorStyle(colors: readonly string[] | undefined): CSSProperties | unde
 }
 
 /**
- * A made-up voice: syllables a few per second, louder and quieter, with a pause every few seconds.
+ * A made-up voice: syllables a few per second, louder and quieter, with a pause every few seconds,
+ * through the half-second envelope useAudioLevel gives a real one.
  * `paused` holds it still, as the screenshots need.
  */
 export function useSpeechLevel(isOn = true) {
@@ -51,11 +53,14 @@ export function useSpeechLevel(isOn = true) {
   useEffect(() => {
     if (!isOn || paused) return undefined;
     let frame = 0;
+    const envelope = createEnvelope(500);
     const tick = (time: number) => {
       const seconds = time / 1000;
       const phrase = seconds % 4 < 3 ? 1 : 0;
       const syllable = Math.abs(Math.sin(seconds * 7)) * (0.55 + 0.45 * Math.sin(seconds * 1.7));
-      setLevel(Math.round(phrase * syllable * 50) / 50);
+      // Speech rarely fills the range: raise its envelope, as useAudioLevel's gain does.
+      const heard = Math.min(1, 2 * envelope(time, phrase * syllable));
+      setLevel(Math.round(heard * 50) / 50);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
