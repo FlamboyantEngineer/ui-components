@@ -175,5 +175,6 @@
 @import url('reference/unsaved-changes-guard.css') layer(ui-reference);
 @import url('reference/user-identity.css') layer(ui-reference);
 @import url('reference/visually-hidden.css') layer(ui-reference);
+@import url('reference/voice-orb.css') layer(ui-reference);
 @import url('reference/wizard.css') layer(ui-reference);
 @import url('reference/zoom-control.css') layer(ui-reference);
