@@ -1,0 +1,241 @@
+/*
+ * Voice Orb: a round picture of a voice. A host changes its colors with the three
+ * `--ref-voice-orb-color-*` properties on the orb or any ancestor, and its size with
+ * `--ref-voice-orb-size`. `--ui-voice-orb-level` (0 to 1) is how loud the voice is now.
+ */
+
+/* The defaults sit on the root, where the theme's tokens are, so a host's colors on any ancestor win. */
+:root {
+  --ref-voice-orb-color-1: var(--ref-accent);
+  --ref-voice-orb-color-2: var(--ref-category-5);
+  --ref-voice-orb-color-3: var(--ref-category-2);
+}
+.ui-voice-orb {
+  --ref-voice-orb-size: 5rem;
+  /* One turn of the shapes; the states below speed it up or slow it down. */
+  --ref-voice-orb-period: 6s;
+  --ref-voice-orb-level-now: var(--ui-voice-orb-level, 0);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ref-voice-orb-size);
+  height: var(--ref-voice-orb-size);
+  isolation: isolate;
+}
+
+.ui-voice-orb[data-size='sm'] {
+  --ref-voice-orb-size: 2.5rem;
+}
+
+.ui-voice-orb[data-size='lg'] {
+  --ref-voice-orb-size: 9rem;
+}
+
+.ui-voice-orb[data-state='listening'] {
+  --ref-voice-orb-period: 4s;
+}
+
+.ui-voice-orb[data-state='speaking'] {
+  --ref-voice-orb-period: 2.5s;
+}
+
+.ui-voice-orb[data-state='thinking'] {
+  --ref-voice-orb-period: 1.6s;
+}
+
+/* The disc: a soft mix of the three colors that swells with the level. */
+.ui-voice-orb__body {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, var(--ref-voice-orb-color-2), transparent 60%),
+    radial-gradient(circle at 70% 75%, var(--ref-voice-orb-color-3), transparent 65%),
+    var(--ref-voice-orb-color-1);
+  box-shadow: 0 0 calc(var(--ref-voice-orb-size) * 0.25 * var(--ref-voice-orb-level-now))
+    var(--ref-voice-orb-color-1);
+  scale: calc(0.8 + 0.16 * var(--ref-voice-orb-level-now));
+  transition:
+    scale var(--ref-duration-fast) ease-out,
+    box-shadow var(--ref-duration-fast) ease-out;
+}
+
+.ui-voice-orb[data-state='idle'] .ui-voice-orb__body {
+  filter: saturate(0.7);
+}
+
+/* Three blurred shapes of the colors, moved by the pattern. */
+.ui-voice-orb__blob {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  filter: blur(calc(var(--ref-voice-orb-size) * 0.1));
+  mix-blend-mode: screen;
+  opacity: 0.85;
+  scale: calc(0.9 + 0.3 * var(--ref-voice-orb-level-now));
+  transition: scale var(--ref-duration-fast) ease-out;
+}
+
+.ui-voice-orb__blob:nth-child(1) {
+  background: var(--ref-voice-orb-color-2);
+  translate: -12% -9%;
+}
+
+.ui-voice-orb__blob:nth-child(2) {
+  background: var(--ref-voice-orb-color-3);
+  translate: 12% 3%;
+}
+
+.ui-voice-orb__blob:nth-child(3) {
+  background: var(--ref-voice-orb-color-1);
+  translate: -2% 12%;
+}
+
+/* A highlight, so the disc reads as round. */
+.ui-voice-orb__glint {
+  position: absolute;
+  inset: 8% 30% 58% 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--ref-on-fill) 55%, transparent),
+    transparent
+  );
+}
+
+/* The ripple pattern draws a smaller disc, so its rings spread out within the orb's box. */
+.ui-voice-orb[data-pattern='ripple'] .ui-voice-orb__body {
+  width: 72%;
+  height: 72%;
+}
+
+/* Rings that the ripple pattern sends out; the others leave them out. */
+.ui-voice-orb__ring {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid var(--ref-voice-orb-color-1);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-voice-orb:not([data-pattern='ripple']) .ui-voice-orb__ring {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-voice-orb[data-pattern='swirl'] .ui-voice-orb__blob {
+    animation: ref-voice-orb-orbit var(--ref-voice-orb-period) linear infinite;
+  }
+
+  .ui-voice-orb[data-pattern='swirl'] .ui-voice-orb__blob:nth-child(2) {
+    animation-direction: reverse;
+    animation-duration: calc(var(--ref-voice-orb-period) * 1.4);
+  }
+
+  .ui-voice-orb[data-pattern='swirl'] .ui-voice-orb__blob:nth-child(3) {
+    animation-duration: calc(var(--ref-voice-orb-period) * 0.8);
+  }
+
+  .ui-voice-orb[data-pattern='breathe'] .ui-voice-orb__body {
+    animation: ref-voice-orb-breathe calc(var(--ref-voice-orb-period) * 0.7) ease-in-out infinite;
+  }
+
+  .ui-voice-orb[data-pattern='wave'] .ui-voice-orb__body,
+  .ui-voice-orb[data-pattern='wave'] .ui-voice-orb__blob {
+    animation: ref-voice-orb-wave calc(var(--ref-voice-orb-period) * 0.6) ease-in-out infinite;
+  }
+
+  .ui-voice-orb[data-pattern='wave'] .ui-voice-orb__blob:nth-child(2) {
+    animation-delay: calc(var(--ref-voice-orb-period) * -0.2);
+  }
+
+  .ui-voice-orb[data-pattern='wave'] .ui-voice-orb__blob:nth-child(3) {
+    animation-delay: calc(var(--ref-voice-orb-period) * -0.4);
+  }
+
+  .ui-voice-orb[data-pattern='ripple'] .ui-voice-orb__ring {
+    animation: ref-voice-orb-ripple calc(var(--ref-voice-orb-period) * 0.5) ease-out infinite;
+  }
+
+  .ui-voice-orb[data-pattern='ripple'] .ui-voice-orb__ring:nth-child(2) {
+    animation-delay: calc(var(--ref-voice-orb-period) * -0.25);
+  }
+
+  .ui-voice-orb[data-pattern='ripple'] .ui-voice-orb__blob {
+    animation: ref-voice-orb-orbit calc(var(--ref-voice-orb-period) * 2) linear infinite;
+  }
+}
+
+/* Each shape circles its place; moving rather than turning keeps its box inside the disc. */
+@keyframes ref-voice-orb-orbit {
+  0%,
+  100% {
+    transform: translate(8%, 0);
+  }
+
+  12.5% {
+    transform: translate(5.7%, 5.7%);
+  }
+
+  25% {
+    transform: translate(0, 8%);
+  }
+
+  37.5% {
+    transform: translate(-5.7%, 5.7%);
+  }
+
+  50% {
+    transform: translate(-8%, 0);
+  }
+
+  62.5% {
+    transform: translate(-5.7%, -5.7%);
+  }
+
+  75% {
+    transform: translate(0, -8%);
+  }
+
+  87.5% {
+    transform: translate(5.7%, -5.7%);
+  }
+}
+
+@keyframes ref-voice-orb-breathe {
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.12);
+  }
+}
+
+/* The edge stretches one way, then the other, as a voice's wave would. */
+@keyframes ref-voice-orb-wave {
+  25% {
+    transform: scale(1.04, 0.94);
+  }
+
+  75% {
+    transform: scale(0.94, 1.04);
+  }
+}
+
+/* A ring leaves the disc and fades; a louder voice sends it further. */
+@keyframes ref-voice-orb-ripple {
+  from {
+    opacity: 0.6;
+    transform: scale(0.7);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(calc(0.85 + 0.15 * var(--ref-voice-orb-level-now)));
+  }
+}

@@ -175,6 +175,7 @@ export * from './components/tree-compare/index.js';
 export * from './components/unsaved-changes-guard/index.js';
 export * from './components/user-identity/index.js';
 export * from './components/visually-hidden/index.js';
+export * from './components/voice-orb/index.js';
 export * from './components/wizard/index.js';
 export * from './components/zoom-control/index.js';
 export * from './core/index.js';
