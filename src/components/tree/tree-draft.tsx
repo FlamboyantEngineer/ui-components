@@ -21,7 +21,6 @@ import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { InlineError } from '../inline-error/inline-error.js';
-import { Stack } from '../layout/layout.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import { getLevelStyle, treeDraftKey } from './tree-level.js';
 import type { TreeDraft, TreeProps } from './tree-props.js';
@@ -129,7 +128,7 @@ function TreeDraftContent(props: {
       {draft.icon ? (
         <Icon {...toIconProps(draft.icon)} className={hooks.slotClass('icon')} />
       ) : null}
-      <Stack space="xs" className={hooks.slotClass('label')}>
+      <div {...hooks.slot('label')}>
         <Input
           ref={controller.inputRef}
           className={hooks.slotClass('rename-input')}
@@ -141,14 +140,14 @@ function TreeDraftContent(props: {
           aria-describedby={error ? errorId : undefined}
           onFocus={(event) => event.currentTarget.select()}
         />
-        {error ? (
-          <InlineError id={errorId} className={hooks.slotClass('rename-error')}>
-            {error}
-          </InlineError>
-        ) : null}
-      </Stack>
+      </div>
       {draft.buttons ? (
         <TreeDraftButtons buttons={draft.buttons} text={memory.text} controller={controller} />
+      ) : null}
+      {error ? (
+        <InlineError id={errorId} className={hooks.slotClass('rename-error')}>
+          {error}
+        </InlineError>
       ) : null}
     </>
   );
