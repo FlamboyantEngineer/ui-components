@@ -152,6 +152,20 @@ describe('SeekBar', () => {
     expect(slider).toHaveFocus();
   });
 
+  it('UIC-SEEK-BAR-1.3 a bar of no steps is still and names no position', () => {
+    const { container, rerender } = render(
+      <SeekBar label="Frame" value={0} stepCount={0} showValue onChange={() => undefined} />,
+    );
+    const slider = screen.getByRole('slider', { name: 'Frame' });
+    expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
+    expect(container.querySelector('.ui-seek-bar__value')).toHaveTextContent('0 of 0');
+    expect(container.querySelector('.ui-seek-bar')).toHaveAttribute('data-disabled', 'true');
+    rerender(
+      <SeekBar label="Frame" value={0} stepCount={Number.NaN} onChange={() => undefined} />,
+    );
+    expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
+  });
+
   it('UIC-SEEK-BAR-1.1 moves in a range of its bounds or steps', () => {
     expect(seekRange({ stepCount: 4 })).toEqual({ minValue: 0, maxValue: 3, step: 1 });
     expect(seekRange({ minValue: 10, maxValue: 30 })).toEqual({

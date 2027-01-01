@@ -20,7 +20,7 @@ Verification: `src/components/seek-bar/seek-bar.test.tsx`
 
 ### UIC-SEEK-BAR-1.3 - Still bar
 
-A bar with `isDisabled`, or with one place only (a range without span, a single step), shall publish `data-disabled` and take no press, drag or focus.
+A bar with `isDisabled`, or with one place only (a range without span, a single step), shall publish `data-disabled` and take no press, drag or focus. A bar of no steps (a `stepCount` below 1 or that is no number) is still and names no position: its value text is `0 of 0`.
 
 Implementation: `src/components/seek-bar/seek-bar.tsx`
 Verification: `src/components/seek-bar/seek-bar.test.tsx`
