@@ -1,3 +1,4 @@
+import { Button } from '../../src/components/button/button.js';
 import {
   ToolbarRow,
   ToolbarRowGroup,
@@ -56,10 +57,16 @@ mountLab(
           overflow: 'hidden',
         }}
       >
-        <ToolbarRow variant="edge" aria-label="View tools">
-          <button type="button">Fit</button>
-          <button type="button">Zoom in</button>
-          <button type="button">Zoom out</button>
+        <ToolbarRow variant="edge" aria-label="View tools" justify="start">
+          <Button size="sm" variant="ghost">
+            Fit
+          </Button>
+          <Button size="sm" variant="ghost">
+            Zoom in
+          </Button>
+          <Button size="sm" variant="ghost">
+            Zoom out
+          </Button>
         </ToolbarRow>
         <div style={{ blockSize: 120, padding: 12 }}>The view under the strip.</div>
       </div>
