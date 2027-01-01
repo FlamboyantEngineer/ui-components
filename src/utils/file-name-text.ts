@@ -1,9 +1,8 @@
 /**
- * Control characters, and the characters that turn or isolate the direction of the text after them
- * (U+202A to U+202E, U+2066 to U+2069).
+ * Control characters (Unicode's `Cc`: U+0000 to U+001F and U+007F to U+009F), and the characters
+ * that turn or isolate the direction of the text after them (U+202A to U+202E, U+2066 to U+2069).
  */
-// eslint-disable-next-line no-control-regex -- control characters are what this removes
-const hiddenCharacters = /[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
+const hiddenCharacters = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
 
 /**
  * A file's name as it is shown and spoken. A name comes from whoever made the file, and a direction
