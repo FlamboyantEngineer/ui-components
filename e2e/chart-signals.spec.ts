@@ -136,3 +136,30 @@ test('UIC-CHART-15.11 sets an axis range from its gutter in a compact dialog', a
     supply.locator('.ui-chart-axis[data-position="left"] .ui-chart-axis__label'),
   ).toHaveText(['1.0', '1.5', '2.0', '2.5']);
 });
+
+test('UIC-CHART-19.2 follows streaming rows, holds a moved view and follows again on Live', async ({
+  page,
+  lab,
+}) => {
+  await page.clock.install();
+  await lab.open('chart', { section: 'Live capture' });
+  const capture = page.locator('[data-lab-case="live-capture"]');
+  const viewport = capture.getByRole('group', { name: 'Bench streams' });
+  const live = capture.getByRole('button', { name: 'Live' });
+  await viewport.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  // A young stream fills the window from its oldest sample.
+  await page.clock.runFor(3000);
+  await expect(viewport).toHaveAttribute('data-range-end', '10');
+  await page.clock.runFor(10_000);
+  await expect(viewport).not.toHaveAttribute('data-range-end', '10');
+  // A pan holds the view while the streams go on.
+  await viewport.press('ArrowLeft');
+  await expect(live).toHaveAttribute('aria-pressed', 'false');
+  const held = await viewport.getAttribute('data-range-end');
+  await page.clock.runFor(2000);
+  await expect(viewport).toHaveAttribute('data-range-end', held ?? '');
+  await live.click();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewport).not.toHaveAttribute('data-range-end', held ?? '');
+});
