@@ -12,6 +12,8 @@ export interface ValueFormat {
 
 /** The most significant digits a value is written with: past these a sum shows rounding noise. */
 const maxSignificantDigits = 15;
+/** The most fraction digits `Intl.NumberFormat` writes. */
+const mostFractionDigits = 100;
 /** The significant digits of a readout, such as a difference of two readings. */
 const readingDigits = 12;
 
@@ -48,8 +50,17 @@ function createValueFormat(
       const figures = maxSignificantDigits - 1 - (shown === 0 ? 0 : orderOf(shown));
       const digits = Math.max(
         maximumFractionDigits,
-        Math.min(Math.max(shared, countFractionDigits(shown, 3)), figures, 20),
+        Math.min(Math.max(shared, countFractionDigits(shown, 3)), figures),
       );
+      if (digits > mostFractionDigits) {
+        // Past the decimals a format writes, the same figures take a power of ten.
+        const significant = digits + 1 + orderOf(shown);
+        return getNumberFormat(locale, {
+          ...options,
+          notation: 'scientific',
+          maximumSignificantDigits: significant,
+        }).format(value);
+      }
       const format =
         digits === maximumFractionDigits
           ? base
@@ -64,7 +75,8 @@ const formats = new WeakMap<Intl.NumberFormat, Map<number, ValueFormat>>();
 /**
  * The format of a chart's values, whose highest and lowest are `span` apart. Options that say
  * nothing about digits get as many as a small value needs to show three figures (`0.0002`, never
- * `0`), and as the values need to differ (`1.0001` beside `1.0002`). The same locale, options and
+ * `0`), and as the values need to differ (`1.0001` beside `1.0002`); past a hundred decimals the
+ * same figures take a power of ten (`1.23E-150`). The same locale, options and
  * span give the same format.
  */
 export function getValueFormat(

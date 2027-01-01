@@ -110,6 +110,64 @@ describe('SeekBar', () => {
     expectHooksMatchSpec(container, 'SEEK-BAR');
   });
 
+  it('UIC-SEEK-BAR-1.1 maps a range wider than the largest number over the whole track', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <SeekBar
+        label="Position"
+        value={0}
+        minValue={-Number.MAX_VALUE}
+        maxValue={Number.MAX_VALUE}
+        onChange={onChange}
+      />,
+    );
+    const slider = screen.getByRole('slider', { name: 'Position' });
+    expect(slider).toHaveValue('0');
+    expect(slider).toHaveAttribute('aria-valuetext', '50%');
+    const thumb = container.querySelector<HTMLElement>('.ui-seek-bar__thumb');
+    expect(thumb?.style.left).toBe('50%');
+    const track = container.querySelector<HTMLElement>('.ui-seek-bar__track');
+    if (!track) throw new Error('No track');
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 10));
+    await user.pointer({
+      keys: '[MouseLeft]',
+      target: track,
+      coords: { clientX: 150, clientY: 5 },
+    });
+    const [moved] = onChange.mock.lastCall ?? [];
+    expect(moved).toBeCloseTo(Number.MAX_VALUE / 2, -300);
+    expect(moved).toBeLessThan(Number.MAX_VALUE);
+    await user.keyboard('{End}');
+    expect(onChange).toHaveBeenLastCalledWith(Number.MAX_VALUE);
+  });
+
+  it('UIC-SEEK-BAR-1.1 reads bounds that are no finite number as the progress bar reads them', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Bound label="Position" start={40} minValue={Number.NaN} showValue />,
+    );
+    const slider = screen.getByRole('slider', { name: 'Position' });
+    expect(slider).toHaveAttribute('min', '0');
+    expect(slider).toHaveAttribute('max', '100');
+    expect(slider).toHaveAttribute('aria-valuetext', '40%');
+    expect(container.querySelector('.ui-seek-bar__value')).toHaveTextContent('40%');
+    await user.tab();
+    expect(slider).toHaveFocus();
+  });
+
+  it('UIC-SEEK-BAR-1.3 a bar of no steps is still and names no position', () => {
+    const { container, rerender } = render(
+      <SeekBar label="Frame" value={0} stepCount={0} showValue onChange={() => undefined} />,
+    );
+    const slider = screen.getByRole('slider', { name: 'Frame' });
+    expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
+    expect(container.querySelector('.ui-seek-bar__value')).toHaveTextContent('0 of 0');
+    expect(container.querySelector('.ui-seek-bar')).toHaveAttribute('data-disabled', 'true');
+    rerender(<SeekBar label="Frame" value={0} stepCount={Number.NaN} onChange={() => undefined} />);
+    expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
+  });
+
   it('UIC-SEEK-BAR-1.1 moves in a range of its bounds or steps', () => {
     expect(seekRange({ stepCount: 4 })).toEqual({ minValue: 0, maxValue: 3, step: 1 });
     expect(seekRange({ minValue: 10, maxValue: 30 })).toEqual({

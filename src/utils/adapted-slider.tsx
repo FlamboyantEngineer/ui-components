@@ -18,6 +18,9 @@ export interface AdaptableSliderState {
   getThumbValue: (index: number) => number;
   getThumbValueLabel: (index: number) => string;
   setThumbValue: (index: number, value: number) => void;
+  /** The least and greatest value a thumb may take. */
+  getThumbMinValue: (index: number) => number;
+  getThumbMaxValue: (index: number) => number;
   /** Positions along the track run from 0 to 1. */
   getValuePercent: (value: number) => number;
   getPercentValue: (percent: number) => number;

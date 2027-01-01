@@ -502,6 +502,26 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('UIC-CHART-4.1 cycles the eight category colors for the series after them', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'Many series' });
+  const demo = page.locator('[data-lab-demo="chart-many-series"]');
+  const fillOf = (series: number) =>
+    demo
+      .locator(`.ui-bar-chart__bar[data-series="${series}"]`)
+      .first()
+      .evaluate((bar) => getComputedStyle(bar).fill);
+  const fills = [];
+  for (const series of [0, 1, 7, 8, 9, 11]) fills.push(await fillOf(series));
+  const [first, second, eighth, ninth, tenth, twelfth] = fills;
+  expect(new Set([first, second, eighth]).size).toBe(3);
+  expect(ninth).toBe(first);
+  expect(tenth).toBe(second);
+  expect(twelfth).not.toBe(first);
+});
+
 test('UIC-CHART-15.2 stands the values of a movable cursor level with its position', async ({
   page,
   lab,

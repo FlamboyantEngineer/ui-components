@@ -454,7 +454,7 @@ Verification: `src/components/pdf-viewer/pdf-attachments.test.ts`, `src/componen
 
 ### UIC-PDF-VIEWER-12.2 - Attachments tab
 
-The sidebar's Attachments tab shall hold a [List](LIST-ROW.md) (`ui-pdf-viewer__attachments`) named with the `attachments` string, one row per file (`ui-pdf-viewer__attachment`) whose primary button shows the glyph of its kind, its name and its description and opens it (UIC-PDF-VIEWER-12.4), followed by a Save button (`download` glyph, the `downloadFile` string with the file's name) that saves it (UIC-PDF-VIEWER-12.5).
+The sidebar's Attachments tab shall hold a [List](LIST-ROW.md) (`ui-pdf-viewer__attachments`) named with the `attachments` string, one row per file (`ui-pdf-viewer__attachment`) whose primary button shows the glyph of its kind, its name and its description and opens it (UIC-PDF-VIEWER-12.4), followed by a Save button (`download` glyph, the `downloadFile` string with the file's name) that saves it (UIC-PDF-VIEWER-12.5). A file's name comes from the document's author: wherever the viewer shows or speaks it (the row, the Save buttons' names, a pin's name, the file view's name, its bar and its notices, a picture's fallback alt text) it shows in a `bdi` without control characters and characters that turn the direction of text (U+202A to U+202E, U+2066 to U+2069), as an [Attachment](ATTACHMENT.md)'s name does, so it cannot hide its real extension; saving and the callbacks keep the name as given.
 
 Implementation: `src/components/pdf-viewer/pdf-viewer-attachments.tsx`, `src/components/pdf-viewer/pdf-viewer-sidebar.tsx`
 Verification: `src/components/pdf-viewer/pdf-viewer-attachments.test.tsx`, `e2e/pdf-viewer-attachments.spec.ts`

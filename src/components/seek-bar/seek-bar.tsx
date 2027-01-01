@@ -8,6 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { SliderFill, SliderThumb, SliderTrack } from '../../primitives/index.js';
 import { type AdaptableSliderState, AdaptedSlider } from '../../utils/adapted-slider.js';
+import { resolveProgressRange, toProgressRatio } from '../progress-bar/progress-bar.js';
 import { seekBarHooks as hooks } from './seek-bar-hooks.js';
 
 export type SeekBarSize = Extract<Size, 'sm' | 'md' | 'lg'>;
@@ -46,18 +47,44 @@ interface SeekRange {
   step: number;
 }
 
-/** The range a seek bar moves in: its steps, or its bounds with a hundredth of them as the step. */
+/** The whole steps of `stepCount`: none for a count below one or that is no number. */
+function toStepCount(stepCount: number): number {
+  return Number.isFinite(stepCount) ? Math.max(0, Math.floor(stepCount)) : 0;
+}
+
+/**
+ * The range a seek bar moves in: its steps, or its bounds read as the progress bar reads them
+ * (UIC-PROGRESS-BAR), with a step of 1 unless a positive one is given.
+ */
 export function seekRange(
   props: Pick<SeekBarProps, 'minValue' | 'maxValue' | 'step' | 'stepCount'>,
 ): SeekRange {
   if (props.stepCount !== undefined) {
-    const count = Math.max(1, Math.floor(Number.isFinite(props.stepCount) ? props.stepCount : 1));
-    return { minValue: 0, maxValue: Math.max(count - 1, 0), step: 1 };
+    return { minValue: 0, maxValue: Math.max(toStepCount(props.stepCount) - 1, 0), step: 1 };
   }
-  const minValue = props.minValue ?? 0;
-  const maxValue = Math.max(props.maxValue ?? 100, minValue);
+  const { minValue, maxValue } = resolveProgressRange(props);
   const step = props.step !== undefined && props.step > 0 ? props.step : 1;
   return { minValue, maxValue, step };
+}
+
+/**
+ * The slider's state in the bar's own numbers for a range wider than the largest number, whose
+ * slider works in halves of them so no width overflows: every value it reads or writes is doubled
+ * or halved on the way.
+ */
+function toWholeNumbers(state: AdaptableSliderState): Partial<AdaptableSliderState> {
+  const values = state.values.map((value) => value * 2);
+  return {
+    values,
+    getThumbValue: (index) => state.getThumbValue(index) * 2,
+    getThumbMinValue: (index) => state.getThumbMinValue(index) * 2,
+    getThumbMaxValue: (index) => state.getThumbMaxValue(index) * 2,
+    getValuePercent: (value) => state.getValuePercent(value / 2),
+    getPercentValue: (percent) => state.getPercentValue(percent) * 2,
+    setThumbValue: (index, value) => {
+      state.setThumbValue(index, value / 2);
+    },
+  };
 }
 
 /**
@@ -88,18 +115,22 @@ export function SeekBar(props: SeekBarProps) {
   const shown = Number.isFinite(value)
     ? Math.min(range.maxValue, Math.max(range.minValue, value))
     : range.minValue;
+  // A range wider than the largest number runs its slider in halves (UIC-SEEK-BAR-1.1).
+  const scale = Number.isFinite(range.maxValue - range.minValue) ? 1 : 2;
   const words = (position: number) => {
     if (formatPosition) return formatPosition(position);
     if (stepCount !== undefined) {
-      return strings.stepOfTotal(position + 1, range.maxValue + 1);
+      const count = toStepCount(stepCount);
+      return count < 1 ? strings.stepOfTotal(0, 0) : strings.stepOfTotal(position + 1, count);
     }
-    const span = range.maxValue - range.minValue;
-    const share = span > 0 ? (position - range.minValue) / span : 0;
+    const share = toProgressRatio({ ...range, value: position });
     return new Intl.NumberFormat(undefined, { style: 'percent' }).format(share);
   };
-  const named = (state: AdaptableSliderState): Partial<AdaptableSliderState> => ({
-    getThumbValueLabel: (index) => words(state.getThumbValue(index)),
-  });
+  const named = (own: AdaptableSliderState): Partial<AdaptableSliderState> => {
+    const whole = scale === 1 ? {} : toWholeNumbers(own);
+    const { getThumbValue = own.getThumbValue } = whole;
+    return { ...whole, getThumbValueLabel: (index) => words(getThumbValue(index)) };
+  };
   return (
     <AdaptedSlider
       slot={hooks.root({ className, props, data: { size, disabled: isStill } })}
@@ -107,15 +138,15 @@ export function SeekBar(props: SeekBarProps) {
       id={id}
       ref={ref}
       aria-label={label}
-      value={shown}
-      minValue={range.minValue}
-      maxValue={range.maxValue}
+      value={shown / scale}
+      minValue={range.minValue / scale}
+      maxValue={range.maxValue / scale}
       step={range.step}
       isDisabled={isStill}
       onChange={(next) => {
-        if (next !== value) onChange(next);
+        if (next * scale !== value) onChange(next * scale);
       }}
-      onChangeEnd={onChangeEnd}
+      onChangeEnd={onChangeEnd && ((end) => onChangeEnd(end * scale))}
     >
       {showLabel || showValue ? (
         <div {...hooks.slot('header')} aria-hidden="true">

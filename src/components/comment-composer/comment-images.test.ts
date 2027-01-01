@@ -40,6 +40,15 @@ describe('comment image tokens', () => {
     }
   });
 
+  it('UIC-COMMENT-COMPOSER-3.1 cuts a long alt text without splitting a character', () => {
+    const text = serializeCommentImage({ source: 'asset:1', alt: `${'x'.repeat(999)}😀` });
+    expect(text).not.toMatch(/[\uD800-\uDFFF]/u);
+    expect(readCommentImage(text, 0)).toMatchObject({ alt: 'x'.repeat(999) });
+    expect(serializeCommentImage({ source: 'asset:1', alt: `${'x'.repeat(998)}😀y` })).toBe(
+      `![${'x'.repeat(998)}😀](asset:1)`,
+    );
+  });
+
   it('UIC-COMMENT-COMPOSER-3.1 keeps an unknown word after the bar in the alt text', () => {
     expect(readCommentImage('![a|huge](asset:1)', 0)).toEqual({
       kind: 'image',
