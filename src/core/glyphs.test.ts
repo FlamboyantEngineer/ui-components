@@ -339,6 +339,8 @@ describe('playback and tool glyphs', () => {
       PlayCircleGlyph: 'play-circle',
       ArrowPathRoundedSquareGlyph: 'arrow-path-rounded-square',
       WrenchScrewdriverGlyph: 'wrench-screwdriver',
+      TurnCounterclockwiseGlyph: 'turn-counterclockwise',
+      TurnClockwiseGlyph: 'turn-clockwise',
     };
     for (const [name, key] of Object.entries(exports)) {
       expect(glyphNameOf(coreExports.get(name)), name).toBe(key);

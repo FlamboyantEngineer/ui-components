@@ -588,6 +588,8 @@
   "maskTooLong": "Too long for this format. Nothing was pasted.",
   "numberIncrease": "Increase",
   "numberDecrease": "Decrease",
+  "numberTurnCounterclockwise": "Turn counterclockwise",
+  "numberTurnClockwise": "Turn clockwise",
   "rangeOverflow": "Enter {maximum} or less.",
   "stepMismatch": "Enter a value in steps of {step}.",
   "clearSearch": "Clear search",

@@ -60,6 +60,17 @@
   border-inline-start: 1px solid var(--ref-border);
 }
 
+/* A turning stepper steps up at the start and down at the end (UIC-NUMBER-FIELD-3.7). */
+.ui-number-field[data-stepper='turn'] .ui-number-field__increment {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--ref-border);
+}
+
+.ui-number-field[data-stepper='turn'] .ui-number-field__decrement {
+  border-inline-start: 1px solid var(--ref-border);
+  border-inline-end: 0;
+}
+
 :is(.ui-number-field__decrement, .ui-number-field__increment)[data-disabled] {
   color: var(--ref-muted);
   cursor: default;

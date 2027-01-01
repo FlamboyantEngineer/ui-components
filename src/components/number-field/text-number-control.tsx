@@ -1,9 +1,8 @@
 'use client';
 
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useState } from 'react';
-import { type GlyphComponent, MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
-import { Glyph, useText } from '../../core/provider.js';
-import { commonStrings, contentStrings, fieldStrings } from '../../core/strings/index.js';
+import type { GlyphComponent } from '../../core/glyphs.js';
+import { Glyph } from '../../core/provider.js';
 import {
   Button as AriaButton,
   Group,
@@ -29,6 +28,9 @@ import {
   type NumberSteps,
   NumberValue,
   toArrowStep,
+  toStepperGlyph,
+  toStepperSides,
+  useStepperWords,
 } from './number-field-parts.js';
 import { toStepPressProps } from './step-values.js';
 
@@ -78,6 +80,7 @@ interface TextNumberControlProps<V extends number | string> {
     | 'showStepper'
     | 'decrementIcon'
     | 'incrementIcon'
+    | 'stepper'
     | 'startAdornment'
     | 'endAdornment'
     | 'endAdornmentPlacement'
@@ -172,11 +175,14 @@ function TextNumberStepper({
   controlId,
   labelledBy,
   icon,
+  words,
   isDisabled,
   onStep,
 }: {
   direction: 1 | -1;
-  icon: GlyphComponent | undefined;
+  icon: GlyphComponent;
+  /** The words before the field's label in its name (`useStepperWords`). */
+  words: string;
   state: Pick<FieldState<unknown>, 'isDisabled' | 'isReadOnly'>;
   /** The modifiers' steps. */
   sizes: Pick<NumberSteps, 'smallStep' | 'largeStep'>;
@@ -185,12 +191,11 @@ function TextNumberStepper({
   isDisabled: boolean;
   onStep: (size?: number) => void;
 }) {
-  const strings = useText(commonStrings, contentStrings, fieldStrings);
   const slot = direction === 1 ? 'increment' : 'decrement';
   return (
     <AriaButton
       {...hooks.slot(slot)}
-      aria-label={direction === 1 ? strings.numberIncrease : strings.numberDecrease}
+      aria-label={words}
       aria-labelledby={`${controlId}-${slot} ${labelledBy ?? controlId}`}
       id={`${controlId}-${slot}`}
       isDisabled={isDisabled}
@@ -199,7 +204,7 @@ function TextNumberStepper({
       {...toStepPressProps({ onModified: createModifiedPress(state, sizes, onStep) })}
       onPress={() => onStep()}
     >
-      <Glyph icon={icon ?? (direction === 1 ? PlusGlyph : MinusGlyph)} />
+      <Glyph icon={icon} />
     </AriaButton>
   );
 }
@@ -215,7 +220,9 @@ export function TextNumberControl<V extends number | string>({
   config,
   scrubber,
 }: TextNumberControlProps<V>) {
-  const { placeholder, decrementIcon, incrementIcon } = config;
+  const { placeholder, decrementIcon, incrementIcon, stepper: stepperKind = 'amount' } = config;
+  const words = useStepperWords(stepperKind);
+  const [startSide, endSide] = toStepperSides(stepperKind);
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
   const entry = useTextEntry({ state, codec });
   useFilledText(input, () => entry.finish(true));
@@ -228,7 +235,12 @@ export function TextNumberControl<V extends number | string>({
         sizes={entry.sizes}
         controlId={control.id}
         labelledBy={control['aria-labelledby']}
-        icon={direction === 1 ? incrementIcon : decrementIcon}
+        icon={toStepperGlyph(
+          stepperKind,
+          direction,
+          direction === 1 ? incrementIcon : decrementIcon,
+        )}
+        words={words(direction)}
         isDisabled={entry.nextStep(direction) === null}
         onStep={(size) => {
           entry.step(direction, size);
@@ -244,7 +256,7 @@ export function TextNumberControl<V extends number | string>({
       onChange={entry.edit}
     >
       <Group {...hooks.slot('group')}>
-        {stepper(-1)}
+        {stepper(startSide)}
         {scrubber}
         <NumberAdornment side="start">{config.startAdornment}</NumberAdornment>
         <NumberValue
@@ -268,7 +280,7 @@ export function TextNumberControl<V extends number | string>({
           />
         </NumberValue>
         <NumberAdornment side="end">{config.endAdornment}</NumberAdornment>
-        {stepper(1)}
+        {stepper(endSide)}
       </Group>
       <FieldFormValue
         name={config.name}

@@ -35,6 +35,7 @@ import {
   NumberValue,
   Stepper,
   toArrowStep,
+  toStepperSides,
 } from './number-field-parts.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStep, findStepValue, toSortedStepValues, toStepPressProps } from './step-values.js';
@@ -224,6 +225,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
     commitBehavior = 'snap',
     decrementIcon,
     incrementIcon,
+    stepper: stepperKind = 'amount',
     stepValues,
     // The field submits its own value: React Aria's hidden input writes its parse of the text,
     // which reads empty percent text as 0.
@@ -235,11 +237,10 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, findNext });
   const source = { inputRef, controlRef: control.ref, formatOptions: config.formatOptions };
   const text = useTypedText(state, source);
-  const { refusal } = text;
-  const formOwner = useFieldFormOwner();
   const stepper = (inputState: NumberInputState, direction: 1 | -1) => (
     <Stepper
-      slot={direction === 1 ? 'increment' : 'decrement'}
+      kind={stepperKind}
+      direction={direction}
       labelledBy={control['aria-labelledby']}
       press={entry.toStepperPress(inputState, direction)}
       icon={direction === 1 ? incrementIcon : decrementIcon}
@@ -251,16 +252,16 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       {...rest}
       {...toAriaControlProps(control)}
       {...hooks.slot('box')}
-      form={formOwner}
+      form={useFieldFormOwner()}
       commitBehavior="validate"
       // The wheel would step by `step` in React Aria's own way.
       isWheelDisabled={findNext ? true : undefined}
       value={state.value ?? Number.NaN}
-      onChange={refusal.guard(entry.take)}
+      onChange={text.refusal.guard(entry.take)}
     >
       {({ state: inputState }) => (
         <>
-          <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
+          <Group {...hooks.slot('group')} {...text.refusal.inputProps} {...entry.groupProps}>
             <TypedTextSync inputRef={inputRef} inputState={inputState} text={text} />
             {findNext && !stepValues?.length ? (
               <FineStepWheel
@@ -268,7 +269,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
                 onStep={(direction) => entry.stepToNext(inputState, direction)}
               />
             ) : null}
-            {showStepper ? stepper(inputState, -1) : null}
+            {showStepper ? stepper(inputState, toStepperSides(stepperKind)[0]) : null}
             {showScrubber ? <NumberScrubber state={state} steps={steps} /> : null}
             <NumberAdornment side="start">{startAdornment}</NumberAdornment>
             <NumberInput
@@ -277,12 +278,12 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
               placeholder={placeholder}
               autoComplete={autoComplete}
               enterKeyHint={enterKeyHint}
-              {...entry.toInputProps(inputState, refusal.clear)}
+              {...entry.toInputProps(inputState, text.refusal.clear)}
               onPasteCapture={(event) => text.paste(event, inputState)}
               ref={text.ref}
             />
             <NumberAdornment side="end">{endAdornment}</NumberAdornment>
-            {showStepper ? stepper(inputState, 1) : null}
+            {showStepper ? stepper(inputState, toStepperSides(stepperKind)[1]) : null}
           </Group>
           <FieldFormValue
             name={name}

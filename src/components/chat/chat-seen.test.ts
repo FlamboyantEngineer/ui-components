@@ -107,4 +107,30 @@ describe('Chat unseen items', () => {
       'm2',
     ]);
   });
+
+  it('UIC-CHAT-46.1 UIC-CHAT-46.2 places a gone seen message by its instant, offsets and fractions included', () => {
+    const seen: ChatSeen = {
+      messageId: 'gone',
+      createdAt: '2026-04-20T10:05:00+02:00',
+      hasContent: true,
+      toolCalls: 0,
+    };
+    const messages = [
+      // 09:00Z is after 08:05Z, though its text sorts before the seen one's.
+      message('m1', 'ana', { createdAt: '2026-04-20T09:00:00Z' }),
+      message('m2', 'ana', { createdAt: '2026-04-20T08:04:59.5Z' }),
+    ];
+    expect(listUnseenChatItems(messages, seen, options).map((item) => item.messageId)).toEqual([
+      'm1',
+    ]);
+    const fraction: ChatSeen = { ...seen, createdAt: '2026-04-20T08:00:00Z' };
+    const later = [message('m3', 'ana', { createdAt: '2026-04-20T08:00:00.5Z' })];
+    expect(listUnseenChatItems(later, fraction, options)).toHaveLength(1);
+    // Marking moves on by the instant too, and unreadable times keep comparing as text.
+    expect(markChatSeen(later, 'm3', fraction)?.messageId).toBe('m3');
+    const unreadable: ChatSeen = { ...seen, createdAt: 'b' };
+    expect(
+      listUnseenChatItems([message('m4', 'ana', { createdAt: 'c' })], unreadable, options),
+    ).toHaveLength(1);
+  });
 });
