@@ -185,6 +185,7 @@ test('UIC-CHART-15.8 UIC-CHART-15.9 a Ctrl+drag moves one axis and its zero snap
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Center zero',
     'Align zero with Current (A)',
+    'Set range…',
     'Reset axis',
   ]);
   await menu.getByRole('menuitem', { name: 'Center zero' }).click();

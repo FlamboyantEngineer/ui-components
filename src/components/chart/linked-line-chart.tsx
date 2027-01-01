@@ -9,6 +9,7 @@ import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { AxisRangeDialog } from './axis-range-dialog.js';
 import { ChartEmpty, ChartFrame, type ChartProps } from './chart.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
@@ -218,6 +219,7 @@ function CaptureView({
         visibility={visibility}
         highlights={highlights}
       />
+      <AxisRangeDialog axes={model.axes} yAxes={model.yAxes} />
       {props.readings === 'hidden' ? null : (
         <LinkedReadings
           lanes={lanes}

@@ -167,7 +167,7 @@ it('UIC-CHART-15.9 opens an axis’s own menu on its gutter', async () => {
   const names = within(menu)
     .getAllByRole('menuitem')
     .map((item) => item.textContent);
-  expect(names).toEqual(['Center zero', 'Align zero with Current (A)', 'Reset axis']);
+  expect(names).toEqual(['Center zero', 'Align zero with Current (A)', 'Set range…', 'Reset axis']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Center zero' }));
   expect(requireDefined(onYRangesChange.mock.lastCall)[0].get(voltsKey)).toEqual([-5, 5]);
 });
@@ -189,7 +189,7 @@ it('UIC-CHART-15.9 resets one axis from its menu and offers no zero action on a 
     within(menu)
       .getAllByRole('menuitem')
       .map((item) => item.textContent),
-  ).toEqual(['Reset axis']);
+  ).toEqual(['Set range…', 'Reset axis']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Reset axis' }));
   expect([...requireDefined(onYRangesChange.mock.lastCall)[0].keys()]).toEqual([voltsKey]);
 });
