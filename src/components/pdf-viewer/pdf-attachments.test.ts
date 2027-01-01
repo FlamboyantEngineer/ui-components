@@ -14,10 +14,27 @@ const pin = (fileId: string, pageIndex: number, filename = `${fileId}.stl`) => (
   rect: [10, 20, 30, 40],
 });
 
+const model = (mediaType: string) => ({ kind: 'model', mediaType });
+
 describe('PDF attachments', () => {
   it('UIC-PDF-VIEWER-12.1 gives each file a kind and media type from its extension', () => {
     expect(classifyAttachment('Bracket.STEP')).toEqual({ kind: 'model', mediaType: 'model/step' });
     expect(classifyAttachment('part.stp').kind).toBe('model');
+    const other = { kind: 'file', mediaType: 'application/octet-stream' };
+    for (const [name, expected] of [
+      ['part.p21', model('model/step')],
+      ['part.StPZ', model('model/step+zip')],
+      ['part.StepZ', model('model/step+zip')],
+      ['part.stpa', model('model/step+zip')],
+      ['part.stp.GZ', model('application/gzip')],
+      ['part.v1.Step.gz', model('application/gzip')],
+      ['part.P21.gz', model('application/gzip')],
+      ['photo.jpg.gz', other],
+      ['mesh.stl.gz', other],
+      ['archive.gz', other],
+    ] as const) {
+      expect(classifyAttachment(name), name).toEqual(expected);
+    }
     expect(classifyAttachment('part.igs')).toEqual({ kind: 'model', mediaType: 'model/iges' });
     expect(classifyAttachment('part.stl').kind).toBe('model');
     expect(classifyAttachment('scene.glb').mediaType).toBe('model/gltf-binary');

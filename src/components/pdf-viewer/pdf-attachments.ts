@@ -49,6 +49,10 @@ const extensionTypes = {
   avif: ['image', 'image/avif'],
   step: ['model', 'model/step'],
   stp: ['model', 'model/step'],
+  p21: ['model', 'model/step'],
+  stepz: ['model', 'model/step+zip'],
+  stpz: ['model', 'model/step+zip'],
+  stpa: ['model', 'model/step+zip'],
   iges: ['model', 'model/iges'],
   igs: ['model', 'model/iges'],
   stl: ['model', 'model/stl'],
@@ -62,14 +66,19 @@ export interface PdfAttachmentType {
   mediaType: string;
 }
 
-/** The kind and media type of a file from its name's extension. */
+/**
+ * The kind and media type of a file from its name's extension, in any case. A STEP model compressed
+ * with gzip (`part.stp.gz`) stays a model, of type `application/gzip`; other gzip files are files.
+ */
 export function classifyAttachment(name: string): PdfAttachmentType {
-  const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
-  const [kind, mediaType] = readOwn(extensionTypes, extension) ?? [
-    'file',
-    'application/octet-stream',
-  ];
-  return { kind, mediaType };
+  const [, inner = '', last = ''] = /(?:\.([a-z0-9]+))?\.([a-z0-9]+)$/i.exec(name) ?? [];
+  const isGzip = last.toLowerCase() === 'gz';
+  const found = readOwn(extensionTypes, (isGzip ? inner : last).toLowerCase());
+  if (!found || (isGzip && !found[1].startsWith('model/step'))) {
+    return { kind: 'file', mediaType: 'application/octet-stream' };
+  }
+  const [kind, mediaType] = found;
+  return { kind, mediaType: isGzip ? 'application/gzip' : mediaType };
 }
 
 const kindGlyphs: Readonly<Record<PdfAttachmentKind, GlyphComponent>> = {
