@@ -5,7 +5,7 @@ import { useText } from '../../core/provider.js';
 import { dashboardStrings } from '../../core/strings/index.js';
 import { Dialog } from '../dialog/dialog.js';
 import { NumberField } from '../number-field/number-field.js';
-import { fillRange, findRangeProblem, readRange } from './axis-range.js';
+import { fillRange, findRangeProblem, getBoundFormat, readRange } from './axis-range.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import { channelTitle, type LinkedChartAxis } from './linked-model.js';
 import type { LinkedChartYAxes } from './use-y-zoom.js';
@@ -22,6 +22,7 @@ function RangeDialog({ axis, yAxes }: { axis: LinkedChartAxis; yAxes: LinkedChar
   // The range the axis showed when the dialog opened, and the bounds it filled in.
   const [shown] = useState(axis.y.domain);
   const [filled] = useState(() => fillRange(shown));
+  const [boundFormat] = useState(() => getBoundFormat(shown));
   const [typed, setTyped] = useState<readonly [number | null, number | null]>(filled);
   // A field commits its draft on Control+Enter in the same key press that applies the range, so
   // Apply reads the bounds as the fields last committed them, not as this render saw them.
@@ -69,12 +70,14 @@ function RangeDialog({ axis, yAxes }: { axis: LinkedChartAxis; yAxes: LinkedChar
           label={s.chartMinimum}
           value={typed[0]}
           onChange={type(0)}
+          formatOptions={boundFormat}
           tracksChanges={false}
         />
         <NumberField
           label={s.chartMaximum}
           value={typed[1]}
           onChange={type(1)}
+          formatOptions={boundFormat}
           tracksChanges={false}
         />
       </div>

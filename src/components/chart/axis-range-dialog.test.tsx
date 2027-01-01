@@ -142,3 +142,25 @@ it('UIC-CHART-15.9 offers Set range on amplitude axes only and opens the plot me
   expect(within(stateMenu).queryByRole('menuitem', { name: 'Set range…' })).not.toBeInTheDocument();
   expect(within(stateMenu).queryByRole('menuitem', { name: 'Reset axis' })).not.toBeInTheDocument();
 });
+
+it('UIC-CHART-15.11 fills the bounds of an axis of tiny values with their figures, not 0', async () => {
+  const tiny: LinkedChartChannel = {
+    id: 'tiny',
+    label: 'Tiny',
+    yRange: [1e-25, 5e-25],
+    samples: Array.from({ length: 11 }, (_, x) => ({ x, y: 1e-25 + x * 4e-26 })),
+  };
+  const onYRangesChange = vi.fn<(next: Ranges) => void>();
+  renderRows({ onYRangesChange, channels: [tiny] });
+  const user = userEvent.setup();
+  const dialog = await openRange(user, 0);
+  const minimum = within(dialog).getByRole('textbox', { name: 'Minimum' });
+  const maximum = within(dialog).getByRole('textbox', { name: 'Maximum' });
+  expect(minimum).toHaveValue('0.0000000000000000000000001');
+  expect(maximum).toHaveValue('0.0000000000000000000000005');
+  await user.click(maximum);
+  await user.keyboard('{Control>}a{/Control}0.000000000000000000000001');
+  await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+  const ranges = requireDefined(onYRangesChange.mock.lastCall)[0];
+  expect(ranges.get(getYAxisKey(tiny, 'rows'))).toEqual([1e-25, 1e-24]);
+});
