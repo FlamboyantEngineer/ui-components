@@ -1,0 +1,97 @@
+/* Seek Bar: the progress bar's track (progress-bar.css) with the slider's thumb
+   (number-field.css), as tall as a control of its size so the whole height takes the pointer. */
+
+.ui-seek-bar {
+  --ref-seek-bar-track: 6px;
+  --ref-seek-bar-thumb: 14px;
+  display: grid;
+  gap: 4px;
+  min-width: 80px;
+  color: var(--ref-text);
+}
+
+.ui-seek-bar[data-size='sm'] {
+  --ref-seek-bar-track: 4px;
+  --ref-seek-bar-thumb: 10px;
+}
+
+.ui-seek-bar[data-size='lg'] {
+  --ref-seek-bar-track: 8px;
+  --ref-seek-bar-thumb: 16px;
+}
+
+.ui-seek-bar__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ui-seek-bar__label {
+  font-size: var(--ref-font-size-md);
+}
+
+.ui-seek-bar__value {
+  margin-inline-start: auto;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-seek-bar__track {
+  position: relative;
+  box-sizing: border-box;
+  height: var(--ref-control-height-sm);
+  margin-inline: calc(var(--ref-seek-bar-thumb) / 2);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ui-seek-bar[data-size='md'] .ui-seek-bar__track {
+  height: var(--ref-control-height-md);
+}
+
+.ui-seek-bar[data-size='lg'] .ui-seek-bar__track {
+  height: var(--ref-control-height-lg);
+}
+
+/* The drawn track, centred in the press target. */
+.ui-seek-bar__track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline: calc(var(--ref-seek-bar-thumb) / -2);
+  height: var(--ref-seek-bar-track);
+  border-radius: var(--ref-radius-full);
+  background: var(--ref-border);
+  transform: translateY(-50%);
+}
+
+/* React Aria sizes the fill to the track's height: it paints a band of the track's thickness. */
+.ui-seek-bar__fill {
+  background: linear-gradient(var(--ref-accent), var(--ref-accent)) center / 100%
+    var(--ref-seek-bar-track) no-repeat;
+}
+
+.ui-seek-bar__thumb {
+  top: 50%;
+  box-sizing: border-box;
+  width: var(--ref-seek-bar-thumb);
+  height: var(--ref-seek-bar-thumb);
+  border: 2px solid var(--ref-accent);
+  border-radius: var(--ref-radius-full);
+  background: var(--ref-canvas);
+  box-shadow: var(--ref-shadow);
+}
+
+.ui-seek-bar__thumb[data-focus-visible] {
+  outline: var(--ref-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-seek-bar[data-disabled] {
+  opacity: var(--ref-disabled-opacity);
+}
+
+.ui-seek-bar[data-disabled] .ui-seek-bar__track {
+  cursor: default;
+}

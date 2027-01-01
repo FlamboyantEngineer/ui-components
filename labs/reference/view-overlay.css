@@ -1,0 +1,130 @@
+/* View Overlay and Tool Card: overlays framed as the floating toolbar (floating-toolbar.css), in a
+   layer of nine cells over the view so that none lies on another. */
+
+.ui-view-overlay {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ui-view-overlay__view {
+  display: grid;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Three columns and rows: the middle column as wide as its overlays and the side ones sharing the
+   rest, so the middle stays centred; the top and bottom rows as tall as theirs, the middle the rest. */
+.ui-view-overlay__layer {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  grid-template-rows: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
+  gap: 6px;
+  min-height: 0;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.ui-view-overlay__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ui-view-overlay__cell:is([data-anchor='top'], [data-anchor='center'], [data-anchor='bottom']) {
+  align-items: center;
+}
+
+.ui-view-overlay__cell:is(
+  [data-anchor='top-end'],
+  [data-anchor='end'],
+  [data-anchor='bottom-end']
+) {
+  align-items: flex-end;
+}
+
+.ui-view-overlay__cell:is([data-anchor='start'], [data-anchor='center'], [data-anchor='end']) {
+  justify-content: center;
+}
+
+.ui-view-overlay__cell:is(
+  [data-anchor='bottom-start'],
+  [data-anchor='bottom'],
+  [data-anchor='bottom-end']
+) {
+  justify-content: flex-end;
+}
+
+.ui-view-overlay__item,
+.ui-tool-card {
+  max-width: 100%;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+.ui-view-overlay__item[data-framed] {
+  padding: 2px 4px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-raised);
+  box-shadow: var(--ref-shadow);
+}
+
+.ui-view-overlay__item[data-toolbar] > [role='toolbar'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* Tool card: 240 pixels wide, the title over a line, the content scrolling under it. */
+.ui-tool-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 240px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-raised);
+  box-shadow: var(--ref-shadow);
+  color: var(--ref-text);
+  font-size: var(--ref-font-size-sm);
+}
+
+.ui-tool-card__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ref-control-height-sm);
+  padding-block: 4px;
+  padding-inline: 10px 4px;
+  border-bottom: 1px solid var(--ref-border);
+}
+
+.ui-tool-card__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--ref-font-weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tool-card__close {
+  flex: none;
+}
+
+.ui-tool-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 96px;
+  padding: 8px 10px 10px;
+  overflow: auto;
+}
