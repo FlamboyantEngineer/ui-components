@@ -80,6 +80,21 @@ export type ChatStreamEvent =
    * the controller keeps it.
    */
   | { type: 'usage'; tokens: number; window?: number | undefined }
+  /**
+   * Names the model that writes the reply, and who serves it, for the session's details. The reply
+   * is unchanged: the controller keeps it.
+   */
+  | { type: 'model'; model: string; provider?: string | undefined }
+  /**
+   * The tokens a step of the reply consumed, which the controller adds to the session's totals: read
+   * (`input`), spent thinking (`reasoning`) and written (`output`). The reply is unchanged.
+   */
+  | {
+      type: 'tokens';
+      input?: number | undefined;
+      reasoning?: number | undefined;
+      output?: number | undefined;
+    }
   /** Adds a source to the reply's sources, or replaces the one with its `id`. */
   | { type: 'source'; source: ChatSource }
   /** Adds a file the reply produced. */
@@ -296,6 +311,8 @@ const handlers = {
     ),
   compaction: upsertCompaction,
   usage: (message) => message,
+  model: (message) => message,
+  tokens: (message) => message,
   source: (message, { source }) => withParts(message, appendSource(message.parts, source)),
   file: (message, { attachment }, context) =>
     withParts(message, appendFile(closeOpenParts(message.parts, context), attachment)),

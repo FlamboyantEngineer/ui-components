@@ -518,6 +518,39 @@ test.describe('Chat lab', () => {
     await expect(disabled.getByRole('button', { name: /^Model:/ })).toBeDisabled();
   });
 
+  test('UIC-CHAT-3.17 UIC-CHAT-12.17 shows what the session used behind the information button', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('chat', { section: 'Assistant, live', pause: 8 });
+    const assistant = labSection(page, 'Assistant, live');
+    const info = assistant.getByRole('button', { name: 'Session info' });
+    const row = (label: string) =>
+      page
+        .getByRole('dialog', { name: 'Session info' })
+        .locator('.ui-description-list__row', { has: page.getByText(label, { exact: true }) })
+        .locator('dd');
+    await info.click();
+    await expect(row('Provider')).toHaveText('Sample Cloud');
+    await expect(row('Model')).toHaveText('Balanced');
+    await expect(row('Model work time')).toHaveText('1 min 14 s');
+    await expect(row('Input tokens')).toHaveText('18,420');
+    await expect(row('Thinking tokens')).toHaveText('2,310');
+    await expect(row('Output tokens')).toHaveText('3,965');
+    await lab.expectAccessible('.ui-chat__session-info-panel');
+    await page.keyboard.press('Escape');
+    await expect(info).toBeFocused();
+    const picker = assistant.getByRole('button', { name: /^Model:/ });
+    await picker.click();
+    await page.getByRole('menuitemradio', { name: /^Deep/ }).click();
+    await ask(page, 'ferry', 'Ferry times?');
+    await expect(assistant.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await info.click();
+    await expect(row('Model')).toHaveText('Balanced and Deep');
+    await expect(row('Input tokens')).not.toHaveText('18,420');
+    await expect(row('Output tokens')).not.toHaveText('3,965');
+  });
+
   test('UIC-CHAT-1.4 approves a booking awaited in the stream by keyboard', async ({
     page,
     lab,

@@ -5,7 +5,6 @@ import { followRoom } from './chat-context-room.js';
 import {
   type ChatEngineContext,
   type ChatRun,
-  createDeferred,
   findMessage,
   holdsReply,
   patchState,
@@ -22,6 +21,8 @@ import {
   recordResponse,
 } from './chat-reply.js';
 import { hasSameInputs, registerRequest, scheduleContinuation } from './chat-requests.js';
+import { waitAsReader, waiterFor } from './chat-run-waiters.js';
+import { followSession, withWorkStarted, withWorkStopped } from './chat-session-info.js';
 import {
   closeEarlier,
   findEarlierReply,
@@ -31,21 +32,6 @@ import {
 } from './chat-steer.js';
 import { type ChatStreamContext, type ChatStreamEvent, reduceChatStream } from './chat-stream.js';
 import { type ChatReplyOutcome, endChatReply } from './chat-stream-parts.js';
-
-/** The waiter that hands the response to the part `id` over to `waitFor`. */
-function waiterFor(run: ChatRun, id: string) {
-  let waiter = run.waiters.get(id);
-  if (!waiter) {
-    waiter = createDeferred<ChatReaderResponse>();
-    run.waiters.set(id, waiter);
-  }
-  return waiter;
-}
-
-function waitFor(run: ChatRun, id: string): Promise<ChatReaderResponse> {
-  const { signal } = run.controller;
-  return signal.aborted ? Promise.reject(signal.reason) : waiterFor(run, id).promise;
-}
 
 /**
  * The reducer's context at `now`: the tools always allowed, whether the approval level in force
@@ -185,7 +171,7 @@ function validateToolUpdate(engine: ChatEngineContext, reply: ChatMessageData, i
 
 /** Applies an event that leaves the reply alone, a reaction or the room it takes; whether it was one. */
 function applyAside(engine: ChatEngineContext, run: ChatRun, event: ChatStreamEvent): boolean {
-  if (event.type !== 'reaction') return followRoom(engine, event);
+  if (event.type !== 'reaction') return followRoom(engine, event) || followSession(engine, event);
   applyReaction(engine, run, event);
   return true;
 }
@@ -244,7 +230,8 @@ export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatRep
   const isComplete = outcome.status === 'complete';
   const reason = new DOMException('The reply ended.', 'AbortError');
   for (const waiter of run.waiters.values()) waiter.reject(reason);
-  const context = readContext(engine, run, engine.getConfig().getNow().getTime());
+  const now = engine.getConfig().getNow().getTime();
+  const context = readContext(engine, run, now);
   let messages = replaceMessage(engine.store.get().messages, run.replyId, (message) => {
     const settled = endChatReply(message, outcome, context);
     if (isComplete) retainCallStarts(engine, run, settled);
@@ -254,7 +241,8 @@ export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatRep
     messages = replaceMessage(messages, id, closeEarlier(engine, run, outcome));
   }
   const { conversation } = engine.store.get();
-  patchState(engine, { messages, isPending: false });
+  const sessionInfo = withWorkStopped(engine.store.get().sessionInfo, now);
+  patchState(engine, { messages, isPending: false, sessionInfo });
   if (engine.store.get().conversation === conversation) {
     engine.onSettle({ replyId: run.replyId, isComplete });
   }
@@ -292,7 +280,7 @@ async function streamRun(
   try {
     const events = send(messages, {
       signal: run.controller.signal,
-      waitFor: (id) => waitFor(run, id),
+      waitFor: (id) => waitAsReader(engine, run, id),
       onSteer: (handler) => takeSteers(engine, run, handler),
       approvalLevel,
     });
@@ -341,13 +329,21 @@ export function startRun(
     starts: engine.callStarts.get(plan.replyId) ?? new Map<string, number>(),
     pending: undefined,
     cancelFlush: undefined,
+    readerWaits: 0,
   };
   engine.callStarts.delete(plan.replyId);
   engine.run = run;
   // The queue now waits on this reply: how it ends decides whether the queue goes on, so a wait
   // for an edit from before it no longer sends anything when that edit ends.
   engine.isHeldForEdit = false;
-  patchState(engine, { isPending: true, messages: plan.transcript, replyId: plan.replyId });
+  const now = engine.getConfig().getNow().getTime();
+  const sessionInfo = withWorkStarted(engine.store.get().sessionInfo, now);
+  patchState(engine, {
+    isPending: true,
+    messages: plan.transcript,
+    replyId: plan.replyId,
+    sessionInfo,
+  });
   if (engine.run === run) void streamRun(engine, run, plan.messages);
 }
 

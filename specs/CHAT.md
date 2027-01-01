@@ -311,6 +311,13 @@ With the composer's `approvalPicker`, the chat shall draw a [Chat Approval Picke
 Implementation: `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-preset.ts`
 Verification: `src/components/chat/chat-approval-picker.test.tsx`
 
+### UIC-CHAT-3.17 - Session info button
+
+With the composer's `sessionInfo` (`ChatSessionInfo`: `models`, `workMs`, `workingSince?`, `tokens`), the chat shall draw an information button (`ui-chat__session-info`, the `info` glyph, a circled i, named by the provider string `chatSessionInfo`, "Session info") first among the composer's end controls, before the model picker, enabled while the composer is disabled too, since it changes nothing. Pressing it opens a popover (`ui-chat__session-info-panel`), a dialog titled and named `chatSessionInfo`, holding a [Description List](DESCRIPTION-LIST.md) (`ui-chat__session-info-list`) of six rows: Provider (`chatSessionProvider`) and Model (`chatSessionModel`), the distinct providers and models of `models` in the order they first answered, joined as a list for the provider's locale, or `chatSessionUnknown` ("Not reported") when none was reported; Model work time (`chatSessionWorkTime`), `workMs` with the time since `workingSince` while the model works, read when the popover opens, in whole hours, minutes and seconds (`chatSessionDuration`, the larger units left out while they are 0); and Input, Thinking and Output tokens (`chatSessionInputTokens`, `chatSessionThinkingTokens`, `chatSessionOutputTokens`), numbers for the provider's locale. Without `sessionInfo` there is no button. The [chat controller](#uic-chat-1217---session-details) passes it with `showSessionInfo`.
+
+Implementation: `src/components/chat/chat-session-info-button.tsx`, `src/components/chat/chat-composer.tsx`, `src/core/strings/chat-session-info.ts`
+Verification: `src/components/chat/chat-session-info.test.tsx`, `e2e/chat.spec.ts`
+
 ## UIC-CHAT-4 - Activity and receipts
 
 ### UIC-CHAT-4.1 - Typing
@@ -560,6 +567,8 @@ Messages are [`ChatMessageData`](CHAT.md) values whose content is an ordered lis
 | `question`         | `id`, `questions`, `await?`                         | Adds a pending question card.                                                                                       |
 | `compaction`       | `id`, `status`, `tokensBefore?`, `tokensAfter?`     | Adds the mark of a compaction, or moves the one with its `id` on, keeping the tokens it leaves out.                 |
 | `usage`            | `tokens`, `window?`                                 | None: the controller keeps how much of the model's window the conversation takes.                                   |
+| `model`            | `model`, `provider?`                                | None: the controller notes the model that writes the reply ([UIC-CHAT-12.17](#uic-chat-1217---session-details)).    |
+| `tokens`           | `input?`, `reasoning?`, `output?`                   | None: the controller adds the tokens a step consumed ([UIC-CHAT-12.17](#uic-chat-1217---session-details)).          |
 | `plan`             | `id`, `title?`, `steps`                             | Adds the plan `id`, or replaces its title and steps.                                                                |
 | `plan-step`        | `planId`, `stepId`, `status`                        | Moves one step of a plan.                                                                                           |
 | `source`           | `source`                                            | Adds a source to the reply's one sources part, or replaces the source with its `id`.                                |
@@ -767,6 +776,13 @@ Verification: `src/components/chat/chat-voice-controller.test.ts`, `src/componen
 
 Implementation: `src/components/chat/chat-voice-spoken.ts`, `src/components/chat/chat-engine.ts`, `src/components/chat/chat-turns.ts`
 Verification: `src/components/chat/chat-voice-controller.test.ts`
+
+### UIC-CHAT-12.17 - Session details
+
+The controller shall keep what the conversation's replies used in `sessionInfo`, for the composer's information button ([UIC-CHAT-3.17](#uic-chat-317---session-info-button)). A `model` event names the model that writes the reply and, when the host says, its `provider`: `models` lists each pair once, in the order it first came, and an empty name adds none. A `tokens` event adds the tokens a step consumed to `tokens`: those the model read (`input`), spent thinking (`reasoning`) and wrote (`output`); a count left out, not finite or below 0 adds nothing. Neither event changes the reply. `workMs` is how long the model worked, by the provider clock: from the moment a reply starts to run until it ends, finished, stopped or failed, without the time the host's `waitFor` waits for the reader, which stops the count until every wait of that run is answered; `workingSince` is when the work under way started, so a reader of `sessionInfo` can count it up to now. `setSessionInfo(info)` puts stored details back, the work under way counted on from then, and `setSessionInfo(undefined)` and `resetConversation` start them over. The details reach `props.composer.sessionInfo` only with the `showSessionInfo` option, off by default.
+
+Implementation: `src/components/chat/chat-session-info.ts`, `src/components/chat/chat-run.ts`, `src/components/chat/chat-run-waiters.ts`, `src/components/chat/chat-engine.ts`, `src/components/chat/chat-controller.ts`, `src/components/chat/chat-stream.ts`
+Verification: `src/components/chat/chat-session-info.test.tsx`, `e2e/chat.spec.ts`
 
 ## UIC-CHAT-13 - Reader responses
 
@@ -2117,6 +2133,9 @@ Verification: `src/components/chat/chat-compaction.test.tsx`
 | `ui-chat__voice-turns`                      | slot      |                                                                                          | The turns being spoken under the messages (also `ui-chat-voice-turns`).                                    |
 | `ui-chat__voice-bar`                        | slot      |                                                                                          | The voice bar over the composer (also `ui-chat-voice-bar`).                                                |
 | `ui-chat__voice-start`                      | slot      |                                                                                          | The composer's Start voice button (also `ui-chat-voice-start`).                                            |
+| `ui-chat__session-info`                     | slot      |                                                                                          | The composer's Session info button (also `ui-button`).                                                     |
+| `ui-chat__session-info-panel`               | slot      |                                                                                          | The popover of the session's details (also `ui-popover`).                                                  |
+| `ui-chat__session-info-list`                | slot      |                                                                                          | The list of the session's details (also `ui-description-list`).                                            |
 | `ui-chat__banner`                           | slot      |                                                                                          | The reply or edit banner's text, inside the composer's banner.                                             |
 | `ui-chat__banner-label`                     | slot      |                                                                                          | What the banner is about: replying, or editing.                                                            |
 | `ui-chat__banner-cancel`                    | slot      |                                                                                          | Cancel reply (also `ui-button`).                                                                           |

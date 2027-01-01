@@ -22,6 +22,7 @@ import { type ChatReactionChange, setChatReaction } from './chat-reactions.js';
 import { findChangedApproval, forgetRemovedRequests, rememberRequests } from './chat-requests.js';
 import { createResponses } from './chat-responses.js';
 import { abandonRun, checkAwaitedTargets, endRun, flushRun } from './chat-run.js';
+import { emptySessionInfo, sessionCommands } from './chat-session-info.js';
 import { endChatReply } from './chat-stream-parts.js';
 import {
   continueReply,
@@ -223,6 +224,7 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
     queue: [],
     attachments: [],
     contextUsage: undefined,
+    sessionInfo: emptySessionInfo,
   });
 }
 
@@ -264,6 +266,7 @@ function createEngineContext(
       attachments: [],
       alwaysAllowed: [],
       contextUsage: undefined,
+      sessionInfo: emptySessionInfo,
       voice: createVoiceStore(getConfig().voiceSetup),
     }),
     getConfig,
@@ -329,6 +332,7 @@ export function createChatEngine(
     ),
     setEditingQueued: command((id: string | undefined) => setEditingQueued(engine, id)),
     ...roomCommands(engine),
+    ...sessionCommands(engine),
     responses: (conversation: string) => createResponses(engine, conversation),
     attach: command((files: File[]) => attachFiles(engine, files)),
     removeAttachment: command((id: string) => removeAttachment(engine, id)),

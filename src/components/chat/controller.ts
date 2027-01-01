@@ -31,4 +31,5 @@ export type {
 export { useChatController } from './chat-controller.js';
 export type { ChatOutgoingMessage } from './chat-parts.js';
 export { isAwaitingReader } from './chat-reply.js';
+export type { ChatSessionInfo, ChatSessionModel, ChatSessionTokens } from './chat-session-info.js';
 export { reduceChatStream } from './chat-stream.js';

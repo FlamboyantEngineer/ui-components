@@ -12,6 +12,7 @@ export { chatListStrings } from './chat-list.js';
 export { chatMessageStrings } from './chat-message.js';
 export { chatModelPickerStrings } from './chat-model-picker.js';
 export { chatQuestionStrings } from './chat-question.js';
+export { chatSessionInfoStrings } from './chat-session-info.js';
 export { chatSourcesStrings } from './chat-sources.js';
 export { chatToolStrings } from './chat-tool.js';
 export { chatVoiceStrings } from './chat-voice.js';

@@ -254,3 +254,26 @@ export function findMessageMatches(messages: readonly ChatMessageData[], query: 
     !message.isDeleted && matches(readFoldedText(message)) ? [message.id] : [],
   );
 }
+
+/** The conversation and its reader, from which `listPrompts` lists the reader's prompts. */
+interface PromptInput {
+  messages: readonly ChatMessageData[];
+  currentUserId: string;
+}
+
+/** Streaming a reply cannot add a reader prompt. Skip parsing and allocating the recall list. */
+export function keepsPrompts(before: PromptInput, next: PromptInput) {
+  if (
+    before.currentUserId !== next.currentUserId ||
+    before.messages.length !== next.messages.length
+  )
+    return false;
+  if (before.messages === next.messages) return true;
+  return before.messages.every((message, index) => {
+    const other = next.messages[index];
+    return (
+      message === other ||
+      (message.authorId !== next.currentUserId && other?.authorId !== next.currentUserId)
+    );
+  });
+}

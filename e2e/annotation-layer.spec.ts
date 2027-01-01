@@ -16,6 +16,17 @@ async function expectLevelOrPushed(card: Locator, previous: Locator, anchor: Loc
   expect(Math.min(Math.abs(box.y - target.y), Math.abs(box.y - pushedTo))).toBeLessThan(1);
 }
 
+/** The smallest space between consecutive cards from the `first` to the `last`. */
+async function smallestGap(cards: Locator, first: number, last: number) {
+  let smallest = Number.POSITIVE_INFINITY;
+  for (let index = first + 1; index <= last; index += 1) {
+    const above = await boxOf(cards.nth(index - 1));
+    const below = await boxOf(cards.nth(index));
+    smallest = Math.min(smallest, below.y - (above.y + above.height));
+  }
+  return smallest;
+}
+
 test.describe('Annotation Layer lab', () => {
   test('UIC-ANNOTATION-LAYER-1.1 UIC-ANNOTATION-LAYER-1.2 draws marks over rectangles and elements', async ({
     page,
@@ -51,15 +62,11 @@ test.describe('Annotation Layer lab', () => {
     expect(first.x).toBeGreaterThan(content.x + content.width);
     const plan = await boxOf(layer.getByRole('img', { name: 'Kitchen plan' }));
     expect(Math.abs(first.y - (plan.y + 8))).toBeLessThan(1);
-    for (let index = 1; index < 4; index += 1) {
-      const above = await boxOf(cards.nth(index - 1));
-      const below = await boxOf(cards.nth(index));
-      expect(below.y - (above.y + above.height)).toBeGreaterThanOrEqual(7.5);
-    }
+    // Cards glide to a new top (a `top` transition) when the layer measures again, so the gaps
+    // are read until the stack has settled.
+    await expect.poll(() => smallestGap(cards, 0, 3)).toBeGreaterThanOrEqual(7.5);
     const wide = page.locator(cell('current=none gap=24')).locator('.ui-annotation-layer__card');
-    const top = await boxOf(wide.nth(1));
-    const next = await boxOf(wide.nth(2));
-    expect(next.y - (top.y + top.height)).toBeGreaterThanOrEqual(23.5);
+    await expect.poll(() => smallestGap(wide, 1, 2)).toBeGreaterThanOrEqual(23.5);
     const marginBox = await boxOf(margin);
     const last = await boxOf(cards.nth(3));
     expect(marginBox.y + marginBox.height).toBeGreaterThanOrEqual(last.y + last.height - 1);

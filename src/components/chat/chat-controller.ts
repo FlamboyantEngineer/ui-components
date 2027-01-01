@@ -40,9 +40,10 @@ import {
   type ChatMessagesUpdate,
   createChatEngine,
 } from './chat-engine.js';
-import { type ChatMessageText, listPrompts } from './chat-model.js';
+import { type ChatMessageText, keepsPrompts, listPrompts } from './chat-model.js';
 import type { ChatMessageData, ChatOutgoingMessage, ChatRequestTarget } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
+import type { ChatSessionInfo } from './chat-session-info.js';
 import type { ChatVoiceView } from './chat-voice-model.js';
 
 export type {
@@ -105,6 +106,11 @@ export interface ChatControllerOptions extends ChatControllerVoiceOptions {
    * condense the conversation (UIC-CHAT-12.13). Defaults to 0.8.
    */
   compactsAt?: number | undefined;
+  /**
+   * Offers the session's details in the composer, behind an information button: the providers and
+   * models that answered, how long the model worked and the tokens it consumed (UIC-CHAT-12.17).
+   */
+  showSessionInfo?: boolean | undefined;
 }
 
 /** Spread into Chat. Saved callbacks expire on reset, including actions from the composer. */
@@ -170,6 +176,8 @@ export interface ChatControllerComposer {
   onRetryAttachment: ((id: string) => void) | undefined;
   /** The approval picker over the host's levels; set only with `approvalLevels`. */
   approvalPicker?: ChatApprovalPickerProps | undefined;
+  /** What the replies used, behind the composer's information button; set only with `showSessionInfo`. */
+  sessionInfo?: ChatSessionInfo | undefined;
 }
 
 export interface ChatController {
@@ -231,6 +239,14 @@ export interface ChatController {
    */
   setContextUsage: (usage: ChatContextUsage | undefined) => void;
   /**
+   * What the replies used since the conversation started or was put back: the models that answered,
+   * the model's work time and the tokens it consumed, as `model` and `tokens` events said
+   * (UIC-CHAT-12.17).
+   */
+  sessionInfo: ChatSessionInfo;
+  /** Puts back the details of a stored conversation, or starts them over with `undefined`. */
+  setSessionInfo: (info: ChatSessionInfo | undefined) => void;
+  /**
    * Whether the host should condense the conversation before its next request to the model: the
    * conversation takes `compactsAt` of the window or more and no compaction runs. It reads the
    * latest state, so `send` can ask it between the steps of one reply.
@@ -249,28 +265,6 @@ type ChatEngineState = ReturnType<ChatEngine['store']['get']>;
 /** The reply the controller streams into, wherever it stands in the conversation. */
 function findReply({ messages, replyId }: ChatEngineState) {
   return messages.findLast((message) => message.id === replyId);
-}
-
-interface PromptInput {
-  messages: readonly ChatMessageData[];
-  currentUserId: string;
-}
-
-/** Streaming a reply cannot add a reader prompt. Skip parsing and allocating the recall list. */
-function keepsPrompts(before: PromptInput, next: PromptInput) {
-  if (
-    before.currentUserId !== next.currentUserId ||
-    before.messages.length !== next.messages.length
-  )
-    return false;
-  if (before.messages === next.messages) return true;
-  return before.messages.every((message, index) => {
-    const other = next.messages[index];
-    return (
-      message === other ||
-      (message.authorId !== next.currentUserId && other?.authorId !== next.currentUserId)
-    );
-  });
 }
 
 /** Props handed to custom controls keep the session that produced them, even outside Chat. */
@@ -304,12 +298,20 @@ function useChatProps(
   state: ReturnType<ChatEngine['store']['get']>,
   options: Pick<ChatControllerOptions, 'currentUserId' | 'upload' | 'showUpdates'> & {
     approvalPicker: ChatApprovalPickerProps | undefined;
+    sessionInfo: ChatSessionInfo | undefined;
     hasVoice: boolean;
   },
 ): ChatControllerProps {
   const { messages, isPending, queue, attachments, conversation } = state;
   const actions = useMemo(() => bindActions(engine, conversation), [engine, conversation]);
-  const { currentUserId, upload, showUpdates = true, approvalPicker, hasVoice } = options;
+  const {
+    currentUserId,
+    upload,
+    showUpdates = true,
+    approvalPicker,
+    sessionInfo,
+    hasVoice,
+  } = options;
   const canUpload = upload !== undefined;
   const input = useEqualValue({ messages, currentUserId }, keepsPrompts);
   const prompts = useMemo(() => listPrompts(input.messages, input.currentUserId), [input]);
@@ -332,6 +334,7 @@ function useChatProps(
         onRemoveAttachment: canUpload ? actions.composer.onRemoveAttachment : undefined,
         onRetryAttachment: canUpload ? actions.composer.onRetryAttachment : undefined,
         ...(approvalPicker && { approvalPicker }),
+        ...(sessionInfo && { sessionInfo }),
       },
     }),
     [
@@ -346,6 +349,7 @@ function useChatProps(
       attachments,
       canUpload,
       approvalPicker,
+      sessionInfo,
     ],
   );
 }
@@ -391,6 +395,7 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     currentUserId: options.currentUserId,
     upload: options.upload,
     showUpdates: options.showUpdates,
+    sessionInfo: options.showSessionInfo === true ? state.sessionInfo : undefined,
     approvalPicker: approval.picker,
     hasVoice,
   });
@@ -411,6 +416,8 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     resetConversation: engine.resetConversation,
     contextUsage: state.contextUsage,
     setContextUsage: engine.setContextUsage,
+    sessionInfo: state.sessionInfo,
+    setSessionInfo: engine.setSessionInfo,
     needsCompaction: () => needsCompaction(engine.store.get(), compactsAt.current),
     isCompacting: isCompacting(state),
     voice: toVoice(engine, state.voice, hasVoice),
