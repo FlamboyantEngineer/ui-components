@@ -41,6 +41,12 @@ const crates: BarChartSeries[] = [
   { id: 'plums', label: 'Plums', values: [12, 18, 26, 15] },
 ];
 
+const manySeries: BarChartSeries[] = Array.from({ length: 12 }, (_, index) => ({
+  id: `crate-${index + 1}`,
+  label: `Crate ${index + 1}`,
+  values: [10 + ((index * 7) % 12), 14 + ((index * 5) % 9)],
+}));
+
 const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'];
 const checks: BarChartSeries[] = [
   { id: 'passed', label: 'Passed', tone: 'success', values: [180, 192, 201, 188, 214] },
@@ -310,6 +316,19 @@ mountLab(
       description="Numeric and text series IDs and tick values with the same spelling remain distinct when reordered. A focused or hovered bar keeps its series through the reorder, though its color slot follows the new position."
     >
       <TypedKeys />
+    </LabSection>
+    <LabSection
+      title="Many series"
+      description="Twelve series: the reference stylesheet has eight category colors and cycles them, so Crate 9 takes Crate 1's color again."
+    >
+      <div data-lab-demo="chart-many-series" style={box(560)}>
+        <BarChart
+          label="Crates by half"
+          categories={['H1', 'H2']}
+          series={manySeries}
+          height={200}
+        />
+      </div>
     </LabSection>
     <LabSection
       title="Bar layouts"
