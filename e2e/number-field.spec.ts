@@ -230,6 +230,23 @@ test.describe('Number Field lab', () => {
     await expect(labField(page, 'lakh').getByRole('textbox')).toHaveValue('12,50,000');
   });
 
+  test('UIC-NUMBER-FIELD-3.7 turns an angle up from the start and down from the end', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('number-field', { section: 'Turning steps' });
+    const field = labField(page, 'turn');
+    const input = field.getByRole('textbox', { name: 'Angle' });
+    const counterclockwise = field.getByRole('button', { name: 'Turn counterclockwise Angle' });
+    const clockwise = field.getByRole('button', { name: 'Turn clockwise Angle' });
+    expect((await boxOf(counterclockwise)).x).toBeLessThan((await boxOf(clockwise)).x);
+    await counterclockwise.click();
+    await expect(input).toHaveValue('105');
+    await clockwise.click({ modifiers: ['Shift'] });
+    await expect(input).toHaveValue('60');
+    await expect(labOutput(page, 'Angle')).toHaveText('60');
+  });
+
   test('UIC-NUMBER-FIELD-3.2 steps by larger and smaller amounts with Shift and Alt', async ({
     page,
     lab,

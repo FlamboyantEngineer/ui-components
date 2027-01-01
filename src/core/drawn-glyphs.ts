@@ -122,6 +122,8 @@ export {
   SphereWireframeGlyph,
   TagGlyph,
   ThermalGlyph,
+  TurnClockwiseGlyph,
+  TurnCounterclockwiseGlyph,
   WrenchScrewdriverGlyph,
   ZoomFitGlyph,
   ZoomGlyph,
