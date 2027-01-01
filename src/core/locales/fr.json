@@ -588,6 +588,8 @@
   "maskTooLong": "Trop long pour ce format. Rien n’a été collé.",
   "numberIncrease": "Augmenter",
   "numberDecrease": "Diminuer",
+  "numberTurnCounterclockwise": "Tourner dans le sens antihoraire",
+  "numberTurnClockwise": "Tourner dans le sens horaire",
   "rangeOverflow": "Saisissez {maximum} ou moins.",
   "stepMismatch": "Saisissez une valeur par pas de {step}.",
   "clearSearch": "Effacer la recherche",

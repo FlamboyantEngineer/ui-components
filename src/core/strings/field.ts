@@ -94,6 +94,10 @@ export interface FieldStrings {
   numberIncrease: string;
   /** Names the numeric decrement button. */
   numberDecrease: string;
+  /** Names the step button of a turning number field that steps up (`stepper="turn"`). */
+  numberTurnCounterclockwise: string;
+  /** Names the step button of a turning number field that steps down (`stepper="turn"`). */
+  numberTurnClockwise: string;
   /** The message of a number above its maximum, given the formatted maximum. */
   rangeOverflow: (maximum: string) => string;
   /** The message of a number off its step, given the formatted step. */
