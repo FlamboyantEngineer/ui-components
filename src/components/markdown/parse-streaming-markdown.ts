@@ -2,6 +2,7 @@
 // (specs/MARKDOWN.md, UIC-MARKDOWN-2.12): the blocks before the last place where a new top-level
 // block must start stay as they were parsed, and only the source after it is parsed again.
 
+import type { MarkdownParseOptions } from './markdown-inlines.js';
 import {
   type Fence,
   isBlank,
@@ -73,8 +74,12 @@ function findSettledEnd(source: string, from: number): number {
  * The blocks of `source`, a run of whole lines that ends with a blank line, when they settle: no
  * block of theirs, such as a fence a list item left open, would take the lines that follow.
  */
-function parseSettledBlocks(source: string, takenIds: readonly string[]) {
-  const { blocks, headingIds } = parseMarkdownBlocks(`${source}${sentinel}`, takenIds);
+function parseSettledBlocks(
+  source: string,
+  takenIds: readonly string[],
+  options: MarkdownParseOptions | undefined,
+) {
+  const { blocks, headingIds } = parseMarkdownBlocks(`${source}${sentinel}`, takenIds, options);
   const last = blocks.at(-1);
   const isClosed =
     last?.type === 'paragraph' &&
@@ -87,9 +92,11 @@ function parseSettledBlocks(source: string, takenIds: readonly string[]) {
 function createParse(
   source: string,
   settled: Omit<StreamingMarkdownParse, 'document'>,
+  options: MarkdownParseOptions | undefined,
 ): StreamingMarkdownParse {
   const ids = settled.settledHeadingIds;
-  const tail = parseMarkdownBlocks(source.slice(settled.settled.length), ids).blocks;
+  const rest = source.slice(settled.settled.length);
+  const tail = parseMarkdownBlocks(rest, ids, options).blocks;
   const children = Object.freeze([...settled.settledBlocks, ...tail]);
   return { ...settled, document: Object.freeze({ type: 'document', children }) };
 }
@@ -102,11 +109,12 @@ function createParse(
 export function parseStreamingMarkdown(
   rawSource: string,
   previous: StreamingMarkdownParse | null,
+  options?: MarkdownParseOptions,
 ): StreamingMarkdownParse {
   const empty = { settled: '', boundaryLine: '', settledBlocks: [], settledHeadingIds: [] };
   // A lone `\r` and `\r\n` each end one line, so a source read in pieces keeps its prefix.
   const source = rawSource.includes('\r') ? rawSource.replaceAll(/\r\n?/g, '\n') : rawSource;
-  if (definitionStart.test(source)) return createParse(source, empty);
+  if (definitionStart.test(source)) return createParse(source, empty, options);
   // A replacement can keep the prefix but turn the following paragraph into another list item.
   const base =
     previous &&
@@ -115,13 +123,21 @@ export function parseStreamingMarkdown(
       ? previous
       : empty;
   const end = findSettledEnd(source, base.settled.length);
-  if (end === base.settled.length) return createParse(source, base);
-  const added = parseSettledBlocks(source.slice(base.settled.length, end), base.settledHeadingIds);
-  if (!added) return createParse(source, base);
-  return createParse(source, {
-    settled: source.slice(0, end),
-    boundaryLine: source.slice(end, source.indexOf('\n', end) + 1),
-    settledBlocks: [...base.settledBlocks, ...added.blocks],
-    settledHeadingIds: [...base.settledHeadingIds, ...added.headingIds],
-  });
+  if (end === base.settled.length) return createParse(source, base, options);
+  const added = parseSettledBlocks(
+    source.slice(base.settled.length, end),
+    base.settledHeadingIds,
+    options,
+  );
+  if (!added) return createParse(source, base, options);
+  return createParse(
+    source,
+    {
+      settled: source.slice(0, end),
+      boundaryLine: source.slice(end, source.indexOf('\n', end) + 1),
+      settledBlocks: [...base.settledBlocks, ...added.blocks],
+      settledHeadingIds: [...base.settledHeadingIds, ...added.headingIds],
+    },
+    options,
+  );
 }

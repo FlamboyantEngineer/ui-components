@@ -10,7 +10,7 @@ import { ComposedDialogCases } from './dialog-composition-cases.js';
 import { DialogConfirmationCases } from './dialog-confirmation-cases.js';
 import { DialogControllerCases } from './dialog-controller-cases.js';
 import { DialogCoverageSections } from './dialog-coverage-cases.js';
-import { DialogFieldWidthCase } from './dialog-field-cases.js';
+import { DialogFieldWidthCase, DialogSubmitOnEnterCase } from './dialog-field-cases.js';
 import { DialogFocusCases } from './dialog-focus-cases.js';
 import { DialogOverlaySections } from './dialog-overlay-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
@@ -462,6 +462,12 @@ mountLab(
         description="Fields fill the width the dialog body gives them; the number and the date keep the width of their value."
       >
         <DialogFieldWidthCase />
+      </LabSection>
+      <LabSection
+        title="Submit on Enter"
+        description="With submitOnEnter, Enter in Name or Copies saves, once the number is taken: type 5 in Copies and press Enter to save 5 copies. Enter in Notes starts a new line."
+      >
+        <DialogSubmitOnEnterCase />
       </LabSection>
       <LabSection
         title="Retained body"

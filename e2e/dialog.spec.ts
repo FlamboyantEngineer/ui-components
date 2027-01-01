@@ -669,3 +669,22 @@ test('UIC-DIALOG-21.1 keeps an alert open on an outside press', async ({ page, l
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test('UIC-DIALOG-6.4 saves with plain Enter in a one-line field, after the number is taken', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('dialog', { section: 'Submit on Enter' });
+  const output = page.locator('[data-lab-output="submit-on-enter"]');
+  await page.getByRole('button', { name: 'Rename the file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rename the file' });
+  const notes = dialog.getByRole('textbox', { name: 'Notes' });
+  await notes.fill('first');
+  await notes.press('Enter');
+  await expect(dialog).toBeVisible();
+  const copies = dialog.getByRole('textbox', { name: 'Copies' });
+  await copies.fill('5');
+  await copies.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(output).toHaveText('Saved: 5 copies');
+});

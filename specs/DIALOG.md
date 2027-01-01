@@ -244,6 +244,13 @@ Verification: `src/components/dialog/dialog.test.tsx`
 Implementation: `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
+### UIC-DIALOG-6.4 - Submit on Enter
+
+With `submitOnEnter`, plain Enter (no modifier, not repeated, not composing text) pressed in a one-line text field of the dialog (an `input` of type `text`, `number`, `email`, `password`, `url` or `tel`) shall run the primary action through the same lifecycle as a press, as a browser submits a form, once the field's own handlers have taken its value: a number field commits its typed number first, and the field keeps focus. It does nothing while the primary action cannot run (UIC-DIALOG-6.3), in a multiline editor, a search field or any other control, while a list the field opened shows, when a handler of the field took the key (a tags input adding a tag), in a field of a `form` inside the dialog, which Enter submits instead, and in a dialog opened inside this one. Off by default.
+
+Implementation: `src/components/dialog/dialog-surface.tsx`, `src/components/dialog/dialog-shortcut.ts`, `src/components/dialog/dialog.tsx`
+Verification: `src/components/dialog/dialog-submit-on-enter.test.tsx`, `e2e/dialog.spec.ts`
+
 ## UIC-DIALOG-7 - Hooks
 
 ### UIC-DIALOG-7.1 - Hooks and caller attributes

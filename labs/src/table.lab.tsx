@@ -36,6 +36,7 @@ import {
 } from './table-content-contracts.js';
 import { HeaderFilter, PickerCell } from './table-control-cases.js';
 import { EditHistory, PinnedRows, RefreshEditing } from './table-data-cases.js';
+import { TableMenuCase } from './table-menu-cases.js';
 import {
   ControlledLayout,
   ControlledMultipleSort,
@@ -393,6 +394,12 @@ mountLab(
       description="Move eligible rows inside their current group; fixed rows and group headers never drag."
     >
       <GroupedReordering />
+    </LabSection>
+    <LabSection
+      title="Context menu"
+      description="One menu for the whole table: a secondary click on a row opens it for that row without selecting it, on the header for the table; Shift+F10 or the Menu key opens it below the focused row or cell. Delete removes the task, which closes a menu still open for it."
+    >
+      <TableMenuCase />
     </LabSection>
     <LabSection
       title="Revealing rows by id"

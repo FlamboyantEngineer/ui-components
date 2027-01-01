@@ -36,6 +36,7 @@ import { readGridTracks } from './table-grid-tracks.js';
 import { hasGroupRow } from './table-group-header.js';
 import { selectionColumnWidth, TableHeader } from './table-header.js';
 import { tableHooks as hooks } from './table-hooks.js';
+import { type TableMenuOptions, useTableMenu } from './table-menu.js';
 import { type TableHandle, useTableHandle } from './table-reveal.js';
 import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
@@ -65,6 +66,7 @@ export interface TableProps<T extends TableRow>
     ExpansionProps,
     TableSortOptions,
     TableGroupingProps<T>,
+    TableMenuOptions<T>,
     RefProps<HTMLDivElement> {
   /**
    * Reports committed cell edits. The host updates its rows, or answers `false`, or a promise of
@@ -285,10 +287,9 @@ function TableElement<T extends TableRow>({
   const strings = useText(commonStrings, contentStrings);
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
   const grid = useTableGrid({ ...gridProps, rowHeight, stickyHeader });
-  const { isVirtualized } = grid.structure;
-  const { view } = grid;
-  const { virtualized } = rest;
-  const sizes = { rowHeight, estimatedRowHeight, virtualized, size };
+  const { view, structure } = grid;
+  const { isVirtualized } = structure;
+  const sizes = { rowHeight, estimatedRowHeight, virtualized: rest.virtualized, size };
   const { height, measuresRows } = readRowHeight(sizes);
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
   const { ref: rootRef, widths: contentWidths } = useContentWidths(rest.columns, reveal.ref);
@@ -333,6 +334,7 @@ function TableElement<T extends TableRow>({
         hasGroupRow={hasGroupRow(rest.columnGroups ?? [])}
         widths={grid.widths}
         onFocusCapture={grid.onFocusCapture}
+        menu={useTableMenu(rest)}
       >
         {element}
       </TableScroll>
