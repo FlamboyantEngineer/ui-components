@@ -136,7 +136,8 @@ function fontSignature(style: CSSStyleDeclaration): string {
   ].join('|');
 }
 
-function widestText(element: Element, texts: readonly string[]): number | null {
+/** The width of each of `texts` in the font of `element`, or `null` where no canvas can measure. */
+function measureTexts(element: Element, texts: readonly string[]): number[] | null {
   const document = element.ownerDocument;
   const view = document.defaultView;
   if (!view) return null;
@@ -148,8 +149,7 @@ function widestText(element: Element, texts: readonly string[]): number | null {
   const prefix = `${String(font.length)}:${font}`;
   const known = getWidths(document, measurer);
   let isStyled = false;
-  let widest = 0;
-  for (const text of texts) {
+  return texts.map((text) => {
     const key = prefix + text;
     let width = known?.get(key);
     if (width === undefined) {
@@ -158,9 +158,18 @@ function widestText(element: Element, texts: readonly string[]): number | null {
       width = canvas.measureText(transformText(text, style.textTransform)).width;
       known?.set(key, width);
     }
-    widest = Math.max(widest, width);
-  }
-  return Math.ceil(widest);
+    return width;
+  });
+}
+
+function widestText(element: Element, texts: readonly string[]): number | null {
+  const widths = measureTexts(element, texts);
+  return widths ? Math.ceil(Math.max(0, ...widths)) : null;
+}
+
+function textWidths(element: Element, texts: readonly string[]) {
+  const widths = measureTexts(element, texts);
+  return widths ? new Map(texts.map((text, index) => [text, widths[index] ?? 0])) : null;
 }
 
 /**
@@ -177,7 +186,29 @@ export function useWidestTextWidth(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
   fontKey?: unknown,
 ): number | null {
-  const [width, setWidth] = useState<number | null>(null);
+  return useTextMeasure(ref, texts, { fontKey, read: widestText });
+}
+
+/**
+ * The width, in pixels, of each of `texts` in the font of `ref`'s element, measured as
+ * `useWidestTextWidth` measures, by text. `null` where no canvas is available.
+ */
+export function useTextWidths(
+  ref: RefObject<Element | null>,
+  texts: readonly string[],
+): ReadonlyMap<string, number> | null {
+  return useTextMeasure(ref, texts, { fontKey: undefined, read: textWidths });
+}
+
+function useTextMeasure<T>(
+  ref: RefObject<Element | null>,
+  texts: readonly string[],
+  {
+    fontKey,
+    read,
+  }: { fontKey: unknown; read: (element: Element, texts: readonly string[]) => T | null },
+): T | null {
+  const [width, setWidth] = useState<T | null>(null);
   const lines = useStableArray(texts);
   useEffect(() => {
     const element = ref.current;
@@ -191,7 +222,7 @@ export function useWidestTextWidth(
     const measure = () => {
       if (!active) return;
       font = readFont();
-      setWidth(widestText(element, lines));
+      setWidth(read(element, lines));
     };
     measure();
     const fonts = element.ownerDocument.fonts as FontFaceSet | undefined;
@@ -208,6 +239,6 @@ export function useWidestTextWidth(
       stopListening();
     };
     // `fontKey` only marks when to measure again; the font itself is read from the element.
-  }, [ref, lines, fontKey]);
+  }, [ref, lines, fontKey, read]);
   return width;
 }

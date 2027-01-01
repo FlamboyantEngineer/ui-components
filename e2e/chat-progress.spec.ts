@@ -93,7 +93,8 @@ test.describe('Chat progress', () => {
     lab,
   }) => {
     // The steer has to arrive while the first reply streams: at 120 ms a chunk that reply lasts
-    // about 3 s, which typing the steer key by key on a busy runner could outlast.
+    // about 3 s, which typing the steer key by key on a busy runner could outlast, so the steer's
+    // text goes in at once.
     await openSlowHost(page, lab, 400);
     await choose(page, 'At once');
     await demo(page).getByRole('button', { name: 'Add and more' }).click();
@@ -105,7 +106,7 @@ test.describe('Chat progress', () => {
     await page.keyboard.type('Plan a picnic');
     await page.keyboard.press('Enter');
     await expect(demo(page).locator('article[data-status="streaming"]')).toHaveCount(1);
-    await page.keyboard.type('Make it a beach');
+    await page.keyboard.insertText('Make it a beach');
     await page.keyboard.press('Enter');
     await expect(
       demo(page).locator('article', { hasText: 'Steered: Make it a beach' }),

@@ -94,6 +94,7 @@ function DockPanelTab({
       icon={pane.icon}
       count={pane.count}
       countVariant={pane.countVariant}
+      countTone={pane.countTone}
       countMax={dockPanelCountMax}
       isDisabled={pane.isDisabled}
       {...hooks.slot('tab')}

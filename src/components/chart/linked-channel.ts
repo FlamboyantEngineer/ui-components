@@ -4,6 +4,12 @@ import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { roundCoordinate } from './chart-layout.js';
 import type { ChartHiddenKeysProps } from './chart-legend.js';
 import { sampleRun } from './line-sampling.js';
+import type {
+  LinkedChartBus,
+  LinkedChartSampling,
+  LinkedChartState,
+  LinkedChartStateStyle,
+} from './linked-states.js';
 import { type ChartAxisScale, findAxisExtent, isAxisValue } from './numeric-axis.js';
 import { clipLine, clipOutline, getClipBox } from './plot-clip.js';
 
@@ -15,6 +21,8 @@ export interface LinkedChartSample {
   /** Lower and upper bounds of a sampled error band at x. */
   lower?: number | undefined;
   upper?: number | undefined;
+  /** A bus channel's value at x, written in its radix; `y` is then left out. */
+  value?: number | bigint | undefined;
 }
 
 /** A host-placed, read-only annotation in the channel's source coordinates. */
@@ -59,6 +67,19 @@ export interface LinkedChartChannel {
   band?: readonly LinkedChartBandSample[] | undefined;
   /** In the overlay layout, channels naming the same axis with the same unit and scale share it. */
   yAxis?: Key | undefined;
+  /**
+   * Makes a state channel: each sample's `y` is the index of its state, held until the next sample;
+   * any other `y` is a gap. A bus's states name its marks, such as a start or an acknowledgement.
+   */
+  states?: readonly LinkedChartState[] | undefined;
+  /** `steps` (the default) or `segments`. A bus always draws segments. */
+  stateStyle?: LinkedChartStateStyle | undefined;
+  /** `shown` writes state names in the runs they fit; `hidden` leaves them to the readings. */
+  stateNames?: 'shown' | 'hidden' | undefined;
+  /** Makes a bus: a sample with a `value` is a word, one with a state's `y` a mark, else idle. */
+  bus?: LinkedChartBus | undefined;
+  /** Marks where the channel is read: at the edges of another channel, its clock. */
+  sampling?: LinkedChartSampling | undefined;
 }
 
 /** The readable samples in x order. A capture usually is, and then skips the sort. */

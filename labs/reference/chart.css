@@ -966,6 +966,97 @@
   fill: var(--ref-chart-series);
 }
 
+/* Rows: names in the gutter, a rule between rows and a small axis whose labels stay in the row. */
+.ui-linked-line-chart__row-name {
+  fill: var(--ref-text);
+  font-size: var(--ref-font-size-sm);
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-linked-line-chart__row-separator {
+  stroke: var(--ref-border);
+  stroke-width: 1;
+}
+
+.ui-linked-line-chart__rows .ui-chart-axis[data-position='left'] .ui-chart-axis__label {
+  font-size: var(--ref-font-size-xs);
+}
+
+/* State channels: steps or bus-style segments in the channel's color, a state's tone replacing it. */
+.ui-linked-line-chart__states {
+  --ref-chart-state: var(--ref-accent-ink);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__states {
+  --ref-chart-state: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__state,
+.ui-linked-line-chart__state-edge,
+.ui-linked-line-chart__segment,
+.ui-linked-line-chart__segment-edge {
+  stroke: var(--ref-chart-state);
+  stroke-width: 1.5;
+}
+
+.ui-linked-line-chart__state-edge,
+.ui-linked-line-chart__segment-edge {
+  stroke-width: 1;
+}
+
+.ui-linked-line-chart__segment {
+  stroke-width: 1;
+  fill: var(--ref-chart-state);
+  fill-opacity: 0.15;
+}
+
+:is(.ui-linked-line-chart__state, .ui-linked-line-chart__segment)[data-floating] {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+:is(
+  .ui-linked-line-chart__state,
+  .ui-linked-line-chart__segment,
+  .ui-linked-line-chart__segment-edge,
+  .ui-linked-line-chart__state-name,
+  .ui-linked-line-chart__sample-point
+)[data-tone] {
+  --ref-chart-state: var(--ref-tone);
+}
+
+.ui-linked-line-chart__state-name {
+  fill: var(--ref-chart-state);
+}
+
+.ui-linked-line-chart__states[data-style='segments'] .ui-linked-line-chart__state-name {
+  fill: var(--ref-text);
+}
+
+.ui-linked-line-chart__states[data-highlighted]
+  :is(.ui-linked-line-chart__state, .ui-linked-line-chart__segment) {
+  stroke-width: 2.5;
+}
+
+.ui-linked-line-chart__sample-point {
+  --ref-chart-state: var(--ref-accent-ink);
+  fill: var(--ref-chart-state);
+  stroke: var(--ref-canvas);
+  stroke-width: 1;
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__sample-point:not([data-tone]) {
+  --ref-chart-state: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__sample-point:is([data-shape='cross'], [data-shape='tick']) {
+  fill: none;
+  stroke: var(--ref-chart-state);
+  stroke-width: 1.5;
+}
+
 /* Color legend: a ramp of the host's colors with named ticks, and swatches under it. */
 .ui-color-legend {
   display: grid;

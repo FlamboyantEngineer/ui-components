@@ -9,7 +9,9 @@ import {
   type LinkedChartSample,
   orderSamples,
 } from './linked-channel.js';
+import { readStateModel, stateAt, type StateModel, stateY } from './linked-states.js';
 import { type ChartAxisScale, isAxisRange, isAxisValue } from './numeric-axis.js';
+import type { StateSample } from './state-runs.js';
 
 /** The x values a channel spans on one kind of axis, and whether it draws anything there. */
 interface ChannelCapture {
@@ -20,7 +22,10 @@ interface ChannelCapture {
 
 export interface OrderedChannel {
   channel: LinkedChartChannel;
-  samples: LinkedChartSample[];
+  /** A state channel's samples hold its state or bus value, at the level they draw at as `y`. */
+  samples: StateSample[];
+  /** A state channel's states, their style and levels. */
+  states: StateModel | undefined;
   measured: LinkedChartSample[];
   reference: LinkedChartSample[];
   band: LinkedChartSample[];
@@ -40,32 +45,45 @@ function readExtents({ samples, reference, band }: LinkedChartChannel): ListExte
   return [samples, reference, band].map((list) => [list?.length, list?.[0], list?.at(-1)]);
 }
 
+/** A state channel's samples at their levels, with the state or bus value each holds. */
+function toStateSamples(samples: readonly LinkedChartSample[], model: StateModel): StateSample[] {
+  return samples.map(({ x, y, value }) => {
+    if (model.bits !== undefined && value !== undefined) return { x, y: 0.5, value };
+    const state = stateAt(model, y);
+    return state === undefined ? { x, y: null } : { x, y: stateY(model, state), state };
+  });
+}
+
 /** A channel's samples in x order and its home domain, read once per channel object. */
 export function orderChannel(channel: LinkedChartChannel): OrderedChannel {
   const extents = readExtents(channel);
   const known = channels.get(channel);
   if (known?.extents.every((extent, list) => isShallowEqual(extent, extents[list]))) return known;
-  const kind = channel.yScale ?? 'linear';
-  const samples = orderSamples(channel.samples);
-  const ordered = {
+  const states = readStateModel(channel);
+  const kind = states ? 'linear' : (channel.yScale ?? 'linear');
+  const ordered = orderSamples(channel.samples);
+  const samples = states ? toStateSamples(ordered, states) : ordered;
+  const domain = (): ScaleInterval => {
+    if (channel.yRange && isAxisRange(channel.yRange, kind)) return channel.yRange;
+    return states ? states.home : findChannelExtent(channel);
+  };
+  const entry = {
     channel,
     samples,
+    states,
     measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
-    reference: orderSamples(channel.reference ?? []),
-    band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
-    domain:
-      channel.yRange && isAxisRange(channel.yRange, kind)
-        ? channel.yRange
-        : findChannelExtent(channel),
+    reference: states ? [] : orderSamples(channel.reference ?? []),
+    band: states ? [] : orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
+    domain: domain(),
     extents,
     captures: new Map<ChartAxisScale, ChannelCapture>(),
   };
-  channels.set(channel, ordered);
-  return ordered;
+  channels.set(channel, entry);
+  return entry;
 }
 
 function scanCapture(ordered: OrderedChannel, kind: ChartAxisScale): ChannelCapture {
-  const yScale = ordered.channel.yScale ?? 'linear';
+  const yScale = ordered.states ? 'linear' : (ordered.channel.yScale ?? 'linear');
   const isValue = (value: number | null | undefined): value is number =>
     isAxisValue(value ?? Number.NaN, yScale);
   const isDrawn = ({ y, lower, upper }: LinkedChartSample) =>

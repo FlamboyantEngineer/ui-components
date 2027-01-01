@@ -13,6 +13,7 @@ import { placeLaneReferences } from './lane-references.js';
 import { LinkedTraces, useLinkedLegend } from './linked-legend.js';
 import { channelTitle, type DrawnChannel, type LinkedChartAxis } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
+import { SamplePoints } from './linked-state-trace.js';
 import {
   type LinkedPlotMarks,
   type LinkedPlotProps,
@@ -29,6 +30,8 @@ interface LaneProps extends LinkedPlotProps {
   legendPlacement: ChartLegendPlacement;
   /** The lane's own y axis, which its gutter zooms. */
   yAxis: LinkedChartAxis | undefined;
+  /** Every lane of the chart, among which a sampled lane finds its clock. */
+  allLanes: readonly DrawnChannel[];
 }
 
 function LaneAxes({
@@ -114,6 +117,7 @@ function LaneDrawing({
         dragged={draggedMark}
       />
       <ChannelPoints lane={lane} selection={placement.selection} />
+      <SamplePoints lane={lane} lanes={settings.allLanes} />
       <ZeroGuide guide={settings.yAxes?.guide} plot={plot} axis={lane.axis} />
     </PlotSvg>
   );
