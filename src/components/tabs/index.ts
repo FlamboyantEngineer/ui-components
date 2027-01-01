@@ -16,6 +16,7 @@ export type {
   TabsProps,
   TabsRenderState,
   TabsSize,
+  TabStatus,
   TabsTriggerProps,
 } from './tabs.js';
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';

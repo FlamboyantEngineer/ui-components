@@ -62,6 +62,13 @@ Verification: `src/components/tabs/tabs.test.tsx`
 Implementation: `src/components/tabs/tabs.tsx`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs-fill.spec.ts`
 
+### UIC-TABS-1.9 - Status dots
+
+A `TabsTrigger` with `status` shall draw a [Status Dot](STATUS-DOT.md) (`ui-tabs__status`, also `ui-status-dot`) in the status's `tone` (default `info`) before its icon and label, such as one for unsaved changes. The dot is hidden from assistive technology: the status's `description` is read in the tab's description, before its count.
+
+Implementation: `src/components/tabs/tab.tsx`, `labs/reference/tabs.css`
+Verification: `src/components/tabs/tab-status.test.tsx`, `e2e/tabs.spec.ts`
+
 ## UIC-TABS-2 - Behaviour
 
 ### UIC-TABS-2.1 - Pointer and keyboard selection
@@ -128,6 +135,13 @@ With `showEdgeFades` enabled, a horizontal list that scrolls shall sit in a `ui-
 
 Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-list-base.tsx`, `src/components/tabs/tab-list-layout.ts`, `src/components/tabs/tab-bar.tsx`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
+
+### UIC-TABS-2.10 - Middle click closes
+
+A middle click on a tab that draws a close mark (UIC-TABS-2.8), on the tab or on its mark, shall request its removal as pressing the mark does, without selecting or focusing the tab and without opening a linked tab's address elsewhere; the press itself starts no scrolling mode of the browser. On a tab that cannot close, the middle button is left to the browser.
+
+Implementation: `src/components/tabs/tab.tsx`
+Verification: `src/components/tabs/tab-status.test.tsx`, `e2e/tabs.spec.ts`
 
 ## UIC-TABS-3 - Editing
 
@@ -234,6 +248,7 @@ Verification: `src/components/tabs/tab-removal.test.tsx`, `e2e/tabs-fill.spec.ts
 | `ui-tabs__add`           | slot      |                          | The add button (also `ui-button`).                                                       |
 | `ui-tabs__tab`           | slot      | `tabs-trigger`           | One `TabsTrigger` (`role="tab"`, an `<a>` with `href`).                                  |
 | `ui-tabs__indicator`     | slot      |                          | The selection indicator inside the selected tab.                                         |
+| `ui-tabs__status`        | slot      |                          | A tab's status dot (also `ui-status-dot`).                                               |
 | `ui-tabs__icon`          | slot      |                          | A tab's leading icon (also `ui-icon`).                                                   |
 | `ui-tabs__label`         | slot      |                          | A tab's label.                                                                           |
 | `ui-tabs__count`         | slot      |                          | A tab's shown count.                                                                     |

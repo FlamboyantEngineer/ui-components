@@ -3,22 +3,15 @@
 import { useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
-import { readSizeProp } from '../../utils/number-props.js';
 import { toSectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useKeySet } from '../../utils/use-key-set.js';
 import { useServerLimit } from '../../utils/use-server-limit.js';
 import { useTreeItemRenderer } from './tree-item.js';
-import type {
-  TreeItemData,
-  TreeMarks,
-  TreeProps,
-  TreeSectionData,
-  TreeSize,
-} from './tree-props.js';
+import type { TreeItemData, TreeMarks, TreeProps, TreeSectionData } from './tree-props.js';
 import { useTreeHandle } from './tree-reveal.js';
 import { useServerRows } from './tree-server-rows.js';
-import { measuresTreeRows, useTreeVirtualized } from './tree-virtualization.js';
+import { measuresTreeRows, toRowHeight, useTreeVirtualized } from './tree-virtualization.js';
 import {
   type TreeBranches,
   useOwnerLoads,
@@ -32,8 +25,6 @@ import { useTreeKeyDown } from './use-tree-key-down.js';
 import { useTreeRename } from './use-tree-rename.js';
 import { useTreeReorder } from './use-tree-reorder.js';
 import { useTreeSelection } from './use-tree-selection.js';
-
-const virtualRowHeights: Readonly<Record<TreeSize, number>> = { sm: 28, md: 32, lg: 40 };
 
 /** Whether a mark is a glyph that every row reserves a place for. */
 const isGlyphMark = (mark: string) => mark === 'dot' || mark === 'caret';
@@ -49,11 +40,6 @@ function hasStateGlyph(marks: TreeMarks | undefined): boolean {
   return isGlyphMark(currentMark) || isGlyphMark(selectedMark);
 }
 
-/** A virtualized tree's row height (the size's own unless given), and none for one drawn in flow. */
-function toRowHeight(virtualized: boolean, rowHeight: number | undefined, size: TreeSize) {
-  return virtualized ? readSizeProp(rowHeight, virtualRowHeights[size], 'Tree rowHeight') : null;
-}
-
 /** These accessors and callbacks travel together to each rendered row. */
 function splitTreeRows<T extends TreeItemData>({
   getTextValue,
@@ -67,6 +53,8 @@ function splitTreeRows<T extends TreeItemData>({
   renderLabel,
   renderMeta,
   renderActions,
+  renderLeadingActions,
+  getStatus,
   onItemDoubleClick,
   itemMenu,
   onItemMenuAction,
@@ -84,6 +72,8 @@ function splitTreeRows<T extends TreeItemData>({
     renderLabel,
     renderMeta,
     renderActions,
+    renderLeadingActions,
+    getStatus,
     onItemDoubleClick,
     itemMenu,
     onItemMenuAction,
