@@ -27,7 +27,7 @@ export interface DonutChartSegment extends ChartSeries {
 export interface DonutChartProps
   extends
     Omit<SeriesChartProps, 'height'>,
-    Pick<ChartFormatProps<Key>, 'formatValue' | 'renderTooltip'>,
+    Pick<ChartFormatProps<Key>, 'formatValue' | 'renderTooltip' | 'onValueAction'>,
     RefProps<HTMLDivElement> {
   /** The segments, clockwise from the top, in the order of their color slots. */
   segments: readonly DonutChartSegment[];
@@ -92,6 +92,7 @@ function DonutPlot({
   formats,
   writeValue,
   renderTooltip,
+  onValueAction,
 }: {
   geometry: DonutGeometry;
   diameter: number;
@@ -99,6 +100,7 @@ function DonutPlot({
   formats: DonutFormats;
   writeValue: (series: number, value: number) => string;
   renderTooltip: DonutChartProps['renderTooltip'];
+  onValueAction: DonutChartProps['onValueAction'];
 }) {
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
   const { slices, total } = geometry;
@@ -106,7 +108,14 @@ function DonutPlot({
     () => slices.map(({ key, index }) => ({ key, index, series: 0 })),
     [slices],
   );
-  const points = useChartPoints(values);
+  const onAction = useMemo(() => {
+    if (!onValueAction) return undefined;
+    return (key: string) => {
+      const slice = slices.find((each) => each.key === key);
+      if (slice) onValueAction(toSegmentDatum(segments, slice));
+    };
+  }, [slices, segments, onValueAction]);
+  const points = useChartPoints(values, { onAction });
   const shapes = useMemo(
     () => toSliceShapes(slices, { segments, strings, formats, writeValue }),
     [slices, segments, strings, formats, writeValue],
@@ -183,6 +192,7 @@ export function DonutChart({
   formatOptions,
   formatValue,
   renderTooltip,
+  onValueAction,
   categoryLabel,
   summary,
   showSummary,
@@ -229,11 +239,10 @@ export function DonutChart({
       }),
     [segments, hidden, diameter],
   );
-  const isEmpty = geometry.slices.length === 0;
   return (
     <Chart
       {...rest}
-      isEmpty={isEmpty}
+      isEmpty={geometry.slices.length === 0}
       className={mergeClassNames(donutChartHooks.className, className)}
       label={label}
       summary={summary ?? summarizeDonut(geometry, { segments, formats }, strings)}
@@ -241,7 +250,7 @@ export function DonutChart({
       table={table}
       legend={legend}
     >
-      {isEmpty ? (
+      {geometry.slices.length === 0 ? (
         <ChartEmpty />
       ) : (
         <DonutPlot
@@ -251,6 +260,7 @@ export function DonutChart({
           formats={formats}
           writeValue={writeValue}
           renderTooltip={renderTooltip}
+          onValueAction={onValueAction}
         />
       )}
     </Chart>

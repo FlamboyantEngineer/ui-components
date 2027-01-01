@@ -1,2 +1,2 @@
-export type { LabelProps } from './label.js';
+export type { LabelProps, LabelVariant } from './label.js';
 export { Label } from './label.js';

@@ -58,6 +58,11 @@ export interface ImageHotspotsProps
   defaultZoom?: number | undefined;
   /** Called with each zoom the reader asks for, from the zoom control or the keys. */
   onZoomChange?: ((zoom: number) => void) | undefined;
+  /**
+   * The zoom levels in percent that the zoom control, the keys and the wheel step through, for an
+   * image that needs a closer look. Defaults to the zoom control's levels.
+   */
+  zoomLevels?: readonly number[] | undefined;
   /** Adds a reset button to the zoom control that returns to 100%. */
   showZoomReset?: boolean | undefined;
   /**
@@ -134,6 +139,7 @@ function Hotspot({
 function useSurfaceZoom(
   options: Pick<ImageHotspotsProps, 'zoom' | 'defaultZoom' | 'onZoomChange' | 'zoomsOnWheel'> & {
     natural: { width: number; height: number };
+    levels: readonly number[];
   },
 ) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -146,7 +152,7 @@ function useSurfaceZoom(
   );
   const { canvas } = layoutMedia({ natural: options.natural, stage, zoom, rotation: 0 });
   const step = (direction: 1 | -1) => {
-    const next = findNextZoomLevel(defaultZoomLevels, zoom, direction);
+    const next = findNextZoomLevel(options.levels, zoom, direction);
     if (next !== undefined) setZoom(next);
     return next;
   };
@@ -171,6 +177,45 @@ function useSurfaceZoom(
  * a hotspot passes its key to `onAction`; the caller holds every pressed, disabled and advisory
  * state, so several hotspots can show the same state.
  */
+/** The image on the canvas, a new element per request, and the alert once it fails. */
+function CanvasImage({
+  src,
+  alt,
+  loading: { imageRef, generation, settle },
+  isFailed,
+}: {
+  src: string;
+  alt: string;
+  loading: ReturnType<typeof useImageLoading>;
+  isFailed: boolean;
+}) {
+  const strings = useText(commonStrings, contentStrings, mediaStrings);
+  const address = src.trim();
+  return (
+    <>
+      {address ? (
+        <img
+          // A new element per request, so events of a departed image never reach the handlers.
+          key={generation}
+          {...hooks.slot('image')}
+          ref={imageRef}
+          src={src}
+          alt={alt}
+          draggable={false}
+          onLoad={() => settle('loaded')}
+          onError={() => settle('error')}
+          style={{ width: '100%', height: '100%' }}
+        />
+      ) : null}
+      {isFailed ? (
+        <span {...hooks.slot('error')} role="alert">
+          {strings.imageLoadFailed(alt.trim() || address)}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 export function ImageHotspots({
   src,
   alt,
@@ -183,28 +228,30 @@ export function ImageHotspots({
   onZoomChange,
   showZoomReset = false,
   zoomsOnWheel = false,
+  zoomLevels = defaultZoomLevels,
   className,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'aria-details': ariaDetails,
   ...rest
 }: ImageHotspotsProps) {
-  const strings = useText(commonStrings, contentStrings, mediaStrings);
   const { viewportRef, canvasRef, zoom, setZoom, canvas, onKeyDown } = useSurfaceZoom({
     natural: { width, height },
     zoom: givenZoom,
     defaultZoom,
     onZoomChange,
     zoomsOnWheel,
+    levels: zoomLevels,
   });
   const address = src.trim();
-  const { imageRef, generation, settle, status } = useImageLoading(address ? [address] : []);
-  const imageStatus = status === 'idle' ? 'error' : status;
+  const loading = useImageLoading(address ? [address] : []);
+  const imageStatus = loading.status === 'idle' ? 'error' : loading.status;
   return (
     <div {...rest} {...hooks.root({ className, props: rest, data: { status: imageStatus } })}>
       <ZoomControlBase
         className={hooks.slotClass('zoom')}
         value={zoom}
+        levels={zoomLevels}
         onChange={setZoom}
         resetValue={showZoomReset ? 100 : undefined}
         zoomsOnWheel={false}
@@ -225,25 +272,7 @@ export function ImageHotspots({
           ref={canvasRef}
           style={{ position: 'relative', width: canvas.width, height: canvas.height }}
         >
-          {address ? (
-            <img
-              // A new element per request, so events of a departed image never reach the handlers.
-              key={generation}
-              {...hooks.slot('image')}
-              ref={imageRef}
-              src={src}
-              alt={alt}
-              draggable={false}
-              onLoad={() => settle('loaded')}
-              onError={() => settle('error')}
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : null}
-          {imageStatus === 'error' ? (
-            <span {...hooks.slot('error')} role="alert">
-              {strings.imageLoadFailed(alt.trim() || address)}
-            </span>
-          ) : null}
+          <CanvasImage src={src} alt={alt} loading={loading} isFailed={imageStatus === 'error'} />
           {hotspots.map((hotspot) => (
             <Hotspot key={toKeyIdentity(hotspot.id)} hotspot={hotspot} onAction={onAction} />
           ))}

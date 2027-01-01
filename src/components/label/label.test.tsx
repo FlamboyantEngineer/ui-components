@@ -19,7 +19,7 @@ describe('Label', () => {
     expect(label).toHaveClass('ui-label__label');
     expect(label).toHaveTextContent('Details');
     expect(root.querySelector('[role], [tabindex], [aria-label]')).toBeNull();
-    expectHooksMatchSpec(container, 'LABEL', { slots: 'all' });
+    expectHooksMatchSpec(container, 'LABEL', { slots: ['ui-label__icon', 'ui-label__label'] });
   });
 
   it('UIC-LABEL-1.1 draws text alone or an icon alone', () => {
@@ -58,6 +58,36 @@ describe('Label', () => {
       expect(container.firstElementChild).toHaveAttribute('data-size', size);
       expect(container.querySelector('.ui-icon')).toHaveAttribute('data-size', size);
     }
+  });
+
+  it("UIC-LABEL-1.7 turns a spinner in the icon's place while busy", () => {
+    const { container, rerender } = render(
+      <Label icon={PlusGlyph} label="Saving the draft" size="sm" isBusy />,
+    );
+    const root = container.firstElementChild;
+    expect(root).toHaveAttribute('data-busy', 'true');
+    expect(root).toHaveAttribute('aria-busy', 'true');
+    const spinner = container.querySelector('.ui-label__spinner');
+    expect(spinner).toHaveClass('ui-spinner');
+    expect(spinner).toHaveAttribute('data-size', 'sm');
+    expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.ui-label__icon')).toBeNull();
+    expect(screen.getByText('Saving the draft')).toHaveClass('ui-label__label');
+    expectHooksMatchSpec(container, 'LABEL');
+    rerender(<Label icon={PlusGlyph} label="Saved" size="sm" />);
+    expect(container.firstElementChild).not.toHaveAttribute('aria-busy');
+    expect(container.querySelector('.ui-label__spinner')).toBeNull();
+    expect(container.querySelector('.ui-label__icon')).toBeInTheDocument();
+  });
+
+  it('UIC-LABEL-1.7 publishes the text style', () => {
+    const { container, rerender } = render(<Label label="Recent" />);
+    expect(container.firstElementChild).toHaveAttribute('data-variant', 'body');
+    for (const variant of ['muted', 'overline'] as const) {
+      rerender(<Label label="Recent" variant={variant} />);
+      expect(container.firstElementChild).toHaveAttribute('data-variant', variant);
+    }
+    expect(screen.getByText('Recent')).toBeInTheDocument();
   });
 
   it('UIC-LABEL-1.3 publishes truncate, grow and isCollapsible, keeping the full text', () => {

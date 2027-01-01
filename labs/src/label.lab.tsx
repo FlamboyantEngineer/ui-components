@@ -101,6 +101,22 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Busy and text styles"
+      description="isBusy turns the spinner in the icon's place at each size; variant muted and overline give secondary text and the title of a run of rows."
+    >
+      <StateMatrix
+        axes={{ size: ['sm', 'md', 'lg'] as const }}
+        render={({ size }) => (
+          <Label icon={InfoGlyph} label="Saving the draft" size={size} isBusy />
+        )}
+      />
+      <div data-lab-demo="text-styles" style={{ display: 'grid', gap: 8, marginBlockStart: 16 }}>
+        <Label label="Recent files" variant="overline" />
+        <Label icon={InfoGlyph} label="Notes for the week" />
+        <Label label="Edited two hours ago" variant="muted" />
+      </div>
+    </LabSection>
+    <LabSection
       title="Live announcements"
       description="Press a button (with the pointer, or Tab to it and press Enter) to change the status beside it. With a screen reader running, the off label stays quiet, polite waits for a pause and assertive interrupts; the label's aria-live carries the mode."
     >

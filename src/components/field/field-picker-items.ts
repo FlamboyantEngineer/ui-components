@@ -16,6 +16,11 @@ export interface PickerOption {
   /** An imported icon component or rendered element, shown on the row (and the chip). */
   icon?: IconSource;
   /**
+   * A color the option stands for, drawn as a decorative swatch before the label (and a select
+   * field's chosen value): a hex, `rgb()`, `hsl()` or `hsb()` color string. The label names it.
+   */
+  swatch?: string | undefined;
+  /**
    * A keyboard chord shown at the row's trailing edge, in the `Shortcut` format (`Ctrl+B`), for a
    * shortcut the host handles itself. It is display only: the picker binds no key.
    */

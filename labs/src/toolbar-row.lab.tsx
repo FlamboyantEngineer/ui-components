@@ -1,3 +1,4 @@
+import { Button } from '../../src/components/button/button.js';
 import {
   ToolbarRow,
   ToolbarRowGroup,
@@ -42,6 +43,33 @@ mountLab(
           </div>
         )}
       />
+    </LabSection>
+    <LabSection
+      title="Edge strip"
+      description="variant edge draws the row as a strip along the top edge of the view under it, from side to side with a line below; the view starts right under it."
+    >
+      <div
+        data-lab-demo="edge-strip"
+        style={{
+          width: 420,
+          border: '1px solid var(--ref-border)',
+          borderRadius: 'var(--ref-radius)',
+          overflow: 'hidden',
+        }}
+      >
+        <ToolbarRow variant="edge" aria-label="View tools" justify="start">
+          <Button size="sm" variant="ghost">
+            Fit
+          </Button>
+          <Button size="sm" variant="ghost">
+            Zoom in
+          </Button>
+          <Button size="sm" variant="ghost">
+            Zoom out
+          </Button>
+        </ToolbarRow>
+        <div style={{ blockSize: 120, padding: 12 }}>The view under the strip.</div>
+      </div>
     </LabSection>
     <LabSection
       title="Toolbar orientation and groups"

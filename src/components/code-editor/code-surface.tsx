@@ -56,6 +56,12 @@ export interface CodeSurfaceProps extends BaseProps, CodeTextAreaProps {
   renderHover?: ((offset: number) => ReactNode) | undefined;
   /** Starting height. Defaults to `md`. */
   size?: CodeEditorSize | undefined;
+  /**
+   * The editing surface's height in pixels, at least 72, in place of the size's starting height,
+   * for a source that fills the room it is in. The reader's resize grip starts from it. A
+   * single-line editor ignores it.
+   */
+  height?: number | undefined;
   /** Whether long lines wrap. Defaults to `soft` on the surface. */
   wrap?: CodeEditorWrap | undefined;
   /**
@@ -146,6 +152,15 @@ function CodeEditorOverlays(props: {
   );
 }
 
+/** The caller's surface height, a layout size, kept to the surface's least usable height. */
+function toSurfaceStyle(height: number | undefined, multiline: boolean) {
+  if (!multiline || height === undefined || !Number.isFinite(height)) return undefined;
+  return { height: Math.max(minSurfaceHeight, height) };
+}
+
+/** The least height a multiline surface keeps (the reference stylesheet's `min-height`). */
+const minSurfaceHeight = 72;
+
 /**
  * A code editing surface: a native text area over a highlighted copy of the source, so the browser
  * keeps the caret, selection, undo and input methods. The language (tokens), the diagnostics and
@@ -174,7 +189,7 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
   const { layers } = model;
   const severities = useMemo(() => severitiesByLine(located), [located]);
   return (
-    <div {...hooks.slot('surface')} dir="ltr">
+    <div {...hooks.slot('surface')} dir="ltr" style={toSurfaceStyle(view.height, multiline)}>
       {lineNumbers || located.length > 0 ? (
         <CodeGutter
           measurement={!lineNumbers}

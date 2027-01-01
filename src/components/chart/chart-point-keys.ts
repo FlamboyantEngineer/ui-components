@@ -93,3 +93,10 @@ export function findNextPoint(
       return undefined;
   }
 }
+
+/** Whether a key press chooses the focused value: Enter or Space alone, a held key once. */
+export function isChoosingKey(event: KeyboardEvent): boolean {
+  const { altKey, ctrlKey, metaKey, shiftKey, repeat } = event;
+  if (altKey || ctrlKey || metaKey || shiftKey || repeat) return false;
+  return event.key === 'Enter' || event.key === ' ';
+}

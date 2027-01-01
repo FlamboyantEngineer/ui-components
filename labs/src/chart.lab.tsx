@@ -15,6 +15,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import type { Key } from '../../src/core/props.js';
 import { createBandScale } from '../../src/utils/band-scale.js';
 import { createLinearScale } from '../../src/utils/linear-scale.js';
+import { ChartActionCases } from './chart-action-cases.js';
 import { ChartColorLegendCases } from './chart-color-legend-cases.js';
 import { ChartDenseCases } from './chart-dense-cases.js';
 import { ChartFormatCases } from './chart-format-cases.js';
@@ -502,5 +503,6 @@ mountLab(
     <ChartScatterCases />
     <ChartHeatmapCases />
     <ChartOptionsCases />
+    <ChartActionCases />
   </>,
 );

@@ -165,6 +165,22 @@ describe('CodeEditor', () => {
     }
   });
 
+  it("UIC-CODE-EDITOR-1.4 gives a multiline surface the caller's height, at least 72 pixels", () => {
+    const { container, rerender } = render(
+      <CodeEditor variant="surface" aria-label="Source" value="" height={420} />,
+    );
+    const surface = () => container.querySelector<HTMLElement>('.ui-code-editor__surface');
+    expect(surface()).toHaveStyle({ height: '420px' });
+    rerender(<CodeEditor variant="surface" aria-label="Source" value="" height={20} />);
+    expect(surface()).toHaveStyle({ height: '72px' });
+    rerender(<CodeEditor label="Query" value="" height={300} />);
+    expect(surface()).toHaveStyle({ height: '300px' });
+    rerender(
+      <CodeEditor variant="surface" aria-label="Source" value="" height={300} multiline={false} />,
+    );
+    expect(surface()?.style.height).toBe('');
+  });
+
   it('UIC-CODE-EDITOR-1.8 publishes the resize direction, none for a single line', () => {
     const { container, rerender } = render(
       <CodeEditor variant="surface" aria-label="Source" value="" />,

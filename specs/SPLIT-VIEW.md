@@ -31,6 +31,13 @@ On a split without separators, `fixedPane={{ pane: 'first', size: 144 }}` or `pa
 Implementation: `src/components/split-view/use-split-orientation.ts`, `src/components/split-view/split-view.tsx`
 Verification: `src/components/split-view/split-view-responsive.test.tsx`, `e2e/split-view.spec.ts`
 
+### UIC-SPLIT-VIEW-1.4 - Frame
+
+`SplitView`, with or without `panes`, shall publish `data-bordered`: `true` by default, where the reference stylesheet draws the split's frame, and `false` with `isBordered={false}`, for a split inside a panel that draws its own, where the frame is left out and the panes reach the panel's edges. A resizable split keeps its separators either way.
+
+Implementation: `src/components/split-view/split-view.tsx`, `src/components/split-view/resizable-split-view.tsx`, `labs/reference/split-view.css`
+Verification: `src/components/split-view/split-view-frame.test.tsx`
+
 ## UIC-SPLIT-VIEW-2 - Resizable split
 
 ### UIC-SPLIT-VIEW-2.1 - Structure
@@ -144,6 +151,7 @@ Verification: `src/components/split-view/split-view.test.tsx`
 | `data-grow`                | state     | `true`, `auto`, `none`                                                                              | Growth inside a flex parent.                               |
 | `data-fill`                | state     | `true`                                                                                              | Takes the containing block's full block size.              |
 | `data-clip`                | state     | `true`                                                                                              | Clips overflowing content.                                 |
+| `data-bordered`            | attribute | `true`, `false`                                                                                     | Whether the split draws its frame.                         |
 | `data-resizable`           | state     | `true`                                                                                              | The split has a separator.                                 |
 | `data-resizing`            | state     | `true`                                                                                              | A pointer drag is in progress.                             |
 | `data-flexible`            | state     | `true`                                                                                              | The pane that takes the space the others leave.            |

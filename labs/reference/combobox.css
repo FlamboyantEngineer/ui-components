@@ -176,8 +176,19 @@
   color: var(--ref-accent-ink);
 }
 
-.ui-combobox__option-icon {
+.ui-combobox__option-icon,
+.ui-combobox__option-swatch {
   flex: none;
+}
+
+/* A color an option stands for: a small rounded square, as a color swatch draws it. */
+.ui-combobox__option-swatch {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--ref-radius-sm);
+  background: var(--ui-option-swatch-color);
+  box-shadow: inset 0 0 0 1px var(--ref-border-strong);
 }
 
 .ui-combobox__option-label {

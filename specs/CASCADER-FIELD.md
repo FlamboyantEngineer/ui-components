@@ -92,6 +92,8 @@ Verification: `src/components/cascader-field/cascader-field.test.tsx`
 | `ui-cascader-field__listbox`            | slot      |                                            | A level's `role="listbox"` list.                                                |
 | `ui-cascader-field__option`             | slot      |                                            | One `role="option"` row.                                                        |
 | `ui-cascader-field__option-icon`        | slot      |                                            | An option's icon (also `ui-icon`).                                              |
+| `ui-cascader-field__option-swatch`      | slot      |                                            | An option's color swatch, filled from `--ui-option-swatch-color`.               |
+| `--ui-option-swatch-color`              | property  |                                            | The color an option's swatch draws, on the swatch.                              |
 | `ui-cascader-field__option-label`       | slot      |                                            | An option's label.                                                              |
 | `ui-cascader-field__option-description` | slot      |                                            | An option's description.                                                        |
 | `ui-cascader-field__option-shortcut`    | slot      |                                            | An option's keyboard chord (also `ui-shortcut`), display only (UIC-FIELD-11.2). |

@@ -181,6 +181,21 @@ describe('ImageHotspots', () => {
     expect(onZoomChange).not.toHaveBeenCalled();
   });
 
+  it("UIC-IMAGE-HOTSPOTS-1.2 steps through the caller's zoom levels", async () => {
+    const user = userEvent.setup();
+    const onZoomChange = vi.fn();
+    renderSurface({ zoomLevels: [100, 400, 800, 1600], onZoomChange });
+    screen.getByRole('group', { name: 'Front panel' }).focus();
+    await user.keyboard('+');
+    expect(onZoomChange).toHaveBeenLastCalledWith(400);
+    await user.click(screen.getByRole('button', { name: /Zoom in/ }));
+    expect(onZoomChange).toHaveBeenLastCalledWith(800);
+    screen.getByRole('group', { name: 'Front panel' }).focus();
+    await user.keyboard('++');
+    expect(onZoomChange).toHaveBeenLastCalledWith(1600);
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '3');
+  });
+
   it('UIC-IMAGE-HOTSPOTS-1.2 steps the zoom with the wheel only with zoomsOnWheel', () => {
     const onZoomChange = vi.fn();
     const { rerender } = renderSurface({ onZoomChange });

@@ -2,11 +2,16 @@
 
 import { type CSSProperties, type ReactNode, useRef } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
-import type { ComponentHooks } from '../../core/hooks.js';
+import { type ComponentHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, SelectableState } from '../../core/props.js';
 import { Glyph, useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
-import { ListBoxItem, PopoverContext, useSlottedContext } from '../../primitives/index.js';
+import {
+  ListBoxItem,
+  parseColor,
+  PopoverContext,
+  useSlottedContext,
+} from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
@@ -26,7 +31,7 @@ type PickerSearchStatus = Pick<
 
 /** The slots of an option's own content. */
 type PickerOptionContentSlot =
-  'option-icon' | 'option-label' | 'option-description' | 'option-shortcut';
+  'option-icon' | 'option-swatch' | 'option-label' | 'option-description' | 'option-shortcut';
 
 /** The slots of a picker's option rows. */
 type PickerOptionSlot = 'option' | PickerOptionContentSlot | 'option-indicator';
@@ -77,6 +82,37 @@ export function usePickerPopoverStyle(): CSSProperties {
   return { ...contextStyle, ...triggerWidthProperty, zIndex };
 }
 
+/** `color` as the CSS color a swatch draws, or nothing for a color it cannot read. */
+function toSwatchFill(color: string | undefined): string | undefined {
+  if (!color) return undefined;
+  try {
+    return parseColor(color).toString('css');
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * An option's decorative color swatch, drawn by the stylesheet from `--ui-option-swatch-color`;
+ * the label names the color. Nothing without a color it can read.
+ */
+export function PickerSwatch({
+  color,
+  className,
+}: {
+  color: string | undefined;
+  className: string;
+}) {
+  const fill = toSwatchFill(color);
+  return fill === undefined ? null : (
+    <span
+      className={className}
+      aria-hidden="true"
+      style={measuredProperty('option-swatch-color', fill)}
+    />
+  );
+}
+
 /** An option's icon, label, description and shortcut, in the slots of the picker's `hooks`. */
 export function PickerOptionContent({
   option,
@@ -91,6 +127,7 @@ export function PickerOptionContent({
       {option.icon ? (
         <Icon {...toIconProps(option.icon)} className={hooks.slotClass('option-icon')} />
       ) : null}
+      <PickerSwatch color={option.swatch} className={hooks.slotClass('option-swatch')} />
       <span {...hooks.slot('option-label')}>
         {highlightMatches ? <TextMatch>{option.label}</TextMatch> : option.label}
       </span>

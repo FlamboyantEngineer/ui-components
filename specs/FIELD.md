@@ -498,6 +498,13 @@ An option's optional `tooltip` shall show as a non-interactive hint beside its r
 Implementation: `src/components/field/field-picker.tsx`, `src/components/field/field-picker-tooltip.tsx`, `src/components/field/field-picker-items.ts`
 Verification: `src/components/select-field/select-option-tooltip.test.tsx`, `e2e/select-field.spec.ts`
 
+### UIC-FIELD-11.4 - Option swatches
+
+An option's optional `swatch`, a hex, `rgb()`, `hsl()` or `hsb()` color string, shall be drawn as a decorative swatch in the picker's `option-swatch` slot, which carries the color in `--ui-option-swatch-color` for the stylesheet to fill, as a [Color Swatch](COLOR-SWATCH.md) does, after the icon and before the label, in `SelectField`, `Combobox` and the pickers built on it, and `CascaderField`, and in a single select's trigger beside the chosen value (`value-swatch`). The swatch is hidden from assistive technology: the label names the color. A color the swatch cannot draw, or none, draws nothing.
+
+Implementation: `src/components/field/field-picker.tsx`, `src/components/field/field-picker-items.ts`, `src/components/select-field/select-trigger.tsx`
+Verification: `src/components/field/field-picker-swatch.test.tsx`
+
 ## UIC-FIELD-12 - External form controllers
 
 ### UIC-FIELD-12.1 - Leaving the field

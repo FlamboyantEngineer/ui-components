@@ -95,6 +95,7 @@ interface LinePlotProps {
   /** Writes each value, given its datum. */
   writeValue: (datum: ChartDatum<LineChartX>) => string;
   renderTooltip: ChartFormatProps<LineChartX>['renderTooltip'];
+  onValueAction: ChartFormatProps<LineChartX>['onValueAction'];
   references: readonly PlacedReference[];
 }
 
@@ -169,7 +170,15 @@ const LinePlot = /* @__PURE__ */ memo(function LinePlot(props: LinePlotProps) {
     () => (front ? [...lines.filter((line) => line !== front), front] : lines),
     [lines, front],
   );
-  const points = useHeldChartPoints(all, held);
+  const { onValueAction } = props;
+  const onAction = useMemo(() => {
+    if (!onValueAction) return undefined;
+    return (key: string) => {
+      const point = all.find((each) => each.key === key);
+      if (point) onValueAction(toDatum(series, point));
+    };
+  }, [all, series, onValueAction]);
+  const points = useHeldChartPoints(all, held, { onAction });
   const active = all.find((point) => point.key === points.activeKey);
   const shapes = useLineShapes(paint, { lines, series, xAxis, writeValue });
   return (
@@ -296,6 +305,7 @@ export function LineChart(props: LineChartProps) {
           variant={variant}
           writeValue={model.writeValue}
           renderTooltip={options.renderTooltip}
+          onValueAction={options.onValueAction}
           references={model.marks.placed}
         />
       )}

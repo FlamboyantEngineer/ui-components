@@ -52,6 +52,12 @@
   border: 1px solid var(--ref-border);
 }
 
+/* An unbordered split sits in a panel that draws the frame: its panes reach the panel's edges. */
+.ui-split-view[data-bordered='false'],
+.ui-split-view[data-bordered='false']:not([data-resizable]) > * {
+  border: 0;
+}
+
 .ui-split-view[data-resizable][data-orientation='vertical'] {
   flex-direction: column;
 }

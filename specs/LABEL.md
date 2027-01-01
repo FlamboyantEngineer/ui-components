@@ -46,14 +46,24 @@ With `truncate`, the label shall be a [Truncation Tooltip](TOOLTIP.md) that also
 Implementation: `src/components/label/label.tsx`
 Verification: `src/components/label/label.test.tsx`, `e2e/label.spec.ts`
 
+### UIC-LABEL-1.7 - Busy and text styles
+
+`isBusy` shall draw the library [Spinner](PROGRESS-BAR.md), decorative and of the label's `size`, in the `ui-label__spinner` slot in place of the icon, publish `data-busy` and mark the root `aria-busy`, for text that says what is under way (the text names the work; `live` announces its changes). Under reduced motion the reference spinner stands still. `variant` shall publish `data-variant`: `body` (the default) keeps the host's type, `muted` the reference sheet draws in the muted color, and `overline` in the muted color, the extra small size, strong and in capitals, as the title of a run of rows.
+
+Implementation: `src/components/label/label.tsx`, `labs/reference/label.css`
+Verification: `src/components/label/label.test.tsx`
+
 ## Hooks
 
-| Hook               | Kind      | Values           | Description                                                    |
-| ------------------ | --------- | ---------------- | -------------------------------------------------------------- |
-| `ui-label`         | root      | `label`          | The `<span>` holding icon and label.                           |
-| `ui-label__icon`   | slot      |                  | The leading `Icon` (also `ui-icon`).                           |
-| `ui-label__label`  | slot      |                  | The label text; with `truncate`, also `ui-truncation-tooltip`. |
-| `data-size`        | attribute | `sm`, `md`, `lg` | Icon box and gap size.                                         |
-| `data-truncate`    | state     | `true`           | One line, ellipsized by the stylesheet.                        |
-| `data-grow`        | state     | `true`           | Takes the host row's free width.                               |
-| `data-collapsible` | state     | `true`           | The stylesheet may hide the text.                              |
+| Hook                | Kind      | Values                      | Description                                                     |
+| ------------------- | --------- | --------------------------- | --------------------------------------------------------------- |
+| `ui-label`          | root      | `label`                     | The `<span>` holding icon and label.                            |
+| `ui-label__icon`    | slot      |                             | The leading `Icon` (also `ui-icon`).                            |
+| `ui-label__spinner` | slot      |                             | The spinner in the icon's place while busy (also `ui-spinner`). |
+| `ui-label__label`   | slot      |                             | The label text; with `truncate`, also `ui-truncation-tooltip`.  |
+| `data-size`         | attribute | `sm`, `md`, `lg`            | Icon box and gap size.                                          |
+| `data-variant`      | attribute | `body`, `muted`, `overline` | The text's style.                                               |
+| `data-truncate`     | state     | `true`                      | One line, ellipsized by the stylesheet.                         |
+| `data-grow`         | state     | `true`                      | Takes the host row's free width.                                |
+| `data-collapsible`  | state     | `true`                      | The stylesheet may hide the text.                               |
+| `data-busy`         | state     | `true`                      | A spinner turns in the icon's place.                            |

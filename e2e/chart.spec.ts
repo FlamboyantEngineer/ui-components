@@ -527,3 +527,18 @@ test('UIC-CHART-15.2 stands the values of a movable cursor level with its positi
   expect(centers.length).toBeGreaterThan(2);
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1.5);
 });
+
+test('UIC-CHART-4.8 reports the bar or slice the reader chooses', async ({ page, lab }) => {
+  await lab.open('chart', { section: 'Choosing a value' });
+  const output = page.locator('[data-lab-output="chosen value"]');
+  await expect(output).toHaveText('nothing yet');
+  await page.getByRole('button', { name: 'Shipped, Q2: 16' }).click();
+  await expect(output).toHaveText('Shipped, Q2: 16');
+  await expect(page.getByRole('tooltip')).toContainText('Shipped');
+  await page.getByRole('button', { name: /^Middle shelf:/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(output).toHaveText('Middle shelf, middle: 35');
+  await page.getByRole('button', { name: 'Packed, Q4: 21' }).focus();
+  await page.keyboard.press('Space');
+  await expect(output).toHaveText('Packed, Q4: 21');
+});

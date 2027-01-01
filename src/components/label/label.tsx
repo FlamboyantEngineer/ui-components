@@ -5,6 +5,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSize, type IconSource, toIconProps } from '../icon/icon.js';
+import { Spinner } from '../progress-bar/progress-bar.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 
 export interface LabelProps
@@ -31,9 +32,22 @@ export interface LabelProps
   isCollapsible?: boolean | undefined;
   /** Announce label changes. Quiet by default. */
   live?: 'polite' | 'assertive' | undefined;
+  /**
+   * Turns the library spinner in the icon's place, of the icon's size, for text that says what is
+   * under way; the label is marked busy. Defaults to `false`.
+   */
+  isBusy?: boolean | undefined;
+  /**
+   * The text's style, published for the stylesheet: `body` (the default) keeps the host's type,
+   * `muted` is secondary text, and `overline` titles a run of rows in small capitals.
+   */
+  variant?: LabelVariant | undefined;
 }
 
-const hooks = createHooks('label', ['icon', 'label'], { root: 'label' });
+/** A label's text style. */
+export type LabelVariant = 'body' | 'muted' | 'overline';
+
+const hooks = createHooks('label', ['icon', 'spinner', 'label'], { root: 'label' });
 
 /**
  * Text with an optional decorative leading icon, or an icon alone, inheriting the host's typography.
@@ -48,16 +62,22 @@ export function Label({
   hideLabel,
   isCollapsible,
   live,
+  isBusy = false,
+  variant = 'body',
   className,
   ...rest
 }: LabelProps) {
+  const data = { size, variant, truncate, grow, collapsible: isCollapsible, busy: isBusy };
   return (
     <span
       {...rest}
-      {...hooks.root({ className, data: { size, truncate, grow, collapsible: isCollapsible } })}
+      {...hooks.root({ className, data })}
       aria-live={live}
+      aria-busy={isBusy || undefined}
     >
-      {icon ? (
+      {isBusy ? (
+        <Spinner size={size} className={hooks.slotClass('spinner')} />
+      ) : icon ? (
         <Icon {...toIconProps(icon)} size={size} className={hooks.slotClass('icon')} />
       ) : null}
       {isEmptyNode(label) ? null : truncate ? (

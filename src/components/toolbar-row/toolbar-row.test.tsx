@@ -57,6 +57,17 @@ describe('ToolbarRow', () => {
     expect(rowOf(group)).toHaveAttribute('data-orientation', 'horizontal');
     expectHooksMatchSpec(container, 'TOOLBAR-ROW');
 
+    rerender(
+      <ToolbarRow variant="edge" aria-label="View tools">
+        <button type="button">Fit</button>
+      </ToolbarRow>,
+    );
+    expect(rowOf(screen.getByRole('toolbar', { name: 'View tools' }))).toHaveAttribute(
+      'data-variant',
+      'edge',
+    );
+    expectHooksMatchSpec(container, 'TOOLBAR-ROW');
+
     rerender(<ToolbarRow role="none">Text</ToolbarRow>);
     expect(container.firstElementChild).not.toHaveAttribute('role');
     expect(container.querySelector('.ui-toolbar-row__strip')).not.toHaveAttribute('role');
