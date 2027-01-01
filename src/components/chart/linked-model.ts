@@ -12,12 +12,20 @@ import {
   sliceSamples,
 } from './linked-channel.js';
 import {
+  type LinkedChartRadix,
+  readStateModel,
+  type StateModel,
+  stateTicks,
+  writeStateSample,
+} from './linked-states.js';
+import {
   type ChartAxisScale,
   createNumericAxis,
   findAxisExtent,
   isAxisRange,
 } from './numeric-axis.js';
 import { orderChannel, type OrderedChannel, readCapture } from './ordered-channel.js';
+import { drawStateLane } from './state-lane.js';
 import { getReadingFormat } from './value-format.js';
 
 /** The plot's top edge in each layout. An overlay leaves room for its axis titles. */
@@ -30,9 +38,16 @@ export function channelTitle({ label, unit }: Pick<LinkedChartChannel, 'label' |
   return unit ? `${label} (${unit})` : label;
 }
 
+/** The title above an overlay axis: its first channel's unit, else its label. */
+export function axisTitle(axis: { members: readonly LinkedChartChannel[] }): string {
+  const [first] = axis.members;
+  return first?.unit ?? first?.label ?? '';
+}
+
 /** Overlay channels share an axis only when they name it and agree on unit and scale. */
 export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayout): string {
-  if (layout === 'stacked' || channel.yAxis === undefined)
+  const isState = channel.states !== undefined || channel.bus !== undefined;
+  if (layout === 'stacked' || channel.yAxis === undefined || isState)
     return JSON.stringify(['channel', toKeyIdentity(channel.id)]);
   return JSON.stringify([
     'axis',
@@ -85,10 +100,11 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
   }
   return [...groups].map(([key, { members, low, high }]) => {
     const first = requireDefined(members[0]);
-    const kind = first.yScale ?? 'linear';
+    const states = readStateModel(first);
+    const kind = states ? 'linear' : (first.yScale ?? 'linear');
     const home: ScaleInterval = [low, high];
     const range = ranges?.get(key);
-    const y = createNumericAxis({
+    const numeric = createNumericAxis({
       domain: range && isAxisRange(range, kind) ? range : home,
       range: [height - 28, plotTop[layout]],
       kind,
@@ -96,13 +112,23 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
       locale,
       tickCount: 4,
     });
-    return { key, home, kind, y, members };
+    const y = states ? withStateTicks(numeric, states) : numeric;
+    return { key, home, kind, y, members, states };
   });
+}
+
+/** A state axis names the levels in view instead of numbering them. */
+function withStateTicks(axis: LinearScale, states: StateModel): LinearScale {
+  return {
+    ...axis,
+    ticks: () =>
+      stateTicks(states, axis.domain).map((t) => ({ ...t, position: axis.map(t.value) })),
+  };
 }
 
 export type LinkedChartAxis = ReturnType<typeof prepareAxes>[number];
 
-interface PreparedChannel extends OrderedChannel {
+export interface PreparedChannel extends OrderedChannel {
   y: LinkedChartAxis['y'];
   /** The key of the channel's axis. */
   axis: string;
@@ -146,11 +172,13 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
 }
 
 /** Everything of a lane that is computed from its samples. */
-function readLane(prepared: PreparedChannel, x: LinearScale) {
+function readLane(prepared: PreparedChannel, x: LinearScale, hold: number | undefined) {
   const { channel, y } = prepared;
   const samples = sliceSamples(prepared.samples, x.domain);
   const visible = samples.filter((p) => Number.isFinite(x.map(p.x)));
+  if (prepared.states) return drawStateLane({ ...prepared, states: prepared.states }, x, hold);
   return {
+    states: undefined,
     line: drawTrace(samples, x, y),
     reference: drawTrace(sliceSamples(prepared.reference, x.domain), x, y).path,
     band: [drawBand(samples, x, y), drawBand(sliceSamples(prepared.band, x.domain), x, y)]
@@ -174,11 +202,11 @@ const drawnLanes = new WeakMap<
  * A channel drawn on its axes. A channel whose samples and axes put every value where they did
  * keeps its last drawing, so new samples of one channel cost the others nothing.
  */
-export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
+export function drawChannel(prepared: PreparedChannel, x: LinearScale, hold?: number) {
   const { channel, y } = prepared;
-  const key = placementKey(x) + ';' + placementKey(y);
+  const key = placementKey(x) + ';' + placementKey(y) + ';' + String(hold);
   const known = drawnLanes.get(prepared.samples);
-  const lane = known?.key === key ? known.lane : readLane(prepared, x);
+  const lane = known?.key === key ? known.lane : readLane(prepared, x, hold);
   if (lane !== known?.lane) drawnLanes.set(prepared.samples, { key, lane });
   return {
     channel,
@@ -189,6 +217,11 @@ export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
     writeY: prepared.writeY,
     source: prepared.samples,
     measured: prepared.measured,
+    model: prepared.states,
+    /** The newest sample of every channel, which a state channel's last state holds to. */
+    hold,
+    /** A bus's radix, which the chart sets once the reader or host chose one. */
+    radix: 'hex' as LinkedChartRadix,
     baseline: channel.baseline,
     points: (channel.points ?? []).filter((p) => Number.isFinite(p.y) && Number.isFinite(p.x)),
     ...lane,
@@ -216,6 +249,7 @@ export interface LinkedChartReadout {
 /** The written value of a channel at `x`, marked where it is interpolated, or `null` without one. */
 export function writeReading(lane: DrawnChannel, x: number): string | null {
   const sample = readCursorSample(lane, x);
+  if (lane.model) return sample ? writeStateSample(lane.model, sample, lane.radix) : null;
   if (sample?.y === null || sample?.y === undefined) return null;
   return (sample.interpolated ? '≈ ' : '') + lane.writeY(sample.y);
 }
@@ -236,12 +270,14 @@ export function readCursors(
       const { channel, measurements } = lane;
       const a = readCursorSample(lane, cursors[0]);
       const b = readCursorSample(lane, cursors[1]);
+      // A state's level is no amplitude: B − A and peak-to-peak say nothing of it.
+      const isAmplitude = lane.model === undefined;
       return {
         channelId: channel.id,
         samples: [a, b],
-        peakToPeak: measurements.peakToPeak,
+        peakToPeak: isAmplitude ? measurements.peakToPeak : null,
         deltaY:
-          a?.y !== null && a?.y !== undefined && b?.y !== null && b?.y !== undefined
+          isAmplitude && a?.y !== null && a?.y !== undefined && b?.y !== null && b?.y !== undefined
             ? b.y - a.y
             : null,
       };

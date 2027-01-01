@@ -17,6 +17,7 @@ import { differentialMenu } from './differential-menu.js';
 import { type LinkedChartGetPlotActions, toActionEntries } from './linked-actions.js';
 import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
+import { type BusRadixes, radixMenu } from './use-bus-radix.js';
 import { cursorKey, cursorLabel } from './use-chart-cursors.js';
 import type { PlotPoint } from './use-plot-pointer.js';
 import type { LinkedChartYAxes } from './use-y-zoom.js';
@@ -113,12 +114,14 @@ export function usePlacementMenu(
     view,
     axes,
     yAxes,
+    radixes,
     getPlotActions,
   }: {
     view: NumericViewport;
     /** The plot's y axes, which the y axis entries act on. */
     axes: readonly LinkedChartAxis[];
     yAxes: LinkedChartYAxes;
+    radixes: BusRadixes;
     getPlotActions?: LinkedChartGetPlotActions | undefined;
   },
 ) {
@@ -165,6 +168,13 @@ export function usePlacementMenu(
       zoomCursorsEntry(view, placement, s),
       // A pointer finds the y axis entries on the axes; the keyboard menu holds them all.
       ...(point ? [] : yAxisMenu(axes, yAxes, s)),
+      ...(point
+        ? []
+        : radixMenu(
+            lanes.map((lane) => lane.channel),
+            radixes,
+            s,
+          )),
       peakPairEntry(lanes, placement, s),
       ...toActionEntries(getPlotActions?.({ x: at, channelId }) ?? []),
     ];

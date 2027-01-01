@@ -212,7 +212,10 @@ export function LinkedReadings(props: LinkedReadingsProps) {
   const totals = (measure: 'deltaY' | 'peakToPeak') =>
     readout.channels.map((reading, index) => {
       const value = reading[measure];
-      return value === null ? s.noData : (lanes[index]?.writeY ?? String)(value);
+      const lane = lanes[index];
+      // A state channel has no amplitude to subtract or span.
+      if (lane?.model) return '';
+      return value === null ? s.noData : (lane?.writeY ?? String)(value);
     });
   const rows = positionRows(props, s);
   const pairs = placement.differentials.readings.map(({ differential: pair }) => ({

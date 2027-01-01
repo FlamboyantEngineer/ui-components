@@ -445,6 +445,8 @@
   "chartYAxes": "Axes verticaux",
   "chartCenterZero": "Centrer le zéro",
   "chartAlignZero": "Aligner le zéro sur {axis}",
+  "chartRadixes": "Base",
+  "chartRadix": "{radix, select, hex {Hexadécimal} dec {Décimal} other {Binaire}}",
   "chartHere": "Ici",
   "chartNearest": "Échantillon affiché le plus proche",
   "chartMinimum": "Minimum",
