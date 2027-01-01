@@ -119,6 +119,22 @@ describe('GitGraph', () => {
     expect(buttons[0]).toHaveFocus();
   });
 
+  it('UIC-GIT-GRAPH-1.2 leaves the row keys with a modifier to the browser', async () => {
+    const user = userEvent.setup();
+    render(<GitGraph label="History" commits={forkAndMerge} />);
+    const buttons = screen.getAllByRole('button');
+    buttons[1]?.focus();
+    for (const chord of [
+      '{Alt>}{ArrowUp}{/Alt}',
+      '{Control>}{Home}{/Control}',
+      '{Shift>}{End}{/Shift}',
+      '{Meta>}{ArrowDown}{/Meta}',
+    ]) {
+      await user.keyboard(chord);
+      expect(buttons[1]).toHaveFocus();
+    }
+  });
+
   it('UIC-GIT-GRAPH-1.3 opens a card with contributors, the message and a hash to copy', async () => {
     useFakeClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
