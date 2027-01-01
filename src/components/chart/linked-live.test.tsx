@@ -72,3 +72,25 @@ it('UIC-CHART-19.2 holds the view a reader moves and follows again on Live', asy
   expect(range()).toEqual([40, 45]);
   expect(live).toHaveAttribute('aria-pressed', 'false');
 });
+
+it('UIC-CHART-19.2 follows a liveSpan set or changed after it mounts, at the new width', () => {
+  const samples = channels(upTo(100));
+  const view = render(<LinkedLineChart label="Stream" channels={samples} />);
+  expect(range()).toEqual([0, 100]);
+  view.rerender(<LinkedLineChart label="Stream" channels={samples} liveSpan={10} />);
+  expect(range()).toEqual([90, 100]);
+  view.rerender(<LinkedLineChart label="Stream" channels={samples} liveSpan={50} />);
+  expect(range()).toEqual([50, 100]);
+});
+
+it('UIC-CHART-19.2 keeps a width the reader chose when the liveSpan changes', async () => {
+  const samples = channels(upTo(100));
+  const view = render(<LinkedLineChart label="Stream" channels={samples} liveSpan={10} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('group', { name: 'Signal' }));
+  await user.keyboard('+');
+  await user.click(screen.getByRole('button', { name: 'Live' }));
+  expect(range()).toEqual([95, 100]);
+  view.rerender(<LinkedLineChart label="Stream" channels={samples} liveSpan={50} />);
+  expect(range()).toEqual([95, 100]);
+});
