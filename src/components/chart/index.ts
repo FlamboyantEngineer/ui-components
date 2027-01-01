@@ -79,6 +79,7 @@ export type {
   LinkedChartState,
   LinkedChartStateStyle,
 } from './linked-states.js';
+export { appendLinkedSamples, type LinkedStreamLimit } from './linked-stream.js';
 export type { LinkedChartMark } from './mark-selection.js';
 export type { ChartAxisScale, ChartViewportProps } from './numeric-axis.js';
 export type { ChartLegendPlacement } from './plot-with-legend.js';
@@ -94,4 +95,5 @@ export type { SparklineMarker, SparklineProps, SparklineVariant } from './sparkl
 export { Sparkline } from './sparkline.js';
 export type { ChartCursorProps, LinkedChartCursor } from './use-chart-cursors.js';
 export type { ChartDifferentialProps } from './use-chart-differentials.js';
+export type { LinkedChartLiveProps } from './use-live-view.js';
 export type { LinkedChartYZoomProps } from './use-y-zoom.js';

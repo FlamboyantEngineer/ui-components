@@ -106,3 +106,60 @@ test('UIC-CHART-15.10 draws an I2C capture as named rows whose gutter opens each
   // The supply's row fits its samples and labels its first and last nice tick.
   await expect(supply.locator('.ui-chart-axis__label')).toHaveText(['0', '3']);
 });
+
+test('UIC-CHART-15.11 sets an axis range from its gutter in a compact dialog', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'State channels' });
+  const supply = page.getByRole('region', { name: 'Supply' });
+  await supply.scrollIntoViewIfNeeded();
+  await supply
+    .getByRole('group', { name: 'Supply' })
+    .click({ button: 'right', position: { x: 8, y: 40 } });
+  await page.getByRole('menuitem', { name: 'Set range…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set range' });
+  const minimum = dialog.getByRole('textbox', { name: 'Minimum' });
+  const maximum = dialog.getByRole('textbox', { name: 'Maximum' });
+  await expect(minimum).toBeFocused();
+  // The bounds sit side by side.
+  const [low, high] = [await minimum.boundingBox(), await maximum.boundingBox()];
+  expect(high?.y).toBe(low?.y);
+  expect(high?.x ?? 0).toBeGreaterThan((low?.x ?? 0) + (low?.width ?? 0));
+  // Typing replaces the selected minimum; Control+Enter applies the typed maximum.
+  await page.keyboard.type('1');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('2.5');
+  await page.keyboard.press('Control+Enter');
+  await expect(dialog).toBeHidden();
+  await expect(
+    supply.locator('.ui-chart-axis[data-position="left"] .ui-chart-axis__label'),
+  ).toHaveText(['1.0', '1.5', '2.0', '2.5']);
+});
+
+test('UIC-CHART-19.2 follows streaming rows, holds a moved view and follows again on Live', async ({
+  page,
+  lab,
+}) => {
+  await page.clock.install();
+  await lab.open('chart', { section: 'Live capture' });
+  const capture = page.locator('[data-lab-case="live-capture"]');
+  const viewport = capture.getByRole('group', { name: 'Bench streams' });
+  const live = capture.getByRole('button', { name: 'Live' });
+  await viewport.scrollIntoViewIfNeeded();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  // A young stream fills the window from its oldest sample.
+  await page.clock.runFor(3000);
+  await expect(viewport).toHaveAttribute('data-range-end', '10');
+  await page.clock.runFor(10_000);
+  await expect(viewport).not.toHaveAttribute('data-range-end', '10');
+  // A pan holds the view while the streams go on.
+  await viewport.press('ArrowLeft');
+  await expect(live).toHaveAttribute('aria-pressed', 'false');
+  const held = await viewport.getAttribute('data-range-end');
+  await page.clock.runFor(2000);
+  await expect(viewport).toHaveAttribute('data-range-end', held ?? '');
+  await live.click();
+  await expect(live).toHaveAttribute('aria-pressed', 'true');
+  await expect(viewport).not.toHaveAttribute('data-range-end', held ?? '');
+});

@@ -33,6 +33,22 @@ export interface DashboardStrings {
   chartRadixes: string;
   /** Names a radix a bus writes its values in. */
   chartRadix: (radix: 'hex' | 'dec' | 'bin') => string;
+  /** Opens the dialog that sets a y axis's visible range. */
+  chartSetRange: string;
+  /** Titles the dialog that sets a y axis's visible range. */
+  chartSetRangeTitle: string;
+  /** Describes the Set range dialog, by the axis's name. */
+  chartSetRangeDescription: (axis: string) => string;
+  /** Applies the Set range dialog's bounds. */
+  chartApplyRange: string;
+  /** Names the toggle that makes a live chart follow its newest sample. */
+  chartLive: string;
+  /** Why the Set range dialog cannot apply: a bound is missing. */
+  chartRangeMissing: string;
+  /** Why the Set range dialog cannot apply: the minimum is not below the maximum. */
+  chartRangeOrder: string;
+  /** Why the Set range dialog cannot apply: a logarithmic axis's minimum is not above zero. */
+  chartRangeLog: string;
   chartHere: string;
   chartNearest: string;
   chartMinimum: string;
@@ -134,6 +150,7 @@ export const dashboardStrings = defineStrings<DashboardStrings>(english, {
   chartCursor: (name) => ({ name }),
   chartAlignZero: (axis) => ({ axis }),
   chartRadix: (radix) => ({ radix }),
+  chartSetRangeDescription: (axis) => ({ axis }),
   chartPositionError: (low, high) => ({ low, high }),
   chartMarker: (name) => ({ name }),
   chartSummary: (summary) => ({ ...summary }),

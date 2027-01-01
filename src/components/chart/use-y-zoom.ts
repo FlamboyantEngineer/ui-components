@@ -47,7 +47,7 @@ function zeroTargets(axis: LinkedChartAxis, axes: readonly LinkedChartAxis[]) {
   return [(bottom + top) / 2, ...others];
 }
 
-/** The host's y ranges, and the wheel, drag and menu actions that change them. */
+/** The host's y ranges, and the wheel, drag, menu and dialog actions that change them. */
 export function useYRanges(props: LinkedChartYZoomProps) {
   const [ranges, setRanges] = useControllableState(
     props.yRanges,
@@ -56,6 +56,7 @@ export function useYRanges(props: LinkedChartYZoomProps) {
   );
   // The height a dragged axis's zero snapped to, drawn as a guide until the drag ends.
   const [guide, setGuide] = useState<{ axis: string; y: number }>();
+  const [rangeAxis, setRangeAxis] = useState<string>();
   const set = (axis: LinkedChartAxis, next: ScaleInterval) => {
     const { domain } = axis.y;
     if (next[0] !== domain[0] || next[1] !== domain[1])
@@ -86,23 +87,25 @@ export function useYRanges(props: LinkedChartYZoomProps) {
     const { domain, range } = axis.y;
     set(axis, placeZeroAt(domain[1] - domain[0], range, pixel));
   };
-  const isAllowed = props.allowsYZoom || props.allowsYPan;
   return {
     ranges,
-    /** Undefined unless the host allows y zoom or pan. */
-    actions: isAllowed
-      ? {
-          zoom: props.allowsYZoom ? zoom : undefined,
-          startPan: props.allowsYPan ? startPan : undefined,
-          placeZero: props.allowsYPan ? placeZero : undefined,
-          guide,
-          reset: () => setRanges(noRanges),
-          resetAxis: (axis: LinkedChartAxis) =>
-            setRanges(replaceAxisRange(ranges, axis, axis.home)),
-          isAxisChanged: (axis: LinkedChartAxis) => ranges.has(axis.key),
-          isChanged: ranges.size > 0,
-        }
-      : undefined,
+    actions: {
+      zoom: props.allowsYZoom ? zoom : undefined,
+      startPan: props.allowsYPan ? startPan : undefined,
+      placeZero: props.allowsYPan ? placeZero : undefined,
+      guide,
+      /** Keeps `next` as `axis`'s range, as the Set range dialog applies it. */
+      setRange: (axis: LinkedChartAxis, next: ScaleInterval) =>
+        setRanges(replaceAxisRange(ranges, axis, next)),
+      /** The key of the axis whose Set range dialog is open, if any. */
+      rangeAxis,
+      openRange: (axis: LinkedChartAxis) => setRangeAxis(axis.key),
+      closeRange: () => setRangeAxis(undefined),
+      reset: () => setRanges(noRanges),
+      resetAxis: (axis: LinkedChartAxis) => setRanges(replaceAxisRange(ranges, axis, axis.home)),
+      isAxisChanged: (axis: LinkedChartAxis) => ranges.has(axis.key),
+      isChanged: ranges.size > 0,
+    },
   };
 }
 
@@ -124,7 +127,7 @@ export function panGutterAxis(
   yAxes: LinkedChartYAxes,
   { axes, axisAt }: { axes: readonly LinkedChartAxis[]; axisAt: GutterAxisAt },
 ): PlotDragAt | undefined {
-  const startPan = yAxes?.startPan;
+  const { startPan } = yAxes;
   if (!startPan) return undefined;
   return (point) => {
     const axis = axisAt(point);
@@ -137,7 +140,7 @@ export function zoomGutterAxis(
   yAxes: LinkedChartYAxes,
   axisAt: GutterAxisAt,
 ): PlotZoomAt | undefined {
-  const zoom = yAxes?.zoom;
+  const { zoom } = yAxes;
   if (!zoom) return undefined;
   return (point, factor) => {
     const axis = axisAt(point);

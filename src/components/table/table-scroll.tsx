@@ -11,6 +11,7 @@ import { tableHooks as hooks } from './table-hooks.js';
 import type { TableMenu } from './table-menu.js';
 import { TableVirtualizer } from './table-virtualizer.js';
 import { useCoveredEdges } from './use-covered-edges.js';
+import { useStickToBottom } from './use-stick-to-bottom.js';
 
 interface TableScrollProps {
   /**
@@ -35,6 +36,8 @@ interface TableScrollProps {
   onFocusCapture: FocusEventHandler;
   /** The table's context menu and the props that open it (UIC-TABLE-20.1), while it has one. */
   menu: TableMenu;
+  /** Follows rows added at the end while the reader is there (UIC-TABLE-7.7). */
+  sticksToBottom: boolean;
   children: ReactNode;
 }
 
@@ -57,6 +60,7 @@ export function TableScroll(props: TableScrollProps) {
     layoutRef,
   });
   useCoveredEdges(scrollerRef, mode);
+  useStickToBottom(scrollerRef, props.sticksToBottom, mode);
   const { ref: menuRef, ...menuTarget } = props.menu.targetProps ?? {};
   if (!isVirtualized)
     return (

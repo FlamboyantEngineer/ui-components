@@ -230,6 +230,15 @@ describe('NumberField', () => {
     expect(onCommit).toHaveBeenLastCalledWith(-1);
   });
 
+  it('UIC-NUMBER-FIELD-2.1 takes the typed text as the value on Control+Enter', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<NumberField label="Weight" onChange={onChange} />);
+    await user.type(screen.getByRole('textbox'), '2.5');
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onChange).toHaveBeenLastCalledWith(2.5);
+  });
+
   it('UIC-NUMBER-FIELD-2.1 replaces the text with a value set from outside the input', () => {
     const { rerender } = render(<NumberField label="Weight" value={4} />);
     const input = screen.getByRole('textbox');

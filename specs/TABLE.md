@@ -375,6 +375,13 @@ Verification: `src/components/table/table-virtualizer.test.tsx`, `src/utils/use-
 Implementation: `src/components/table/table.tsx`, `src/utils/memoize-collection.tsx`, `src/components/table/table-tree.ts`, `src/components/table/use-column-layout.ts`, `src/components/table/use-header-model.tsx`, `src/components/table/table-column.tsx`
 Verification: `src/components/table/table-memo.test.tsx`
 
+### UIC-TABLE-7.7 - Stick to bottom
+
+`stickToBottom` shall start the scroll area at its end and keep it there while rows are added at the end, rows change height or the area changes size, as long as the reader is at the end, as in a log. Scrolling up stops following; scrolling back to the end follows again. Mounting the scroll area afresh ([UIC-TABLE-7.3](#uic-table-73---virtualization)) follows again. A table shown by [pages](#uic-table-101---pages) ignores it. By default the table starts at its top.
+
+Implementation: `src/components/table/use-stick-to-bottom.ts`, `src/components/table/table-scroll.tsx`
+Verification: `src/components/table/table-stick-to-bottom.test.tsx`, `e2e/table-stick-to-bottom.spec.ts`
+
 ## UIC-TABLE-8 - Column layout
 
 ### UIC-TABLE-8.1 - Hiding columns

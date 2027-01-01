@@ -35,6 +35,40 @@
   cursor: pointer;
 }
 
+/* A live linked chart's Live toggle, before the table toggle; a dot lights while it follows. */
+.ui-linked-line-chart__live-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--ref-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-canvas);
+  color: var(--ref-text);
+  font: inherit;
+  font-size: var(--ref-font-size-sm);
+  cursor: pointer;
+}
+
+.ui-linked-line-chart__live-toggle::before {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ref-muted);
+  border-radius: 50%;
+  content: '';
+}
+
+.ui-linked-line-chart__live-toggle[data-selected]::before {
+  border-color: var(--ref-danger);
+  background: var(--ref-danger);
+}
+
+.ui-linked-line-chart__live-toggle + .ui-chart__view-toggle {
+  margin-inline-start: 0;
+}
+
 .ui-chart__view-toggle .ui-glyph {
   width: var(--ref-icon-size-md);
   height: var(--ref-icon-size-md);
@@ -964,6 +998,17 @@
 
 .ui-linked-line-chart__dot {
   fill: var(--ref-chart-series);
+}
+
+/* The Set range dialog's bounds, side by side. */
+.ui-linked-line-chart__range-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ui-linked-line-chart__range-fields > * {
+  width: auto;
 }
 
 /* Rows: names in the gutter, a rule between rows and a small axis whose labels stay in the row. */

@@ -48,6 +48,16 @@ interface BaseTenControlProps {
   config: NumberControlConfig;
   steps: NumberSteps;
 }
+/** Enter with Control or Command, which runs a dialog's primary action (UIC-DIALOG-6.1). */
+function isModifiedEnter(event: KeyboardEvent<HTMLInputElement>) {
+  return (
+    event.key === 'Enter' &&
+    event.ctrlKey !== event.metaKey &&
+    !isComposingKey(event.nativeEvent) &&
+    !event.defaultPrevented
+  );
+}
+
 /** What the input reads from React Aria's number field state: the parsed number and its commit. */
 interface NumberInputState {
   numberValue: number;
@@ -141,8 +151,9 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
       if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
         finishUnchanged(input.numberValue);
       }
-      // The typed number becomes the value before Tab moves focus, so dirty state is current.
-      if (event.key === 'Tab') {
+      // The typed number becomes the value before Tab moves focus, so dirty state is current, and
+      // before Control+Enter (Command+Enter) runs a dialog's primary action, which reads it.
+      if (event.key === 'Tab' || isModifiedEnter(event)) {
         isLeaving.current = true;
         input.commit();
         isLeaving.current = false;

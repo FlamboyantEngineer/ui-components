@@ -103,6 +103,8 @@ export function ChartEmpty() {
 interface ChartFrameProps extends ChartProps {
   /** The drawing takes the frame's measured width, so it must never hold the frame at that width. */
   followsWidth?: boolean | undefined;
+  /** A chart's own controls, in the header before the table toggle. */
+  actions?: ReactNode;
 }
 
 /** `Chart`, for a drawing that may follow the frame's measured width. */
@@ -118,6 +120,7 @@ export function ChartFrame({
   onViewChange,
   isEmpty = false,
   followsWidth = false,
+  actions,
   children,
   className,
   'aria-describedby': describedBy,
@@ -149,6 +152,7 @@ export function ChartFrame({
             {label}
           </span>
         ) : null}
+        {actions}
         <ToggleButton
           className={hooks.slotClass('view-toggle')}
           isSelected={shown === 'table'}

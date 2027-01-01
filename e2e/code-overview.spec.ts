@@ -34,6 +34,10 @@ test('UIC-CODE-EDITOR-12.3 paints diagnostic marks inside a usable custom scroll
   await expect.poll(() => input.evaluate((e) => e.scrollTop)).toBeGreaterThan(1000);
   await thumb.press('Home');
   await expect.poll(() => input.evaluate((e) => e.scrollTop)).toBe(0);
+  // The thumb is drawn a frame after the scroll: press it where it sits at the top of the track.
+  await expect
+    .poll(async () => Math.round((await boxOf(thumb)).y - (await boxOf(track)).y))
+    .toBeLessThan(2);
   const box = await boxOf(thumb);
   await drag(
     page,
