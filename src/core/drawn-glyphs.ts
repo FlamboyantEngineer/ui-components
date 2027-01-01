@@ -81,6 +81,8 @@ export {
 } from './text-glyphs.js';
 export {
   AlignVerticalCentersGlyph,
+  ArrowPathRoundedSquareGlyph,
+  BackwardGlyph,
   Bars3BarGlyph,
   BoundaryGlyph,
   ChatBubbleCheckGlyph,
@@ -94,6 +96,7 @@ export {
   ElectricalGlyph,
   ElectromagneticGlyph,
   FitHeightGlyph,
+  ForwardGlyph,
   GitBranchGlyph,
   HangUpGlyph,
   LayoutAddBelowGlyph,
@@ -109,6 +112,7 @@ export {
   PageLandscapeGlyph,
   PagePortraitGlyph,
   PanGlyph,
+  PlayCircleGlyph,
   ProbeGlyph,
   ResultsGlyph,
   SourceGlyph,
@@ -118,6 +122,7 @@ export {
   SphereWireframeGlyph,
   TagGlyph,
   ThermalGlyph,
+  WrenchScrewdriverGlyph,
   ZoomFitGlyph,
   ZoomGlyph,
 } from './view-glyphs.js';

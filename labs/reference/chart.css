@@ -203,6 +203,12 @@
   fill: var(--ref-chart-series);
 }
 
+/* points="active": only the hovered or focused value and a value alone between gaps keep a point. */
+.ui-line-chart[data-points='active']
+  .ui-line-chart__point:not([data-active], [data-alone], :focus-visible) {
+  opacity: 0;
+}
+
 :is(
   .ui-bar-chart__bar,
   .ui-line-chart__point,
@@ -958,4 +964,137 @@
 
 .ui-linked-line-chart__dot {
   fill: var(--ref-chart-series);
+}
+
+/* Color legend: a ramp of the host's colors with named ticks, and swatches under it. */
+.ui-color-legend {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  color: var(--ref-text);
+  font-size: var(--ref-font-size-sm);
+  line-height: 1.5;
+}
+
+.ui-color-legend[data-orientation='vertical'] {
+  block-size: 200px;
+  grid-template-rows: auto minmax(42px, 1fr) auto;
+}
+
+.ui-color-legend__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-color-legend__empty {
+  color: var(--ref-muted);
+}
+
+.ui-color-legend__ramp {
+  position: relative;
+  border: 1px solid var(--ref-text);
+  background: var(--ui-color-legend-ramp);
+}
+
+.ui-color-legend[data-orientation='vertical'] .ui-color-legend__ramp {
+  inline-size: var(--ref-icon-size-md);
+  margin-block: 10px;
+}
+
+.ui-color-legend[data-orientation='horizontal'] .ui-color-legend__ramp {
+  block-size: var(--ref-icon-size-md);
+  margin-block-end: 26px;
+}
+
+.ui-color-legend__line,
+.ui-color-legend__tick {
+  position: absolute;
+}
+
+.ui-color-legend__line {
+  background: var(--ref-text);
+}
+
+.ui-color-legend[data-orientation='vertical'] .ui-color-legend__line {
+  inset-inline: 0;
+  bottom: var(--ui-color-legend-position);
+  block-size: 1px;
+}
+
+.ui-color-legend[data-orientation='horizontal'] .ui-color-legend__line {
+  inset-block: 0;
+  left: var(--ui-color-legend-position);
+  inline-size: 1px;
+}
+
+/* A tick is a short mark out of the ramp; its label sits beyond it. */
+.ui-color-legend[data-orientation='vertical'] .ui-color-legend__tick {
+  left: 100%;
+  bottom: var(--ui-color-legend-position);
+  inline-size: 4px;
+  border-block-start: 1px solid var(--ref-text);
+}
+
+.ui-color-legend[data-orientation='horizontal'] .ui-color-legend__tick {
+  top: 100%;
+  left: var(--ui-color-legend-position);
+  block-size: 4px;
+  border-inline-start: 1px solid var(--ref-text);
+}
+
+.ui-color-legend__tick-label {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.ui-color-legend[data-orientation='vertical'] .ui-color-legend__tick-label {
+  left: calc(100% + 4px);
+  translate: 0 -50%;
+}
+
+.ui-color-legend[data-orientation='horizontal'] .ui-color-legend__tick-label {
+  top: calc(100% + 2px);
+  translate: -50% 0;
+}
+
+.ui-color-legend__tick-label[data-hidden] {
+  visibility: hidden;
+}
+
+.ui-color-legend__swatches {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-color-legend__swatch-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ui-color-legend__swatch {
+  flex: none;
+  inline-size: var(--ref-icon-size-md);
+  block-size: var(--ref-icon-size-md);
+  overflow: hidden;
+  border: 1px solid var(--ref-border-strong);
+  background: var(--ui-color-legend-swatch-color, transparent);
+}
+
+.ui-color-legend__swatch-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-color-legend__swatch > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }

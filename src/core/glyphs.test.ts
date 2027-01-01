@@ -331,6 +331,21 @@ describe('text color and size glyphs', () => {
   });
 });
 
+describe('playback and tool glyphs', () => {
+  it('UIC-PROVIDER-2.1 exports the playback glyphs and the wrench and screwdriver under their provider keys', () => {
+    const exports = {
+      BackwardGlyph: 'backward',
+      ForwardGlyph: 'forward',
+      PlayCircleGlyph: 'play-circle',
+      ArrowPathRoundedSquareGlyph: 'arrow-path-rounded-square',
+      WrenchScrewdriverGlyph: 'wrench-screwdriver',
+    };
+    for (const [name, key] of Object.entries(exports)) {
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
+    }
+  });
+});
+
 describe('built-in glyph paths', () => {
   it('UIC-PROVIDER-2.1 carries only drawn Heroicons paths, with the MIT notice', () => {
     const glyphs = glyphModulePaths.map(read).join('\n');
@@ -360,6 +375,7 @@ describe('built-in glyph paths', () => {
       'abbreviationPath',
       'signalSlashPath',
       'wrenchPath',
+      'wrenchScrewdriverPath',
       'increaseDecimalsPath',
       'decreaseDecimalsPath',
     ] as const) {
