@@ -19,8 +19,8 @@ import { axisEntries } from './y-axis-menu.js';
 
 /**
  * The menu a pointer opens off the data area: below the plot, the x axis's zoom entries; in the
- * gutter left of it, the entries of the y axis whose strip is under the pointer, when the host
- * allows y zoom or pan. Elsewhere the plot menu opens.
+ * gutter left of it, the entries of the y axis whose strip is under the pointer. Elsewhere the
+ * plot menu opens.
  */
 export function regionMenuAt(options: {
   view: NumericViewport;
@@ -45,11 +45,12 @@ export function regionMenuAt(options: {
       ];
     const axis = axisAt(point);
     if (!axis) return undefined;
-    // A bus's axis offers its radix whether or not the host allows y zoom or pan.
+    // A bus's axis offers its radix, an amplitude axis Set range; an axis with neither and no zoom
+    // or pan opens the plot menu.
     const entries = [
       ...axis.members.flatMap((channel) => radixEntries(channel, radixes, s)),
-      ...(yAxes ? axisEntries(axis, axes, { yAxes, s }) : []),
+      ...axisEntries(axis, axes, { yAxes, s }),
     ];
-    return entries.length ? entries : undefined;
+    return entries.length > 0 ? entries : undefined;
   };
 }

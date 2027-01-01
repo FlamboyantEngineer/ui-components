@@ -490,9 +490,9 @@ Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/y-pan
 
 ### UIC-CHART-15.9 - Menus by region
 
-The context menu a pointer opens depends on where it opens. Inside the data area it is the plot menu: placement, cursors, markers, differentials, zoom between cursors, the host's actions and Reset view. Below the plot, over the x axis, it holds Zoom between cursors and Reset view. Over a y axis's gutter strip, when the host allows y zoom or pan, it holds that axis's own actions: with `allowsYPan`, on a linear axis, Center zero (`chartCenterZero`), which moves the axis, keeping its span, so zero sits at the plot's middle, and Align zero with each other axis of the plot whose view holds zero (`chartAlignZero`, named by its channel's label and unit as the legend names it, or a shared axis's unit); then Reset axis. A bus axis leads with its radix (UIC-CHART-18.5) with or without them. A gutter with none of these opens the plot menu.
+The context menu a pointer opens depends on where it opens. Inside the data area it is the plot menu: placement, cursors, markers, differentials, zoom between cursors, the host's actions and Reset view. Below the plot, over the x axis, it holds Zoom between cursors and Reset view. Over a y axis's gutter strip it holds that axis's own actions: with `allowsYPan`, on a linear axis, Center zero (`chartCenterZero`), which moves the axis, keeping its span, so zero sits at the plot's middle, and Align zero with each other axis of the plot whose view holds zero (`chartAlignZero`, named by its channel's label and unit as the legend names it, or a shared axis's unit); on an amplitude axis Set range… (`chartSetRange`, UIC-CHART-15.11); then Reset axis, which a state axis offers only with y zoom or pan. A bus axis leads with its radix (UIC-CHART-18.5). A gutter with none of these opens the plot menu.
 
-A keyboard menu (Shift+F10 or the Context Menu key on the viewport) has no position, so it holds the plot menu and every axis action: with `allowsYPan`, a Vertical axes (`chartYAxes`) submenu with each axis's own entries, and with y zoom or pan, Reset vertical axes.
+A keyboard menu (Shift+F10 or the Context Menu key on the viewport) has no position, so it holds the plot menu and every axis action: a Vertical axes (`chartYAxes`) submenu with each amplitude axis's own entries (every axis's with `allowsYPan`), then Reset vertical axes.
 
 Implementation: `src/components/chart/chart-viewport.tsx`, `src/components/chart/region-menu.ts`, `src/components/chart/y-axis-menu.ts`, `src/components/chart/placement-menu.ts`
 Verification: `src/components/chart/y-pan.test.tsx`, `e2e/chart-overlay.spec.ts`
@@ -505,6 +505,13 @@ An amplitude row shall show its channel's `yRange` when it fixes one. Otherwise 
 
 Implementation: `src/components/chart/linked-rows.tsx`, `src/components/chart/rows-model.ts`, `src/components/chart/use-linked-layout.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/linked-surface.tsx`, `labs/src/chart-signal-cases.tsx`, `labs/reference/chart.css`
 Verification: `src/components/chart/rows-model.test.ts`, `src/components/chart/linked-rows.test.tsx`, `e2e/chart-signals.spec.ts`
+
+### UIC-CHART-15.11 - Set range
+
+Set range… on an amplitude axis's menu shall open a small dialog, `chartSetRangeTitle` titled and described by the axis's name, whose `ui-linked-line-chart__range-fields` slot holds Minimum and Maximum number fields side by side, filled with the axis's visible range to at least four significant digits, and one decimal more than a fifth of the range takes, so close ends differ. The minimum takes focus with its text selected. Apply (`chartApplyRange`, also Enter in a bound, UIC-DIALOG-6.4, or Control+Enter or Command+Enter, which first reads the typed text, UIC-NUMBER-FIELD-2.1) makes the typed bounds the axis's range as zoom does (UIC-CHART-15.7), reported through `onYRangesChange`, and closes the dialog; a bound left as filled keeps the exact visible value. Apply is disabled, with the reason as the dialog's error, while a bound is empty (`chartRangeMissing`), the minimum is not below the maximum (`chartRangeOrder`) or a logarithmic axis's minimum is not above zero (`chartRangeLog`). Cancel and Escape change nothing. Reset axis returns the axis to its full range. It needs neither `allowsYZoom` nor `allowsYPan`.
+
+Implementation: `src/components/chart/axis-range-dialog.tsx`, `src/components/chart/axis-range.ts`, `src/components/chart/y-axis-menu.ts`, `src/components/chart/use-y-zoom.ts`, `labs/reference/chart.css`
+Verification: `src/components/chart/axis-range.test.ts`, `src/components/chart/axis-range-dialog.test.tsx`, `e2e/chart-signals.spec.ts`
 
 ## UIC-CHART-16 - Event chart
 
@@ -704,6 +711,7 @@ Verification: `src/components/chart/linked-state-chart.test.tsx`
 | `ui-linked-line-chart__rows`          | slot      |                                                            | Region of a rows plot.                                                                                                            |
 | `ui-linked-line-chart__row-name`      | slot      |                                                            | A row's name in the gutter.                                                                                                       |
 | `ui-linked-line-chart__row-separator` | slot      |                                                            | The rule between two rows.                                                                                                        |
+| `ui-linked-line-chart__range-fields`  | slot      |                                                            | The Set range dialog's two bounds.                                                                                                |
 | `ui-linked-line-chart__surface`       | slot      |                                                            | Overlay plot area beside the legend, measured for the plot width.                                                                 |
 | `ui-linked-line-chart__series`        | slot      |                                                            | One channel's drawing in an overlay, with `data-series` and `data-key`.                                                           |
 | `ui-linked-line-chart__y-axis`        | slot      |                                                            | One overlay y axis, with `data-series` when it serves one channel.                                                                |

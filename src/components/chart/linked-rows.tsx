@@ -212,7 +212,7 @@ function RowsDrawing({
       <RowTraces settings={settings} clip={clip} />
       <ChartReferences placed={shared} highlightedKey={placement.selection.current} />
       <RowMarks settings={settings} marks={marks} />
-      <ZeroGuide guide={settings.yAxes?.guide} plot={plot} />
+      <ZeroGuide guide={settings.yAxes.guide} plot={plot} />
     </PlotSvg>
   );
 }

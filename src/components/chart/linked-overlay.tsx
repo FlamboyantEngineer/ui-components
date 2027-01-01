@@ -206,7 +206,7 @@ function OverlayDrawing({
         </g>
       ))}
       <OverlayMarks settings={settings} marks={marks} />
-      <ZeroGuide guide={settings.yAxes?.guide} plot={plot} />
+      <ZeroGuide guide={settings.yAxes.guide} plot={plot} />
     </PlotSvg>
   );
 }

@@ -118,7 +118,7 @@ function LaneDrawing({
       />
       <ChannelPoints lane={lane} selection={placement.selection} />
       <SamplePoints lane={lane} lanes={settings.allLanes} />
-      <ZeroGuide guide={settings.yAxes?.guide} plot={plot} axis={lane.axis} />
+      <ZeroGuide guide={settings.yAxes.guide} plot={plot} axis={lane.axis} />
     </PlotSvg>
   );
 }
