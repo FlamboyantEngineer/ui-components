@@ -38,3 +38,13 @@ it('UIC-CHART-15.2 writes readings without rounding noise, in the locale', () =>
   ]);
   expect(getReadingFormat('de-DE')(0.7 - 0.1)).toBe('0,6');
 });
+
+it('UIC-CHART-4.7 writes a value of any smallness with its three figures, never 0', () => {
+  const values = [1e-25, 5e-25];
+  const { format } = getValueFormat('en-US', undefined, findSpan(values));
+  expect(values.map(format)).toEqual([
+    '0.0000000000000000000000001',
+    '0.0000000000000000000000005',
+  ]);
+  expect(getValueFormat('en-US', undefined, 0).format(1.23456e-150)).toBe('1.23E-150');
+});
