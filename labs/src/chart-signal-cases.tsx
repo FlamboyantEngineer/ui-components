@@ -8,7 +8,7 @@ import {
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import type { Tone } from '../../src/core/props.js';
-import { powerUp, spi } from './chart-signal-data.js';
+import { i2c, powerUp, spi } from './chart-signal-data.js';
 import { LabSection } from './chrome/index.js';
 
 const seconds = (value: number) => `${value.toFixed(2)} s`;
@@ -32,23 +32,31 @@ function choiceOf<const T extends string>(choices: readonly T[], value: string, 
 }
 
 const radixChoices: readonly LinkedChartRadix[] = ['hex', 'dec', 'bin'];
+const layouts: readonly LinkedChartLayout[] = ['stacked', 'overlay', 'rows'];
 const toneChoices: ReadonlyArray<keyof typeof tones> = ['state', 'warning', 'info'];
 
 function PowerUp() {
   const [isSegments, setSegments] = useState(false);
-  const [isOverlay, setOverlay] = useState(false);
+  const [layout, setLayout] = useState<LinkedChartLayout>('stacked');
   const [hasReadings, setReadings] = useState(true);
   const channels = useMemo(() => powerUp(isSegments), [isSegments]);
-  const layout: LinkedChartLayout = isOverlay ? 'overlay' : 'stacked';
   return (
     <div data-lab-case="state-channels">
       <div role="group" aria-label="State channel options" className="signal-options">
         <Switch isSelected={isSegments} onChange={setSegments}>
           Mode as segments
         </Switch>
-        <Switch isSelected={isOverlay} onChange={setOverlay}>
-          Overlay
-        </Switch>
+        <SegmentedChoice
+          aria-label="Layout"
+          sizing="content"
+          options={[
+            { id: 'stacked', label: 'Stacked' },
+            { id: 'overlay', label: 'Overlay' },
+            { id: 'rows', label: 'Rows' },
+          ]}
+          value={layout}
+          onChange={(value) => setLayout(choiceOf(layouts, String(value), 'stacked'))}
+        />
         <Switch isSelected={hasReadings} onChange={setReadings}>
           Readings table
         </Switch>
@@ -58,7 +66,8 @@ function PowerUp() {
         label="Power-up"
         channels={channels}
         layout={layout}
-        channelHeight={isOverlay ? 320 : 120}
+        channelHeight={layout === 'overlay' ? 320 : 120}
+        rowHeight={48}
         defaultCursors={[
           { id: 'A', value: 1 },
           { id: 'B', value: 5.5 },
@@ -129,6 +138,28 @@ function SpiBus() {
   );
 }
 
+function I2cBus() {
+  const [radix, setRadix] = useState<LinkedChartRadix>('hex');
+  const channels = useMemo(() => i2c(radix), [radix]);
+  return (
+    <div data-lab-case="i2c-bus">
+      <LinkedLineChart
+        label="I2C transaction"
+        channels={channels.map((channel) =>
+          channel.bus ? { ...channel, bus: { ...channel.bus, onRadixChange: setRadix } } : channel,
+        )}
+        layout="rows"
+        defaultCursors={[
+          { id: 'A', value: 17.5 },
+          { id: 'B', value: 97.5 },
+        ]}
+        formatX={microseconds}
+        xLabel="Time"
+      />
+    </div>
+  );
+}
+
 const styles = `
 .signal-options { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-block-end: 12px; }
 `;
@@ -148,6 +179,12 @@ export function ChartSignalCases() {
         description="Two SPI transfers: the clock, chip select, each data line's bits and the bytes decoded from them, with the start, the acknowledgement and the stop marked. Points mark where each data line is read: MOSI on the clock's rising edge, MISO 0.15 µs after it. Choose how values are written here, or from a decoded channel's axis menu."
       >
         <SpiBus />
+      </LabSection>
+      <LabSection
+        title="I2C bus"
+        description="Rows: every channel a compact row of one plot, named in the gutter. One I2C transaction at 100 kHz: a write of register 0x10 to device 0x50, then a repeated start and a one-byte read ended by NACK. SDA is read 2.5 µs after each rising SCL edge; the decoded row names start, direction, ACK, NACK and stop, shortened to a letter where a name does not fit until you zoom in."
+      >
+        <I2cBus />
       </LabSection>
     </>
   );

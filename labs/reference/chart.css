@@ -966,6 +966,22 @@
   fill: var(--ref-chart-series);
 }
 
+/* Rows: names in the gutter, a rule between rows and a small axis whose labels stay in the row. */
+.ui-linked-line-chart__row-name {
+  fill: var(--ref-text);
+  font-size: var(--ref-font-size-sm);
+  font-weight: var(--ref-font-weight-medium);
+}
+
+.ui-linked-line-chart__row-separator {
+  stroke: var(--ref-border);
+  stroke-width: 1;
+}
+
+.ui-linked-line-chart__rows .ui-chart-axis[data-position='left'] .ui-chart-axis__label {
+  font-size: var(--ref-font-size-xs);
+}
+
 /* State channels: steps or bus-style segments in the channel's color, a state's tone replacing it. */
 .ui-linked-line-chart__states {
   --ref-chart-state: var(--ref-accent-ink);

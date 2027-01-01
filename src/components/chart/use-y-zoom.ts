@@ -5,7 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { clamp } from '../../utils/clamp.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import type { LinkedChartAxis } from './linked-model.js';
-import type { PlotDrag, PlotDragAt, PlotZoomAt } from './use-plot-pointer.js';
+import type { PlotDrag, PlotDragAt, PlotPoint, PlotZoomAt } from './use-plot-pointer.js';
 import {
   findGutterAxis,
   offsetAxisDomain,
@@ -108,34 +108,39 @@ export function useYRanges(props: LinkedChartYZoomProps) {
 
 export type LinkedChartYAxes = ReturnType<typeof useYRanges>['actions'];
 
-/** The axis whose gutter, one of equal widths left of `plotLeft`, lies under `x`. */
-function gutterAxis(axes: readonly LinkedChartAxis[], plotLeft: number, x: number) {
-  const index = findGutterAxis(x, { plotLeft, count: axes.length });
-  return index === undefined ? undefined : axes[index];
+/** Finds the y axis whose gutter strip lies under a point, if any. */
+export type GutterAxisAt = (point: PlotPoint) => LinkedChartAxis | undefined;
+
+/** The axis whose gutter, one of equal widths left of `plotLeft`, lies under a point. */
+export function gutterAxisAt(axes: readonly LinkedChartAxis[], plotLeft: number): GutterAxisAt {
+  return (point) => {
+    const index = findGutterAxis(point.x, { plotLeft, count: axes.length });
+    return index === undefined ? undefined : axes[index];
+  };
 }
 
 /** Starts sliding the axis whose gutter is under a Ctrl+press, when the host allows y pan. */
 export function panGutterAxis(
   yAxes: LinkedChartYAxes,
-  { axes, plotLeft }: { axes: readonly LinkedChartAxis[]; plotLeft: number },
+  { axes, axisAt }: { axes: readonly LinkedChartAxis[]; axisAt: GutterAxisAt },
 ): PlotDragAt | undefined {
   const startPan = yAxes?.startPan;
   if (!startPan) return undefined;
   return (point) => {
-    const axis = gutterAxis(axes, plotLeft, point.x);
+    const axis = axisAt(point);
     return axis ? startPan(axis, axes) : undefined;
   };
 }
 
-/** Zooms the axis whose gutter, one of equal widths left of `plotLeft`, is under a Ctrl+wheel. */
+/** Zooms the axis whose gutter is under a Ctrl+wheel. */
 export function zoomGutterAxis(
   yAxes: LinkedChartYAxes,
-  { axes, plotLeft }: { axes: readonly LinkedChartAxis[]; plotLeft: number },
+  axisAt: GutterAxisAt,
 ): PlotZoomAt | undefined {
   const zoom = yAxes?.zoom;
   if (!zoom) return undefined;
   return (point, factor) => {
-    const axis = gutterAxis(axes, plotLeft, point.x);
+    const axis = axisAt(point);
     if (!axis) return false;
     const [bottom, top] = axis.y.range;
     zoom(axis, { anchor: axis.y.invert(clamp(point.y, top, bottom)), factor });
