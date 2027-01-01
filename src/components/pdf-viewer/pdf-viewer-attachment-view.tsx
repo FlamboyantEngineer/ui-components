@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ArrowLeftGlyph, DownloadGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, mediaStrings } from '../../core/strings/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ImageHotspots } from '../image-hotspots/image-hotspots.js';
@@ -57,11 +58,11 @@ function AttachmentPicture({ file }: { file: PdfAttachmentFile }) {
   return (
     <ImageHotspots
       src={file.url}
-      alt={file.description || file.name}
+      alt={file.description || fileNameText(file.name)}
       width={size.width}
       height={size.height}
       hotspots={noHotspots}
-      aria-label={file.name}
+      aria-label={fileNameText(file.name)}
       zoomsOnWheel
     />
   );
@@ -84,7 +85,7 @@ function AttachmentContent({
   return (
     <EmptyState
       icon={getAttachmentKindGlyph(file.kind)}
-      description={strings.noPreview(file.name)}
+      description={strings.noPreview(fileNameText(file.name))}
     />
   );
 }
@@ -102,11 +103,12 @@ export function PdfViewerAttachmentView({
 }: PdfViewerAttachmentViewProps) {
   const strings = useText(contentStrings, mediaStrings);
   const reading = session.reading(attachment.id);
+  const shownName = fileNameText(attachment.name);
   let content: ReactNode = <LoadingOverlay />;
   if (reading?.status === 'failed')
     content = (
       <InlineError onRetry={() => session.retry(attachment)}>
-        {strings.noPreview(attachment.name)}
+        {strings.noPreview(shownName)}
       </InlineError>
     );
   else if (reading?.status === 'read')
@@ -120,7 +122,7 @@ export function PdfViewerAttachmentView({
       />
     );
   return (
-    <section {...hooks.slot('attachment-view')} aria-label={attachment.name}>
+    <section {...hooks.slot('attachment-view')} aria-label={shownName}>
       <div {...hooks.slot('attachment-bar')}>
         <Button
           icon={ArrowLeftGlyph}
@@ -131,11 +133,11 @@ export function PdfViewerAttachmentView({
           onPress={session.close}
         />
         <span {...hooks.slot('attachment-name')}>
-          <bdi>{attachment.name}</bdi>
+          <bdi>{shownName}</bdi>
         </span>
         <Button
           icon={DownloadGlyph}
-          label={strings.downloadFile(attachment.name)}
+          label={strings.downloadFile(shownName)}
           size="sm"
           onPress={() => session.save(attachment)}
         />

@@ -16,7 +16,8 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings, fieldStrings } from '../../core/strings/index.js';
-import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { isComposingInput } from '../../utils/is-composing-key.js';
+import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useAnnounce } from '../announcer/announcer.js';
@@ -102,7 +103,8 @@ function useLiteralDeletion({
   }, [revision, input]);
   return (event: KeyboardEvent) => {
     const control = input.current;
-    if (!control || control.readOnly || isComposingKey(event.nativeEvent)) return;
+    // A chord with Alt, Control or Meta deletes a word, which the browser does and the mask reads.
+    if (!control || control.readOnly || !isFreeEditKey(event.nativeEvent)) return;
     if (event.key !== 'Backspace' && event.key !== 'Delete') return;
     const { selectionStart, selectionEnd } = control;
     if (selectionStart === null || selectionStart !== selectionEnd) return;
