@@ -76,6 +76,7 @@
   "chatEffort": "Esfuerzo",
   "chatModelTrigger": "{hasEffort, select, true {Modelo: {model}, esfuerzo {effort}} other {Modelo: {model}}}",
   "chatMoreModels": "Más modelos",
+  "chatSessionSection": "Sesión",
   "chatSessionInfo": "Información de la sesión",
   "chatSessionProvider": "Proveedor",
   "chatSessionModel": "Modelo",

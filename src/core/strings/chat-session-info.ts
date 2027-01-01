@@ -1,8 +1,10 @@
 import { english } from '../locales/en/chat-session-info.js';
 import { defineStrings } from '../message-format.js';
-/** Strings of a chat's session details: the button that shows them and what each row names. */
+/** Strings of a chat's session details: the menu item that shows them and what each row names. */
 export interface ChatSessionInfoStrings {
-  /** Names the composer's information button and heads the details it shows. */
+  /** Heads the section of the composer's "+" menu that holds the session's item. */
+  chatSessionSection: string;
+  /** Names the "+" menu's item that shows the session's details, and heads the details. */
   chatSessionInfo: string;
   /** Names the row of the providers that served the models. */
   chatSessionProvider: string;

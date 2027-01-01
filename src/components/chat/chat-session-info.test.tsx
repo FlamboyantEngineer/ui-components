@@ -120,8 +120,14 @@ describe('useChatController session details', () => {
   });
 });
 
-describe('Chat session info button', () => {
-  it('UIC-CHAT-3.17 shows the providers, models, work time and tokens from the information button', async () => {
+/** Opens the composer's "+" menu and chooses Session info. */
+async function openSessionInfo(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Add and more' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Session info' }));
+}
+
+describe('Chat session info menu item', () => {
+  it('UIC-CHAT-3.17 shows the providers, models, work time and tokens from the "+" menu', async () => {
     const user = userEvent.setup();
     render(
       <UiProvider locale="en-US">
@@ -143,7 +149,7 @@ describe('Chat session info button', () => {
         />
       </UiProvider>,
     );
-    await user.click(screen.getByRole('button', { name: 'Session info' }));
+    await openSessionInfo(user);
     const dialog = screen.getByRole('dialog', { name: 'Session info' });
     expect(readRow(dialog, 'Provider')).toBe('Northwind');
     expect(readRow(dialog, 'Model')).toBe('atlas-large and brisk-small');
@@ -153,7 +159,7 @@ describe('Chat session info button', () => {
     expect(readRow(dialog, 'Output tokens')).toBe('910');
   });
 
-  it('UIC-CHAT-3.17 says what no reply reported, and has no button without sessionInfo', async () => {
+  it('UIC-CHAT-3.17 says what no reply reported, and has no item without sessionInfo', async () => {
     const user = userEvent.setup();
     const view = render(
       <Chat
@@ -163,12 +169,13 @@ describe('Chat session info button', () => {
         composer={{ onSend: () => {}, sessionInfo: emptySessionInfo }}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Session info' }));
+    await openSessionInfo(user);
     const dialog = screen.getByRole('dialog', { name: 'Session info' });
     expect(readRow(dialog, 'Provider')).toBe('Not reported');
     expect(readRow(dialog, 'Model')).toBe('Not reported');
     expect(readRow(dialog, 'Model work time')).toBe('0 s');
     await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Session info' })).not.toBeInTheDocument();
     view.rerender(
       <Chat
         participants={participants}
@@ -177,6 +184,7 @@ describe('Chat session info button', () => {
         composer={{ onSend: () => {} }}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Session info' })).not.toBeInTheDocument();
+    // The chat adds no section of its own here, so no "+" menu either.
+    expect(screen.queryByRole('button', { name: 'Add and more' })).not.toBeInTheDocument();
   });
 });

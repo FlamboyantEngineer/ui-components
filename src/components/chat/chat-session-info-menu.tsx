@@ -1,17 +1,22 @@
 'use client';
 
+import { type ReactNode, type RefObject, useMemo, useState } from 'react';
 import { InfoGlyph } from '../../core/glyphs.js';
 import { useClock, useText } from '../../core/provider.js';
 import type { ChatSessionInfoStrings } from '../../core/strings/chat-session-info.js';
 import { chatSessionInfoStrings } from '../../core/strings/index.js';
-import { Button } from '../button/button.js';
 import { DescriptionList, DescriptionRow } from '../description-list/description-list.js';
-import { Popover, PopoverTrigger } from '../popover/popover.js';
+import type { MessageComposerMenuSection } from '../message-composer/message-composer.js';
+import { Popover } from '../popover/popover.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { type ChatSessionInfo, readWorkMs } from './chat-session-info.js';
 
-interface ChatSessionInfoButtonProps {
-  info: ChatSessionInfo;
+const noSections: readonly MessageComposerMenuSection[] = [];
+
+/** The session's section of the "+" menu, and the details it opened, drawn where the composer is. */
+interface SessionInfoMenu {
+  sections: readonly MessageComposerMenuSection[];
+  panel: ReactNode;
 }
 
 /** Milliseconds as whole hours, minutes and seconds. */
@@ -56,27 +61,52 @@ function SessionDetails({ info, now }: { info: ChatSessionInfo; now: number }) {
 }
 
 /**
- * The composer's information button and the session's details it shows: the providers and models
- * that answered, the model's work time and the tokens it consumed (UIC-CHAT-3.17).
+ * The session's item in the composer's "+" menu and the details it opens above the composer: the
+ * providers and models that answered, the model's work time and the tokens it consumed
+ * (UIC-CHAT-3.17). Without `info` there is neither.
  */
-export function ChatSessionInfoButton({ info }: ChatSessionInfoButtonProps) {
+export function useSessionInfoMenu(
+  info: ChatSessionInfo | undefined,
+  anchorRef: RefObject<HTMLElement | null>,
+): SessionInfoMenu {
   const strings = useText(chatSessionInfoStrings);
   const { getNow } = useClock();
-  return (
-    <PopoverTrigger>
-      <Button
-        icon={InfoGlyph}
-        label={strings.chatSessionInfo}
-        size="sm"
-        className={hooks.slotClass('session-info')}
-      />
+  const [openedAt, setOpenedAt] = useState<number | undefined>(undefined);
+  const hasInfo = info !== undefined;
+  const sections = useMemo(
+    (): readonly MessageComposerMenuSection[] =>
+      hasInfo
+        ? [
+            {
+              id: 'chat-session',
+              title: strings.chatSessionSection,
+              items: [
+                {
+                  id: 'chat-session-info',
+                  label: strings.chatSessionInfo,
+                  icon: InfoGlyph,
+                  onAction: () => setOpenedAt(getNow().getTime()),
+                },
+              ],
+            },
+          ]
+        : noSections,
+    [hasInfo, strings, getNow],
+  );
+  const panel =
+    info && openedAt !== undefined ? (
       <Popover
+        isOpen
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setOpenedAt(undefined);
+        }}
+        triggerRef={anchorRef}
         title={strings.chatSessionInfo}
-        placement="top end"
+        placement="top start"
         className={hooks.slotClass('session-info-panel')}
       >
-        <SessionDetails info={info} now={getNow().getTime()} />
+        <SessionDetails info={info} now={openedAt} />
       </Popover>
-    </PopoverTrigger>
-  );
+    ) : null;
+  return { sections, panel };
 }

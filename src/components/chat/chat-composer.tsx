@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, memo, type ReactNode, useId, useMemo } from 'react';
+import { type KeyboardEvent, memo, type ReactNode, useId, useMemo, useRef } from 'react';
 import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -35,7 +35,7 @@ import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
 import type { ChatSessionInfo } from './chat-session-info.js';
-import { ChatSessionInfoButton } from './chat-session-info-button.js';
+import { useSessionInfoMenu } from './chat-session-info-menu.js';
 import { resolveChatSubmission } from './chat-submit.js';
 import type { ChatVoiceView } from './chat-voice-model.js';
 import { ChatVoiceStart } from './chat-voice-start.js';
@@ -99,8 +99,8 @@ export interface ChatComposerConfig
    */
   approvalPicker?: ChatApprovalPickerProps | undefined;
   /**
-   * Draws an information button at the start of the composer's end controls, which shows what the
-   * session's replies used: the providers, models, work time and tokens (UIC-CHAT-3.17).
+   * Adds a Session info item to the composer's "+" menu, which shows what the session's replies
+   * used: the providers, models, work time and tokens (UIC-CHAT-3.17).
    */
   sessionInfo?: ChatSessionInfo | undefined;
   /** Messages waiting for the running reply to end, shown above the composer. */
@@ -205,16 +205,11 @@ function toEditLast(
   return id === undefined ? undefined : () => state.startEdit({ kind: 'message', id });
 }
 
-/**
- * The end controls: the session's information button and the model picker, when given, the host's
- * own, then the voice start.
- */
+/** The end controls: the model picker, when given, the host's own, then the voice start. */
 function renderEndControls(options: ChatComposerOptions): ReactNode {
-  if (!options.sessionInfo && !options.modelPicker && !options.voice)
-    return options.composerEndControls;
+  if (!options.modelPicker && !options.voice) return options.composerEndControls;
   return (
     <>
-      {options.sessionInfo ? <ChatSessionInfoButton info={options.sessionInfo} /> : null}
       {options.modelPicker ? <ChatModelPicker {...options.modelPicker} /> : null}
       {options.composerEndControls}
       {options.voice ? (
@@ -251,6 +246,18 @@ function renderStartControls({ options, isAssistantChat }: ChatComposerProps) {
   );
 }
 
+/** Where the conversation's draft is kept, for a conversation with an id. */
+function toPersistKey(conversationId: string | undefined) {
+  return conversationId === undefined ? undefined : `chat-draft:${conversationId}`;
+}
+
+/** The empty draft's wording, given or formatted from the shortcut hint. */
+function toPlaceholder(options: ChatComposerOptions, hint: ChatComposerHint) {
+  return typeof options.placeholder === 'function'
+    ? options.placeholder(hint)
+    : options.placeholder;
+}
+
 function cancelReplyOnEscape(event: KeyboardEvent, state: ChatState) {
   // A composing Escape cancels the input method's candidate, not the reply.
   if (isComposingKey(event.nativeEvent)) return;
@@ -272,6 +279,12 @@ function useComposerActions(props: ChatComposerProps) {
   const actions = useChatQueueActions(props, progress.track);
   const files = useComposerAttachments(props, Boolean(actions.pendingEdit));
   const sendOptions = useChatSendOptions(options);
+  const composeRef = useRef<HTMLDivElement>(null);
+  const session = useSessionInfoMenu(options.sessionInfo, composeRef);
+  const menuSections = useMemo(
+    () => [...sendOptions.menuSections, ...session.sections],
+    [sendOptions.menuSections, session.sections],
+  );
   const submission = resolveChatSubmission(props, {
     steers: sendOptions.steers,
     track: progress.track,
@@ -280,7 +293,18 @@ function useComposerActions(props: ChatComposerProps) {
     readShown,
   });
   const hint = useChatComposerHint(options, sendOptions.shortcuts, submission);
-  return { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft };
+  const menu = { composeRef, sections: menuSections, panel: session.panel };
+  return {
+    composerRef,
+    progress,
+    actions,
+    files,
+    sendOptions,
+    submission,
+    hint,
+    reportDraft,
+    menu,
+  };
 }
 
 /**
@@ -294,12 +318,21 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
   const bannerId = useId();
   const banner = useBanner(props, reply);
   const mentions = useMentions(props);
-  const { composerRef, progress, actions, files, sendOptions, submission, hint, reportDraft } =
-    useComposerActions(props);
+  const {
+    composerRef,
+    progress,
+    actions,
+    files,
+    sendOptions,
+    submission,
+    hint,
+    reportDraft,
+    menu,
+  } = useComposerActions(props);
   if (!options.onSend) return null;
 
   return (
-    <div {...hooks.slot('compose')}>
+    <div ref={menu.composeRef} {...hooks.slot('compose')}>
       <ChatProgressLine action={progress.action} icon={options.progressIcon} />
       <ChatQueue key={options.conversationId} options={options} state={state} actions={actions} />
       <RichComposer
@@ -315,11 +348,7 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
         handleRef={composerRef}
         onChange={reportDraft}
         className={hooks.slotClass('composer')}
-        placeholder={
-          typeof options.placeholder === 'function'
-            ? options.placeholder(hint)
-            : options.placeholder
-        }
+        placeholder={toPlaceholder(options, hint)}
         isDisabled={options.isDisabled || actions.pendingEdit === 'remove'}
         isPending={options.isPending}
         onStop={options.onStop}
@@ -330,9 +359,7 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
         {...toComposerDraftProps(options)}
         history={isAssistantChat ? options.history : undefined}
         onEditLast={toEditLast(props, actions)}
-        persistKey={
-          options.conversationId !== undefined ? `chat-draft:${options.conversationId}` : undefined
-        }
+        persistKey={toPersistKey(options.conversationId)}
         editValue={editValue}
         onCancel={cancelEdit}
         banner={banner ? <ComposerBanner id={bannerId} banner={banner} /> : undefined}
@@ -343,7 +370,7 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
         attachments={files.content}
         allowsEmptySubmit={options.allowsEmptySubmit || files.hasFile}
         shortcuts={sendOptions.shortcuts}
-        menuSections={sendOptions.menuSections}
+        menuSections={menu.sections}
         minRows={options.minRows}
         maxRows={options.maxRows}
         startControls={renderStartControls(props)}
@@ -360,6 +387,7 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
           onDraftChange={options.onDraftChange}
         />
       )}
+      {menu.panel}
     </div>
   );
 });
