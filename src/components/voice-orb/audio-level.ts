@@ -9,7 +9,7 @@ export interface AudioLevelOptions {
   window?: number | undefined;
 }
 
-/** The loudness of one window of a waveform: its root mean square, from 0 to 1. */
+/** The loudness of one window of a waveform: its root mean square times the gain, from 0 to 1. */
 export function measureLevel(
   samples: Uint8Array,
   { floor = 0.02, gain = 3 }: AudioLevelOptions = {},
@@ -21,7 +21,9 @@ export function measureLevel(
     sum += centred * centred;
   }
   const loudness = Math.sqrt(sum / samples.length);
-  return loudness < floor ? 0 : Math.min(1, loudness * gain);
+  const level = loudness * gain;
+  // A gain that gives no finite, positive level, such as a negative one or NaN, is silence.
+  return loudness < floor || !Number.isFinite(level) || level <= 0 ? 0 : Math.min(1, level);
 }
 
 /** What an envelope keeps of each frame: when it began and ended, and the loudness heard. */

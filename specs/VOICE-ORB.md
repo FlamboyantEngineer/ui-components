@@ -38,7 +38,7 @@ Verification: `e2e/voice-orb.spec.ts`
 
 ### UIC-VOICE-ORB-3.1 - Reading a level
 
-`useAudioLevel(source, { floor, gain, window })` shall read `source`, the part of a Web Audio `AnalyserNode` it needs (`fftSize` and `getByteTimeDomainData`), once an animation frame and return its loudness: the root mean square of the waveform times `gain` (3 by default), clamped to 1, and 0 below `floor` (0.02 by default). Without a source it returns 0 and reads nothing; a new source replaces the old one, and unmounting stops reading. The host makes the analyser and connects it; the hook opens no microphone.
+`useAudioLevel(source, { floor, gain, window })` shall read `source`, the part of a Web Audio `AnalyserNode` it needs (`fftSize` and `getByteTimeDomainData`), once an animation frame and return its loudness: the root mean square of the waveform times `gain` (3 by default), clamped to 1, and 0 below `floor` (0.02 by default) or when the product is no finite positive number (a negative or NaN gain), so it always reads from 0 to 1. Without a source it returns 0 and reads nothing; a new source replaces the old one, and unmounting stops reading. The host makes the analyser and connects it; the hook opens no microphone.
 
 Implementation: `src/components/voice-orb/audio-level.ts`, `src/components/voice-orb/use-audio-level.ts`, `src/components/voice-orb/index.ts`
 Verification: `src/components/voice-orb/use-audio-level.test.tsx`

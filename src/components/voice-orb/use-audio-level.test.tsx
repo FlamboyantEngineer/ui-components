@@ -44,6 +44,9 @@ describe('useAudioLevel', () => {
     expect(measureLevel(new Uint8Array([130, 126]))).toBe(0);
     expect(measureLevel(new Uint8Array([130, 126]), { floor: 0 })).toBeCloseTo(0.047, 2);
     expect(measureLevel(new Uint8Array([]))).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: -3 })).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: Number.NaN })).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: Number.POSITIVE_INFINITY })).toBe(0);
     expect(RootUseAudioLevel).toBe(useAudioLevel);
   });
 
