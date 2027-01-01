@@ -106,3 +106,33 @@ test('UIC-CHART-15.10 draws an I2C capture as named rows whose gutter opens each
   // The supply's row fits its samples and labels its first and last nice tick.
   await expect(supply.locator('.ui-chart-axis__label')).toHaveText(['0', '3']);
 });
+
+test('UIC-CHART-15.11 sets an axis range from its gutter in a compact dialog', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'State channels' });
+  const supply = page.getByRole('region', { name: 'Supply' });
+  await supply.scrollIntoViewIfNeeded();
+  await supply
+    .getByRole('group', { name: 'Supply' })
+    .click({ button: 'right', position: { x: 8, y: 40 } });
+  await page.getByRole('menuitem', { name: 'Set range…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set range' });
+  const minimum = dialog.getByRole('textbox', { name: 'Minimum' });
+  const maximum = dialog.getByRole('textbox', { name: 'Maximum' });
+  await expect(minimum).toBeFocused();
+  // The bounds sit side by side.
+  const [low, high] = [await minimum.boundingBox(), await maximum.boundingBox()];
+  expect(high?.y).toBe(low?.y);
+  expect(high?.x ?? 0).toBeGreaterThan((low?.x ?? 0) + (low?.width ?? 0));
+  // Typing replaces the selected minimum; Control+Enter applies the typed maximum.
+  await page.keyboard.type('1');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('2.5');
+  await page.keyboard.press('Control+Enter');
+  await expect(dialog).toBeHidden();
+  await expect(
+    supply.locator('.ui-chart-axis[data-position="left"] .ui-chart-axis__label'),
+  ).toHaveText(['1.0', '1.5', '2.0', '2.5']);
+});

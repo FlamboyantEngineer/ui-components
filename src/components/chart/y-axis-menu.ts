@@ -47,9 +47,12 @@ function zeroEntries(
   ];
 }
 
-type YAxes = NonNullable<LinkedChartYAxes>;
+type YAxes = LinkedChartYAxes;
 
-/** One axis's own entries: zero placement on a linear axis when the host allows y pan, then reset. */
+/**
+ * One axis's own entries: zero placement on a linear axis when the host allows y pan, Set range on
+ * an amplitude axis, then reset, which a state axis offers only with y zoom or pan.
+ */
 export function axisEntries(
   axis: LinkedChartAxis,
   axes: readonly LinkedChartAxis[],
@@ -57,33 +60,50 @@ export function axisEntries(
 ): MenuEntry[] {
   const { placeZero } = yAxes;
   return [
-    ...(placeZero && axis.kind === 'linear' ? zeroEntries(axis, axes, { placeZero, s }) : []),
-    {
-      id: 'reset-axis:' + axis.key,
-      label: s.chartResetYAxis,
-      isDisabled: !yAxes.isAxisChanged(axis),
-      onAction: () => yAxes.resetAxis(axis),
-    },
+    ...(placeZero && axis.kind === 'linear' && !axis.states
+      ? zeroEntries(axis, axes, { placeZero, s })
+      : []),
+    ...(axis.states
+      ? []
+      : [
+          {
+            id: 'set-range:' + axis.key,
+            label: s.chartSetRange,
+            onAction: () => yAxes.openRange(axis),
+          },
+        ]),
+    // A state axis changes only by zoom or pan, so it offers reset only where they are allowed.
+    ...(axis.states && !yAxes.zoom && !yAxes.startPan
+      ? []
+      : [
+          {
+            id: 'reset-axis:' + axis.key,
+            label: s.chartResetYAxis,
+            isDisabled: !yAxes.isAxisChanged(axis),
+            onAction: () => yAxes.resetAxis(axis),
+          },
+        ]),
   ];
 }
 
 /**
  * The keyboard plot menu's y axis entries, which a pointer finds on the axes themselves: a submenu
- * per axis (Vertical axes) when the host allows y pan, then Reset vertical axes.
+ * per amplitude axis (Vertical axes), or per axis when the host allows y pan, then Reset vertical
+ * axes.
  */
 export function yAxisMenu(
   axes: readonly LinkedChartAxis[],
   yAxes: LinkedChartYAxes,
   s: Strings,
 ): MenuEntry[] {
-  if (!yAxes) return [];
+  const listed = yAxes.placeZero ? axes : axes.filter((axis) => !axis.states);
   const perAxis: MenuEntry[] =
-    yAxes.placeZero && axes.length > 0
+    listed.length > 0
       ? [
           {
             id: 'y-axes',
             label: s.chartYAxes,
-            items: axes.map((axis) => ({
+            items: listed.map((axis) => ({
               id: 'y-axis:' + axis.key,
               label: axisTitle(axis),
               items: axisEntries(axis, axes, { yAxes, s }),
