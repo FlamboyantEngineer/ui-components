@@ -596,6 +596,22 @@ What the chart remembers of a channel (its y range, its legend's hidden layers, 
 Implementation: `src/components/chart/use-bus-radix.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/linked-line-chart.tsx`
 Verification: `src/components/chart/linked-state-chart.test.tsx`
 
+## UIC-CHART-19 - Live streams
+
+### UIC-CHART-19.1 - Streams
+
+`appendLinkedSamples(samples, added, limit)` shall return a channel's samples with `added` appended, leaving out any older than the last sample already held, and keep the last `limit.keepLast` samples and those within `limit.keepSpan` of the newest in x. Each channel streams at its own rate: the host appends to each as its samples arrive and renders the chart with the channels as they stand. A state channel's last state holds to the newest sample of every channel (UIC-CHART-18.2); an amplitude trace stops at its own last sample.
+
+Implementation: `src/components/chart/linked-stream.ts`
+Verification: `src/components/chart/linked-stream.test.ts`
+
+### UIC-CHART-19.2 - Following the newest sample
+
+With `liveSpan`, `LinkedLineChart` shall follow the newest sample of every channel, showing the last `liveSpan` of x, and hold its view itself, ignoring `visibleRange` and `defaultVisibleRange`. A stream younger than the span fills the window from its oldest sample before the window moves. A `ui-linked-line-chart__live-toggle` toggle button (`chartLive`) in the chart's header, before the table toggle, is pressed while the view follows. A pan or zoom that leaves the newest sample out of view holds the view, reported through `onVisibleRangeChange`; once the stream drops the samples under a held view's start, the view slides forward at its width. A pan or zoom that keeps the newest sample in view follows again at the width the reader chose; pressing Live follows again at the current width; releasing it holds the view. Reset view follows again at `liveSpan`.
+
+Implementation: `src/components/chart/live-view.ts`, `src/components/chart/use-live-view.ts`, `src/components/chart/live-toggle.tsx`, `src/components/chart/linked-line-chart.tsx`, `src/components/chart/chart.tsx`, `labs/src/live-capture.tsx`, `labs/reference/chart.css`
+Verification: `src/components/chart/live-view.test.ts`, `src/components/chart/linked-live.test.tsx`, `e2e/chart-signals.spec.ts`
+
 ## Hooks
 
 | Hook                                  | Kind      | Values / Meaning                                           |
@@ -712,6 +728,7 @@ Verification: `src/components/chart/linked-state-chart.test.tsx`
 | `ui-linked-line-chart__row-name`      | slot      |                                                            | A row's name in the gutter.                                                                                                       |
 | `ui-linked-line-chart__row-separator` | slot      |                                                            | The rule between two rows.                                                                                                        |
 | `ui-linked-line-chart__range-fields`  | slot      |                                                            | The Set range dialog's two bounds.                                                                                                |
+| `ui-linked-line-chart__live-toggle`   | slot      |                                                            | The Live toggle of a chart with `liveSpan`.                                                                                       |
 | `ui-linked-line-chart__surface`       | slot      |                                                            | Overlay plot area beside the legend, measured for the plot width.                                                                 |
 | `ui-linked-line-chart__series`        | slot      |                                                            | One channel's drawing in an overlay, with `data-series` and `data-key`.                                                           |
 | `ui-linked-line-chart__y-axis`        | slot      |                                                            | One overlay y axis, with `data-series` when it serves one channel.                                                                |

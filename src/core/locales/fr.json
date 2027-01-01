@@ -451,6 +451,7 @@
   "chartSetRangeTitle": "Définir la plage",
   "chartSetRangeDescription": "La plage visible de l’axe {axis}.",
   "chartApplyRange": "Appliquer",
+  "chartLive": "En direct",
   "chartRangeMissing": "Saisissez un minimum et un maximum.",
   "chartRangeOrder": "Le minimum doit être inférieur au maximum.",
   "chartRangeLog": "Un axe logarithmique commence au-dessus de zéro.",

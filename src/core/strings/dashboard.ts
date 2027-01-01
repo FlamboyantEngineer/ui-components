@@ -41,6 +41,8 @@ export interface DashboardStrings {
   chartSetRangeDescription: (axis: string) => string;
   /** Applies the Set range dialog's bounds. */
   chartApplyRange: string;
+  /** Names the toggle that makes a live chart follow its newest sample. */
+  chartLive: string;
   /** Why the Set range dialog cannot apply: a bound is missing. */
   chartRangeMissing: string;
   /** Why the Set range dialog cannot apply: the minimum is not below the maximum. */

@@ -451,6 +451,7 @@
   "chartSetRangeTitle": "範囲を設定",
   "chartSetRangeDescription": "{axis} 軸の表示範囲。",
   "chartApplyRange": "適用",
+  "chartLive": "ライブ",
   "chartRangeMissing": "最小値と最大値を入力してください。",
   "chartRangeOrder": "最小値は最大値より小さくしてください。",
   "chartRangeLog": "対数軸は 0 より大きい値から始まります。",
