@@ -52,6 +52,7 @@ export function LinkedPlots({
       highlights={highlights}
       getPlotActions={props.getPlotActions}
       yAxes={model.yAxes}
+      radixes={model.radixes}
       setSurface={model.setSurface}
     />
   ) : (
@@ -72,6 +73,8 @@ export function LinkedPlots({
         getPlotActions={props.getPlotActions}
         yAxis={model.axes.find((axis) => axis.key === lane.axis)}
         yAxes={model.yAxes}
+        radixes={model.radixes}
+        allLanes={lanes}
       />
     ))
   );

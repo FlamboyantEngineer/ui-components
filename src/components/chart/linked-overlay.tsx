@@ -12,8 +12,9 @@ import { ChartReferences, placeReferences } from './chart-references.js';
 import { DifferentialMarks } from './differential-marks.js';
 import { placeLaneReferences } from './lane-references.js';
 import { LinkedTraces, type useChannelVisibility } from './linked-legend.js';
-import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
+import { axisTitle, type DrawnChannel, type LinkedChartAxis } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
+import { SamplePoints } from './linked-state-trace.js';
 import {
   type LinkedPlotMarks,
   type LinkedPlotProps,
@@ -51,7 +52,7 @@ function OverlayAxes({
         const offset = plot.left - (axes.length - 1 - index) * step;
         const [only] = axis.members;
         const series = axis.members.length === 1 ? lanes.findIndex((l) => l.channel === only) : -1;
-        const title = only?.unit ?? only?.label;
+        const title = axisTitle(axis);
         return (
           <g
             key={axis.key}
@@ -148,6 +149,7 @@ function OverlayMarks({
             dragged={draggedMark}
           />
           <ChannelPoints lane={lane} selection={placement.selection} />
+          <SamplePoints lane={lane} lanes={lanes} />
         </g>
       ))}
     </>
