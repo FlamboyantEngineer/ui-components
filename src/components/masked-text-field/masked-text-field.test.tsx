@@ -316,6 +316,29 @@ describe('MaskedTextField', () => {
     expect(input.selectionStart).toBe(10);
   });
 
+  it('UIC-MASKED-TEXT-FIELD-2.2 leaves word deletions with Control or Alt to the browser', async () => {
+    const user = userEvent.setup();
+    render(<Phone defaultValue="5551234567" />);
+    const input = textbox();
+    const claimed: string[] = [];
+    const record = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) claimed.push(event.key);
+    };
+    document.addEventListener('keydown', record);
+    await user.click(input);
+    for (const [chord, at] of [
+      ['{Control>}{Delete}{/Control}', 0],
+      ['{Alt>}{Delete}{/Alt}', 0],
+      ['{Control>}{Backspace}{/Control}', 6],
+      ['{Alt>}{Backspace}{/Alt}', 6],
+    ] as const) {
+      input.setSelectionRange(at, at);
+      await user.keyboard(chord);
+    }
+    document.removeEventListener('keydown', record);
+    expect(claimed).toEqual([]);
+  });
+
   it('UIC-MASKED-TEXT-FIELD-2.1 refuses an edit that would drop characters in a mask of mixed slots', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

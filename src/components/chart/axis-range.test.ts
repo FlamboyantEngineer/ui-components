@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillBound, fillRange, findRangeProblem, readRange } from './axis-range.js';
+import { fillBound, fillRange, findRangeProblem, getBoundFormat, readRange } from './axis-range.js';
 
 describe('UIC-CHART-15.11 Set range model', () => {
   it('fills the bounds with four significant digits, more when the range is narrow', () => {
@@ -7,6 +7,12 @@ describe('UIC-CHART-15.11 Set range model', () => {
     expect(fillRange([-12.34567, 112.34567])).toEqual([-12.35, 112.3]);
     expect(fillRange([1.00001, 1.00009])).toEqual([1.00001, 1.00009]);
     expect(fillBound(Number.POSITIVE_INFINITY, 1)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('fills the bounds of a tiny range with their figures and shows them as such', () => {
+    expect(fillRange([1.23456e-25, 5.4321e-25])).toEqual([1.235e-25, 5.432e-25]);
+    expect(getBoundFormat([1e-25, 5e-25])).toEqual({ maximumSignificantDigits: 15 });
+    expect(getBoundFormat([0, 3.3765])).toBeUndefined();
   });
 
   it('applies the unrounded visible bound where the typed one is still as filled', () => {

@@ -3,6 +3,7 @@
 import { DownloadGlyph } from '../../core/glyphs.js';
 import { useText } from '../../core/provider.js';
 import { contentStrings, mediaStrings } from '../../core/strings/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { Button } from '../button/button.js';
 import { List, ListRow } from '../list-row/list-row.js';
 import { getAttachmentKindGlyph, type PdfAttachment } from './pdf-attachments.js';
@@ -34,13 +35,13 @@ export function PdfViewerAttachmentList({
           className={hooks.slotClass('attachment')}
           size="sm"
           icon={getAttachmentKindGlyph(attachment.kind)}
-          title={<bdi>{attachment.name}</bdi>}
+          title={<bdi>{fileNameText(attachment.name)}</bdi>}
           meta={attachment.description || undefined}
           onPress={() => onOpen(attachment)}
           trailing={
             <Button
               icon={DownloadGlyph}
-              label={strings.downloadFile(attachment.name)}
+              label={strings.downloadFile(fileNameText(attachment.name))}
               size="sm"
               onPress={() => onSave(attachment)}
             />

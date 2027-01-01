@@ -29,20 +29,20 @@ export function useLiveView(
   extent: ScaleInterval,
 ) {
   const { liveSpan } = props;
-  const [view, setView] = useState<LiveView>(() => ({ isFollowing: true, span: liveSpan ?? 0 }));
+  const [view, setView] = useState<LiveView>({ isFollowing: true, span: null });
   if (liveSpan === undefined || !(liveSpan > 0))
     return { viewProps: props, extent, live: undefined };
   // A reader who zoomed in can always zoom back out to the span the host asked for.
-  const moving = readLiveExtent(extent, Math.max(liveSpan, view.span));
-  const range = readLiveRange(view, extent);
+  const moving = readLiveExtent(extent, Math.max(liveSpan, view.span ?? liveSpan));
+  const range = readLiveRange(view, extent, liveSpan);
   const live: LiveControls = {
     isFollowing: view.isFollowing,
-    // Following again keeps the width the reader chose.
+    // Following again keeps the width the reader chose, or goes on with the host's.
     setFollowing: (isFollowing) =>
       setView(
         isFollowing
-          ? { isFollowing, span: range[1] - range[0] }
-          : { isFollowing, span: range[1] - range[0], held: range },
+          ? { isFollowing, span: view.span }
+          : { isFollowing, span: view.span, held: range },
       ),
   };
   const viewProps: ChartViewportProps = {
@@ -50,7 +50,7 @@ export function useLiveView(
     visibleRange: range,
     defaultVisibleRange: undefined,
     onVisibleRangeChange: (next) => {
-      setView(moveLiveView(next, { extent, moving, span: liveSpan }));
+      setView(moveLiveView(next, { extent, moving }));
       props.onVisibleRangeChange?.(next);
     },
   };

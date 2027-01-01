@@ -7,6 +7,7 @@ import { useText } from '../../core/provider.js';
 import { gitGraphStrings } from '../../core/strings/index.js';
 import { HeaderSlotContext } from '../../utils/header-slot.js';
 import { isElement } from '../../utils/is-element.js';
+import { hasCommandModifier } from '../../utils/is-free-edit-key.js';
 import { Button } from '../button/button.js';
 import { PreviewTrigger } from '../hover-card/hover-card.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -79,8 +80,12 @@ function findRowTarget(key: string, index: number, count: number): number | null
   }
 }
 
-/** Up and Down step between the rows' commit buttons, Home and End reach the ends. */
+/**
+ * Up and Down step between the rows' commit buttons, Home and End reach the ends. A chord with a
+ * modifier, and a key already handled, stay with the browser and the host.
+ */
 function moveRowFocus(event: KeyboardEvent<HTMLUListElement>) {
+  if (hasCommandModifier(event) || event.shiftKey || event.defaultPrevented) return;
   const { target } = event;
   const buttons = Array.from(
     event.currentTarget.querySelectorAll<HTMLElement>(`.${hooks.slotClass('commit')}`),

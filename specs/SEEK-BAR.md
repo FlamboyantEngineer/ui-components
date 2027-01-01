@@ -6,7 +6,7 @@ A progress bar the reader moves, as the timeline of a player or the frame of an 
 
 ### UIC-SEEK-BAR-1.1 - Position
 
-`SeekBar` shall render a `ui-seek-bar` root around React Aria's slider, taking `id` and `className`, bound to `value` in a range from `minValue` (0 by default) to `maxValue` (100 by default), or with `stepCount` to one of that many steps from 0. A click on the track puts the position under the pointer, among steps the nearest one, and a drag follows the pointer from the press on, held to the ends; each new position goes to `onChange`, only when it differs from `value`, and the one where the drag or key press ended to `onChangeEnd`. A `value` outside the bounds shows at the nearest end, and one that is no number at the start; neither is written back.
+`SeekBar` shall render a `ui-seek-bar` root around React Aria's slider, taking `id` and `className`, bound to `value` in a range from `minValue` (0 by default) to `maxValue` (100 by default), or with `stepCount` to one of that many steps from 0. A click on the track puts the position under the pointer, among steps the nearest one, and a drag follows the pointer from the press on, held to the ends; each new position goes to `onChange`, only when it differs from `value`, and the one where the drag or key press ended to `onChangeEnd`. A `value` outside the bounds shows at the nearest end, and one that is no number at the start; neither is written back. Bounds that are no finite number read as the progress bar reads them ([UIC-PROGRESS-BAR-1.5](PROGRESS-BAR.md): a minimum falls back to 0, a maximum to the minimum), and a range wider than the largest number still maps the whole track, its slider working in halves of the bounds, so a key moves it at least twice `step`.
 
 Implementation: `src/components/seek-bar/seek-bar.tsx`, `src/components/seek-bar/seek-bar-hooks.ts`, `src/components/seek-bar/index.ts`, `src/index.ts`
 Verification: `src/components/seek-bar/seek-bar.test.tsx`, `e2e/seek-bar.spec.ts`
@@ -20,7 +20,7 @@ Verification: `src/components/seek-bar/seek-bar.test.tsx`
 
 ### UIC-SEEK-BAR-1.3 - Still bar
 
-A bar with `isDisabled`, or with one place only (a range without span, a single step), shall publish `data-disabled` and take no press, drag or focus.
+A bar with `isDisabled`, or with one place only (a range without span, a single step), shall publish `data-disabled` and take no press, drag or focus. A bar of no steps (a `stepCount` below 1 or that is no number) is still and names no position: its value text is `0 of 0`.
 
 Implementation: `src/components/seek-bar/seek-bar.tsx`
 Verification: `src/components/seek-bar/seek-bar.test.tsx`

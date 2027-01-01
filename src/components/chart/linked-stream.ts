@@ -11,17 +11,22 @@ export interface LinkedStreamLimit {
 }
 
 /**
- * A channel's samples with `added` appended in x order, keeping what `limit` allows. Samples
- * older than the last kept one are dropped, so a stream only grows forward.
+ * A channel's samples with `added` appended in x order, keeping what `limit` allows. `added` is
+ * read in order, and a sample older than the newest before it, held or added, is left out, so a
+ * stream only grows forward.
  */
 export function appendLinkedSamples(
   samples: readonly LinkedChartSample[],
   added: readonly LinkedChartSample[],
   limit: LinkedStreamLimit = {},
 ): LinkedChartSample[] {
-  const last = samples.at(-1)?.x ?? -Infinity;
-  const all = [...samples, ...added.filter((sample) => sample.x >= last)];
-  const newest = all.at(-1)?.x ?? 0;
+  const all = [...samples];
+  let newest = samples.at(-1)?.x ?? -Infinity;
+  for (const sample of added) {
+    if (sample.x < newest) continue;
+    all.push(sample);
+    newest = sample.x;
+  }
   const { keepLast = Infinity, keepSpan = Infinity } = limit;
   let start = Math.max(0, all.length - keepLast);
   while (start < all.length && (all[start]?.x ?? newest) < newest - keepSpan) start++;

@@ -2,6 +2,7 @@
 // it, with its size word (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-3).
 
 import type { ReactNode } from 'react';
+import { fitText } from '../../utils/fit-text.js';
 import type { CommentMentionFieldProps, CommentTextSegment } from './comment-mentions.js';
 import { splitTokens } from './comment-scan.js';
 
@@ -115,7 +116,8 @@ export function isImageSource(source: string): boolean {
 /**
  * Writes an image as `![alt|size](source)` (Markdown's image syntax, with the size after a bar in
  * the alt text, as some note editors write a width). Backslashes quote `\`, `[`, `]` and `|` in the
- * alt text and `\`, `(` and `)` in the source; line breaks in the alt text become spaces. Throws an
+ * alt text and `\`, `(` and `)` in the source; line breaks in the alt text become spaces, and it keeps
+ * the first `maxAltLength` UTF-16 units of whole characters. Throws an
  * `Error` for a source the parser cannot read back.
  */
 export function serializeCommentImage({ source, alt, size }: CommentImageData): string {
@@ -123,10 +125,10 @@ export function serializeCommentImage({ source, alt, size }: CommentImageData): 
     throw new Error(
       'An image source must be a nonblank run of up to 2048 UTF-16 units without spaces.',
     );
-  const text = alt
-    .replaceAll(/[\r\n]+/g, ' ')
-    .slice(0, maxAltLength)
-    .replaceAll(/[\\[\]|]/g, (char) => `\\${char}`);
+  const text = fitText(alt.replaceAll(/[\r\n]+/g, ' '), maxAltLength).replaceAll(
+    /[\\[\]|]/g,
+    (char) => `\\${char}`,
+  );
   const quoted = source.replaceAll(/[\\()]/g, (char) => `\\${char}`);
   return `![${text}${size ? `|${size}` : ''}](${quoted})`;
 }

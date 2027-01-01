@@ -134,36 +134,110 @@
   font-weight: var(--ref-font-weight-strong);
 }
 
-/* The series palette: one category color per position, replaced by a tone when the series has one. */
+/*
+ * The series palette: one category color per position, replaced by a tone when the series has
+ * one. The eight colors cycle: position 8 takes the color of 0, 9 of 1, and so on through the
+ * first 64 series (CSS cannot divide an attribute, so the positions are listed).
+ */
 :is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series] {
   --ref-chart-series: var(--ref-category-0);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='1'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='1'],
+    [data-series='9'],
+    [data-series='17'],
+    [data-series='25'],
+    [data-series='33'],
+    [data-series='41'],
+    [data-series='49'],
+    [data-series='57']
+  ) {
   --ref-chart-series: var(--ref-category-1);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='2'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='2'],
+    [data-series='10'],
+    [data-series='18'],
+    [data-series='26'],
+    [data-series='34'],
+    [data-series='42'],
+    [data-series='50'],
+    [data-series='58']
+  ) {
   --ref-chart-series: var(--ref-category-2);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='3'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='3'],
+    [data-series='11'],
+    [data-series='19'],
+    [data-series='27'],
+    [data-series='35'],
+    [data-series='43'],
+    [data-series='51'],
+    [data-series='59']
+  ) {
   --ref-chart-series: var(--ref-category-3);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='4'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='4'],
+    [data-series='12'],
+    [data-series='20'],
+    [data-series='28'],
+    [data-series='36'],
+    [data-series='44'],
+    [data-series='52'],
+    [data-series='60']
+  ) {
   --ref-chart-series: var(--ref-category-4);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='5'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='5'],
+    [data-series='13'],
+    [data-series='21'],
+    [data-series='29'],
+    [data-series='37'],
+    [data-series='45'],
+    [data-series='53'],
+    [data-series='61']
+  ) {
   --ref-chart-series: var(--ref-category-5);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='6'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='6'],
+    [data-series='14'],
+    [data-series='22'],
+    [data-series='30'],
+    [data-series='38'],
+    [data-series='46'],
+    [data-series='54'],
+    [data-series='62']
+  ) {
   --ref-chart-series: var(--ref-category-6);
 }
 
-:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip) [data-series='7'] {
+:is(.ui-chart, .ui-chart-legend, .ui-chart__tooltip)
+  :is(
+    [data-series='7'],
+    [data-series='15'],
+    [data-series='23'],
+    [data-series='31'],
+    [data-series='39'],
+    [data-series='47'],
+    [data-series='55'],
+    [data-series='63']
+  ) {
   --ref-chart-series: var(--ref-category-7);
 }
 

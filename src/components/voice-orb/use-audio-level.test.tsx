@@ -44,6 +44,9 @@ describe('useAudioLevel', () => {
     expect(measureLevel(new Uint8Array([130, 126]))).toBe(0);
     expect(measureLevel(new Uint8Array([130, 126]), { floor: 0 })).toBeCloseTo(0.047, 2);
     expect(measureLevel(new Uint8Array([]))).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: -3 })).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: Number.NaN })).toBe(0);
+    expect(measureLevel(new Uint8Array([64, 192]), { gain: Number.POSITIVE_INFINITY })).toBe(0);
     expect(RootUseAudioLevel).toBe(useAudioLevel);
   });
 
@@ -75,13 +78,34 @@ describe('useAudioLevel', () => {
     expect(source.reads).toBe(unmounted);
   });
 
+  it('UIC-VOICE-ORB-3.2 starts the envelope again from silence when the time goes back', () => {
+    const envelope = createEnvelope(500);
+    for (let at = 0; at <= 5000; at += 10) envelope(at, 1);
+    expect(envelope(5000, 1)).toBe(1);
+    expect(envelope(0, 0)).toBe(0);
+    expect(envelope(16, 0)).toBe(0);
+    expect(envelope(26, 1)).toBeCloseTo(0.02);
+  });
+
+  it('UIC-VOICE-ORB-3.2 counts a gap between readings as silence', () => {
+    const envelope = createEnvelope(500);
+    expect(envelope(0, 0)).toBe(0);
+    expect(envelope(10_000, 1)).toBeCloseTo(0.2);
+    expect(envelope(10_050, 1)).toBeCloseTo(0.3);
+  });
+
   it('UIC-VOICE-ORB-3.2 averages the loudness over the last half second', () => {
     const envelope = createEnvelope(500);
+    const feed = (from: number, to: number, loudness: number) => {
+      let level = 0;
+      for (let at = from; at <= to; at += 10) level = envelope(at, loudness);
+      return level;
+    };
     expect(envelope(0, 1)).toBe(0);
-    expect(envelope(250, 1)).toBeCloseTo(0.5);
-    expect(envelope(500, 1)).toBeCloseTo(1);
-    expect(envelope(750, 0)).toBeCloseTo(0.5);
-    expect(envelope(1000, 0)).toBe(0);
+    expect(feed(10, 250, 1)).toBeCloseTo(0.5);
+    expect(feed(260, 500, 1)).toBeCloseTo(1);
+    expect(feed(510, 750, 0)).toBeCloseTo(0.5);
+    expect(feed(760, 1000, 0)).toBe(0);
     expect(createEnvelope(100)(0, 1)).toBe(0);
     const source = waveSource();
     source.amplitude = 64;
