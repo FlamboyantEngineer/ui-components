@@ -38,6 +38,9 @@ import { useValueFormat } from './use-value-format.js';
 /** `line` draws each series as a line; `area` also fills the space under it. */
 export type LineChartVariant = 'line' | 'area';
 
+/** Which values a line chart draws a point for. */
+export type LineChartPoints = 'all' | 'active';
+
 /** A series of a line chart: its values, in any order of x. */
 export interface LineChartSeries extends ChartSeries {
   points: readonly LineChartPoint[];
@@ -49,6 +52,12 @@ export interface LineChartProps
   series: readonly LineChartSeries[];
   /** Lines, or lines over filled areas. Defaults to `line`. */
   variant?: LineChartVariant | undefined;
+  /**
+   * Which values show their point: `all` (the default) or `active`, for a series too dense to read
+   * them, where only the hovered or focused value and a value with no neighbour to draw a line to
+   * keep theirs. Every value stays focusable, named and in the tooltip either way.
+   */
+  points?: LineChartPoints | undefined;
   /**
    * Draws lines and areas straight across missing values (`null` or not a finite number) instead
    * of breaking them there. Missing values still draw no point and count as no value.
@@ -121,6 +130,7 @@ function useLineShapes(
               lineChartHooks.slot('point', {
                 ...toSeriesData(series, point.series),
                 active: isActive,
+                alone: point.isAlone,
               }),
             label: strings.chartValue(
               requireDefined(series[point.series]).label,
@@ -223,6 +233,7 @@ export function LineChart(props: LineChartProps) {
     label,
     series,
     variant = 'line',
+    points = 'all',
     height: heightProp,
     timeZone: timeZoneProp,
     categoryLabel,
@@ -264,6 +275,7 @@ export function LineChart(props: LineChartProps) {
       {...rest}
       ref={frameRef}
       data-variant={variant}
+      data-points={points}
       isEmpty={isEmpty}
       className={mergeClassNames(lineChartHooks.className, className)}
       label={label}

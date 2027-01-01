@@ -19,6 +19,13 @@ export type { ChartDatum, ChartFormatProps, ChartTooltipContext } from './chart-
 export type { ChartHiddenKeysProps, ChartLegendItem, ChartLegendProps } from './chart-legend.js';
 export { ChartLegend } from './chart-legend.js';
 export type { ChartReference, ChartReferenceBand, ChartReferenceLine } from './chart-references.js';
+export {
+  ColorLegend,
+  type ColorLegendProps,
+  type ColorLegendStop,
+  type ColorLegendSwatch,
+  type ColorLegendTick,
+} from './color-legend.js';
 export { type LinkedChartCursorSample, sampleLinkedChannel } from './cursor-sampling.js';
 export type { DonutChartProps, DonutChartSegment } from './donut-chart.js';
 export { DonutChart } from './donut-chart.js';
@@ -30,6 +37,7 @@ export {
 } from './event-chart.js';
 export type {
   LineChartPoint,
+  LineChartPoints,
   LineChartProps,
   LineChartSeries,
   LineChartVariant,

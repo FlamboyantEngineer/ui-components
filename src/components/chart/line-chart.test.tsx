@@ -333,6 +333,43 @@ describe('LineChart', () => {
     ).toEqual(['CategoryLevel', '02', '1', '2', '36', '44']);
   });
 
+  it('UIC-CHART-6.7 keeps every value a named point while only lone points stay drawn at rest', async () => {
+    const user = userEvent.setup();
+    const readings: LineChartSeries[] = [
+      {
+        id: 'level',
+        label: 'Level',
+        points: [
+          { x: 0, y: 2 },
+          { x: 1, y: null },
+          { x: 2, y: 5 },
+          { x: 3, y: 6 },
+        ],
+      },
+    ];
+    const { rerender } = render(
+      <LineChart aria-label="Readings" series={readings} showLegend={false} />,
+    );
+    expect(screen.getByRole('figure')).toHaveAttribute('data-points', 'all');
+    rerender(
+      <LineChart aria-label="Readings" series={readings} showLegend={false} points="active" />,
+    );
+    expect(screen.getByRole('figure')).toHaveAttribute('data-points', 'active');
+    const points = screen.getAllByRole('img');
+    expect(points.map((point) => point.getAttribute('aria-label'))).toEqual([
+      'Level, 0: 2',
+      'Level, 2: 5',
+      'Level, 3: 6',
+    ]);
+    expect(points.map((point) => point.hasAttribute('data-alone'))).toEqual([true, false, false]);
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toHaveAccessibleName('Level, 2: 5');
+    expect(document.activeElement).toHaveAttribute('data-active');
+    expectHooksMatchSpec(document.body, 'CHART', { slots: ['ui-line-chart__point'] });
+  });
+
   it('UIC-CHART-6.5 marks a series of only missing values as no data', () => {
     render(
       <LineChart
