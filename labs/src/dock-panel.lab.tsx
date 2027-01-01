@@ -786,6 +786,42 @@ mountLab(
         </DockPanelPane>
       </DockPanel>
     </LabSection>
+    <LabSection
+      title="Count tones"
+      description="Each pane keeps its count tone on its tab and on the collapsed rail."
+    >
+      <>
+        {[true, false].map((expanded) => (
+          <DockPanel
+            key={String(expanded)}
+            label={expanded ? 'Checks expanded' : 'Checks collapsed'}
+            defaultExpanded={expanded}
+          >
+            <DockPanelPane
+              id="errors"
+              label="Errors"
+              icon={WarningGlyph}
+              count={3}
+              countTone="danger"
+            >
+              Three errors.
+            </DockPanelPane>
+            <DockPanelPane
+              id="warnings"
+              label="Warnings"
+              icon={InfoGlyph}
+              count={12}
+              countTone="warning"
+            >
+              Twelve warnings.
+            </DockPanelPane>
+            <DockPanelPane id="notes" label="Notes" icon={ActionEditGlyph} count={4}>
+              Four notes, neutral.
+            </DockPanelPane>
+          </DockPanel>
+        ))}
+      </>
+    </LabSection>
     <LabSection title="Counted list filters">
       <FilterComposition />
     </LabSection>
