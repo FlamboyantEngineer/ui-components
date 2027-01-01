@@ -16,6 +16,7 @@ export const treeHooks = createHooks('tree', [
   'new-mark',
   'rename-input',
   'rename-error',
+  'draft-buttons',
   'meta',
   'load-error',
   'status',

@@ -126,5 +126,5 @@ export function useTreeHandle<T extends TreeItemData>(
     }),
     [latest],
   );
-  return { ref: useMergedRefs(ref, rootRef), layoutRef };
+  return { ref: useMergedRefs(ref, rootRef), layoutRef, rootRef, revealRef };
 }

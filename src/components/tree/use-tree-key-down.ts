@@ -8,6 +8,7 @@ import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { isMoveChord } from '../../utils/key-chords.js';
 import type { TreeMoveDirection } from '../../utils/tree-reorder.js';
+import type { TreeDraftModel } from './tree-draft.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import type { TreeRename } from './use-tree-rename.js';
 import type { TreeReorder } from './use-tree-reorder.js';
@@ -20,6 +21,8 @@ interface TreeKeyDownOptions<T extends TreeItemData> extends Pick<
   reordering: TreeReorder | null;
   /** In-place renaming, while the owner takes renames. */
   rename: TreeRename<T> | null;
+  /** The new item's row, while the owner holds a draft. */
+  draft: TreeDraftModel | null;
 }
 
 /** The tree's handling of keys pressed in its rows, ahead of React Aria's. */
@@ -50,7 +53,7 @@ function toMoveDirection(key: string, isRightToLeft: boolean): TreeMoveDirection
 /**
  * Keys pressed in a row: the owner's `onItemKeyDown` sees each first and may claim it, then F2
  * renames the row when the owner takes renames and Alt+Arrow chords move it when the tree is
- * reorderable. Keys typed in the rename field go to it alone; other editable elements are left alone.
+ * reorderable. Keys typed in the rename or new item field go to it alone; other editable elements are left alone.
  */
 export function useTreeKeyDown<T extends TreeItemData>({
   onItemKeyDown,
@@ -58,6 +61,7 @@ export function useTreeKeyDown<T extends TreeItemData>({
   onAction,
   reordering,
   rename,
+  draft,
 }: TreeKeyDownOptions<T>): TreeKeyDown<T> {
   const { direction } = useLocale();
   const rowItems = useRef(new WeakMap<Element, T>());
@@ -85,8 +89,9 @@ export function useTreeKeyDown<T extends TreeItemData>({
   const renameByKey = (item: T, event: KeyboardEvent<HTMLElement>) =>
     event.key === 'F2' && isFreeEditKey(event.nativeEvent) && rename !== null && rename.start(item);
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    if (rename?.isEditorEvent(event)) {
-      rename.onEditorKeyDown(event);
+    const editor = [rename, draft].find((field) => field?.isEditorEvent(event));
+    if (editor) {
+      editor.onEditorKeyDown(event);
       return;
     }
     const row = findRow(event.target);
