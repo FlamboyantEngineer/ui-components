@@ -115,6 +115,13 @@ Verification: `src/components/number-field/step-values.test.tsx`, `e2e/number-fi
 Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/number-field-parts.tsx`, `src/components/number-field/text-number-control.tsx`
 Verification: `src/components/number-field/step-values.test.tsx`, `e2e/number-field.spec.ts`
 
+### UIC-NUMBER-FIELD-3.7 - Turning steps
+
+`stepper="turn"` shall draw the step buttons of a field of ordinary numbers for an angle that grows counterclockwise: the increment button comes first, at the start of the field, with the `turn-counterclockwise` glyph, and the decrement button last, at the end, with the `turn-clockwise` glyph. They are named by the provider strings `numberTurnCounterclockwise` and `numberTurnClockwise` followed by the field's label (`Turn counterclockwise Angle`), keep their slots, and step, refuse and commit as UIC-NUMBER-FIELD-1.3 and 3.2 say, in every base and with `units`. `decrementIcon` and `incrementIcon` still replace the glyphs. With the step buttons drawn, the root publishes `data-stepper="turn"`. `stepper="amount"`, the default, keeps minus at the start and plus at the end, named `Decrease` and `Increase`; both sets of names now come from the provider.
+
+Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/number-field-parts.tsx`, `src/components/number-field/base-ten-control.tsx`, `src/components/number-field/text-number-control.tsx`, `src/core/view-glyphs.tsx`, `src/core/strings/field.ts`, `labs/reference/number-field.css`
+Verification: `src/components/number-field/number-field-stepper.test.tsx`, `e2e/number-field.spec.ts`
+
 ## UIC-NUMBER-FIELD-4 - Number bases
 
 ### UIC-NUMBER-FIELD-4.1 - Radix input
@@ -395,6 +402,7 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`
 | `ui-number-field__separator`   | slot      |                                    | The dash between a range's inputs.                                                           |
 | `data-value-type`              | attribute | `decimal`                          | On the root: exact decimal string mode.                                                      |
 | `data-show-stepper`            | state     | `true`                             | On the root: the step buttons are drawn.                                                     |
+| `data-stepper`                 | attribute | `turn`                             | On the root: the step buttons turn (UIC-NUMBER-FIELD-3.7).                                   |
 | `data-adornment-placement`     | attribute | `value`                            | On the root: the end adornment follows the number.                                           |
 | `data-invalid`                 | state     | `true`                             | On the box, the group and the input: invalid (React Aria).                                   |
 | `data-required`                | state     | `true`                             | On the box: a value is required (React Aria).                                                |

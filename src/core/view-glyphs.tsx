@@ -5,7 +5,8 @@
 // and those of live voice: Heroicons' microphone, speaker wave, speaker x-mark and phone x-mark,
 // under the notice in `glyphs.tsx`, and the microphone struck through, drawn for this library.
 // Heroicons' backward, forward, play circle, rounded-square arrows and wrench and screwdriver
-// follow, under the same notice; the last one's lone dot is drawn as an open circle.
+// follow, under the same notice; the last one's lone dot is drawn as an open circle. The turning
+// arrows of a number field's steps close the file, drawn for this library.
 
 import { createGlyph } from './glyph-component.js';
 import {
@@ -184,3 +185,10 @@ export const WrenchScrewdriverGlyph = /* @__PURE__ */ createGlyph(
   'wrench-screwdriver',
   wrenchScrewdriverPath,
 );
+export const turnCounterclockwisePath = 'M4.5 4.5V9H9M4.9 9A7.7 7.7 0 1 1 6.6 17.4';
+export const TurnCounterclockwiseGlyph = /* @__PURE__ */ createGlyph(
+  'turn-counterclockwise',
+  turnCounterclockwisePath,
+);
+export const turnClockwisePath = 'M19.5 4.5V9H15M19.1 9A7.7 7.7 0 1 0 17.4 17.4';
+export const TurnClockwiseGlyph = /* @__PURE__ */ createGlyph('turn-clockwise', turnClockwisePath);
