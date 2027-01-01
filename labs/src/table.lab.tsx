@@ -50,6 +50,7 @@ import { Grouping } from './table-sheet-cases.js';
 import {
   AutomaticDetails,
   AutomaticVirtualizing,
+  StickToBottomLog,
   VirtualGroupsAndSummary,
   VirtualMeasuredRows,
   VirtualPages,
@@ -604,6 +605,12 @@ mountLab(
       description="Scrolling to the end asks for the next twenty rows; the loading row reads the table's own loading message under the rows already loaded."
     >
       <LoadingMore />
+    </LabSection>
+    <LabSection
+      title="Stick to bottom"
+      description="A log that starts at its last line. Added lines scroll into view while the reader is at the end; scrolling up stops following until the reader scrolls back down."
+    >
+      <StickToBottomLog />
     </LabSection>
     <LabSection
       title="Row groups"
