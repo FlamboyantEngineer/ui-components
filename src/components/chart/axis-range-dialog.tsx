@@ -43,6 +43,7 @@ function RangeDialog({ axis, yAxes }: { axis: LinkedChartAxis; yAxes: LinkedChar
         if (!isOpen) yAxes.closeRange();
       }}
       size="sm"
+      submitOnEnter
       title={s.chartSetRangeTitle}
       description={s.chartSetRangeDescription(nameOf(axis))}
       // The minimum takes focus with its text selected, so typing replaces it.

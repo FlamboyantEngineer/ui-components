@@ -93,6 +93,17 @@ it('UIC-CHART-15.11 applies the typed draft on Control+Enter and an untouched bo
   expect(high).toBeCloseTo(shownMaximum);
 });
 
+it('UIC-CHART-15.11 applies the bounds on Enter in a field', async () => {
+  const onYRangesChange = vi.fn<(next: Ranges) => void>();
+  renderRows({ onYRangesChange });
+  const user = userEvent.setup();
+  await openRange(user, 0);
+  await user.keyboard('5{Tab}{Control>}a{/Control}60{Enter}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const ranges = requireDefined(onYRangesChange.mock.lastCall)[0];
+  expect(ranges.get(getYAxisKey(ramp, 'rows'))).toEqual([5, 60]);
+});
+
 it('UIC-CHART-15.11 disables Apply with the reason while the range cannot apply', async () => {
   const onYRangesChange = vi.fn<(next: Ranges) => void>();
   renderRows({ onYRangesChange });
