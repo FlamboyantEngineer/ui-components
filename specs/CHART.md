@@ -600,7 +600,7 @@ Verification: `src/components/chart/linked-state-chart.test.tsx`
 
 ### UIC-CHART-19.1 - Streams
 
-`appendLinkedSamples(samples, added, limit)` shall return a channel's samples with `added` appended, leaving out any older than the last sample already held, and keep the last `limit.keepLast` samples and those within `limit.keepSpan` of the newest in x. Each channel streams at its own rate: the host appends to each as its samples arrive and renders the chart with the channels as they stand. A state channel's last state holds to the newest sample of every channel (UIC-CHART-18.2); an amplitude trace stops at its own last sample.
+`appendLinkedSamples(samples, added, limit)` shall return a channel's samples with `added` appended, read in x order: a sample older than the newest before it, held or added, is left out, and keep the last `limit.keepLast` samples and those within `limit.keepSpan` of the newest in x. Each channel streams at its own rate: the host appends to each as its samples arrive and renders the chart with the channels as they stand. A state channel's last state holds to the newest sample of every channel (UIC-CHART-18.2); an amplitude trace stops at its own last sample.
 
 Implementation: `src/components/chart/linked-stream.ts`
 Verification: `src/components/chart/linked-stream.test.ts`
