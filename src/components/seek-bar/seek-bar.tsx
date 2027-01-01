@@ -8,7 +8,7 @@ import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
 import { SliderFill, SliderThumb, SliderTrack } from '../../primitives/index.js';
 import { type AdaptableSliderState, AdaptedSlider } from '../../utils/adapted-slider.js';
-import { resolveProgressRange, toProgressRatio } from '../progress-bar/progress-root.js';
+import { resolveProgressRange, toProgressRatio } from '../progress-bar/progress-bar.js';
 import { seekBarHooks as hooks } from './seek-bar-hooks.js';
 
 export type SeekBarSize = Extract<Size, 'sm' | 'md' | 'lg'>;

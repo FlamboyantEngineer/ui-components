@@ -130,7 +130,11 @@ describe('SeekBar', () => {
     const track = container.querySelector<HTMLElement>('.ui-seek-bar__track');
     if (!track) throw new Error('No track');
     vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 10));
-    await user.pointer({ keys: '[MouseLeft]', target: track, coords: { clientX: 150, clientY: 5 } });
+    await user.pointer({
+      keys: '[MouseLeft]',
+      target: track,
+      coords: { clientX: 150, clientY: 5 },
+    });
     const [moved] = onChange.mock.lastCall ?? [];
     expect(moved).toBeCloseTo(Number.MAX_VALUE / 2, -300);
     expect(moved).toBeLessThan(Number.MAX_VALUE);
@@ -160,9 +164,7 @@ describe('SeekBar', () => {
     expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
     expect(container.querySelector('.ui-seek-bar__value')).toHaveTextContent('0 of 0');
     expect(container.querySelector('.ui-seek-bar')).toHaveAttribute('data-disabled', 'true');
-    rerender(
-      <SeekBar label="Frame" value={0} stepCount={Number.NaN} onChange={() => undefined} />,
-    );
+    rerender(<SeekBar label="Frame" value={0} stepCount={Number.NaN} onChange={() => undefined} />);
     expect(slider).toHaveAttribute('aria-valuetext', '0 of 0');
   });
 
