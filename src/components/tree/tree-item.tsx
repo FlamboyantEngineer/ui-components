@@ -1,7 +1,6 @@
 'use client';
 
 import { type JSX, type ReactElement, type ReactNode, useCallback } from 'react';
-import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useText } from '../../core/provider.js';
 import { commonStrings } from '../../core/strings/index.js';
@@ -10,16 +9,16 @@ import {
   TreeItem,
   TreeItemContent,
   type TreeItemContentRenderProps,
-  type TreeItemRenderProps,
   TreeLoadMoreItem,
-  type TreeLoadMoreItemRenderProps,
 } from '../../primitives/index.js';
 import { dropScriptUrl } from '../../utils/safe-url.js';
 import { keepTextControlKeys } from '../../utils/text-control-keys.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { EmptyState } from '../empty-state/empty-state.js';
+import type { TreeDraftModel } from './tree-draft.js';
 import { treeHooks as hooks } from './tree-hooks.js';
+import { getLevelStyle } from './tree-level.js';
 import type { TreeExpandGlyph, TreeItemData, TreeProps, TreeStatus } from './tree-props.js';
 import { type RowContentOptions, TreeRowContent, type TreeRowValues } from './tree-row.js';
 import { renderTreeRowActions, type TreeRowActions } from './tree-row-actions.js';
@@ -75,6 +74,8 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
   hasStateMark: boolean;
   /** Expand all and Collapse all, while the tree offers them. */
   expansionMenu: TreeExpansionMenu | null;
+  /** The new item's row, while the owner holds a draft. */
+  draft: TreeDraftModel | null;
 }
 
 /** A row's description: that it is new, then what its status dot says. */
@@ -93,9 +94,6 @@ interface RowElementOptions<T extends TreeItemData> extends TreeRowActions<T> {
   href: string | undefined;
   keyShortcuts: string | undefined;
 }
-
-const getLevelStyle = ({ level }: TreeItemRenderProps | TreeLoadMoreItemRenderProps) =>
-  measuredProperty('tree-level', String(level));
 
 function toItemState(values: TreeItemContentRenderProps, isNew: boolean): TreeRowValues {
   const { isExpanded, hasChildItems, level, isSelected, isDisabled, isFocusVisible } = values;
@@ -232,6 +230,10 @@ function useRowActions<T extends TreeItemData>({
   });
 }
 
+/** The new item's row, which comes first under its parent (UIC-TREE-10.1). */
+const findDraftRow = (draft: TreeDraftModel | null, key: Key) =>
+  draft?.parentId === key ? draft.element : null;
+
 /**
  * Draws an item as a row with its loaded children nested below it, or with a loading row when it
  * has children that are not loaded yet.
@@ -240,7 +242,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
   options: TreeRowOptions<T>,
 ): (item: T) => ReactElement {
   const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
-  const { registerRow, isItemNew, getStatus } = options;
+  const { registerRow, isItemNew, getStatus, draft } = options;
   const actions = useRowActions(options);
   const newDescription = useText(commonStrings).treeItemNew;
   const store = useRowStore(options);
@@ -249,6 +251,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
     function renderItem(item: T): ReactElement {
       const children = getChildren(item) ?? [];
       const isLazy = children.length === 0 && (hasChildItems?.(item) ?? false);
+      const draftRow = findDraftRow(draft, item.id);
       const href = dropScriptUrl(getHref?.(item));
       const isNew = isItemNew?.(item) ?? false;
       const rowElement = {
@@ -280,6 +283,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
               />
             )}
           </TreeItemContent>
+          {draftRow}
           {children.length > 0 ? (
             // React Aria caches rendered items until a dependency changes: the render function is one.
             <Collection items={children} dependencies={[renderItem]}>
@@ -309,6 +313,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       content,
       registerRow,
       store,
+      draft,
     ],
   );
 }

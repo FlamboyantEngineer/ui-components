@@ -3,13 +3,12 @@
 import { useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { useItemSnapshot } from '../../utils/memoize-collection.js';
-import { toSectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { useKeySet } from '../../utils/use-key-set.js';
 import { useServerLimit } from '../../utils/use-server-limit.js';
 import { useTreeItemRenderer } from './tree-item.js';
-import type { TreeItemData, TreeMarks, TreeProps, TreeSectionData } from './tree-props.js';
-import { useTreeHandle } from './tree-reveal.js';
+import type { TreeItemData, TreeMarks, TreeProps } from './tree-props.js';
+import { useSections } from './tree-section.js';
 import { useServerRows } from './tree-server-rows.js';
 import { measuresTreeRows, toRowHeight, useTreeVirtualized } from './tree-virtualization.js';
 import {
@@ -18,13 +17,13 @@ import {
   useRefreshOnExpand,
   useShownBranches,
 } from './use-tree-branches.js';
-import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeExpansionMenu } from './use-tree-expansion-menu.js';
-import { type TreeFilter, useTreeFilter } from './use-tree-filter.js';
+import type { TreeFilter } from './use-tree-filter.js';
 import { useTreeKeyDown } from './use-tree-key-down.js';
 import { useTreeRename } from './use-tree-rename.js';
 import { useTreeReorder } from './use-tree-reorder.js';
 import { useTreeSelection } from './use-tree-selection.js';
+import { useTreeReveal, useTreeShown } from './use-tree-shown.js';
 
 /** Whether a mark is a glyph that every row reserves a place for. */
 const isGlyphMark = (mark: string) => mark === 'dot' || mark === 'caret';
@@ -118,6 +117,8 @@ function splitTreeProps<T extends TreeItemData>(props: TreeProps<T>) {
     refreshOnExpand: _refresh,
     onRename,
     canRename,
+    draft,
+    onDraftAction,
     expansionMenu: _expansionMenu,
     ...aria
   } = rest;
@@ -148,7 +149,8 @@ function splitTreeProps<T extends TreeItemData>(props: TreeProps<T>) {
   };
   const height = toRowHeight(virtualized, rowHeight, size);
   const root = { className, ref, handleRef, data, rowHeight: height };
-  return { row, expansion, state, features, rename: { onRename, canRename }, root, aria };
+  const rename = { onRename, canRename };
+  return { row, expansion, state, features, rename, draft: { draft, onDraftAction }, root, aria };
 }
 
 /**
@@ -174,43 +176,6 @@ function useResolvedProps<T extends TreeItemData>(options: TreeProps<T>) {
     measuredRows,
     onFocusCapture,
   };
-}
-
-/** A section of the tree as it draws it: its heading and its top-level items, in order. */
-export interface TreeShownSection<T> {
-  /** The collection key of the section, apart from every item key. */
-  id: string;
-  section: TreeSectionData;
-  items: readonly T[];
-}
-
-/** The top-level rows without a section, then each section with its rows in first-item order. */
-function groupSections<T extends TreeItemData>(
-  items: readonly T[],
-  getSection: (item: T) => TreeSectionData | undefined,
-) {
-  const loose: T[] = [];
-  const sections = new Map<string, { section: TreeSectionData; items: T[] }>();
-  for (const item of items) {
-    const section = getSection(item);
-    if (!section) {
-      loose.push(item);
-      continue;
-    }
-    const id = toSectionKey(section.id);
-    const group = sections.get(id) ?? { section, items: [] };
-    group.items.push(item);
-    sections.set(id, group);
-  }
-  return { loose, sections: [...sections].map(([id, group]) => ({ id, ...group })) };
-}
-
-/** The tree's rows under their sections, or null for a tree without sections. */
-function useSections<T extends TreeItemData>(
-  items: readonly T[],
-  getSection: ((item: T) => TreeSectionData | undefined) | undefined,
-) {
-  return useMemo(() => (getSection ? groupSections(items, getSection) : null), [items, getSection]);
 }
 
 /**
@@ -246,14 +211,8 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     useResolvedProps(props);
   const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(resolved);
   const { getTextValue, getChildren: getAllChildren } = row;
-  const filtered = useTreeFilter({
-    items: state.items,
-    getChildren: getAllChildren,
-    getTextValue,
-    filterText: features.filterText,
-    filter: features.filter,
-    expansion: useTreeExpansion(expansionOptions),
-  });
+  const shownParts = { ...parts, items: state.items, row, features, expansion: expansionOptions };
+  const { ownExpansion, draft, filtered } = useTreeShown(shownParts);
   const { expansion } = filtered;
   const { items, getChildren } = useServerRows(filtered, expansion.expandedKeys, serverRowCount);
   // A sectioned tree does not reorder (UIC-TREE-8.1).
@@ -277,9 +236,17 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getChildren,
     getTextValue,
   });
-  const keys = useTreeKeyDown({ ...state, onAction: parts.aria.onAction, reordering, rename });
-  const options = { ...resolved, refresh };
-  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, options);
+  const keys = useTreeKeyDown({
+    ...state,
+    onAction: parts.aria.onAction,
+    reordering,
+    rename,
+    draft,
+  });
+  const { expansionMenu, collapsedFromRef } = useRowExpansionMenu(filtered, branches, {
+    ...resolved,
+    refresh,
+  });
   const renderItem = useTreeItemRenderer({
     ...row,
     getChildren,
@@ -290,20 +257,23 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     rename,
     loads,
     expansionMenu,
+    draft,
   });
   const shown = useSections(items, features.getSection);
   const dependencies = useMemo(() => [renderItem], [renderItem]);
-  const reveal = useTreeHandle(parts.root.handleRef, {
+  const reveal = useTreeReveal({
+    root: parts.root,
     all: { items: state.items, getChildren: getAllChildren },
     shown: { items, getChildren },
     expandedKeys: expansion.expandedKeys,
-    isVirtualized: parts.root.rowHeight !== null,
-    ref: parts.root.ref,
     loads,
     collapsedFromRef,
+    draft: { draft, ownExpansion },
   });
+  const collection = { items, shown, expansion, selection, reordering, moves, dragAndDrop };
   return {
     ...parts,
+    draft,
     root: {
       ...parts.root,
       ...reveal,
@@ -311,13 +281,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
       data: { ...parts.root.data, measuredRows: virtual.measuredRows },
     },
     state: { ...state, disabledKeys },
-    items,
-    shown,
-    expansion,
-    selection,
-    reordering,
-    moves,
-    dragAndDrop,
+    ...collection,
     keys,
     renderItem,
     dependencies,

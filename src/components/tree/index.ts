@@ -1,6 +1,8 @@
 export type { TreeDropPosition, TreeMove } from '../../utils/tree-reorder.js';
 export type {
   TreeCurrentMark,
+  TreeDraft,
+  TreeDraftAction,
   TreeExpandGlyph,
   TreeHandle,
   TreeItemData,

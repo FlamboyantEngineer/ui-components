@@ -274,3 +274,11 @@
 .ui-tree__rename-error {
   white-space: normal;
 }
+
+/* A new item's create and cancel buttons after its name field (UIC-TREE-10.3). */
+.ui-tree__draft-buttons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}

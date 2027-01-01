@@ -86,6 +86,30 @@ export interface TreeStatus {
   description: string;
 }
 
+/**
+ * A row for an item that is not there yet, first under its parent, with a field for its name. The
+ * owner holds it until the reader creates the item or gives up (UIC-TREE-10).
+ */
+export interface TreeDraft {
+  /** The row the item goes under, which opens for it with every row above it; the top without one. */
+  parentId?: Key | null | undefined;
+  /** The name field's accessible name, such as "File name". */
+  label: string;
+  /** What the empty field shows, such as "notes.txt". */
+  placeholder?: string | undefined;
+  /** The name to start from, selected so that typing replaces it. Defaults to empty. */
+  defaultText?: string | undefined;
+  /** The icon before the field, where rows have theirs. */
+  icon?: IconSource;
+  /** Why the owner refused the name, shown under the field until the reader types. */
+  error?: string | null | undefined;
+  /** Adds a create and a cancel button after the field, with these accessible names. */
+  buttons?: { create: string; cancel: string } | undefined;
+}
+
+/** What the reader did with a draft: create the item under a trimmed, never blank name, or drop it. */
+export type TreeDraftAction = { type: 'create'; name: string } | { type: 'cancel' };
+
 /** `picker` is a tree the reader chooses one row from; the stylesheet greys out rows that cannot be chosen. */
 export type TreeVariant = 'default' | 'picker';
 
@@ -203,6 +227,10 @@ export interface TreeProps<T extends TreeItemData>
   onRename?: ((item: T, name: string) => unknown) | undefined;
   /** Whether F2 may rename a row. Defaults to every row. */
   canRename?: ((item: T) => boolean) | undefined;
+  /** A row for a new item, first under its parent, while the owner holds one (UIC-TREE-10). */
+  draft?: TreeDraft | null | undefined;
+  /** What the reader did with the draft; the owner drops it, or keeps it with an `error`. */
+  onDraftAction?: ((action: TreeDraftAction) => void) | undefined;
   /** Sees each keydown in a row before the tree does; return `true` to claim the key. */
   onItemKeyDown?: ((item: T, event: KeyboardEvent<HTMLElement>) => boolean) | undefined;
 }

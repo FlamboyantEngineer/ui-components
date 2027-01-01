@@ -19,6 +19,8 @@ interface TreeFilterOptions<T extends TreeItemData> extends Pick<
   getTextValue: (item: T) => string;
   /** The expansion the tree shows while nothing filters. */
   expansion: TreeExpansion;
+  /** A row that shows, expanded, with the rows above it, though nothing there matches. */
+  keepKey?: Key | null | undefined;
 }
 
 /** The rows a filtered tree shows, how to reach their children, and their expansion. */
@@ -38,6 +40,7 @@ interface FilterContext<T> {
   getChildren: (item: T) => readonly T[] | undefined;
   children: Map<Key, readonly T[]>;
   revealed: Set<Key>;
+  keepKey: Key | null | undefined;
 }
 
 /** Records matching ancestry on descent and retained children on ascent. */
@@ -57,11 +60,15 @@ function filterItems<T extends TreeItemData>(items: readonly T[], context: Filte
     },
     (item, children: T[]) => {
       context.children.set(item.id, children);
+      // A draft's parent shows open, so its way to the draft shows too (UIC-TREE-10.2).
+      if (item.id === context.keepKey) context.revealed.add(item.id);
       const hasMatch = children.some(
         (child) => matched.has(child.id) || context.revealed.has(child.id),
       );
       if (hasMatch) context.revealed.add(item.id);
-      return matched.has(item.id) || hasMatch || insideMatch.has(item.id) ? item : null;
+      const isShown =
+        matched.has(item.id) || insideMatch.has(item.id) || item.id === context.keepKey;
+      return isShown || hasMatch ? item : null;
     },
   );
 }
@@ -118,7 +125,7 @@ function recordChoices(
 export function useTreeFilter<T extends TreeItemData>(
   options: TreeFilterOptions<T>,
 ): TreeFilter<T> {
-  const { items, getChildren, getTextValue, filterText = '', filter, expansion } = options;
+  const { items, getChildren, getTextValue, filterText = '', filter, expansion, keepKey } = options;
   const isFiltering = filterText.trim() !== '';
   const result = useMemo(() => {
     if (!isFiltering) return null;
@@ -131,11 +138,12 @@ export function useTreeFilter<T extends TreeItemData>(
       getChildren,
       children: new Map(),
       revealed: new Set(),
+      keepKey,
     };
     const kept = filterItems(items, context);
     const getShownChildren = (item: T) => context.children.get(item.id) ?? getChildren(item);
     return { kept, getShownChildren, revealed: context.revealed };
-  }, [isFiltering, items, getChildren, getTextValue, filterText, filter]);
+  }, [isFiltering, items, getChildren, getTextValue, filterText, filter, keepKey]);
   const [choices, setChoices] = useState<ExpansionChoices | null>(null);
   // Changing or clearing a query ends its session, even without a new expansion choice.
   if (choices && (!result || choices.text !== filterText)) setChoices(null);
