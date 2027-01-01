@@ -11,6 +11,8 @@ import { orderChannel } from './ordered-channel.js';
 /** An exact acquired sample, or an estimate between consecutive measurements. */
 export interface LinkedChartCursorSample extends LinkedChartSample {
   interpolated?: true;
+  /** A state channel's state there, an index into its `states`; `y` is the level it draws at. */
+  state?: number | undefined;
 }
 
 export const cursorSnapRadius = 8;
@@ -41,12 +43,31 @@ function acquiredCoordinate(at: number, before?: LinkedChartSample, after?: Link
     : undefined;
 }
 
+/**
+ * A state channel's state holds from its sample to the next: the sample at or before `at`, unless
+ * that is a gap or `at` lies past the newest sample of every channel.
+ */
+function readHeldSample(
+  source: readonly LinkedChartCursorSample[],
+  at: number,
+  hold: number | undefined,
+): LinkedChartCursorSample | null {
+  if (hold !== undefined && at > hold) return null;
+  let index = findStart(source, at);
+  if (source[index]?.x !== at) index--;
+  while (source[index + 1]?.x === at) index++;
+  const held = source[index];
+  return held && (held.state !== undefined || held.value !== undefined) ? held : null;
+}
+
 /** Evaluate the segment in plotted coordinates, including logarithmic axes and explicit breaks. */
 export function readSourceSample(
-  lane: Pick<DrawnChannel, 'x' | 'y' | 'source' | 'measured'>,
+  lane: Pick<DrawnChannel, 'x' | 'y' | 'source' | 'measured'> &
+    Partial<Pick<DrawnChannel, 'model' | 'hold'>>,
   at: number,
 ): LinkedChartCursorSample | null {
   const { x, y, source, measured } = lane;
+  if (lane.model) return Number.isFinite(x.map(at)) ? readHeldSample(source, at, lane.hold) : null;
   const next = findStart(source, at);
   const a = source[next - 1];
   const b = source[next];
@@ -85,6 +106,7 @@ export function sampleLinkedChannel(
   xScale: ChartAxisScale = 'linear',
 ): LinkedChartCursorSample | null {
   const kind = channel.yScale ?? 'linear';
-  const { samples, measured } = orderChannel(channel);
-  return readSourceSample({ source: samples, measured, x: shapeOf(xScale), y: shapeOf(kind) }, x);
+  const { samples, measured, states } = orderChannel(channel);
+  const shapes = { x: shapeOf(xScale), y: shapeOf(states ? 'linear' : kind) };
+  return readSourceSample({ source: samples, measured, model: states, ...shapes }, x);
 }

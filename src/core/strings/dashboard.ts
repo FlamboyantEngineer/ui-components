@@ -29,6 +29,10 @@ export interface DashboardStrings {
   chartCenterZero: string;
   /** Moves a y axis, keeping its span, so its zero sits level with another axis's zero. */
   chartAlignZero: (axis: string) => string;
+  /** Names the group of a bus's radix choices in its axis menu. */
+  chartRadixes: string;
+  /** Names a radix a bus writes its values in. */
+  chartRadix: (radix: 'hex' | 'dec' | 'bin') => string;
   chartHere: string;
   chartNearest: string;
   chartMinimum: string;
@@ -129,6 +133,7 @@ export const dashboardStrings = defineStrings<DashboardStrings>(english, {
   chartAddDifferential: (axis) => ({ axis }),
   chartCursor: (name) => ({ name }),
   chartAlignZero: (axis) => ({ axis }),
+  chartRadix: (radix) => ({ radix }),
   chartPositionError: (low, high) => ({ low, high }),
   chartMarker: (name) => ({ name }),
   chartSummary: (summary) => ({ ...summary }),
