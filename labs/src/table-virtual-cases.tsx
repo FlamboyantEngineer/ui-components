@@ -271,7 +271,14 @@ export function StickToBottomLog() {
         <Button onPress={() => add(20)}>Add 20 lines</Button>
       </div>
       <div style={{ height: 220, display: 'flex', flexDirection: 'column' }}>
-        <Table aria-label="Build log" rows={lines} columns={logColumns} size="sm" stickToBottom />
+        <Table
+          aria-label="Build log"
+          rows={lines}
+          columns={logColumns}
+          size="sm"
+          stickyHeader
+          stickToBottom
+        />
       </div>
     </div>
   );
