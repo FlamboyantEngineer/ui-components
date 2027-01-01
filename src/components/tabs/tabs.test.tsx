@@ -822,3 +822,30 @@ it('UIC-TABS-1.2 propagates the shared count appearance', () => {
   expect(container.querySelector('.ui-tabs__count')).toHaveClass('ui-badge');
   expect(container.querySelector('.ui-tabs__count')).toHaveAttribute('data-variant', 'solid');
 });
+
+it('UIC-TABS-1.2 draws a toned count as a solid badge unless its variant is given', () => {
+  const { container } = render(
+    <Tabs>
+      <TabsList aria-label="Checks">
+        <TabsTrigger id="errors" count={3} countTone="danger">
+          Errors
+        </TabsTrigger>
+        <TabsTrigger id="warnings" count={2} countTone="warning" countVariant="subtle">
+          Warnings
+        </TabsTrigger>
+        <TabsTrigger id="notes" count={4} countTone="neutral">
+          Notes
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent id="errors">Errors</TabsContent>
+    </Tabs>,
+  );
+  const [errors, warnings, notes] = container.querySelectorAll('.ui-tabs__count');
+  expect(errors).toHaveAttribute('data-tone', 'danger');
+  expect(errors).toHaveAttribute('data-variant', 'solid');
+  expect(warnings).toHaveAttribute('data-tone', 'warning');
+  expect(warnings).toHaveAttribute('data-variant', 'subtle');
+  expect(notes).toHaveAttribute('data-tone', 'neutral');
+  expect(notes).toHaveAttribute('data-variant', 'subtle');
+  expect(screen.getByRole('tab', { name: 'Errors 3' })).toHaveAccessibleDescription('3 items');
+});

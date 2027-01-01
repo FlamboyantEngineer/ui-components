@@ -488,3 +488,22 @@ it('UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 propagates independent expanded and co
     'subtle',
   );
 });
+
+it('UIC-DOCK-PANEL-1.2 keeps a pane count tone on its tab and its collapsed launcher', async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <DockPanel label="Checks">
+      <DockPanelPane id="errors" label="Errors" icon={WarningGlyph} count={3} countTone="danger">
+        Errors
+      </DockPanelPane>
+    </DockPanel>,
+  );
+  const tabCount = container.querySelector('.ui-dock-panel__tab .ui-badge');
+  expect(tabCount).toHaveAttribute('data-tone', 'danger');
+  expect(tabCount).toHaveAttribute('data-variant', 'solid');
+  await user.click(screen.getByRole('button', { name: 'Collapse Checks' }));
+  const launcher = within(screen.getByRole('toolbar')).getByRole('button', { name: 'Errors' });
+  const launcherCount = launcher.querySelector('.ui-dock-panel__count');
+  expect(launcherCount).toHaveAttribute('data-tone', 'danger');
+  expect(launcherCount).toHaveAttribute('data-variant', 'solid');
+});
