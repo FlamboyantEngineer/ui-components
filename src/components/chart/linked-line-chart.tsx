@@ -13,7 +13,6 @@ import { ChartEmpty, ChartFrame, type ChartProps } from './chart.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
 import type { ChartReferenceLine } from './chart-references.js';
-import { useChartViewport } from './chart-viewport.js';
 import type { LinkedChartGetPlotActions } from './linked-actions.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { useChannelVisibility } from './linked-legend.js';
@@ -23,12 +22,10 @@ import {
   measurementRows,
 } from './linked-measurements.js';
 import {
-  axisTitle,
   drawChannel,
   getCaptureDomain,
   type LinkedChartLayout,
   orderChannels,
-  prepareChannels,
   readCursors,
 } from './linked-model.js';
 import { LinkedPlots } from './linked-plots.js';
@@ -37,11 +34,12 @@ import { chartSummary, toCaptureTable } from './linked-summary.js';
 import { findSelectedMark, type LinkedChartMark } from './mark-selection.js';
 import type { ChartViewportProps } from './numeric-axis.js';
 import { applyRadixes, useBusRadixes } from './use-bus-radix.js';
-import { useChartFrame, useLabelMargin } from './use-chart-box.js';
+import { useChartFrame } from './use-chart-box.js';
 import { type ChartCursorProps, cursorKey, useChartCursors } from './use-chart-cursors.js';
 import { type ChartDifferentialProps, useChartDifferentials } from './use-chart-differentials.js';
+import { useLinkedLayout } from './use-linked-layout.js';
 import { useReadingSelection } from './use-reading-selection.js';
-import { type LinkedChartYZoomProps, useHeldMargin, useYRanges } from './use-y-zoom.js';
+import { type LinkedChartYZoomProps, useYRanges } from './use-y-zoom.js';
 
 export interface LinkedLineChartProps
   extends
@@ -55,10 +53,15 @@ export interface LinkedLineChartProps
   /** Additional readout rows, supplied directly or calculated from the current capture and cursors. */
   measurements?: LinkedChartMeasurements | undefined;
   channels: readonly LinkedChartChannel[];
-  /** `stacked` gives each channel its own plot; `overlay` draws them all in one. */
+  /**
+   * `stacked` gives each channel its own plot; `overlay` draws them all in one; `rows` draws each
+   * channel as a compact row of one plot.
+   */
   layout?: LinkedChartLayout | undefined;
   /** Height in pixels of each plot including its axes: 160 stacked, 320 in an overlay. */
   channelHeight?: number | undefined;
+  /** Height in pixels of each row in the `rows` layout: 32 by default, 16 at least. */
+  rowHeight?: number | undefined;
   /** Named stationary x references common to every channel. */
   xReferences?: readonly ChartReferenceLine[] | undefined;
   /** Movable named x markers, controlled or initially supplied. */
@@ -75,8 +78,6 @@ export interface LinkedLineChartProps
   getPlotActions?: LinkedChartGetPlotActions | undefined;
   summary?: string | undefined;
 }
-
-const defaultHeights = { stacked: 160, overlay: 320 } as const;
 
 const noMarkers: readonly ChartReferenceLine[] = [];
 
@@ -137,11 +138,7 @@ function usePlacement(
 }
 
 function useLinkedModel(props: LinkedLineChartProps) {
-  const { channels, xScale = 'linear', layout = 'stacked', channelHeight } = props;
-  const height =
-    channelHeight !== undefined && Number.isFinite(channelHeight)
-      ? Math.max(64, channelHeight)
-      : defaultHeights[layout];
+  const { channels, xScale = 'linear', layout = 'stacked' } = props;
   const { frameRef, width: frameWidth, element } = useChartFrame(props.ref);
   // An overlay's plot fills the space its legend leaves beside it.
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
@@ -151,24 +148,16 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const { ranges, actions: yAxes } = useYRanges(props);
   // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
   const ordered = useMemo(() => orderChannels(channels), [channels]);
-  const prepared = useMemo(
-    () => prepareChannels(ordered, { height, layout, locale, ranges }),
-    [ordered, height, layout, locale, ranges],
-  );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
   const radixes = useBusRadixes();
-  // An overlay's axis titles stand above its axes, so they take the axes' room too.
-  const labels = useMemo(
-    () =>
-      prepared.axes.flatMap((axis) => [
-        ...axis.y.ticks().map((t) => t.label),
-        ...(layout === 'overlay' ? [axisTitle(axis)] : []),
-      ]),
-    [prepared, layout],
-  );
-  const margin = useHeldMargin(Math.max(24, useLabelMargin(element, labels)), ranges.size > 0);
-  const left = Math.min(width / 2, margin * (layout === 'overlay' ? prepared.axes.length : 1));
-  const view = useChartViewport(props, extent, [left, Math.max(left + 1, width - 32)]);
+  const { prepared, view, height } = useLinkedLayout(props, {
+    ordered,
+    element,
+    width,
+    locale,
+    ranges,
+    extent,
+  });
   const { axis } = view;
   // A state channel's last state holds to the newest sample of every channel.
   const hold = extent[1];
@@ -257,6 +246,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     highlights,
     onMarkSelect,
     channelHeight,
+    rowHeight,
     legendPlacement,
     xReferences,
     xUnits,
@@ -300,7 +290,10 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
       {...frame}
       {...hooks.root({
         className: props.className,
-        data: { 'x-scale': xScale ?? 'linear', layout: layout === 'overlay' ? layout : undefined },
+        data: {
+          'x-scale': xScale ?? 'linear',
+          layout: layout === 'stacked' ? undefined : layout,
+        },
       })}
       ref={frameRef}
       isEmpty={!hasData}

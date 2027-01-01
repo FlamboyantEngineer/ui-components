@@ -28,8 +28,14 @@ import { orderChannel, type OrderedChannel, readCapture } from './ordered-channe
 import { drawStateLane } from './state-lane.js';
 import { getReadingFormat } from './value-format.js';
 
-/** The plot's top edge in each layout. An overlay leaves room for its axis titles. */
-const plotTop = { stacked: 12, overlay: 24 } as const;
+/**
+ * The plot's top edge in each layout. An overlay leaves room for its axis titles, rows a strip
+ * for the cursor names above the first row.
+ */
+const plotTop = { stacked: 12, overlay: 24, rows: 16 } as const;
+
+/** The room under a plot for its x axis. */
+const plotBottom = 28;
 
 export type LinkedChartLayout = keyof typeof plotTop;
 
@@ -47,7 +53,7 @@ export function axisTitle(axis: { members: readonly LinkedChartChannel[] }): str
 /** Overlay channels share an axis only when they name it and agree on unit and scale. */
 export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayout): string {
   const isState = channel.states !== undefined || channel.bus !== undefined;
-  if (layout === 'stacked' || channel.yAxis === undefined || isState)
+  if (layout !== 'overlay' || channel.yAxis === undefined || isState)
     return JSON.stringify(['channel', toKeyIdentity(channel.id)]);
   return JSON.stringify([
     'axis',
@@ -58,12 +64,27 @@ export function getYAxisKey(channel: LinkedChartChannel, layout: LinkedChartLayo
 }
 
 interface AxisOptions {
+  /** Each plot's height with its axes, or in rows each row's height. */
   height: number;
   layout: LinkedChartLayout;
   /** The locale numbers are written in where a channel has no `formatY`. */
   locale?: string | undefined;
   /** Visible y ranges by `getYAxisKey`, which replace the axes' home domains. */
   ranges?: ReadonlyMap<string, ScaleInterval> | undefined;
+  /** Home domains by axis key that replace the channels' own, as a row's fit to its view. */
+  homes?: ReadonlyMap<string, ScaleInterval> | undefined;
+}
+
+/** Where the axis at `index` draws: its row in the rows layout, else its plot's height. */
+function axisPixels({ height, layout }: AxisOptions, index: number): ScaleInterval {
+  const top = plotTop[layout];
+  if (layout === 'rows') return [top + height * (index + 1), top + height * index];
+  return [height - plotBottom, top];
+}
+
+/** The whole drawing's height: every row and the x axis, or one plot. */
+export function plotHeight(layout: LinkedChartLayout, height: number, rows: number): number {
+  return layout === 'rows' ? plotTop.rows + height * rows + plotBottom : height;
 }
 
 interface AxisGroup {
@@ -82,7 +103,7 @@ export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedC
  * unless the host's ranges name another.
  */
 function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
-  const { height, layout, locale, ranges } = options;
+  const { layout, locale, ranges, homes } = options;
   const groups = new Map<string, AxisGroup>();
   for (const {
     channel,
@@ -98,15 +119,15 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
     group.low = Math.min(group.low, low);
     group.high = Math.max(group.high, high);
   }
-  return [...groups].map(([key, { members, low, high }]) => {
+  return [...groups].map(([key, { members, low, high }], index) => {
     const first = requireDefined(members[0]);
     const states = readStateModel(first);
     const kind = states ? 'linear' : (first.yScale ?? 'linear');
-    const home: ScaleInterval = [low, high];
+    const home: ScaleInterval = homes?.get(key) ?? [low, high];
     const range = ranges?.get(key);
     const numeric = createNumericAxis({
       domain: range && isAxisRange(range, kind) ? range : home,
-      range: [height - 28, plotTop[layout]],
+      range: axisPixels(options, index),
       kind,
       format: first.formatY,
       locale,
@@ -135,7 +156,7 @@ export interface PreparedChannel extends OrderedChannel {
   writeY: (value: number) => string;
 }
 
-interface PreparedChannels {
+export interface PreparedChannels {
   axes: LinkedChartAxis[];
   channels: PreparedChannel[];
 }
