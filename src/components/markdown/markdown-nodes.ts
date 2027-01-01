@@ -20,7 +20,7 @@ export interface MarkdownEmphasis {
 
 export interface MarkdownLink {
   readonly type: 'link';
-  /** A relative URL or one with an `http`, `https`, `mailto` or `tel` scheme. */
+  /** A relative URL or one with an `http`, `https`, `mailto` or `tel` scheme, or one the parse kept. */
   readonly href: string;
   readonly title: string | null;
   readonly children: readonly MarkdownInline[];

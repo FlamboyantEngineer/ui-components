@@ -4,9 +4,11 @@ import type { FocusEventHandler, ReactNode, RefObject } from 'react';
 import type { Key } from '../../core/props.js';
 import { ResizableTableContainer } from '../../primitives/index.js';
 import { containedWidth } from '../../utils/contained-width.js';
+import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useRemountedCollection } from '../../utils/use-remounted-collection.js';
 import { tableHooks as hooks } from './table-hooks.js';
+import type { TableMenu } from './table-menu.js';
 import { TableVirtualizer } from './table-virtualizer.js';
 import { useCoveredEdges } from './use-covered-edges.js';
 
@@ -31,6 +33,8 @@ interface TableScrollProps {
   };
   /** Hears where focus is in the grid and in the overlays opened from it. */
   onFocusCapture: FocusEventHandler;
+  /** The table's context menu and the props that open it (UIC-TABLE-20.1), while it has one. */
+  menu: TableMenu;
   children: ReactNode;
 }
 
@@ -53,30 +57,48 @@ export function TableScroll(props: TableScrollProps) {
     layoutRef,
   });
   useCoveredEdges(scrollerRef, mode);
+  const { ref: menuRef, ...menuTarget } = props.menu.targetProps ?? {};
   if (!isVirtualized)
     return (
-      <div ref={ref} className={hooks.slotClass('scroll')} onFocusCapture={props.onFocusCapture}>
-        {children}
-      </div>
+      <>
+        <div
+          {...mergeProps(
+            { className: hooks.slotClass('scroll'), onFocusCapture: props.onFocusCapture },
+            menuTarget,
+          )}
+          ref={mergeRefs<HTMLElement>(ref, menuRef)}
+        >
+          {children}
+        </div>
+        {props.menu.menu}
+      </>
     );
   return (
-    <ResizableTableContainer
-      ref={ref}
-      className={hooks.slotClass('scroll')}
-      // React Aria forwards no focus handler of the capture phase to the container's element.
-      render={(domProps) => <div {...domProps} onFocusCapture={props.onFocusCapture} />}
-      style={containedWidth}
-      onResize={widths.onResize}
-      onResizeEnd={widths.onResizeEnd}
-    >
-      <TableVirtualizer
-        layoutRef={layoutRef}
-        rowHeight={rowHeight}
-        measuresRows={measuresRows}
-        hasGroupRow={hasGroupRow}
+    <>
+      <ResizableTableContainer
+        ref={ref}
+        className={hooks.slotClass('scroll')}
+        // React Aria forwards no focus handler of the capture phase to the container's element.
+        render={(domProps) => (
+          <div
+            {...mergeProps(domProps, { onFocusCapture: props.onFocusCapture }, menuTarget)}
+            ref={mergeRefs<HTMLElement>(domProps.ref, menuRef)}
+          />
+        )}
+        style={containedWidth}
+        onResize={widths.onResize}
+        onResizeEnd={widths.onResizeEnd}
       >
-        {children}
-      </TableVirtualizer>
-    </ResizableTableContainer>
+        <TableVirtualizer
+          layoutRef={layoutRef}
+          rowHeight={rowHeight}
+          measuresRows={measuresRows}
+          hasGroupRow={hasGroupRow}
+        >
+          {children}
+        </TableVirtualizer>
+      </ResizableTableContainer>
+      {props.menu.menu}
+    </>
   );
 }

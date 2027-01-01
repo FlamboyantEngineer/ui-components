@@ -38,7 +38,7 @@ import { BuiltInHeader } from './dialog-header.js';
 import { dialogHooks } from './dialog-hooks.js';
 import { DialogBody, DialogPartContext } from './dialog-parts.js';
 import { DialogShownContext } from './dialog-retained.js';
-import { claimPrimaryShortcut } from './dialog-shortcut.js';
+import { claimPrimaryShortcut, isEnterSubmit } from './dialog-shortcut.js';
 import type { DialogActions } from './use-dialog-actions.js';
 
 type DialogSurfaceProps = Omit<
@@ -114,6 +114,22 @@ function handlePrimaryShortcut(event: KeyboardEvent<HTMLElement>, actionState: D
   actionState.run('primary');
 }
 
+/**
+ * Plain Enter in a one-line field runs the primary action (UIC-DIALOG-6.4). The dialog hears the
+ * key before the field, since a field may keep it from bubbling, and runs the action once the
+ * field's own handlers have taken its value, unless one of them took the key.
+ */
+function toEnterSubmit(actionState: DialogActions) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    if (!isEnterSubmit(event, event.currentTarget)) return;
+    const native = event.nativeEvent;
+    setTimeout(() => {
+      if (native.defaultPrevented || !actionState.canRun('primary')) return;
+      actionState.run('primary');
+    });
+  };
+}
+
 /** What function children receive: `close`, and the primary action unless `actions` replace it. */
 function toRenderProps(actionState: DialogActions): DialogRenderProps {
   return {
@@ -165,7 +181,10 @@ function DialogOpening({
   return null;
 }
 
-/** The dialog's key handler: Escape, the primary shortcut, then the caller's handler. */
+/**
+ * The dialog's key handlers: Escape, the primary shortcut, then the caller's handler; with
+ * `submitOnEnter`, plain Enter in a one-line field heard first.
+ */
 function toDialogKeyDown({
   canEscape,
   isFloating,
@@ -173,12 +192,17 @@ function toDialogKeyDown({
   actionState,
   nested,
   onCallerKeyDown,
-}: Pick<DialogSurfaceProps, 'canEscape' | 'isFloating' | 'shouldCloseOnEscape'> & {
+  submitOnEnter,
+}: Pick<
+  DialogSurfaceProps,
+  'canEscape' | 'isFloating' | 'shouldCloseOnEscape' | 'submitOnEnter'
+> & {
   actionState: DialogActions;
   nested: NestedOverlays;
   onCallerKeyDown: DialogSurfaceProps['onKeyDown'];
 }) {
-  return (event: KeyboardEvent<HTMLElement>) => {
+  const onKeyDownCapture = submitOnEnter ? toEnterSubmit(actionState) : undefined;
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
       const { close } = actionState;
       handleEscape(event, { canEscape, isFloating, shouldCloseOnEscape, close, nested });
@@ -188,6 +212,7 @@ function toDialogKeyDown({
     if (!event.defaultPrevented) onCallerKeyDown?.(event);
     preventPrimaryActionButtonDefault(event);
   };
+  return { onKeyDown, onKeyDownCapture };
 }
 
 function DialogContents({
@@ -248,6 +273,7 @@ export function DialogSurface({
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedby,
   onKeyDown: onCallerKeyDown,
+  submitOnEnter,
   actionState,
   ...footer
 }: DialogSurfaceProps) {
@@ -257,13 +283,14 @@ export function DialogSurface({
   const isShown = useContext(DialogShownContext);
   const nested = useNestedOverlays();
   const onPress = isFloating ? createFloatingPress(nested) : undefined;
-  const onKeyDown = toDialogKeyDown({
+  const keys = toDialogKeyDown({
     canEscape,
     isFloating,
     shouldCloseOnEscape,
     actionState,
     nested,
     onCallerKeyDown,
+    submitOnEnter,
   });
   return (
     <>
@@ -276,9 +303,7 @@ export function DialogSurface({
           aria-label={ariaLabel}
           aria-describedby={descriptionId ?? ariaDescribedby}
           // React Aria's Dialog forwards no keyboard handlers, so the listener goes on its element.
-          render={(props) => (
-            <section {...props} onKeyDown={onKeyDown} onPointerDownCapture={onPress} />
-          )}
+          render={(props) => <section {...props} {...keys} onPointerDownCapture={onPress} />}
         >
           <DialogPartContext
             value={{ close: actionState.close, isDismissDisabled, setDescriptionId }}

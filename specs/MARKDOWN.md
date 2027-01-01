@@ -102,6 +102,20 @@ Inline code and a fenced or indented code block's `<pre>` shall carry `dir="ltr"
 Implementation: `src/components/markdown/markdown-render.tsx`
 Verification: `src/components/markdown/markdown.test.tsx`, `e2e/code-block.spec.ts`
 
+### UIC-MARKDOWN-1.15 - Written web addresses
+
+With `webLinks` (`parseMarkdown(source, { webLinks: true })`), each web address written as plain text shall become a `link` node whose text is the address as written: one that starts with `http://`, `https://` or `www.`, in any case; a `www.` address links to it with `https://` before it. An address ends before white space, `<`, `>`, quotes, `|`, characters that do not show, a closing bracket it did not open, and the punctuation that closes the sentence (`.`, `,`, `:`, `;`, `!`, `?` and emphasis marks), and does not start inside a word, a path or a mail address. Authored links and images, code, and the text of an autolink stay as written, and so does an address that names a user or password, holds a backslash or has no valid host of dotted labels. An address inside emphasis is linked inside it. Finding an address fetches nothing. Off by default; a document the host parsed itself is drawn as it is.
+
+Implementation: `src/components/markdown/markdown-web-links.ts`, `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown.tsx`
+Verification: `src/components/markdown/markdown-web-links.test.ts`, `src/components/markdown/markdown-web-links-render.test.tsx`, `e2e/markdown.spec.ts`
+
+### UIC-MARKDOWN-1.16 - Links of the host's schemes
+
+`linkSchemes` (`parseMarkdown(source, { linkSchemes })`) shall keep links whose scheme it names, such as `app` for `app:settings`, beside the schemes of UIC-MARKDOWN-1.12, which still drops every other one. Such a link stays in the page (it is not another site) and reaches the host through the provider's link renderer and `navigate` or `renderNode`. Images keep their own schemes.
+
+Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown.tsx`
+Verification: `src/components/markdown/markdown-web-links.test.ts`, `src/components/markdown/markdown-web-links-render.test.tsx`
+
 ## UIC-MARKDOWN-2 - Rendering
 
 ### UIC-MARKDOWN-2.1 - Elements

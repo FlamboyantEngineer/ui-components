@@ -48,6 +48,24 @@ export function isDialogPrimaryShortcut(event: ShortcutEvent): boolean {
   );
 }
 
+/** The types of a one-line text field whose Enter submits a form; a search field is left out. */
+const submittingInputTypes = new Set(['text', 'number', 'email', 'password', 'url', 'tel']);
+
+/**
+ * Whether plain Enter pressed in a one-line text field of `dialog` submits it, as a browser submits
+ * a form (UIC-DIALOG-6.4): not in a field of a form inside the dialog, which Enter submits
+ * instead, not in a dialog opened inside it, and not while a list the field opened shows.
+ */
+export function isEnterSubmit(event: KeyboardEvent<HTMLElement>, dialog: Element): boolean {
+  const { nativeEvent: native, target } = event;
+  if (native.key !== 'Enter' || native.ctrlKey || native.metaKey || native.altKey) return false;
+  if (native.shiftKey || native.repeat || native.defaultPrevented) return false;
+  if (isComposingKey({ isComposing: native.isComposing, keyCode: native.keyCode })) return false;
+  if (!isHTMLElement(target, 'input') || !submittingInputTypes.has(target.type)) return false;
+  if (target.getAttribute('aria-expanded') === 'true' || target.form !== null) return false;
+  return target.closest('[role="dialog"], [role="alertdialog"]') === dialog;
+}
+
 /**
  * Claims a key press for the innermost modal that hears it, and tells whether it is the primary-
  * action shortcut pressed outside a multiline editor. A press another modal claimed is not.

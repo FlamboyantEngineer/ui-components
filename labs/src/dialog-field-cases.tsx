@@ -1,5 +1,6 @@
 // A form dialog whose text fields fill the body's width while short-value fields keep theirs.
 
+import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { DateTimeField } from '../../src/components/date-time-field/date-time-field.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
@@ -25,5 +26,40 @@ export function DialogFieldWidthCase() {
         />
       </Dialog>
     </DialogTrigger>
+  );
+}
+
+/** Plain Enter in a one-line field saves: the count shows each save, the notes keep their Enter. */
+export function DialogSubmitOnEnterCase() {
+  const [saves, setSaves] = useState<string[]>([]);
+  const [copies, setCopies] = useState<number>(2);
+  return (
+    <>
+      <DialogTrigger>
+        <Button size="sm">Rename the file</Button>
+        <Dialog
+          title="Rename the file"
+          data-lab-modal="submit-on-enter"
+          submitOnEnter
+          primaryAction={{
+            label: 'Save',
+            onPress: (close) => {
+              setSaves((current) => [...current, `${copies} copies`]);
+              close();
+            },
+          }}
+        >
+          <TextField label="Name" defaultValue="Quarterly review" />
+          <NumberField
+            label="Copies"
+            value={copies}
+            onChange={(value) => setCopies(value ?? 1)}
+            minValue={1}
+          />
+          <TextField label="Notes" multiline />
+        </Dialog>
+      </DialogTrigger>
+      <p data-lab-output="submit-on-enter">Saved: {saves.join(', ') || 'nothing'}</p>
+    </>
   );
 }

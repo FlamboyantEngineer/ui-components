@@ -138,6 +138,12 @@ export interface DialogProps
   initialFocus?: DialogInitialFocus | undefined;
   /** Where focus goes on close, instead of the element focused when the dialog opened. */
   finalFocus?: DialogFocusTarget | undefined;
+  /**
+   * Plain Enter in a one-line text field of the dialog runs the primary action, as a browser submits
+   * a form, once the field has taken its value. Not in a multiline editor, a search field or a form
+   * inside the dialog, and not while a list the field opened shows.
+   */
+  submitOnEnter?: boolean | undefined;
   /** Asked each time Escape would close the dialog; returning false keeps it open. */
   shouldCloseOnEscape?: (() => boolean) | undefined;
   /** Called once the dialog has closed and its exit animation has ended. */
