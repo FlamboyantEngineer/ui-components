@@ -29,10 +29,9 @@ import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
-import { StatusDot } from '../status-dot/status-dot.js';
 import { type TabActions, TabActionsContext, useIsTabDisabled } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
-import { TabCount, TabRemoveMark } from './tab-parts.js';
+import { TabCount, TabRemoveMark, TabStatusDot } from './tab-parts.js';
 import type { TabDropPosition } from './tab-reorder.js';
 
 export interface TabsTriggerProps
@@ -64,8 +63,10 @@ export interface TabsTriggerProps
   count?: number | null | undefined;
   /** Counts above this show as `<max>+`. Defaults to 99. */
   countMax?: number | undefined;
-  /** Count appearance. Defaults to `subtle`. */
+  /** Count appearance. Defaults to `solid` with a `countTone` other than `neutral`, else `subtle`. */
   countVariant?: BadgeCountVariant | undefined;
+  /** The count's tone, such as `danger` for errors. Defaults to `neutral`. */
+  countTone?: Tone | undefined;
   /** The tab's accessible description while it shows a count. Defaults to the provider's `itemCount`. */
   countLabel?: string | undefined;
   /**
@@ -183,6 +184,7 @@ export function TabItem(props: TabItemProps): ReactElement {
     countMax = 99,
     countLabel,
     countVariant,
+    countTone,
     status,
     render,
     className,
@@ -218,19 +220,7 @@ export function TabItem(props: TabItemProps): ReactElement {
       render={toTabRender(extra ? renderWithProps(render, extra) : render)}
     >
       <SelectionIndicator className={hooks.slotClass('indicator')} />
-      {status ? (
-        <>
-          <StatusDot
-            className={hooks.slotClass('status')}
-            tone={status.tone}
-            description={status.description}
-            isDescribedElsewhere
-          />
-          <span id={statusId} hidden>
-            {status.description}
-          </span>
-        </>
-      ) : null}
+      {status ? <TabStatusDot id={statusId} status={status} /> : null}
       {icon ? <Icon {...toIconProps(icon)} className={hooks.slotClass('icon')} /> : null}
       <span
         {...hooks.slot('label', { label: typeof children === 'string' ? children : undefined })}
@@ -244,6 +234,7 @@ export function TabItem(props: TabItemProps): ReactElement {
           countMax={countMax}
           countLabel={countLabel}
           countVariant={countVariant}
+          countTone={countTone}
         />
       )}
       {onRemove ? <TabRemoveMark onRemove={onRemove} /> : null}

@@ -70,6 +70,15 @@ export {
   type LinkedChartReading,
   type LinkedChartReadout,
 } from './linked-model.js';
+export type {
+  LinkedChartBus,
+  LinkedChartClockEdge,
+  LinkedChartRadix,
+  LinkedChartSampleShape,
+  LinkedChartSampling,
+  LinkedChartState,
+  LinkedChartStateStyle,
+} from './linked-states.js';
 export type { LinkedChartMark } from './mark-selection.js';
 export type { ChartAxisScale, ChartViewportProps } from './numeric-axis.js';
 export type { ChartLegendPlacement } from './plot-with-legend.js';

@@ -24,7 +24,14 @@ import type { LinkedChartHighlight } from './linked-measurements.js';
 import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
 import { usePlacementMenu } from './placement-menu.js';
 import { regionMenuAt } from './region-menu.js';
-import { type LinkedChartYAxes, panGutterAxis, zoomGutterAxis } from './use-y-zoom.js';
+import type { BusRadixes } from './use-bus-radix.js';
+import {
+  type GutterAxisAt,
+  gutterAxisAt,
+  type LinkedChartYAxes,
+  panGutterAxis,
+  zoomGutterAxis,
+} from './use-y-zoom.js';
 
 /** What a linked chart gives each of its plots, stacked or overlaid. */
 export interface LinkedPlotProps {
@@ -38,6 +45,7 @@ export interface LinkedPlotProps {
   highlights: readonly LinkedChartHighlight[];
   getPlotActions: LinkedChartGetPlotActions | undefined;
   yAxes: LinkedChartYAxes;
+  radixes: BusRadixes;
 }
 
 /** The movable marks of a plot, for its drawing. */
@@ -61,38 +69,49 @@ export function LinkedSurface({
   axes,
   label,
   settings,
+  axisAt: findAxis,
   children,
 }: {
   lanes: readonly DrawnChannel[];
   axes: readonly LinkedChartAxis[];
   label: string;
+  /** Finds the axis under a gutter point; by default equal strips left of the plot, one per axis. */
+  axisAt?: GutterAxisAt | undefined;
   settings: LinkedPlotProps;
   children: (marks: LinkedPlotMarks) => ReactNode;
 }) {
-  const { placement, view, yAxes, getPlotActions } = settings;
+  const { placement, view, yAxes, radixes, getPlotActions } = settings;
   const s = useText(commonStrings, contentStrings, dashboardStrings, fieldStrings);
-  const getItems = usePlacementMenu(lanes, placement, { view, axes, yAxes, getPlotActions });
+  const getItems = usePlacementMenu(lanes, placement, {
+    view,
+    axes,
+    yAxes,
+    radixes,
+    getPlotActions,
+  });
   const marks = getChartMarks(placement, lanes);
   const differentials = lanes.map((lane, index) =>
     getDifferentialMarks(placement, lane).filter((mark) => index === 0 || mark.axis === 'y'),
   );
-  const gutter = { axes, plotLeft: view.axis.range[0] };
+  const axisAt = findAxis ?? gutterAxisAt(axes, view.axis.range[0]);
   return (
     <ViewportSurface
       view={view}
       label={label}
       getItems={getItems}
       startMark={(target) => markAt(target, marks) ?? markAt(target, differentials.flat())}
-      zoomAt={zoomGutterAxis(yAxes, gutter)}
+      zoomAt={zoomGutterAxis(yAxes, axisAt)}
       menuAt={regionMenuAt({
         view,
         placement,
         axes,
         yAxes,
-        bottom: lanes[0]?.y.range[0] ?? 0,
+        radixes,
+        axisAt,
+        bottom: Math.max(0, ...lanes.map((lane) => lane.y.range[0])),
         s,
       })}
-      dragAt={panGutterAxis(yAxes, gutter)}
+      dragAt={panGutterAxis(yAxes, { axes, axisAt })}
     >
       {(draggedMark) => children({ marks, differentials, draggedMark })}
     </ViewportSurface>

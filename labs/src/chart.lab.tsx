@@ -27,6 +27,7 @@ import { ChartOptionsCases } from './chart-options-cases.js';
 import { ChartOverlayCases } from './chart-overlay-cases.js';
 import { ChartReferencesCases } from './chart-references-cases.js';
 import { ChartScatterCases } from './chart-scatter-cases.js';
+import { ChartSignalCases } from './chart-signal-cases.js';
 import { ChartSparklineCases } from './chart-sparkline-cases.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
@@ -301,6 +302,7 @@ mountLab(
     >
       <ChartOverlayCases />
     </LabSection>
+    <ChartSignalCases />
     <ChartSparklineCases />
     <ChartColorLegendCases />
     <LabSection

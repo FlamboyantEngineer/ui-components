@@ -110,11 +110,20 @@ export function readPanes(children: ReactNode): PaneEntry[] {
       return false;
     })
     .map((element) => {
-      const { id, label, icon, count, countVariant, launcherCountVariant, isDisabled } =
+      const { id, label, icon, count, countTone, countVariant, launcherCountVariant, isDisabled } =
         element.props;
       return {
         element,
-        launcher: { id, label, icon, count, countVariant, launcherCountVariant, isDisabled },
+        launcher: {
+          id,
+          label,
+          icon,
+          count,
+          countTone,
+          countVariant,
+          launcherCountVariant,
+          isDisabled,
+        },
       };
     });
 }
