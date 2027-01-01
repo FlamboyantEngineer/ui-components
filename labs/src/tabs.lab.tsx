@@ -187,9 +187,21 @@ mountLab(
           <TabsTrigger id="solid-count" count={128} countVariant="solid">
             Vibrant
           </TabsTrigger>
+          <TabsTrigger id="error-count" count={3} countTone="danger">
+            Errors
+          </TabsTrigger>
+          <TabsTrigger id="warning-count" count={12} countTone="warning">
+            Warnings
+          </TabsTrigger>
+          <TabsTrigger id="passed-count" count={40} countTone="success">
+            Passed
+          </TabsTrigger>
         </TabsList>
         <TabsContent id="quiet-count">Quiet list counts</TabsContent>
         <TabsContent id="solid-count">Vibrant count</TabsContent>
+        <TabsContent id="error-count">A danger count</TabsContent>
+        <TabsContent id="warning-count">A warning count</TabsContent>
+        <TabsContent id="passed-count">A success count</TabsContent>
       </Tabs>
     </LabSection>
     <LabSection title="Orientation and sizes">
