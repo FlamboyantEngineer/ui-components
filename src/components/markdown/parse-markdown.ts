@@ -15,7 +15,11 @@ import {
 } from './markdown-blocks.js';
 import { readBlockquote, readList } from './markdown-containers.js';
 import { createHeadingIdAllocator, toPlainText } from './markdown-headings.js';
-import { type MarkdownTokens, parseMarkdownInlines } from './markdown-inlines.js';
+import {
+  type MarkdownInlineOptions,
+  type MarkdownParseOptions,
+  parseMarkdownInlines,
+} from './markdown-inlines.js';
 import { isBlank, toBlockLine } from './markdown-lines.js';
 import type { MarkdownBlock, MarkdownDocument } from './markdown-nodes.js';
 
@@ -103,12 +107,12 @@ interface ParsedBlocks {
 export function parseMarkdownBlocks(
   source: string,
   takenIds: readonly string[] = [],
-  tokens?: MarkdownTokens,
+  options: MarkdownInlineOptions = {},
 ): ParsedBlocks {
   const lines = source.split(/\r\n?|\n/).map(toBlockLine);
   const frames: BlockFrame[] = [];
   const context: BlockContext = {
-    tokens,
+    tokens: options.tokens,
     definitions: new Map(),
     inlines: [],
     headings: [],
@@ -119,7 +123,7 @@ export function parseMarkdownBlocks(
   const blocks = queueBlocks(frames, lines, 0);
   readBlocks(frames, context);
   for (const { target, text } of context.inlines) {
-    for (const inline of parseMarkdownInlines(text, context.definitions, tokens))
+    for (const inline of parseMarkdownInlines(text, context.definitions, options))
       target.push(inline);
   }
   const allocateId = createHeadingIdAllocator(takenIds);
@@ -129,8 +133,10 @@ export function parseMarkdownBlocks(
 
 /**
  * Parses Markdown into a frozen document tree. Raw HTML is not interpreted: it stays text. Links
- * and images with an unsafe URL keep only their text. Headings get unique slug ids.
+ * and images with an unsafe URL keep only their text. Headings get unique slug ids. `options` makes
+ * written web addresses links and keeps links of the host's own schemes.
  */
-export function parseMarkdown(source: string): MarkdownDocument {
-  return Object.freeze({ type: 'document', children: parseMarkdownBlocks(source).blocks });
+export function parseMarkdown(source: string, options?: MarkdownParseOptions): MarkdownDocument {
+  const { blocks } = parseMarkdownBlocks(source, [], options);
+  return Object.freeze({ type: 'document', children: blocks });
 }

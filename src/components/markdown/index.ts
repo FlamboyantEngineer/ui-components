@@ -1,6 +1,7 @@
 export type { MarkdownProps } from './markdown.js';
 export { Markdown } from './markdown.js';
 export { listMarkdownHeadings } from './markdown-headings.js';
+export type { MarkdownParseOptions } from './markdown-inlines.js';
 export type {
   MarkdownAlign,
   MarkdownBlock,

@@ -234,4 +234,22 @@ test.describe('Markdown lab', () => {
     await lab.open('markdown');
     await expectDeepNestingDrawn(page, 'Load 2,000 nested quotes and emphasis', 'Deepest quote');
   });
+
+  test('UIC-MARKDOWN-1.15 draws written web addresses as links', async ({ page, lab }) => {
+    await lab.open('markdown', { section: 'Written web addresses' });
+    const demo = page.locator('[data-lab-web-links]');
+    await expect(demo.getByRole('link', { name: /^www\.example\.com\/guide/ })).toHaveAttribute(
+      'href',
+      'https://www.example.com/guide',
+    );
+    await expect(
+      demo.getByRole('link', { name: /^https:\/\/example\.org\/notes/ }),
+    ).toHaveAttribute('href', 'https://example.org/notes');
+    await expect(demo.getByRole('link', { name: 'Open settings' })).toHaveAttribute(
+      'href',
+      'app:settings',
+    );
+    await expect(demo.getByRole('link')).toHaveCount(4);
+    await lab.expectAccessible('[data-lab-web-links]');
+  });
 });

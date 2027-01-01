@@ -231,6 +231,21 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Written web addresses"
+      description="With webLinks, addresses written as plain text become links of the same words, ending before punctuation; the authored link, the code and the address with a user stay as written. linkSchemes keeps the app: link, which stays in the page."
+    >
+      <Markdown
+        data-lab-web-links
+        webLinks
+        linkSchemes={['app']}
+        source={
+          'Read www.example.com/guide, or the notes at https://example.org/notes (updated daily).\n\n' +
+          'Authored: [the handbook](https://example.net/handbook). Code: `https://example.com`. ' +
+          'With a user: https://user@example.com stays text. [Open settings](app:settings) keeps its scheme.'
+        }
+      />
+    </LabSection>
+    <LabSection
       title="Task lists"
       description="The crates link is plain label text in a read-only checkbox. The link in the later paragraph remains available."
     >

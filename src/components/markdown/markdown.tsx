@@ -7,6 +7,7 @@ import { useStableArray } from '../../utils/use-stable-array.js';
 import { useMarkdownBlocks } from './markdown-block-cache.js';
 import { listMarkdownHeadings } from './markdown-headings.js';
 import { markdownHooks as hooks } from './markdown-hooks.js';
+import type { MarkdownParseOptions } from './markdown-inlines.js';
 import type { MarkdownDocument, MarkdownInline } from './markdown-nodes.js';
 import type { MarkdownRenderNode } from './markdown-place.js';
 import { renderMarkdownNodes } from './markdown-render.js';
@@ -41,6 +42,16 @@ export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {
    * and finished blocks keep their elements. Keep `renderNode` stable while streaming.
    */
   isStreaming?: boolean | undefined;
+  /**
+   * Makes each web address written as plain text (`https://…`, `www.…`) a link of the same words.
+   * Authored links, code and images stay as written. Ignored for a document already parsed.
+   */
+  webLinks?: boolean | undefined;
+  /**
+   * Keeps links of the host's own schemes (such as `app` for `app:settings`) beside `http`,
+   * `https`, `mailto` and `tel`. Ignored for a document already parsed.
+   */
+  linkSchemes?: readonly string[] | undefined;
 }
 
 /**
@@ -50,23 +61,31 @@ export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {
 /** No heading ids, for a document whose headings have none. */
 const noHeadings: readonly string[] = [];
 
+/** No schemes beside the default ones. */
+const noSchemes: readonly string[] = [];
+
 function useMarkdownDocument(
   source: MarkdownProps['source'],
   isStreaming: boolean,
+  options: MarkdownParseOptions,
 ): MarkdownDocument {
   const [streamed, setStreamed] = useState<{
     text: string;
+    options: MarkdownParseOptions;
     parse: StreamingMarkdownParse;
   } | null>(null);
   const parsed = useMemo(
-    () => (typeof source === 'string' && !isStreaming ? parseMarkdown(source) : null),
-    [source, isStreaming],
+    () => (typeof source === 'string' && !isStreaming ? parseMarkdown(source, options) : null),
+    [source, isStreaming, options],
   );
   if (typeof source !== 'string') return source;
   if (parsed) return parsed;
-  if (streamed?.text === source) return streamed.parse.document;
-  const parse = parseStreamingMarkdown(prepareStreamingMarkdown(source), streamed?.parse ?? null);
-  setStreamed({ text: source, parse });
+  const isSame = streamed?.options === options;
+  if (isSame && streamed.text === source) return streamed.parse.document;
+  // A change of options parses the source again from its start.
+  const previous = isSame ? streamed.parse : null;
+  const parse = parseStreamingMarkdown(prepareStreamingMarkdown(source), previous, options);
+  setStreamed({ text: source, options, parse });
   return parse.document;
 }
 
@@ -83,11 +102,15 @@ export function Markdown({
   renderNode,
   images = 'show',
   isStreaming = false,
+  webLinks = false,
+  linkSchemes,
   className,
   id,
   ...rest
 }: MarkdownProps) {
-  const tree = useMarkdownDocument(source, isStreaming);
+  const schemes = useStableArray(linkSchemes ?? noSchemes);
+  const options = useMemo(() => ({ webLinks, linkSchemes: schemes }), [webLinks, schemes]);
+  const tree = useMarkdownDocument(source, isStreaming, options);
   // The ids by content, so the blocks keep their context while the headings stay the same. Only
   // links to a fragment read them, and only with a prefix, so without one they are never listed.
   const headings = useStableArray(

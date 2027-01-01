@@ -731,6 +731,22 @@ A virtualized table shall reveal a row it has not drawn: it scrolls its scroll a
 Implementation: `src/utils/use-collection-handle.ts`, `src/components/table/table-virtualizer.tsx`
 Verification: `src/components/table/table-reveal.test.tsx`, `e2e/table-reveal.spec.ts`
 
+## UIC-TABLE-20 - Context menu
+
+### UIC-TABLE-20.1 - One menu for the table
+
+`menu(row)` shall give the table one [Context Menu](CONTEXT-MENU.md) of the entries it returns for the row the menu opens on, or for `null` outside the rows. A secondary click or a long touch anywhere on the grid opens it at the pointer: on a cell or row, the header, a notice, the summary or the space below the rows. Its entries are those of the row it opened on, whatever the pointer does then, and opening it selects nothing. `onMenuAction(key, row)` receives the chosen entry and that row. Where `menu` returns no entries, and in a table without `menu`, the browser keeps its own menu; a text field inside, such as a cell editor, keeps it too.
+
+Implementation: `src/components/table/table-menu.tsx`, `src/components/table/table-scroll.tsx`, `src/components/table/table.tsx`
+Verification: `src/components/table/table-menu.test.tsx`, `e2e/table-menu.spec.ts`
+
+### UIC-TABLE-20.2 - Keys and focus
+
+Shift+F10 and the Context Menu key shall open the menu below the row or cell that has the focus, for its row, and closing it gives that row or cell the focus back. The menu closes when the row it opened on leaves the table.
+
+Implementation: `src/components/table/table-menu.tsx`
+Verification: `src/components/table/table-menu.test.tsx`, `e2e/table-menu.spec.ts`
+
 ## Hooks
 
 | Hook                             | Kind      | Values                          | Description                                                                                               |

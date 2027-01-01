@@ -114,9 +114,9 @@ export function MarkdownCommentText({
       splitMath: math ? splitCommentMath : undefined,
     });
     if (format === 'markdown-inline') {
-      return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), tokens) };
+      return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), { tokens }) };
     }
-    const children = parseMarkdownBlocks(tokens.source, [], tokens).blocks;
+    const children = parseMarkdownBlocks(tokens.source, [], { tokens }).blocks;
     return { tokens, document: { type: 'document', children } as const };
   }, [format, parse, text, readsImages, math]);
   const content = useMemo((): ReactNode => {

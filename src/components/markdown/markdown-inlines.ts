@@ -3,7 +3,7 @@
 
 import { decodeEntities } from '../../utils/markup.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { isSafeUrl } from '../../utils/safe-url.js';
+import { defaultUrlSchemes, isSafeUrl } from '../../utils/safe-url.js';
 import {
   type Bracket,
   type Item,
@@ -28,6 +28,7 @@ import {
 } from './markdown-inline-syntax.js';
 import { lineContentEnd } from './markdown-lines.js';
 import type { MarkdownInline } from './markdown-nodes.js';
+import { linkWebAddresses } from './markdown-web-links.js';
 
 /** Link reference definitions by normalized label. */
 type MarkdownDefinitions = ReadonlyMap<string, Omit<LinkTarget, 'end'>>;
@@ -39,6 +40,19 @@ export interface MarkdownTokens {
   literal: (value: string) => string;
 }
 
+/** What a parse of Markdown adds to CommonMark (UIC-MARKDOWN-1.15, 1.16). */
+export interface MarkdownParseOptions {
+  /** Makes each web address written as plain text a link of the same words. */
+  webLinks?: boolean | undefined;
+  /** Schemes of the host's own links kept beside `http`, `https`, `mailto` and `tel`. */
+  linkSchemes?: readonly string[] | undefined;
+}
+
+/** The options of a parse and the tokens a caller protects from Markdown syntax. */
+export interface MarkdownInlineOptions extends MarkdownParseOptions {
+  tokens?: MarkdownTokens | undefined;
+}
+
 interface OpenBracket {
   bracket: Bracket;
   at: number;
@@ -48,6 +62,8 @@ interface OpenBracket {
 
 interface InlineState {
   tokens: MarkdownTokens | undefined;
+  /** The schemes a link may have. */
+  schemes: readonly string[];
   text: string;
   at: number;
   items: Item[];
@@ -135,7 +151,7 @@ function createLinkNodes(
       ? [{ type: 'image', src: href, alt, title }]
       : [{ type: 'text', text: alt }];
   }
-  return isSafeUrl(href) ? [{ type: 'link', href, title, children }] : children;
+  return isSafeUrl(href, state.schemes) ? [{ type: 'link', href, title, children }] : children;
 }
 
 function closeBracket(state: InlineState): boolean {
@@ -183,7 +199,7 @@ function readAngle(state: InlineState): boolean {
   const link = readAutolink(state.text, state.at);
   if (!link) return false;
   const label = { type: 'text', text: link.label } as const;
-  const node = isSafeUrl(link.href)
+  const node = isSafeUrl(link.href, state.schemes)
     ? ({ type: 'link', href: link.href, title: null, children: [label] } as const)
     : label;
   if (node.type === 'link') state.activeDepth = state.brackets.length;
@@ -239,10 +255,12 @@ const readers = new Map<string, (state: InlineState) => boolean>([
 export function parseMarkdownInlines(
   text: string,
   definitions: MarkdownDefinitions,
-  tokens?: MarkdownTokens,
+  options: MarkdownInlineOptions = {},
 ): MarkdownInline[] {
+  const { tokens, linkSchemes = [], webLinks = false } = options;
   const state: InlineState = {
     tokens,
+    schemes: linkSchemes.length === 0 ? defaultUrlSchemes : [...defaultUrlSchemes, ...linkSchemes],
     text,
     at: 0,
     items: [],
@@ -259,5 +277,6 @@ export function parseMarkdownInlines(
     state.at += 1;
   }
   flush(state);
-  return toNodes(resolveEmphasis(state.items));
+  const nodes = toNodes(resolveEmphasis(state.items));
+  return webLinks ? linkWebAddresses(nodes) : nodes;
 }
