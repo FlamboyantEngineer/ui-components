@@ -64,11 +64,12 @@ function findParentRow(root: HTMLElement, parentId: Key | null | undefined) {
 
 /**
  * Whether focus went where a closing menu or a removed row leaves it, not where the reader chose:
- * to the page, or back to the parent's row, whose menu started the draft.
+ * to the page, to the tree itself, or back to the parent's row, whose menu started the draft.
  */
 function isFocusTakenBack(root: HTMLElement, parentRow: HTMLElement | null) {
   if (isFocusLost(root)) return true;
-  return parentRow !== null && getComposedActiveElement(root) === parentRow;
+  const active = getComposedActiveElement(root);
+  return active === root || (parentRow !== null && active === parentRow);
 }
 
 /**

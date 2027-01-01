@@ -44,4 +44,20 @@ test.describe('Tree new items', () => {
     await expect(field).toHaveCount(0);
     await expect(demo.getByRole('row', { name: 'Shelf 48' })).toBeFocused();
   });
+
+  test('UIC-TREE-10.2 UIC-TREE-10.4 keeps the focus a pointer menu gives back, and shows a refused name', async ({
+    page,
+  }) => {
+    const demo = page.locator('[data-lab-demo="draft"]');
+    await demo.getByRole('row', { name: 'Garden' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'New note here' }).click();
+    const field = demo.getByRole('textbox', { name: 'Note name' });
+    await expect(field).toBeFocused();
+    await page.keyboard.type('Novels');
+    await page.keyboard.press('Enter');
+    await expect(demo.getByRole('alert')).toHaveText('A note named Novels exists');
+    await expect(field).toBeFocused();
+    await page.keyboard.type('!');
+    await expect(demo.getByRole('alert')).toHaveCount(0);
+  });
 });
