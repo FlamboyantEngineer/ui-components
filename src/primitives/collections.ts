@@ -51,8 +51,6 @@ export type {
   Selection,
   SortDescriptor,
   TreeItemContentRenderProps,
-  TreeItemRenderProps,
-  TreeLoadMoreItemRenderProps,
 } from 'react-aria-components';
 export {
   Collection,
