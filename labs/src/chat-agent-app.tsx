@@ -22,6 +22,7 @@ import { type AgentConversationSample, lisbonPhotos } from './chat-agent-app-sam
 import { createAgentMenu } from './chat-agent-menu.js';
 import { useWorkingMarkCleanup, withReactions } from './chat-agent-reactions.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
+import { withUsage } from './chat-agent-usage.js';
 import { createReplyHandlers } from './chat-assistant-host.js';
 import { plannerCommands } from './chat-everything-samples.js';
 import { forecastRenderer, renderLabPart } from './chat-parts-samples.js';
@@ -154,15 +155,20 @@ interface AgentConversationProps {
 
 /** One conversation: its controller always, its chat while it is open. */
 export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentConversationProps) {
+  const { models, model } = shared.modelPicker;
+  const modelLabel = models.find((entry) => entry.id === model)?.label ?? 'Balanced';
   const controller = useChatController({
-    send: withReactions(withModelNote(sendToAgent, shared.choice)),
+    send: withReactions(withUsage(withModelNote(sendToAgent, shared.choice), modelLabel)),
     currentUserId: readerId,
     assistantId: plannerId,
     initialMessages: sample.messages,
     upload: fakeUpload,
     alwaysAllowed: shared.allowed,
     onAlwaysAllowedChange: shared.onAllowedChange,
+    showSessionInfo: true,
   });
+  const { setSessionInfo } = controller;
+  useEffect(() => setSessionInfo(sample.sessionInfo), [setSessionInfo, sample.sessionInfo]);
   useWorkingMarkCleanup(controller);
   const { messages, isPending } = controller;
   const summary = summarize(sample, messages, isPending);

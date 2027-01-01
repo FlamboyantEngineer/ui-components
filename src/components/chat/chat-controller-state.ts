@@ -10,6 +10,7 @@ import type {
 } from './chat-parts.js';
 import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatRequests } from './chat-requests.js';
+import type { ChatSessionInfo } from './chat-session-info.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 import type { ChatSpokenTurn, ChatVoiceSetup } from './chat-voice-model.js';
 import type { ChatVoiceHandler, ChatVoiceStore, VoiceInternals } from './chat-voice-store.js';
@@ -134,6 +135,8 @@ export interface ChatControllerState {
   alwaysAllowed: readonly string[];
   /** What the last `usage` event or completed compaction said of the room the conversation takes. */
   contextUsage: ChatContextUsage | undefined;
+  /** What the replies used: the models, the model's work time and the tokens (UIC-CHAT-12.17). */
+  sessionInfo: ChatSessionInfo;
   /** What the voice controls show: the setup, the session's status and the turns being spoken. */
   voice: ChatVoiceStore;
 }
@@ -188,6 +191,8 @@ export interface ChatRun {
   pending: ChatMessageData | undefined;
   /** Cancels the scheduled write of `pending`. */
   cancelFlush: (() => void) | undefined;
+  /** How many of the host's `waitFor` calls wait for the reader now, while the model does not work. */
+  readerWaits: number;
 }
 
 /** A reply that stopped streaming, for now or for good. */
@@ -234,7 +239,7 @@ export interface ChatEngineContext {
 }
 
 /** A promise with its settle functions. */
-interface Deferred<T> {
+export interface Deferred<T> {
   promise: Promise<T>;
   resolve: (value: T) => void;
   reject: (cause: unknown) => void;

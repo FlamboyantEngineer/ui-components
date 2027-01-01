@@ -34,6 +34,8 @@ import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueActions } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
+import type { ChatSessionInfo } from './chat-session-info.js';
+import { ChatSessionInfoButton } from './chat-session-info-button.js';
 import { resolveChatSubmission } from './chat-submit.js';
 import type { ChatVoiceView } from './chat-voice-model.js';
 import { ChatVoiceStart } from './chat-voice-start.js';
@@ -96,6 +98,11 @@ export interface ChatComposerConfig
    * choice (UIC-CHAT-3.16).
    */
   approvalPicker?: ChatApprovalPickerProps | undefined;
+  /**
+   * Draws an information button at the start of the composer's end controls, which shows what the
+   * session's replies used: the providers, models, work time and tokens (UIC-CHAT-3.17).
+   */
+  sessionInfo?: ChatSessionInfo | undefined;
   /** Messages waiting for the running reply to end, shown above the composer. */
   queue?: readonly ChatQueuedMessage[] | undefined;
   /**
@@ -198,11 +205,16 @@ function toEditLast(
   return id === undefined ? undefined : () => state.startEdit({ kind: 'message', id });
 }
 
-/** The end controls: the model picker, when given, the host's own, then the voice start. */
+/**
+ * The end controls: the session's information button and the model picker, when given, the host's
+ * own, then the voice start.
+ */
 function renderEndControls(options: ChatComposerOptions): ReactNode {
-  if (!options.modelPicker && !options.voice) return options.composerEndControls;
+  if (!options.sessionInfo && !options.modelPicker && !options.voice)
+    return options.composerEndControls;
   return (
     <>
+      {options.sessionInfo ? <ChatSessionInfoButton info={options.sessionInfo} /> : null}
       {options.modelPicker ? <ChatModelPicker {...options.modelPicker} /> : null}
       {options.composerEndControls}
       {options.voice ? (

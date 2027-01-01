@@ -3,9 +3,14 @@
 // code, diffs and terminal output.
 
 import type { AttachmentData } from '../../src/components/attachment/attachment.js';
-import type { ChatMessageData, ChatPart } from '../../src/components/chat/index.js';
+import type {
+  ChatMessageData,
+  ChatPart,
+  ChatSessionInfo,
+} from '../../src/components/chat/index.js';
 import { tripAttachments } from './attachment-samples.js';
 import { tripQuestions } from './chat-agent-tasks.js';
+import { lisbonSessionInfo } from './chat-agent-usage.js';
 import { tripSources } from './chat-parts-samples.js';
 import { daysAgo, plannerId, readerId } from './chat-samples.js';
 
@@ -258,12 +263,19 @@ export interface AgentConversationSample {
   id: string;
   title: string;
   messages: readonly ChatMessageData[];
+  /** What the earlier replies used, for the session's details. */
+  sessionInfo?: ChatSessionInfo | undefined;
 }
 
 /** The agent app's conversations, newest first. */
 export function agentConversations(): AgentConversationSample[] {
   return [
-    { id: 'agent-lisbon', title: 'Two days in Lisbon', messages: lisbonConversation() },
+    {
+      id: 'agent-lisbon',
+      title: 'Two days in Lisbon',
+      messages: lisbonConversation(),
+      sessionInfo: lisbonSessionInfo,
+    },
     { id: 'agent-packing', title: 'Packing list', messages: packingConversation() },
     { id: 'agent-budget', title: 'Weekend budget', messages: budgetConversation() },
     { id: 'agent-museum', title: 'Museums on Monday', messages: museumConversation() },

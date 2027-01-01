@@ -2548,6 +2548,31 @@
   --ref-chat-voice-share: 0.4;
 }
 
+/* The session info button sits with the end controls and never shrinks. */
+.ui-chat__session-info {
+  flex: none;
+}
+
+.ui-chat__session-info-panel {
+  width: min(280px, calc(100vw - 18px));
+}
+
+/* The details read as a table: quiet names, the figures lined up at the end. */
+.ui-chat__session-info-list {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+}
+
+.ui-chat__session-info-list .ui-description-list__label {
+  color: var(--ref-muted);
+  font-weight: normal;
+}
+
+.ui-chat__session-info-list .ui-description-list__value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The start button and its options sit at the composer's end and never shrink. */
 .ui-chat__voice-start,
 .ui-chat-voice-start,
