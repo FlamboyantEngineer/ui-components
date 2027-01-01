@@ -223,7 +223,7 @@ export function TabsContent({ className, id, render, ...rest }: TabsContentProps
   );
 }
 
-export type { TabsTriggerProps } from './tab.js';
+export type { TabStatus, TabsTriggerProps } from './tab.js';
 export { TabsTrigger } from './tab.js';
 export type { TabDragScope } from './tab-actions.js';
 export { TabDragScopeContext } from './tab-actions.js';

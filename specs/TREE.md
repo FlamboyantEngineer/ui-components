@@ -27,6 +27,13 @@ The expand button shall draw built-in glyphs: a chevron pointing to the inline e
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`
 Verification: `src/components/tree/tree.test.tsx`
 
+### UIC-TREE-1.4 - Leading controls
+
+`renderLeadingActions(item, state)` shall draw the owner's controls at a row's start, in a `ui-tree__leading-actions` element after the expand button or its spacer and before the selection checkbox, marks, icon and label, such as a visibility or lock toggle. Nothing returned draws no element. They act on their own, as the trailing controls do (UIC-TREE-3.3), and focus returns to them when a menu they open closes. Labels line up when the rows of a level return controls of the same width: an owner that gives some rows fewer controls holds their place.
+
+Implementation: `src/components/tree/tree-row.tsx`, `labs/reference/tree.css`
+Verification: `src/components/tree/tree-status.test.tsx`, `e2e/tree.spec.ts`
+
 ## UIC-TREE-2 - Expansion
 
 ### UIC-TREE-2.1 - Expand and collapse
@@ -155,6 +162,13 @@ The branches are counted from the index the tree already keeps of its items, so 
 
 Implementation: `src/components/tree/tree-props.ts`, `src/components/tree/use-tree-expansion-menu.ts`, `src/components/tree/use-tree-branches.ts`, `src/components/tree/tree-row-actions.tsx`, `src/components/tree/tree-row-states.ts`, `src/core/strings/common.ts`
 Verification: `src/components/tree/tree-expansion-menu.test.tsx`, `e2e/tree-actions.spec.ts`
+
+### UIC-TREE-3.11 - Status dots
+
+`getStatus(item)` shall draw a [Status Dot](STATUS-DOT.md) (`ui-tree__status`, also `ui-status-dot`) in the status's `tone` (default `info`) at the row's end, after the label and metadata and before the trailing controls, such as one for unsaved changes. The dot is hidden from assistive technology; the status's `description` ends the row's `aria-description`, after the new row's description (UIC-TREE-3.7). Nothing returned draws no dot.
+
+Implementation: `src/components/tree/tree-row.tsx`, `src/components/tree/tree-item.tsx`, `labs/reference/tree.css`
+Verification: `src/components/tree/tree-status.test.tsx`, `e2e/tree.spec.ts`
 
 ## UIC-TREE-4 - States and options
 
@@ -316,60 +330,62 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 
 ## Hooks
 
-| Hook                      | Kind      | Values                                      | Description                                                                    |
-| ------------------------- | --------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ui-tree`                 | root      |                                             | The tree grid element.                                                         |
-| `ui-tree__section`        | slot      |                                             | A category section's row group (UIC-TREE-8.1).                                 |
-| `ui-tree__section-header` | slot      |                                             | A category section's heading row.                                              |
-| `ui-tree__item`           | slot      |                                             | A row.                                                                         |
-| `ui-tree__drag-handle`    | slot      |                                             | The row's drag handle, in a reorderable tree (also `ui-drag-handle`).          |
-| `ui-tree__expand`         | slot      |                                             | The expand button of a row with children.                                      |
-| `ui-tree__expand-spacer`  | slot      |                                             | Holds the expand button's place in a row without children.                     |
-| `ui-tree__checkbox`       | slot      |                                             | The row's selection checkbox (also `ui-checkbox`).                             |
-| `ui-tree__state-mark`     | slot      |                                             | Holds the current and selected rows' glyph marks, in every row (UIC-TREE-3.7). |
-| `ui-tree__icon`           | slot      |                                             | The row icon (also `ui-icon`).                                                 |
-| `ui-tree__label`          | slot      |                                             | The row label.                                                                 |
-| `ui-tree__new-mark`       | slot      |                                             | The glyph after a new row's label.                                             |
-| `ui-tree__rename-input`   | slot      |                                             | The name field of a row being renamed, inside its label.                       |
-| `ui-tree__rename-error`   | slot      |                                             | The failed rename's inline feedback.                                           |
-| `ui-tree__meta`           | slot      |                                             | Secondary text after the label.                                                |
-| `ui-tree__load-error`     | slot      |                                             | Why the row's children failed to load, with a retry (also `ui-inline-error`).  |
-| `ui-tree__actions`        | slot      |                                             | The row's trailing controls.                                                   |
-| `ui-tree__drop-indicator` | slot      |                                             | The line where a dragged row would land, between rows.                         |
-| `ui-tree__loader`         | slot      |                                             | The loading row below an expanded row whose children are loading.              |
-| `ui-tree__empty`          | slot      |                                             | The empty tree's notice (also `ui-empty-state`).                               |
-| `data-size`               | attribute | `sm`, `md`, `lg`                            | Row spacing.                                                                   |
-| `data-variant`            | attribute | `default`, `picker`                         | Navigation tree or picker.                                                     |
-| `data-expand-glyph`       | attribute | `chevron`, `plus-minus`                     | The expand button's glyphs.                                                    |
-| `data-current-mark`       | attribute | `tint`, `bold`, `underline`, `dot`, `caret` | How the current row is marked.                                                 |
-| `data-selected-mark`      | attribute | `tint`, `dot`, `caret`                      | How selected rows are marked.                                                  |
-| `data-new-mark`           | attribute | `dot`, `caret`                              | The glyph of a new row.                                                        |
-| `data-wrap`               | state     | `true`                                      | Labels may wrap.                                                               |
-| `data-virtualized`        | state     | `true`                                      | Only the rows in view render.                                                  |
-| `data-measured-rows`      | state     | `true`                                      | A tree that virtualizes by itself measures each row's height.                  |
-| `data-reordering`         | state     | `true`                                      | The tree reorders its rows now (`reorder` is set).                             |
-| `data-sectioned`          | state     | `true`                                      | Top-level rows are grouped in category sections (`getSection` is set).         |
-| `data-invalid`            | state     | `true`                                      | The inline rename was refused (React Aria Input).                              |
-| `data-loading`            | state     | `true`                                      | Items are loading.                                                             |
-| `data-current`            | state     | `true`                                      | The current row.                                                               |
-| `data-new`                | state     | `true`                                      | A row the owner marks as new.                                                  |
-| `data-indeterminate`      | state     | `true`                                      | A row that is not selected while some of its descendants are.                  |
-| `data-position`           | attribute | `before`, `after`                           | Which side of its row a drop indicator stands for.                             |
-| `--ui-tree-level`         | property  |                                             | A row's (or loading row's) depth, from 1, for indentation.                     |
-| `data-empty`              | state     | `true`                                      | The tree has no items (React Aria).                                            |
-| `data-focused`            | state     | `true`                                      | The tree, a row or a button has focus (React Aria).                            |
-| `data-focus-visible`      | state     | `true`                                      | Keyboard focus (React Aria).                                                   |
-| `data-selection-mode`     | state     | `single`, `multiple`                        | The selection mode (React Aria).                                               |
-| `data-allows-dragging`    | state     | `true`                                      | React Aria's drag support, on the tree and rows: use `data-reordering`.        |
-| `data-drop-target`        | state     | `true`                                      | The tree, a row or a drop indicator is the current drop target.                |
-| `data-expanded`           | state     | `true`                                      | An expanded row (React Aria).                                                  |
-| `data-has-child-items`    | state     | `true`                                      | A row with children (React Aria).                                              |
-| `data-level`              | state     |                                             | A row's depth, from 1 (React Aria).                                            |
-| `data-selected`           | state     | `true`                                      | A selected row (React Aria).                                                   |
-| `data-disabled`           | state     | `true`                                      | A disabled row or button (React Aria).                                         |
-| `data-hovered`            | state     | `true`                                      | Pointer over a row or button (React Aria).                                     |
-| `data-pressed`            | state     | `true`                                      | A row or button is pressed (React Aria).                                       |
-| `data-dragging`           | state     | `true`                                      | The row being dragged (React Aria).                                            |
-| `data-href`               | state     |                                             | A link row's destination (React Aria).                                         |
-| `data-key`                | state     |                                             | Opaque collection key (React Aria): not the `id`, not for styling.             |
-| `data-collection`         | state     |                                             | React Aria's collection id on the tree and its rows; not for styling.          |
+| Hook                       | Kind      | Values                                      | Description                                                                    |
+| -------------------------- | --------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ui-tree`                  | root      |                                             | The tree grid element.                                                         |
+| `ui-tree__section`         | slot      |                                             | A category section's row group (UIC-TREE-8.1).                                 |
+| `ui-tree__section-header`  | slot      |                                             | A category section's heading row.                                              |
+| `ui-tree__item`            | slot      |                                             | A row.                                                                         |
+| `ui-tree__drag-handle`     | slot      |                                             | The row's drag handle, in a reorderable tree (also `ui-drag-handle`).          |
+| `ui-tree__expand`          | slot      |                                             | The expand button of a row with children.                                      |
+| `ui-tree__expand-spacer`   | slot      |                                             | Holds the expand button's place in a row without children.                     |
+| `ui-tree__leading-actions` | slot      |                                             | The row's leading controls (UIC-TREE-1.4).                                     |
+| `ui-tree__checkbox`        | slot      |                                             | The row's selection checkbox (also `ui-checkbox`).                             |
+| `ui-tree__state-mark`      | slot      |                                             | Holds the current and selected rows' glyph marks, in every row (UIC-TREE-3.7). |
+| `ui-tree__icon`            | slot      |                                             | The row icon (also `ui-icon`).                                                 |
+| `ui-tree__label`           | slot      |                                             | The row label.                                                                 |
+| `ui-tree__new-mark`        | slot      |                                             | The glyph after a new row's label.                                             |
+| `ui-tree__rename-input`    | slot      |                                             | The name field of a row being renamed, inside its label.                       |
+| `ui-tree__rename-error`    | slot      |                                             | The failed rename's inline feedback.                                           |
+| `ui-tree__meta`            | slot      |                                             | Secondary text after the label.                                                |
+| `ui-tree__load-error`      | slot      |                                             | Why the row's children failed to load, with a retry (also `ui-inline-error`).  |
+| `ui-tree__status`          | slot      |                                             | The row's status dot (also `ui-status-dot`, UIC-TREE-3.11).                    |
+| `ui-tree__actions`         | slot      |                                             | The row's trailing controls.                                                   |
+| `ui-tree__drop-indicator`  | slot      |                                             | The line where a dragged row would land, between rows.                         |
+| `ui-tree__loader`          | slot      |                                             | The loading row below an expanded row whose children are loading.              |
+| `ui-tree__empty`           | slot      |                                             | The empty tree's notice (also `ui-empty-state`).                               |
+| `data-size`                | attribute | `sm`, `md`, `lg`                            | Row spacing.                                                                   |
+| `data-variant`             | attribute | `default`, `picker`                         | Navigation tree or picker.                                                     |
+| `data-expand-glyph`        | attribute | `chevron`, `plus-minus`                     | The expand button's glyphs.                                                    |
+| `data-current-mark`        | attribute | `tint`, `bold`, `underline`, `dot`, `caret` | How the current row is marked.                                                 |
+| `data-selected-mark`       | attribute | `tint`, `dot`, `caret`                      | How selected rows are marked.                                                  |
+| `data-new-mark`            | attribute | `dot`, `caret`                              | The glyph of a new row.                                                        |
+| `data-wrap`                | state     | `true`                                      | Labels may wrap.                                                               |
+| `data-virtualized`         | state     | `true`                                      | Only the rows in view render.                                                  |
+| `data-measured-rows`       | state     | `true`                                      | A tree that virtualizes by itself measures each row's height.                  |
+| `data-reordering`          | state     | `true`                                      | The tree reorders its rows now (`reorder` is set).                             |
+| `data-sectioned`           | state     | `true`                                      | Top-level rows are grouped in category sections (`getSection` is set).         |
+| `data-invalid`             | state     | `true`                                      | The inline rename was refused (React Aria Input).                              |
+| `data-loading`             | state     | `true`                                      | Items are loading.                                                             |
+| `data-current`             | state     | `true`                                      | The current row.                                                               |
+| `data-new`                 | state     | `true`                                      | A row the owner marks as new.                                                  |
+| `data-indeterminate`       | state     | `true`                                      | A row that is not selected while some of its descendants are.                  |
+| `data-position`            | attribute | `before`, `after`                           | Which side of its row a drop indicator stands for.                             |
+| `--ui-tree-level`          | property  |                                             | A row's (or loading row's) depth, from 1, for indentation.                     |
+| `data-empty`               | state     | `true`                                      | The tree has no items (React Aria).                                            |
+| `data-focused`             | state     | `true`                                      | The tree, a row or a button has focus (React Aria).                            |
+| `data-focus-visible`       | state     | `true`                                      | Keyboard focus (React Aria).                                                   |
+| `data-selection-mode`      | state     | `single`, `multiple`                        | The selection mode (React Aria).                                               |
+| `data-allows-dragging`     | state     | `true`                                      | React Aria's drag support, on the tree and rows: use `data-reordering`.        |
+| `data-drop-target`         | state     | `true`                                      | The tree, a row or a drop indicator is the current drop target.                |
+| `data-expanded`            | state     | `true`                                      | An expanded row (React Aria).                                                  |
+| `data-has-child-items`     | state     | `true`                                      | A row with children (React Aria).                                              |
+| `data-level`               | state     |                                             | A row's depth, from 1 (React Aria).                                            |
+| `data-selected`            | state     | `true`                                      | A selected row (React Aria).                                                   |
+| `data-disabled`            | state     | `true`                                      | A disabled row or button (React Aria).                                         |
+| `data-hovered`             | state     | `true`                                      | Pointer over a row or button (React Aria).                                     |
+| `data-pressed`             | state     | `true`                                      | A row or button is pressed (React Aria).                                       |
+| `data-dragging`            | state     | `true`                                      | The row being dragged (React Aria).                                            |
+| `data-href`                | state     |                                             | A link row's destination (React Aria).                                         |
+| `data-key`                 | state     |                                             | Opaque collection key (React Aria): not the `id`, not for styling.             |
+| `data-collection`          | state     |                                             | React Aria's collection id on the tree and its rows; not for styling.          |

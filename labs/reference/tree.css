@@ -180,7 +180,12 @@
   font-size: var(--ref-font-size-sm);
 }
 
-.ui-tree__actions {
+.ui-tree__status {
+  flex: none;
+}
+
+.ui-tree__actions,
+.ui-tree__leading-actions {
   display: inline-flex;
   flex: none;
   gap: 2px;

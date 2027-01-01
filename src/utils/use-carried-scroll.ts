@@ -24,6 +24,9 @@ interface ScrollPlace extends ScrollOffset {
 /** What a reader does to scroll on their own, which ends restoring an offset. */
 const readerScrollEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/** Presses inside a scroll area, which may change its mode before its last scroll is reported. */
+const pressEvents = ['keydown', 'pointerdown'] as const;
+
 /** How many frames a fresh scroll area may take to grow its content to the offset. */
 const RESTORE_FRAMES = 20;
 
@@ -161,9 +164,14 @@ export function useCarriedScroll<E extends HTMLElement>(
       place.current = { top, left, anchor: top > 0 ? readAnchor(element) : null };
     };
     element.addEventListener('scroll', onScroll, { passive: true });
+    // The browser reports a scroll at its next frame, so focusing a control that scrolls into view
+    // and pressing it at once (Load more, which changes the mode) leaves no scroll event before
+    // the change: a press reads the place too.
+    for (const type of pressEvents) element.addEventListener(type, onScroll, true);
     return () => {
       stopRestoring?.();
       element.removeEventListener('scroll', onScroll);
+      for (const type of pressEvents) element.removeEventListener(type, onScroll, true);
     };
   }, [mode, layoutRef]);
   return elementRef;

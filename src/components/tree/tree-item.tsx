@@ -20,7 +20,7 @@ import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { treeHooks as hooks } from './tree-hooks.js';
-import type { TreeExpandGlyph, TreeItemData, TreeProps } from './tree-props.js';
+import type { TreeExpandGlyph, TreeItemData, TreeProps, TreeStatus } from './tree-props.js';
 import { type RowContentOptions, TreeRowContent, type TreeRowValues } from './tree-row.js';
 import { renderTreeRowActions, type TreeRowActions } from './tree-row-actions.js';
 import {
@@ -49,6 +49,8 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
   | 'renderLabel'
   | 'renderMeta'
   | 'renderActions'
+  | 'renderLeadingActions'
+  | 'getStatus'
   | 'itemMenu'
   | 'onItemDoubleClick'
   | 'onItemMenuAction'
@@ -75,12 +77,19 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
   expansionMenu: TreeExpansionMenu | null;
 }
 
+/** A row's description: that it is new, then what its status dot says. */
+function joinDescriptions(isNew: string | undefined, status: TreeStatus | null | undefined) {
+  return [isNew, status?.description].filter(Boolean).join(', ') || undefined;
+}
+
 /** What a row element marks on top of React Aria's props. */
 interface RowElementOptions<T extends TreeItemData> extends TreeRowActions<T> {
   /** Only the drag handle starts a pointer drag: the row element is not `draggable` itself. */
   isHandleDrag: boolean;
   /** The row's description while the owner marks it as new. */
-  newDescription: string | undefined;
+  /** The row's description: that it is new, then what its status dot says. */
+  description: string | undefined;
+  isNew: boolean;
   href: string | undefined;
   keyShortcuts: string | undefined;
 }
@@ -108,7 +117,8 @@ function TreeRowElement<T extends TreeItemData>(props: {
     isHandleDrag,
     href,
     keyShortcuts,
-    newDescription,
+    description,
+    isNew,
   } = props.options;
   const isCurrent = useTreeRowState(store, (states) => isCurrentRow(states.currentKey, itemKey));
   const isIndeterminate = useTreeRowState(store, (states) => states.isIndeterminate(itemKey));
@@ -124,8 +134,8 @@ function TreeRowElement<T extends TreeItemData>(props: {
     ...(isMovable ? { ...kept, ...drag } : kept),
     'data-current': isCurrent || undefined,
     'data-indeterminate': isIndeterminate || undefined,
-    'data-new': newDescription === undefined ? undefined : true,
-    'aria-description': newDescription,
+    'data-new': isNew || undefined,
+    'aria-description': description,
     'aria-busy': busy || undefined,
     'aria-current': isCurrent ? (href ? 'page' : true) : undefined,
     'aria-keyshortcuts': isMovable ? keyShortcuts : undefined,
@@ -182,13 +192,15 @@ function useRowContentOptions<T extends TreeItemData>(
   store: TreeRowStore<T>,
 ) {
   const { getTextValue, getIcon, renderLabel, renderMeta, renderActions, expandGlyph } = options;
-  const { checkboxSelection, hasStateMark } = options;
+  const { checkboxSelection, hasStateMark, renderLeadingActions, getStatus } = options;
   return useShallowStable<RowContentOptions<T>>({
     getTextValue,
     getIcon,
     renderLabel,
     renderMeta,
     renderActions,
+    renderLeadingActions,
+    getStatus,
     expandGlyph,
     checkboxSelection,
     hasStateMark,
@@ -228,7 +240,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
   options: TreeRowOptions<T>,
 ): (item: T) => ReactElement {
   const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
-  const { registerRow, isItemNew } = options;
+  const { registerRow, isItemNew, getStatus } = options;
   const actions = useRowActions(options);
   const newDescription = useText(commonStrings).treeItemNew;
   const store = useRowStore(options);
@@ -243,7 +255,8 @@ export function useTreeItemRenderer<T extends TreeItemData>(
         item,
         ...actions,
         store,
-        newDescription: isNew ? newDescription : undefined,
+        isNew,
+        description: joinDescriptions(isNew ? newDescription : undefined, getStatus?.(item)),
         href,
       };
       return (
@@ -291,6 +304,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       getHref,
       isItemNew,
       newDescription,
+      getStatus,
       getTextValue,
       content,
       registerRow,

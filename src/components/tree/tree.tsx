@@ -34,6 +34,7 @@ export type {
   TreeSectionData,
   TreeSelectedMark,
   TreeSize,
+  TreeStatus,
   TreeVariant,
 } from './tree-props.js';
 export type { TreeLoads } from './use-tree-loads.js';

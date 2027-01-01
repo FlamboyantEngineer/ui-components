@@ -5,7 +5,7 @@ import type {
   CollectionSelectionProps,
   ExpansionProps,
 } from '../../core/events.js';
-import type { BaseProps, Key, LoadingState, RefProps, Size } from '../../core/props.js';
+import type { BaseProps, Key, LoadingState, RefProps, Size, Tone } from '../../core/props.js';
 import type { TreeMoveItem } from '../../utils/tree-reorder.js';
 import type { IconSource } from '../icon/icon.js';
 import type { MenuEntry } from '../menu/menu.js';
@@ -79,6 +79,13 @@ export interface TreeMarks {
 /** `chevron` draws chevron-right and chevron-down; `plus-minus` draws plus and minus. */
 export type TreeExpandGlyph = 'chevron' | 'plus-minus';
 export type TreeSize = Extract<Size, 'sm' | 'md' | 'lg'>;
+/** The state a row's dot marks: its tone and the words the row's description reads. */
+export interface TreeStatus {
+  /** Defaults to `info`. */
+  tone?: Tone | undefined;
+  description: string;
+}
+
 /** `picker` is a tree the reader chooses one row from; the stylesheet greys out rows that cannot be chosen. */
 export type TreeVariant = 'default' | 'picker';
 
@@ -141,6 +148,13 @@ export interface TreeProps<T extends TreeItemData>
   renderMeta?: ((item: T, state: TreeItemState) => ReactNode) | undefined;
   /** Trailing controls, such as icon buttons, in the row's actions slot. */
   renderActions?: ((item: T, state: TreeItemState) => ReactNode) | undefined;
+  /**
+   * Controls at the row's start, after the expand button, such as a visibility or lock toggle, in
+   * the row's leading actions slot.
+   */
+  renderLeadingActions?: ((item: T, state: TreeItemState) => ReactNode) | undefined;
+  /** A dot in a tone at the row's end, such as for unsaved changes, read in its description. */
+  getStatus?: ((item: T) => TreeStatus | null | undefined) | undefined;
   /** Persists the uncontrolled expansion through the provider's storage under this key. */
   persistKey?: string | undefined;
   /**
