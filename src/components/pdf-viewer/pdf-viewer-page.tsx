@@ -4,6 +4,7 @@ import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from '
 import { useText } from '../../core/provider.js';
 import { contentStrings } from '../../core/strings/index.js';
 import { useLocale } from '../../primitives/index.js';
+import { fileNameText } from '../../utils/file-name-text.js';
 import { useFocusHandover } from '../../utils/use-focus-handover.js';
 import { Button } from '../button/button.js';
 import { InlineError } from '../inline-error/inline-error.js';
@@ -185,7 +186,7 @@ function AttachmentPins<V extends PdfViewport, C extends PdfTextContent>({
           >
             <Button
               variant="ghost"
-              aria-label={strings.openAttachment(pin.name)}
+              aria-label={strings.openAttachment(fileNameText(pin.name))}
               onPress={() => onOpenAttachment(pin)}
             />
           </span>

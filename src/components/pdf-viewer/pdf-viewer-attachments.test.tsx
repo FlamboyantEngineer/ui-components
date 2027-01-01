@@ -161,4 +161,37 @@ describe('PdfViewer attached files', () => {
     expect(await within(section).findByText("notes.txt can't be shown here.")).toBeInTheDocument();
     expect(engine.pdf.getAttachmentContent).toHaveBeenCalledTimes(3);
   });
+
+  it('UIC-PDF-VIEWER-12.2 UIC-PDF-VIEWER-12.3 UIC-PDF-VIEWER-12.4 shows a name without its direction overrides and saves it as given', async () => {
+    const clicked: HTMLAnchorElement[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
+    const name = 'invoice\u202Efdp.exe';
+    const content = encoder.encode('MZ');
+    await renderReady(
+      { renderAttachment: () => null },
+      createEngine({
+        pins: [{ fileId: 'pin', filename: name, content, pageIndex: 0, rect: [40, 500, 60, 520] }],
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Open attachment invoicefdp.exe' }),
+    ).toBeInTheDocument();
+    const list = await openAttachmentsTab();
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(/^invoicefdp\.exe$/);
+    await userEvent.click(within(list).getByRole('button', { name: 'Download invoicefdp.exe' }));
+    await waitFor(() => expect(clicked).toHaveLength(1));
+    expect(requireDefined(clicked[0]).download).toBe(name);
+
+    await userEvent.click(within(list).getByRole('button', { name: /^invoicefdp\.exe/ }));
+    const section = await screen.findByRole('region', { name: 'invoicefdp.exe' });
+    expect(within(section).getByRole('button', { name: 'Download invoicefdp.exe' })).toBeVisible();
+    expect(await within(section).findByText("invoicefdp.exe can't be shown here.")).toBeVisible();
+    expect(section.querySelector('.ui-pdf-viewer__attachment-name')).toHaveTextContent(
+      /^invoicefdp\.exe$/,
+    );
+  });
 });
