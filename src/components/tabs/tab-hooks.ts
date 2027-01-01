@@ -14,6 +14,7 @@ export const tabsHooks = createHooks(
     'add',
     'tab',
     'indicator',
+    'status',
     'icon',
     'label',
     'count',

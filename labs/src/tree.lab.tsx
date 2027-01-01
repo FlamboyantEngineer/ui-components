@@ -44,6 +44,7 @@ import {
 import { AsyncRenameTree, LiveRenameTree, LockedRenameTree } from './tree-rename-lock.js';
 import { RevealTreeRows } from './tree-reveal-cases.js';
 import { SectionsTree, VirtualSectionsTree } from './tree-sections-cases.js';
+import { StatusTree } from './tree-status-cases.js';
 
 interface Entry {
   id: string;
@@ -443,6 +444,12 @@ mountLab(
           )}
         />
       </div>
+    </LabSection>
+    <LabSection
+      title="Status dots and leading controls"
+      description="An eye hides a layer and a lock marks a fixed one, at the row's start; dots at the end mark unsaved changes and a failed load, read in the row's description."
+    >
+      <StatusTree />
     </LabSection>
     <LabSection
       title="Expand glyphs and wrapping"

@@ -3,6 +3,7 @@
 import {
   type JSX,
   memo,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -11,7 +12,14 @@ import {
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { dataAttributes } from '../../core/hooks.js';
-import type { BaseProps, Key, NativeProps, RefProps, SelectableState } from '../../core/props.js';
+import type {
+  BaseProps,
+  Key,
+  NativeProps,
+  RefProps,
+  SelectableState,
+  Tone,
+} from '../../core/props.js';
 import { SelectionIndicator, Tab as AriaTab } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
@@ -21,6 +29,7 @@ import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
+import { StatusDot } from '../status-dot/status-dot.js';
 import { type TabActions, TabActionsContext, useIsTabDisabled } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import { TabCount, TabRemoveMark } from './tab-parts.js';
@@ -59,6 +68,18 @@ export interface TabsTriggerProps
   countVariant?: BadgeCountVariant | undefined;
   /** The tab's accessible description while it shows a count. Defaults to the provider's `itemCount`. */
   countLabel?: string | undefined;
+  /**
+   * A dot in a tone before the label, such as for unsaved changes. Its description is read as part
+   * of the tab's description.
+   */
+  status?: TabStatus | null | undefined;
+}
+
+/** The state a tab's dot marks: its tone and the words the tab's description reads. */
+export interface TabStatus {
+  /** Defaults to `info`. */
+  tone?: Tone | undefined;
+  description: string;
 }
 
 /** The drag and drop of a movable tab: its element's props, ref and states. */
@@ -107,6 +128,22 @@ function toTabRender(render: TabRender | undefined) {
     : undefined;
 }
 
+/** A middle click on a removable tab, or on its close mark, closes it (UIC-TABS-2.8). */
+function middleClickCloses(onRemove: () => void) {
+  return {
+    onMouseDown: (event: MouseEvent) => {
+      // Keeps the browser from starting its scroll mode on the press.
+      if (event.button === 1) event.preventDefault();
+    },
+    onAuxClick: (event: MouseEvent) => {
+      if (event.button !== 1) return;
+      // A linked tab is an anchor, whose middle click would open its link elsewhere.
+      event.preventDefault();
+      onRemove();
+    },
+  };
+}
+
 /** The props a list's actions add to the element of a tab. */
 function readTabActionProps({
   id: key,
@@ -123,6 +160,7 @@ function readTabActionProps({
   const chords = joinIds(onRemove && 'Delete', keyShortcuts);
   const extra = mergeProps(
     drag ? { ...drag.dragProps, ref: drag.ref } : {},
+    onRemove ? middleClickCloses(onRemove) : {},
     menuTarget,
     rename && !isDisabled ? { onDoubleClick: () => rename.start(key) } : {},
     chords ? { 'aria-keyshortcuts': chords } : {},
@@ -145,18 +183,23 @@ export function TabItem(props: TabItemProps): ReactElement {
     countMax = 99,
     countLabel,
     countVariant,
+    status,
     render,
     className,
     ...rest
   } = props;
   const countId = useId();
+  const statusId = useId();
   const key = rest.id;
   const isDisabled = useIsTabDisabled(key, rest.isDisabled);
   const { rename } = actions;
   const { extra, onRemove } = readTabActionProps({ ...props, isDisabled });
   const shown = normalizeCount(count) || null;
-  const describedBy =
-    shown === null ? rest['aria-describedby'] : joinIds(rest['aria-describedby'], countId);
+  const describedBy = joinIds(
+    rest['aria-describedby'],
+    status ? statusId : undefined,
+    shown === null ? undefined : countId,
+  );
   const name = readTabText(textValue, children);
   // React Aria reads `textValue` from a collection item's props for its overflow menu entry.
   const text = { textValue: name };
@@ -175,6 +218,19 @@ export function TabItem(props: TabItemProps): ReactElement {
       render={toTabRender(extra ? renderWithProps(render, extra) : render)}
     >
       <SelectionIndicator className={hooks.slotClass('indicator')} />
+      {status ? (
+        <>
+          <StatusDot
+            className={hooks.slotClass('status')}
+            tone={status.tone}
+            description={status.description}
+            isDescribedElsewhere
+          />
+          <span id={statusId} hidden>
+            {status.description}
+          </span>
+        </>
+      ) : null}
       {icon ? <Icon {...toIconProps(icon)} className={hooks.slotClass('icon')} /> : null}
       <span
         {...hooks.slot('label', { label: typeof children === 'string' ? children : undefined })}

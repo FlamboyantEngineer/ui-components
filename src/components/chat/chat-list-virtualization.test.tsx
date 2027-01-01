@@ -100,6 +100,18 @@ describe('ChatList with a long list', { timeout: 15_000 }, () => {
     await waitFor(() => expect(third).toHaveFocus());
   });
 
+  it('UIC-CHAT-16.13 keeps a place scrolled to just before the press that passes 100', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChatList conversations={trips(100)} />);
+    await user.tab();
+    // A scroll the browser has not reported yet, as focusing a control scrolls it into view.
+    grid().scrollTop = 720;
+    await user.keyboard('{ArrowDown}');
+    rerender(<ChatList conversations={trips(101)} />);
+    expect(grid()).toHaveAttribute('data-virtualized', 'true');
+    await waitFor(() => expect(grid().scrollTop).toBe(720));
+  });
+
   it('UIC-CHAT-16.13 UIC-LIST-ROW-3.6 waits for an open menu to close before it virtualizes', async () => {
     const user = userEvent.setup();
     const { rerender } = render(list({ conversations: trips(100) }));

@@ -100,7 +100,8 @@
     height var(--ref-duration);
 }
 
-.ui-tabs__icon {
+.ui-tabs__icon,
+.ui-tabs__status {
   flex: none;
 }
 

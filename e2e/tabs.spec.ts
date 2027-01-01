@@ -713,3 +713,26 @@ test('UIC-TABS-1.4 UIC-LABS-3.11 sets vertical tabs apart from their panel in sh
   const text = await boxOf(tabs.getByRole('tabpanel'));
   expect(text.x - (list.x + list.width)).toBeGreaterThanOrEqual(12);
 });
+
+test('UIC-TABS-1.9 UIC-TABS-2.10 marks a tab with a dot and closes a tab by a middle click', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tabs', { section: 'Removable and added tabs' });
+  const demo = page.locator('[data-lab-demo="editable"]');
+  const output = demo.locator('[data-lab-output="notes"]');
+  const recipes = demo.getByRole('tab', { name: 'Recipes' });
+  await expect(recipes).toHaveAccessibleDescription('Unsaved changes');
+  const dot = await boxOf(recipes.locator('.ui-tabs__status'));
+  const label = await boxOf(recipes.locator('.ui-tabs__label'));
+  expect(dot.width).toBe(6);
+  expect(dot.x + dot.width).toBeLessThanOrEqual(label.x);
+  await demo.getByRole('tab', { name: 'Travel' }).click({ button: 'middle' });
+  await expect(output).toHaveText('Notes: Groceries, Recipes');
+  await expect(demo.getByRole('tab', { name: 'Groceries' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(demo.locator('[data-lab-output="reports"]')).toHaveText('Reported selections: none');
+  await lab.expectAccessible();
+});

@@ -3,15 +3,23 @@
 // Whether a tree renders only the rows in view (specs/TREE.md, UIC-TREE-4.5).
 
 import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualization.js';
+import { readSizeProp } from '../../utils/number-props.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
 import { HELD_ITEM_LIMIT, useHeldVirtualization } from '../../utils/use-held-virtualization.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
-import type { TreeItemData, TreeProps } from './tree-props.js';
+import type { TreeItemData, TreeProps, TreeSize } from './tree-props.js';
 
 type VirtualizationProps<T extends TreeItemData> = Pick<
   TreeProps<T>,
   'virtualized' | 'items' | 'getChildren' | 'wrap' | 'rowHeight' | 'onRename'
 >;
+
+const virtualRowHeights: Readonly<Record<TreeSize, number>> = { sm: 28, md: 32, lg: 40 };
+
+/** A virtualized tree's row height (the size's own unless given), and none for one drawn in flow. */
+export function toRowHeight(virtualized: boolean, rowHeight: number | undefined, size: TreeSize) {
+  return virtualized ? readSizeProp(rowHeight, virtualRowHeights[size], 'Tree rowHeight') : null;
+}
 
 /** Whether a tree that virtualizes measures its rows: by itself, with no row height set. */
 export function measuresTreeRows<T extends TreeItemData>({

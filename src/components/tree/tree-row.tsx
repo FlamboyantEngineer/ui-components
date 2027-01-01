@@ -16,6 +16,7 @@ import { DragHandle } from '../drag-handle/drag-handle.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { InlineError } from '../inline-error/inline-error.js';
+import { StatusDot } from '../status-dot/status-dot.js';
 import { TextMatch } from '../text-match/text-match.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import type { TreeRowOptions } from './tree-item.js';
@@ -35,6 +36,8 @@ export type RowContentOptions<T extends TreeItemData> = Pick<
   | 'renderLabel'
   | 'renderMeta'
   | 'renderActions'
+  | 'renderLeadingActions'
+  | 'getStatus'
   | 'expandGlyph'
   | 'checkboxSelection'
   | 'hasStateMark'
@@ -124,8 +127,8 @@ function isSameRowContent<T extends TreeItemData>(
 }
 
 /**
- * One row's anatomy: drag handle, expand button or spacer, selection checkbox, state mark, icon,
- * label, new mark, meta, load error and actions.
+ * One row's anatomy: drag handle, expand button or spacer, leading actions, selection checkbox,
+ * state mark, icon, label, new mark, meta, load error, status dot and actions.
  */
 function TreeRowContentElement<T extends TreeItemData>(props: TreeRowContentProps<T>) {
   const { item, values, options } = props;
@@ -137,12 +140,19 @@ function TreeRowContentElement<T extends TreeItemData>(props: TreeRowContentProp
   const icon = options.getIcon?.(item, state);
   const meta = options.renderMeta?.(item, state);
   const actions = options.renderActions?.(item, state);
+  const leading = options.renderLeadingActions?.(item, state);
+  const status = options.getStatus?.(item);
   return (
     <>
       {options.hasReorder ? (
         <DragHandle className={hooks.slotClass('drag-handle')} isDisabled={!isMovable} />
       ) : null}
       <TreeExpandButton state={state} glyph={options.expandGlyph} />
+      {isEmptyNode(leading) ? null : (
+        <span ref={keepControlFocusReturn} {...hooks.slot('leading-actions')}>
+          {leading}
+        </span>
+      )}
       {props.hasCheckbox ? (
         <Checkbox
           size="sm"
@@ -157,6 +167,14 @@ function TreeRowContentElement<T extends TreeItemData>(props: TreeRowContentProp
       {state.isNew ? <span {...hooks.slot('new-mark')} aria-hidden="true" /> : null}
       {isEmptyNode(meta) ? null : <span {...hooks.slot('meta')}>{meta}</span>}
       <TreeLoadError store={store} itemKey={item.id} />
+      {status ? (
+        <StatusDot
+          className={hooks.slotClass('status')}
+          tone={status.tone}
+          description={status.description}
+          isDescribedElsewhere
+        />
+      ) : null}
       {isEmptyNode(actions) ? null : (
         <span ref={keepControlFocusReturn} {...hooks.slot('actions')}>
           {actions}

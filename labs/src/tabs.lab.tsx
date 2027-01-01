@@ -153,7 +153,13 @@ function EditableTabs() {
           }}
         >
           {notes.map((note) => (
-            <TabsTrigger key={note} id={note}>
+            <TabsTrigger
+              key={note}
+              id={note}
+              status={
+                note === 'Recipes' ? { tone: 'warning', description: 'Unsaved changes' } : undefined
+              }
+            >
               {note}
             </TabsTrigger>
           ))}
@@ -312,7 +318,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Removable and added tabs"
-      description="Press a tab's close mark, or Delete on a focused tab, to remove it; the add button appends one. The host only removes the tab: removing the selected one selects the tab after it, else the one before. Alt, Control, Meta or Shift with Delete or Backspace removes nothing."
+      description="Press a tab's close mark, middle-click a tab, or press Delete on a focused tab, to remove it; a dot marks the unsaved note; the add button appends one. The host only removes the tab: removing the selected one selects the tab after it, else the one before. Alt, Control, Meta or Shift with Delete or Backspace removes nothing."
     >
       <EditableTabs />
     </LabSection>

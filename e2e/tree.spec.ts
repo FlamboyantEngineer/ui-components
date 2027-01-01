@@ -464,3 +464,30 @@ test('UIC-TREE-3.2 UIC-TREE-4.3 fades a disabled row in either variant', async (
     );
   }
 });
+
+test('UIC-TREE-1.4 UIC-TREE-3.11 draws leading controls and status dots on rows', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('tree', { section: 'Status dots and leading controls' });
+  const tree = page.getByRole('treegrid', { name: 'Layers' });
+  const terrain = tree.getByRole('row', { name: 'Terrain' });
+  await expect(terrain).toHaveAccessibleDescription('Unsaved changes');
+  await expect(tree.getByRole('row', { name: 'Labels' })).toHaveAccessibleDescription(
+    'Failed to load',
+  );
+  const dot = await terrain.locator('.ui-tree__status').boundingBox();
+  const name = await terrain.locator('.ui-tree__label').boundingBox();
+  expect(dot && name && dot.x).toBeGreaterThan((name?.x ?? 0) + (name?.width ?? 0) - 1);
+  // Labels line up whether or not a row is locked.
+  const background = await tree
+    .getByRole('row', { name: 'Background' })
+    .locator('.ui-tree__label')
+    .boundingBox();
+  expect(background?.x).toBe(name?.x);
+  await terrain.getByRole('button', { name: 'Hide Terrain' }).click();
+  await expect(page.locator('[data-lab-output]').filter({ hasText: 'Hidden:' })).toHaveText(
+    'Hidden: labels, terrain',
+  );
+  await lab.expectAccessible();
+});
