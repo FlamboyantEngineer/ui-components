@@ -38,7 +38,6 @@ export const chatHooks = createHooks('chat', [
   'voice-turns',
   'voice-bar',
   'voice-start',
-  'session-info',
   'session-info-panel',
   'session-info-list',
   'banner',

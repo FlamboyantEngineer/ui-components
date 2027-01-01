@@ -76,6 +76,7 @@
   "chatEffort": "思考量",
   "chatModelTrigger": "{hasEffort, select, true {モデル: {model}、思考量 {effort}} other {モデル: {model}}}",
   "chatMoreModels": "その他のモデル",
+  "chatSessionSection": "セッション",
   "chatSessionInfo": "セッション情報",
   "chatSessionProvider": "プロバイダー",
   "chatSessionModel": "モデル",

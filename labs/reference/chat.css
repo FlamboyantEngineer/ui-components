@@ -2548,11 +2548,6 @@
   --ref-chat-voice-share: 0.4;
 }
 
-/* The session info button sits with the end controls and never shrinks. */
-.ui-chat__session-info {
-  flex: none;
-}
-
 .ui-chat__session-info-panel {
   width: min(280px, calc(100vw - 18px));
 }
