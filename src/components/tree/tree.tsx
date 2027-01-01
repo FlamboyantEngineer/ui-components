@@ -23,6 +23,8 @@ import { useTreeModel } from './use-tree-model.js';
 
 export type {
   TreeCurrentMark,
+  TreeDraft,
+  TreeDraftAction,
   TreeExpandGlyph,
   TreeHandle,
   TreeItemData,
@@ -64,26 +66,16 @@ function createEmptyRender(isLoading: boolean, emptyState: ReactNode) {
 /** The Tree itself, which `Tree` memoizes. */
 function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const isBoundary = useContext(PrimaryActionKeysContext);
-  const {
-    root,
-    aria,
-    state,
-    items,
-    shown,
-    expansion,
-    selection,
-    reordering,
-    dragAndDrop,
-    keys,
-    ...model
-  } = useTreeModel(props);
-  const children = useTreeChildren(shown, model.renderItem, model.dependencies);
+  const { root, aria, state, expansion, selection, reordering, dragAndDrop, keys, ...model } =
+    useTreeModel(props);
+  const collection = useTreeChildren(model);
   const { isLoading, emptyState, disabledKeys } = state;
   const ariaKeys = createTreeAriaKeys({
     selection: selection.props,
     expansion,
     disabledKeys,
     onAction: keys.onAction,
+    hasDraft: model.draft !== null,
   });
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
@@ -103,7 +95,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
       ref={ref}
       style={root.rowHeight === null ? undefined : containedListWidth}
-      items={shown ? undefined : items}
+      items={collection.items}
       dependencies={model.dependencies}
       renderEmptyState={createEmptyRender(isLoading, emptyState)}
       dragAndDropHooks={dragAndDropHooks}
@@ -129,7 +121,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
         />
       )}
     >
-      {children}
+      {collection.children}
     </AriaTree>
   );
   // Always drawn, so a filter starting or ending keeps the tree mounted; without one it passes through.

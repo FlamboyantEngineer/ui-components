@@ -34,6 +34,7 @@ import {
   NestedTree,
   PrimitiveTree,
 } from './tree-cases.js';
+import { DraftTree, VirtualDraftTree } from './tree-draft-cases.js';
 import { ModalTree } from './tree-modal-case.js';
 import {
   AutomaticVirtualizingTree,
@@ -450,6 +451,13 @@ mountLab(
       description="An eye hides a layer and a lock marks a fixed one, at the row's start; dots at the end mark unsaved changes and a failed load, read in the row's description."
     >
       <StatusTree />
+    </LabSection>
+    <LabSection
+      title="New items"
+      description="New note adds a row at the top, and New note here in a folder's menu adds one first in that folder, which opens for it. Enter or the check creates the note, Escape or the cross drops it; a name already taken shows an error until you type. The virtualized tree opens and scrolls to Shelf 48."
+    >
+      <DraftTree />
+      <VirtualDraftTree />
     </LabSection>
     <LabSection
       title="Expand glyphs and wrapping"

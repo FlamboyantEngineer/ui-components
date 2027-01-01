@@ -328,6 +328,36 @@ A virtualized tree shall reveal a row it has not drawn by scrolling itself to th
 Implementation: `src/utils/use-collection-handle.ts`, `src/components/tree/tree-reveal.ts`
 Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.ts`
 
+## UIC-TREE-10 - New items
+
+### UIC-TREE-10.1 - The new item's row
+
+While the owner holds a `draft` (`TreeDraft`), the tree shall draw a row for an item that is not there yet: first under the row `parentId` names, or without one first in the tree, also in an empty tree, which then shows no empty notice, and under a row without children. The row sits at its parent's level plus one and holds the draft's `icon` where rows have theirs and a field for the name, drawn as the rename field ([UIC-TREE-7.1](#uic-tree-71---renaming-in-place)), named by `label` and hinted by `placeholder`. It is named by `label` and publishes `data-draft`; it is no item of the owner's: the arrow keys, typeahead and selection pass it, and it reads as enabled.
+
+Implementation: `src/components/tree/tree-draft.tsx`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-section.tsx`, `src/components/tree/tree-aria-keys.ts`, `labs/reference/tree.css`
+Verification: `src/components/tree/tree-draft.test.tsx`, `e2e/tree-draft.spec.ts`
+
+### UIC-TREE-10.2 - Opening the way to it
+
+A new draft, and one that moves under another parent, shall open its parent and every row above it in the reader's expansion (`onExpandedChange`), scroll into view and take the focus with its text (`defaultText`, empty by default) selected, in a virtualized tree too and also when a menu that started it gives the focus back to its row a moment later. Under a filter the way to it shows, with its parent open, although nothing there matches, and it stays as the filter changes or clears. A virtualized tree keeps what the reader typed while the row is out of view.
+
+Implementation: `src/components/tree/use-tree-draft-focus.ts`, `src/components/tree/use-tree-filter.ts`
+Verification: `src/components/tree/tree-draft.test.tsx`, `e2e/tree-draft.spec.ts`
+
+### UIC-TREE-10.3 - Creating and cancelling
+
+Enter in the field shall report `onDraftAction({ type: 'create', name })` with the trimmed name; a blank name reports nothing, and no key typed there reaches the tree. Escape reports `{ type: 'cancel' }`, and so does a parent that closes or leaves the items after it opened. `buttons` (`{ create, cancel }`, their accessible names) adds a check and a cross after the field that do the same; the check is disabled while the name is blank. Focus that leaves the row ends nothing. When the owner drops the draft while its field has the focus, the focus goes to the parent's row, or to the first row for a draft at the top.
+
+Implementation: `src/components/tree/tree-draft.tsx`, `src/components/tree/use-tree-draft-focus.ts`, `src/components/tree/use-tree-key-down.ts`
+Verification: `src/components/tree/tree-draft.test.tsx`, `e2e/tree-draft.spec.ts`
+
+### UIC-TREE-10.4 - A refused name
+
+An owner that refuses the name keeps the draft with an `error`: the message shall show under the field as an alert (the rename error's look), the field is marked invalid, described by it and takes the focus again, from the check too. Typing hides the message; Enter reports again even while it shows, and the owner's error shows again after the next report.
+
+Implementation: `src/components/tree/tree-draft.tsx`
+Verification: `src/components/tree/tree-draft.test.tsx`
+
 ## Hooks
 
 | Hook                       | Kind      | Values                                      | Description                                                                    |
@@ -347,6 +377,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 | `ui-tree__new-mark`        | slot      |                                             | The glyph after a new row's label.                                             |
 | `ui-tree__rename-input`    | slot      |                                             | The name field of a row being renamed, inside its label.                       |
 | `ui-tree__rename-error`    | slot      |                                             | The failed rename's inline feedback.                                           |
+| `ui-tree__draft-buttons`   | slot      |                                             | The create and cancel buttons of a new item's row (UIC-TREE-10.3).             |
 | `ui-tree__meta`            | slot      |                                             | Secondary text after the label.                                                |
 | `ui-tree__load-error`      | slot      |                                             | Why the row's children failed to load, with a retry (also `ui-inline-error`).  |
 | `ui-tree__status`          | slot      |                                             | The row's status dot (also `ui-status-dot`, UIC-TREE-3.11).                    |
@@ -369,6 +400,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 | `data-loading`             | state     | `true`                                      | Items are loading.                                                             |
 | `data-current`             | state     | `true`                                      | The current row.                                                               |
 | `data-new`                 | state     | `true`                                      | A row the owner marks as new.                                                  |
+| `data-draft`               | state     | `true`                                      | The row of a new item, not there yet (UIC-TREE-10.1).                          |
 | `data-indeterminate`       | state     | `true`                                      | A row that is not selected while some of its descendants are.                  |
 | `data-position`            | attribute | `before`, `after`                           | Which side of its row a drop indicator stands for.                             |
 | `--ui-tree-level`          | property  |                                             | A row's (or loading row's) depth, from 1, for indentation.                     |
