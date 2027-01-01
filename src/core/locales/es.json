@@ -445,6 +445,8 @@
   "chartYAxes": "Ejes verticales",
   "chartCenterZero": "Centrar el cero",
   "chartAlignZero": "Alinear el cero con {axis}",
+  "chartRadixes": "Base",
+  "chartRadix": "{radix, select, hex {Hexadecimal} dec {Decimal} other {Binario}}",
   "chartHere": "Aquí",
   "chartNearest": "Muestra visible más cercana",
   "chartMinimum": "Mínimo",

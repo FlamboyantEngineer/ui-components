@@ -79,4 +79,11 @@ export const linkedChartHooks = createHooks('linked-line-chart', [
   'y-axis',
   'axis-title',
   'legend-group',
+  'states',
+  'state',
+  'state-edge',
+  'segment',
+  'segment-edge',
+  'state-name',
+  'sample-point',
 ]);

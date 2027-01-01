@@ -23,6 +23,7 @@ import {
   measurementRows,
 } from './linked-measurements.js';
 import {
+  axisTitle,
   drawChannel,
   getCaptureDomain,
   type LinkedChartLayout,
@@ -35,6 +36,7 @@ import { LinkedReadings } from './linked-readings.js';
 import { chartSummary, toCaptureTable } from './linked-summary.js';
 import { findSelectedMark, type LinkedChartMark } from './mark-selection.js';
 import type { ChartViewportProps } from './numeric-axis.js';
+import { applyRadixes, useBusRadixes } from './use-bus-radix.js';
 import { useChartFrame, useLabelMargin } from './use-chart-box.js';
 import { type ChartCursorProps, cursorKey, useChartCursors } from './use-chart-cursors.js';
 import { type ChartDifferentialProps, useChartDifferentials } from './use-chart-differentials.js';
@@ -154,17 +156,41 @@ function useLinkedModel(props: LinkedLineChartProps) {
     [ordered, height, layout, locale, ranges],
   );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
+  const radixes = useBusRadixes();
+  // An overlay's axis titles stand above its axes, so they take the axes' room too.
   const labels = useMemo(
-    () => prepared.axes.flatMap((axis) => axis.y.ticks().map((t) => t.label)),
-    [prepared],
+    () =>
+      prepared.axes.flatMap((axis) => [
+        ...axis.y.ticks().map((t) => t.label),
+        ...(layout === 'overlay' ? [axisTitle(axis)] : []),
+      ]),
+    [prepared, layout],
   );
   const margin = useHeldMargin(Math.max(24, useLabelMargin(element, labels)), ranges.size > 0);
   const left = Math.min(width / 2, margin * (layout === 'overlay' ? prepared.axes.length : 1));
   const view = useChartViewport(props, extent, [left, Math.max(left + 1, width - 32)]);
   const { axis } = view;
-  const lanes = useMemo(() => prepared.channels.map((c) => drawChannel(c, axis)), [prepared, axis]);
+  // A state channel's last state holds to the newest sample of every channel.
+  const hold = extent[1];
+  const drawn = useMemo(
+    () => prepared.channels.map((c) => drawChannel(c, axis, hold)),
+    [prepared, axis, hold],
+  );
+  const lanes = useMemo(() => applyRadixes(drawn, radixes.chosen), [drawn, radixes.chosen]);
   const { axes } = prepared;
-  return { frameRef, setSurface, width, extent, lanes, axes, yAxes, view, height, hasData };
+  return {
+    frameRef,
+    setSurface,
+    width,
+    extent,
+    lanes,
+    axes,
+    yAxes,
+    radixes,
+    view,
+    height,
+    hasData,
+  };
 }
 
 function CaptureView({

@@ -445,6 +445,8 @@
   "chartYAxes": "縦軸",
   "chartCenterZero": "ゼロを中央に配置",
   "chartAlignZero": "ゼロを{axis}に揃える",
+  "chartRadixes": "基数",
+  "chartRadix": "{radix, select, hex {16 進数} dec {10 進数} other {2 進数}}",
   "chartHere": "この位置",
   "chartNearest": "最も近い表示サンプル",
   "chartMinimum": "最小値",

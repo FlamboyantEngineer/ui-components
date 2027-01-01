@@ -14,6 +14,7 @@ import {
 import { ChartReferences, type PlacedReference } from './chart-references.js';
 import type { LinkedChartChannel, LinkedChartLayer } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
+import { StateTrace } from './linked-state-trace.js';
 import { isAxisValue } from './numeric-axis.js';
 
 const swatches = {
@@ -118,6 +119,12 @@ export function LinkedTraces({
     ) : null,
     threshold: <ChartReferences placed={level} />,
   };
+  if (lane.model)
+    return (
+      <g aria-hidden="true" pointerEvents="none" clipPath={clip}>
+        {layers.visible('measured') ? <StateTrace lane={lane} emphasized={emphasized} /> : null}
+      </g>
+    );
   const order = (['reference', 'baseline', 'measured', 'threshold'] as const).filter(
     layers.visible,
   );
