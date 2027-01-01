@@ -34,12 +34,14 @@ interface HeardSpan {
 /**
  * An envelope of loudness: fed the time in milliseconds and the loudness heard then, it returns the
  * mean loudness over the last `window` milliseconds, counting the time before the first as silence.
- * A sound therefore takes the window to reach its full level and the window to fall silent.
+ * A sound therefore takes the window to reach its full level and the window to fall silent. A time
+ * earlier than the last, such as a new clock's, starts the envelope again from silence.
  */
 export function createEnvelope(window = 500): (at: number, loudness: number) => number {
   let spans: HeardSpan[] = [];
   let last: number | undefined;
   return (at, loudness) => {
+    if (last !== undefined && at < last) spans = [];
     if (last !== undefined && at > last) spans.push({ from: last, to: at, loudness });
     last = at;
     const start = at - window;

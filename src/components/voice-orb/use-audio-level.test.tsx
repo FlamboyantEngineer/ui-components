@@ -75,6 +75,15 @@ describe('useAudioLevel', () => {
     expect(source.reads).toBe(unmounted);
   });
 
+  it('UIC-VOICE-ORB-3.2 starts the envelope again from silence when the time goes back', () => {
+    const envelope = createEnvelope(500);
+    for (let at = 0; at <= 5000; at += 10) envelope(at, 1);
+    expect(envelope(5000, 1)).toBe(1);
+    expect(envelope(0, 0)).toBe(0);
+    expect(envelope(16, 0)).toBe(0);
+    expect(envelope(26, 1)).toBeCloseTo(0.02);
+  });
+
   it('UIC-VOICE-ORB-3.2 averages the loudness over the last half second', () => {
     const envelope = createEnvelope(500);
     expect(envelope(0, 1)).toBe(0);
