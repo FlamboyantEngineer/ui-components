@@ -23,6 +23,7 @@ const readings: LineChartSeries[] = [
 function DenseSeries() {
   const [drawsEvery, setDrawsEvery] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [pointsAtRest, setPointsAtRest] = useState(true);
   return (
     <div data-lab-demo="dense-series">
       <Switch isSelected={drawsEvery} onChange={setDrawsEvery}>
@@ -31,11 +32,15 @@ function DenseSeries() {
       <Switch isSelected={showSummary} onChange={setShowSummary}>
         Show summary
       </Switch>
+      <Switch isSelected={pointsAtRest} onChange={setPointsAtRest}>
+        Points at rest
+      </Switch>
       <LineChart
         label="Load over a day"
         series={readings}
         downsample={drawsEvery ? false : undefined}
         showSummary={showSummary}
+        points={pointsAtRest ? 'all' : 'active'}
         formatOptions={{ maximumFractionDigits: 0 }}
       />
     </div>
@@ -46,7 +51,7 @@ export function ChartDenseCases() {
   return (
     <LabSection
       title="Dense series"
-      description="20 000 values, more than twice the plot's width, so the chart downsamples by itself: it draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw. Draw every value passes downsample={false}. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value and draws the rows in view."
+      description="20 000 values, more than twice the plot's width, so the chart downsamples by itself: it draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw. Draw every value passes downsample={false}. Points at rest off asks for the active points only, so only the hovered or focused value and a value alone beside the gap keep a point, so the line reads as a line. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value and draws the rows in view."
     >
       <DenseSeries />
     </LabSection>
