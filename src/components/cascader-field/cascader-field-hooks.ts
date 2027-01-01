@@ -14,6 +14,7 @@ export const cascaderFieldHooks = createHooks('cascader-field', [
   'listbox',
   'option',
   'option-icon',
+  'option-swatch',
   'option-label',
   'option-description',
   'option-shortcut',

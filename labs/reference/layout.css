@@ -284,6 +284,13 @@
   border-radius: var(--ref-radius);
 }
 
+/* A strip along the top edge of the view under it: side to side, a line below, no corners. */
+.ui-toolbar-row[data-variant='edge'] {
+  padding: 4px 8px;
+  background: var(--ref-surface);
+  border-block-end: 1px solid var(--ref-border);
+}
+
 .ui-status-bar {
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);

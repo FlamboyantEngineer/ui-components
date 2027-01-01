@@ -19,6 +19,7 @@ export const comboboxHooks = createHooks(
     'section-header',
     'option',
     'option-icon',
+    'option-swatch',
     'option-label',
     'option-description',
     'option-shortcut',

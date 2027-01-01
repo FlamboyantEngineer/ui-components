@@ -6,7 +6,6 @@ import { useText } from '../../core/provider.js';
 import { commonStrings, contentStrings } from '../../core/strings/index.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useElementSize } from '../../utils/use-element-size.js';
-import { resolveContainment } from '../layout/layout.js';
 import { ResizeHandle } from './resize-handle.js';
 import {
   applySplitSeparatorValue,
@@ -17,7 +16,7 @@ import {
   type SplitViewPane,
 } from './split-layout.js';
 import type { ResizableSplitViewProps } from './split-view.js';
-import { splitViewHooks as hooks } from './styling-hooks.js';
+import { resolveSplitFrame, splitViewHooks as hooks } from './styling-hooks.js';
 import { useSplitOrientation } from './use-split-orientation.js';
 import { type SplitSizes, type SplitSizesOptions, useSplitSizes } from './use-split-sizes.js';
 
@@ -124,6 +123,15 @@ function SeparatorHandle({
   );
 }
 
+/** The name of the separator at `index`, from the caller's text or function, else `fallback`. */
+function toSeparatorLabel(
+  label: ResizableSplitViewProps['separatorLabel'],
+  index: number,
+  fallback: string,
+) {
+  return typeof label === 'function' ? label(index) : (label ?? fallback);
+}
+
 /** A split of two or more panes with a window splitter between each pair. */
 export function ResizableSplitView({
   children,
@@ -137,6 +145,7 @@ export function ResizableSplitView({
   grow,
   fill,
   clip,
+  isBordered = true,
   ref,
   ...props
 }: ResizableSplitViewProps) {
@@ -162,14 +171,11 @@ export function ResizableSplitView({
   }));
   const ids = panes.map((pane) => pane.id);
   const flexible = resolveFlexiblePane(panes);
-  const containment = resolveContainment({ grow, fill, clip }, { fill: true, clip: true });
-  const data = { orientation, resizable: true, resizing: isResizing, ...containment };
+  const frame = resolveSplitFrame({ grow, fill, clip, isBordered });
+  const data = { orientation, resizable: true, resizing: isResizing, ...frame };
   const getLength = () =>
     (horizontal ? rootRef.current?.clientWidth : rootRef.current?.clientHeight) ?? 0;
-  const labelOf = (index: number) =>
-    typeof separatorLabel === 'function'
-      ? separatorLabel(index)
-      : (separatorLabel ?? strings.resize);
+  const labelOf = (index: number) => toSeparatorLabel(separatorLabel, index, strings.resize);
 
   return (
     <div {...rest} ref={setRoot} {...hooks.root({ className, data })}>

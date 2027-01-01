@@ -62,6 +62,7 @@ interface BarPlotProps {
   /** Writes each value, given its datum. */
   writeValue: (datum: ChartDatum) => string;
   renderTooltip: ChartFormatProps<string>['renderTooltip'];
+  onValueAction: ChartFormatProps<string>['onValueAction'];
   references: readonly PlacedReference[];
 }
 
@@ -72,10 +73,18 @@ interface BarPlotProps {
 const BarPlot = /* @__PURE__ */ memo(function BarPlot(props: BarPlotProps) {
   const { geometry, width, height, categories, series, orientation, references } = props;
   const strings = useText(contentStrings, dashboardStrings);
-  const { writeValue } = props;
+  const { writeValue, onValueAction } = props;
   const isVertical = orientation === 'vertical';
-  const points = useChartPoints(geometry.bars, !isVertical);
   const { plot, bars, values, bands } = geometry;
+  const onAction = useMemo(() => {
+    if (!onValueAction) return undefined;
+    return (key: string) => {
+      const bar = bars.find((each) => each.key === key);
+      const at = bar ? categories[bar.index] : undefined;
+      if (bar && at !== undefined) onValueAction(toDatum(series, { ...bar, at }));
+    };
+  }, [bars, categories, series, onValueAction]);
+  const points = useChartPoints(bars, { isVertical: !isVertical, onAction });
   const active = bars.find((bar) => bar.key === points.activeKey);
   // Each bar's name is written once per geometry, so a hover renders only the bars it changes.
   const shapes = useMemo(
@@ -143,6 +152,7 @@ export function BarChart(props: BarChartProps) {
     height: heightProp,
     formatValue,
     renderTooltip,
+    onValueAction,
     categoryLabel,
     summary,
     showSummary,
@@ -203,6 +213,7 @@ export function BarChart(props: BarChartProps) {
           orientation={orientation}
           writeValue={model.writeValue}
           renderTooltip={renderTooltip}
+          onValueAction={onValueAction}
           references={marks.placed}
         />
       )}

@@ -28,7 +28,7 @@ export interface ChartTooltipContext<At = string> {
   at: string;
 }
 
-/** Formatting and tooltip props a bar or line chart shares. */
+/** Formatting, tooltip and action props a bar or line chart shares. */
 export interface ChartFormatProps<At> {
   /**
    * Writes one value in its name, its tooltip and the table, given its datum, for units or
@@ -42,6 +42,11 @@ export interface ChartFormatProps<At> {
    * the value's name, not this content, is what assistive technology reads.
    */
   renderTooltip?: ((context: ChartTooltipContext<At>) => ReactNode) | undefined;
+  /**
+   * Runs with the datum of the value the reader clicked, or pressed Enter or Space on, as to open
+   * its details. With it, each drawn value is a button.
+   */
+  onValueAction?: ((datum: ChartDatum<At>) => void) | undefined;
 }
 
 /** The datum of a drawn value of `series[point.series]`. */

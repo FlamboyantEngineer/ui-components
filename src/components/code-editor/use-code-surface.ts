@@ -91,6 +91,7 @@ export function useCodeSurface(configuration: CodeSurfaceProps) {
     shouldFlipCompletions: _shouldFlipCompletions,
     renderHover: _renderHover,
     size: _size,
+    height: _height,
     resize: _resize,
     wrap: wrapOption = 'soft',
     multiline = true,

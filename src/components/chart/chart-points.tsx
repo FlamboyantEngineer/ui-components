@@ -27,10 +27,12 @@ import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { TooltipContent } from '../tooltip/tooltip.js';
 import { chartHooks as hooks } from './chart-hooks.js';
+import { useMarkElements } from './chart-mark-elements.js';
 import {
   type ChartPoint,
   findNextPoint,
   horizontalKeys,
+  isChoosingKey,
   verticalKeys,
 } from './chart-point-keys.js';
 
@@ -58,6 +60,16 @@ interface ChartPoints {
   plotHandlers: ChartPlotHandlers;
   /** The ref callback of a value's element, the same function for the same key on every render. */
   refFor: (key: string) => (element: SVGElement | null) => void;
+  /** Whether the values are buttons that answer a click, Enter and Space (UIC-CHART-4.8). */
+  isPressable: boolean;
+}
+
+/** How a plot's values move and what choosing one does. */
+interface ChartPointsOptions {
+  /** Runs the categories down, as the bars of a horizontal bar chart do. */
+  isVertical?: boolean | undefined;
+  /** Runs with the key of the value the reader clicked, or pressed Enter or Space on. */
+  onAction?: ((key: string) => void) | undefined;
 }
 
 /** A drawn value's element, worked out once per geometry so a hover renders no other value again. */
@@ -96,51 +108,18 @@ function useEscapeToClose(
 }
 
 /**
- * The stable ref callback of each key, and the key of each element it was given. A callback lives
- * as long as its key is among the points (`prune`), not as long as its element: React detaches and
- * attaches refs again under StrictMode and when an element's type changes, and a new callback each
- * time would re-render every memoized mark.
- */
-function useMarkElements() {
-  const [registry] = useState(() => {
-    const elements = new Map<string, SVGElement>();
-    const keys = new WeakMap<EventTarget, string>();
-    const callbacks = new Map<string, (element: SVGElement | null) => void>();
-    const refFor = (key: string) => {
-      let callback = callbacks.get(key);
-      if (!callback) {
-        let own: SVGElement | null = null;
-        callback = (element) => {
-          // Detaching forgets only the element this callback set, never a newer one.
-          if (own && elements.get(key) === own) elements.delete(key);
-          if (own) keys.delete(own);
-          own = element;
-          if (element) {
-            elements.set(key, element);
-            keys.set(element, key);
-          }
-        };
-        callbacks.set(key, callback);
-      }
-      return callback;
-    };
-    const prune = (live: ReadonlyMap<string, unknown>) => {
-      for (const key of callbacks.keys()) if (!live.has(key)) callbacks.delete(key);
-    };
-    return { elements, keys, refFor, prune };
-  });
-  return registry;
-}
-
-/**
  * One tab stop for a chart's drawn values: the arrow keys move along a series (across the
  * categories) and between series, Home and End jump to a series' ends, and the value hovered or
  * focused shows the tooltip until the pointer leaves, focus moves on or Escape is pressed.
- * `isVertical` runs the categories down, as the bars of a horizontal bar chart do. Pass the same
- * `points` array while the values are unchanged: it is indexed once per array.
+ * `options.isVertical` runs the categories down, as the bars of a horizontal bar chart do, and
+ * `options.onAction` makes the values buttons. Pass the same `points` array while the values are
+ * unchanged: it is indexed once per array.
  */
-export function useChartPoints(points: readonly ChartPoint[], isVertical = false): ChartPoints {
-  return useHeldChartPoints(points, useHeldKeys(), isVertical);
+export function useChartPoints(
+  points: readonly ChartPoint[],
+  options: ChartPointsOptions = {},
+): ChartPoints {
+  return useHeldChartPoints(points, useHeldKeys(), options);
 }
 
 /** The keys of the values a reader stands on, and their setters. */
@@ -164,7 +143,7 @@ export function useHeldKeys(): HeldKeys {
 export function useHeldChartPoints(
   points: readonly ChartPoint[],
   { focusKey, setFocusKey, activeKey: held, setActiveKey }: HeldKeys,
-  isVertical = false,
+  { isVertical = false, onAction }: ChartPointsOptions = {},
 ): ChartPoints {
   const { elements, keys: keyOf, refFor, prune } = useMarkElements();
   const anchor = useRef<SVGElement | null>(null);
@@ -185,7 +164,7 @@ export function useHeldChartPoints(
   const close = useCallback(() => setActiveKey(null), [setActiveKey]);
   useEscapeToClose(activeKey !== null, close, anchor);
   const tabKey = focusKey !== null && byKey.has(focusKey) ? focusKey : points[0]?.key;
-  const latest = useLatest({ byKey, keys: isVertical ? verticalKeys : horizontalKeys });
+  const latest = useLatest({ byKey, keys: isVertical ? verticalKeys : horizontalKeys, onAction });
   const plotHandlers = useMemo<ChartPlotHandlers>(() => {
     const activate = (target: EventTarget) => {
       const key = keyOf.get(target);
@@ -206,7 +185,10 @@ export function useHeldChartPoints(
       onPointerOver: (event) => {
         if (event.pointerType !== 'touch') activate(event.target);
       },
-      onClick: (event) => void activate(event.target),
+      onClick: (event) => {
+        const key = activate(event.target);
+        if (key !== undefined) latest.current.onAction?.(key);
+      },
       onPointerOut: (event) => {
         if (event.pointerType !== 'touch' && keyOf.has(event.target)) setActiveKey(null);
       },
@@ -217,6 +199,12 @@ export function useHeldChartPoints(
         const key = keyOf.get(event.target);
         const from = key === undefined ? undefined : latest.current.byKey.get(key);
         if (!from) return;
+        const choose = latest.current.onAction;
+        if (choose && isChoosingKey(event.nativeEvent)) {
+          event.preventDefault();
+          choose(from.key);
+          return;
+        }
         const all = [...latest.current.byKey.values()];
         const next = findNextPoint(all, from, { key: event.key, keys: latest.current.keys });
         if (!next) return;
@@ -225,7 +213,7 @@ export function useHeldChartPoints(
       },
     };
   }, [elements, keyOf, latest, setActiveKey, setFocusKey]);
-  return { activeKey, tabKey, anchor, plotHandlers, refFor };
+  return { activeKey, tabKey, anchor, plotHandlers, refFor, isPressable: onAction !== undefined };
 }
 
 /** A drawn value: one focusable, named element that renders again only when its own state changes. */
@@ -233,11 +221,13 @@ const ChartMark = /* @__PURE__ */ memo(function ChartMark({
   shape,
   isActive,
   isTabStop,
+  isPressable,
   pointRef,
 }: {
   shape: ChartMarkShape;
   isActive: boolean;
   isTabStop: boolean;
+  isPressable: boolean;
   pointRef: (element: SVGElement | null) => void;
 }) {
   return createElement(shape.element, {
@@ -245,7 +235,7 @@ const ChartMark = /* @__PURE__ */ memo(function ChartMark({
     ...shape.geometry,
     ref: pointRef,
     tabIndex: isTabStop ? 0 : -1,
-    role: 'img',
+    role: isPressable ? 'button' : 'img',
     'aria-label': shape.label,
   });
 });
@@ -264,6 +254,7 @@ export function ChartMarks({
       shape={shape}
       isActive={shape.key === points.activeKey}
       isTabStop={shape.key === points.tabKey}
+      isPressable={points.isPressable}
       pointRef={points.refFor(shape.key)}
     />
   ));

@@ -64,7 +64,8 @@ type OptionKey =
   | 'xReferences'
   | 'formatValue'
   | 'formatAxisValue'
-  | 'renderTooltip';
+  | 'renderTooltip'
+  | 'onValueAction';
 
 /** A line chart's props split into its drawing options and the rest. */
 export function splitLineChartOptions(
@@ -81,6 +82,7 @@ export function splitLineChartOptions(
     formatValue,
     formatAxisValue,
     renderTooltip,
+    onValueAction,
     ...rest
   } = props;
   return [
@@ -95,6 +97,7 @@ export function splitLineChartOptions(
       formatValue,
       formatAxisValue,
       renderTooltip,
+      onValueAction,
     },
     rest,
   ];

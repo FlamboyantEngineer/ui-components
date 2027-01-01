@@ -355,6 +355,29 @@ mountLab(
       />
     </LabSection>
     <LabSection
+      title="Inside a framed panel"
+      description="isBordered={false} leaves the frame to the panel around the split, so its panes reach the panel's edges. The separator stays."
+    >
+      <div
+        data-lab-demo="unbordered"
+        style={{
+          ...frame(480, 160),
+          border: '1px solid var(--ref-border)',
+          borderRadius: 'var(--ref-radius)',
+          overflow: 'hidden',
+        }}
+      >
+        <SplitView
+          isBordered={false}
+          panes={[{ id: 'framed-list' }, { id: 'framed-detail' }]}
+          defaultSizes={[40, 60]}
+          separatorLabel="Resize framed panes"
+        >
+          {[<Pane key="a">List</Pane>, <Pane key="b">Detail</Pane>]}
+        </SplitView>
+      </div>
+    </LabSection>
+    <LabSection
       title="Resizable"
       description="Drag a separator or focus it and use the arrow keys (Shift for fine steps), Home and End. A drag shows the resizing state; release or cancellation finishes it."
     >

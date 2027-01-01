@@ -21,8 +21,22 @@
   flex: 1 1 auto;
 }
 
-.ui-label__icon {
+.ui-label__icon,
+.ui-label__spinner {
   flex: none;
+}
+
+.ui-label[data-variant='muted'] {
+  color: var(--ref-muted);
+}
+
+/* A title over a run of rows: muted, extra small, strong and in capitals. */
+.ui-label[data-variant='overline'] {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-strong);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .ui-label__label {

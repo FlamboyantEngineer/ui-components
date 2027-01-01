@@ -29,9 +29,9 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-edito
 
 ### UIC-CODE-EDITOR-1.4 - Size and wrapping
 
-`size` (`sm`, `md` by default, `lg`) shall publish `data-size`, from which the stylesheet sets the starting height and the source metrics (font size, line height and inset) that the text area, the highlighted copy, the gutter and the caret marker share, so a larger size has larger text and the layers stay level at every size. `wrap` (`soft` by default, or `off`) shall publish `data-wrap` and set the text area's `wrap`: `soft` wraps long lines and `off` scrolls them sideways.
+`size` (`sm`, `md` by default, `lg`) shall publish `data-size`, from which the stylesheet sets the starting height and the source metrics (font size, line height and inset) that the text area, the highlighted copy, the gutter and the caret marker share, so a larger size has larger text and the layers stay level at every size. `wrap` (`soft` by default, or `off`) shall publish `data-wrap` and set the text area's `wrap`: `soft` wraps long lines and `off` scrolls them sideways. `height`, a number of pixels, gives a multiline surface its height in place of the size's starting height, never under 72, as a source that fills the room it is in does; the reader's resize grip starts from it, and without a grip the surface keeps to it. A single-line editor ignores it.
 
-Implementation: `src/components/code-editor/code-editor.tsx`, `labs/reference/code-editor.css`
+Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-surface.tsx`, `labs/reference/code-editor.css`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-1.5 - Toolbar

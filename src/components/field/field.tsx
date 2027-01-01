@@ -307,6 +307,7 @@ export {
   PickerLoadFailed,
   PickerOptionContent,
   PickerOptionRow,
+  PickerSwatch,
   usePickerEmptyContent,
   usePickerPopoverStyle,
 } from './field-picker.js';

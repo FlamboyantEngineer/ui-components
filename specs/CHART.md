@@ -148,6 +148,13 @@ Verification: `src/components/chart/bar-chart.test.tsx`, `src/components/chart/d
 Implementation: `src/components/chart/value-format.ts`, `src/components/chart/use-value-format.ts`, `src/components/chart/chart-format.ts`, `src/components/chart/chart-points.tsx`, `src/components/chart/bar-chart.tsx`, `src/components/chart/bar-chart-model.ts`, `src/components/chart/line-chart.tsx`, `src/components/chart/line-chart-model.ts`, `src/components/chart/line-table.ts`, `src/components/chart/scatter-chart.tsx`, `src/components/chart/scatter-chart-model.ts`, `src/components/chart/scatter-geometry.ts`, `src/components/chart/donut-chart.tsx`, `src/components/chart/donut-table.ts`, `src/components/chart/calendar-heatmap.tsx`, `src/components/chart/calendar-heatmap-model.ts`
 Verification: `src/components/chart/value-format.test.ts`, `src/components/chart/chart-format.test.tsx`, `e2e/chart.spec.ts`
 
+### UIC-CHART-4.8 - Choosing a value
+
+With `onValueAction`, `BarChart`, `LineChart` and `DonutChart` shall make each drawn value a button (`role="button"`, keeping its name) and call `onValueAction` with the value's datum (UIC-CHART-4.7) when the reader clicks it, or presses Enter or Space alone while it is focused; a held key counts once, and the key goes no further. A click opens the value's tooltip as before. A click beside the values, on the legend, the view toggle or the table reports nothing. Without `onValueAction` the values stay images and Enter and Space do nothing.
+
+Implementation: `src/components/chart/chart-points.tsx`, `src/components/chart/chart-format.ts`, `src/components/chart/bar-chart.tsx`, `src/components/chart/line-chart.tsx`, `src/components/chart/line-chart-model.ts`, `src/components/chart/donut-chart.tsx`
+Verification: `src/components/chart/chart-value-action.test.tsx`, `e2e/chart.spec.ts`
+
 ## UIC-CHART-5 - Bar chart
 
 ### UIC-CHART-5.1 - Bars

@@ -181,6 +181,23 @@ mountLab(
       </div>
     </LabSection>
     <LabSection
+      title="Deeper zoom levels"
+      description="zoomLevels gives the control, the keys and the wheel levels of the caller's own, here up to 1600% for the small marks of a panel."
+    >
+      <div data-lab-demo="zoom-levels" style={{ inlineSize: 494, maxInlineSize: '100%' }}>
+        <ImageHotspots
+          aria-label="Front panel up close"
+          src={frontPanel.src}
+          alt=""
+          width={frontPanel.width}
+          height={frontPanel.height}
+          hotspots={[{ ...powerHotspot, label: 'Power' }]}
+          zoomLevels={[100, 200, 400, 800, 1600]}
+          zoomsOnWheel
+        />
+      </div>
+    </LabSection>
+    <LabSection
       title="Hotspot states and zoom"
       description="One hotspot over the power switch in each state, at 100% and 200% of the fit. The rectangle stays on the switch at every zoom."
     >

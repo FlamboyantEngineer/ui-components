@@ -11,7 +11,7 @@ import {
   useSlottedContext,
 } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
-import { FieldPreviousValue, FieldRestorePlace } from '../field/field.js';
+import { FieldPreviousValue, FieldRestorePlace, PickerSwatch } from '../field/field.js';
 import { Icon, toIconProps } from '../icon/icon.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -36,9 +36,14 @@ interface SelectTriggerProps {
 }
 
 function OptionIcon({ option }: { option: ChosenSelectOption }) {
-  return option.icon ? (
-    <Icon {...toIconProps(option.icon)} className={hooks.slotClass('value-icon')} />
-  ) : null;
+  return (
+    <>
+      {option.icon ? (
+        <Icon {...toIconProps(option.icon)} className={hooks.slotClass('value-icon')} />
+      ) : null}
+      <PickerSwatch color={option.swatch} className={hooks.slotClass('value-swatch')} />
+    </>
+  );
 }
 
 /**

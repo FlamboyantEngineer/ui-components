@@ -15,7 +15,7 @@ const values: ChartPoint[] = [
 ];
 
 function Points({ points = values, isVertical = false }) {
-  const navigation = useChartPoints(points, isVertical);
+  const navigation = useChartPoints(points, { isVertical });
   return (
     <>
       <svg role="group" aria-label="Values" {...navigation.plotHandlers}>

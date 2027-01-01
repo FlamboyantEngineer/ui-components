@@ -3,14 +3,10 @@
 import type { ReactNode, Ref } from 'react';
 import type { BaseProps, ContainerProps, ControlSize, Orientation } from '../../core/props.js';
 import type { ElementSize } from '../../utils/use-element-size.js';
-import {
-  type LayoutContainmentProps,
-  type LayoutSpace,
-  resolveContainment,
-} from '../layout/layout.js';
+import type { LayoutContainmentProps, LayoutSpace } from '../layout/layout.js';
 import { ResizableSplitView } from './resizable-split-view.js';
 import type { SplitViewPane } from './split-layout.js';
-import { splitViewHooks as hooks } from './styling-hooks.js';
+import { resolveSplitFrame, splitViewHooks as hooks } from './styling-hooks.js';
 import { useSplitOrientation } from './use-split-orientation.js';
 
 // Other components reach the standalone handle through this main module.
@@ -41,6 +37,11 @@ interface SplitViewBaseProps
   orientation?: Orientation | undefined;
   /** Choose the axis from the parent's content box. Until measured, use `orientation`. */
   getOrientation?: ((size: ElementSize) => Orientation) | undefined;
+  /**
+   * Whether the split draws its own frame. Defaults to `true`; `false` leaves it to the panel the
+   * split sits in, so the panes reach its edges.
+   */
+  isBordered?: boolean | undefined;
 }
 
 export interface FixedSplitViewProps extends SplitViewBaseProps {
@@ -119,6 +120,7 @@ function FixedSplitView({
   grow,
   fill,
   clip,
+  isBordered = true,
   panes: _panes,
   ...rest
 }: FixedSplitViewProps) {
@@ -127,12 +129,11 @@ function FixedSplitView({
     orientation: fallback,
     getOrientation,
   });
-  const containment = resolveContainment({ grow, fill, clip }, { fill: true, clip: true });
   const data = {
     orientation,
     ratio: fixedPane ? `fixed-${fixedPane.pane}` : ratio,
     space,
-    ...containment,
+    ...resolveSplitFrame({ grow, fill, clip, isBordered }),
   };
   return (
     <div

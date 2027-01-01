@@ -23,7 +23,7 @@ import { useToolbarScroll } from './use-toolbar-scroll.js';
 export type { ToolbarRowItem } from './toolbar-row-menu.js';
 
 export type ToolbarRowRole = 'toolbar' | 'group' | 'none';
-export type ToolbarRowVariant = 'plain' | 'surface';
+export type ToolbarRowVariant = 'plain' | 'surface' | 'edge';
 
 /**
  * `wrap` flows the controls, and the groups holding them, onto more rows; `scroll` keeps them on

@@ -23,6 +23,7 @@ import { Paged } from './select-field-paged.js';
 import { StyledValueField, TriggerRefField } from './select-field-trigger-cases.js';
 import { iconsChoices } from './select-icons.js';
 import { nativeChoices } from './select-native.js';
+import { swatchChoices } from './select-swatches.js';
 import { treeChoices } from './select-tree.js';
 
 const fruit: SelectFieldOption[] = [
@@ -441,6 +442,7 @@ mountLab(
     </LabSection>
     {treeChoices}
     {iconsChoices}
+    {swatchChoices}
     {nativeChoices}
     <div data-lab-family="list">
       <LabSection
