@@ -1,0 +1,35 @@
+/* File Drop Overlay: the canvas over the page inside a success border while files are dragged. */
+
+.ui-file-drop-overlay {
+  pointer-events: none;
+}
+
+.ui-file-drop-overlay__panel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 2px solid var(--ref-success);
+  background: color-mix(in srgb, var(--ref-canvas) 85%, transparent);
+  color: var(--ref-text);
+  text-align: center;
+}
+
+.ui-file-drop-overlay__icon {
+  color: var(--ref-success);
+}
+
+.ui-file-drop-overlay__message {
+  font-size: var(--ref-font-size-xl);
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-file-drop-overlay__description {
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-md);
+}
