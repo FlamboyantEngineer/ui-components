@@ -1,0 +1,11 @@
+/* Status Dot: a 6 pixel dot in its tone's fill. */
+
+.ui-status-dot {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ref-radius-full);
+  background: var(--ref-tone-fill);
+  vertical-align: middle;
+}

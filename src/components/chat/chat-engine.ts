@@ -179,7 +179,9 @@ function setQueue(
 function canRetry(engine: ChatEngineContext, message: ChatMessageData) {
   if (engine.run || message.status !== 'error' || message.isDeleted) return false;
   const { replyId, messages } = engine.store.get();
-  return message.id === (replyId ?? messages.at(-1)?.id);
+  if (replyId !== undefined) return message.id === replyId;
+  // Restored, only a failed last message that the controller's assistant wrote is its reply.
+  return message.id === messages.at(-1)?.id && message.authorId === engine.getConfig().assistantId;
 }
 
 function retry(engine: ChatEngineContext, messageId?: string) {

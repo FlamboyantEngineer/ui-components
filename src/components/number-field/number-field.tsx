@@ -47,6 +47,13 @@ export type NumberFieldCommitBehavior = 'snap' | 'validate';
 export type NumberFieldAdornmentPlacement = 'edge' | 'value';
 
 /**
+ * What a number field's step buttons draw, and which side steps up: `amount` has minus at the start
+ * and plus at the end; `turn`, for an angle that grows counterclockwise, a counterclockwise arrow at
+ * the start, which steps up, and a clockwise arrow at the end, which steps down.
+ */
+export type NumberFieldStepper = 'amount' | 'turn';
+
+/**
  * The text-entry attributes a number field hands its input: its keyboard and spelling follow from
  * the number's format, so it takes the hint, autofill and the Enter key's label.
  */
@@ -87,6 +94,12 @@ export interface NumberEntryFieldProps
   decrementIcon?: GlyphComponent | undefined;
   /** The increment button's glyph, such as `IncreaseFontSizeGlyph`. Defaults to plus. */
   incrementIcon?: GlyphComponent | undefined;
+  /**
+   * What the step buttons draw and which side steps up: `amount` (the default) has minus at the
+   * start and plus at the end; `turn`, for an angle that grows counterclockwise, a counterclockwise
+   * arrow at the start that steps up and a clockwise arrow at the end that steps down.
+   */
+  stepper?: NumberFieldStepper | undefined;
   /**
    * Preset values the step buttons and plain Arrow Up and Arrow Down move through, to the next
    * larger or smaller one, such as font sizes. Any number in the range can still be typed, and
@@ -135,6 +148,7 @@ export type NumberControlConfig = Pick<
   | 'showStepper'
   | 'decrementIcon'
   | 'incrementIcon'
+  | 'stepper'
   | 'stepValues'
   | 'startAdornment'
   | 'endAdornment'
@@ -267,6 +281,7 @@ function NumberEntryField({
   const steps: NumberSteps = { step: step ?? 1, smallStep, largeStep, minValue, maxValue };
   const data = {
     showStepper,
+    stepper: showStepper && props.stepper === 'turn' ? 'turn' : undefined,
     radix,
     adornmentPlacement: endAdornmentPlacement === 'value' ? 'value' : undefined,
   };

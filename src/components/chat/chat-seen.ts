@@ -68,6 +68,17 @@ function listMessageUnseen(
   return items;
 }
 
+/**
+ * How the times `a` and `b` compare as instants, so offsets and fractions of a second count; when
+ * either does not read as a time, as text.
+ */
+function compareTimes(a: string, b: string): number {
+  const first = Date.parse(a);
+  const second = Date.parse(b);
+  if (Number.isNaN(first) || Number.isNaN(second)) return a < b ? -1 : Number(a > b);
+  return first - second;
+}
+
 const nothingSeen = { hasContent: false, toolCalls: 0 };
 
 /**
@@ -82,7 +93,7 @@ export function listUnseenChatItems(
   const index = seen ? messages.findIndex((message) => message.id === seen.messageId) : -1;
   return messages.flatMap((message, at) => {
     if (seen && index < 0) {
-      return message.createdAt > seen.createdAt
+      return compareTimes(message.createdAt, seen.createdAt) > 0
         ? listMessageUnseen(message, options, nothingSeen)
         : [];
     }
@@ -144,7 +155,8 @@ export function markChatSeen(
   const next = toSeen(message);
   if (!seen) return next;
   const seenIndex = messages.findIndex((entry) => entry.id === seen.messageId);
-  const isBehind = seenIndex < 0 ? seen.createdAt <= next.createdAt : seenIndex < index;
+  const isBehind =
+    seenIndex < 0 ? compareTimes(seen.createdAt, next.createdAt) <= 0 : seenIndex < index;
   if (isBehind) return next;
   if (seenIndex !== index) return seen;
   return {

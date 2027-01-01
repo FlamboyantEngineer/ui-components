@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type Ref, useRef } from 'react';
 import type { HookProps } from '../core/hooks.js';
 import type { Orientation } from '../core/props.js';
 import {
@@ -33,6 +33,8 @@ export interface AdaptedSliderProps<T extends number | number[]> {
   /** The members that replace the slider's own in the state the parts inside read. */
   adapt: (state: AdaptableSliderState) => Partial<AdaptableSliderState>;
   id?: string | undefined;
+  /** The slider's group element. */
+  ref?: Ref<HTMLDivElement> | undefined;
   'aria-label': string;
   'aria-describedby'?: string | undefined;
   'aria-details'?: string | undefined;
@@ -58,6 +60,7 @@ export function AdaptedSlider<T extends number | number[]>({
   adapt,
   children,
   formatOptions,
+  ref,
   ...props
 }: AdaptedSliderProps<T>) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -69,7 +72,7 @@ export function AdaptedSlider<T extends number | number[]>({
     <SliderStateContext value={state}>
       <SliderTrackContext value={{ ...trackProps, ref: trackRef }}>
         <SliderOutputContext value={outputProps}>
-          <div {...groupProps} {...slot}>
+          <div {...groupProps} {...slot} ref={ref}>
             {children}
           </div>
         </SliderOutputContext>

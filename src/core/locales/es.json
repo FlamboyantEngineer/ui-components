@@ -590,6 +590,8 @@
   "maskTooLong": "Demasiado largo para este formato. No se ha pegado nada.",
   "numberIncrease": "Aumentar",
   "numberDecrease": "Disminuir",
+  "numberTurnCounterclockwise": "Girar en sentido antihorario",
+  "numberTurnClockwise": "Girar en sentido horario",
   "rangeOverflow": "Introduce {maximum} o menos.",
   "stepMismatch": "Introduce un valor en incrementos de {step}.",
   "clearSearch": "Borrar búsqueda",
