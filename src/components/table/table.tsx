@@ -154,6 +154,12 @@ export interface TableProps<T extends TableRow>
   /** Keeps the header in view while the table scrolls. */
   stickyHeader?: boolean | undefined;
   /**
+   * Starts at the last row and follows rows added at the end while the reader is at the end, as in
+   * a log. Scrolling up stops following until the reader scrolls back to the end. No effect on a
+   * table shown by pages.
+   */
+  stickToBottom?: boolean | undefined;
+  /**
    * Renders only the rows in view. Unset, a table with more than 100 rows
    * on its current page, counting nested rows, does so unless it
    * pins a column or rows, or wraps cells in rows of a set `rowHeight`; `false` always draws every row.
@@ -302,7 +308,6 @@ function TableElement<T extends TableRow>({
       contentWidths={contentWidths}
     />
   );
-  const label = rest['aria-label'];
   return (
     <div
       {...grid.rootProps}
@@ -335,13 +340,14 @@ function TableElement<T extends TableRow>({
         widths={grid.widths}
         onFocusCapture={grid.onFocusCapture}
         menu={useTableMenu(rest)}
+        sticksToBottom={Boolean(rest.stickToBottom) && !view.pages}
       >
         {element}
       </TableScroll>
       {view.pages ? (
         <Pagination
           className={hooks.slotClass('pagination')}
-          aria-label={label ? strings.paginationOf(label) : undefined}
+          aria-label={rest['aria-label'] ? strings.paginationOf(rest['aria-label']) : undefined}
           pageCount={view.pages.pageCount}
           page={view.pages.page}
           onPageChange={view.pages.onPageChange}

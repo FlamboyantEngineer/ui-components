@@ -236,3 +236,43 @@ export function VirtualPages() {
     </div>
   );
 }
+
+interface LogLine {
+  id: string;
+  time: string;
+  message: string;
+}
+
+const logLine = (index: number): LogLine => ({
+  id: `line-${index}`,
+  time: `12:${String(Math.floor(index / 60) % 60).padStart(2, '0')}:${String(index % 60).padStart(2, '0')}`,
+  message: `Step ${index + 1} finished`,
+});
+
+const logColumns: TableColumn<LogLine>[] = [
+  { id: 'time', header: 'Time', width: 100 },
+  { id: 'message', header: 'Message', isRowHeader: true },
+];
+
+/** A log that starts at its last line and follows added lines while the reader is at the end. */
+export function StickToBottomLog() {
+  const [lines, setLines] = useState(() =>
+    Array.from({ length: 12 }, (_, index) => logLine(index)),
+  );
+  const add = (count: number) =>
+    setLines((before) => [
+      ...before,
+      ...Array.from({ length: count }, (_, index) => logLine(before.length + index)),
+    ]);
+  return (
+    <div data-lab="stick-to-bottom" style={{ display: 'grid', gap: 8, width: 420 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button onPress={() => add(1)}>Add a line</Button>
+        <Button onPress={() => add(20)}>Add 20 lines</Button>
+      </div>
+      <div style={{ height: 220, display: 'flex', flexDirection: 'column' }}>
+        <Table aria-label="Build log" rows={lines} columns={logColumns} size="sm" stickToBottom />
+      </div>
+    </div>
+  );
+}
