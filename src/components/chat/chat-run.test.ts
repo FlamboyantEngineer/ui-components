@@ -150,6 +150,12 @@ describe('useChatController request lifetime', () => {
     act(() => result.current.resetConversation([failed]));
     expect(result.current.props.sessionKey).not.toBe(key);
     expect(result.current.props.canRetry(failed)).toBe(true);
+    // Restored, a failed last message is the controller's to retry only when its assistant wrote it.
+    const theirs = { ...textMessage('theirs', 'ana', 'Sent'), status: 'error' as const };
+    act(() => result.current.resetConversation([failed, theirs]));
+    expect(result.current.props.canRetry(theirs)).toBe(false);
+    act(() => result.current.props.onRetry(theirs.id));
+    expect(result.current.messages).toEqual([failed, theirs]);
   });
 });
 

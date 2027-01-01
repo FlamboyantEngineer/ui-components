@@ -129,9 +129,11 @@ function labelPreset(
   strings: TextOfModules<[typeof commonStrings, typeof fieldStrings, typeof tableStrings]>,
 ): string {
   if ('getValue' in preset) return preset.label;
-  if (context.kind !== 'date-range' || preset.label || preset.amount === 0) {
+  if (context.kind !== 'date-range' || preset.label) {
     return formatRelativePreset(preset, context.locale);
   }
+  // A range of no units is today alone, whatever its unit.
+  if (preset.amount === 0) return formatRelativePreset({ amount: 0, unit: 'day' }, context.locale);
   const { amount, unit } = preset;
   return amount < 0 ? strings.lastPeriod(-amount, unit) : strings.nextPeriod(amount, unit);
 }
