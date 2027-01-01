@@ -191,6 +191,8 @@ test('UIC-CHART-15.2 UIC-CHART-15.3 edits a cursor in units and deletes targeted
   const field = chart.getByRole('textbox', { name: 'Cursor C', exact: true });
   await field.fill('820 V');
   await field.press('Enter');
+  // Enter saves once its task ends: wait for the refusal, or the next fill would be what it saves.
+  await expect(chart.getByText(/^Enter a position from /)).toBeVisible();
   await expect(field).toBeVisible();
   await field.fill('820 ns');
   await field.press('Enter');
