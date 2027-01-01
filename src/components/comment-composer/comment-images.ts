@@ -2,8 +2,8 @@
 // it, with its size word (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-3).
 
 import type { ReactNode } from 'react';
-import type { CommentMentionFieldProps, CommentTextSegment } from './comment-mentions.js';
 import { fitText } from '../../utils/fit-text.js';
+import type { CommentMentionFieldProps, CommentTextSegment } from './comment-mentions.js';
 import { splitTokens } from './comment-scan.js';
 
 /**
