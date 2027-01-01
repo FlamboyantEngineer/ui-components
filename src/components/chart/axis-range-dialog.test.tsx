@@ -99,7 +99,7 @@ it('UIC-CHART-15.11 applies the bounds on Enter in a field', async () => {
   const user = userEvent.setup();
   await openRange(user, 0);
   await user.keyboard('5{Tab}{Control>}a{/Control}60{Enter}');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   const ranges = requireDefined(onYRangesChange.mock.lastCall)[0];
   expect(ranges.get(getYAxisKey(ramp, 'rows'))).toEqual([5, 60]);
 });
