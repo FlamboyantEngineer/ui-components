@@ -90,4 +90,5 @@ export const linkedChartHooks = createHooks('linked-line-chart', [
   'row-name',
   'row-separator',
   'range-fields',
+  'live-toggle',
 ]);

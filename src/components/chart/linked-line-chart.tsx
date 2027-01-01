@@ -32,6 +32,7 @@ import {
 import { LinkedPlots } from './linked-plots.js';
 import { LinkedReadings } from './linked-readings.js';
 import { chartSummary, toCaptureTable } from './linked-summary.js';
+import { LiveToggle } from './live-toggle.js';
 import { findSelectedMark, type LinkedChartMark } from './mark-selection.js';
 import type { ChartViewportProps } from './numeric-axis.js';
 import { applyRadixes, useBusRadixes } from './use-bus-radix.js';
@@ -39,6 +40,7 @@ import { useChartFrame } from './use-chart-box.js';
 import { type ChartCursorProps, cursorKey, useChartCursors } from './use-chart-cursors.js';
 import { type ChartDifferentialProps, useChartDifferentials } from './use-chart-differentials.js';
 import { useLinkedLayout } from './use-linked-layout.js';
+import { type LinkedChartLiveProps, useLiveView } from './use-live-view.js';
 import { useReadingSelection } from './use-reading-selection.js';
 import { type LinkedChartYZoomProps, useYRanges } from './use-y-zoom.js';
 
@@ -48,7 +50,8 @@ export interface LinkedLineChartProps
     ChartViewportProps,
     ChartCursorProps,
     ChartDifferentialProps,
-    LinkedChartYZoomProps {
+    LinkedChartYZoomProps,
+    LinkedChartLiveProps {
   /** Accepted entry suffixes and their multipliers in source x units. */
   xUnits?: Readonly<Record<string, number>> | undefined;
   /** Additional readout rows, supplied directly or calculated from the current capture and cursors. */
@@ -149,16 +152,21 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const { ranges, actions: yAxes } = useYRanges(props);
   // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
   const ordered = useMemo(() => orderChannels(channels), [channels]);
-  const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
+  const capture = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
+  const { extent, hasData } = capture;
+  const live = useLiveView(props, extent);
   const radixes = useBusRadixes();
-  const { prepared, view, height } = useLinkedLayout(props, {
-    ordered,
-    element,
-    width,
-    locale,
-    ranges,
-    extent,
-  });
+  const { prepared, view, height } = useLinkedLayout(
+    { ...props, ...live.viewProps },
+    {
+      ordered,
+      element,
+      width,
+      locale,
+      ranges,
+      extent: live.extent,
+    },
+  );
   const { axis } = view;
   // A state channel's last state holds to the newest sample of every channel.
   const hold = extent[1];
@@ -180,6 +188,7 @@ function useLinkedModel(props: LinkedLineChartProps) {
     view,
     height,
     hasData,
+    live: live.live,
   };
 }
 
@@ -274,6 +283,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     yRanges,
     defaultYRanges,
     onYRangesChange,
+    liveSpan,
     ...frame
   } = props;
   const strings = useText(commonStrings, contentStrings, dashboardStrings);
@@ -299,6 +309,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
       })}
       ref={frameRef}
       isEmpty={!hasData}
+      actions={model.live ? <LiveToggle live={model.live} /> : undefined}
       table={table}
       summary={chartSummary({ ...props, formatX: model.view.writeX }, strings)}
     >

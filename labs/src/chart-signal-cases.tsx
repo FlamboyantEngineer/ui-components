@@ -10,6 +10,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import type { Tone } from '../../src/core/props.js';
 import { i2c, powerUp, spi } from './chart-signal-data.js';
 import { LabSection } from './chrome/index.js';
+import { LiveCapture } from './live-capture.js';
 
 const seconds = (value: number) => `${value.toFixed(2)} s`;
 const microseconds = (value: number) => `${value.toFixed(1)} µs`;
@@ -185,6 +186,12 @@ export function ChartSignalCases() {
         description="Rows: every channel a compact row of one plot, named in the gutter. One I2C transaction at 100 kHz: a write of register 0x10 to device 0x50, then a repeated start and a one-byte read ended by NACK. SDA is read 2.5 µs after each rising SCL edge; the decoded row names start, direction, ACK, NACK and stop, shortened to a letter where a name does not fit until you zoom in."
       >
         <I2cBus />
+      </LabSection>
+      <LabSection
+        title="Live capture"
+        description="Three rows streaming at their own rates: the sensor every 50 ms, the counter every half second and the status now and then, each keeping its last 30 seconds. The view follows the newest sample with the last 10 seconds, filling from the left at first. Pan or zoom to hold the view; scroll back to the newest sample or press Live to follow again at your zoom. The status holds its last state up to the newest sample."
+      >
+        <LiveCapture />
       </LabSection>
     </>
   );

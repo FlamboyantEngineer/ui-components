@@ -451,6 +451,7 @@
   "chartSetRangeTitle": "Set range",
   "chartSetRangeDescription": "The visible range of the {axis} axis.",
   "chartApplyRange": "Apply",
+  "chartLive": "Live",
   "chartRangeMissing": "Enter a minimum and a maximum.",
   "chartRangeOrder": "The minimum must be below the maximum.",
   "chartRangeLog": "A logarithmic axis starts above zero.",
