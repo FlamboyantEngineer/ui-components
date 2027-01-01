@@ -122,6 +122,26 @@ describe('RelativeDateField presets', () => {
     expect(optionTexts()).toEqual(['Previous 2 weeks']);
   });
 
+  it('UIC-RELATIVE-DATE-FIELD-2.3 names a range of no units Today, whatever its unit', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    renderInLocale(
+      <RelativeDateField
+        label="Period"
+        mode="date-range"
+        presets={[
+          { amount: 0, unit: 'week' },
+          { amount: 0, unit: 'month' },
+        ]}
+        onCommit={onCommit}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Period$/ }));
+    expect(optionTexts()).toEqual(['Today', 'Today']);
+    await user.click(screen.getAllByRole('option', { name: 'Today' })[0] ?? document.body);
+    expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-05-23', end: '2026-05-23' });
+  });
+
   it('UIC-RELATIVE-DATE-FIELD-2.3 words a period in the language of its message', async () => {
     const user = userEvent.setup();
     const presets = [
