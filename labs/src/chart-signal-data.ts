@@ -10,12 +10,6 @@ import type {
 } from '../../src/components/chart/index.js';
 import type { Tone } from '../../src/core/props.js';
 
-/** A small, repeatable noise in [0, 1) from an integer. */
-function noise(n: number) {
-  const x = Math.sin(n * 12.9898 + 78.233) * 43_758.5453;
-  return x - Math.floor(x);
-}
-
 const at = (x: number, y: number | null): LinkedChartSample => ({ x, y });
 const held = (pairs: ReadonlyArray<readonly [number, number]>) => pairs.map(([x, y]) => at(x, y));
 
@@ -182,12 +176,102 @@ export function spi(
   ];
 }
 
-/** Eight data lines of random bits, for a wide logic capture. */
-export function dataLines(count: number): LinkedChartChannel[] {
-  return range(count).map((bit) => ({
-    id: 'd' + String(bit),
-    label: 'D' + String(bit),
-    states: bitStates,
-    samples: range(40).map((i) => at(i / 4, noise(bit * 97 + i) > 0.5 ? 1 : 0)),
-  }));
+const i2cMarks: LinkedChartState[] = [
+  { label: 'Start', tone: 'info' },
+  { label: 'W' },
+  { label: 'R' },
+  { label: 'ACK', tone: 'success' },
+  { label: 'NACK', tone: 'warning' },
+  { label: 'Stop' },
+];
+
+/** The decoded row's marks by their index in `i2cMarks`. */
+const i2cStart = 0;
+const i2cWrite = 1;
+const i2cRead = 2;
+const i2cAck = 3;
+const i2cNack = 4;
+const i2cStop = 5;
+
+/** An I2C capture, one bit every 10 µs: SCL and SDA levels and the decoded row. */
+function createI2c() {
+  const lines = { at: 5, scl: [at(0, 1)], sda: [at(0, 1)], decoded: [idle(0)] };
+  const mark = (x: number, index: number) => lines.decoded.push(at(x, index));
+  const bit = (high: boolean) => {
+    const t = lines.at;
+    lines.sda.push(at(t + 1, high ? 1 : 0));
+    lines.scl.push(at(t + 5, 1), at(t + 10, 0));
+    lines.at += 10;
+  };
+  return {
+    lines,
+    /** A start or repeated start: SDA falls while SCL is high. */
+    start() {
+      const t = lines.at;
+      mark(t, i2cStart);
+      lines.sda.push(at(t + 1, 1), at(t + 7.5, 0));
+      lines.scl.push(at(t + 5, 1), at(t + 10, 0));
+      lines.at += 10;
+    },
+    /** `count` bits of `value`, most significant first, decoded as one value. */
+    value(value: number, count: number) {
+      lines.decoded.push(word(lines.at, value));
+      for (const index of range(count)) bit(((value >> (count - 1 - index)) & 1) === 1);
+    },
+    /** A one-bit field decoded as a mark: direction, ACK or NACK. */
+    field(high: boolean, index: number) {
+      mark(lines.at, index);
+      bit(high);
+    },
+    /** A stop: SDA rises while SCL is high. */
+    stop() {
+      const t = lines.at;
+      mark(t, i2cStop);
+      lines.sda.push(at(t + 1, 0), at(t + 7.5, 1));
+      lines.scl.push(at(t + 5, 1));
+      lines.decoded.push(idle(t + 10));
+      lines.at += 10;
+    },
+  };
+}
+
+/** A register write then a one-byte read through a repeated start, at 100 kHz. */
+export function i2c(radix: LinkedChartRadix): LinkedChartChannel[] {
+  const bus = createI2c();
+  bus.start();
+  bus.value(0x50, 7);
+  bus.field(false, i2cWrite);
+  bus.field(false, i2cAck);
+  bus.value(0x10, 8);
+  bus.field(false, i2cAck);
+  bus.start();
+  bus.value(0x50, 7);
+  bus.field(true, i2cRead);
+  bus.field(false, i2cAck);
+  bus.value(0x5a, 8);
+  bus.field(true, i2cNack);
+  bus.stop();
+  const { lines } = bus;
+  const close = lines.at + 5;
+  lines.scl.push(at(close, 1));
+  lines.sda.push(at(close, 1));
+  lines.decoded.push(idle(close));
+  return [
+    { id: 'scl', label: 'SCL', states: bitStates, stateNames: 'hidden', samples: lines.scl },
+    {
+      id: 'sda',
+      label: 'SDA',
+      states: bitStates,
+      stateNames: 'hidden',
+      sampling: { clock: 'scl', edge: 'rising', delay: 2.5 },
+      samples: lines.sda,
+    },
+    {
+      id: 'sda-bytes',
+      label: 'SDA data',
+      states: i2cMarks,
+      bus: { bits: 8, radix },
+      samples: lines.decoded,
+    },
+  ];
 }
