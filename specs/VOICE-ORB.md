@@ -45,7 +45,7 @@ Verification: `src/components/voice-orb/use-audio-level.test.tsx`
 
 ### UIC-VOICE-ORB-3.2 - Envelope
 
-The level returned shall be the envelope of the loudness: its mean over the last `window` milliseconds (500 by default), counting the time before the first frame as silence, so a sound takes the window to reach its full level and the window to fall silent. A time earlier than the last, such as a new clock's, starts the envelope again from silence. `createEnvelope(window)` gives the same envelope to a host that measures its own loudness. A change under 0.01 from the level last returned renders only once the level holds still.
+The level returned shall be the envelope of the loudness: its mean over the last `window` milliseconds (500 by default), counting the time before the first frame as silence, so a sound takes the window to reach its full level and the window to fall silent. A time earlier than the last, such as a new clock's, starts the envelope again from silence, and a reading counts for at most a fifth of the window before it, so a gap between readings, such as a hidden page's, counts as silence. `createEnvelope(window)` gives the same envelope to a host that measures its own loudness. A change under 0.01 from the level last returned renders only once the level holds still.
 
 Implementation: `src/components/voice-orb/audio-level.ts`, `src/components/voice-orb/use-audio-level.ts`, `src/components/voice-orb/index.ts`
 Verification: `src/components/voice-orb/use-audio-level.test.tsx`
