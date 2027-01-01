@@ -114,6 +114,8 @@ export type GlyphName =
   | 'play'
   | 'pause'
   | 'backward'
+  | 'turn-counterclockwise'
+  | 'turn-clockwise'
   | 'forward'
   | 'play-circle'
   | 'arrow-path-rounded-square'

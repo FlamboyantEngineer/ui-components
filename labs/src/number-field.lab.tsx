@@ -286,6 +286,29 @@ function FastSteps() {
   );
 }
 
+function TurningSteps() {
+  const [committed, setCommitted] = useState<number | null>(90);
+  return (
+    <>
+      <NumberField
+        label="Angle"
+        showStepper
+        stepper="turn"
+        description="The arrow at the start turns counterclockwise and raises the angle; the one at the end turns clockwise. Shift turns by 45."
+        defaultValue={90}
+        minValue={-180}
+        maxValue={180}
+        step={15}
+        largeStep={45}
+        endAdornment="°"
+        onCommit={setCommitted}
+        data-lab-field="turn"
+      />
+      <LabOutput name="Angle">{committed === null ? 'empty' : committed}</LabOutput>
+    </>
+  );
+}
+
 function FineSteps() {
   const [committed, setCommitted] = useState<number | null>(1e-7);
   return (
@@ -362,6 +385,12 @@ mountLab(
       description="Modifier steps from the arrow keys and the step buttons, and a scrub handle. A scrub the browser cancels (a pen leaving the screen) puts the start value back and saves nothing."
     >
       <FastSteps />
+    </LabSection>
+    <LabSection
+      title="Turning steps"
+      description="An angle that grows counterclockwise, with turning arrows for step buttons."
+    >
+      <TurningSteps />
     </LabSection>
     <NumberFieldPresetsSection />
     <NumberFieldDisplays />

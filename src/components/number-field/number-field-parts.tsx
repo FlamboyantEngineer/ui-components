@@ -3,7 +3,9 @@
 import { type KeyboardEvent, type ReactNode, type RefObject, useId, useRef } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph, ScrubGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { Glyph } from '../../core/provider.js';
+import { Glyph, useText } from '../../core/provider.js';
+import { fieldStrings } from '../../core/strings/index.js';
+import { TurnClockwiseGlyph, TurnCounterclockwiseGlyph } from '../../core/view-glyphs.js';
 import { Button as AriaButton, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { FreeControls } from '../../utils/free-controls.js';
@@ -12,6 +14,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import type { FieldState } from '../field/field.js';
+import type { NumberFieldStepper } from './number-field.js';
 import { countDecimalPlaces } from './snap-number-value.js';
 import type { StepPressProps } from './step-values.js';
 
@@ -40,6 +43,36 @@ export const numberFieldHooks = createHooks('number-field', [
 ]);
 
 const hooks = numberFieldHooks;
+
+/** The directions of the step buttons at the start and at the end of the field. */
+export function toStepperSides(stepper: NumberFieldStepper): readonly [1 | -1, 1 | -1] {
+  return stepper === 'turn' ? [1, -1] : [-1, 1];
+}
+
+/** The glyph of the step button that moves `direction`: the caller's, else the stepper's own. */
+export function toStepperGlyph(
+  stepper: NumberFieldStepper,
+  direction: 1 | -1,
+  icon: GlyphComponent | undefined,
+): GlyphComponent {
+  if (icon) return icon;
+  if (stepper === 'turn') return direction === 1 ? TurnCounterclockwiseGlyph : TurnClockwiseGlyph;
+  return direction === 1 ? PlusGlyph : MinusGlyph;
+}
+
+/**
+ * The words that name a step button before the field's label: `Increase` and `Decrease`, or
+ * `Turn counterclockwise` and `Turn clockwise` for a turning stepper.
+ */
+export function useStepperWords(stepper: NumberFieldStepper): (direction: 1 | -1) => string {
+  const strings = useText(fieldStrings);
+  return (direction) => {
+    if (stepper === 'turn') {
+      return direction === 1 ? strings.numberTurnCounterclockwise : strings.numberTurnClockwise;
+    }
+    return direction === 1 ? strings.numberIncrease : strings.numberDecrease;
+  };
+}
 
 /** The steps a number moves by: `step` alone, `smallStep` with Alt and `largeStep` with Shift. */
 export interface NumberSteps {
@@ -198,33 +231,38 @@ export function NumberValue({
 
 /** A step button, named by its action and the field label (`Decrease Weight`). */
 export function Stepper({
-  slot,
+  kind,
+  direction,
   labelledBy,
   press,
   icon,
   isDisabled,
 }: {
-  slot: 'decrement' | 'increment';
+  kind: NumberFieldStepper;
+  direction: 1 | -1;
   labelledBy?: string | undefined;
   /** The capture handlers of its presses, such as those with Shift or Alt held (`toStepPressProps`). */
   press: StepPressProps;
-  /** The glyph; minus or plus by default. */
-  icon?: GlyphComponent | undefined;
+  /** The caller's glyph; otherwise the stepper's own (`toStepperGlyph`). */
+  icon: GlyphComponent | undefined;
   /** Refuses presses; otherwise the field decides, by its range and state. */
   isDisabled?: boolean | undefined;
 }) {
   const id = useId();
+  const words = useStepperWords(kind);
+  const slot = direction === 1 ? 'increment' : 'decrement';
   return (
     <AriaButton
       slot={slot}
       {...press}
       {...hooks.slot(slot)}
       id={id}
+      aria-label={words(direction)}
       aria-labelledby={labelledBy ? `${id} ${labelledBy}` : undefined}
       // Only a refusal is passed: `undefined` leaves the field's own disabled state in place.
       isDisabled={isDisabled === true ? true : undefined}
     >
-      <Glyph icon={icon ?? (slot === 'decrement' ? MinusGlyph : PlusGlyph)} />
+      <Glyph icon={toStepperGlyph(kind, direction, icon)} />
     </AriaButton>
   );
 }

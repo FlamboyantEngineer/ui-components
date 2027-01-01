@@ -10,6 +10,7 @@ export type {
   NumberFieldMark,
   NumberFieldProps,
   NumberFieldRadix,
+  NumberFieldStepper,
   NumberFieldTextInputProps,
   NumberFieldValueLabel,
   NumberRange,
