@@ -504,6 +504,15 @@ mountLab(
         />
       </LabSection>
       <LabSection
+        title="Caller height"
+        description="height gives the surface its height in pixels in place of the size's, never under 72: 96 and 320 here. The grip resizes from it."
+      >
+        <div data-lab-demo="height" style={{ display: 'grid', gap: 16 }}>
+          <Editor aria-label="Short source" height={96} />
+          <Editor aria-label="Tall source" height={320} lineNumbers />
+        </div>
+      </LabSection>
+      <LabSection
         title="Toolbar"
         description="A caller toolbar with a label, a line count and a Wrap toggle that switches wrapping."
       >
