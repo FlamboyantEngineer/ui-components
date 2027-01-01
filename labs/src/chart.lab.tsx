@@ -15,6 +15,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import type { Key } from '../../src/core/props.js';
 import { createBandScale } from '../../src/utils/band-scale.js';
 import { createLinearScale } from '../../src/utils/linear-scale.js';
+import { ChartColorLegendCases } from './chart-color-legend-cases.js';
 import { ChartDenseCases } from './chart-dense-cases.js';
 import { ChartFormatCases } from './chart-format-cases.js';
 import { ChartHeatmapCases } from './chart-heatmap-cases.js';
@@ -300,6 +301,7 @@ mountLab(
       <ChartOverlayCases />
     </LabSection>
     <ChartSparklineCases />
+    <ChartColorLegendCases />
     <LabSection
       title="Typed identities"
       description="Numeric and text series IDs and tick values with the same spelling remain distinct when reordered. A focused or hovered bar keeps its series through the reorder, though its color slot follows the new position."

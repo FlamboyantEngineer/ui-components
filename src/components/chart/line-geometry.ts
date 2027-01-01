@@ -80,6 +80,8 @@ interface LinePoint {
   value: number;
   x: number;
   y: number;
+  /** Whether it is its run's only value, with no neighbour to draw a line to. */
+  isAlone: boolean;
 }
 
 /** One series' line through its values, the area under it and its points. */
@@ -145,7 +147,7 @@ function toPaths(runs: readonly LinePoint[][], baseline: number) {
 }
 
 /** A value placed on the plot, before it is kept or named. */
-type PlacedValue = Omit<LinePoint, 'key' | 'index'> & { repeat: number };
+type PlacedValue = Omit<LinePoint, 'key' | 'index' | 'isAlone'> & { repeat: number };
 
 /** A series' readable values in x order, split into runs at missing values, with every value. */
 function placeSeries(
@@ -217,7 +219,7 @@ function layOutSeries(
   const named = kept.map((run) =>
     run.map((value) => {
       const { repeat: _, ...placed } = value;
-      return { ...placed, key: toKey(value), index: index++ };
+      return { ...placed, key: toKey(value), index: index++, isAlone: run.length === 1 };
     }),
   );
   const findValue = (key: string) => {
@@ -228,7 +230,7 @@ function layOutSeries(
       const value = run.find(
         ({ position, repeat }) => position === at.place && repeat === at.repeat,
       );
-      if (value) return { ...value, key };
+      if (value) return { ...value, key, isAlone: run.length === 1 };
     }
     return undefined;
   };

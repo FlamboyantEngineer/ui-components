@@ -221,6 +221,13 @@ With `downsample`, each series shall draw, of each run of values between breaks,
 Implementation: `src/components/chart/line-sampling.ts`, `src/components/chart/line-pins.ts`, `src/components/chart/line-geometry.ts`, `src/components/chart/line-chart.tsx`
 Verification: `src/components/chart/line-sampling.test.tsx`, `src/components/chart/line-pins.test.ts`, `e2e/chart.spec.ts`
 
+### UIC-CHART-6.7 - Resting points
+
+`points` shall publish `data-points` on the chart: `all` (the default) draws every point at rest, and `active` asks a stylesheet to hide the resting points of a series too dense to read them. Each `ui-line-chart__point` that is the only value of its run, with no neighbour to draw a line to, publishes `data-alone`, so it stays visible; the hovered or focused point keeps `data-active` and focus as before. `points` changes no name, focus order, tooltip, table or summary: every value stays a focusable point. The reference stylesheet hides a resting point under `data-points="active"` unless it is active, alone or focus-visible.
+
+Implementation: `src/components/chart/line-chart.tsx`, `src/components/chart/line-geometry.ts`, `labs/reference/chart.css`
+Verification: `src/components/chart/line-chart.test.tsx`, `e2e/chart.spec.ts`
+
 ## UIC-CHART-7 - Donut chart
 
 ### UIC-CHART-7.1 - Slices and total
@@ -492,133 +499,174 @@ Verification: `src/components/chart/y-pan.test.tsx`, `e2e/chart-overlay.spec.ts`
 Implementation: `src/components/chart/event-chart.tsx`, `src/components/chart/chart-points.tsx`, `labs/src/chart-measurement-cases.tsx`
 Verification: `src/components/chart/event-chart.test.tsx`, `e2e/chart-measurements.spec.ts`
 
+## UIC-CHART-17 - Color legend
+
+### UIC-CHART-17.1 - Ramp, ticks and swatches
+
+`ColorLegend` shall render a read-only `ui-color-legend` key to a host's numeric colors, publishing `orientation` (`vertical`, bottom to top, by default, or `horizontal`, left to right) in `data-orientation`. The host samples its palette at `stops` (positions from 0 to 1 and CSS colors) and names `ticks` in the same coordinates, already formatted for its data; the legend converts no value. Stops and ticks with a position that is not finite are left out, the others clamp to 0–1 and sort, and of several at one position the first given stays; a tick whose label is blank is left out. The `ui-color-legend__ramp` exposes the stops as `--ui-color-legend-ramp`, a CSS `linear-gradient` toward the top or the right whose first and last colors reach the ends. Each tick is a `ui-color-legend__tick` holding a `ui-color-legend__tick-label`, and each of `lines` (positions from 0 to 1, for marks the host makes on the data; others are left out) a `ui-color-legend__line`, both placed by `--ui-color-legend-position`, a percentage along the ramp. `swatches` keys values outside the ramp, such as missing or out-of-range ones, in a `ui-color-legend__swatches` list under it: each `ui-color-legend__swatch-item` holds a decorative `ui-color-legend__swatch`, which exposes its `color` as `--ui-color-legend-swatch-color` or draws the host's `pattern` (publishing `data-pattern`), and a `ui-color-legend__swatch-label`.
+
+Implementation: `src/components/chart/color-legend.tsx`, `labs/reference/chart.css`
+Verification: `src/components/chart/color-legend.test.tsx`, `e2e/chart.spec.ts`
+
+### UIC-CHART-17.2 - Name, description and fitting
+
+The legend shall be an image (`role="img"`) named by `label`, followed by `unit` in brackets when given (`Room [°C]`), which a `ui-color-legend__title` also shows, and described by every tick label and then every swatch label, in order, so a reader hears every name even where a label has no room to show. It takes no focus. Tick labels that would overlap one already shown, or come within four pixels of it, are marked `data-hidden`, the two end labels first and then the others in order, whenever the legend's size or ticks change; the reference stylesheet hides them.
+
+Implementation: `src/components/chart/color-legend.tsx`
+Verification: `src/components/chart/color-legend.test.tsx`, `e2e/chart.spec.ts`
+
+### UIC-CHART-17.3 - No data
+
+With fewer than two stops or no tick left after 17.1, the legend shall draw no ramp, show the provider's `noData` string in a `ui-color-legend__empty` slot instead, describe itself by it (then the swatches) and publish `data-empty`.
+
+Implementation: `src/components/chart/color-legend.tsx`
+Verification: `src/components/chart/color-legend.test.tsx`
+
 ## Hooks
 
 | Hook                                 | Kind      | Values / Meaning                                  |
 | ------------------------------------ | --------- | ------------------------------------------------- |
-| `ui-chart`                           | root      |                                                   | The figure; also on every bar, line and donut chart.                                |
-| `ui-chart__header`                   | slot      |                                                   | The title and the view toggle.                                                      |
-| `ui-chart__title`                    | slot      |                                                   | The visible label, when `label` is set.                                             |
-| `ui-chart__view-toggle`              | slot      |                                                   | The toggle button that shows the table.                                             |
-| `ui-chart__summary`                  | slot      |                                                   | The text summary, visible with `showSummary`.                                       |
-| `ui-chart__body`                     | slot      |                                                   | The drawing's container, in the chart view.                                         |
-| `ui-chart__plot`                     | slot      |                                                   | The `<svg>` of a bar, line or donut chart.                                          |
-| `ui-chart__empty`                    | slot      |                                                   | The text shown instead of a plot with no drawn value.                               |
-| `ui-chart__table`                    | slot      |                                                   | The table view, alongside `ui-prose-table`.                                         |
-| `ui-chart__tooltip`                  | slot      |                                                   | The tooltip panel of the hovered or focused value, alongside `ui-tooltip`.          |
-| `ui-chart__tooltip-title`            | slot      |                                                   | The value's category or x value.                                                    |
-| `ui-chart__tooltip-swatch`           | slot      |                                                   | The decorative mark of the series' color slot.                                      |
-| `ui-chart__tooltip-label`            | slot      |                                                   | The series' label.                                                                  |
-| `ui-chart__tooltip-value`            | slot      |                                                   | The formatted value.                                                                |
-| `ui-chart__references`               | slot      |                                                   | The group of reference lines and bands, under the values.                           |
-| `ui-chart__reference`                | slot      |                                                   | One reference: its line or band.                                                    |
-| `ui-chart__reference-line`           | slot      |                                                   | A reference line across the plot.                                                   |
-| `ui-chart__reference-band`           | slot      |                                                   | A reference band across the plot.                                                   |
-| `ui-chart__reference-labels`         | slot      |                                                   | The group of the references' labels, over the values.                               |
-| `ui-chart__reference-label`          | slot      |                                                   | A reference's label.                                                                |
-| `ui-bar-chart`                       | root      |                                                   | `BarChart`'s figure, alongside `ui-chart`.                                          |
-| `ui-bar-chart__bar`                  | slot      |                                                   | One bar.                                                                            |
-| `ui-line-chart`                      | root      |                                                   | `LineChart`'s figure, alongside `ui-chart`.                                         |
-| `ui-line-chart__line`                | slot      |                                                   | A series' line.                                                                     |
-| `ui-line-chart__area`                | slot      |                                                   | The area under a series' line, for `variant="area"`.                                |
-| `ui-line-chart__point`               | slot      |                                                   | A point on a finite value.                                                          |
-| `ui-scatter-chart`                   | root      |                                                   | `ScatterChart`'s figure, alongside `ui-chart`.                                      |
-| `ui-scatter-chart__point`            | slot      |                                                   | One drawn observation.                                                              |
-| `ui-calendar-heatmap`                | root      |                                                   | `CalendarHeatmap`'s figure, alongside `ui-chart`.                                   |
-| `ui-calendar-heatmap__cell`          | slot      |                                                   | A day's square.                                                                     |
-| `ui-calendar-heatmap__month`         | slot      |                                                   | A month's name above its first column.                                              |
-| `ui-calendar-heatmap__weekday`       | slot      |                                                   | A weekday's name beside its row.                                                    |
-| `ui-calendar-heatmap__legend`        | slot      |                                                   | The list of levels.                                                                 |
-| `ui-calendar-heatmap__legend-item`   | slot      |                                                   | A level, or the missing or absent days.                                             |
-| `ui-calendar-heatmap__legend-swatch` | slot      |                                                   | The item's decorative mark.                                                         |
-| `ui-calendar-heatmap__legend-label`  | slot      |                                                   | The values the item stands for.                                                     |
-| `ui-donut-chart`                     | root      |                                                   | `DonutChart`'s figure, alongside `ui-chart`.                                        |
-| `ui-donut-chart__slice`              | slot      |                                                   | One segment's ring slice.                                                           |
-| `ui-donut-chart__total`              | slot      |                                                   | The total in the middle.                                                            |
-| `ui-chart-axis`                      | root      |                                                   | `ChartAxis`'s `<g>`.                                                                |
-| `ui-chart-axis__line`                | slot      |                                                   | The axis line.                                                                      |
-| `ui-chart-axis__tick`                | slot      |                                                   | A tick mark.                                                                        |
-| `ui-chart-axis__label`               | slot      |                                                   | A tick label.                                                                       |
-| `ui-chart-axis__grid`                | slot      |                                                   | A grid line across the drawing.                                                     |
-| `ui-chart__plot-frame`               | slot      |                                                   | Container for a positioned legend and its plot.                                     |
-| `ui-chart__legend`                   | slot      |                                                   | Positioned legend inside the plot frame.                                            |
-| `data-placement`                     | attribute | `ChartLegendPlacement`                            | Requested legend position.                                                          |
-| `data-swatch`                        | attribute | `line`, `dashed`, `band`                          | Geometry represented by a legend swatch.                                            |
-| `data-highlighted`                   | state     | `true`                                            | Trace, reference, point, cursor or marker emphasized by the current row.            |
-| `ui-chart-legend`                    | root      |                                                   | `ChartLegend`'s group.                                                              |
-| `ui-chart-legend__item`              | slot      |                                                   | A series' toggle button.                                                            |
-| `ui-chart-legend__swatch`            | slot      |                                                   | The item's decorative color mark.                                                   |
-| `ui-chart-legend__label`             | slot      |                                                   | The item's label.                                                                   |
-| `data-view`                          | state     | `chart`, `table`                                  | The view the chart shows.                                                           |
-| `data-layout`                        | attribute | `grouped`, `stacked`, `overlay`                   | How a bar chart sets out a category's bars; `overlay` on a one-plot linked chart.   |
-| `data-orientation`                   | attribute | `vertical`, `horizontal`                          | The direction of a bar chart's bars; also on the legend group (React Aria).         |
-| `data-variant`                       | attribute | `line`, `area`                                    | Lines, or lines over areas.                                                         |
-| `data-position`                      | attribute | `bottom`, `left`                                  | The edge an axis runs along.                                                        |
-| `data-kind`                          | attribute | `line`, `band`                                    | A reference's shape.                                                                |
-| `data-axis`                          | attribute | `x`, `y`                                          | Axis of a reference or differential cursor. Y runs up the plot and X across it.     |
-| `data-series`                        | attribute |                                                   | The position of a mark's series, from 0.                                            |
-| `data-tone`                          | attribute | `neutral`, `info`, `success`, `warning`, `danger` | A series' or reference's tone, when it has one.                                     |
-| `data-level`                         | attribute |                                                   | A heatmap day's or legend swatch's intensity level, from 0 to `levels`.             |
-| `data-state`                         | attribute | `value`, `missing`, `absent`                      | Whether a heatmap day has a value, was given without one, or was not given.         |
-| `data-outlier`                       | attribute | `low`, `high`                                     | A heatmap value beyond its bounds, drawn at the nearest level.                      |
-| `data-active`                        | state     | `true`                                            | The value hovered or focused, whose tooltip shows.                                  |
-| `data-empty`                         | state     | `true`                                            | The chart draws no value.                                                           |
-| `data-selected`                      | state     | `true`                                            | A shown series' legend item, or the view toggle while the table shows (React Aria). |
-| `data-hovered`                       | state     | `true`                                            | The pointer is over a legend item or the view toggle (React Aria).                  |
-| `data-pressed`                       | state     | `true`                                            | A legend item or the view toggle is pressed (React Aria).                           |
-| `data-focused`                       | state     | `true`                                            | A legend item or the view toggle has focus (React Aria).                            |
-| `data-focus-visible`                 | state     | `true`                                            | A legend item or the view toggle has keyboard focus (React Aria).                   |
-| `data-disabled`                      | state     | `true`                                            | A legend item or the view toggle is disabled (React Aria).                          |
-| `ui-sparkline`                       | root      |                                                   | The `<svg>` (`role="img"`).                                                         |
-| `ui-sparkline__area`                 | slot      |                                                   | The filled area, for `variant="area"`.                                              |
-| `ui-sparkline__line`                 | slot      |                                                   | The line through the values.                                                        |
-| `ui-sparkline__dot`                  | slot      |                                                   | A finite value with no finite neighbour.                                            |
-| `ui-sparkline__marker`               | slot      |                                                   | A dot on a marked value.                                                            |
-| `data-variant`                       | attribute | `line`, `area`                                    | Line or filled area.                                                                |
-| `data-marker`                        | attribute | `min`, `max`, `last`                              | Which value a marker marks.                                                         |
-| `data-empty`                         | state     | `true`                                            | The series has no finite value.                                                     |
-| `ui-chart__viewport`                 | slot      |                                                   | Focusable plot and context menu target.                                             |
-| `ui-event-chart`                     | root      |                                                   | Numeric event figure.                                                               |
-| `ui-event-chart__event`              | slot      |                                                   | Individually focusable point or interval.                                           |
-| `ui-linked-line-chart`               | root      |                                                   | Linked numeric channels.                                                            |
-| `ui-linked-line-chart__channel`      | slot      |                                                   | Named channel region.                                                               |
-| `ui-linked-line-chart__line`         | slot      |                                                   | Measured trace.                                                                     |
-| `ui-linked-line-chart__comparison`   | slot      |                                                   | Reference trace.                                                                    |
-| `ui-linked-line-chart__envelope`     | slot      |                                                   | Sampled error band.                                                                 |
-| `ui-linked-line-chart__cursor`       | slot      |                                                   | Movable cursor.                                                                     |
-| `ui-linked-line-chart__delta-band`   | slot      |                                                   | Shaded pair interval with `data-key`, `data-axis` and `data-highlighted`.           |
-| `ui-linked-line-chart__delta-value`  | slot      |                                                   | Signed difference and its formatted endpoints.                                      |
-| `ui-linked-line-chart__differential` | slot      |                                                   | Differential endpoint slider, guide and diamond.                                    |
-| `data-endpoint`                      | attribute | `from`, `to`                                      | Start or end of a differential pair.                                                |
-| `data-snapped`                       | state     | `true`                                            | Endpoint follows a source.                                                          |
-| `ui-linked-line-chart__marker`       | slot      |                                                   | Movable marker.                                                                     |
-| `ui-linked-line-chart__measurements` | slot      |                                                   | Scrollable table of cursor, reference and point readings.                           |
-| `ui-linked-line-chart__position`     | slot      |                                                   | In-place movable position editor.                                                   |
-| `data-display-value`                 | attribute |                                                   | Saved cursor name or formatted position that sizes the readout cell.                |
-| `ui-linked-line-chart__mark-name`    | slot      |                                                   | Keyboard context menu target for a cursor reading row.                              |
-| `ui-linked-line-chart__x-label`      | slot      |                                                   | Visible horizontal axis title for one channel.                                      |
-| `ui-linked-line-chart__row-action`   | slot      |                                                   | Keyboard selection button in a fixed or calculated row.                             |
-| `ui-linked-line-chart__sample-ring`  | slot      |                                                   | Ring on a selected measurement sample.                                              |
-| `ui-linked-line-chart__range`        | slot      |                                                   | Selected measurement interval in source coordinates.                                |
-| `ui-linked-line-chart__baseline`     | slot      |                                                   | A channel's horizontal resting level.                                               |
-| `ui-linked-line-chart__overlay`      | slot      |                                                   | Region of an overlay plot and its legend.                                           |
-| `ui-linked-line-chart__surface`      | slot      |                                                   | Overlay plot area beside the legend, measured for the plot width.                   |
-| `ui-linked-line-chart__series`       | slot      |                                                   | One channel's drawing in an overlay, with `data-series` and `data-key`.             |
-| `ui-linked-line-chart__y-axis`       | slot      |                                                   | One overlay y axis, with `data-series` when it serves one channel.                  |
-| `ui-linked-line-chart__axis-title`   | slot      |                                                   | Unit or channel label above an overlay y axis.                                      |
-| `ui-linked-line-chart__zero-guide`   | slot      |                                                   | Dashed line at the height a moving y axis's zero snapped to.                        |
-| `ui-linked-line-chart__legend-group` | slot      |                                                   | One channel's vertical legend in an overlay, with `data-series` and `data-key`.     |
-| `ui-linked-line-chart__dot`          | slot      |                                                   | A cursor's reading on one overlay channel, with `data-series`.                      |
-| `ui-linked-line-chart__point`        | slot      |                                                   | Named fixed channel point.                                                          |
-| `ui-linked-line-chart__fixed-label`  | slot      |                                                   | Fixed annotation label in the readout.                                              |
-| `ui-linked-line-chart__sample-x`     | slot      |                                                   | Secondary endpoint names or coordinates of a differential pair.                     |
-| `data-mark-id`                       | attribute |                                                   | Internal typed identity on a movable mark.                                          |
-| `data-coordinate`                    | attribute |                                                   | Source coordinate on the mark’s axis.                                               |
-| `data-dragging`                      | state     | `true`                                            | The movable cursor or marker being dragged in this channel.                         |
-| `data-gesture`                       | attribute |                                                   | Available or active pointer gesture on a numeric viewport.                          |
-| `data-range-start`                   | attribute |                                                   | First visible x coordinate on the viewport.                                         |
-| `data-range-end`                     | attribute |                                                   | Last visible x coordinate on the viewport.                                          |
-| `ui-chart__selection`                | slot      |                                                   | Preview of a horizontal zoom selection.                                             |
-| `data-x-scale`                       | attribute | `linear`, `log`                                   | Numeric x scale on the event or linked chart root.                                  |
-| `data-y-scale`                       | attribute | `linear`, `log`                                   | Amplitude scale of a linked channel.                                                |
-| `data-key`                           | attribute |                                                   | Host key on a channel, fixed point or legend swatch.                                |
+| `ui-chart`                           | root      |                                                   | The figure; also on every bar, line and donut chart.                                    |
+| `ui-chart__header`                   | slot      |                                                   | The title and the view toggle.                                                          |
+| `ui-chart__title`                    | slot      |                                                   | The visible label, when `label` is set.                                                 |
+| `ui-chart__view-toggle`              | slot      |                                                   | The toggle button that shows the table.                                                 |
+| `ui-chart__summary`                  | slot      |                                                   | The text summary, visible with `showSummary`.                                           |
+| `ui-chart__body`                     | slot      |                                                   | The drawing's container, in the chart view.                                             |
+| `ui-chart__plot`                     | slot      |                                                   | The `<svg>` of a bar, line or donut chart.                                              |
+| `ui-chart__empty`                    | slot      |                                                   | The text shown instead of a plot with no drawn value.                                   |
+| `ui-chart__table`                    | slot      |                                                   | The table view, alongside `ui-prose-table`.                                             |
+| `ui-chart__tooltip`                  | slot      |                                                   | The tooltip panel of the hovered or focused value, alongside `ui-tooltip`.              |
+| `ui-chart__tooltip-title`            | slot      |                                                   | The value's category or x value.                                                        |
+| `ui-chart__tooltip-swatch`           | slot      |                                                   | The decorative mark of the series' color slot.                                          |
+| `ui-chart__tooltip-label`            | slot      |                                                   | The series' label.                                                                      |
+| `ui-chart__tooltip-value`            | slot      |                                                   | The formatted value.                                                                    |
+| `ui-chart__references`               | slot      |                                                   | The group of reference lines and bands, under the values.                               |
+| `ui-chart__reference`                | slot      |                                                   | One reference: its line or band.                                                        |
+| `ui-chart__reference-line`           | slot      |                                                   | A reference line across the plot.                                                       |
+| `ui-chart__reference-band`           | slot      |                                                   | A reference band across the plot.                                                       |
+| `ui-chart__reference-labels`         | slot      |                                                   | The group of the references' labels, over the values.                                   |
+| `ui-chart__reference-label`          | slot      |                                                   | A reference's label.                                                                    |
+| `ui-bar-chart`                       | root      |                                                   | `BarChart`'s figure, alongside `ui-chart`.                                              |
+| `ui-bar-chart__bar`                  | slot      |                                                   | One bar.                                                                                |
+| `ui-line-chart`                      | root      |                                                   | `LineChart`'s figure, alongside `ui-chart`.                                             |
+| `ui-line-chart__line`                | slot      |                                                   | A series' line.                                                                         |
+| `ui-line-chart__area`                | slot      |                                                   | The area under a series' line, for `variant="area"`.                                    |
+| `ui-line-chart__point`               | slot      |                                                   | A point on a finite value.                                                              |
+| `ui-scatter-chart`                   | root      |                                                   | `ScatterChart`'s figure, alongside `ui-chart`.                                          |
+| `ui-scatter-chart__point`            | slot      |                                                   | One drawn observation.                                                                  |
+| `ui-calendar-heatmap`                | root      |                                                   | `CalendarHeatmap`'s figure, alongside `ui-chart`.                                       |
+| `ui-calendar-heatmap__cell`          | slot      |                                                   | A day's square.                                                                         |
+| `ui-calendar-heatmap__month`         | slot      |                                                   | A month's name above its first column.                                                  |
+| `ui-calendar-heatmap__weekday`       | slot      |                                                   | A weekday's name beside its row.                                                        |
+| `ui-calendar-heatmap__legend`        | slot      |                                                   | The list of levels.                                                                     |
+| `ui-calendar-heatmap__legend-item`   | slot      |                                                   | A level, or the missing or absent days.                                                 |
+| `ui-calendar-heatmap__legend-swatch` | slot      |                                                   | The item's decorative mark.                                                             |
+| `ui-calendar-heatmap__legend-label`  | slot      |                                                   | The values the item stands for.                                                         |
+| `ui-donut-chart`                     | root      |                                                   | `DonutChart`'s figure, alongside `ui-chart`.                                            |
+| `ui-donut-chart__slice`              | slot      |                                                   | One segment's ring slice.                                                               |
+| `ui-donut-chart__total`              | slot      |                                                   | The total in the middle.                                                                |
+| `ui-chart-axis`                      | root      |                                                   | `ChartAxis`'s `<g>`.                                                                    |
+| `ui-chart-axis__line`                | slot      |                                                   | The axis line.                                                                          |
+| `ui-chart-axis__tick`                | slot      |                                                   | A tick mark.                                                                            |
+| `ui-chart-axis__label`               | slot      |                                                   | A tick label.                                                                           |
+| `ui-chart-axis__grid`                | slot      |                                                   | A grid line across the drawing.                                                         |
+| `ui-chart__plot-frame`               | slot      |                                                   | Container for a positioned legend and its plot.                                         |
+| `ui-chart__legend`                   | slot      |                                                   | Positioned legend inside the plot frame.                                                |
+| `data-placement`                     | attribute | `ChartLegendPlacement`                            | Requested legend position.                                                              |
+| `data-swatch`                        | attribute | `line`, `dashed`, `band`                          | Geometry represented by a legend swatch.                                                |
+| `data-highlighted`                   | state     | `true`                                            | Trace, reference, point, cursor or marker emphasized by the current row.                |
+| `ui-chart-legend`                    | root      |                                                   | `ChartLegend`'s group.                                                                  |
+| `ui-chart-legend__item`              | slot      |                                                   | A series' toggle button.                                                                |
+| `ui-chart-legend__swatch`            | slot      |                                                   | The item's decorative color mark.                                                       |
+| `ui-chart-legend__label`             | slot      |                                                   | The item's label.                                                                       |
+| `data-view`                          | state     | `chart`, `table`                                  | The view the chart shows.                                                               |
+| `data-layout`                        | attribute | `grouped`, `stacked`, `overlay`                   | How a bar chart sets out a category's bars; `overlay` on a one-plot linked chart.       |
+| `data-orientation`                   | attribute | `vertical`, `horizontal`                          | The direction of a bar chart's bars or a color legend's ramp; also on the legend group. |
+| `data-variant`                       | attribute | `line`, `area`                                    | Lines, or lines over areas.                                                             |
+| `data-points`                        | attribute | `all`, `active`                                   | Which line chart points show at rest.                                                   |
+| `data-alone`                         | state     | `true`                                            | A line chart point with no neighbour in its run.                                        |
+| `data-position`                      | attribute | `bottom`, `left`                                  | The edge an axis runs along.                                                            |
+| `data-kind`                          | attribute | `line`, `band`                                    | A reference's shape.                                                                    |
+| `data-axis`                          | attribute | `x`, `y`                                          | Axis of a reference or differential cursor. Y runs up the plot and X across it.         |
+| `data-series`                        | attribute |                                                   | The position of a mark's series, from 0.                                                |
+| `data-tone`                          | attribute | `neutral`, `info`, `success`, `warning`, `danger` | A series' or reference's tone, when it has one.                                         |
+| `data-level`                         | attribute |                                                   | A heatmap day's or legend swatch's intensity level, from 0 to `levels`.                 |
+| `data-state`                         | attribute | `value`, `missing`, `absent`                      | Whether a heatmap day has a value, was given without one, or was not given.             |
+| `data-outlier`                       | attribute | `low`, `high`                                     | A heatmap value beyond its bounds, drawn at the nearest level.                          |
+| `data-active`                        | state     | `true`                                            | The value hovered or focused, whose tooltip shows.                                      |
+| `data-empty`                         | state     | `true`                                            | The chart draws no value.                                                               |
+| `data-selected`                      | state     | `true`                                            | A shown series' legend item, or the view toggle while the table shows (React Aria).     |
+| `data-hovered`                       | state     | `true`                                            | The pointer is over a legend item or the view toggle (React Aria).                      |
+| `data-pressed`                       | state     | `true`                                            | A legend item or the view toggle is pressed (React Aria).                               |
+| `data-focused`                       | state     | `true`                                            | A legend item or the view toggle has focus (React Aria).                                |
+| `data-focus-visible`                 | state     | `true`                                            | A legend item or the view toggle has keyboard focus (React Aria).                       |
+| `data-disabled`                      | state     | `true`                                            | A legend item or the view toggle is disabled (React Aria).                              |
+| `ui-sparkline`                       | root      |                                                   | The `<svg>` (`role="img"`).                                                             |
+| `ui-sparkline__area`                 | slot      |                                                   | The filled area, for `variant="area"`.                                                  |
+| `ui-sparkline__line`                 | slot      |                                                   | The line through the values.                                                            |
+| `ui-sparkline__dot`                  | slot      |                                                   | A finite value with no finite neighbour.                                                |
+| `ui-sparkline__marker`               | slot      |                                                   | A dot on a marked value.                                                                |
+| `data-variant`                       | attribute | `line`, `area`                                    | Line or filled area.                                                                    |
+| `data-marker`                        | attribute | `min`, `max`, `last`                              | Which value a marker marks.                                                             |
+| `data-empty`                         | state     | `true`                                            | The series has no finite value.                                                         |
+| `ui-chart__viewport`                 | slot      |                                                   | Focusable plot and context menu target.                                                 |
+| `ui-event-chart`                     | root      |                                                   | Numeric event figure.                                                                   |
+| `ui-event-chart__event`              | slot      |                                                   | Individually focusable point or interval.                                               |
+| `ui-linked-line-chart`               | root      |                                                   | Linked numeric channels.                                                                |
+| `ui-linked-line-chart__channel`      | slot      |                                                   | Named channel region.                                                                   |
+| `ui-linked-line-chart__line`         | slot      |                                                   | Measured trace.                                                                         |
+| `ui-linked-line-chart__comparison`   | slot      |                                                   | Reference trace.                                                                        |
+| `ui-linked-line-chart__envelope`     | slot      |                                                   | Sampled error band.                                                                     |
+| `ui-linked-line-chart__cursor`       | slot      |                                                   | Movable cursor.                                                                         |
+| `ui-linked-line-chart__delta-band`   | slot      |                                                   | Shaded pair interval with `data-key`, `data-axis` and `data-highlighted`.               |
+| `ui-linked-line-chart__delta-value`  | slot      |                                                   | Signed difference and its formatted endpoints.                                          |
+| `ui-linked-line-chart__differential` | slot      |                                                   | Differential endpoint slider, guide and diamond.                                        |
+| `data-endpoint`                      | attribute | `from`, `to`                                      | Start or end of a differential pair.                                                    |
+| `data-snapped`                       | state     | `true`                                            | Endpoint follows a source.                                                              |
+| `ui-linked-line-chart__marker`       | slot      |                                                   | Movable marker.                                                                         |
+| `ui-linked-line-chart__measurements` | slot      |                                                   | Scrollable table of cursor, reference and point readings.                               |
+| `ui-linked-line-chart__position`     | slot      |                                                   | In-place movable position editor.                                                       |
+| `data-display-value`                 | attribute |                                                   | Saved cursor name or formatted position that sizes the readout cell.                    |
+| `ui-linked-line-chart__mark-name`    | slot      |                                                   | Keyboard context menu target for a cursor reading row.                                  |
+| `ui-linked-line-chart__x-label`      | slot      |                                                   | Visible horizontal axis title for one channel.                                          |
+| `ui-linked-line-chart__row-action`   | slot      |                                                   | Keyboard selection button in a fixed or calculated row.                                 |
+| `ui-linked-line-chart__sample-ring`  | slot      |                                                   | Ring on a selected measurement sample.                                                  |
+| `ui-linked-line-chart__range`        | slot      |                                                   | Selected measurement interval in source coordinates.                                    |
+| `ui-linked-line-chart__baseline`     | slot      |                                                   | A channel's horizontal resting level.                                                   |
+| `ui-linked-line-chart__overlay`      | slot      |                                                   | Region of an overlay plot and its legend.                                               |
+| `ui-linked-line-chart__surface`      | slot      |                                                   | Overlay plot area beside the legend, measured for the plot width.                       |
+| `ui-linked-line-chart__series`       | slot      |                                                   | One channel's drawing in an overlay, with `data-series` and `data-key`.                 |
+| `ui-linked-line-chart__y-axis`       | slot      |                                                   | One overlay y axis, with `data-series` when it serves one channel.                      |
+| `ui-linked-line-chart__axis-title`   | slot      |                                                   | Unit or channel label above an overlay y axis.                                          |
+| `ui-linked-line-chart__zero-guide`   | slot      |                                                   | Dashed line at the height a moving y axis's zero snapped to.                            |
+| `ui-linked-line-chart__legend-group` | slot      |                                                   | One channel's vertical legend in an overlay, with `data-series` and `data-key`.         |
+| `ui-linked-line-chart__dot`          | slot      |                                                   | A cursor's reading on one overlay channel, with `data-series`.                          |
+| `ui-linked-line-chart__point`        | slot      |                                                   | Named fixed channel point.                                                              |
+| `ui-linked-line-chart__fixed-label`  | slot      |                                                   | Fixed annotation label in the readout.                                                  |
+| `ui-linked-line-chart__sample-x`     | slot      |                                                   | Secondary endpoint names or coordinates of a differential pair.                         |
+| `data-mark-id`                       | attribute |                                                   | Internal typed identity on a movable mark.                                              |
+| `data-coordinate`                    | attribute |                                                   | Source coordinate on the mark’s axis.                                                   |
+| `data-dragging`                      | state     | `true`                                            | The movable cursor or marker being dragged in this channel.                             |
+| `data-gesture`                       | attribute |                                                   | Available or active pointer gesture on a numeric viewport.                              |
+| `data-range-start`                   | attribute |                                                   | First visible x coordinate on the viewport.                                             |
+| `data-range-end`                     | attribute |                                                   | Last visible x coordinate on the viewport.                                              |
+| `ui-chart__selection`                | slot      |                                                   | Preview of a horizontal zoom selection.                                                 |
+| `data-x-scale`                       | attribute | `linear`, `log`                                   | Numeric x scale on the event or linked chart root.                                      |
+| `data-y-scale`                       | attribute | `linear`, `log`                                   | Amplitude scale of a linked channel.                                                    |
+| `data-key`                           | attribute |                                                   | Host key on a channel, fixed point or legend swatch.                                    |
+| `ui-color-legend`                    | root      |                                                   | `ColorLegend`'s image.                                                                  |
+| `ui-color-legend__title`             | slot      |                                                   | The label and unit.                                                                     |
+| `ui-color-legend__ramp`              | slot      |                                                   | The bar of colors.                                                                      |
+| `ui-color-legend__line`              | slot      |                                                   | A line across the ramp.                                                                 |
+| `ui-color-legend__tick`              | slot      |                                                   | A tick mark along the ramp.                                                             |
+| `ui-color-legend__tick-label`        | slot      |                                                   | A tick's label.                                                                         |
+| `ui-color-legend__swatches`          | slot      |                                                   | The list of swatches.                                                                   |
+| `ui-color-legend__swatch-item`       | slot      |                                                   | A swatch and its label.                                                                 |
+| `ui-color-legend__swatch`            | slot      |                                                   | A swatch's decorative mark.                                                             |
+| `ui-color-legend__swatch-label`      | slot      |                                                   | A swatch's label.                                                                       |
+| `ui-color-legend__empty`             | slot      |                                                   | The no-data notice.                                                                     |
+| `data-pattern`                       | state     | `true`                                            | A swatch that draws the host's pattern.                                                 |
+| `data-hidden`                        | state     | `true`                                            | A color legend tick label with no room to show.                                         |
+| `--ui-color-legend-ramp`             | property  |                                                   | The ramp's gradient.                                                                    |
+| `--ui-color-legend-position`         | property  |                                                   | A tick's or line's place along the ramp, as a percentage.                               |
+| `--ui-color-legend-swatch-color`     | property  |                                                   | A swatch's color.                                                                       |

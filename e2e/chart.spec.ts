@@ -351,6 +351,65 @@ test('UIC-CHART-1.3 UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by it
   await expect(table.getByRole('rowheader', { name: '19,999' })).toBeVisible();
 });
 
+test('UIC-CHART-6.7 hides the resting points of a dense series and shows the focused one', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'Dense series' });
+  const demo = page.locator('[data-lab-demo="dense-series"]');
+  const spike = demo.getByRole('img', { name: 'Load, 12,345: 250' });
+  await expect(spike).toHaveCSS('opacity', '1');
+  await demo.getByText('Points at rest').click();
+  await expect(demo.getByRole('figure', { name: 'Load over a day' })).toHaveAttribute(
+    'data-points',
+    'active',
+  );
+  await expect(spike).toHaveCSS('opacity', '0');
+  await expect(demo.locator('.ui-line-chart__point').first()).toHaveCSS('opacity', '0');
+  await spike.focus();
+  await expect(spike).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('tooltip')).toContainText('250');
+});
+
+test('UIC-CHART-17.1 UIC-CHART-17.2 draws the ramp and hides the tick labels that would overlap', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart', { section: 'Color legend' });
+  const vertical = matrixCell(page, { orientation: 'vertical' }).getByRole('img', {
+    name: 'Room [°C]',
+  });
+  const ramp = vertical.locator('.ui-color-legend__ramp');
+  await expect(ramp).toHaveCSS('background-image', /linear-gradient/u);
+  const labels = vertical.locator('.ui-color-legend__tick-label');
+  await expect(labels).toHaveCount(8);
+  await expect(labels.first()).toBeVisible();
+  await expect(labels.last()).toBeVisible();
+  const horizontal = matrixCell(page, { orientation: 'horizontal' }).getByRole('img', {
+    name: 'Room [°C]',
+  });
+  await horizontal.evaluate((element) => {
+    const frame = element.parentElement;
+    if (frame !== null) frame.style.inlineSize = '6rem';
+  });
+  const shown = horizontal.locator('.ui-color-legend__tick-label:not([data-hidden])');
+  await expect(horizontal.locator('.ui-color-legend__tick-label[data-hidden]')).not.toHaveCount(0);
+  await expect(shown.first()).toHaveText('15');
+  await expect(shown.last()).toHaveText('35');
+  const boxes = await shown.evaluateAll((labels) =>
+    labels.map((label) => {
+      const { left, right } = label.getBoundingClientRect();
+      return { left, right };
+    }),
+  );
+  for (const [index, box] of boxes.slice(1).entries()) {
+    expect(box.left - requireDefined(boxes[index]).right).toBeGreaterThanOrEqual(4);
+  }
+  await expect(horizontal).toHaveAccessibleDescription(
+    '15, 18, 21, 24, 27, 30, 33, 35, Below 15, Above 35, Missing',
+  );
+});
+
 test('UIC-CHART-10.1 UIC-CHART-10.2 draws observations that keep their identity and focus as they move', async ({
   page,
   lab,

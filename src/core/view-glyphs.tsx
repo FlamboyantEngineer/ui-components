@@ -4,6 +4,8 @@
 // simulation setups and conversation compaction, all drawn for this library in the Heroicons outline style,
 // and those of live voice: Heroicons' microphone, speaker wave, speaker x-mark and phone x-mark,
 // under the notice in `glyphs.tsx`, and the microphone struck through, drawn for this library.
+// Heroicons' backward, forward, play circle, rounded-square arrows and wrench and screwdriver
+// follow, under the same notice; the last one's lone dot is drawn as an open circle.
 
 import { createGlyph } from './glyph-component.js';
 import {
@@ -161,3 +163,24 @@ export const SpeakerMutedGlyph = /* @__PURE__ */ createGlyph('speaker-muted', sp
 export const phoneXMarkPath =
   'M15.75 3.75 18 6m0 0 2.25 2.25M18 6l2.25-2.25M18 6l-2.25 2.25m1.5 13.5c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 0 1 4.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 0 0-.38 1.21 12.035 12.035 0 0 0 7.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 0 1 1.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 0 1-2.25 2.25h-2.25Z';
 export const HangUpGlyph = /* @__PURE__ */ createGlyph('hang-up', phoneXMarkPath);
+export const backwardPath =
+  'M21 16.811c0 .864-.933 1.406-1.683.977l-7.108-4.061a1.125 1.125 0 0 1 0-1.954l7.108-4.061A1.125 1.125 0 0 1 21 8.689v8.122ZM11.25 16.811c0 .864-.933 1.406-1.683.977l-7.108-4.061a1.125 1.125 0 0 1 0-1.954l7.108-4.061a1.125 1.125 0 0 1 1.683.977v8.122Z';
+export const BackwardGlyph = /* @__PURE__ */ createGlyph('backward', backwardPath);
+export const forwardPath =
+  'M3 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061A1.125 1.125 0 0 1 3 16.811V8.69ZM12.75 8.689c0-.864.933-1.406 1.683-.977l7.108 4.061a1.125 1.125 0 0 1 0 1.954l-7.108 4.061a1.125 1.125 0 0 1-1.683-.977V8.69Z';
+export const ForwardGlyph = /* @__PURE__ */ createGlyph('forward', forwardPath);
+export const playCirclePath =
+  'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM15.91 11.672a.375.375 0 0 1 0 .656l-5.603 3.113a.375.375 0 0 1-.557-.328V8.887c0-.286.307-.466.557-.327l5.603 3.112Z';
+export const PlayCircleGlyph = /* @__PURE__ */ createGlyph('play-circle', playCirclePath);
+export const arrowPathRoundedSquarePath =
+  'M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3';
+export const ArrowPathRoundedSquareGlyph = /* @__PURE__ */ createGlyph(
+  'arrow-path-rounded-square',
+  arrowPathRoundedSquarePath,
+);
+export const wrenchScrewdriverPath =
+  'M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M5.167 19.125a.3.3 0 1 1-.6 0 .3.3 0 1 1 .6 0';
+export const WrenchScrewdriverGlyph = /* @__PURE__ */ createGlyph(
+  'wrench-screwdriver',
+  wrenchScrewdriverPath,
+);
