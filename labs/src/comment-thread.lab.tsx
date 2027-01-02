@@ -378,7 +378,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Web addresses and host links"
-      description="With webLinks, addresses written as plain text are links in Markdown and plain comments alike; linkSchemes keeps the app: link of the host's own scheme."
+      description="With webLinks, addresses written as plain text are links in Markdown comments; linkSchemes keeps the app: link of the host's own scheme. A plain comment, the second, shows its text as written."
     >
       <LinkedMarkdownThread />
     </LabSection>

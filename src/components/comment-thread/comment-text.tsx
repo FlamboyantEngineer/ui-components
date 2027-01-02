@@ -71,7 +71,13 @@ export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
  */
 export function CommentText({ format = 'plain', ...props }: CommentTextProps) {
   if (format === 'plain') {
-    const { math: _math, renderMath: _renderMath, ...plain } = props;
+    const {
+      math: _math,
+      renderMath: _renderMath,
+      webLinks: _webLinks,
+      linkSchemes: _linkSchemes,
+      ...plain
+    } = props;
     return <PlainCommentText {...plain} />;
   }
   return <MarkdownCommentText {...props} format={format} />;
