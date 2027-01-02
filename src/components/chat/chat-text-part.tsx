@@ -7,8 +7,9 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { isSameArray, useStableArray } from '../../utils/use-stable-array.js';
 import { createCodeBlockOverride } from '../code-block/code-block.js';
-import { Markdown, type MarkdownNode } from '../markdown/markdown.js';
+import { Markdown, type MarkdownNode, renderMarkdownInlines } from '../markdown/markdown.js';
 import type { MarkdownNodePlace, MarkdownRenderNode } from '../markdown/markdown-place.js';
+import { linkWebAddresses } from '../markdown/markdown-web-links.js';
 import {
   MessageReference,
   type MessageReferenceData,
@@ -45,6 +46,12 @@ interface ChatTextPartViewProps {
   renderNode: MarkdownRenderNode;
   /** Whether the text's images load or show as links. */
   images: MarkupImagePolicy;
+  /** Web addresses written as plain text become links. */
+  webLinks: boolean;
+  /** The host's own link schemes kept in Markdown text. */
+  linkSchemes: readonly string[];
+  /** Every line break of Markdown text is one. */
+  lineBreaks: boolean;
   /** How a record reference's chip shows its record. */
   getReference?: MessageReferenceResolver | undefined;
 }
@@ -95,16 +102,26 @@ function TokenPill({ token, getReference, isInteractivePlace = false }: TokenPil
   );
 }
 
-function PlainLines({ text }: { text: string }) {
+/** A line of plain text, its web addresses links when `webLinks` is on (UIC-CHAT-26.8). */
+function PlainLine({ line, webLinks }: { line: string; webLinks: boolean }) {
+  if (!webLinks) return <TextMatch>{line}</TextMatch>;
+  return renderMarkdownInlines(linkWebAddresses([{ type: 'text', text: line }]));
+}
+
+function PlainLines({ text, webLinks }: { text: string; webLinks: boolean }) {
   return text.split('\n').map((line, index) => (
     <Fragment key={index}>
       {index > 0 ? <br /> : null}
-      <TextMatch>{line}</TextMatch>
+      <PlainLine line={line} webLinks={webLinks} />
     </Fragment>
   ));
 }
 
-function PlainText({ part, getReference }: Pick<ChatTextPartViewProps, 'part' | 'getReference'>) {
+function PlainText({
+  part,
+  getReference,
+  webLinks,
+}: Pick<ChatTextPartViewProps, 'part' | 'getReference' | 'webLinks'>) {
   const tokens = listTextTokens(part.text, part.tokens);
   return (
     <div {...hooks.slot('text', { format: 'plain' })}>
@@ -112,7 +129,7 @@ function PlainText({ part, getReference }: Pick<ChatTextPartViewProps, 'part' | 
         typeof piece === 'number' ? (
           <TokenPill key={at} token={requireDefined(tokens[piece])} getReference={getReference} />
         ) : (
-          <PlainLines key={at} text={piece} />
+          <PlainLines key={at} text={piece} webLinks={webLinks} />
         ),
       )}
     </div>
@@ -214,6 +231,9 @@ function MarkdownText({
   renderMath,
   renderNode,
   images,
+  webLinks,
+  linkSchemes,
+  lineBreaks,
   getReference,
 }: Omit<ChatTextPartViewProps, 'format'>) {
   const partTokens = usePartTokens(part.text, part.tokens, math);
@@ -232,6 +252,9 @@ function MarkdownText({
       isStreaming={part.status === 'streaming'}
       renderNode={nodeRenderer}
       images={images}
+      webLinks={webLinks}
+      linkSchemes={linkSchemes}
+      lineBreaks={lineBreaks}
       className={hooks.slotClass('text')}
       data-format="markdown"
     />
@@ -241,7 +264,7 @@ function MarkdownText({
 /** A text part, as Markdown or as plain text. */
 export function ChatTextPartView({ format, ...props }: ChatTextPartViewProps) {
   return format === 'plain' ? (
-    <PlainText part={props.part} getReference={props.getReference} />
+    <PlainText part={props.part} getReference={props.getReference} webLinks={props.webLinks} />
   ) : (
     <MarkdownText {...props} />
   );

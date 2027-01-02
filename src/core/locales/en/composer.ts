@@ -4,4 +4,4 @@ import type { ComposerStrings } from '../../strings/composer.js';
 
 /** The English text of `src/core/strings/composer.ts`, the default it renders with. */
 // prettier-ignore
-export const english: ModuleMessages<ComposerStrings> = {"attachFiles":"Attach files","insertEmoji":"Insert emoji","composerMenu":"Add and more","composerSelectTrigger":"{label}: {value}","removedFromMessage":"{label} removed"};
+export const english: ModuleMessages<ComposerStrings> = {"attachFiles":"Attach files","insertEmoji":"Insert emoji","composerMenu":"Add and more","composerSelectTrigger":"{label}: {value}","openDraftLink":"Open link in draft","openDraftLinks":"Open a link in draft","removedFromMessage":"{label} removed"};

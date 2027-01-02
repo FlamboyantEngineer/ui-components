@@ -52,6 +52,12 @@ export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {
    * `https`, `mailto` and `tel`. Ignored for a document already parsed.
    */
   linkSchemes?: readonly string[] | undefined;
+  /**
+   * Makes each line break inside a paragraph, a heading or a list item a line break, for text a
+   * person typed line by line. Without it a single line break is a space, as Markdown says.
+   * Ignored for a document already parsed.
+   */
+  lineBreaks?: boolean | undefined;
 }
 
 /**
@@ -104,12 +110,16 @@ export function Markdown({
   isStreaming = false,
   webLinks = false,
   linkSchemes,
+  lineBreaks = false,
   className,
   id,
   ...rest
 }: MarkdownProps) {
   const schemes = useStableArray(linkSchemes ?? noSchemes);
-  const options = useMemo(() => ({ webLinks, linkSchemes: schemes }), [webLinks, schemes]);
+  const options = useMemo(
+    () => ({ webLinks, linkSchemes: schemes, lineBreaks }),
+    [webLinks, schemes, lineBreaks],
+  );
   const tree = useMarkdownDocument(source, isStreaming, options);
   // The ids by content, so the blocks keep their context while the headings stay the same. Only
   // links to a fragment read them, and only with a prefix, so without one they are never listed.

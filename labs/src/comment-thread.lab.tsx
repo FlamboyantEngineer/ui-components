@@ -12,7 +12,7 @@ import { CommentThreadImageCases } from './comment-image-cases.js';
 import { ActivityThread, HighlightThread } from './comment-thread-activity-cases.js';
 import { CollapsibleThreads } from './comment-thread-collapse-cases.js';
 import { CommentThreadHeaderCases } from './comment-thread-header-cases.js';
-import { BlockMarkdownThread } from './comment-thread-markdown.js';
+import { BlockMarkdownThread, LinkedMarkdownThread } from './comment-thread-markdown.js';
 import { MathPlayground, MathThread } from './comment-thread-math.js';
 import {
   BuiltInMentionThread,
@@ -375,6 +375,12 @@ mountLab(
       description="Formatted replies support lists, tasks, quotes, code blocks and tables. Mention chips stay visible outside code. Try editing your reply in Markdown."
     >
       <BlockMarkdownThread />
+    </LabSection>
+    <LabSection
+      title="Web addresses and host links"
+      description="With webLinks, addresses written as plain text are links in Markdown and plain comments alike; linkSchemes keeps the app: link of the host's own scheme."
+    >
+      <LinkedMarkdownThread />
     </LabSection>
     <CommentThreadImageCases />
     <LabSection

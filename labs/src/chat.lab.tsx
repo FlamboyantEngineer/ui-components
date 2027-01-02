@@ -12,6 +12,7 @@ import { ChatEverythingCases } from './chat-everything-cases.js';
 import { ChatGroupCases } from './chat-group-cases.js';
 import { ChatHostCases } from './chat-host-cases.js';
 import { ChatInlineOptionsCases } from './chat-inline-options-cases.js';
+import { ChatLinkCases } from './chat-link-cases.js';
 import { ChatLongCases } from './chat-long-cases.js';
 import { ChatLookCases } from './chat-look-cases.js';
 import { ChatMentionCases } from './chat-mention-cases.js';
@@ -97,6 +98,7 @@ mountLab(
     <ChatHostCases />
     <ChatComposerOptionsCases />
     <ChatReferenceCases />
+    <ChatLinkCases />
     <ChatSidebarCases />
     <ChatMentionCases />
     <ChatPeopleCases />

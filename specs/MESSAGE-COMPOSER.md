@@ -331,6 +331,20 @@ A host trigger ([UIC-MESSAGE-COMPOSER-4.13](#uic-message-composer-413---host-tri
 Implementation: `src/components/message-composer/rich/composer-triggers.ts`, `src/components/message-composer/rich/rich-vocabularies.ts`
 Verification: `src/components/message-composer/rich/composer-triggers.test.tsx`, `src/components/chat/chat-composer.test.tsx`
 
+### UIC-MESSAGE-COMPOSER-4.17 - Web addresses
+
+With `webLinks`, each web address in pasted text that `onPaste` leaves plain (UIC-MESSAGE-COMPOSER-4.12) shall become a record reference pill whose `id` and `label` are the address as written, by the address rules of [UIC-MARKDOWN-1.15](MARKDOWN.md#uic-markdown-115---written-web-addresses); the text stays as pasted. Typed addresses stay text, to be edited letter by letter, and become such references in the message `onSubmit` and `onSubmitNow` receive: not in code, a link, an autolink or a tag of its Markdown, nor under a token already there. A reference whose `id` and `label` are one web address shows, unless `getReference` answers for it, as a chip with a globe before the address that opens it in a new tab. Nothing is opened or fetched. Without `webLinks` (the default) addresses stay text.
+
+Implementation: `src/components/message-composer/composer-web-links.ts`, `src/components/message-composer/rich/composer-links.tsx`, `src/components/message-composer/rich/rich-editor.tsx`
+Verification: `src/components/message-composer/composer-web-links.test.ts`, `src/components/message-composer/rich/rich-message-composer.test.tsx`
+
+### UIC-MESSAGE-COMPOSER-4.18 - Opening a link of the draft
+
+A press in the text box edits, so with `webLinks` a button after the start controls (`ui-message-composer__draft-links`) shall open the draft's web address in a new tab, named and tipped "Open link in draft" (the provider string `openDraftLink`), or, with several, list them in a menu, "Open a link in draft" (`openDraftLinks`), each address once, in order. `onOpenLink(address)` hears the one opened. Without an address there is no button.
+
+Implementation: `src/components/message-composer/rich/composer-links.tsx`
+Verification: `src/components/message-composer/composer-web-links.test.ts`, `src/components/message-composer/rich/rich-message-composer.test.tsx`
+
 ## UIC-MESSAGE-COMPOSER-5 - Menu
 
 ### UIC-MESSAGE-COMPOSER-5.1 - Menu button
@@ -506,41 +520,42 @@ Verification: `src/components/message-composer/message-reference-link.test.tsx`,
 
 | Hook                                | Kind      | Values / Meaning                             |
 | ----------------------------------- | --------- | -------------------------------------------- |
-| `ui-message-composer`               | root      |                                              | The composer's frame.                                                 |
-| `ui-message-composer__banner`       | slot      |                                              | The line above everything else: the message replied to or edited.     |
-| `ui-message-composer__attachments`  | slot      |                                              | The attachments above the text.                                       |
-| `ui-message-composer__input`        | slot      |                                              | The text area, or the rich composer's editable text box.              |
-| `ui-message-composer__placeholder`  | slot      |                                              | Rich: the empty text box's first line, which shows the placeholder.   |
-| `ui-message-composer__pill`         | slot      |                                              | Rich: a mention, command, record reference or host token in the text. |
-| `ui-message-composer__pill-icon`    | slot      |                                              | Rich: a host token's icon, before its label (also `ui-icon`).         |
-| `ui-message-composer__image`        | slot      |                                              | Rich field: an image in the text, as the host draws it.               |
-| `ui-message-composer__code-block`   | slot      |                                              | Rich: a code block (`pre`).                                           |
-| `ui-message-composer__footer`       | slot      |                                              | The row of controls below the text.                                   |
-| `ui-message-composer__start`        | slot      |                                              | The controls at the start of the row.                                 |
-| `ui-message-composer__end`          | slot      |                                              | The controls at the end of the row, then the send button.             |
-| `ui-message-composer__menu-button`  | slot      |                                              | The "+" button that opens the menu (also `ui-button`).                |
-| `ui-message-composer__menu-popover` | slot      |                                              | The popover of the menu and of its submenus (also `ui-menu-popover`). |
-| `ui-message-composer__menu`         | slot      |                                              | The menu the "+" button opens and its submenus (also `ui-menu`).      |
-| `ui-message-composer__attach`       | slot      |                                              | The attach button (also `ui-button`).                                 |
-| `ui-message-composer__emoji`        | slot      |                                              | The emoji button (also `ui-button`).                                  |
-| `ui-message-composer__select`       | slot      |                                              | A select's trigger (also `ui-button`).                                |
-| `ui-message-composer__select-menu`  | slot      |                                              | The menu a select opens (also `ui-menu`).                             |
-| `ui-message-composer__toggle`       | slot      |                                              | A toggle (also `ui-button`).                                          |
-| `ui-message-composer__cancel`       | slot      |                                              | The Cancel button of edit mode (also `ui-button`).                    |
-| `ui-message-composer__action`       | slot      |                                              | The send, stop or save button (also `ui-button`).                     |
-| `ui-message-composer__completions`  | slot      |                                              | The completion list's popover (also `ui-completion-list`).            |
-| `data-pending`                      | state     | `true`                                       | On the root: a reply is on its way.                                   |
-| `data-editing`                      | state     | `true`                                       | On the root: the composer edits a message.                            |
-| `data-drop-target`                  | state     | `true`                                       | On the root: a drag carrying files is over the composer.              |
-| `data-submitting`                   | state     | `true`                                       | On the root: a sent message waits for the host to accept it.          |
-| `data-compact`                      | state     | `true`                                       | On the root: the row is too narrow, controls show their icon alone.   |
-| `data-disabled`                     | state     | `true`                                       | On the root, and on the input (React Aria): disabled.                 |
-| `data-focused`                      | state     | `true`                                       | On the input: focused (React Aria).                                   |
-| `data-focus-visible`                | state     | `true`                                       | On the input: focused from the keyboard (React Aria).                 |
-| `data-hovered`                      | state     | `true`                                       | On the input: under the pointer (React Aria).                         |
-| `data-kind`                         | attribute | `mention`, `command`, `reference`, `trigger` | On a pill: what it stands for.                                        |
-| `data-trigger`                      | attribute |                                              | On a `trigger` pill: the id of the host trigger it came from.         |
-| `data-placeholder`                  | attribute |                                              | On the placeholder line: the placeholder text.                        |
+| `ui-message-composer`               | root      |                                              | The composer's frame.                                                        |
+| `ui-message-composer__banner`       | slot      |                                              | The line above everything else: the message replied to or edited.            |
+| `ui-message-composer__attachments`  | slot      |                                              | The attachments above the text.                                              |
+| `ui-message-composer__input`        | slot      |                                              | The text area, or the rich composer's editable text box.                     |
+| `ui-message-composer__placeholder`  | slot      |                                              | Rich: the empty text box's first line, which shows the placeholder.          |
+| `ui-message-composer__pill`         | slot      |                                              | Rich: a mention, command, record reference or host token in the text.        |
+| `ui-message-composer__pill-icon`    | slot      |                                              | Rich: a host token's icon, before its label (also `ui-icon`).                |
+| `ui-message-composer__image`        | slot      |                                              | Rich field: an image in the text, as the host draws it.                      |
+| `ui-message-composer__code-block`   | slot      |                                              | Rich: a code block (`pre`).                                                  |
+| `ui-message-composer__footer`       | slot      |                                              | The row of controls below the text.                                          |
+| `ui-message-composer__start`        | slot      |                                              | The controls at the start of the row.                                        |
+| `ui-message-composer__end`          | slot      |                                              | The controls at the end of the row, then the send button.                    |
+| `ui-message-composer__draft-links`  | slot      |                                              | The button that opens the draft's web addresses (UIC-MESSAGE-COMPOSER-4.18). |
+| `ui-message-composer__menu-button`  | slot      |                                              | The "+" button that opens the menu (also `ui-button`).                       |
+| `ui-message-composer__menu-popover` | slot      |                                              | The popover of the menu and of its submenus (also `ui-menu-popover`).        |
+| `ui-message-composer__menu`         | slot      |                                              | The menu the "+" button opens and its submenus (also `ui-menu`).             |
+| `ui-message-composer__attach`       | slot      |                                              | The attach button (also `ui-button`).                                        |
+| `ui-message-composer__emoji`        | slot      |                                              | The emoji button (also `ui-button`).                                         |
+| `ui-message-composer__select`       | slot      |                                              | A select's trigger (also `ui-button`).                                       |
+| `ui-message-composer__select-menu`  | slot      |                                              | The menu a select opens (also `ui-menu`).                                    |
+| `ui-message-composer__toggle`       | slot      |                                              | A toggle (also `ui-button`).                                                 |
+| `ui-message-composer__cancel`       | slot      |                                              | The Cancel button of edit mode (also `ui-button`).                           |
+| `ui-message-composer__action`       | slot      |                                              | The send, stop or save button (also `ui-button`).                            |
+| `ui-message-composer__completions`  | slot      |                                              | The completion list's popover (also `ui-completion-list`).                   |
+| `data-pending`                      | state     | `true`                                       | On the root: a reply is on its way.                                          |
+| `data-editing`                      | state     | `true`                                       | On the root: the composer edits a message.                                   |
+| `data-drop-target`                  | state     | `true`                                       | On the root: a drag carrying files is over the composer.                     |
+| `data-submitting`                   | state     | `true`                                       | On the root: a sent message waits for the host to accept it.                 |
+| `data-compact`                      | state     | `true`                                       | On the root: the row is too narrow, controls show their icon alone.          |
+| `data-disabled`                     | state     | `true`                                       | On the root, and on the input (React Aria): disabled.                        |
+| `data-focused`                      | state     | `true`                                       | On the input: focused (React Aria).                                          |
+| `data-focus-visible`                | state     | `true`                                       | On the input: focused from the keyboard (React Aria).                        |
+| `data-hovered`                      | state     | `true`                                       | On the input: under the pointer (React Aria).                                |
+| `data-kind`                         | attribute | `mention`, `command`, `reference`, `trigger` | On a pill: what it stands for.                                               |
+| `data-trigger`                      | attribute |                                              | On a `trigger` pill: the id of the host trigger it came from.                |
+| `data-placeholder`                  | attribute |                                              | On the placeholder line: the placeholder text.                               |
 | `ui-message-reference`              | root      | Inline reference                             |
 | `ui-message-reference__content`     | slot      | Label and optional link                      |
 | `ui-message-reference__links`       | slot      | Host icon links after the label              |
@@ -549,4 +564,4 @@ Verification: `src/components/message-composer/message-reference-link.test.tsx`,
 | `ui-message-reference__description` | slot      | Host supporting content                      |
 | `ui-message-reference__remove`      | slot      | Remove action                                |
 | `ui-message-reference__preview`     | slot      | Host hover preview                           |
-| `data-variant`                      | attribute | `chip`, `inline`, `link`                     | On a reference: boxed, inline as words, or as a link in the text.     |
+| `data-variant`                      | attribute | `chip`, `inline`, `link`                     | On a reference: boxed, inline as words, or as a link in the text.            |

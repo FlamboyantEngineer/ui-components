@@ -1,12 +1,14 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useMemo } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
 import type { MathRenderer } from '../../core/math-renderer.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useMathRenderer } from '../../core/provider.js';
 import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { readOwn } from '../../utils/read-own.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
+import { resolveWebAddresses } from '../message-composer/composer-web-links.js';
 import type { MessageReferenceResolver } from '../message-composer/message-composer.js';
 import { StepsDisclosure } from './chat-activity.js';
 import type {
@@ -35,6 +37,9 @@ import { isAwaitingReader } from './chat-reply.js';
 import { usePartsRenderNode } from './chat-text-part.js';
 import type { ChatToolCallKind } from './chat-tool-call.js';
 import { usePartsExpansion } from './use-parts-expansion.js';
+
+/** No schemes beside the default ones. */
+const noSchemes: readonly string[] = [];
 
 export type {
   ChatMessageData,
@@ -132,6 +137,23 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
    * its images.
    */
   images?: MarkupImagePolicy | undefined;
+  /**
+   * Makes each web address written as plain text a link of the same words: in Markdown text,
+   * reasoning and questions as UIC-MARKDOWN-1.15 says, and in plain text; a reference token whose
+   * id and label are one web address is a chip that opens it. Defaults to `false`.
+   */
+  webLinks?: boolean | undefined;
+  /**
+   * Keeps links of the host's own schemes (such as `app` for `app:settings`) in Markdown text,
+   * reasoning and questions (UIC-MARKDOWN-1.16); they reach the host through the provider's link
+   * renderer.
+   */
+  linkSchemes?: readonly string[] | undefined;
+  /**
+   * Draws every line break of Markdown text parts as one (UIC-MARKDOWN-1.17), for text a person
+   * typed line by line. Defaults to `false`; plain text always keeps its lines.
+   */
+  lineBreaks?: boolean | undefined;
   /** Reasoning and groups of steps open on their own while they run; without it they stay closed. Defaults to `true`. */
   expandsActivity?: boolean | undefined;
   /** Renderers by tool name, which replace the body or the whole card of that tool's calls. */
@@ -255,8 +277,12 @@ export function ChatParts({
   math = true,
   renderMath,
   images = 'link',
+  webLinks = false,
+  linkSchemes,
+  lineBreaks = false,
   expandedParts,
   onExpandedPartsChange,
+  getReference,
   className,
   id,
   ...rest
@@ -266,14 +292,23 @@ export function ChatParts({
   const renderNode = usePartsRenderNode(parts, rest.onApplyCode);
   const items = groupChatParts(parts);
   const expansion = usePartsExpansion(items, { expandedParts, onExpandedPartsChange });
+  // A sent web address is a chip that opens it (UIC-CHAT-26.8).
+  const references = useMemo(
+    () => (webLinks ? resolveWebAddresses(getReference) : getReference),
+    [webLinks, getReference],
+  );
   const context: PartContext = {
     ...rest,
+    getReference: references,
     messageId: messageId ?? scope,
     textFormat,
     math,
     renderMath: renderMath ?? providedMath,
     renderNode,
     images,
+    webLinks,
+    linkSchemes: useStableArray(linkSchemes ?? noSchemes),
+    lineBreaks,
     toDomId: (partId) => toPartDomId(scope, messageId, partId),
     toStateKey: (partId) => JSON.stringify([messageId ?? null, partId]),
     expansion,

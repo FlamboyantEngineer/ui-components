@@ -109,6 +109,13 @@ Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-sea
 Implementation: `src/components/chat/chat-preset.ts`, `src/components/chat/chat.tsx`
 Verification: `src/components/chat/chat-updates.test.tsx`, `e2e/chat-updates.spec.ts`
 
+### UIC-CHAT-1.14 - Links and typed line breaks
+
+`Chat` shall pass `webLinks` and `linkSchemes` to every message's parts ([UIC-CHAT-26.8](#uic-chat-268---links-and-line-breaks)), and `webLinks` to its composer (UIC-MESSAGE-COMPOSER-4.17 and 4.18): a web address the reader sends is a chip in their message, and the draft's addresses open from the composer's button. With `writtenLineBreaks` it shall draw people's messages with the line breaks they typed, also where their text is Markdown (UIC-MARKDOWN-1.17): the reader's messages, and those of every participant whose `kind` is `person`. An assistant's replies keep Markdown's line rules. All three are off by default.
+
+Implementation: `src/components/chat/use-message-context.ts`, `src/components/chat/chat-message-view.tsx`, `src/components/chat/conversation-composer.tsx`, `src/components/chat/chat-composer.tsx`
+Verification: `src/components/chat/chat-links.test.tsx`
+
 ## UIC-CHAT-2 - Message commands
 
 ### UIC-CHAT-2.1 - Commands offered
@@ -1336,6 +1343,13 @@ Verification: `src/components/chat/chat-text-math.test.tsx`
 
 Implementation: `src/components/chat/chat-parts.tsx`, `src/components/chat/chat-text-part.tsx`, `src/components/chat/chat-part-view.tsx`, `src/components/chat/use-message-context.ts`
 Verification: `src/components/chat/chat-images.test.tsx`, `e2e/chat-chat-parts.spec.ts`
+
+### UIC-CHAT-26.8 - Links and line breaks
+
+With `webLinks`, `ChatParts` shall make each web address written as plain text a link of the same words: in Markdown text, reasoning and questions as [UIC-MARKDOWN-1.15](MARKDOWN.md#uic-markdown-115---written-web-addresses) says, and in plain text, line by line. `linkSchemes` keeps links of the host's own schemes in Markdown text, reasoning and questions ([UIC-MARKDOWN-1.16](MARKDOWN.md#uic-markdown-116---links-of-the-hosts-schemes)); such a link reaches the host through the provider's link renderer. `lineBreaks` draws every line break of a Markdown text part as one ([UIC-MARKDOWN-1.17](MARKDOWN.md#uic-markdown-117---typed-line-breaks)); plain text keeps its lines always. A reference token whose `id` and `label` are one web address is a chip that opens it, unless `getReference` answers for it ([UIC-MESSAGE-COMPOSER-4.17](MESSAGE-COMPOSER.md#uic-message-composer-417---web-addresses)). `ChatReasoning` and `ChatQuestion` take `webLinks` and `linkSchemes` of their own. All are off by default.
+
+Implementation: `src/components/chat/chat-parts.tsx`, `src/components/chat/chat-part-view.tsx`, `src/components/chat/chat-text-part.tsx`, `src/components/chat/chat-reasoning.tsx`, `src/components/chat/chat-question.tsx`, `src/components/chat/chat-question-text.tsx`
+Verification: `src/components/chat/chat-links.test.tsx`
 
 ## UIC-CHAT-27 - Agent parts
 

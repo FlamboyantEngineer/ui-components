@@ -88,3 +88,22 @@ export function BlockMarkdownThread() {
     </CommentThread>
   );
 }
+
+/** A thread with webLinks and linkSchemes: written addresses and the host's own links open. */
+export function LinkedMarkdownThread() {
+  return (
+    <CommentThread data-lab-thread="web-links" webLinks linkSchemes={['app']}>
+      <CommentThreadReply
+        author={jon}
+        time="2026-04-20T09:40:00"
+        text="The label sizes are listed at www.example.com/labels, and [the settings](app:settings) hold the printer."
+        format="markdown"
+      />
+      <CommentThreadReply
+        author={maria}
+        time="2026-04-20T09:42:00"
+        text="Thanks, the printer notes at https://example.org/printer (page 2) helped."
+      />
+    </CommentThread>
+  );
+}

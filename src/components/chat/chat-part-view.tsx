@@ -40,6 +40,9 @@ export interface PartContext extends Omit<
   | 'math'
   | 'renderMath'
   | 'images'
+  | 'webLinks'
+  | 'linkSchemes'
+  | 'lineBreaks'
   | 'expandedParts'
   | 'onExpandedPartsChange'
 > {
@@ -49,6 +52,9 @@ export interface PartContext extends Omit<
   renderMath: MathRenderer | undefined;
   renderNode: MarkdownRenderNode;
   images: MarkupImagePolicy;
+  webLinks: boolean;
+  linkSchemes: readonly string[];
+  lineBreaks: boolean;
   /** The DOM id of a part: its id, prefixed by the message's. */
   toDomId: (id: string) => string;
   toStateKey: (id: string) => string;
@@ -83,6 +89,8 @@ function ReasoningView({ part, context }: PartViewProps<ChatReasoningPart>) {
       status={part.status}
       durationMs={part.durationMs}
       images={context.images}
+      webLinks={context.webLinks}
+      linkSchemes={context.linkSchemes}
       isExpanded={readOwn(expansion.expanded.parts, part.id)}
       onExpandedChange={(isExpanded) => expansion.setExpanded('parts', part.id, isExpanded)}
     />
@@ -153,6 +161,8 @@ function QuestionView({ part, context }: PartViewProps<ChatQuestionPart>) {
       onDismiss={onDismissQuestion && (() => onDismissQuestion(target))}
       answeredMark={questionAnsweredMark}
       images={context.images}
+      webLinks={context.webLinks}
+      linkSchemes={context.linkSchemes}
     />
   );
 }
@@ -199,6 +209,9 @@ export function ChatPartView({ part, context, sourceStart }: PartViewProps<ChatP
           renderMath={context.renderMath}
           renderNode={context.renderNode}
           images={context.images}
+          webLinks={context.webLinks}
+          linkSchemes={context.linkSchemes}
+          lineBreaks={context.lineBreaks}
           getReference={context.getReference}
         />
       );

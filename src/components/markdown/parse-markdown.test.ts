@@ -237,6 +237,46 @@ describe('parseMarkdown', () => {
     ]);
   });
 
+  it('UIC-MARKDOWN-1.17 reads every line break as a hard one with lineBreaks', () => {
+    const source = '# Plan\n\nFirst line\nSecond line\n\n- one\n  two\n\n```\na\nb\n```';
+    expect(parseMarkdown(source, { lineBreaks: true }).children).toEqual([
+      expect.objectContaining({ type: 'heading', level: 1, children: [text('Plan')] }),
+      {
+        type: 'paragraph',
+        children: [text('First line'), { type: 'lineBreak' }, text('Second line')],
+      },
+      expect.objectContaining({
+        type: 'list',
+        children: [
+          expect.objectContaining({
+            children: [
+              {
+                type: 'paragraph',
+                children: [text('one'), { type: 'lineBreak' }, text('two')],
+              },
+            ],
+          }),
+        ],
+      }),
+      { type: 'codeBlock', language: null, text: 'a\nb' },
+    ]);
+    // Off by default: a single line break stays in the text.
+    expect(inlines('First line\nSecond line')).toEqual([text('First line\nSecond line')]);
+  });
+
+  it('UIC-MARKDOWN-1.10 leaves a single tilde before a brace as written', () => {
+    expect(inlines('Wait for ~{RESET}/~{READY} to rise')).toEqual([
+      text('Wait for ~{RESET}/~{READY} to rise'),
+    ]);
+    expect(inlines('~old~{x} and ~gone~')).toEqual([
+      text('~old~{x} and '),
+      { type: 'strikethrough', children: [text('gone')] },
+    ]);
+    expect(inlines('~~{RESET}~~')).toEqual([
+      { type: 'strikethrough', children: [text('{RESET}')] },
+    ]);
+  });
+
   it('UIC-MARKDOWN-1.3 preserves authored nonbreaking spaces and reads hard breaks from source spaces', () => {
     expect(inlines('North\n\u00a0\nSouth\u00a0')).toEqual([text('North\n\u00a0\nSouth\u00a0')]);
     expect(inlines('North&nbsp;\nSouth')).toEqual([text('North\u00a0\nSouth')]);

@@ -145,7 +145,9 @@ export interface ChatComposerConfig
 
 /** The editor also shares conversation identity and reference rendering with the transcript. */
 export interface ChatComposerOptions
-  extends Omit<ChatComposerConfig, 'onSend'>, Pick<RichMessageComposerProps, 'getReference'> {
+  extends
+    Omit<ChatComposerConfig, 'onSend'>,
+    Pick<RichMessageComposerProps, 'getReference' | 'webLinks'> {
   onSend?: ChatComposerConfig['onSend'] | undefined;
   /** Names the conversation, so the composer keeps its draft in the provider's storage. */
   conversationId?: string | undefined;
@@ -356,6 +358,7 @@ export const ChatComposer = /* @__PURE__ */ memo(function ChatComposer(given: Ch
         mentions={mentions}
         commands={options.commands}
         getReference={options.getReference}
+        webLinks={options.webLinks}
         {...toComposerDraftProps(options)}
         history={isAssistantChat ? options.history : undefined}
         onEditLast={toEditLast(props, actions)}

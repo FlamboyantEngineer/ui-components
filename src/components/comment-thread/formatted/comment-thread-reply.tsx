@@ -17,6 +17,10 @@ export type CommentThreadReplyProps = ReplyProps & {
   math?: CommentTextProps['math'];
   /** Typesets math to MathML. Defaults to the provider's `renderMath`. */
   renderMath?: CommentTextProps['renderMath'];
+  /** Web addresses written as plain text become links in the Markdown formats. Defaults to the thread's. */
+  webLinks?: CommentTextProps['webLinks'];
+  /** Links of the host's own schemes kept in the Markdown formats. Defaults to the thread's. */
+  linkSchemes?: CommentTextProps['linkSchemes'];
 };
 
 const FormattedReply = /* @__PURE__ */ memo(function FormattedReply({
@@ -24,6 +28,8 @@ const FormattedReply = /* @__PURE__ */ memo(function FormattedReply({
   renderMentionCard,
   math,
   renderMath,
+  webLinks,
+  linkSchemes,
   ...reply
 }: CommentThreadReplyProps) {
   const thread = useContext(CommentThreadContext);
@@ -40,6 +46,8 @@ const FormattedReply = /* @__PURE__ */ memo(function FormattedReply({
           math={math}
           renderMath={renderMath}
           images={images}
+          webLinks={webLinks ?? thread.webLinks}
+          linkSchemes={linkSchemes ?? thread.linkSchemes}
         />
       )}
     </Reply>

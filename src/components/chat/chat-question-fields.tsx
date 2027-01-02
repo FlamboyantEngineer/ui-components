@@ -15,7 +15,7 @@ import {
   type ChatQuestionOption,
   type QuestionDraft,
 } from './chat-question-model.js';
-import { renderOptionDescription } from './chat-question-text.js';
+import { renderOptionDescription, useQuestionParse } from './chat-question-text.js';
 
 interface QuestionTextFieldProps {
   /** The slot the field fills: the free-text answer or the words for Other. */
@@ -97,9 +97,10 @@ export function QuestionTextField({
  */
 export function ChoiceOption({ option, isSelected, isOther, isSingle }: ChoiceOptionProps) {
   const strings = useText(chatQuestionStrings);
+  const parse = useQuestionParse();
   const description = useMemo(
-    () => (option.description ? renderOptionDescription(option.description) : null),
-    [option.description],
+    () => (option.description ? renderOptionDescription(option.description, parse) : null),
+    [option.description, parse],
   );
   return (
     <QuestionnaireChoice

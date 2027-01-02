@@ -9,6 +9,7 @@ import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import type { MarkdownParseOptions } from '../markdown/markdown-inlines.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { useCardRequest } from './chat-card-request.js';
 import { usePartStateKey } from './chat-part-state.js';
@@ -20,8 +21,14 @@ import {
 } from './chat-question-model.js';
 import { PendingQuestions, type QuestionRequestKind } from './chat-question-pending.js';
 import { QuestionDismissal, QuestionSummary } from './chat-question-summary.js';
-import { QuestionImagesContext, readQuestionText } from './chat-question-text.js';
+import {
+  QuestionMarkdownContext,
+  readQuestionText,
+  useQuestionMarkdown,
+} from './chat-question-text.js';
 import { useRetainedStateReset } from './use-retained-state.js';
+
+/** No schemes beside the default ones. */
 
 export type {
   ChatQuestionAnswer,
@@ -54,6 +61,13 @@ export interface ChatQuestionProps extends RefProps<HTMLDivElement>, BaseProps, 
    * nothing, each image a link to its source; `show` loads them.
    */
   images?: MarkupImagePolicy | undefined;
+  /**
+   * Makes each web address written as plain text in the questions and descriptions a link of the
+   * same words (UIC-MARKDOWN-1.15). Defaults to `false`.
+   */
+  webLinks?: boolean | undefined;
+  /** Links of the host's own schemes kept in the questions and descriptions (UIC-MARKDOWN-1.16). */
+  linkSchemes?: readonly string[] | undefined;
 }
 
 /**
@@ -81,10 +95,13 @@ function useSettledFocus(status: ChatQuestionData['status']) {
  * The card's name, from the words of its first question's title, and that title for a dismissed
  * card.
  */
-function useCardName(questions: ChatQuestionData['questions']) {
+function useCardName(questions: ChatQuestionData['questions'], parse: MarkdownParseOptions) {
   const strings = useText(chatQuestionStrings);
   const first = questions[0]?.question;
-  const text = useMemo(() => (first === undefined ? undefined : readQuestionText(first)), [first]);
+  const text = useMemo(
+    () => (first === undefined ? undefined : readQuestionText(first, parse)),
+    [first, parse],
+  );
   return {
     name: text === undefined ? undefined : strings.questionAsked(text.words, questions.length),
     title: text?.title,
@@ -108,6 +125,8 @@ export function ChatQuestion({
   onDismiss,
   answeredMark = 'icon',
   images = 'link',
+  webLinks = false,
+  linkSchemes,
   className,
   ...rest
 }: ChatQuestionProps) {
@@ -117,7 +136,8 @@ export function ChatQuestion({
   const rootRefs = useMergedRefs(rootRef, ref);
   // The live region is on the page for a frame before its text arrives, so the text is announced.
   const isAnnounced = useFrameFlag(status === 'pending', rootRef);
-  const { name, title } = useCardName(questions);
+  const markdown = useQuestionMarkdown(images, webLinks, linkSchemes);
+  const { name, title } = useCardName(questions, markdown.parse);
   const isPending = status === 'pending';
   const requestKey = `question-request:${stateKey}`;
   useRetainedStateReset(
@@ -152,7 +172,7 @@ export function ChatQuestion({
       aria-label={name}
       tabIndex={isPending ? undefined : -1}
     >
-      <QuestionImagesContext value={images}>
+      <QuestionMarkdownContext value={markdown}>
         {isPending ? (
           <PendingQuestions
             key={stateKey}
@@ -167,7 +187,7 @@ export function ChatQuestion({
         ) : null}
         {status === 'answered' ? <QuestionSummary questions={questions} answers={answers} /> : null}
         {status === 'dismissed' ? <QuestionDismissal title={title} /> : null}
-      </QuestionImagesContext>
+      </QuestionMarkdownContext>
       {isPending ? (
         <VisuallyHidden as="span" className={hooks.slotClass('announcement')} role="status">
           {isAnnounced ? name : null}

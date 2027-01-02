@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useMemo } from 'react';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import type { CommentImages } from '../comment-composer/comment-images.js';
 import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 
@@ -14,7 +15,14 @@ interface CommentThreadContextValue {
   images?: CommentImages | undefined;
   /** Whether Delete asks for confirmation before calling `onDelete`. */
   confirmsDelete: boolean;
+  /** Web addresses written as plain text become links in its comments' Markdown. */
+  webLinks?: boolean | undefined;
+  /** Links of the host's own schemes kept in its comments' Markdown. */
+  linkSchemes?: readonly string[] | undefined;
 }
+
+/** No schemes beside the default ones. */
+const noSchemes: readonly string[] = [];
 
 export const CommentThreadContext = createContext<CommentThreadContextValue>({
   isReadOnly: false,
@@ -27,14 +35,20 @@ export function useThreadContext({
   mentions,
   images,
   confirmsDelete = true,
+  webLinks,
+  linkSchemes,
 }: {
   isReadOnly: boolean;
   mentions?: CommentMentions | undefined;
   images?: CommentImages | undefined;
   confirmsDelete?: boolean | undefined;
+  webLinks?: boolean | undefined;
+  linkSchemes?: readonly string[] | undefined;
 }) {
+  const schemes = useStableArray(linkSchemes ?? noSchemes);
+  const hostSchemes = linkSchemes === undefined ? undefined : schemes;
   return useMemo(
-    () => ({ isReadOnly, mentions, confirmsDelete, images }),
-    [isReadOnly, mentions, confirmsDelete, images],
+    () => ({ isReadOnly, mentions, confirmsDelete, images, webLinks, linkSchemes: hostSchemes }),
+    [isReadOnly, mentions, confirmsDelete, images, webLinks, hostSchemes],
   );
 }

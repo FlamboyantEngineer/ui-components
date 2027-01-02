@@ -26,6 +26,10 @@ export interface ChatReasoningProps
    * source; `show` loads them.
    */
   images?: MarkupImagePolicy | undefined;
+  /** Makes each web address written as plain text a link of the same words (UIC-MARKDOWN-1.15). */
+  webLinks?: boolean | undefined;
+  /** Links of the host's own schemes kept in the text (UIC-MARKDOWN-1.16). */
+  linkSchemes?: readonly string[] | undefined;
   /**
    * Shows a decorative busy indicator after the label while it streams. Off by default: the
    * label alone says it is busy, for a stylesheet to animate.
@@ -51,6 +55,8 @@ export function ReasoningDisclosure({
   durationMs,
   format = 'markdown',
   images = 'link',
+  webLinks = false,
+  linkSchemes,
   showSpinner = false,
   className,
   ...rest
@@ -75,6 +81,8 @@ export function ReasoningDisclosure({
         <Markdown
           source={text}
           images={images}
+          webLinks={webLinks}
+          linkSchemes={linkSchemes}
           isStreaming={isStreaming}
           className={hooks.slotClass('text')}
         />

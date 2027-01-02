@@ -15,9 +15,10 @@ import {
 import { composerHooks as hooks } from '../composer-hooks.js';
 import type { ComposerKeys } from '../composer-keys.js';
 import { isSameMessage, type MessageComposerMessage } from '../composer-message.js';
+import { withWebLinks } from '../composer-web-links.js';
 import type { ComposerState } from '../use-composer-state.js';
 import { createComposerPlugins, createComposerState, pastePlainText } from './composer-commands.js';
-import { replaceShownMessage } from './composer-edits.js';
+import { readTextSelection, replaceMessageRange, replaceShownMessage } from './composer-edits.js';
 import { createFieldPlugin, type PlainField } from './composer-field.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { createPendingPastePlugin, pasteThroughHost } from './composer-paste.js';
@@ -105,8 +106,20 @@ function useComposerEditorState(
 }
 
 /**
- * Pasted files go to `onAttach`; pasted text goes to the host's `onPaste` first, then in as plain
- * text, keeping its spacing.
+ * Pastes text with a reference chip over each web address in it, the text as pasted
+ * (UIC-MESSAGE-COMPOSER-4.17); returns `false` for text without one.
+ */
+function pasteWebLinks(view: EditorView, text: string): boolean {
+  const fragment = withWebLinks({ text, tokens: [] });
+  if (fragment.tokens.length === 0) return false;
+  const range = readTextSelection(view.state);
+  view.dispatch(replaceMessageRange(view.state, { range, fragment }));
+  return true;
+}
+
+/**
+ * Pasted files go to `onAttach`; pasted text goes to the host's `onPaste` first, then, with
+ * `webLinks`, with its web addresses as chips, else in as plain text, keeping its spacing.
  */
 function usePasteHandlers(
   props: RichMessageComposerProps,
@@ -126,6 +139,7 @@ function usePasteHandlers(
         return now.state.owner === owner && !now.props.isDisabled && !now.state.isSubmitting;
       };
       if (onPaste && pasteThroughHost(view, text, { onPaste, isCurrent })) return true;
+      if (latest.current.props.webLinks && pasteWebLinks(view, text)) return true;
       pastePlainText(view, text);
       return true;
     },

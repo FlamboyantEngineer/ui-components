@@ -46,7 +46,7 @@ export function ConversationComposer({
   isAssistantChat,
   byId,
 }: ConversationComposerProps) {
-  const { composer, conversationId, currentUserId, getReference } = props;
+  const { composer, conversationId, currentUserId, getReference, webLinks } = props;
   const { editing, replyingId } = state;
   const commands = useChatCommands(composer?.commands, props.onOpenSettings);
   // A preset builds the picker's props on each render.
@@ -61,6 +61,7 @@ export function ConversationComposer({
     commands,
     conversationId,
     getReference,
+    webLinks,
   });
   const editsLast = !isAssistantChat && composer?.onEdit !== undefined;
   return (

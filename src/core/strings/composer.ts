@@ -10,6 +10,10 @@ export interface ComposerStrings {
   composerMenu: string;
   /** Names a composer select's trigger from what it chooses and the current option. */
   composerSelectTrigger: (label: string, value: string) => string;
+  /** Opens the one web address written in the composer's draft, in a new tab. */
+  openDraftLink: string;
+  /** Lists the web addresses written in the composer's draft, to open one in a new tab. */
+  openDraftLinks: string;
   /** Says a mention or command left the message, from its label. */
   removedFromMessage: (label: string) => string;
 }

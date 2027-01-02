@@ -54,6 +54,16 @@ export interface CommentTextProps extends BaseProps, RefProps<HTMLElement> {
    * plain text and as their alt text in Markdown.
    */
   images?: Pick<CommentImages, 'resolve'> | undefined;
+  /**
+   * Makes each web address written as plain text in the Markdown formats a link of the same words
+   * (UIC-MARKDOWN-1.15). Defaults to `false`.
+   */
+  webLinks?: boolean | undefined;
+  /**
+   * Keeps links of the host's own schemes (such as `app` for `app:settings`) in the Markdown
+   * formats (UIC-MARKDOWN-1.16); they reach the host through the provider's link renderer.
+   */
+  linkSchemes?: readonly string[] | undefined;
 }
 
 /**
