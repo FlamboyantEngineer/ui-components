@@ -40,12 +40,14 @@ export interface MarkdownTokens {
   literal: (value: string) => string;
 }
 
-/** What a parse of Markdown adds to CommonMark (UIC-MARKDOWN-1.15, 1.16). */
+/** What a parse of Markdown adds to CommonMark (UIC-MARKDOWN-1.15 to 1.17). */
 export interface MarkdownParseOptions {
   /** Makes each web address written as plain text a link of the same words. */
   webLinks?: boolean | undefined;
   /** Schemes of the host's own links kept beside `http`, `https`, `mailto` and `tel`. */
   linkSchemes?: readonly string[] | undefined;
+  /** Makes each line break inside a paragraph, a heading or a list item a line break. */
+  lineBreaks?: boolean | undefined;
 }
 
 /** The options of a parse and the tokens a caller protects from Markdown syntax. */
@@ -64,6 +66,8 @@ interface InlineState {
   tokens: MarkdownTokens | undefined;
   /** The schemes a link may have. */
   schemes: readonly string[];
+  /** Every line break is a hard one (UIC-MARKDOWN-1.17). */
+  lineBreaks: boolean;
   text: string;
   at: number;
   items: Item[];
@@ -101,7 +105,9 @@ function readDelimiter(state: InlineState): boolean {
   const { text, at } = state;
   const char = requireDefined(text[at]);
   const end = runEnd(text, at, char);
-  if (char === '~' && end - at > 2) {
+  // Three tildes strike nothing, and neither does a single one before `{`: `~{RESET}` is a name
+  // with a bar over it (UIC-MARKDOWN-1.10).
+  if (char === '~' && (end - at > 2 || (end - at === 1 && text[end] === '{'))) {
     state.buffer += text.slice(at, end);
     state.at = end;
     return true;
@@ -216,7 +222,7 @@ function readEntity(state: InlineState): boolean {
 
 /** Ends a line. The text before it is flushed, so the buffer only ever holds one line. */
 function readNewline(state: InlineState): boolean {
-  const isHard = state.text.endsWith('  ', state.at);
+  const isHard = state.lineBreaks || state.text.endsWith('  ', state.at);
   const trailing = state.at - lineContentEnd(state.text, state.at);
   state.buffer = state.buffer.slice(0, state.buffer.length - trailing);
   const next = skipSpaces(state.text, state.at + 1);
@@ -257,9 +263,10 @@ export function parseMarkdownInlines(
   definitions: MarkdownDefinitions,
   options: MarkdownInlineOptions = {},
 ): MarkdownInline[] {
-  const { tokens, linkSchemes = [], webLinks = false } = options;
+  const { tokens, linkSchemes = [], webLinks = false, lineBreaks = false } = options;
   const state: InlineState = {
     tokens,
+    lineBreaks,
     schemes: linkSchemes.length === 0 ? defaultUrlSchemes : [...defaultUrlSchemes, ...linkSchemes],
     text,
     at: 0,

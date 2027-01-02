@@ -12,13 +12,18 @@ import {
   type ChatQuestionItem,
   listAnswerChoices,
 } from './chat-question-model.js';
-import { readQuestionText, renderOptionDescription } from './chat-question-text.js';
+import {
+  readQuestionText,
+  renderOptionDescription,
+  useQuestionParse,
+} from './chat-question-text.js';
 
 /** One thing the reader answered: its label, the option's description, and a check after them. */
 function SummaryChoice({ choice }: { choice: AnswerChoice }) {
+  const parse = useQuestionParse();
   const description = useMemo(
-    () => (choice.description ? renderOptionDescription(choice.description) : null),
-    [choice.description],
+    () => (choice.description ? renderOptionDescription(choice.description, parse) : null),
+    [choice.description, parse],
   );
   return (
     <li {...hooks.slot('summary-choice')}>
@@ -65,9 +70,10 @@ export function QuestionSummary({
   questions: readonly ChatQuestionItem[];
   answers?: readonly ChatQuestionAnswer[] | undefined;
 }) {
+  const parse = useQuestionParse();
   const titles = useMemo(
-    () => questions.map((item) => readQuestionText(item.question).title),
-    [questions],
+    () => questions.map((item) => readQuestionText(item.question, parse).title),
+    [questions, parse],
   );
   return (
     <dl {...hooks.slot('summary')}>

@@ -140,6 +140,16 @@ interface CommentThreadBaseProps extends BaseProps, AriaLabellingProps, RefProps
    * images, and shows the images a comment without `children` names. From `createCommentImages`.
    */
   images?: CommentImages | undefined;
+  /**
+   * Makes each web address written as plain text in the Markdown of its comments a link of the same
+   * words (UIC-MARKDOWN-1.15), for each `CommentThreadReply` that does not say otherwise.
+   */
+  webLinks?: boolean | undefined;
+  /**
+   * Keeps links of the host's own schemes in the Markdown of its comments (UIC-MARKDOWN-1.16), for
+   * each `CommentThreadReply` that does not say otherwise.
+   */
+  linkSchemes?: readonly string[] | undefined;
   /** A failure to report under the comments, such as a reply that could not be posted. */
   error?: ReactNode;
   /**

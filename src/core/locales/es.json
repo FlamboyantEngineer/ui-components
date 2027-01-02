@@ -310,6 +310,8 @@
   "insertEmoji": "Insertar emoji",
   "composerMenu": "Añadir y más",
   "composerSelectTrigger": "{label}: {value}",
+  "openDraftLink": "Abrir el enlace del borrador",
+  "openDraftLinks": "Abrir un enlace del borrador",
   "removedFromMessage": "{label} quitado",
   "rename": "Cambiar nombre",
   "renameItem": "Cambiar el nombre de {name}",

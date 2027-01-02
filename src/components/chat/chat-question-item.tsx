@@ -14,7 +14,7 @@ import {
   type ChatQuestionItem,
   type QuestionDraft,
 } from './chat-question-model.js';
-import { QuestionMarkdown, readQuestionText } from './chat-question-text.js';
+import { QuestionMarkdown, readQuestionText, useQuestionParse } from './chat-question-text.js';
 
 interface QuestionItemProps {
   item: ChatQuestionItem;
@@ -57,7 +57,8 @@ function QuestionAnswer({
  * tab.
  */
 export function QuestionItem({ item, draft, onDraftChange, isRequired }: QuestionItemProps) {
-  const text = useMemo(() => readQuestionText(item.question), [item.question]);
+  const parse = useQuestionParse();
+  const text = useMemo(() => readQuestionText(item.question, parse), [item.question, parse]);
   return (
     <QuestionnaireItem
       {...hooks.slot('item', { selectionMode: item.selectionMode })}

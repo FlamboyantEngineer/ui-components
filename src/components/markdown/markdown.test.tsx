@@ -39,6 +39,19 @@ const article = [
 ].join('\n');
 
 describe('Markdown', () => {
+  it('UIC-MARKDOWN-1.17 draws the line breaks a person typed with lineBreaks, also while streaming', () => {
+    const { container, rerender } = render(
+      <Markdown source={'First line\nSecond line'} lineBreaks />,
+    );
+    const paragraph = htmlElement(container.querySelector('p'));
+    expect(paragraph.querySelectorAll('br')).toHaveLength(1);
+    expect(paragraph).toHaveTextContent('First lineSecond line');
+    rerender(<Markdown source={'First line\nSecond line\nThi'} lineBreaks isStreaming />);
+    expect(htmlElement(container.querySelector('p')).querySelectorAll('br')).toHaveLength(2);
+    rerender(<Markdown source={'First line\nSecond line'} />);
+    expect(htmlElement(container.querySelector('p')).querySelectorAll('br')).toHaveLength(0);
+  });
+
   it('UIC-MARKDOWN-2.1 renders each node as its HTML element', () => {
     const { container } = render(<Markdown source={article} />);
     const root = htmlElement(container.firstElementChild);

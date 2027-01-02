@@ -310,6 +310,8 @@
   "insertEmoji": "Insérer un emoji",
   "composerMenu": "Ajouter et plus",
   "composerSelectTrigger": "{label} : {value}",
+  "openDraftLink": "Ouvrir le lien du brouillon",
+  "openDraftLinks": "Ouvrir un lien du brouillon",
   "removedFromMessage": "{label} retiré",
   "rename": "Renommer",
   "renameItem": "Renommer {name}",

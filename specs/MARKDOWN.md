@@ -69,7 +69,7 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 
 ### UIC-MARKDOWN-1.10 - Inline formatting
 
-The inline parser shall read `*` and `_` runs into `emphasis` and `strong` nodes under CommonMark's flanking and delimiter rules (no emphasis inside words with `_`; the character on each side of a run is a whole one, so an emoji counts as a symbol), `~` and `~~` runs into `strikethrough`, backtick runs into `inlineCode` (closed by a run of the same length), backslash escapes of ASCII punctuation into literal characters, and character references into their characters. A code span drops one padding space from each end when it contains anything other than ASCII spaces, including a tab or nonbreaking space. An unclosed delimiter or backtick run stays text. A paragraph may contain a hundred thousand inline spans without exceeding the function argument limit.
+The inline parser shall read `*` and `_` runs into `emphasis` and `strong` nodes under CommonMark's flanking and delimiter rules (no emphasis inside words with `_`; the character on each side of a run is a whole one, so an emoji counts as a symbol), `~` and `~~` runs into `strikethrough` (except a single `~` right before `{`, which stays text, so `~{RESET}/~{READY}` are names with a bar over them and strike nothing), backtick runs into `inlineCode` (closed by a run of the same length), backslash escapes of ASCII punctuation into literal characters, and character references into their characters. A code span drops one padding space from each end when it contains anything other than ASCII spaces, including a tab or nonbreaking space. An unclosed delimiter or backtick run stays text. A paragraph may contain a hundred thousand inline spans without exceeding the function argument limit.
 
 Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown-inline-syntax.ts`, `src/utils/markup.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`
@@ -115,6 +115,13 @@ Verification: `src/components/markdown/markdown-web-links.test.ts`, `src/compone
 
 Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown.tsx`
 Verification: `src/components/markdown/markdown-web-links.test.ts`, `src/components/markdown/markdown-web-links-render.test.tsx`
+
+### UIC-MARKDOWN-1.17 - Typed line breaks
+
+With `lineBreaks` (`parseMarkdown(source, { lineBreaks: true })`), each line break inside a paragraph, a heading or a list item shall become a `lineBreak` node, for text a person typed line by line. Without it a single line break stays in the text and reads as a space, as Markdown says. Code keeps its lines either way. Off by default; a document the host parsed itself is drawn as it is.
+
+Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown.tsx`
+Verification: `src/components/markdown/parse-markdown.test.ts`, `src/components/markdown/markdown.test.tsx`
 
 ## UIC-MARKDOWN-2 - Rendering
 

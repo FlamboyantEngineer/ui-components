@@ -38,6 +38,7 @@ import {
 } from './message-composer-rich-cases.js';
 import { ComposerShortcutSection } from './message-composer-shortcut-cases.js';
 import { TeamChatSection } from './message-composer-team-cases.js';
+import { ComposerWebLinksSection } from './message-composer-web-link-cases.js';
 import { WorkspaceComposerSection } from './message-composer-workspace-cases.js';
 
 const states = [
@@ -399,6 +400,7 @@ mountLab(
     <ReferenceLinksSection />
     <ReferenceTextFlowSection />
     <ReferenceLinkTextSection />
+    <ComposerWebLinksSection />
     <RangeComposerSections />
     <ComposerHandleSections />
     <TeamChatSection />

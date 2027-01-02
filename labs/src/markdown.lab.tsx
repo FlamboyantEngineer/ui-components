@@ -215,6 +215,8 @@ function FindDemo() {
   );
 }
 
+const typedLines = 'Shopping list\nPears\nBread\n\nSignals ~{RESET}/~{READY} and ~~struck~~ text.';
+
 mountLab(
   <>
     <LabSection
@@ -244,6 +246,15 @@ mountLab(
           'With a user: https://user@example.com stays text. [Open settings](app:settings) keeps its scheme.'
         }
       />
+    </LabSection>
+    <LabSection
+      title="Typed line breaks"
+      description="With lineBreaks, every line break a person typed draws as one, as a chat that keeps people's lines does; without it, a single line break joins the lines. A single tilde before a brace, as in ~{RESET}/~{READY}, stays text instead of striking through."
+    >
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, maxWidth: 720 }}>
+        <Markdown data-lab-line-breaks="off" source={typedLines} />
+        <Markdown data-lab-line-breaks="on" lineBreaks source={typedLines} />
+      </div>
     </LabSection>
     <LabSection
       title="Task lists"

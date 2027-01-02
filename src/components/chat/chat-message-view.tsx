@@ -19,6 +19,7 @@ import {
 import { ReactionBar } from '../reaction-bar/reaction-bar.js';
 import { ChatStatusLine } from './chat-activity.js';
 import { type ChatCommandContext, toMessageCommands } from './chat-commands.js';
+import type { ChatParticipant } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { ChatMessageActionsMenu, type ChatMessageMenuIcons } from './chat-message-actions.js';
 import {
@@ -51,6 +52,8 @@ export type ChatPartOptions = Pick<
   | 'math'
   | 'renderMath'
   | 'images'
+  | 'webLinks'
+  | 'linkSchemes'
   | 'expandsActivity'
   | 'toolGlyphs'
   | 'animatedToolGlyphs'
@@ -76,6 +79,8 @@ export interface ChatMessageContext extends ChatCommandContext {
   /** The conversation shown; its parts start afresh when it changes. */
   conversationId: string | undefined;
   parts: ChatPartOptions;
+  /** People's messages keep the line breaks they typed (UIC-CHAT-1.14). */
+  writtenLineBreaks: boolean;
   onRetry: ((messageId: string) => void) | undefined;
   messageMenuIcons: ChatMessageMenuIcons | undefined;
   thinkingText: string | undefined;
@@ -180,6 +185,18 @@ function useAnnouncement(message: ChatMessageData, { parts }: ChatMessageContext
  * One message of a chat: its author, time, status, delivery and quote, its parts, reactions and
  * readers, and the commands the chat offers for it in an action bar and a context menu.
  */
+/** Whether a message draws the line breaks its author typed: a person's, with `writtenLineBreaks`. */
+function keepsTypedLines(
+  message: ChatMessageData,
+  participant: ChatParticipant | undefined,
+  context: ChatMessageContext,
+): boolean {
+  return (
+    context.writtenLineBreaks &&
+    (message.authorId === context.currentUserId || participant?.kind === 'person')
+  );
+}
+
 export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
   message,
   canRetry,
@@ -247,6 +264,7 @@ export const ChatMessageView = /* @__PURE__ */ memo(function ChatMessageView({
             {...context.parts}
             {...{ toolRenderers, toolGroupLabels, renderPart, getReference }}
             parts={message.parts}
+            lineBreaks={keepsTypedLines(message, participant, context)}
             messageId={id}
             isStreaming={message.status === 'streaming'}
             expandedParts={expandedParts}

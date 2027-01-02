@@ -18,6 +18,7 @@ import type { MessageReferenceResolver } from '../message-reference.js';
 import { type ComposerFormat, useComposerState } from '../use-composer-state.js';
 import type { MessageComposerRange } from './composer-edits.js';
 import type { PlainField } from './composer-field.js';
+import { ComposerDraftLinks, useWebLinkProps } from './composer-links.js';
 import type { MessageComposerPaste, MessageComposerPasteResult } from './composer-paste.js';
 import type { ComposerPillOptions } from './composer-pill.js';
 import type { PillAttributes } from './composer-schema.js';
@@ -127,6 +128,14 @@ export interface RichMessageComposerProps extends MessageComposerSharedProps {
   onPaste?: ((paste: MessageComposerPaste) => MessageComposerPasteResult) | undefined;
   /** The element the completion list stays inside, such as an editor's stage. Defaults to the body. */
   completionBoundary?: Element | null | undefined;
+  /**
+   * Makes web addresses reference chips that open them: each one in pasted text that `onPaste`
+   * leaves plain, and each one typed, in the message sent. A button after the start controls
+   * opens the draft's addresses, since a press in the text box edits. Off by default.
+   */
+  webLinks?: boolean | undefined;
+  /** Hears the web address the reader opened from the draft's button, with `webLinks`. */
+  onOpenLink?: ((address: string) => void) | undefined;
 }
 
 /** The rich text box alone, for a host component with its own buttons, keys and sending. */
@@ -183,7 +192,7 @@ export function RichComposer(
   given: RichMessageComposerProps & { draftSession?: DraftSession | undefined },
 ) {
   const { isLocked: isDisabled } = useScopedLock(given);
-  const props = { ...given, isDisabled };
+  const props = useWebLinkProps({ ...given, isDisabled });
   const { isPending = false } = props;
   const state = useComposerState({
     ...props,
@@ -209,9 +218,17 @@ export function RichComposer(
   );
   const focusInput = useCallback(() => handleRef.current?.focus(), []);
   useComposerHandle({ handleRef: props.handleRef, editorRef: handleRef, state, isDisabled });
+  const startControls = props.webLinks ? (
+    <>
+      {props.startControls}
+      <ComposerDraftLinks message={state.value} onOpenLink={props.onOpenLink} />
+    </>
+  ) : (
+    props.startControls
+  );
   return (
     <ComposerFrame
-      props={props}
+      props={{ ...props, startControls }}
       rootRef={rootRef}
       model={{ ...state, keys, insertText, insertPill, focusInput }}
     >

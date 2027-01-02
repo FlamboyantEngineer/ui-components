@@ -57,10 +57,16 @@ function isWebAddress(address: string): boolean {
   return !address.includes('\\') && !host.includes('@') && hostPattern.test(host);
 }
 
-/** The text of a text node with each web address in it made a link. */
-function linkText(node: MarkdownText): MarkdownInline[] {
-  const { text } = node;
-  const nodes: MarkdownInline[] = [];
+/** Where a web address lies in `text`, and the address as written. */
+interface WebAddressRange {
+  start: number;
+  end: number;
+  address: string;
+}
+
+/** The web addresses written in plain text, in order, by the rules of UIC-MARKDOWN-1.15. */
+export function findWebAddresses(text: string): WebAddressRange[] {
+  const found: WebAddressRange[] = [];
   let kept = 0;
   for (const match of text.matchAll(addressStart)) {
     const start = match.index;
@@ -68,12 +74,30 @@ function linkText(node: MarkdownText): MarkdownInline[] {
     const end = readAddressEnd(text, start);
     const address = text.slice(start, end);
     if (end - start <= match[0].length || !isWebAddress(address)) continue;
+    found.push({ start, end, address });
+    kept = end;
+  }
+  return found;
+}
+
+/** The link an address opens: `https://` before one that starts with `www.`. */
+export function webAddressHref(address: string): string {
+  return /^www\./iu.test(address) ? `https://${address}` : address;
+}
+
+/** The text of a text node with each web address in it made a link. */
+function linkText(node: MarkdownText): MarkdownInline[] {
+  const { text } = node;
+  const found = findWebAddresses(text);
+  if (found.length === 0) return [node];
+  const nodes: MarkdownInline[] = [];
+  let kept = 0;
+  for (const { start, end, address } of found) {
     if (start > kept) nodes.push({ type: 'text', text: text.slice(kept, start) });
-    const href = /^www\./iu.test(address) ? `https://${address}` : address;
+    const href = webAddressHref(address);
     nodes.push({ type: 'link', href, title: null, children: [{ type: 'text', text: address }] });
     kept = end;
   }
-  if (kept === 0) return [node];
   if (kept < text.length) nodes.push({ type: 'text', text: text.slice(kept) });
   return nodes;
 }

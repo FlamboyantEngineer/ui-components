@@ -75,6 +75,7 @@ test.describe('Chat progress', () => {
     await page.keyboard.type('Plan a picnic');
     await page.keyboard.press('Enter');
     await expect(demo(page).locator('article[data-status="streaming"]')).toHaveCount(1);
+    await expect(composer(page)).toHaveText('');
     await page.keyboard.type('And a park');
     await page.keyboard.press('Enter');
     await expect(line(page)).toHaveText('Queuing…');
@@ -106,6 +107,9 @@ test.describe('Chat progress', () => {
     await page.keyboard.type('Plan a picnic');
     await page.keyboard.press('Enter');
     await expect(demo(page).locator('article[data-status="streaming"]')).toHaveCount(1);
+    // The draft leaves the composer only once the host accepted it, which on a busy runner can
+    // come after the reply starts; text typed before then would join it in the steer.
+    await expect(composer(page)).toHaveText('');
     await page.keyboard.insertText('Make it a beach');
     await page.keyboard.press('Enter');
     await expect(

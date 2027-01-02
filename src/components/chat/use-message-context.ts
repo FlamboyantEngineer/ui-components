@@ -11,6 +11,7 @@ import {
 import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import type { ChatComposerConfig } from './chat.js';
 import type { ChatCommandHandlers, ChatEmojiOptions } from './chat-commands.js';
 import type { ChatComposerOptions } from './chat-composer.js';
@@ -35,6 +36,11 @@ export interface ChatMessageOptions
    * source; `show` loads them, for a host that trusts or proxies its images.
    */
   messageImages?: MarkupImagePolicy | undefined;
+  /**
+   * Draws people's messages with the line breaks they typed, also where their text is Markdown
+   * (UIC-MARKDOWN-1.17): the reader's, and everyone's but an assistant's. Defaults to `false`.
+   */
+  writtenLineBreaks?: boolean | undefined;
   onRetry?: ((messageId: string) => void) | undefined;
   /** Offer Copy for completed messages with text. Defaults to whether `onCopy` is supplied. */
   allowsCopy?: boolean | undefined;
@@ -67,6 +73,9 @@ interface ChatVisit {
 
 /** The visit of a callback that belongs to the chat, whatever conversation it shows. */
 const everyVisit: ChatVisit = { conversationId: undefined };
+
+/** No schemes beside the default ones. */
+const noSchemes: readonly string[] = [];
 
 /**
  * `callback` while it is given, as one function that calls the latest render's, so a callback
@@ -146,7 +155,7 @@ function useSameNode(node: ReactNode): ReactNode {
 
 /** The part options, each callback present while the chat's is and calling the latest render's. */
 function usePartOptions(options: ChatMessageOptions, visit: ChatVisit): ChatPartOptions {
-  const { textFormat, math, renderMath, expandsActivity, questionAnsweredMark } = options;
+  const { textFormat, math, renderMath, expandsActivity, questionAnsweredMark, webLinks } = options;
   return useShallowStable({
     onApprove: useVisitCallback(options.onApprove, visit),
     onDeny: useVisitCallback(options.onDeny, visit),
@@ -158,6 +167,8 @@ function usePartOptions(options: ChatMessageOptions, visit: ChatVisit): ChatPart
     math,
     renderMath,
     images: options.messageImages,
+    webLinks,
+    linkSchemes: useStableArray(options.linkSchemes ?? noSchemes),
     expandsActivity,
     questionAnsweredMark,
     // Compared by what it holds, so a map written inline keeps the messages.
@@ -192,6 +203,7 @@ export function useMessageContext(
     emoji: useEmojiOptions(options),
     conversationId,
     parts: usePartOptions(options, visit),
+    writtenLineBreaks: options.writtenLineBreaks ?? false,
     onRetry: useVisitCallback(options.onRetry, visit),
     messageMenuIcons: useShallowStable(options.messageMenuIcons),
     thinkingText,

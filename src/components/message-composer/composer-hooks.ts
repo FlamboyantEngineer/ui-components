@@ -13,6 +13,7 @@ export const composerHooks = createHooks('message-composer', [
   'footer',
   'start',
   'end',
+  'draft-links',
   'menu-button',
   'menu-popover',
   'menu',

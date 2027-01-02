@@ -287,6 +287,13 @@ Each math span is a `ui-comment-text__math` slot that publishes `data-display` (
 Implementation: `src/components/comment-thread/comment-math-blocks.ts`, `src/utils/math-text.tsx`, `src/components/comment-thread/comment-math.ts`, `src/components/comment-thread/comment-text-tokens.ts`, `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`
 Verification: `src/components/comment-thread/comment-math.test.ts`, `src/components/comment-thread/comment-text-math.test.tsx`
 
+### UIC-COMMENT-THREAD-3.8 - Links
+
+`CommentText` in either Markdown format shall make each web address written as plain text a link of the same words with `webLinks` ([UIC-MARKDOWN-1.15](MARKDOWN.md#uic-markdown-115---written-web-addresses)), and keep links of the host's own schemes named in `linkSchemes` ([UIC-MARKDOWN-1.16](MARKDOWN.md#uic-markdown-116---links-of-the-hosts-schemes)); every other unsafe link still shows as its text. Mentions and math are found first, so an address never reads inside them. `CommentThread` takes both for its formatted replies, and a formatted `CommentThreadReply` may set its own. Both are off by default; plain text shows as written.
+
+Implementation: `src/components/comment-thread/comment-text-markdown.tsx`, `src/components/comment-thread/comment-text.tsx`, `src/components/comment-thread/comment-thread-context.ts`, `src/components/comment-thread/formatted/comment-thread-reply.tsx`
+Verification: `src/components/comment-thread/comment-text-links.test.tsx`
+
 ## Hooks
 
 | Hook                                 | Kind      | Values                                 | Description                                                                                                                           |

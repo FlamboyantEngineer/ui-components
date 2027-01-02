@@ -310,6 +310,8 @@
   "insertEmoji": "絵文字を挿入",
   "composerMenu": "追加とその他",
   "composerSelectTrigger": "{label}: {value}",
+  "openDraftLink": "下書きのリンクを開く",
+  "openDraftLinks": "下書きのリンクを選んで開く",
   "removedFromMessage": "{label}を削除しました",
   "rename": "名前を変更",
   "renameItem": "{name}の名前を変更",

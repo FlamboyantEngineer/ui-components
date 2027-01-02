@@ -53,6 +53,12 @@
   color: var(--ref-danger);
 }
 
+/* A link on a filled bubble takes a little of the text color, so it keeps its contrast there. */
+.ui-bubble:is([data-variant='secondary'], [data-variant='tinted'])
+  .ui-link[data-variant='primary'] {
+  color: color-mix(in srgb, var(--ref-accent-ink) 85%, var(--ref-text));
+}
+
 .ui-bubble__content {
   min-inline-size: 0;
   overflow-wrap: anywhere;

@@ -3,7 +3,8 @@
 import { createElement, type ReactNode, useMemo } from 'react';
 import { useMathRenderer } from '../../core/provider.js';
 import { MathText } from '../../utils/math-text.js';
-import { isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
+import { defaultUrlSchemes, isExternalUrl, isSafeUrl } from '../../utils/safe-url.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { Link } from '../link/link.js';
 import { Markdown, MarkdownCodeFrame, renderMarkdownInlines } from '../markdown/markdown.js';
 import { markdownHooks } from '../markdown/markdown-hooks.js';
@@ -19,6 +20,9 @@ import { MentionChip } from './plain-comment-text.js';
 
 type MarkdownCommentTextProps = CommentTextProps & { format: 'markdown' | 'markdown-inline' };
 
+/** No schemes beside the default ones. */
+const noSchemes: readonly string[] = [];
+
 /** Both Markdown modes use the same depth bound and the same rules for links and mentions. */
 function createCommentRenderNode(
   { read, restore }: ReturnType<typeof tokenizeComment>,
@@ -27,7 +31,10 @@ function createCommentRenderNode(
     renderCard,
     images,
     renderMath,
-  }: Pick<MarkdownCommentTextProps, 'format' | 'renderCard' | 'images' | 'renderMath'>,
+    schemes,
+  }: Pick<MarkdownCommentTextProps, 'format' | 'renderCard' | 'images' | 'renderMath'> & {
+    schemes: readonly string[];
+  },
 ): MarkdownRenderNode {
   return (node, children, { isInteractive }) => {
     switch (node.type) {
@@ -73,7 +80,7 @@ function createCommentRenderNode(
       case 'link': {
         if (isInteractive) return children;
         const href = restore(node.href);
-        if (!isSafeUrl(href)) return children;
+        if (!isSafeUrl(href, schemes)) return children;
         const title = node.title ? restore(node.title) : undefined;
         return (
           <Link href={href} isExternal={isExternalUrl(href)} title={title}>
@@ -102,9 +109,12 @@ export function MarkdownCommentText({
   images,
   math = true,
   renderMath: renderMathProp,
+  webLinks = false,
+  linkSchemes,
   className,
   ...rest
 }: MarkdownCommentTextProps) {
+  const hostSchemes = useStableArray(linkSchemes ?? noSchemes);
   const providerRenderMath = useMathRenderer();
   const renderMath = renderMathProp ?? providerRenderMath;
   const readsImages = images !== undefined;
@@ -113,25 +123,28 @@ export function MarkdownCommentText({
       readsImages,
       splitMath: math ? splitCommentMath : undefined,
     });
+    const options = { tokens, webLinks, linkSchemes: hostSchemes };
     if (format === 'markdown-inline') {
-      return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), { tokens }) };
+      return { tokens, inlines: parseMarkdownInlines(tokens.source, new Map(), options) };
     }
-    const children = parseMarkdownBlocks(tokens.source, [], { tokens }).blocks;
+    const children = parseMarkdownBlocks(tokens.source, [], options).blocks;
     return { tokens, document: { type: 'document', children } as const };
-  }, [format, parse, text, readsImages, math]);
+  }, [format, parse, text, readsImages, math, webLinks, hostSchemes]);
   const content = useMemo((): ReactNode => {
     const renderNode = createCommentRenderNode(parsed.tokens, {
       format,
       renderCard,
       images,
       renderMath,
+      schemes:
+        hostSchemes.length === 0 ? defaultUrlSchemes : [...defaultUrlSchemes, ...hostSchemes],
     });
     return parsed.inlines ? (
       renderMarkdownInlines(parsed.inlines, renderNode)
     ) : (
       <Markdown source={parsed.document} renderNode={renderNode} />
     );
-  }, [format, parsed, renderCard, images, renderMath]);
+  }, [format, parsed, renderCard, images, renderMath, hostSchemes]);
   const root = createElement(
     format === 'markdown' ? 'div' : 'span',
     { ...rest, ...hooks.root({ className, data: { format } }) },

@@ -622,3 +622,60 @@ it('UIC-MESSAGE-COMPOSER-1.2 sends nothing when the Enter that picked a mention 
   expect(onSubmit).not.toHaveBeenCalled();
   expect(box().children).toHaveLength(1);
 });
+
+describe('RichMessageComposer web links', () => {
+  it('UIC-MESSAGE-COMPOSER-4.17 pastes web addresses as chips and sends typed ones as references', async () => {
+    const onChange = vi.fn();
+    const { user, onSubmit } = renderComposer({ webLinks: true, onChange });
+    await user.click(box());
+    await user.paste('Read https://docs.example.com/guide now');
+    expect(onChange).toHaveBeenLastCalledWith({
+      text: 'Read https://docs.example.com/guide now',
+      tokens: [
+        {
+          start: 5,
+          end: 35,
+          kind: 'reference',
+          id: 'https://docs.example.com/guide',
+          label: 'https://docs.example.com/guide',
+        },
+      ],
+    });
+    expect(
+      within(box()).getByRole('link', { name: /^https:\/\/docs\.example\.com\/guide/ }),
+    ).toHaveAttribute('href', 'https://docs.example.com/guide');
+    await user.keyboard(' and www.example.org{Enter}');
+    const sent = onSubmit.mock.calls[0]?.[0];
+    expect(sent?.tokens.map((token) => token.id)).toEqual([
+      'https://docs.example.com/guide',
+      'www.example.org',
+    ]);
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.17 keeps pasted and typed addresses text without webLinks', async () => {
+    const { user, onSubmit } = renderComposer();
+    await user.click(box());
+    await user.paste('https://docs.example.com');
+    await user.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledWith({ text: 'https://docs.example.com', tokens: [] });
+  });
+
+  it('UIC-MESSAGE-COMPOSER-4.18 opens the draft link from a button, or lists several', async () => {
+    const onOpenLink = vi.fn();
+    const { user } = renderComposer({ webLinks: true, onOpenLink });
+    expect(screen.queryByRole('link', { name: /Open link in draft/ })).not.toBeInTheDocument();
+    await user.click(box());
+    await user.keyboard('See www.example.com');
+    const open = screen.getByRole('link', { name: /Open link in draft/ });
+    expect(open).toHaveAttribute('href', 'https://www.example.com');
+    await user.keyboard(' and https://other.example');
+    expect(screen.queryByRole('link', { name: /Open link in draft/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open a link in draft' }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('www.example.com'),
+      expect.stringContaining('https://other.example'),
+    ]);
+    expect(items[1]).toHaveAttribute('href', 'https://other.example');
+  });
+});
